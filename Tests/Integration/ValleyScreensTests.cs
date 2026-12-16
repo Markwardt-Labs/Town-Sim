@@ -81,6 +81,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheJournalOffersPerks()
     {
+        player.Practice[SkillKind.Farming] = 1;
         menu.Open(MenuPage.Journal);
         Refresh();
         menu.Words().ShouldContain("At level 5, and again at 10, a skill offers one of two perks");
@@ -110,15 +111,14 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     {
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("Insects 0/44");
-        menu.Words().ShouldContain("???: farm, forest; Spring/Summer, morning and afternoon");
-        menu.Words().ShouldContain("???: mine; Spring/Summer/Fall/Winter, all day");
+        menu.Words().ShouldNotContain("Insects");
 
         game.World.Insects.Add("white_butterfly");
         Refresh();
 
         menu.Words().ShouldContain("Insects 1/44");
         menu.Words().ShouldContain("White Butterfly: farm, forest");
+        menu.Words().ShouldContain("???: mine; Spring/Summer/Fall/Winter, all day");
     }
 
     /// <summary>A bundle in a shop says how many it is.</summary>

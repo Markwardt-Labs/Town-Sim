@@ -103,6 +103,13 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         {
             menu.Open(page, subject);
             Refresh();
+
+            if (page == MenuPage.Board)
+            {
+                menu.Press("Requests");
+                Refresh();
+            }
+
             await TestScene.Frames(1);
             menu.Words().ShouldContain(expected, Case.Sensitive, page.ToString());
         }
@@ -291,9 +298,11 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         menu.Open(MenuPage.Build);
         Refresh();
-        menu.Buttons("Build").Last().EmitSignal(BaseButton.SignalName.Pressed);
+        menu.Buttons("Bring").Last().EmitSignal(BaseButton.SignalName.Pressed);
 
         menu.Open(MenuPage.Board);
+        Refresh();
+        menu.Press("Requests");
         Refresh();
         menu.Press("Deliver");
 
@@ -307,6 +316,8 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     {
         game.World.Requests.Clear();
         menu.Open(MenuPage.Board);
+        Refresh();
+        menu.Press("Requests");
         Refresh();
         menu.Words().ShouldContain("Nothing pinned up today.");
 
@@ -366,15 +377,17 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldNotContain("calls two days a week");
     }
 
-    /// <summary>Without a carpenter there is nothing to build.</summary>
+    /// <summary>Only what can be built now is offered, each with what it still needs.</summary>
     [Test]
-    public void BuildingNeedsACarpenter()
+    public void BuildingOffersOnlyWhatIsAvailable()
     {
-        game.State.Villagers["rowan"].Arrived = false;
         menu.Open(MenuPage.Build);
         Refresh();
 
-        menu.Words().ShouldContain("You need a carpenter");
+        menu.Words().ShouldContain("Village Well");
+        menu.Words().ShouldContain("Still needs: Stone x60, Wood x20, 600g");
+        menu.Words().ShouldNotContain("Barn");
+        menu.Words().ShouldNotContain("Manor");
     }
 
     /// <summary>A chest gives and takes, and closes when it is gone.</summary>
@@ -524,7 +537,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("Collection 1/19: Ruby");
+        menu.Words().ShouldContain("Collection 1: Ruby");
     }
 
     /// <summary>A board with nothing pinned is still a board of cork, not a single note on bare parchment.</summary>
@@ -533,6 +546,8 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     {
         game.World.Requests.Clear();
         menu.Open(MenuPage.Board);
+        Refresh();
+        menu.Press("Requests");
         Refresh();
 
         menu.Words().ShouldContain("Nothing pinned up today.");
@@ -548,6 +563,8 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         RequestState bounty = new() { Id = 12, Villager = "rowan", Enemy = "slime", Count = 3, Reward = 144, Text = "Slimes!" };
         game.World.Requests.Add(bounty);
         menu.Open(MenuPage.Board);
+        Refresh();
+        menu.Press("Requests");
         Refresh();
         menu.Words().ShouldContain("Bounty on Slime (0/3)");
         menu.Words().ShouldContain("144");
@@ -631,6 +648,93 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
     private void Refresh()
         => menu.Refresh(game.State, player, "A test status.");
+
+    /// <summary>Only the Pack and the Journal are there at the start, and the rest come with the first steps.</summary>
+    [Test]
+    public void TabsOpenAsTheFirstStepsAreDone()
+    {
+        game.World.Mission = 0;
+        menu.Open(MenuPage.Pack);
+        Refresh();
+        menu.Open(MenuPage.Craft);
+        menu.Page.ShouldBe(MenuPage.Pack, "crafting is not known yet");
+        menu.Open(MenuPage.Build);
+        menu.Page.ShouldBe(MenuPage.Pack);
+        menu.Open(MenuPage.Map);
+        menu.Page.ShouldBe(MenuPage.Pack);
+
+        menu.Open(MenuPage.Journal);
+        Refresh();
+        menu.Words().ShouldContain("Gather wood (0/20)");
+        menu.Words().ShouldContain("Swing your axe at the trees");
+
+        game.World.Mission = 2;
+        Refresh();
+        menu.Open(MenuPage.Craft);
+        menu.Page.ShouldBe(MenuPage.Craft);
+        menu.Open(MenuPage.Build);
+        menu.Page.ShouldBe(MenuPage.Craft);
+
+        game.World.Mission = 7;
+        Refresh();
+        menu.Open(MenuPage.Build);
+        menu.Page.ShouldBe(MenuPage.Build);
+        menu.Open(MenuPage.Map);
+        menu.Page.ShouldBe(MenuPage.Map);
+    }
+
+    /// <summary>A recipe is listed only once everything in it has been held.</summary>
+    [Test]
+    public void CraftingListsWhatHasBeenSeen()
+    {
+        player.Seen.Clear();
+        player.Seen.UnionWith(["wood", "stone"]);
+        menu.Open(MenuPage.Craft);
+        Refresh();
+        menu.All<SlotButton>().ShouldContain(slot => slot.Name == "hoe");
+        menu.All<SlotButton>().ShouldContain(slot => slot.Name == "workbench");
+        menu.All<SlotButton>().ShouldNotContain(slot => slot.Name == "rod", "fiber has not been held");
+
+        player.Seen.Add("fiber");
+        Refresh();
+        menu.All<SlotButton>().ShouldContain(slot => slot.Name == "rod");
+    }
+
+    /// <summary>The journal shows only what has been found, and no neighbor who has not come.</summary>
+    [Test]
+    public void TheJournalHidesWhatIsUndiscovered()
+    {
+        game.State.Villagers["bram"].Arrived = false;
+        menu.Open(MenuPage.Journal);
+        Refresh();
+
+        menu.Words().ShouldContain("Rowan the Carpenter");
+        menu.Words().ShouldNotContain("Bram");
+        menu.Words().ShouldNotContain("???");
+        menu.Words().ShouldNotContain("Achievements");
+        menu.Words().ShouldNotContain("Skills");
+        menu.Words().ShouldNotContain("Sunpetals");
+    }
+
+    /// <summary>The board's first tab lists the neighbors who could join in tiers, and asks for them to be recruited and fed.</summary>
+    [Test]
+    public void TheBoardRecruitsAndFeedsNeighbors()
+    {
+        game.State.Villagers["bram"].Arrived = false;
+        player.Inventory.Add(game.Services.Catalog.Items["bread"], 2);
+        menu.Open(MenuPage.Board);
+        Refresh();
+
+        menu.Words().ShouldContain("Sable the Warden");
+        menu.Words().ShouldContain("Tent: Wood x20");
+        menu.Words().ShouldNotContain("Juniper the Innkeeper", Case.Sensitive, "later tiers are not listed yet");
+        menu.Buttons("Recruit").ShouldNotBeEmpty();
+        menu.Buttons("Recruit").ShouldAllBe(button => button.Disabled);
+        menu.Words().ShouldContain("Your neighbors");
+
+        menu.Press("Feed");
+        sent.ShouldContain(command => command.Kind == CommandKind.Feed && command.Text == "rowan");
+    }
 
     private void Slot(int index)
         => menu.All<SlotButton>().ElementAt(index).EmitSignal(BaseButton.SignalName.Pressed);

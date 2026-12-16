@@ -58,6 +58,7 @@ internal sealed class VillagerHomeTests(Node testScene) : TestClass(testScene)
     public void AVisitedHomeIsFurnished()
     {
         game.Arrive("bram");
+        game.State.Villagers["bram"].HomeTier = 1;
 
         MapState room = game.Services.Actions.Map(game.Context, "house_bram");
 

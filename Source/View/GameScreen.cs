@@ -1045,7 +1045,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             // Whoever is inside one with their dance still to come is told of that instead.
             { Kind: ObjectKind.FairyRing } => self.RingDay != state.World.Day && InRing(map, map.Underfoot(self.X, self.Y)) ? "" : "Look at the toadstools",
             { Kind: ObjectKind.Bed } => "Sleep",
-            { Kind: ObjectKind.Board } => "Read requests",
+            { Kind: ObjectKind.Board } => "Read the board",
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3, Text: { } worn } => $"Take back the {services.Catalog.Items[worn].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3 } => self.Held is { } hat && services.Catalog.Items[hat].Kind == ItemKind.Hat ? "Give it the hat" : "",
             { Kind: ObjectKind.Placed, Item: "scarecrow", Text: { } lent } => $"Take back the {services.Catalog.Items[lent].Name.ToLowerInvariant()}",

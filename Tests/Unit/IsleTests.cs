@@ -83,7 +83,6 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain(message => message.Contains("You will need"));
 
         game.Arrive("finn");
-        game.Services.Settlement.Goals(game.Context).ShouldContain(goal => goal.Contains("holed sailboat"));
         game.World.Money = 2000;
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 80);
         player.Inventory.Add(game.Services.Catalog.Items["iron_bar"], 5);

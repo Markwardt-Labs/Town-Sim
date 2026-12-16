@@ -18,6 +18,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private string? draft;
     private readonly Dictionary<int, string> naming = [];
     private int picked = -1;
+    private int boardTab;
+    private int revealed = int.MaxValue;
     private string pickedItem = "";
     private string made = "";
     private string shown = "";
@@ -239,6 +241,17 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     /// <param name="cell">The tile of a chest.</param>
     public void Open(MenuPage page, string subject = "", Cell cell = default)
     {
+        // What the settlement has not reached yet is not on offer.
+        if (page <= MenuPage.Map && !Unlocked(page))
+        {
+            return;
+        }
+
+        if (page == MenuPage.Board && Page != MenuPage.Board)
+        {
+            boardTab = 0;
+        }
+
         // Leaving the wardrobe goes back to the page it was opened from.
         if (page == MenuPage.Wardrobe && Page != MenuPage.Wardrobe)
         {
@@ -292,7 +305,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
-        MenuPage[] pages = Tabbed();
+        MenuPage[] pages = [.. Tabbed().Where(Unlocked)];
         int at = Array.IndexOf(pages, Page);
 
         if (at >= 0)
@@ -382,8 +395,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         scroll.AddChild(page);
         tabs.Visible = Page <= MenuPage.Map;
 
+        revealed = state.World.Mission;
+
         foreach ((MenuPage tabbed, Button tab) in tabButtons)
         {
+            tab.Visible = Unlocked(tabbed);
             tab.ThemeTypeVariation = tabbed == Page ? "TabSelected" : "Tab";
         }
 
@@ -555,7 +571,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         WorldFacts world = state.World;
-        StringBuilder now = new($"{Page}|{villager}|{picked}|{made}|{world.Money}|{world.Day}|{world.Tier}|{world.HomeTier}|{world.Projects.Count}|{world.Cleared.Count}|");
+        StringBuilder now = new($"{Page}|{villager}|{picked}|{made}|{world.Money}|{world.Day}|{world.Tier}|{world.HomeTier}|{world.Projects.Count}|{world.Cleared.Count}|{world.Mission}|{self.Seen.Count}|{string.Join(',', world.Sites.Select(site => site.Key + site.Value.Gold + site.Value.Delivered.Values.Sum()))}|");
         now.AppendJoin(',', self.Inventory.Select(slot => slot is null ? "" : slot.Item + slot.Count));
         now.Append('|').AppendJoin(',', state.Villagers.Values.Select(other => $"{other.Arrived}{other.Mood}{self.Relationships.GetValueOrDefault(other.Id)?.Points}"));
         now.Append('|').AppendJoin(',', world.Requests.Select(request => $"{request.Id}:{request.Progress}"));
@@ -598,7 +614,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (Page == MenuPage.Board)
         {
-            now.Append('|').Append(world.CupDay).Append(world.CupJudged).AppendJoin(',', state.CupStandings());
+            now.Append('|').Append(boardTab).Append(world.Recruits.Count).Append(state.Villagers.Values.Sum(other => other.Neglect + (other.FedDay >= world.Day ? 1 : 0))).Append(world.Sites.Count).Append(world.Total("tents")).Append(world.CupDay).Append(world.CupJudged).AppendJoin(',', state.CupStandings());
         }
 
 
@@ -637,8 +653,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (Page == MenuPage.Journal)
         {
-            // The chronicle stops growing at its limit, so its newest entry is what tells it has moved on. A goal can change with a total that nothing else here shows, such as the wood gathered.
-            now.Append('|').AppendJoin(',', services.Settlement.Goals(new SimContext(state, services.Catalog, Random.Shared)));
+            // The chronicle stops growing at its limit, so its newest entry is what tells it has moved on. A mission can change with a total that nothing else here shows, such as the wood gathered.
+            now.Append('|').Append(world.Mission).Append(world.Mission < services.Catalog.Missions.Count ? services.Settlement.Progress(new SimContext(state, services.Catalog, Random.Shared), services.Catalog.Missions[world.Mission]) : 0).AppendJoin(',', world.Recruits);
             now.Append('|').Append(world.Total("hiders_found")).Append(world.Journal.LastOrDefault()).Append('|').AppendJoin(',', state.Villagers.Values.Select(other => other.Partner));
             now.Append('|').AppendJoin(',', services.Catalog.Achievements.Select(goal => world.Total(goal.Total)));
             now.Append('|').AppendJoin(',', services.Catalog.Hunts.Select(hunt => world.Total("slain_" + hunt.Enemy)));
@@ -670,6 +686,16 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MenuPage.Calendar => "icon_festival",
             MenuPage.Build => "item_wood",
             _ => "item_treasure_map",
+        };
+
+    // The tabs come with the first steps: crafting once there is something to craft with, building once there are tools, and the calendar and map once a neighbor has come.
+    private bool Unlocked(MenuPage page)
+        => page switch
+        {
+            MenuPage.Craft => revealed >= 2,
+            MenuPage.Build => revealed >= 4,
+            MenuPage.Calendar or MenuPage.Map => revealed >= 7,
+            _ => true,
         };
 
     private MenuPage[] Tabbed()
@@ -1112,8 +1138,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Craft(VBoxContainer page, GameState state, PlayerState self)
     {
         List<RecipeInfo> known = [.. services.Catalog.Recipes
-            .Where(recipe => (recipe.Teacher is null || state.Villagers[recipe.Teacher].Arrived) && recipe.Renown <= state.World.Total("supper_renown"))
+            .Where(recipe => (recipe.Teacher is null || state.Villagers[recipe.Teacher].Arrived) && recipe.Renown <= state.World.Total("supper_renown") && recipe.Ingredients.Keys.All(self.Seen.Contains))
             .OrderBy(Shelf)];
+
+        if (known.Count == 0)
+        {
+            Note(page, "Gather something first: what you have held shows what it can make.");
+            return;
+        }
+
         RecipeInfo chosen = known.FirstOrDefault(recipe => recipe.Output == made) ?? known.FirstOrDefault(recipe => self.Inventory.Covers(recipe.Ingredients)) ?? known[0];
         // Once it can be made it is kept, so that what is picked up while the page is open does not put another recipe under a live Make button.
         if (self.Inventory.Covers(chosen.Ingredients))
@@ -1220,19 +1253,24 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         // The book is long, so the headings that matter most are a press away from anywhere in it.
         HBoxContainer leaves = services.Ui.Row(2);
         pinned.AddChild(leaves);
-        Section(leaves, page, "Goals");
-        Note(page, "Goals", 8, services.Ui.Heading);
+        WorldFacts world = state.World;
+        Section(leaves, page, "Mission");
+        Note(page, "Mission", 8, services.Ui.Heading);
 
-        IReadOnlyList<string> goals = services.Settlement.Goals(reading);
-
-        foreach (string goal in goals)
+        if (world.Mission < services.Catalog.Missions.Count)
         {
-            Note(page, "- " + goal);
+            MissionInfo mission = services.Catalog.Missions[world.Mission];
+            Note(page, $"{mission.Title} ({Math.Min(services.Settlement.Progress(reading, mission), mission.Target)}/{mission.Target})", 8);
+            Note(page, mission.Text);
+        }
+        else
+        {
+            Note(page, "The first steps are behind you. The board lists new neighbors as the settlement grows.");
         }
 
-        if (goals.Count == 0)
+        foreach (string moving in world.Recruits)
         {
-            Note(page, "The settlement is complete. Enjoy it.");
+            Note(page, $"- {services.Catalog.Villager(moving)!.Name} moves in tomorrow.");
         }
 
         if (self.Songs.Count > 0)
@@ -1240,31 +1278,101 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             page.AddChild(services.Ui.Button(Pad ? "Play a song" : "Play a song (N)", () => Open(MenuPage.Songs)));
         }
 
-        Skills(page, self);
-        Errands(page, self);
-        Petals(page, self);
+        if (self.Practice.Values.Any(practiced => practiced > 0))
+        {
+            Skills(page, self);
+        }
+
+        if (self.Errands.Count > 0 || services.Catalog.Villagers.Any(info => services.Errands.Open(services.Catalog, self, info.Id) is not null))
+        {
+            Errands(page, self);
+        }
+
+        if (self.Petals.Count > 0)
+        {
+            Petals(page, self);
+        }
+
         Missing(page, state);
         Household(page, state, self);
-        Founders(page, state);
-        Messages(page, state);
+
+        if (world.Pages > 0)
+        {
+            Founders(page, state);
+        }
+
+        if (world.Bottles > 0)
+        {
+            Messages(page, state);
+        }
+
         Tavern(page, state, self);
-        Ledger(page, state);
-        Section(leaves, page, "Records");
-        LostBooks(page, state);
-        FieldGuide(page, state);
-        Birdwatching(page, state);
-        Skywatching(page, state);
-        Flowers(page, state);
-        Arranging(page, state);
-        Gallery(page, state);
+
+        if (world.Hunted.Count > 0 || world.Total("arena_best") > 0 || world.Totals.Keys.Any(key => key.StartsWith("slain_", StringComparison.Ordinal)))
+        {
+            Ledger(page, state);
+        }
+
+        bool records = world.Books.Count + world.Insects.Count + world.TideFinds.Count + world.Birds.Count + world.Daydreams.Count + world.Hybrids.Count + world.Arrangements.Count + world.Paintings.Count + world.Fish.Count + world.Collection.Count > 0
+            || world.Total("hiders_found") > 0 || world.Cleared.Contains("seastair") || world.SlimeColours.Count > 0 || world.Brews.Count + world.Dyes.Count + world.Pressed.Count > 0;
+
+        if (records)
+        {
+            Section(leaves, page, "Records");
+        }
+
+        if (world.Books.Count > 0)
+        {
+            LostBooks(page, state);
+        }
+
+        if (world.Insects.Count > 0)
+        {
+            FieldGuide(page, state);
+        }
+
+        if (world.TideFinds.Count + world.Birds.Count > 0)
+        {
+            Birdwatching(page, state);
+        }
+
+        if (world.Daydreams.Count > 0)
+        {
+            Skywatching(page, state);
+        }
+
+        if (world.Hybrids.Count > 0)
+        {
+            Flowers(page, state);
+        }
+
+        if (world.Arrangements.Count > 0)
+        {
+            Arranging(page, state);
+        }
+
+        if (world.Paintings.Count > 0)
+        {
+            Gallery(page, state);
+        }
+
         Slimes(page, state, self);
-        Angling(page, state);
+
+        if (world.Fish.Count > 0)
+        {
+            Angling(page, state);
+        }
+
         Beacon(page, state);
         BrewBook(page, state, self);
         DyeBook(page, state);
         FlowerBook(page, state);
         HideAndSeek(page, state);
-        Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}{(state.World.Collection.Count > 0 ? ": " + string.Join(", ", state.World.Collection.Select(item => services.Catalog.Items[item].Name)) : "")}");
+
+        if (world.Collection.Count > 0)
+        {
+            Note(page, $"Collection {world.Collection.Count}: {string.Join(", ", world.Collection.Select(item => services.Catalog.Items[item].Name))}");
+        }
 
         if (state.Animals.Count > 0)
         {
@@ -1288,42 +1396,38 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             }
         }
 
-        Section(leaves, page, "Awards");
-        Note(page, $"Achievements {state.World.Achievements.Count}/{services.Catalog.Achievements.Count}", 8, services.Ui.Heading);
-
-        foreach (AchievementInfo goal in services.Catalog.Achievements)
+        if (world.Achievements.Count > 0)
         {
-            bool done = state.World.Achievements.Contains(goal.Id);
-            Note(page, $"{(done ? "*" : "-")} {goal.Name}: {goal.Description} ({(done ? "done" : $"{Math.Min(state.World.Total(goal.Total), goal.Goal)}/{goal.Goal}, {goal.Reward}g")})", 7, done ? services.Ui.Good : null);
-        }
+            Section(leaves, page, "Awards");
+            Note(page, $"Achievements {world.Achievements.Count}", 8, services.Ui.Heading);
 
-        Section(leaves, page, "Neighbors");
-        Note(page, "Neighbors", 8, services.Ui.Heading);
-
-        foreach (VillagerInfo info in services.Catalog.Villagers)
-        {
-            VillagerState other = state.Villagers[info.Id];
-
-            if (!other.Arrived)
+            foreach (AchievementInfo goal in services.Catalog.Achievements.Where(goal => world.Achievements.Contains(goal.Id)))
             {
-                Note(page, $"??? the {info.Role}: {info.ArrivalHint}");
-                continue;
+                Note(page, $"* {goal.Name}: {goal.Description} (done)", 7, services.Ui.Good);
             }
-
-            Relationship? bond = self.Relationships.GetValueOrDefault(info.Id);
-            string love = bond?.Status switch { RelationshipStatus.Dating => ", courting you", RelationshipStatus.Married => ", married to you", _ => other.Partner is null ? "" : ", spoken for" };
-            HBoxContainer neighbor = Entry(page, "portrait_" + info.Id, $"{info.Name} the {info.Role}{love}{(bond?.Heard > 0 ? $"{(love.Length > 0 ? "," : "")} has told you {bond.Heard} of {services.Catalog.Scenes.Count(scene => scene.Villager == info.Id)} secrets" : "")}. Feeling {other.Mood}. Loves {string.Join(", ", info.Loved.Select(item => services.Catalog.Items[item].Name))}.");
-            Label account = (Label)neighbor.GetChild(1);
-            VBoxContainer beside = services.Ui.Column(2);
-            beside.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            neighbor.RemoveChild(account);
-            neighbor.AddChild(beside);
-            beside.AddChild(services.Ui.Hearts(bond?.Hearts ?? 0));
-            beside.AddChild(account);
         }
 
-        Note(page, "Friends hand over presents at 3, 6 and 9 hearts, the next time you talk.");
-        Note(page, "Courtship: a bouquet at 8 hearts, then a lantern pendant at 10 hearts once you have a cabin.");
+        if (state.Villagers.Values.Any(other => other.Arrived))
+        {
+            Section(leaves, page, "Neighbors");
+            Note(page, "Neighbors", 8, services.Ui.Heading);
+
+            foreach (VillagerInfo info in services.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived))
+            {
+                VillagerState other = state.Villagers[info.Id];
+                Relationship? bond = self.Relationships.GetValueOrDefault(info.Id);
+                string love = bond?.Status switch { RelationshipStatus.Dating => ", courting you", RelationshipStatus.Married => ", married to you", _ => other.Partner is null ? "" : ", spoken for" };
+                HBoxContainer neighbor = Entry(page, "portrait_" + info.Id, $"{info.Name} the {info.Role}{love}{(bond?.Heard > 0 ? $"{(love.Length > 0 ? "," : "")} has told you {bond.Heard} of {services.Catalog.Scenes.Count(scene => scene.Villager == info.Id)} secrets" : "")}. Feeling {other.Mood}.{(bond is { Hearts: > 0 } ? $" Loves {string.Join(", ", info.Loved.Select(item => services.Catalog.Items[item].Name))}." : "")}");
+                Label account = (Label)neighbor.GetChild(1);
+                VBoxContainer beside = services.Ui.Column(2);
+                beside.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                neighbor.RemoveChild(account);
+                neighbor.AddChild(beside);
+                beside.AddChild(services.Ui.Hearts(bond?.Hearts ?? 0));
+                beside.AddChild(account);
+            }
+        }
+
         Section(leaves, page, "Chronicle");
         Note(page, "Chronicle", 8, services.Ui.Heading);
 
@@ -2158,41 +2262,35 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Build(VBoxContainer page, GameState state, PlayerState self)
     {
-        if (!state.Villagers["rowan"].Arrived)
-        {
-            Note(page, "You need a carpenter before anything bigger can be built.");
-            return;
-        }
-
-        Note(page, "Materials come from the packs of everyone playing, money from the shared purse.");
+        SimContext reading = new(state, services.Catalog, Random.Shared);
+        Note(page, "Materials come from the packs of everyone playing, money from the shared purse. Bring what you can, a little at a time.");
         // Once the workshop stands its work leads the page, and until then it waits below what must be built first.
         bool tinkering = state.World.Projects.Contains("workshop");
 
         if (tinkering)
         {
             GreatWorks(page, state, self);
-            Note(page, "The settlement", 8, services.Ui.Heading);
         }
 
-        foreach (ProjectInfo project in services.Catalog.Projects)
+        foreach (IGrouping<string, PlotInfo> group in services.Settlement.Plots(reading).GroupBy(plot => plot.Group))
         {
-            bool built = state.World.Projects.Contains(project.Id);
-            bool waiting = project.Needs is not null && !state.Villagers[project.Needs].Arrived;
-            // Each is shown as it will stand in the settlement.
-            string picture = project.Id.StartsWith("home_", StringComparison.Ordinal) ? "house_player_" + project.Id["home_".Length..] : project.Id == "market" ? "market_stall" : project.Id;
-            HBoxContainer row = Entry(page, services.Art.Get(picture), $"{project.Name}: {project.Description}\n{(built ? "Built." : Costs(project.Materials, project.Gold))}{(!built && waiting ? $" (needs a {services.Catalog.Villager(project.Needs!)!.Role.ToLowerInvariant()})" : "")}{(!built && project.Requires is { } first && !state.World.Projects.Contains(first) ? $" (needs the {services.Catalog.Projects.First(known => known.Id == first).Name.ToLowerInvariant()} first)" : "")}", 36);
+            Note(page, group.Key, 8, services.Ui.Heading);
 
-            if (!built)
+            foreach (PlotInfo plot in group)
             {
-                Button build = services.Ui.Button("Build", () => send(new PlayerCommand { Kind = CommandKind.Build, Text = project.Id }));
-                build.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-                build.Disabled = waiting || (project.Requires is not null && !state.World.Projects.Contains(project.Requires)) || Unaffordable(state, project.Materials, project.Gold);
-                row.AddChild(build);
+                string picture = plot.Id.StartsWith("home_", StringComparison.Ordinal) ? "house_player_" + plot.Id["home_".Length..] : plot.Id == "market" ? "market_stall" : plot.Id.StartsWith("tent_", StringComparison.Ordinal) || plot.Id.StartsWith("upgrade_", StringComparison.Ordinal) ? "item_wood" : plot.Id == "board" ? "quest_board" : plot.Id;
+                string delivered = plot.Delivered.Count > 0 || plot.Paid > 0 ? $"\nBrought: {Costs(plot.Delivered, plot.Paid)}" : "";
+                HBoxContainer row = Entry(page, services.Art.Get(picture), $"{plot.Name}: {plot.Description}\nStill needs: {Costs(plot.Remaining, plot.RemainingGold)}{delivered}", 36);
+                Button bring = services.Ui.Button("Bring", () => send(new PlayerCommand { Kind = CommandKind.Build, Text = plot.Id }));
+                bring.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                bring.Disabled = !(plot.RemainingGold > 0 && state.World.Money > 0) && !plot.Remaining.Any(need => state.Players.Values.Where(player => player.Connected).Sum(player => player.Inventory.CountOf(need.Key)) > 0);
+                row.AddChild(bring);
             }
-            else if (project.Id == "stable" && state.World.Vehicles.Count == 0)
-            {
-                Paints(page, self, state, "horse", "Your horse's coat:");
-            }
+        }
+
+        if (state.World.Projects.Contains("stable") && state.World.Vehicles.Count == 0)
+        {
+            Paints(page, self, state, "horse", "Your horse's coat:");
         }
 
         if (!tinkering && state.World.Cleared.Contains("vaultdoor"))
@@ -2511,6 +2609,84 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     }
 
     private void Board(VBoxContainer page, GameState state, PlayerState self)
+    {
+        HBoxContainer leaves = services.Ui.Row(2);
+        page.AddChild(leaves);
+
+        foreach ((string name, int index) in (ReadOnlySpan<(string, int)>)[("Neighbors", 0), ("Requests", 1)])
+        {
+            Button leaf = services.Ui.Button(name, () => boardTab = index);
+            leaf.ThemeTypeVariation = boardTab == index ? "TabSelected" : "Tab";
+            leaf.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            leaves.AddChild(leaf);
+        }
+
+        if (boardTab == 0)
+        {
+            Recruiting(page, state, self);
+        }
+        else
+        {
+            Requests(page, state, self);
+        }
+    }
+
+    private void Recruiting(VBoxContainer page, GameState state, PlayerState self)
+    {
+        SimContext reading = new(state, services.Catalog, Random.Shared);
+        int listed = services.Settlement.BoardTier(reading);
+        string[] names = ["First neighbors", "Settlers", "Townsfolk", "Notables"];
+        Note(page, "Put up a tent for someone on the Build tab, then hand over the supplies they ask for. They move in the next day.");
+
+        foreach (IGrouping<int, RecruitInfo> tier in services.Catalog.Recruits.Where(recruit => recruit.Tier <= listed && !state.Villagers[recruit.Villager].Arrived).GroupBy(recruit => recruit.Tier))
+        {
+            Note(page, names[tier.Key - 1], 8, services.Ui.Heading);
+
+            foreach (RecruitInfo recruit in tier)
+            {
+                VillagerInfo info = services.Catalog.Villager(recruit.Villager)!;
+                bool tent = state.MapOf("settlement")!.Buildings.Any(building => building.Id == "house_" + recruit.Villager);
+                string? refusal = services.Settlement.Refusal(reading, self, recruit.Villager);
+                bool coming = state.World.Recruits.Contains(recruit.Villager);
+                string wants = coming ? "Moving in tomorrow." : $"{(tent ? "Tent: up." : $"Tent: {Costs(recruit.Tent, recruit.TentGold)}.")} Supplies: {Costs(recruit.Supplies)}.{(services.Settlement.IsEligible(reading, recruit.Villager) ? "" : " " + info.ArrivalHint)}";
+                HBoxContainer row = Entry(page, "portrait_" + recruit.Villager, $"{info.Name} the {info.Role}: {info.Offers}\n{wants}");
+                Button join = services.Ui.Button("Recruit", () => send(new PlayerCommand { Kind = CommandKind.Recruit, Text = recruit.Villager }));
+                join.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                join.Disabled = refusal is not null;
+                row.AddChild(join);
+            }
+        }
+
+        if (listed < services.Catalog.BoardTiers.Count)
+        {
+            Note(page, "More will ask to join as your settlement grows.");
+        }
+
+        List<VillagerInfo> here = [.. services.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived)];
+
+        if (here.Count == 0)
+        {
+            return;
+        }
+
+        Note(page, "Your neighbors", 8, services.Ui.Heading);
+        Note(page, "Each needs a meal a day. A neighbor who goes without turns unhappy and stops helping out. A better home, from the Build tab, brings more to offer and a pickier appetite.");
+
+        foreach (VillagerInfo info in here)
+        {
+            VillagerState neighbor = state.Villagers[info.Id];
+            int worth = services.Settlement.Meal(reading, info.Id);
+            string home = neighbor.HomeTier == 0 ? "tent" : services.Catalog.Upgrades[neighbor.HomeTier - 1].Name.ToLowerInvariant();
+            string mood = neighbor.Unhappy ? "Unhappy, and not helping out." : neighbor.Neglect > 0 ? $"Hungry, {neighbor.Neglect} {(neighbor.Neglect == 1 ? "day" : "days")} without a meal." : neighbor.FedDay >= state.World.Day ? "Fed today." : "Wants a meal today.";
+            HBoxContainer row = Entry(page, "portrait_" + info.Id, $"{info.Name} the {info.Role}, in a {home}. {mood}\nWants a meal worth {worth}g or more.");
+            Button feed = services.Ui.Button("Feed", () => send(new PlayerCommand { Kind = CommandKind.Feed, Text = info.Id }));
+            feed.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            feed.Disabled = (neighbor.FedDay >= state.World.Day && neighbor.Neglect == 0) || !self.Inventory.Any(slot => slot is not null && services.Catalog.Items[slot.Item] is { IsEdible: true, Kind: not ItemKind.Brew } food && food.Price >= worth);
+            row.AddChild(feed);
+        }
+    }
+
+    private void Requests(VBoxContainer page, GameState state, PlayerState self)
     {
         PanelContainer cork = services.Ui.Corkboard();
         cork.SizeFlagsHorizontal = SizeFlags.ExpandFill;

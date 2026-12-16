@@ -572,9 +572,9 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
     /// <inheritdoc />
     public string Welcome(ISimContext context, string villager)
-        => context.State.Villagers.Values.Any(state => state.Arrived && state.ArrivalDay == context.State.World.Day)
-            ? "Someone already arrived today."
-            : settlement.Welcome(context, villager) ? "They have arrived." : "They are not eligible yet, or already live here.";
+        => !context.State.World.Recruits.Contains(villager)
+            ? "Only a villager the players have recruited at the message board can be welcomed."
+            : settlement.Welcome(context, villager) ? "They have arrived." : "They live here already.";
 
     /// <inheritdoc />
     public string Say(ISimContext context, string villager, string text)

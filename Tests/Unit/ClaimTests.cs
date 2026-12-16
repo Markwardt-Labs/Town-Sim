@@ -57,37 +57,6 @@ internal sealed class ClaimTests(Node testScene) : TestClass(testScene)
         game.Simulation.Join("Ada", "theirs").Id.ShouldBe("ada 2");
     }
 
-    /// <summary>Starter seeds and bread come only with a machine's first character.</summary>
-    [Test]
-    public void SuppliesComeOncePerMachine()
-    {
-        PlayerState first = game.Simulation.Join("Bo", "secret");
-        PlayerState again = game.Simulation.Join("Cy", "secret");
-
-        first.Inventory.CountOf("parsnip_seeds").ShouldBe(15);
-        first.Inventory.CountOf("bread").ShouldBe(3);
-        again.Inventory.CountOf("parsnip_seeds").ShouldBe(0);
-        again.Inventory.CountOf("bread").ShouldBe(0);
-        again.Inventory.CountOf("hoe").ShouldBe(1);
-        again.Inventory.CountOf("rod").ShouldBe(1);
-    }
-
-    /// <summary>A world supplies only its first eight characters.</summary>
-    [Test]
-    public void SuppliesStopAfterEightCharacters()
-    {
-        for (int number = 2; number <= 8; number++)
-        {
-            game.Simulation.Join("P" + number, "key" + number).Inventory.CountOf("bread").ShouldBe(3, $"character {number}");
-        }
-
-        PlayerState ninth = game.Simulation.Join("P9", "key9");
-
-        ninth.Inventory.CountOf("bread").ShouldBe(0);
-        ninth.Inventory.CountOf("parsnip_seeds").ShouldBe(0);
-        ninth.Inventory.CountOf("axe").ShouldBe(1);
-    }
-
     /// <summary>The Harvest Fair pays one prize to a machine, whichever character asks.</summary>
     [Test]
     public void OnePrizePerMachineAtTheFair()

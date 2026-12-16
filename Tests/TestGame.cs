@@ -10,10 +10,11 @@ internal sealed class TestGame
     {
         Services = new TestServices();
         GameState state = Services.Simulations.NewWorld(seed);
-        // The courier is here from the first morning, which most rules do not care about, so tests start without them and call Arrive("pell") when they do.
-        state.Villagers["pell"].Arrived = false;
-        state.World.Letters.RemoveAll(letter => letter.From == "Pell");
-        state.MapOf("settlement")!.Buildings.RemoveAll(building => building.Id == "house_pell");
+        // Most rules do not care about the first steps, so tests start past them: the board stands, the purse is full and the tabs are open.
+        state.World.Money = 500;
+        state.World.Mission = Services.Catalog.Missions.Count;
+        state.World.Projects.Add("board");
+        state.MapOf("settlement")!.Objects[state.MapOf("settlement")!.Index(state.MapOf("settlement")!.At("settlement", 35, 21))] = new MapObject { Kind = ObjectKind.Board, Item = "quest_board", Health = 1 };
         Context = new SimContext(state, Services.Catalog, new Random(seed));
         Services.Villagers.Plan(Context);
         Simulation = new Simulation(Context, Services.Movement, Services.Actions, Services.Combat, Services.Fishing, Services.Settlement,
@@ -21,10 +22,44 @@ internal sealed class TestGame
 
         foreach (string name in players.Length == 0 ? ["Ada"] : players)
         {
-            Simulation.Join(name);
+            Equip(Simulation.Join(name));
         }
 
         Context.Events.Clear();
+    }
+
+    /// <summary>Gives a player the full kit, which a new character has to earn.</summary>
+    /// <param name="player">The player.</param>
+    public void Equip(PlayerState player)
+    {
+        for (int slot = 0; slot < player.Inventory.Count; slot++)
+        {
+            player.Inventory[slot] = null;
+        }
+
+        foreach (string tool in (string[])["hoe", "watering_can", "axe", "pickaxe", "sword", "rod"])
+        {
+            Context.Give(player, tool);
+        }
+
+        Context.Give(player, "parsnip_seeds", 15);
+        Context.Give(player, "bread", 3);
+        player.Seen.UnionWith(Services.Catalog.Items.Keys);
+    }
+
+    /// <summary>Raises a neighbor's home one level, bringing everything it takes.</summary>
+    /// <param name="villager">The neighbor.</param>
+    public void Upgrade(string villager)
+    {
+        PlotInfo plot = Services.Settlement.Plots(Context).Single(known => known.Id == "upgrade_" + villager);
+        World.Money += plot.Gold;
+
+        foreach ((string item, int count) in plot.Materials)
+        {
+            Player.Inventory.Add(Services.Catalog.Items[item], count);
+        }
+
+        Services.Settlement.Contribute(Context, Player, plot.Id);
     }
 
     /// <summary>Forgets what the director has done today, as a new day would.</summary>
@@ -195,6 +230,7 @@ internal sealed class TestGame
             Cell door = Services.Generator.DoorOf(id);
             villager.Arrived = true;
             villager.ArrivalDay = World.Day;
+            villager.FedDay = int.MaxValue;
             villager.Map = Farm.Id;
             villager.X = door.X + 0.5f;
             villager.Y = door.Y + 1.6f;

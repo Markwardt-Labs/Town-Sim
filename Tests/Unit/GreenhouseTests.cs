@@ -26,7 +26,6 @@ internal sealed class GreenhouseTests(Node testScene) : TestClass(testScene)
         Build();
 
         game.World.Projects.ShouldNotContain("greenhouse");
-        game.Messages.ShouldContain("That has to wait for a seed merchant.");
         game.World.Money.ShouldBe(10_000);
 
         game.Arrive("marigold");

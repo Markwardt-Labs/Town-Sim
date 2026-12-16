@@ -126,6 +126,8 @@ internal sealed class GamepadScreensTests(Node testScene) : TestClass(testScene)
         session.Pending.Add(new SimEvent { Kind = SimEventKind.OpenBoard });
         await Pad(JoyButton.LeftStick);
         await TestScene.Frames();
+        screen!.Menu.Press("Requests");
+        await TestScene.Frames(2);
         List<Button> deliver = screen!.Menu.Buttons("Deliver");
         deliver[1].GrabFocus();
 

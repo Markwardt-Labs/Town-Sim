@@ -36,7 +36,7 @@ internal enum CommandKind
     /// <summary>Upgrade the tool in the slot in Number.</summary>
     Upgrade,
 
-    /// <summary>Build the project in Text.</summary>
+    /// <summary>Bring materials toward the plot in Text: a project, a tent or a better home.</summary>
     Build,
 
     /// <summary>Answer the villager with Text.</summary>
@@ -197,4 +197,10 @@ internal enum CommandKind
 
     /// <summary>Change which table game is being played, before the first move or once a round is over.</summary>
     ChangeGame,
+
+    /// <summary>Hand over the supplies the villager in Text asks for, at the message board, so that they move in tomorrow.</summary>
+    Recruit,
+
+    /// <summary>Give the villager in Text a meal, at the message board.</summary>
+    Feed,
 }

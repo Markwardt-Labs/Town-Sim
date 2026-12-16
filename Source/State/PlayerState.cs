@@ -31,6 +31,9 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets a value indicating whether someone is playing the character now.</summary>
     public bool Connected { get; set; }
 
+    /// <summary>Gets or sets every kind of item they have ever carried, which decides which recipes they know of.</summary>
+    public HashSet<string> Seen { get; set; } = [];
+
     /// <summary>Gets or sets the map.</summary>
     public string Map { get; set; } = "";
 

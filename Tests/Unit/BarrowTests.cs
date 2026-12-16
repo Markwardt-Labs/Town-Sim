@@ -76,10 +76,8 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
 
         game.Send(player, CommandKind.Interact, TestAt.Of("dunes", 35, 6));
         game.Messages.ShouldContain(message => message.Contains("You will need"));
-        game.Services.Settlement.Goals(game.Context).ShouldNotContain(goal => goal.Contains("barrow door"));
 
         game.Arrive("cassius");
-        game.Services.Settlement.Goals(game.Context).ShouldContain(goal => goal.Contains("barrow door"));
         game.World.Money = 1200;
 
         foreach ((string item, int count) in (ReadOnlySpan<(string, int)>)[("amethyst", 2), ("topaz", 2), ("ancient_coin", 1)])

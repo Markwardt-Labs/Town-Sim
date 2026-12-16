@@ -1174,6 +1174,38 @@ static partial class Art
         return c;
     }
 
+    private static Canvas TentWall()
+    {
+        Random rng = Seeded("tent_wall");
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "cdb88c");
+        for (int x = 0; x < 16; x += 8)
+        {
+            c.Rect(x, 0, 1, 16, "a08c64").Rect(x + 1, 0, 1, 16, "e4d4aa");
+        }
+
+        for (int y = 3; y < 16; y += 5)
+        {
+            c.Rect(0, y, 16, 1, "bba578");
+        }
+
+        Speckle(c, rng, "d8c498", 26);
+        return c;
+    }
+
+    private static Canvas TentFloor()
+    {
+        Random rng = Seeded("tent_floor");
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "6c6044");
+        for (int y = 0; y < 16; y += 4)
+        {
+            c.Rect(0, y, 16, 1, "5c5238");
+        }
+
+        Speckle(c, rng, "7c6e50", 30);
+        Speckle(c, rng, "544a32", 18);
+        return c;
+    }
+
     private static Canvas WallTop()
     {
         Random rng = Seeded("wall_top");
@@ -1525,6 +1557,8 @@ static partial class Art
         Add("rug_ochre", Rug("c08c38", "b48030", "8c3c30", "d8a850", "f8e8b0", "3c5c78"));
         Add("rug_teal", Rug("347878", "2c6c6c", "f0d890", "4c9494", "fcf0c0", "a84c40"));
         Add("wall", Wall());
+        Add("tent_wall", TentWall());
+        Add("tent_floor", TentFloor());
         Add("wall_top", WallTop());
         Add("cave_floor0", CaveFloor("cave_floor0"));
         Add("cave_floor1", CaveFloor("cave_floor1"));
@@ -2904,6 +2938,21 @@ static partial class Art
         return c.Outline();
     }
 
+    private static Canvas SleepingBag()
+    {
+        Canvas c = New(16, 32);
+        c.Rect(2, 6, 12, 23, "4a6c48").Rect(2, 6, 12, 1, "6c9468").Rect(2, 28, 12, 1, "34503a");
+        c.Rect(3, 8, 10, 5, "f0e8d0").Rect(3, 8, 10, 1, "ffffff").Rect(3, 12, 10, 1, "c8bca0");
+        c.Rect(2, 15, 12, 13, "b8503c");
+        for (int y = 17; y < 28; y += 4)
+        {
+            c.Rect(2, y, 12, 1, "d8705c");
+        }
+
+        c.Rect(7, 15, 2, 13, "8c3c30").Rect(2, 14, 12, 1, "6c2c28");
+        return c.Outline();
+    }
+
     private static Canvas Shelf()
     {
         Canvas c = New(16, 32);
@@ -3167,6 +3216,7 @@ static partial class Art
         Add("torch_1", Torch(1));
         Add("torch_2", Torch(2));
         Add("bed", Bed());
+        Add("sleeping_bag", SleepingBag());
         Add("shelf", Shelf());
         Add("bench", Bench());
         Add("fireplace", Fireplace());
@@ -4490,8 +4540,9 @@ static partial class Art
             Chimney(c, 54, 6, 8, 30, brick);
             SidedWall(c, 6, 46, 60, 41, wall);
             Part(c, l => Bricks(l, 6, 80, 60, 7, Stone));
-            Roof(c, roof, (1, 52), (12, 12), (60, 12), (71, 52));
+            HipRoof(c, roof, 52, 12, 1, 12, 60, 71, 8);
             Ridge(c, 11, 10, 50, roof);
+            CrossGable(c, roof, 44, 58, 20, 26, 12);
             Roof(c, roof, (24, 58), (44, 26), (64, 58));
             Part(c, l => l.Poly(wall.Mid, (29, 56), (44, 33), (59, 56)).Rect(30, 55, 29, 5, wall.Mid).Rect(33, 50, 22, 1, wall.Dark));
             RoundWindow(c, 44, 43, 5);
@@ -4516,8 +4567,9 @@ static partial class Art
                 l.Box(7, 89, 74, 3, Wood);
                 l.Rect(7, 62, 74, 4, wall.Dark);
             });
-            Roof(c, roof, (1, 62), (15, 14), (73, 14), (87, 62));
+            HipRoof(c, roof, 62, 14, 1, 15, 73, 87, 9);
             Ridge(c, 14, 12, 60, roof);
+            CrossGable(c, roof, 44, 64, 25, 24, 10);
             Roof(c, roof, (19, 64), (44, 24), (69, 64));
             Part(c, l => l.Poly(wall.Mid, (26, 62), (44, 33), (62, 62)).Rect(27, 61, 35, 5, wall.Mid).Rect(33, 56, 22, 1, wall.Dark));
             RoundWindow(c, 44, 46, 6);
@@ -4543,7 +4595,7 @@ static partial class Art
 
                 l.Rect(8, h - 66, 84, 4, wall.Dark);
             });
-            Roof(c, roof, (4, h - 66), (16, 8), (84, 8), (96, h - 66));
+            HipRoof(c, roof, h - 66, 8, 4, 16, 84, 96, 10);
             Ridge(c, 15, 6, 70, roof);
             Chimney(c, 15, 4, 9, 12, brick);
             Chimney(c, 78, 4, 9, 12, brick);
@@ -4586,6 +4638,25 @@ static partial class Art
     // A capped ridge along the top of a broad roof.
     private static void Ridge(Canvas c, int x, int y, int w, Ramp roof)
         => Roofing(c, l => l.Rect(x, y, w, 3, roof.Dark).Rect(x, y, w, 1, roof.Light));
+
+    // The same roof turned away from the light: a plane seen at a slant reads as a separate face, not as more of the front.
+    private static Ramp Turned(Ramp r, float amount)
+        => new(r.Dark.Mix("2b1a2c", amount), r.Mid.Mix(r.Dark, amount * 1.4f), r.Light.Mix(r.Mid, amount * 1.6f));
+
+    // A hip roof seen from above and in front: a front plane between two slanting side planes that fall away from the viewer.
+    private static void HipRoof(Canvas c, Ramp roof, int eaveY, int ridgeY, int left, int ridgeLeft, int ridgeRight, int right, int hip)
+    {
+        Shingles(c, Turned(roof, 0.3f), false, (left, eaveY), (ridgeLeft, ridgeY), (ridgeLeft + hip, ridgeY), (left + hip, eaveY));
+        Shingles(c, Turned(roof, 0.6f), false, (right, eaveY), (ridgeRight, ridgeY), (ridgeRight - hip, ridgeY), (right - hip, eaveY));
+        Roof(c, roof, (left + hip, eaveY), (ridgeLeft + hip, ridgeY), (ridgeRight - hip, ridgeY), (right - hip, eaveY));
+    }
+
+    // A gable that faces the viewer: its two roof planes run back up the slope from the rake, the near one lit and the far one in shade.
+    private static void CrossGable(Canvas c, Ramp roof, int center, int baseY, int halfWidth, int apexY, int depth)
+    {
+        Shingles(c, new(roof.Dark, roof.Mid.Mix(roof.Light, 0.4f), roof.Light.Mix("fff4dc", 0.15f)), false, (center - halfWidth, baseY), (center, apexY), (center, apexY - depth), (center - halfWidth, baseY - depth));
+        Shingles(c, Turned(roof, 0.55f), false, (center, apexY), (center + halfWidth, baseY), (center + halfWidth, baseY - depth), (center, apexY - depth));
+    }
 
     private static void RoundWindow(Canvas c, int x, int y, int radius)
         => Part(c, l => l.Ellipse(x, y, radius, radius, Wood.Mid).Ellipse(x, y, radius - 1.5f, radius - 1.5f, "fce48c").Line(x, y - radius + 2, x, y + radius - 2, Wood.Dark).Line(x - radius + 2, y, x + radius - 2, y, Wood.Dark));
@@ -4798,7 +4869,7 @@ static partial class Art
             l.Box(6, 104, 104, 5, Wood);
             l.Rect(8, 66, 100, 4, plaster.Dark);
         });
-        Roof(c, roof, (3, 66), (18, 14), (98, 14), (113, 66));
+        HipRoof(c, roof, 66, 14, 3, 18, 98, 113, 10);
         Ridge(c, 17, 12, 82, roof);
         Roof(c, roof, (34, 68), (58, 4), (82, 68));
         Part(c, l => l.Poly(plaster.Mid, (41, 66), (58, 21), (75, 66)).Rect(56, 23, 4, 43, Wood.Mid).Rect(42, 62, 33, 3, Wood.Mid));
@@ -7617,8 +7688,9 @@ static partial class Art
 
             l.Rect(6, 44, 3, 42, "f0e8d4").Rect(63, 44, 3, 42, "c8bcb0").Rect(6, 83, 60, 3, Wood.Mid).Rect(6, 83, 60, 1, Wood.Light).Rect(6, 48, 60, 4, boards.Dark);
         });
-        Roof(c, roof, (1, 50), (16, 14), (56, 14), (71, 50));
+        HipRoof(c, roof, 50, 14, 1, 16, 56, 71, 7);
         Ridge(c, 15, 12, 42, roof);
+        CrossGable(c, roof, 36, 50, 22, 24, 8);
         Roof(c, roof, (14, 50), (36, 24), (58, 50));
         Part(c, l => l.Poly(boards.Mid, (20, 49), (36, 31), (52, 49)).Rect(24, 47, 24, 1, boards.Dark));
         Part(c, l => l.Line(19, 49, 35, 31, "f0e8d4").Line(36, 31, 53, 49, "f0e8d4").Line(20, 49, 35, 32, "f0e8d4").Line(36, 32, 52, 49, "c8bcb0"), 0.6f);
@@ -7659,10 +7731,10 @@ static partial class Art
         Rgba trim = "f4ecd8";
         Part(c, l =>
         {
-            l.Poly(red.Mid, (6, 58), (14, 30), (44, 8), (74, 30), (82, 58), (82, 110), (6, 110));
+            l.Poly(red.Mid, (6, 58), (12, 40), (44, 16), (76, 40), (82, 58), (82, 110), (6, 110));
             for (int x = 11; x < 81; x += 6)
             {
-                for (int y = 8; y < 110; y++)
+                for (int y = 16; y < 110; y++)
                 {
                     if (l.Solid(x, y))
                     {
@@ -7674,20 +7746,24 @@ static partial class Art
         });
 
         // Gambrel roof bands with a white edge.
-        Shingles(c, roof, true, (1, 60), (11, 27), (18, 32), (8, 62));
-        Shingles(c, roof, true, (80, 62), (70, 32), (77, 27), (87, 60));
-        Shingles(c, roof, false, (11, 27), (44, 3), (44, 13), (18, 32));
-        Shingles(c, roof, false, (44, 3), (77, 27), (70, 32), (44, 13));
-        Part(c, l => l.Line(18, 34, 43, 15, trim).Line(44, 15, 69, 34, trim).Line(9, 60, 18, 34, trim).Line(69, 34, 78, 60, trim), 0.6f);
+        Shingles(c, Turned(roof, 0.35f), false, (1, 60), (11, 36), (11, 27), (1, 51));
+        Shingles(c, Turned(roof, 0.6f), false, (87, 60), (77, 36), (77, 27), (87, 51));
+        Shingles(c, new(roof.Dark, roof.Mid.Mix(roof.Light, 0.4f), roof.Light), false, (11, 36), (44, 13), (44, 4), (11, 27));
+        Shingles(c, Turned(roof, 0.3f), false, (44, 13), (77, 36), (77, 27), (44, 4));
+        Shingles(c, roof, true, (1, 60), (11, 36), (18, 40), (8, 62));
+        Shingles(c, roof, true, (87, 60), (77, 36), (70, 40), (80, 62));
+        Shingles(c, roof, true, (11, 36), (44, 13), (44, 21), (18, 40));
+        Shingles(c, roof, true, (44, 13), (77, 36), (70, 40), (44, 21));
+        Part(c, l => l.Line(18, 42, 43, 23, trim).Line(44, 23, 69, 42, trim).Line(9, 62, 18, 42, trim).Line(69, 42, 78, 62, trim), 0.6f);
         Part(c, l => l.Rect(6, 60, 76, 3, trim).Rect(6, 62, 76, 1, "c8bcb0").Rect(6, 60, 3, 50, trim).Rect(79, 60, 3, 50, "c8bcb0"));
 
         // Hay loft under its hoist beam.
         Part(c, l =>
         {
-            l.Rect(32, 30, 24, 25, trim).Rect(34, 32, 20, 21, "3a2434");
-            l.Ball(40, 50, 6, 4, new Ramp("b4802c", "e4bc48", "fce484")).Ball(49, 51, 5, 3.5f, new Ramp("b4802c", "e4bc48", "fce484"));
+            l.Rect(32, 34, 24, 25, trim).Rect(34, 36, 20, 21, "3a2434");
+            l.Ball(40, 54, 6, 4, new Ramp("b4802c", "e4bc48", "fce484")).Ball(49, 55, 5, 3.5f, new Ramp("b4802c", "e4bc48", "fce484"));
         });
-        Part(c, l => l.Rect(43, 22, 2, 8, Iron.Mid).Rect(41, 26, 6, 1, Iron.Dark));
+        Part(c, l => l.Rect(43, 26, 2, 8, Iron.Mid).Rect(41, 30, 6, 1, Iron.Dark));
 
         // Twin doors with cross braces.
         Part(c, l =>
@@ -10188,6 +10264,13 @@ static partial class Art
             l.Rect(10, 29, 68, 1, frame.Mid).Rect(5, 40, 78, 1, frame.Mid);
             l.Line(48, 27, 58, 18, "ffffff").Line(66, 45, 73, 38, "ffffff");
         });
+        Part(c, l =>
+        {
+            l.Poly(glass.Dark.Mix(glass.Mid, 0.3f), (1, 50), (16, 14), (23, 14), (9, 50));
+            l.Poly(glass.Dark, (87, 50), (72, 14), (65, 14), (79, 50));
+            l.Line(23, 14, 9, 50, frame.Mid).Line(65, 14, 79, 50, frame.Mid);
+            l.Line(12, 31, 6, 31, frame.Mid).Line(76, 31, 82, 31, frame.Mid);
+        }, 0.6f);
         Part(c, l => l.Rect(15, 12, 58, 3, frame.Mid).Rect(15, 12, 58, 1, frame.Light));
         Part(c, l => l.Rect(1, 49, 86, 3, frame.Mid).Rect(1, 49, 86, 1, frame.Light).Rect(1, 51, 86, 1, frame.Dark));
         for (int x = 20; x < 72; x += 12)
@@ -10196,6 +10279,12 @@ static partial class Art
         }
 
         // Gabled porch over the door.
+        Part(c, l =>
+        {
+            l.Poly(glass.Mid.Mix(glass.Light, 0.5f), (30, 60), (44, 40), (44, 31), (30, 51));
+            l.Poly(glass.Dark, (44, 40), (58, 60), (58, 51), (44, 31));
+            l.Line(30, 51, 44, 31, frame.Light).Line(44, 31, 58, 51, frame.Mid);
+        }, 0.6f);
         Part(c, l => l.Poly(glass.Light, (30, 60), (44, 40), (58, 60)));
         Part(c, l => l.Line(30, 60, 44, 40, frame.Light).Line(44, 40, 58, 60, frame.Mid).Line(31, 60, 44, 41, frame.Light).Line(44, 41, 57, 60, frame.Mid).Line(44, 43, 44, 59, frame.Mid).Rect(30, 59, 29, 2, frame.Mid), 0.6f);
         Part(c, l => l.Rect(43, 35, 2, 5, frame.Mid).Rect(42, 34, 4, 2, Gold.Mid).Px(42, 34, Gold.Light), 0.6f);
@@ -10238,7 +10327,7 @@ static partial class Art
             l.Rect(5, 40, 62, 4, boards.Dark);
             l.Rect(5, 36, 3, 41, PaleWood.Mid).Rect(5, 36, 1, 41, PaleWood.Light).Rect(64, 36, 3, 41, PaleWood.Dark);
         });
-        Roof(c, roof, (1, 42), (15, 12), (57, 12), (71, 42));
+        HipRoof(c, roof, 42, 12, 1, 15, 57, 71, 8);
         Ridge(c, 14, 10, 44, roof);
         Roof(c, roof, (24, 44), (44, 16), (64, 44));
         Part(c, l => l.Poly(boards.Mid, (29, 42), (44, 22), (59, 42)).Rect(29, 41, 31, 4, boards.Mid).Line(44, 24, 44, 44, boards.Dark).Line(38, 32, 38, 44, boards.Dark).Line(50, 32, 50, 44, boards.Dark));
@@ -38698,7 +38787,7 @@ static partial class Art
 
             l.Box(4, 61, 72, 4, Wood);
         });
-        Roof(c, roof, (1, 41), (12, 20), (68, 20), (79, 41));
+        HipRoof(c, roof, 41, 20, 1, 12, 68, 79, 7);
         Ridge(c, 11, 18, 58, roof);
         Pipe(c, 3, 42, 20, false, Copper);
         Pipe(c, 57, 42, 20, false, Copper);

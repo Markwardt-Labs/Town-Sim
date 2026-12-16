@@ -97,6 +97,7 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
         player.Relationship("rowan").Points = 500;
         player.Relationship("finn").Points = 500;
         game.World.Cleared.Add("log");
+        game.World.Recruits.Add("sable");
         game.State.Phase = DayPhase.Evening;
 
         using JsonDocument read = JsonDocument.Parse(game.Services.Digest.World(game.Context));

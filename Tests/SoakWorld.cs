@@ -171,7 +171,6 @@ internal sealed class SoakWorld : IDisposable
             Cell door = services.Generator.DoorOf(info.Id);
             villager.Arrived = true;
             villager.ArrivalDay = 1;
-            villager.EligibleDay = 1;
             villager.Map = "overworld";
             villager.X = door.X + 0.5f;
             villager.Y = door.Y + 1.6f;

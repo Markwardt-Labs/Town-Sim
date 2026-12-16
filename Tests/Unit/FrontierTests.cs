@@ -151,7 +151,6 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
         game.Services.Director.Encounter(game.Context, "forage", "coast", 1, "x").ShouldBe("The coast is still cut off.");
 
         game.Arrive("finn");
-        game.Services.Settlement.Goals(game.Context).ShouldContain(goal => goal.StartsWith("Deal with the washed-out causeway", StringComparison.Ordinal));
         game.World.Money = 1000;
         player.Inventory[20] = new ItemStack { Item = "wood", Count = 60 };
         player.Inventory[21] = new ItemStack { Item = "stone", Count = 30 };
@@ -194,11 +193,11 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
         player.Inventory[21] = new ItemStack { Item = "stone", Count = 500 };
 
         game.Send(player, CommandKind.Build, text: "coop");
-        game.Messages.ShouldContain("That has to wait for a rancher.");
+        game.World.Projects.ShouldNotContain("coop");
 
         game.Arrive("hazel");
         game.Send(player, CommandKind.Build, text: "barn");
-        game.Messages.ShouldContain("Build the coop first.");
+        game.World.Projects.ShouldNotContain("barn");
 
         game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 52, 43))] = new MapObject { Kind = ObjectKind.Rock, Item = "rock" };
         game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 60, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest" };
@@ -211,23 +210,16 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
         game.Farm.ObjectAt(TestAt.Of("settlement", 60, 44))!.Item.ShouldBe("chest");
     }
 
-    /// <summary>The rancher comes after the seed merchant and harvests, the tinker after the smith and bars.</summary>
+    /// <summary>The rancher comes after the seed merchant, the tinker after the smith.</summary>
     [Test]
     public void TheNewestNeighborsHaveTheirConditions()
     {
-        game.World.Count("harvest", 12);
-        game.World.Count("bars", 3);
         Eligible("hazel", false);
         Eligible("tamsin", false);
 
         game.Arrive("marigold", "bram");
         Eligible("hazel", true);
         Eligible("tamsin", true);
-
-        game.World.Count("harvest", -1);
-        game.World.Count("bars", -1);
-        Eligible("hazel", false);
-        Eligible("tamsin", false);
     }
 
     /// <summary>The new neighbors' lessons and wares can be had once they live here.</summary>

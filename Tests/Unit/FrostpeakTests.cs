@@ -42,9 +42,7 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
         MapState highlands = game.State.MapOf("highlands")!;
         Cell ice = TestAt.Of("highlands", 21, 1);
         game.Arrive("bram");
-        game.Services.Settlement.Goals(game.Context).ShouldNotContain(goal => goal.Contains("frozen icefall"));
         game.World.Cleared.Add("rockfall");
-        game.Services.Settlement.Goals(game.Context).ShouldContain(goal => goal.Contains("frozen icefall"));
 
         game.World.Money = 2500;
         Carry("coal", 40);

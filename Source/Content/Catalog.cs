@@ -42,6 +42,18 @@ internal interface ICatalog
     /// <summary>Gets the shared building projects.</summary>
     IReadOnlyList<ProjectInfo> Projects { get; }
 
+    /// <summary>Gets what each villager asks before moving in.</summary>
+    IReadOnlyList<RecruitInfo> Recruits { get; }
+
+    /// <summary>Gets the guided first steps, in order.</summary>
+    IReadOnlyList<MissionInfo> Missions { get; }
+
+    /// <summary>Gets the three levels a villager's home can be raised to.</summary>
+    IReadOnlyList<UpgradeInfo> Upgrades { get; }
+
+    /// <summary>Gets how many neighbors have to live here before each tier of the board is listed, from the first.</summary>
+    IReadOnlyList<int> BoardTiers { get; }
+
     /// <summary>Gets the obstacles.</summary>
     IReadOnlyList<ObstacleInfo> Obstacles { get; }
 
@@ -1426,6 +1438,10 @@ internal sealed class Catalog : ICatalog
             new() { Output = "path_stone", Count = 4, Ingredients = Cost(("stone", 4)) },
             new() { Output = "torch", Count = 2, Ingredients = Cost(("wood", 2), ("sap", 2)) },
             new() { Output = "workbench", Ingredients = Cost(("wood", 25), ("stone", 5)) },
+            new() { Output = "hoe", Ingredients = Cost(("wood", 8), ("stone", 4)) },
+            new() { Output = "watering_can", Ingredients = Cost(("wood", 6), ("stone", 6)) },
+            new() { Output = "rod", Ingredients = Cost(("wood", 8), ("fiber", 6)) },
+            new() { Output = "sword", Ingredients = Cost(("wood", 5), ("stone", 10)) },
             new() { Output = "rowboat", NeedsWorkbench = true, Ingredients = Cost(("wood", 40), ("fiber", 15)) },
             new() { Output = "game_table", NeedsWorkbench = true, Ingredients = Cost(("wood", 30), ("fiber", 6)) },
             new() { Output = "campfire", Ingredients = Cost(("wood", 10), ("stone", 8)) },
@@ -1719,6 +1735,7 @@ internal sealed class Catalog : ICatalog
 
         Projects =
         [
+            new() { Id = "board", Name = "Message Board", Description = "Lists the neighbors who could join you, and the requests that come in.", Gold = 0, Materials = Cost(("wood", 20), ("stone", 10)) },
             new() { Id = "home_1", Name = "Cabin", Description = "Turns your tent into a wooden cabin, which can hold a spouse.", Gold = 500, Materials = Cost(("wood", 60), ("stone", 20)) },
             new() { Id = "home_2", Name = "Farmhouse", Description = "A roomy farmhouse with a fireplace.", Gold = 3000, Materials = Cost(("wood", 150), ("stone", 100)), Requires = "home_1" },
             new() { Id = "well", Name = "Village Well", Description = "Clean water in the square. A village needs one.", Gold = 600, Materials = Cost(("stone", 60), ("wood", 20)) },
@@ -1731,6 +1748,50 @@ internal sealed class Catalog : ICatalog
             new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Gold = 4000, Materials = Cost(("wood", 100), ("iron_bar", 5)), Needs = "hazel" },
             new() { Id = "hutch", Name = "Slime Hutch", Description = "A damp little house and pen for eight slimes, caught alive with a slime jar.", Gold = 1500, Materials = Cost(("wood", 100), ("stone", 80), ("slime_gel", 10)), Needs = "hazel" },
             new() { Id = "workshop", Name = "Tinker's Workshop", Description = "Benches and a crane, where the great works of the Aurel can be built anew.", Gold = 1200, Materials = Cost(("wood", 80), ("stone", 40), ("copper_bar", 3)), Needs = "tamsin" },
+        ];
+
+        Recruits =
+        [
+            new() { Villager = "pell", Tier = 1, Tent = Cost(("wood", 10), ("fiber", 5)), Supplies = Cost(("bread", 2)) },
+            new() { Villager = "rowan", Tier = 1, Tent = Cost(("wood", 12), ("stone", 4)), Supplies = Cost(("wood", 20), ("bread", 2)) },
+            new() { Villager = "marigold", Tier = 1, Tent = Cost(("wood", 10), ("fiber", 8)), Supplies = Cost(("fiber", 10), ("bread", 2)), Brings = Cost(("parsnip_seeds", 12)) },
+            new() { Villager = "bram", Tier = 2, Tent = Cost(("wood", 20), ("stone", 8)), TentGold = 50, Supplies = Cost(("stone", 30), ("bread", 3)) },
+            new() { Villager = "sable", Tier = 2, Tent = Cost(("wood", 20), ("fiber", 10)), TentGold = 50, Supplies = Cost(("wood", 20), ("bread", 3)) },
+            new() { Villager = "finn", Tier = 2, Tent = Cost(("wood", 20), ("fiber", 10)), TentGold = 50, Supplies = Cost(("fiber", 15), ("bread", 3)) },
+            new() { Villager = "elowen", Tier = 2, Tent = Cost(("wood", 20), ("fiber", 12)), TentGold = 50, Supplies = Cost(("fiber", 20), ("bread", 3)) },
+            new() { Villager = "hazel", Tier = 2, Tent = Cost(("wood", 25), ("fiber", 10)), TentGold = 50, Supplies = Cost(("wood", 25), ("fiber", 15), ("bread", 3)) },
+            new() { Villager = "juniper", Tier = 3, Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("wood", 30), ("stone", 20), ("bread", 4)) },
+            new() { Villager = "cassius", Tier = 3, Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("stone", 40), ("bread", 4)) },
+            new() { Villager = "tamsin", Tier = 3, Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("copper_bar", 2), ("bread", 4)) },
+            new() { Villager = "wren", Tier = 3, Tent = Cost(("wood", 30), ("fiber", 20)), TentGold = 150, Supplies = Cost(("wood", 30), ("fiber", 20), ("bread", 4)) },
+            new() { Villager = "orrin", Tier = 3, Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("iron_bar", 1), ("bread", 4)) },
+            new() { Villager = "samira", Tier = 3, Tent = Cost(("wood", 30), ("fiber", 20)), TentGold = 150, Supplies = Cost(("fiber", 30), ("bread", 4)) },
+            new() { Villager = "ione", Tier = 4, Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("iron_bar", 2), ("bread", 5)) },
+            new() { Villager = "lark", Tier = 4, Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("wood", 50), ("bread", 5)) },
+            new() { Villager = "odile", Tier = 4, Tent = Cost(("wood", 40), ("fiber", 25)), TentGold = 300, Supplies = Cost(("fiber", 40), ("bread", 5)) },
+            new() { Villager = "teasel", Tier = 4, Tent = Cost(("wood", 40), ("fiber", 25)), TentGold = 300, Supplies = Cost(("cloth", 2), ("bread", 5)) },
+            new() { Villager = "halvard", Tier = 4, Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("stone", 50), ("bread", 5)) },
+            new() { Villager = "yarrow", Tier = 4, Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("stone", 60), ("bread", 5)) },
+        ];
+
+        Missions =
+        [
+            new() { Title = "Gather wood", Text = "Swing your axe at the trees: gather 20 wood.", Counter = "wood", Target = 20 },
+            new() { Title = "Break stone", Text = "Swing your pickaxe at rocks: gather 15 stone.", Counter = "stone", Target = 15 },
+            new() { Title = "Make a hoe", Text = "Open the Craft tab and make a hoe from wood and stone.", Counter = "crafted_hoe", Target = 1 },
+            new() { Title = "Make a watering can", Text = "Open the Craft tab and make a watering can.", Counter = "crafted_watering_can", Target = 1 },
+            new() { Title = "Build the message board", Text = "Open the Build tab and bring wood and stone to the message board's plot in the square.", Counter = "built_board", Target = 1 },
+            new() { Title = "Put up a tent", Text = "Read the message board: it lists who could join you. Bring materials to build a tent for one of them.", Counter = "tents", Target = 1 },
+            new() { Title = "Recruit a neighbor", Text = "Once a tent stands, hand over the supplies listed on the board to recruit its villager. They move in the next day.", Counter = "recruited", Target = 1 },
+            new() { Title = "Welcome three neighbors", Text = "Keep recruiting from the board, and keep your neighbors fed.", Counter = "residents", Target = 3 },
+            new() { Title = "Build a thriving settlement", Text = "Recruit from every tier of the board as new names appear, and raise your neighbors' homes.", Counter = "residents", Target = 8 },
+        ];
+
+        Upgrades =
+        [
+            new() { Level = 1, Name = "Cottage", Materials = Cost(("wood", 50), ("stone", 20)), Gold = 300, Meal = 40 },
+            new() { Level = 2, Name = "House", Materials = Cost(("wood", 100), ("stone", 60)), Gold = 1200, Meal = 90 },
+            new() { Level = 3, Name = "Villa", Materials = Cost(("wood", 150), ("stone", 100), ("iron_bar", 3)), Gold = 4000, Meal = 180 },
         ];
 
         Voyages =
@@ -2633,6 +2694,18 @@ internal sealed class Catalog : ICatalog
     public IReadOnlyList<ProjectInfo> Projects { get; }
 
     /// <inheritdoc />
+    public IReadOnlyList<RecruitInfo> Recruits { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<MissionInfo> Missions { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<UpgradeInfo> Upgrades { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<int> BoardTiers { get; } = [0, 2, 4, 8];
+
+    /// <inheritdoc />
     public IReadOnlyList<ObstacleInfo> Obstacles { get; }
 
     /// <inheritdoc />
@@ -3307,7 +3380,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Left a big city workshop after it started stamping out furniture by steam press. Wants to build one town properly before getting old.",
                 Story = "I used to work at a big city workshop, until the steam presses came. I want to build one town properly before I get old.",
                 Offers = "Home upgrades, settlement projects, the broken bridge, the fallen log and, one day, a ship that sails the sky.",
-                ArrivalHint = "Gather 20 wood so there is something to build with.",
+                ArrivalHint = "Nothing beyond a tent and supplies.",
                 Loved = ["pumpkin_pie", "iron_bar", "berry_tart"], Liked = ["wood", "bread", "sap", "salad", "ale", "omelet", "apple", "potato_salad", "skystone"], Disliked = ["slime_gel", "old_boot", "tin_can", "bat_wing"],
                 Stock = [Sells("wood", 10), Sells("stone", 20), Sells("fence", 12), Sells("red_rug", 100), Sells("armchair", 150), Sells("floor_lamp", 180), Sells("dining_table", 220), Sells("bookshelf", 260)],
                 Room = new() { Floor = "floor_birch", Rug = "green" },
@@ -3350,7 +3423,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Youngest of nine from an orchard family, traveling with a cart of seeds to find soil of her own.",
                 Story = "I am the youngest of nine from an orchard family. I packed a cart full of seeds to find soil of my own.",
                 Offers = "Seeds, farming know-how, bouquets, sprinklers and scarecrows.",
-                ArrivalHint = "Harvest 4 crops to show the soil here is good.",
+                ArrivalHint = "Nothing beyond a tent and supplies.",
                 Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["pressed_flower", "daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip", "sunflower_honey", "tulip_honey", "pineapple", "lemonade", "cucumber", "poppy", "pansy", "flame_tulip", "dusk_sunflower", "oat_cookies", "snow_pea", "saffron", "lettuce", "asparagus", "raspberry_fool", "pear", "blossom_honey", "apricot_turnover"], Disliked = ["stone", "coal", "bone"],
                 Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("leek_seeds", 50), Sells("zucchini_seeds", 70), Sells("turnip_seeds", 30), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("birdseed", 8), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("pear_sapling", 950), Sells("fig_sapling", 1100), Sells("lemon_sapling", 1000, 2), Sells("olive_sapling", 950, 2), Sells("tea_sapling", 900), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35), Sells("lavender_seeds", 90), Sells("mulch", 15), Sells("bone_meal", 60), Sells("oats_seeds", 20), Sells("cucumber_seeds", 55), Sells("yam_seeds", 65), Sells("rye_seeds", 35), Sells("poppy_seeds", 40), Sells("aster_seeds", 50), Sells("pansy_seeds", 45), Sells("snow_pea_seeds", 80), Sells("saffron_seeds", 80), Sells("artichoke_seeds", 90), Sells("lettuce_seeds", 35), Sells("asparagus_seeds", 90), Sells("raspberry_seeds", 110), Sells("broccoli_seeds", 70), Sells("brussels_sprout_seeds", 75), Sells("gear_gourd_seeds", 90), Sells("glimmerberry_seeds", 120), Sells("umbrella", 350)],
                 Room = new() { Wall = "wall_roses", Rug = "green" },
@@ -3391,7 +3464,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Forged weapons for a war he stopped believing in. Now he only makes tools, and means to keep it that way.",
                 Story = "I forged weapons once, for a war I stopped believing in. Tools are all I make now, and I mean to keep it that way.",
                 Offers = "Tool upgrades, smelting, and clearing the rockslide to the mine.",
-                ArrivalHint = "After Rowan arrives, gather 40 stone.",
+                ArrivalHint = "A carpenter must live here already.",
                 Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz", "geode", "onion", "pale_ale", "obsidian", "ploughmans_plate", "brass_bar"], Disliked = ["daffodil", "salad"],
                 Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("gold_pan", 200), Sells("torch", 15), Sells("bomb", 60), Sells("firework", 50), Sells("war_hammer", 1500)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "ochre" },
@@ -3519,7 +3592,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Raised by a hermit healer, she is searching for the glowcap grove her teacher spoke of while dying.",
                 Story = "A hermit healer raised me. The last thing my teacher spoke of was a grove of glowcaps, and I am still looking for it.",
                 Offers = "Potions, healing and foraging wisdom.",
-                ArrivalHint = "With the forest open, forage 8 wild things.",
+                ArrivalHint = "Open the forest by clearing the fallen log.",
                 Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["pressed_flower", "watercress", "nettle", "elderflower", "nettle_soup", "mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "tea_set", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster", "leek", "leek_tart", "mushroom_broth"], Disliked = ["boar_hide", "coal", "bat_wing"],
                 Stock = [Sells("health_potion", 120), Sells("energy_tonic", 120), Sells("mint_herb", 70)],
                 Room = new() { Wall = "wall_panels", Rug = "green" },
@@ -3562,7 +3635,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Ran a roadside inn until the road moved. She has been looking for a crowd ever since.",
                 Story = "I ran a roadside inn until the road moved. I have been looking for a crowd ever since.",
                 Offers = "Hot meals, recipes and festivals.",
-                ArrivalHint = "Grow the settlement to a village: four neighbors and the well.",
+                ArrivalHint = "Four neighbors living here, and the village well built.",
                 Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["water_chestnut", "blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich", "saffron", "artichoke", "saffron_buns", "goose_egg", "goose_mayonnaise", "frittata", "cheese_souffle", "turkey_egg", "jam_roll", "ember_chili", "sky_melon", "cloud_cap"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
                 Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("canvas", 60), Sells("piano", 1500), Sells("party_hat", 300), Sells("marshmallow", 30)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_terracotta" },
@@ -3647,7 +3720,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Sold the family dairy to pay a brother's debts and kept only the milking stool. Means to start again.",
                 Story = "I sold the family dairy to pay my brother's debts and kept only the milking stool. I mean to start again.",
                 Offers = "Coops, barns, farm animals, hay and farmhouse cooking.",
-                ArrivalHint = "With a seed merchant here, harvest 12 crops.",
+                ArrivalHint = "A seed merchant must live here already.",
                 Loved = ["cheesecake", "large_milk", "apple"], Liked = ["egg", "milk", "cheese", "omelet", "mayonnaise", "wheat", "kale", "carrot", "goat_cheese", "goat_milk", "banana", "quail_egg", "fleece", "oats", "cornbread", "zucchini", "zucchini_bread", "artichoke", "stuffed_artichoke", "goose_egg", "yak_milk", "yak_cheese", "frittata", "lettuce", "broccoli", "broccoli_bake", "turkey_egg", "maple_custard", "egg_sandwich"], Disliked = ["bat_wing", "slime_gel", "bone"],
                 Stock = [Sells("hay", 10), Sells("milk", 600), Sells("egg", 200), Sells("hay_bale", 60)],
                 Room = new() { Rug = "ochre" },
@@ -3690,7 +3763,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Thrown out of three steam guilds for improving things that were not broken. The valley has no guild, and something old and brass underneath it.",
                 Story = "Three steam guilds threw me out for improving things that were not broken. This valley has no guild. It is wonderful.",
                 Offers = "Kegs, jars, presses, looms and bee houses that turn harvests into fine goods, and new machines built from the old makers' designs.",
-                ArrivalHint = "With a blacksmith here, smelt 3 metal bars.",
+                ArrivalHint = "A blacksmith must live here already.",
                 Loved = ["old_compass", "cloth", "iron_bar"], Liked = ["copper_bar", "honey", "topaz", "ale", "fossil", "star_shard", "coal", "angora_cloth", "truffle_oil", "alpaca_cloth", "cheese_souffle", "truffle_fries", "brass_cog", "coil_spring", "aether_cell", "logic_drum", "windup_dancer"], Disliked = ["fiber", "old_boot", "tin_can", "seaweed"],
                 Stock = [Sells("copper_bar", 150), Sells("coal", 45), Sells("preserves_jar", 900), Sells("keg", 1200, 3), Sells("grandfather_clock", 900)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_check", Rug = "teal" },
@@ -4114,7 +4187,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Carried the post between three cities until the pneumatic tubes were laid and the couriers were let go. Heard that a valley with no tubes and no road still needs someone to carry what matters, and walked in with a satchel on the first morning.",
                 Story = "I carried the post between three cities until the tubes were laid. A valley with no tubes still needs someone to carry what matters, so I walked in with my satchel.",
                 Offers = "Every letter that comes to you, presents posted to neighbors and cargo sent to other farmers with the morning post.",
-                ArrivalHint = "Pell is here from the first morning.",
+                ArrivalHint = "Nothing beyond a tent and supplies.",
                 Loved = ["coffee_cup", "lemonade", "apricot_turnover"], Liked = ["green_tea", "honey", "cherry", "apple", "pear", "carrot", "salad", "tulip", "daffodil", "poppy"], Disliked = ["slime_gel", "old_boot", "tin_can"],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_walnut", Rug = "plum" },
                 Furniture = ["barrel", "bookshelf", "potted_fern", "brass_lamp", "armchair", "wooden_bucket"],

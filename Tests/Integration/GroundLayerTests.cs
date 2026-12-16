@@ -99,6 +99,7 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         game.Farm.SetGround(new Cell(field.X + 1, field.Y), Ground.Water);
         layer.Show(game.Farm, Season.Spring, (0, 0)).ShouldBeTrue();
         layer.Show(game.Farm, Season.Winter, (0, 0)).ShouldBeTrue();
+        game.State.Maps["home"].Tent = false;
         layer.Show(game.State.Maps["home"], Season.Winter, (0, 0)).ShouldBeTrue();
         layer.Show(game.State.Maps["home"], Season.Winter, (1, 1)).ShouldBeTrue();
         layer.Show(game.State.Maps["home"], Season.Winter, (1, 1)).ShouldBeFalse();
@@ -377,6 +378,7 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.Surface(field).ShouldBe("tuff_snow", "the thawed stone is a sheet over the snow");
 
         MapState home = game.State.Maps["home"];
+        home.Tent = false;
         Cell bed = new(3, 4);
         home.SetGround(bed, Ground.Dirt);
         layer.Show(home, Season.Spring, (0, 0));

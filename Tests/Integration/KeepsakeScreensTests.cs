@@ -90,8 +90,7 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
     {
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain($"Errands 0/{game.Services.Catalog.Errands.Count}");
-        menu.Words().ShouldContain("A neighbor at 4 hearts will trust you with one.");
+        menu.Words().ShouldNotContain("Errands");
 
         player.Relationship("rowan").Points = 1000;
         Refresh();

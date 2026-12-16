@@ -14,14 +14,14 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
-    /// <summary>A new player starts with tools, seeds and bread beside the tent.</summary>
+    /// <summary>A new player starts with an axe and a pickaxe beside the tent, and nothing else to carry.</summary>
     [Test]
     public void ANewPlayerGetsAStartingKit()
     {
-        player.Id.ShouldBe("ada");
-        player.Name.ShouldBe("Ada");
-        player.Inventory.Take(6).Select(slot => slot!.Item).ShouldBe(["hoe", "watering_can", "axe", "pickaxe", "sword", "rod"]);
-        player.Inventory.CountOf("parsnip_seeds").ShouldBe(15);
+        player = game.Simulation.Join("Cy");
+        player.Id.ShouldBe("cy");
+        player.Name.ShouldBe("Cy");
+        player.Inventory.Where(slot => slot is not null).Select(slot => slot!.Item).ShouldBe(["axe", "pickaxe"]);
         game.State.AreaOf(player).ShouldBe("settlement");
         game.Services.Movement.Fits(game.Farm, player.X, player.Y).ShouldBeTrue();
     }

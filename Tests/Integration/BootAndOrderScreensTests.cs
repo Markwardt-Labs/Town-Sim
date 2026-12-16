@@ -44,6 +44,8 @@ internal sealed class BootAndOrderScreensTests(Node testScene) : TestClass(testS
     {
         menu.Open(MenuPage.Board);
         Refresh();
+        menu.Press("Requests");
+        Refresh();
         menu.Words().ShouldNotContain("Settlement order");
 
         game.World.Order = new OrderState { Id = "beams" };
@@ -109,9 +111,7 @@ internal sealed class BootAndOrderScreensTests(Node testScene) : TestClass(testS
         menu.Open(MenuPage.Journal);
         Refresh();
 
-        menu.Words().ShouldContain($"Fish 0/{kinds}");
-        menu.Words().ShouldContain("??? (a great fish): river; Winter");
-        menu.Words().ShouldContain("???: farm, river; Spring/Summer");
+        menu.Words().ShouldNotContain("Fish 0/");
         menu.Words().ShouldNotContain("Old Ironjaw:");
 
         game.World.Fish.Add("ironjaw");

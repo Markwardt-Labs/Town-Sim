@@ -909,7 +909,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             string owner = id["house_".Length..];
             Cell door = generator.DoorOf(owner);
             made = generator.Interior(id, context.State.Villagers[owner].HomeTier, new Cell(door.X, door.Y + 1));
-            generator.Furnish(made, context.Catalog.Villager(owner)!.Furniture, _ => true);
+
+            if (!made.Tent)
+            {
+                generator.Furnish(made, context.Catalog.Villager(owner)!.Furniture, _ => true);
+            }
         }
 
         context.State.Maps[id] = made;

@@ -1,0 +1,23 @@
+namespace Markwardt.TownSim;
+
+/// <summary>What a villager asks of the settlement before they will move in, listed on the message board.</summary>
+internal sealed record RecruitInfo
+{
+    /// <summary>Gets the villager.</summary>
+    public required string Villager { get; init; }
+
+    /// <summary>Gets the board tier they are listed in, from 1.</summary>
+    public required int Tier { get; init; }
+
+    /// <summary>Gets what the tent they will live in costs to put up.</summary>
+    public required IReadOnlyDictionary<string, int> Tent { get; init; }
+
+    /// <summary>Gets the money the tent costs.</summary>
+    public int TentGold { get; init; }
+
+    /// <summary>Gets the supplies they want handed over when they are recruited.</summary>
+    public required IReadOnlyDictionary<string, int> Supplies { get; init; }
+
+    /// <summary>Gets what they bring with them, which is left by their door, or an empty list.</summary>
+    public IReadOnlyDictionary<string, int> Brings { get; init; } = new Dictionary<string, int>();
+}

@@ -25,7 +25,7 @@ internal sealed class CaravanMasterTests(Node testScene) : TestClass(testScene)
         game.Services.Settlement.CheckArrivals(game.Context);
         game.State.Villagers["samira"].Arrived.ShouldBeFalse();
 
-        game.World.Day++;
+        game.World.Recruits.Add("samira");
         game.Services.Settlement.CheckArrivals(game.Context);
 
         game.State.Villagers["samira"].Arrived.ShouldBeTrue();

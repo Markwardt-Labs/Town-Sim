@@ -265,18 +265,17 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         actions.Festival(game.Context, null!, null!).ShouldStartWith("There is already");
     }
 
-    /// <summary>One newcomer a day, and only through the settlement's rules.</summary>
+    /// <summary>Only a villager the players recruited can be welcomed early.</summary>
     [Test]
     public void WelcomingGoesThroughTheRules()
     {
-        actions.Welcome(game.Context, "finn").ShouldBe("Someone already arrived today.");
+        actions.Welcome(game.Context, "finn").ShouldStartWith("Only a villager the players have recruited");
         game.State.Villagers["finn"].Arrived.ShouldBeFalse();
 
-        game.World.Day = 2;
-        actions.Welcome(game.Context, "finn").ShouldStartWith("They are not eligible");
-        game.World.Cleared.Add("bridge");
+        game.World.Recruits.Add("finn");
         actions.Welcome(game.Context, "finn").ShouldBe("They have arrived.");
         game.State.Villagers["finn"].Arrived.ShouldBeTrue();
+        game.World.Recruits.ShouldBeEmpty();
     }
 
     /// <summary>Speech is short, and notes go to the journal.</summary>

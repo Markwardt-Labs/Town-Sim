@@ -18,6 +18,22 @@ internal interface IWorldDigest
 /// <inheritdoc />
 internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IWorldDigest
 {
+    // The first steps still ahead of the players, for the director to nudge along, and what the board lists.
+    private IReadOnlyList<string> Goals(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+        List<string> goals = [];
+
+        if (world.Mission < context.Catalog.Missions.Count)
+        {
+            MissionInfo mission = context.Catalog.Missions[world.Mission];
+            goals.Add($"{mission.Text} ({Math.Min(settlement.Progress(context, mission), mission.Target)}/{mission.Target})");
+        }
+
+        goals.AddRange(world.Recruits.Select(id => $"{context.Catalog.Villager(id)!.Name} moves in tomorrow."));
+        return goals;
+    }
+
     /// <inheritdoc />
     public string World(ISimContext context)
     {
@@ -65,8 +81,9 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
                 partner = villager.Partner,
                 memories = villager.Memories.TakeLast(3),
             }),
-            canArriveToday = state.Villagers.Values.Where(villager => !villager.Arrived && settlement.IsEligible(context, villager.Id)).Select(villager => villager.Id),
-            goals = settlement.Goals(context),
+            canArriveToday = world.Recruits,
+            goals = Goals(context),
+            hungryNeighbors = state.Villagers.Values.Where(villager => villager.Arrived && villager.Neglect > 0).Select(villager => new { id = villager.Id, daysWithoutMeal = villager.Neglect, unhappy = villager.Unhappy }),
             settlementOrder = context.Catalog.Orders.Where(order => order.Id == world.Order?.Id).Select(order => new { order.Title, item = order.Item, order.Count, given = world.Order!.Given }).FirstOrDefault(),
             openRequests = world.Requests.Select(request => new { request.Villager, item = request.Enemy is null ? request.Item : null, bountyOn = request.Enemy, request.Count, request.Progress }),
             farmAnimals = state.Animals.Select(animal => new { kind = animal.Kind, name = animal.Name, fed = animal.Fed }),
@@ -172,7 +189,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             Settlement = $"{state.World.Name}, size {state.World.Tier} of 4",
             YourMemories = villager.Memories,
             RecentNews = state.World.Journal.TakeLast(5),
-            Needs = settlement.Goals(context),
+            Needs = Goals(context),
             // A favor only a good friend is asked; the game shows its own button for handing it over.
             YourErrandForThem = errands.Open(context.Catalog, player, request.Villager)?.Ask,
         });

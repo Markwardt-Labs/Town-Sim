@@ -74,7 +74,7 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Buy, text: "wood", target: "nobody");
         game.World.Money.ShouldBe(490);
 
-        game.World.Tier = 3;
+        game.State.Villagers["bram"].HomeTier = 2;
         game.Send(player, CommandKind.Buy, text: "iron_ore", target: "bram");
         game.World.Money.ShouldBe(430);
 

@@ -65,9 +65,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         bool home = shown.Id == "home";
         // A neighbor's home is done up as they like it.
         RoomStyle? theirs = shown.Id.StartsWith("house_", StringComparison.Ordinal) ? catalog.Villager(shown.Id["house_".Length..])?.Room : null;
-        floor = home && decor.Floor > 0 && decor.Floor < catalog.Floors.Count ? catalog.Floors[decor.Floor].Id : theirs?.Floor ?? "";
-        wall = home && decor.Wall > 0 && decor.Wall < catalog.Walls.Count ? catalog.Walls[decor.Wall].Id : theirs?.Wall ?? "";
-        rug = theirs?.Rug ?? "";
+        floor = shown.Tent ? "tent_floor" : home && decor.Floor > 0 && decor.Floor < catalog.Floors.Count ? catalog.Floors[decor.Floor].Id : theirs?.Floor ?? "";
+        wall = shown.Tent ? "tent_wall" : home && decor.Wall > 0 && decor.Wall < catalog.Walls.Count ? catalog.Walls[decor.Wall].Id : theirs?.Wall ?? "";
+        rug = shown.Tent ? "" : theirs?.Rug ?? "";
         int now = Sign(shown, time);
         bool same = ReferenceEquals(map, shown) && now == signature;
         map = shown;
@@ -1512,7 +1512,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     // The walls of a room end in skirting above the floor and are capped by a rail along the top.
     private void Trim(Cell cell, Ground ground)
     {
-        if (ground != Ground.Wall || !map!.IsIndoors || map.Id.IsUnderground || map.Id is "arena" or "reef" or "seacave")
+        if (ground != Ground.Wall || !map!.IsIndoors || map.Tent || map.Id.IsUnderground || map.Id is "arena" or "reef" or "seacave")
         {
             return;
         }

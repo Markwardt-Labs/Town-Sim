@@ -3,6 +3,9 @@ namespace Markwardt.TownSim;
 /// <summary>A villager's life in this save.</summary>
 internal sealed class VillagerState : IPlaced
 {
+    /// <summary>Gets how many days without a meal make a villager too unhappy to help.</summary>
+    public static int UnhappyAfter { get; } = 3;
+
     /// <summary>Gets or sets the identifier.</summary>
     public string Id { get; set; } = "";
 
@@ -12,11 +15,18 @@ internal sealed class VillagerState : IPlaced
     /// <summary>Gets or sets the day they moved in.</summary>
     public int ArrivalDay { get; set; }
 
-    /// <summary>Gets or sets the day they first could have moved in, or zero.</summary>
-    public int EligibleDay { get; set; }
-
     /// <summary>Gets or sets how grand their home is, from 0 (tent) to 3.</summary>
     public int HomeTier { get; set; }
+
+    /// <summary>Gets or sets the last day they were given what they need to eat, or zero.</summary>
+    public int FedDay { get; set; }
+
+    /// <summary>Gets or sets how many days in a row they have gone without.</summary>
+    public int Neglect { get; set; }
+
+    /// <summary>Gets a value indicating whether they have gone without so long that what they offer is withheld.</summary>
+    [JsonIgnore]
+    public bool Unhappy => Neglect >= UnhappyAfter;
 
     /// <summary>Gets or sets the map.</summary>
     public string Map { get; set; } = "";

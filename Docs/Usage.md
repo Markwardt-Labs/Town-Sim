@@ -19,12 +19,15 @@ The title screen offers:
 
 A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen has the music and sound switches too.
 
-You begin on day 1 of spring with a tent, 500g, a hoe, watering can, axe, pickaxe, sword and fishing rod, 15 parsnip seeds and 3 bread. A first-days routine:
+You begin on day 1 of spring with a tent, an axe and a pickaxe, and nothing else: no tabs but the Pack and the Journal, no money and no neighbors. The game opens up as you go. The Journal's **Mission** says what to do next, and finishing a step reveals more:
 
-1. Chop trees until you have gathered 20 wood.
-2. Till grass or dirt with the hoe, plant the parsnips and water them every day (rain does it for you).
-3. Talk to Pell, the courier, who sorts the post beside your home, and choose **Letters and parcels** to read your letters. The goals at the top of the journal (J) say what to do next.
-4. Sleep in your bed to end the day.
+1. Gather 20 wood from the trees and 15 stone from the rocks.
+2. The **Craft** tab appears. Make a hoe and a watering can.
+3. The **Build** tab appears. It lists plots in the settlement: bring wood and stone to the **message board's** plot in the square until it is built.
+4. The board lists the neighbors who could join you. Put up a tent for one of them on the Build tab, then read the board and **Recruit** them by handing over the supplies they ask for.
+5. They move into their tent the next morning, and the **Calendar** and **Map** tabs appear. Keep recruiting and keep your neighbors fed.
+
+Nothing is listed before you have found it. The Craft tab shows a recipe once you have held everything it takes (and, for the ones a neighbor teaches, once they live here); the journal grows a section for a record only once it has an entry, and lists only the achievements you have earned; neighbors who have not moved in appear nowhere but on the message board, and only in the tier it has reached.
 
 The game saves when a day ends and when you leave through **Save and quit to the main menu** or close the window. Closing it any other way loses the current day. If a save cannot be written (a full disk, a folder without write access), the game says so and carries on.
 
@@ -48,7 +51,7 @@ Anywhere in the game, **Change appearance** on the pack page or the pause page o
 | Pack | I or Tab | Y |
 | Move on to the next part of the day (go to bed in the evening), or ask for a little longer | T, or the button on the Pack page | The button on the Pack page |
 | Crafting | R | A at a campfire, furnace or workbench |
-| Build projects | B | Back |
+| Build (bring materials to a plot) | B | Back |
 | Journal | J | Start |
 | Calendar | K | Shoulder buttons from another page |
 | Songs | N | **Play a song** in the journal |
@@ -64,7 +67,7 @@ Anywhere in the game, **Change appearance** on the pack page or the pause page o
 
 You start a game, come back to one and wake up (or come round after a fall) with your hands empty: pick a hotbar slot to take out what is in it.
 
-On the title screen and in a game's menus and talks, a gamepad moves with the D-pad or left stick and presses with A; typing needs a keyboard. In a game, B closes, the shoulder buttons switch between Pack, Craft, Journal, Calendar, Build and Map, and the right stick scrolls a page. On the title screen and in a game's menus and talks the arrow keys walk the buttons too, and Enter or Space presses (in a text box, left and right move the caret until it reaches the end of the line); where the next button of a menu page lies well out of sight, or there is none, up and down scroll the page instead. Whatever a gamepad or the arrow keys have picked out is described in a box beside it, as pointing at it with the mouse would: an item in a slot or a shop row, or what falls on a day of the calendar. Sprinting is quicker than a walk but slower than a horse, costs no energy and can be done for as long as you like; it works on your own feet on dry land, not on horseback, in the rowboat or swimming at the reef, and pets and companions hurry to keep up. Holding the use button keeps swinging a tool. Taking something out names it for a moment. Pressing the number of the slot in hand (or clicking it) puts it away, leaving your hands empty until you press it again or pick another slot; the wheel and shoulder buttons always take one out. A square marks the tile in front of you (with the bow, the one under the mouse) only while what is in hand is used on a tile: the hoe, watering can, axe, pickaxe, bug net, bow, seeds, saplings, things to set down, soil treatments, jars, bombs and the gold pan. Weapons, the fishing rod and the diving helmet show none. While a chat line is open nothing you press or click acts in the game (the hotbar's own slots still answer a click); Enter sends it and Esc drops it; a bite on your line shuts the box but keeps what you had typed for the next time you open it. Chat is paced: five lines may follow close on one another and one a second after that. A line refused for coming too fast is not lost: it goes back in the box at once if that is open and empty, and otherwise is there the next time you open it. The map shows the area you are in, with the faces of players and villagers (point at one for the name), animals, the ways out and, if either is there, the rainbow's end and any fairy ring. While you are reeling near the right edge of a map, the fishing gauge stands left of you rather than over you. While you are near the bottom edge of a map the toolbar moves to the top of the screen, so that it covers nothing at your feet.
+On the title screen and in a game's menus and talks, a gamepad moves with the D-pad or left stick and presses with A; typing needs a keyboard. In a game, B closes, the shoulder buttons switch between the tabs you have reached (Pack, Craft, Journal, Calendar, Build and Map), and the right stick scrolls a page. On the title screen and in a game's menus and talks the arrow keys walk the buttons too, and Enter or Space presses (in a text box, left and right move the caret until it reaches the end of the line); where the next button of a menu page lies well out of sight, or there is none, up and down scroll the page instead. Whatever a gamepad or the arrow keys have picked out is described in a box beside it, as pointing at it with the mouse would: an item in a slot or a shop row, or what falls on a day of the calendar. Sprinting is quicker than a walk but slower than a horse, costs no energy and can be done for as long as you like; it works on your own feet on dry land, not on horseback, in the rowboat or swimming at the reef, and pets and companions hurry to keep up. Holding the use button keeps swinging a tool. Taking something out names it for a moment. Pressing the number of the slot in hand (or clicking it) puts it away, leaving your hands empty until you press it again or pick another slot; the wheel and shoulder buttons always take one out. A square marks the tile in front of you (with the bow, the one under the mouse) only while what is in hand is used on a tile: the hoe, watering can, axe, pickaxe, bug net, bow, seeds, saplings, things to set down, soil treatments, jars, bombs and the gold pan. Weapons, the fishing rod and the diving helmet show none. While a chat line is open nothing you press or click acts in the game (the hotbar's own slots still answer a click); Enter sends it and Esc drops it; a bite on your line shuts the box but keeps what you had typed for the next time you open it. Chat is paced: five lines may follow close on one another and one a second after that. A line refused for coming too fast is not lost: it goes back in the box at once if that is open and empty, and otherwise is there the next time you open it. The map shows the area you are in, with the faces of players and villagers (point at one for the name), animals, the ways out and, if either is there, the rainbow's end and any fairy ring. While you are reeling near the right edge of a map, the fishing gauge stands left of you rather than over you. While you are near the bottom edge of a map the toolbar moves to the top of the screen, so that it covers nothing at your feet.
 
 Everyone is drawn doing what they do: each tool has its own swing, swords chop, spears thrust and hammers smash, the bow is drawn and loosed, a cast, a wait and a reel are different poses, and eating, picking, gifts and songs, being hit, lying down, soaking, swimming in the reef and riding all have their own movement. Every gesture is acted out by the farmer's pose alone, with nothing drawn over their head, and a dance sets the farmer turning and hopping among drifting notes for a few seconds, with neighbors and children standing close joining in until the dancer walks off. A neighbor standing close answers a wave, a heart, a laugh or a warning in kind, turning to do it, and so does a very fond pet with a trick of its own.
 
@@ -289,7 +292,7 @@ A hoe on mud (the marsh) or on sand beside water now and then turns up **clay**,
 
 ## Animals, machines and fruit trees
 
-Once Hazel lives here, Rowan can build a coop and a barn, each holding six animals. Buy animals in Hazel's shop.
+Once Hazel lives here, a coop and a barn can be built on the Build tab, each holding six animals. Buy animals in Hazel's shop.
 
 | Animal | Home | Price | Gives |
 | --- | --- | --- | --- |
@@ -354,7 +357,7 @@ Marigold sells fruit saplings (orange, pomegranate, lemon and olive only in a ha
 
 Slimes can be caught alive and kept. A **slime jar** is made at a workbench (5 stone, 3 sap, 3 copper ore), and Odile sells them. Hold it and use it on a wild slime that is worn down to half its health, or dozing from a song. While you carry an empty jar you pull your sword, spear or hammer blows: a lively slime is left on its last drop instead of falling to one stroke (arrows, bombs, pets and friends do not hold back). A jarred slime is never sold or given as a present, and counts as no kill.
 
-Once Hazel lives here, Rowan can build the **slime hutch** west of the tavern, with room for eight slimes in the pen below it. Let a jarred slime go there (use the jar in the pen, or interact with the door while holding it); you get your jar back. Using an empty jar on a kept slime takes it up again, once you have collected what it has ready. Each slime eats one fiber a night from the trough: hold fiber and interact with the door to fill it (interact empty handed to see how things stand). A fed slime leaves its jelly for you to collect by interacting with it; one with no fiber waits, losing nothing, until the trough is filled.
+Once Hazel lives here, the **slime hutch** can be built on the Build tab: west of the tavern, with room for eight slimes in the pen below it. Let a jarred slime go there (use the jar in the pen, or interact with the door while holding it); you get your jar back. Using an empty jar on a kept slime takes it up again, once you have collected what it has ready. Each slime eats one fiber a night from the trough: hold fiber and interact with the door to fill it (interact empty handed to see how things stand). A fed slime leaves its jelly for you to collect by interacting with it; one with no fiber waits, losing nothing, until the trough is filled.
 
 | Slime | Comes from | Gives |
 | --- | --- | --- |
@@ -797,36 +800,38 @@ Marigold sells an **Umbrella**. Held in hand out of doors, it opens over you in 
 
 ## Villagers
 
-A villager is noticed on the first morning after their condition is met and moves in the morning after that, one a day at most. With the AI on, it may welcome them sooner. The journal shows a hint for each one still to come.
+Villagers are recruited at the **message board** (the first project, in the square). Its **Neighbors** tab lists who could join, in tiers: the first three (Pell, Rowan and Marigold) at once, then a new tier each time the settlement reaches 2, 4 and 8 neighbors, so nobody is listed before it is time. Each entry says what the villager asks: a tent built for them on the Build tab (the plot is their own door's spot), the supplies listed, and for the later ones a condition such as an open road. **Recruit** hands over the supplies; the villager moves into their tent the next morning. With the AI on, it may welcome a recruit sooner.
+
+Every neighbor needs a **meal a day**, which you give from your pack with **Feed** on the board's Neighbors tab (any food worth at least what their home level asks: any at all for a tent, then 40g, 90g and 180g). Missing a day makes them hungry; after three days in a row they are unhappy and stop helping out: their shop, lessons, errands and other services are closed and they say so, until you feed them. A neighbor's home can be **upgraded** from the Build tab (cottage, house, villa) for materials and money: the better home widens what they sell (a shop's finer goods wait for it) and raises the meal they expect. Newcomers are never upgraded by themselves.
 
 Villagers live by the parts of the day. Each has a place or two for the morning, the afternoon and the evening, suited to who they are: the carpenter is at the workshop, then measuring up on the plaza or choosing timber at the forest edge, then at the tavern or at home; the rancher is with her animals from the first feed to the last; the astronomer sleeps in and is up for the stars. A villager with two places for a part of the day drifts from one to the other every 40 to 90 seconds, in the same order on every screen. When the day moves on they walk to their next place. Rain, storms and snow keep everyone home, with the evening at the tavern once it is built; on a seasonal festival the whole village spends the evening on the plaza. A spouse starts the day in your home and ends the evening there. Shops are open in every part of the day, and what a villager says to you depends on the part of the day and the weather.
 
-| Villager | Birthday | Moves in when | Brings |
+| Villager | Birthday | Also asks for | Brings |
 | --- | --- | --- | --- |
-| Pell, courier | Spring 4 | Already here on the first morning | Your letters and what comes with them, presents posted to neighbors, and notes and goods sent to other farmers |
-| Rowan, carpenter | Fall 6 | 20 wood has been chopped | Building projects, the broken bridge and the fallen log, bench and bird bath recipes, wood, stone, fences and furniture |
-| Marigold, seed merchant | Spring 8 | 4 crops have been harvested | Buys everything you sell, seeds, saplings, fertilizer, birdseed, bouquets, the bug net, potted ferns, the greenhouse, recipes for compost bins, flower pots, flower beds, sprinklers, scarecrows and the farm stand |
-| Bram, blacksmith | Winter 3 | Rowan lives here and 40 stone has been mined | Tool upgrades, gem settings, furnace, bar, bomb, ring and lamp post recipes, the rockslide and the icefall, coal, ore, the gold pan, torches, bombs and the war hammer |
-| Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, the warden's arena, no more slimes at night |
-| Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway and the sailboat |
-| Elowen, herbalist | Spring 22 | The forest is open and 8 wild things have been foraged | Potion, mushroom log and linen boot recipes, potions, the sunken boardwalk, sometimes double forage |
-| Juniper, innkeeper | Summer 19 | Four villagers besides Pell live here and the well is built | Meal (caviar toast among them) and garden gnome recipes, hot meals, party hats, lantern pendants, easels, blank canvases, pianos and marshmallows, shop at the tavern door and the evening supper service |
-| Cassius, scholar | Winter 24 | Floor 5 of the mine has been reached | The thorn ward, the barrow door, scarab ring and khopesh, the collection, crops sometimes gaining an extra day of growth, lantern pendants, globes |
-| Hazel, rancher | Spring 17 | Marigold lives here and 12 crops have been harvested | Coop and barn, the stable, animals, hay and hay bales, omelet and cheesecake |
-| Tamsin, tinker | Summer 26 | Bram lives here and 3 metal bars have been smelted | Machines, copper bars, coal, grandfather clocks |
-| Wren, kennel keeper | Fall 11 | Hazel lives here and 5 animal goods have been collected | Six kinds of pet, hay and hay bales, signposts, health potions, borscht |
-| Orrin, stonemason | Winter 16 | Bram lives here and floor 8 of the mine has been reached | The highlands, geode cracking and geodes, stone, iron ore, stone paths, bombs, banners, kale soup and grilled char |
-| Samira, caravan master | Summer 12 | The buried caravan road to the desert has been cleared | Cups of coffee, desert roses, coconuts, cloth and trade runs |
-| Ione, astronomer | Winter 9 | The settlement is a village and Cassius lives here | Word of the sky to come, star shards, star lamps, telescopes, and star lamp and star ring recipes |
-| Lark, minstrel | Fall 18 | The tavern is built and Juniper lives here | Songs to learn, instruments and music boxes for the home, and hand drum and wind chime recipes |
-| Teasel, tailor | Fall 2 | Tamsin lives here and 3 lengths of cloth or linen have been woven | Linen, the dye vat, woven decorations, a dress form, and the sewing circle |
-| Odile, alchemist | Spring 13 | Elowen lives here and floor 6 of the mine has been reached | The cauldron and its recipe, slime jars, slime gel, bat wings, bones and clues to unfound brews |
-| Halvard, lighthouse keeper | Winter 20 | The washed-out sea stair is mended | Lamp oil, the beacon and the looking glass on Gannet Head, sea boots, the oilskin hat, harbor lamps, buoys, anchors and starfish mobiles |
-| Yarrow, bathhouse keeper | Winter 12 | The steaming rockfall is cleared | The bathhouse shop in the Steaming Hollow, steam cookers, bath tubs, bamboo screens, wooden buckets, the bamboo hat and yuzu tea |
+| Pell, courier | Spring 4 | Tier 1, nothing more | Your letters and what comes with them, presents posted to neighbors, and notes and goods sent to other farmers |
+| Rowan, carpenter | Fall 6 | Tier 1, nothing more | The broken bridge and the fallen log, bench and bird bath recipes, wood, stone, fences and furniture |
+| Marigold, seed merchant | Spring 8 | Tier 1, nothing more | Buys everything you sell, seeds, saplings, fertilizer, birdseed, bouquets, the bug net, potted ferns, the greenhouse, recipes for compost bins, flower pots, flower beds, sprinklers, scarecrows and the farm stand |
+| Bram, blacksmith | Winter 3 | Tier 2: Rowan lives here | Tool upgrades, gem settings, furnace, bar, bomb, ring and lamp post recipes, the rockslide and the icefall, coal, ore, the gold pan, torches, bombs and the war hammer |
+| Sable, warden | Fall 21 | Tier 2: the forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, the warden's arena, no more slimes at night |
+| Finn, fisher | Summer 5 | Tier 2: the broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway and the sailboat |
+| Elowen, herbalist | Spring 22 | Tier 2: the forest is open | Potion, mushroom log and linen boot recipes, potions, the sunken boardwalk, sometimes double forage |
+| Juniper, innkeeper | Summer 19 | Tier 3: four villagers live here and the well is built | Meal (caviar toast among them) and garden gnome recipes, hot meals, party hats, lantern pendants, easels, blank canvases, pianos and marshmallows, shop at the tavern door and the evening supper service |
+| Cassius, scholar | Winter 24 | Tier 3: floor 5 of the mine has been reached | The thorn ward, the barrow door, scarab ring and khopesh, the collection, crops sometimes gaining an extra day of growth, lantern pendants, globes |
+| Hazel, rancher | Spring 17 | Tier 2: Marigold lives here | Coop and barn, the stable, animals, hay and hay bales, omelet and cheesecake |
+| Tamsin, tinker | Summer 26 | Tier 3: Bram lives here | Machines, copper bars, coal, grandfather clocks |
+| Wren, kennel keeper | Fall 11 | Tier 3: Hazel lives here and 5 animal goods have been collected | Six kinds of pet, hay and hay bales, signposts, health potions, borscht |
+| Orrin, stonemason | Winter 16 | Tier 3: Bram lives here and floor 8 of the mine has been reached | The highlands, geode cracking and geodes, stone, iron ore, stone paths, bombs, banners, kale soup and grilled char |
+| Samira, caravan master | Summer 12 | Tier 3: the buried caravan road to the desert has been cleared | Cups of coffee, desert roses, coconuts, cloth and trade runs |
+| Ione, astronomer | Winter 9 | Tier 4: the settlement is a village and Cassius lives here | Word of the sky to come, star shards, star lamps, telescopes, and star lamp and star ring recipes |
+| Lark, minstrel | Fall 18 | Tier 4: the tavern is built and Juniper lives here | Songs to learn, instruments and music boxes for the home, and hand drum and wind chime recipes |
+| Teasel, tailor | Fall 2 | Tier 4: Tamsin lives here and 3 lengths of cloth or linen have been woven | Linen, the dye vat, woven decorations, a dress form, and the sewing circle |
+| Odile, alchemist | Spring 13 | Tier 4: Elowen lives here and floor 6 of the mine has been reached | The cauldron and its recipe, slime jars, slime gel, bat wings, bones and clues to unfound brews |
+| Halvard, lighthouse keeper | Winter 20 | Tier 4: the washed-out sea stair is mended | Lamp oil, the beacon and the looking glass on Gannet Head, sea boots, the oilskin hat, harbor lamps, buoys, anchors and starfish mobiles |
+| Yarrow, bathhouse keeper | Winter 12 | Tier 4: the steaming rockfall is cleared | The bathhouse shop in the Steaming Hollow, steam cookers, bath tubs, bamboo screens, wooden buckets, the bamboo hat and yuzu tea |
 
 At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
 
-Talk to a villager to chat, ask what they need, or type anything. **Browse wares** opens their shop. Some goods appear only once the settlement has grown. You can walk into a villager's home in the morning or the afternoon, or at any time once they are a close friend. Each home is furnished to suit its owner, with more in it as it grows.
+Talk to a villager to chat, ask what they need, or type anything. **Browse wares** opens their shop. Some goods appear only once the villager's home has been upgraded. You can walk into a villager's home in the morning or the afternoon, or at any time once they are a close friend. Each home is furnished to suit its owner, with more in it as it grows.
 
 ## Table games
 
@@ -1094,10 +1099,11 @@ A path in the forest leads northwest to an old shrine. Interact with it to give 
 
 ## Growing the settlement
 
-Once Rowan has arrived, press B to build.
+Every building has a fixed plot in the settlement, so there is nothing to place: press B and **Bring** what you carry (and the shared purse's money) to a plot, as often as you like, and it goes up when everything is there. A plot is listed once what it needs first stands and the neighbor it needs lives here. Tents for the neighbors on the message board and better homes for the neighbors who live here are plots too, under their own headings. The message board is the first plot of all.
 
 | Project | Cost | Needs first | Effect |
 | --- | --- | --- | --- |
+| Message board | 20 wood, 10 stone | | Lists neighbors who could join and the day's requests |
 | Cabin | 500g, 60 wood, 20 stone | | A bigger home, which allows marriage |
 | Farmhouse | 3000g, 150 wood, 100 stone | Cabin | A bigger home with a fireplace |
 | Manor | 12000g, 300 wood, 200 stone, 5 gold bars | Farmhouse | The finest home |
@@ -1127,7 +1133,7 @@ Once anyone has moved in, a merchant sets up a cart on the plaza on the 5th and 
 
 ## Requests, bounties and the collection
 
-The board by the plaza holds up to four notices, one per villager. A notice stays posted until it is fulfilled or someone presses **Take down** on it, which costs nothing, and a new one only goes up when there is room. Up to three of them ask for items at once, and only for what the settlement could come by as things stand: a crop in season or already growing, a fish from water you can reach, a find from an area that is open, a dish or good whose recipe and machine you have. Deliver the items a request asks for, or defeat the monsters of a bounty (anyone's kills count) and claim it there. Both pay money and friendship. Sable posts bounties, and with the AI on others may too.
+The **Requests** tab of the message board holds up to four notices, one per villager. A notice stays posted until it is fulfilled or someone presses **Take down** on it, which costs nothing, and a new one only goes up when there is room. Up to three of them ask for items at once, and only for what the settlement could come by as things stand: a crop in season or already growing, a fish from water you can reach, a find from an area that is open, a dish or good whose recipe and machine you have. Deliver the items a request asks for, or defeat the monsters of a bounty (anyone's kills count) and claim it there. Both pay money and friendship. Sable posts bounties, and with the AI on others may too.
 
 Each morning, anyone with an unread letter is told that Pell has post for them. Reading your letters at Pell hands you the presents in them. Only about the 20 latest letters are kept, but never at the cost of an unread present.
 

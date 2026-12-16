@@ -74,7 +74,7 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         (await Call(tools, "set_forecast", new { weather = "rain" })).ShouldBe("Tomorrow will be Rain.");
         (await Call(tools, "set_forecast", new { weather = "frogs" })).ShouldBe("Unknown weather.");
         (await Call(tools, "set_forecast", new { weather = "42" })).ShouldBe("Unknown weather.");
-        (await Call(tools, "welcome_villager", new { villager = "finn" })).ShouldStartWith("They are not eligible");
+        (await Call(tools, "welcome_villager", new { villager = "finn" })).ShouldStartWith("Only a villager the players have recruited");
         (await Call(tools, "announce", new { text = "Hear ye." })).ShouldBe("Announced.");
         (await Call(tools, "remember", new { text = "A thread to follow." })).ShouldBe("Noted.");
 

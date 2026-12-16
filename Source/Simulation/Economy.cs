@@ -125,6 +125,8 @@ internal sealed class Economy(ISkills skills) : IEconomy
             made++;
         }
 
+        context.State.World.Count("crafted_" + item, made);
+
         if (cooked)
         {
             // A finer dish teaches more than a loaf does.
@@ -155,7 +157,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
             return;
         }
 
-        ShopItem? stock = shelves.FirstOrDefault(offer => offer.Item == item && offer.Tier <= context.State.World.Tier);
+        ShopItem? stock = shelves.FirstOrDefault(offer => offer.Item == item && offer.Tier <= (context.State.Villagers.TryGetValue(villager, out VillagerState? keeper) ? keeper.HomeTier + 1 : 4));
 
         if (stock is null)
         {

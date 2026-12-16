@@ -30,6 +30,11 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         game.Clear(game.Farm, plot, 4);
         Join();
         Pump();
+
+        foreach (PlayerState known in game.State.Players.Values)
+        {
+            game.Equip(known);
+        }
     }
 
     /// <summary>Closes both.</summary>

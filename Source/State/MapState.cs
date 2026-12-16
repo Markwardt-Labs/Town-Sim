@@ -127,6 +127,9 @@ internal sealed class MapState
     public bool TryPlace(string area, string name, out Cell cell)
         => Places.TryGetValue(PlaceKey(area, name), out cell);
 
+    /// <summary>Gets or sets a value indicating whether it is the inside of a tent: canvas walls, a groundcloth and a sleeping bag.</summary>
+    public bool Tent { get; set; }
+
     /// <summary>Gets a value indicating whether it is under a roof, a hill or the sea.</summary>
     [JsonIgnore]
     public bool IsIndoors => Id is "home" or "greenhouse" or "coop" or "barn" or "reef" or "arena" or "tavern_room" or "seacave" || Id.StartsWith("house_", StringComparison.Ordinal) || Id.IsUnderground;

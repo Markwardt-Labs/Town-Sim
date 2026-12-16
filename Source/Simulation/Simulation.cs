@@ -97,10 +97,9 @@ internal interface ISimulation
                 state.Villagers[info.Id] = new VillagerState { Id = info.Id, Map = "overworld" };
             }
 
-            state.World.Letters.Add(new Letter { Id = state.World.NextId++, From = "the land office", Day = 1, Text = "The valley of Fernhollow is yours to settle. There is a tent, a field and a little money. The Aurel built in brass here long ago, and it is said their works still tick at night. Clear some wood, plant what you can, and others may follow." });
+            state.World.Letters.Add(new Letter { Id = state.World.NextId++, From = "the land office", Day = 1, Text = "The valley of Fernhollow is yours to settle. There is a tent, an axe, a pickaxe and a patch of land. The Aurel built in brass here long ago, and it is said their works still tick at night. Gather what you can and build a message board in the square, and others may follow." });
             state.World.Record("The settlement of Fernhollow was founded with a single tent.");
             SimContext context = new(state, catalog, new Random(seed));
-            settlement.Welcome(context, "pell");
             combat.Scatter(context, "slime", context.State.MapOf("forest")!, 6, "forest");
             combat.Scatter(context, "boar", context.State.MapOf("forest")!, 3, "forest");
             combat.Scatter(context, "wisp", context.State.MapOf("ruins")!, 6, "ruins");
@@ -196,6 +195,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     private readonly HashSet<string> knocked = [];
     private readonly Dictionary<string, float> soaking = [];
     private readonly Dictionary<string, float> restyled = [];
+    private float noted;
     // How many seconds each owes for what everyone else was made to see or hear of them lately, and who has been told to slow down.
     private readonly Dictionary<(string Player, CommandKind Kind), float> chattered = [];
     private readonly HashSet<string> hushed = [];
@@ -219,19 +219,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         if (!context.State.Players.TryGetValue(id, out PlayerState? player))
         {
             player = new PlayerState { Id = id, Name = id == clean.ToLowerInvariant() ? clean : $"{clean} {id.Split(' ')[^1]}", Appearance = look is { } chosen && Appearances.Valid(chosen) ? Appearances.Grown(chosen) : Appearances.Pleasant(context.Random, context.State.Players.Values.Select(other => other.Appearance)) };
-            // Seeds and bread can be sold, so each machine brings them only once, and a world only so often.
-            bool supplied = context.State.Players.Count < 8 && (claim is null || context.State.Players.Values.All(other => other.Key != claim));
-            string[] kit = ["hoe", "watering_can", "axe", "pickaxe", "sword", "rod"];
+            string[] kit = ["axe", "pickaxe"];
 
             foreach (string tool in kit)
             {
                 context.Give(player, tool);
-            }
-
-            if (supplied)
-            {
-                context.Give(player, "parsnip_seeds", 15);
-                context.Give(player, "bread", 3);
             }
 
             context.State.Players[id] = player;
@@ -568,7 +560,13 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 economy.Upgrade(context, actor, command.Number);
                 break;
             case CommandKind.Build:
-                settlement.Build(context, actor, command.Text);
+                settlement.Contribute(context, actor, command.Text);
+                break;
+            case CommandKind.Recruit:
+                settlement.Recruit(context, actor, command.Text);
+                break;
+            case CommandKind.Feed:
+                settlement.Feed(context, actor, command.Text);
                 break;
             case CommandKind.Ascend:
                 if (skyward.Lift(context, actor))
@@ -709,6 +707,13 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
 
         context.Rouse();
+        noted += seconds;
+
+        if (noted >= 0.5f)
+        {
+            noted = 0;
+            settlement.Advance(context);
+        }
 
         // The world only holds still when nobody is out in it: everyone is in a menu or a conversation.
         bool paused = players.All(player => player.InMenu || player.Conversation is not null);
@@ -793,7 +798,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
     // A command comes off the network, so what belongs to a screen is heeded only from whoever the host showed it to. It is not asked how near they are now, as keepers walk off while the screen is up.
     private bool Admitted(PlayerState actor, PlayerCommand command)
-        => command.Kind switch
+        => !(actor.Visiting is { } host && context.State.Villagers.TryGetValue(host, out VillagerState? keeper) && keeper.Unhappy && command.Kind is CommandKind.Buy or CommandKind.Sell or CommandKind.Upgrade or CommandKind.Enchant or CommandKind.BuyAnimal or CommandKind.AdoptPet or CommandKind.Christen or CommandKind.Donate or CommandKind.Supper or CommandKind.Expedition or CommandKind.Errand or CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo or CommandKind.Commission)
+        && command.Kind switch
         {
             CommandKind.Buy => actor.Visiting == command.Target,
             CommandKind.Sell => actor.Visiting == "marigold",
@@ -808,7 +814,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Supper => actor.Visiting == "juniper",
             CommandKind.Expedition => actor.Visiting == "samira",
             CommandKind.Errand => actor.Visiting == command.Text,
-            CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder => actor.Visiting == "board",
+            CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder or CommandKind.Recruit or CommandKind.Feed => actor.Visiting == "board",
             CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo => actor.Visiting == post.Courier,
             CommandKind.Steer or CommandKind.Ascend => actor.Visiting == "airship",
             _ => true,

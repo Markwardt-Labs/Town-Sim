@@ -48,6 +48,12 @@ internal sealed class SharedMenuTests(Node testScene) : TestClass(testScene)
     public async Task TheCraftPageShowsADishNewlyEarned()
     {
         game.Arrive("juniper");
+
+        foreach (PlayerState known in host.State.Players.Values)
+        {
+            known.Seen.UnionWith(game.Services.Catalog.Items.Keys);
+        }
+
         Pump();
         GameMenu menu = await Show(MenuPage.Craft);
         menu.All<SlotButton>().ShouldNotContain(slot => slot.Name == "hearth_pie");

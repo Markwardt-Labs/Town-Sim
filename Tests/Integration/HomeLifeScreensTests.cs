@@ -79,8 +79,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         menu.Open(MenuPage.Journal);
         Refresh();
         menu.Words().ShouldNotContain("Family");
-        menu.Words().ShouldContain($"Wardens' tallies 0/{game.Services.Catalog.Hunts.Count}");
-        menu.Words().ShouldContain("0/40, slime cap");
+        menu.Words().ShouldNotContain("Wardens' tallies");
 
         game.World.Count("slain_slime", 12);
         game.World.Children.Add(new ChildState { Id = 900, Name = "Fern", Player = player.Id, Villager = "rowan", Born = game.World.Day });

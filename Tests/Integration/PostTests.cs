@@ -50,18 +50,19 @@ internal sealed class PostTests(Node testScene) : TestClass(testScene)
         game.Services.Social.Give(game.Context, game.Player, "rowan").ShouldBeFalse();
     }
 
-    /// <summary>The courier is a neighbor from the first morning, who stands where the post is sorted and is the only one the post is handled with.</summary>
+    /// <summary>The courier is one of the first neighbors to be recruited, and stands where the post is sorted; the post is handled with nobody else.</summary>
     [Test]
-    public void TheCourierIsHereFromTheStart()
+    public void TheCourierIsAFirstNeighbor()
     {
         GameState fresh = new TestServices().Simulations.NewWorld(7);
         MapState outside = fresh.MapOf("settlement")!;
 
-        fresh.Villagers["pell"].Arrived.ShouldBeTrue();
-        fresh.Maps["overworld"].Buildings.ShouldContain(building => building.Id == "house_pell");
+        fresh.Villagers["pell"].Arrived.ShouldBeFalse();
+        fresh.Maps["overworld"].Buildings.ShouldNotContain(building => building.Id == "house_pell");
+        new TestServices().Catalog.Recruits.Single(recruit => recruit.Villager == "pell").Tier.ShouldBe(1);
         outside.Places.ShouldContainKey("settlement:post");
         outside.Objects.Values.ShouldNotContain(found => found.Item == "mailbox");
-        fresh.World.Letters.Select(letter => letter.From).ShouldBe(["the land office", "Pell"]);
+        fresh.World.Letters.Select(letter => letter.From).ShouldBe(["the land office"]);
 
         TestGame game = Mailing("iron_bar");
 

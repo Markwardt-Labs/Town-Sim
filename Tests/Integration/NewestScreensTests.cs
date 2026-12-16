@@ -51,8 +51,7 @@ internal sealed class NewestScreensTests(Node testScene) : TestClass(testScene)
     {
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("Founders' journal 0/12");
-        menu.Words().ShouldContain("left pages behind");
+        menu.Words().ShouldNotContain("Founders' journal");
 
         game.World.Pages = 2;
         Refresh();

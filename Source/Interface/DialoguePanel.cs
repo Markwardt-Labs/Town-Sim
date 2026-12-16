@@ -237,73 +237,83 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 choices.AddChild(button);
             }
 
-            if (services.Errands.Open(services.Catalog, self, talk.Villager) is { } errand)
+            if (state.Villagers.GetValueOrDefault(talk.Villager) is { Unhappy: true })
             {
-                Deed($"Errand: {errand.Title}", () => Errand?.Invoke(talk.Villager));
+                Label glum = services.Ui.Text($"{services.Catalog.Villager(talk.Villager)!.Name} has gone without too long to help out. Feed them at the message board.", 7);
+                glum.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+                glum.CustomMinimumSize = new Vector2(310, 0);
+                deeds.AddChild(glum);
             }
-
-            if (services.Neighbors.Open(services.Catalog, self, talk.Villager, state.World.Day) is { } kindness)
+            else
             {
-                Deed($"Ask a kindness: {kindness.Title}", () => send(new PlayerCommand { Kind = CommandKind.Kindness, Text = talk.Villager }));
-            }
+                if (services.Errands.Open(services.Catalog, self, talk.Villager) is { } errand)
+                {
+                    Deed($"Errand: {errand.Title}", () => Errand?.Invoke(talk.Villager));
+                }
 
-            if (state.World.LostBy == talk.Villager && state.World.LostFound)
-            {
-                string thing = services.Catalog.Keepsakes.First(keepsake => keepsake.Villager == talk.Villager).Name;
-                Deed($"Return the {thing}", () => send(new PlayerCommand { Kind = CommandKind.ReturnKeepsake, Text = talk.Villager }));
-            }
+                if (services.Neighbors.Open(services.Catalog, self, talk.Villager, state.World.Day) is { } kindness)
+                {
+                    Deed($"Ask a kindness: {kindness.Title}", () => send(new PlayerCommand { Kind = CommandKind.Kindness, Text = talk.Villager }));
+                }
 
-            if (state.Villagers.GetValueOrDefault(talk.Villager) is { } friend && (friend.Following == self.Id || (friend.Following is null && bond is { Companionable: true } && !state.Supper.Holds(talk.Villager))))
-            {
-                Deed(friend.Following == self.Id ? "Head on home" : "Come along with me", () => send(new PlayerCommand { Kind = CommandKind.Companion, Text = talk.Villager }));
-            }
+                if (state.World.LostBy == talk.Villager && state.World.LostFound)
+                {
+                    string thing = services.Catalog.Keepsakes.First(keepsake => keepsake.Villager == talk.Villager).Name;
+                    Deed($"Return the {thing}", () => send(new PlayerCommand { Kind = CommandKind.ReturnKeepsake, Text = talk.Villager }));
+                }
 
-            if (services.Catalog.Villager(talk.Villager)!.Stock.Count > 0)
-            {
-                Deed("Browse wares", () => Shop?.Invoke(talk.Villager));
-            }
+                if (state.Villagers.GetValueOrDefault(talk.Villager) is { } friend && (friend.Following == self.Id || (friend.Following is null && bond is { Companionable: true } && !state.Supper.Holds(talk.Villager))))
+                {
+                    Deed(friend.Following == self.Id ? "Head on home" : "Come along with me", () => send(new PlayerCommand { Kind = CommandKind.Companion, Text = talk.Villager }));
+                }
 
-            // The caravan master is the one to see about sending goods abroad.
-            if (talk.Villager == "samira")
-            {
-                Deed("Trade runs", () => Expedition?.Invoke(talk.Villager));
-            }
+                if (services.Catalog.Villager(talk.Villager)!.Stock.Count > 0)
+                {
+                    Deed("Browse wares", () => Shop?.Invoke(talk.Villager));
+                }
 
-            // The courier carries the post, so letters are read and parcels sent through them.
-            if (talk.Villager == "pell")
-            {
-                int unread = state.World.Letters.Count(letter => !letter.Read && (letter.To is null || letter.To == self.Id));
-                Deed(unread > 0 ? $"Letters and parcels ({unread} new)" : "Letters and parcels", () => Post?.Invoke(talk.Villager));
-            }
+                // The caravan master is the one to see about sending goods abroad.
+                if (talk.Villager == "samira")
+                {
+                    Deed("Trade runs", () => Expedition?.Invoke(talk.Villager));
+                }
 
-            // Whoever teaches songs is a good one to play them beside.
-            if (services.Catalog.Songs.Any(song => song.Teacher == talk.Villager && self.Songs.Contains(song.Id)))
-            {
-                Deed("Play a song", () => Songs?.Invoke());
-            }
+                // The courier carries the post, so letters are read and parcels sent through them.
+                if (talk.Villager == "pell")
+                {
+                    int unread = state.World.Letters.Count(letter => !letter.Read && (letter.To is null || letter.To == self.Id));
+                    Deed(unread > 0 ? $"Letters and parcels ({unread} new)" : "Letters and parcels", () => Post?.Invoke(talk.Villager));
+                }
 
-            // The tailor takes the dye the sewing circle is waiting for.
-            if (talk.Villager == "teasel" && state.World.Commission is { } circle && services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye) is { } wanted)
-            {
-                Deed($"Sewing circle: {circle.Given}/{circle.Count} {wanted.Name.ToLowerInvariant()} dye", () => send(new PlayerCommand { Kind = CommandKind.Sew }));
-            }
+                // Whoever teaches songs is a good one to play them beside.
+                if (services.Catalog.Songs.Any(song => song.Teacher == talk.Villager && self.Songs.Contains(song.Id)))
+                {
+                    Deed("Play a song", () => Songs?.Invoke());
+                }
 
-            // Any neighbor will sit down to a game, one farmer at a time.
-            if (!state.Matches.Any(match => match.Neighbor == talk.Villager) && !state.Supper.Holds(talk.Villager))
-            {
-                Deed("Play a table game", () => send(new PlayerCommand { Kind = CommandKind.Challenge, Text = talk.Villager }));
-            }
+                // The tailor takes the dye the sewing circle is waiting for.
+                if (talk.Villager == "teasel" && state.World.Commission is { } circle && services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye) is { } wanted)
+                {
+                    Deed($"Sewing circle: {circle.Given}/{circle.Count} {wanted.Name.ToLowerInvariant()} dye", () => send(new PlayerCommand { Kind = CommandKind.Sew }));
+                }
 
-            if (services.Catalog.Hiders.Any(hider => hider.Villager == talk.Villager) && state.SeekRefusal is null
-                && state.Villagers.GetValueOrDefault(talk.Villager) is { } playful && state.FreeToHide(playful))
-            {
-                Deed("Play hide and seek", () => send(new PlayerCommand { Kind = CommandKind.HideAndSeek, Text = talk.Villager }));
-            }
+                // Any neighbor will sit down to a game, one farmer at a time.
+                if (!state.Matches.Any(match => match.Neighbor == talk.Villager) && !state.Supper.Holds(talk.Villager))
+                {
+                    Deed("Play a table game", () => send(new PlayerCommand { Kind = CommandKind.Challenge, Text = talk.Villager }));
+                }
 
-            // The astronomer is the one to ask what is coming overhead.
-            if (talk.Villager == "ione")
-            {
-                Deed("Ask about the sky", () => send(new PlayerCommand { Kind = CommandKind.Stargaze }));
+                if (services.Catalog.Hiders.Any(hider => hider.Villager == talk.Villager) && state.SeekRefusal is null
+                    && state.Villagers.GetValueOrDefault(talk.Villager) is { } playful && state.FreeToHide(playful))
+                {
+                    Deed("Play hide and seek", () => send(new PlayerCommand { Kind = CommandKind.HideAndSeek, Text = talk.Villager }));
+                }
+
+                // The astronomer is the one to ask what is coming overhead.
+                if (talk.Villager == "ione")
+                {
+                    Deed("Ask about the sky", () => send(new PlayerCommand { Kind = CommandKind.Stargaze }));
+                }
             }
         }
 

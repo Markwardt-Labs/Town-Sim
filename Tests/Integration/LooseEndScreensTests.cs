@@ -106,17 +106,19 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
         menu.Buttons("Bo").ShouldHaveSingleItem().Disabled.ShouldBeTrue();
     }
 
-    /// <summary>A building that waits on another says which.</summary>
+    /// <summary>A building that waits on another is not offered until the other stands.</summary>
     [Test]
     public void ABuildingSaysWhatMustComeFirst()
     {
         ProjectInfo later = screens.Catalog.Projects.First(project => project.Requires is not null);
         ProjectInfo earlier = screens.Catalog.Projects.Single(project => project.Id == later.Requires);
-        game.Arrive("rowan");
         menu.Open(MenuPage.Build);
         Refresh();
+        menu.Words().ShouldNotContain(later.Name);
 
-        menu.Words().ShouldContain($"(needs the {earlier.Name.ToLowerInvariant()} first)");
+        game.World.Projects.Add(earlier.Id);
+        Refresh();
+        menu.Words().ShouldContain(later.Name);
     }
 
     /// <summary>Each skill is shown as a row of rungs.</summary>

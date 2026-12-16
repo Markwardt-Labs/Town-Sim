@@ -92,16 +92,16 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
         game.World.Count("harvest", 20);
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain($"Achievements 0/{game.Services.Catalog.Achievements.Count}");
-        menu.Words().ShouldContain("- Green Thumb: Harvest 50 crops (20/50, 300g)");
+        menu.Words().ShouldNotContain("Achievements");
+        menu.Words().ShouldNotContain("Green Thumb");
 
         game.World.Count("harvest", 40);
         game.World.Achievements.Add("harvest");
         Refresh();
 
-        menu.Words().ShouldContain($"Achievements 1/{game.Services.Catalog.Achievements.Count}");
+        menu.Words().ShouldContain("Achievements 1");
         menu.Words().ShouldContain("* Green Thumb: Harvest 50 crops (done)");
-        menu.Words().ShouldContain("(60/500, 2000g)");
+        menu.Words().ShouldNotContain("(60/500, 2000g)");
     }
 
     /// <summary>K opens the calendar and shuts it again, and H asks for the horse only with the menu shut.</summary>

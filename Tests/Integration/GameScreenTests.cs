@@ -453,7 +453,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Tick();
 
         screen.All<ActorSprite>().ShouldContain(actor => actor.Position == new Vector2(40, 62));
-        screen.All<Sprite2D>().ShouldContain(sprite => sprite.Texture == screens.Art.Get("bed") && sprite.Position == new Vector2(40, 61));
+        screen.All<Sprite2D>().ShouldContain(sprite => sprite.Texture == screens.Art.Get("sleeping_bag") && sprite.Position == new Vector2(40, 61));
     }
 
     /// <summary>The prompt names what is in front of the player.</summary>
@@ -462,7 +462,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     {
         game.Hold(player, null);
         Prompt(new Cell(2, 4), "E: Sleep", new Cell(2, 3), "home");
-        Prompt(TestAt.Of("settlement", 35, 22), "E: Read requests", TestAt.Of("settlement", 35, 21));
+        Prompt(TestAt.Of("settlement", 35, 22), "E: Read the board", TestAt.Of("settlement", 35, 21));
 
         Cell door = game.Farm.Buildings.Single(building => building.Id == "home").Door;
         Prompt(new Cell(door.X, door.Y + 1), "E: Enter", door);

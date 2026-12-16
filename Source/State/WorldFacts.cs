@@ -34,7 +34,7 @@ internal sealed class WorldFacts
     public DayPhase? SkyShown { get; set; }
 
     /// <summary>Gets or sets the shared money.</summary>
-    public int Money { get; set; } = 500;
+    public int Money { get; set; }
 
     /// <summary>Gets or sets the settlement's size, from 1 (camp) to 4 (town).</summary>
     public int Tier { get; set; } = 1;
@@ -50,6 +50,15 @@ internal sealed class WorldFacts
 
     /// <summary>Gets or sets which colour the outside of the home is painted.</summary>
     public int PaintStyle { get; set; }
+
+    /// <summary>Gets or sets how many of the catalog's missions have been completed, which sets how much of the game is revealed.</summary>
+    public int Mission { get; set; }
+
+    /// <summary>Gets or sets the building plots with something delivered, by plot identifier.</summary>
+    public Dictionary<string, SiteState> Sites { get; set; } = [];
+
+    /// <summary>Gets or sets the villagers recruited at the message board who move in tomorrow.</summary>
+    public List<string> Recruits { get; set; } = [];
 
     /// <summary>Gets or sets the projects built.</summary>
     public HashSet<string> Projects { get; set; } = [];

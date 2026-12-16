@@ -26,9 +26,6 @@ internal sealed class AstronomerTests(Node testScene) : TestClass(testScene)
 
         game.World.Tier = 3;
         game.Services.Settlement.IsEligible(game.Context, "ione").ShouldBeTrue();
-        game.Services.Settlement.CheckArrivals(game.Context);
-        game.World.Day++;
-        game.State.Villagers.Values.Where(villager => villager.Id != "ione").ToList().ForEach(villager => villager.EligibleDay = 0);
         game.Services.Settlement.Welcome(game.Context, "ione").ShouldBeTrue();
 
         game.Farm.Buildings.ShouldContain(building => building.Id == "house_ione");

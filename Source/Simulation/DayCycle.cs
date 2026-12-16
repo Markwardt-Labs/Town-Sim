@@ -95,6 +95,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         // After the giants, so that a ripe patch has had its night to grow into one.
         farmhands.NewDay(context);
         Wild(context);
+        settlement.Nightfall(context);
         settlement.CheckArrivals(context);
         settlement.Grow(context);
         post.Deliver(context);
@@ -115,7 +116,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             villager.Path = [];
             villager.Goal = default;
             villager.Bubble = "";
-            villager.Mood = "content";
+            villager.Mood = villager.Unhappy ? "unhappy" : villager.Neglect > 0 ? "hungry" : "content";
 
             if (villager.Arrived)
             {

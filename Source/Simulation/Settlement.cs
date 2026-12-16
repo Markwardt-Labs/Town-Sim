@@ -3,33 +3,82 @@ namespace Markwardt.TownSim;
 /// <summary>How the settlement grows: newcomers, obstacles, shared projects and homes.</summary>
 internal interface ISettlement
 {
-    /// <summary>Gets whether what a villager is waiting for has happened.</summary>
+    /// <summary>Gets whether what a villager asks beyond a tent and supplies, such as an open road, has happened.</summary>
     /// <param name="context">The game.</param>
     /// <param name="villager">The villager.</param>
-    /// <returns>True when they could move in.</returns>
+    /// <returns>True when nothing else holds them back.</returns>
     bool IsEligible(ISimContext context, string villager);
 
-    /// <summary>Moves a villager in.</summary>
+    /// <summary>Gets the highest tier of villagers the message board lists, which grows with the neighbors who live here.</summary>
+    /// <param name="context">The game.</param>
+    /// <returns>The tier, from 1.</returns>
+    int BoardTier(ISimContext context);
+
+    /// <summary>Gets what stops a player from recruiting a villager now.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who would recruit, whose pack and those of the others on hand supply them.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>The reason in words, or null when they can be recruited.</returns>
+    string? Refusal(ISimContext context, PlayerState player, string villager);
+
+    /// <summary>Hands over the supplies a villager wants, so that they move into their tent the next day.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who recruits.</param>
+    /// <param name="villager">The villager.</param>
+    void Recruit(ISimContext context, PlayerState player, string villager);
+
+    /// <summary>Moves a villager in, into the tent raised for them, or one raised now when there is none.</summary>
     /// <param name="context">The game.</param>
     /// <param name="villager">The villager.</param>
-    /// <returns>False when they are not eligible or already live here.</returns>
+    /// <returns>False when they live here already.</returns>
     bool Welcome(ISimContext context, string villager);
 
-    /// <summary>Moves in at most one villager who has waited since an earlier day.</summary>
+    /// <summary>Moves in every villager who was recruited the day before.</summary>
     /// <param name="context">The game.</param>
     void CheckArrivals(ISimContext context);
+
+    /// <summary>Gets what a villager must be given each day, as the least a meal may sell for.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>The gold, with one for any food at all.</returns>
+    int Meal(ISimContext context, string villager);
+
+    /// <summary>Gives a villager a meal from the pack, the cheapest one good enough for them.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who feeds them.</param>
+    /// <param name="villager">The villager.</param>
+    void Feed(ISimContext context, PlayerState player, string villager);
+
+    /// <summary>Counts a day of meals given or missed, which makes a villager hungry and then unhappy.</summary>
+    /// <param name="context">The game.</param>
+    void Nightfall(ISimContext context);
+
+    /// <summary>Notes what the players carry, so that recipes of what they have seen are known, and completes the mission steps they have reached.</summary>
+    /// <param name="context">The game.</param>
+    void Advance(ISimContext context);
+
+    /// <summary>Gets how far along a mission step is.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="mission">The step.</param>
+    /// <returns>The count, which completes the step at its target.</returns>
+    int Progress(ISimContext context, MissionInfo mission);
+
+    /// <summary>Lists the plots the players can bring materials to now.</summary>
+    /// <param name="context">The game.</param>
+    /// <returns>The plots, in the order they are shown.</returns>
+    IReadOnlyList<PlotInfo> Plots(ISimContext context);
+
+    /// <summary>Brings what a player and those on hand carry toward a plot, finishing the building when it is all there.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who asked.</param>
+    /// <param name="plot">The plot.</param>
+    void Contribute(ISimContext context, PlayerState player, string plot);
 
     /// <summary>Clears an obstacle, paid for from what the players on hand carry.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who asked.</param>
     /// <param name="obstacle">The obstacle.</param>
     void Clear(ISimContext context, PlayerState player, string obstacle);
-
-    /// <summary>Builds a shared project.</summary>
-    /// <param name="context">The game.</param>
-    /// <param name="player">Who asked.</param>
-    /// <param name="project">The project.</param>
-    void Build(ISimContext context, PlayerState player, string project);
 
     /// <summary>Takes money from the purse and materials from whoever is playing, if between them they have enough.</summary>
     /// <param name="context">The game.</param>
@@ -55,11 +104,6 @@ internal interface ISettlement
     /// <summary>Raises the settlement and the homes to match what has been achieved.</summary>
     /// <param name="context">The game.</param>
     void Grow(ISimContext context);
-
-    /// <summary>Gets what players can do next, for the journal and the director.</summary>
-    /// <param name="context">The game.</param>
-    /// <returns>One line per open goal.</returns>
-    IReadOnlyList<string> Goals(ISimContext context);
 }
 
 /// <inheritdoc />
@@ -73,17 +117,15 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         return villager switch
         {
-            "pell" => world.Day <= 1,
-            "rowan" => world.Total("wood") >= 20,
-            "marigold" => world.Total("harvest") >= 4,
-            "bram" => Here("rowan") && world.Total("stone") >= 40,
+            "pell" or "rowan" or "marigold" => true,
+            "bram" => Here("rowan"),
             "sable" => world.Cleared.Contains("log"),
             "finn" => world.Cleared.Contains("bridge"),
-            "elowen" => world.Cleared.Contains("log") && world.Total("forage") >= 8,
-            "juniper" => context.State.Villagers.Values.Count(other => other.Arrived && other.Id != "pell") >= 4 && world.Projects.Contains("well"),
+            "elowen" => world.Cleared.Contains("log"),
+            "juniper" => context.State.Villagers.Values.Count(other => other.Arrived) >= 4 && world.Projects.Contains("well"),
             "cassius" => world.Total("depth") >= 5,
-            "hazel" => Here("marigold") && world.Total("harvest") >= 12,
-            "tamsin" => Here("bram") && world.Total("bars") >= 3,
+            "hazel" => Here("marigold"),
+            "tamsin" => Here("bram"),
             "wren" => Here("hazel") && world.Total("animal_goods") >= 5,
             "orrin" => Here("bram") && world.Total("depth") >= 8,
             "samira" => world.Cleared.Contains("dunegate"),
@@ -98,9 +140,70 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     }
 
     /// <inheritdoc />
+    public int BoardTier(ISimContext context)
+    {
+        int here = context.State.Villagers.Values.Count(villager => villager.Arrived);
+        return Math.Max(1, context.Catalog.BoardTiers.Count(needed => here >= needed));
+    }
+
+    /// <inheritdoc />
+    public string? Refusal(ISimContext context, PlayerState player, string villager)
+    {
+        RecruitInfo? info = context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager);
+
+        if (info is null || !context.State.Villagers.TryGetValue(villager, out VillagerState? state) || info.Tier > BoardTier(context))
+        {
+            return "Nobody of that name has come asking.";
+        }
+
+        if (state.Arrived)
+        {
+            return "They live here already.";
+        }
+
+        if (context.State.World.Recruits.Contains(villager))
+        {
+            return "They are moving in tomorrow.";
+        }
+
+        if (!HasHouse(context, villager))
+        {
+            return "Their tent has not been put up.";
+        }
+
+        if (!IsEligible(context, villager))
+        {
+            return context.Catalog.Villager(villager)!.ArrivalHint;
+        }
+
+        List<PlayerState> givers = [player, .. context.Active.Where(other => other != player)];
+
+        return info.Supplies.Any(cost => givers.Sum(giver => giver.Inventory.CountOf(cost.Key)) < cost.Value)
+            ? $"They want {Price(context, info.Supplies, 0)} in supplies."
+            : null;
+    }
+
+    /// <inheritdoc />
+    public void Recruit(ISimContext context, PlayerState player, string villager)
+    {
+        if (Refusal(context, player, villager) is { } why)
+        {
+            context.Toast(player.Id, why);
+            return;
+        }
+
+        RecruitInfo info = context.Catalog.Recruits.First(known => known.Villager == villager);
+        Pay(context, player, info.Supplies, 0);
+        context.State.World.Recruits.Add(villager);
+        context.State.World.Count("recruited");
+        context.Sound("build", player.Map, player.X, player.Y);
+        context.Announce($"{context.Catalog.Villager(villager)!.Name} will move into their tent tomorrow.");
+    }
+
+    /// <inheritdoc />
     public bool Welcome(ISimContext context, string villager)
     {
-        if (!context.State.Villagers.TryGetValue(villager, out VillagerState? state) || state.Arrived || !IsEligible(context, villager))
+        if (!context.State.Villagers.TryGetValue(villager, out VillagerState? state) || state.Arrived)
         {
             return false;
         }
@@ -109,14 +212,31 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         Cell door = generator.DoorOf(villager);
         state.Arrived = true;
         state.ArrivalDay = context.State.World.Day;
+        state.FedDay = context.State.World.Day;
+        state.Neglect = 0;
         state.HomeTier = 0;
         state.Map = "settlement";
         state.X = door.X + 0.5f;
         state.Y = door.Y + 1.5f;
         MapState map = context.State.MapOf("settlement")!;
-        Raise(context, map, generator.House("house_" + villager, "house_" + villager, 0, door));
+
+        if (!HasHouse(context, villager))
+        {
+            Raise(context, map, generator.House("house_" + villager, "house_" + villager, 0, door));
+        }
+
+        context.State.World.Recruits.Remove(villager);
+
+        if (context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit)
+        {
+            foreach ((string item, int count) in recruit.Brings)
+            {
+                context.Drop(item, count, map.Id, door.X + 0.5f, door.Y + 1.5f);
+            }
+        }
+
         context.Announce($"{info.Name} the {info.Role.ToLowerInvariant()} has moved to {context.State.World.Name}!");
-        Mail(context, info.Name, $"I have pitched my tent. Come and say hello. {info.Offers}");
+        Mail(context, info.Name, $"I have moved into my tent. Come and say hello. {info.Offers}");
         Grow(context);
         return true;
     }
@@ -124,28 +244,70 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     /// <inheritdoc />
     public void CheckArrivals(ISimContext context)
     {
-        WorldFacts world = context.State.World;
-
-        foreach (VillagerInfo info in context.Catalog.Villagers)
+        foreach (string villager in context.State.World.Recruits.ToList())
         {
-            VillagerState state = context.State.Villagers[info.Id];
-
-            if (!state.Arrived && state.EligibleDay == 0 && IsEligible(context, info.Id))
-            {
-                state.EligibleDay = world.Day;
-            }
+            Welcome(context, villager);
         }
+    }
 
-        if (context.State.Villagers.Values.Any(state => state.Arrived && state.ArrivalDay == world.Day))
+    /// <inheritdoc />
+    public int Meal(ISimContext context, string villager)
+        => context.State.Villagers[villager].HomeTier is > 0 and int level ? context.Catalog.Upgrades[level - 1].Meal : 1;
+
+    /// <inheritdoc />
+    public void Feed(ISimContext context, PlayerState player, string villager)
+    {
+        if (!context.State.Villagers.TryGetValue(villager, out VillagerState? state) || !state.Arrived)
         {
             return;
         }
 
-        VillagerInfo? waiting = context.Catalog.Villagers.FirstOrDefault(info => context.State.Villagers[info.Id] is { Arrived: false, EligibleDay: > 0 } state && state.EligibleDay < world.Day);
-
-        if (waiting is not null)
+        if (state.FedDay >= context.State.World.Day && state.Neglect == 0)
         {
-            Welcome(context, waiting.Id);
+            context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} has eaten today.");
+            return;
+        }
+
+        int worth = Meal(context, villager);
+        string? meal = player.Inventory.OfType<ItemStack>()
+            .Select(stack => context.Catalog.Items[stack.Item])
+            .Where(item => item.IsEdible && item.Kind != ItemKind.Brew && item.Price >= worth)
+            .OrderBy(item => item.Price)
+            .Select(item => item.Id)
+            .FirstOrDefault();
+
+        if (meal is null)
+        {
+            context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} wants a meal worth at least {worth}g.");
+            return;
+        }
+
+        player.Inventory.Remove(meal, 1);
+        state.FedDay = context.State.World.Day;
+        state.Neglect = 0;
+        context.State.World.Count("fed");
+        context.Sound("eat", player.Map, player.X, player.Y);
+        context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} enjoyed the {context.Catalog.Items[meal].Name.ToLowerInvariant()}.");
+    }
+
+    /// <inheritdoc />
+    public void Nightfall(ISimContext context)
+    {
+        foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Arrived && villager.ArrivalDay < context.State.World.Day))
+        {
+            if (villager.FedDay >= context.State.World.Day - 1)
+            {
+                villager.Neglect = 0;
+            }
+            else
+            {
+                villager.Neglect++;
+
+                if (villager.Neglect == VillagerState.UnhappyAfter)
+                {
+                    context.Toast(null, $"{context.Catalog.Villager(villager.Id)!.Name} has gone without for too long and is not helping out.");
+                }
+            }
         }
     }
 
@@ -197,41 +359,223 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     }
 
     /// <inheritdoc />
-    public void Build(ISimContext context, PlayerState player, string project)
+    public int Progress(ISimContext context, MissionInfo mission)
+        => mission.Counter == "residents" ? context.State.Villagers.Values.Count(villager => villager.Arrived) : context.State.World.Total(mission.Counter);
+
+    /// <inheritdoc />
+    public void Advance(ISimContext context)
     {
         WorldFacts world = context.State.World;
-        ProjectInfo? info = context.Catalog.Projects.FirstOrDefault(known => known.Id == project);
 
-        if (info is null || world.Projects.Contains(project) || !context.State.Villagers["rowan"].Arrived)
+        foreach (PlayerState player in context.Active)
+        {
+            foreach (ItemStack? stack in player.Inventory)
+            {
+                if (stack is not null)
+                {
+                    player.Seen.Add(stack.Item);
+                }
+            }
+        }
+
+        while (world.Mission < context.Catalog.Missions.Count && Progress(context, context.Catalog.Missions[world.Mission]) >= context.Catalog.Missions[world.Mission].Target)
+        {
+            context.Announce($"Done: {context.Catalog.Missions[world.Mission].Title}.{(world.Mission + 1 < context.Catalog.Missions.Count ? $" Next: {context.Catalog.Missions[world.Mission + 1].Text}" : "")}");
+            world.Mission++;
+        }
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<PlotInfo> Plots(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+        List<PlotInfo> plots = [];
+
+        foreach (ProjectInfo project in context.Catalog.Projects)
+        {
+            if (Plot(context, project.Id) is { } plot)
+            {
+                plots.Add(plot);
+            }
+        }
+
+        foreach (RecruitInfo recruit in context.Catalog.Recruits)
+        {
+            if (Plot(context, "tent_" + recruit.Villager) is { } tent)
+            {
+                plots.Add(tent);
+            }
+        }
+
+        foreach (VillagerInfo villager in context.Catalog.Villagers)
+        {
+            if (Plot(context, "upgrade_" + villager.Id) is { } home)
+            {
+                plots.Add(home);
+            }
+        }
+
+        return plots;
+    }
+
+    /// <inheritdoc />
+    public void Contribute(ISimContext context, PlayerState player, string plot)
+    {
+        if (Plot(context, plot) is not { } open)
         {
             return;
         }
 
-        if (info.Requires is not null && !world.Projects.Contains(info.Requires))
+        WorldFacts world = context.State.World;
+
+        if (!world.Sites.TryGetValue(plot, out SiteState? site))
         {
-            context.Toast(player.Id, $"Build the {context.Catalog.Projects.First(known => known.Id == info.Requires).Name.ToLowerInvariant()} first.");
+            site = new SiteState();
+        }
+
+        List<PlayerState> givers = [player, .. context.Active.Where(other => other != player)];
+        bool brought = false;
+
+        foreach ((string item, int count) in open.Remaining)
+        {
+            int left = count;
+
+            foreach (PlayerState giver in givers)
+            {
+                int share = Math.Min(left, giver.Inventory.CountOf(item));
+                giver.Inventory.Remove(item, share);
+                left -= share;
+            }
+
+            if (left < count)
+            {
+                site.Delivered[item] = site.Delivered.GetValueOrDefault(item) + count - left;
+                brought = true;
+            }
+        }
+
+        int gold = Math.Min(open.RemainingGold, world.Money);
+
+        if (gold > 0)
+        {
+            world.Money -= gold;
+            site.Gold += gold;
+            brought = true;
+        }
+
+        if (!brought)
+        {
+            context.Toast(player.Id, $"{open.Name} still needs {Price(context, open.Remaining, open.RemainingGold)}.");
             return;
         }
 
-        if (info.Needs is not null && !context.State.Villagers[info.Needs].Arrived)
+        world.Sites[plot] = site;
+        PlotInfo now = Plot(context, plot)!;
+        context.Sound("build", player.Map, player.X, player.Y);
+
+        if (now.Remaining.Count > 0 || now.RemainingGold > 0)
         {
-            context.Toast(player.Id, $"That has to wait for {context.Catalog.Villager(info.Needs)!.Role.ToLowerInvariant().WithArticle}.");
+            context.Toast(player.Id, $"{now.Name} still needs {Price(context, now.Remaining, now.RemainingGold)}.");
             return;
         }
 
-        if (!Pay(context, player, info.Materials, info.Gold))
+        world.Sites.Remove(plot);
+        Complete(context, player, plot, now);
+    }
+
+    // What can be built here now, with how much has been brought; null when it is not on offer.
+    private PlotInfo? Plot(ISimContext context, string id)
+    {
+        WorldFacts world = context.State.World;
+        SiteState? site = world.Sites.GetValueOrDefault(id);
+        IReadOnlyDictionary<string, int> delivered = site?.Delivered ?? new Dictionary<string, int>();
+        int paid = site?.Gold ?? 0;
+
+        if (id.StartsWith("tent_", StringComparison.Ordinal))
         {
-            context.Toast(player.Id, $"You need {Price(context, info.Materials, info.Gold)}.");
-            return;
+            string villager = id[5..];
+
+            return context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit && world.Projects.Contains("board") && recruit.Tier <= BoardTier(context)
+                && !context.State.Villagers[villager].Arrived && !HasHouse(context, villager)
+                    ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent, Gold = recruit.TentGold, Delivered = delivered, Paid = paid }
+                    : null;
         }
 
-        world.Projects.Add(project);
+        if (id.StartsWith("upgrade_", StringComparison.Ordinal))
+        {
+            string villager = id[8..];
+
+            return context.State.Villagers.TryGetValue(villager, out VillagerState? home) && home is { Arrived: true, Unhappy: false, HomeTier: < 3 } && context.Catalog.Upgrades[home.HomeTier] is { } upgrade
+                ? new PlotInfo
+                {
+                    Id = id,
+                    Name = $"{context.Catalog.Villager(villager)!.Name}'s {upgrade.Name.ToLowerInvariant()}",
+                    Description = $"A better home. They will expect a meal worth {upgrade.Meal}g or more each day, and offer more.",
+                    Group = "Homes",
+                    Materials = upgrade.Materials,
+                    Gold = upgrade.Gold,
+                    Delivered = delivered,
+                    Paid = paid,
+                }
+                : null;
+        }
+
+        ProjectInfo? project = context.Catalog.Projects.FirstOrDefault(known => known.Id == id);
+
+        if (project is null || world.Projects.Contains(id) || (id != "board" && !world.Projects.Contains("board")))
+        {
+            return null;
+        }
+
+        if ((project.Requires is not null && !world.Projects.Contains(project.Requires)) || (project.Needs is not null && !context.State.Villagers[project.Needs].Arrived))
+        {
+            return null;
+        }
+
+        return new PlotInfo { Id = id, Name = project.Name, Description = project.Description, Group = "Buildings", Materials = project.Materials, Gold = project.Gold, Delivered = delivered, Paid = paid };
+    }
+
+    private bool HasHouse(ISimContext context, string villager)
+        => context.State.MapOf("settlement")!.Buildings.Any(building => building.Id == "house_" + villager);
+
+    private void Complete(ISimContext context, PlayerState player, string plot, PlotInfo info)
+    {
+        WorldFacts world = context.State.World;
         MapState map = context.State.MapOf("settlement")!;
 
-        switch (project)
+        if (plot.StartsWith("tent_", StringComparison.Ordinal))
         {
+            string villager = plot[5..];
+            Raise(context, map, generator.House("house_" + villager, "house_" + villager, 0, generator.DoorOf(villager)));
+            world.Count("tents");
+            context.Sound("build", map.Id, player.X, player.Y);
+            context.Announce($"{info.Name} is up. Recruit them at the message board.");
+            return;
+        }
+
+        if (plot.StartsWith("upgrade_", StringComparison.Ordinal))
+        {
+            string villager = plot[8..];
+            VillagerState home = context.State.Villagers[villager];
+            home.HomeTier++;
+            Raise(context, map, generator.House("house_" + villager, "house_" + villager, home.HomeTier, generator.DoorOf(villager)));
+            Vacate(context, map, villager);
+            context.Sound("build", map.Id, player.X, player.Y);
+            context.Announce($"{context.Catalog.Villager(villager)!.Name}'s home has been improved.");
+            return;
+        }
+
+        world.Projects.Add(plot);
+        world.Count("built_" + plot);
+
+        switch (plot)
+        {
+            case "board":
+                map.Objects[map.Index(map.At("settlement", 35, 21))] = new MapObject { Kind = ObjectKind.Board, Item = "quest_board", Health = 1 };
+                context.Touch(map);
+                break;
             case "home_1" or "home_2" or "home_3":
-                world.HomeTier = project[^1] - '0';
+                world.HomeTier = plot[^1] - '0';
                 Raise(context, map, generator.House("home", "house_player", world.HomeTier, generator.DoorOf("player")));
                 Remodel(context);
                 break;
@@ -303,71 +647,6 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             world.Tier = tier;
             context.Announce($"{world.Name} has grown into a {(tier == 2 ? "hamlet" : tier == 3 ? "village" : "town")}!");
         }
-
-        foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Arrived))
-        {
-            // A newcomer lives in a tent for a couple of days before building up to the settlement's standard.
-            int home = world.Day - villager.ArrivalDay >= 2 ? world.Tier - 1 : 0;
-
-            if (home > villager.HomeTier)
-            {
-                villager.HomeTier = home;
-                Raise(context, map, generator.House("house_" + villager.Id, "house_" + villager.Id, home, generator.DoorOf(villager.Id)));
-                Vacate(context, map, villager.Id);
-            }
-        }
-    }
-
-    /// <inheritdoc />
-    public IReadOnlyList<string> Goals(ISimContext context)
-    {
-        WorldFacts world = context.State.World;
-        List<string> goals = [];
-
-        foreach (VillagerInfo info in context.Catalog.Villagers)
-        {
-            VillagerState state = context.State.Villagers[info.Id];
-
-            if (!state.Arrived)
-            {
-                goals.Add(state.EligibleDay > 0 || IsEligible(context, info.Id) ? $"{info.Role.ToLowerInvariant().OpeningWithArticle} is on the way." : $"{info.Role}: {info.ArrivalHint}");
-
-                if (goals.Count == 3)
-                {
-                    break;
-                }
-            }
-        }
-
-        foreach (ObstacleInfo obstacle in context.Catalog.Obstacles)
-        {
-            if (!world.Cleared.Contains(obstacle.Id) && (obstacle.After is null || world.Cleared.Contains(obstacle.After)) && context.State.Villagers[obstacle.Helper].Arrived)
-            {
-                goals.Add($"Deal with the {obstacle.Name.ToLowerInvariant()}: {Price(context, obstacle.Materials, obstacle.Gold)}.");
-            }
-        }
-
-        // The next great work, once the hatch is open and there is somewhere to build it.
-        if (world.Cleared.Contains("vaultdoor") && world.Projects.Contains("workshop") && world.Underway.Length == 0
-            && context.Catalog.Works.FirstOrDefault(work => !world.Works.Contains(work.Id)) is { } wanted)
-        {
-            goals.Add(wanted.Refusal(context.State, context.Catalog) is { } refusal
-                ? $"{wanted.Name}: {refusal}"
-                : $"{wanted.Name} can be built: {Price(context, wanted.Materials, wanted.Gold)}.");
-        }
-
-        if (world.Cleared.Contains("skiff") && !context.State.CanDive && context.State.Villagers["finn"].Arrived)
-        {
-            goals.Add("Make a diving helmet at a workbench and dive off Gull Isle.");
-        }
-
-        if (context.State.Villagers["rowan"].Arrived && context.Catalog.Projects.FirstOrDefault(project => !world.Projects.Contains(project.Id)
-            && (project.Needs is null || context.State.Villagers[project.Needs].Arrived)) is { } next)
-        {
-            goals.Add($"Build the {next.Name.ToLowerInvariant()}: {Price(context, next.Materials, next.Gold)}.");
-        }
-
-        return goals;
     }
 
     // Clears the wild growth from a yard or a way in, leaving whatever the players put there.

@@ -1,0 +1,35 @@
+namespace Markwardt.TownSim;
+
+/// <summary>A place in the settlement where something is built by bringing materials to it, and how far along it is.</summary>
+internal sealed record PlotInfo
+{
+    /// <summary>Gets the identifier: a project, "tent_" and a villager, or "upgrade_" and a villager.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>Gets what is being built.</summary>
+    public required string Name { get; init; }
+
+    /// <summary>Gets what it is for.</summary>
+    public required string Description { get; init; }
+
+    /// <summary>Gets the heading it is listed under.</summary>
+    public required string Group { get; init; }
+
+    /// <summary>Gets everything it takes.</summary>
+    public required IReadOnlyDictionary<string, int> Materials { get; init; }
+
+    /// <summary>Gets all the money it takes.</summary>
+    public required int Gold { get; init; }
+
+    /// <summary>Gets what has been brought so far.</summary>
+    public required IReadOnlyDictionary<string, int> Delivered { get; init; }
+
+    /// <summary>Gets the money paid in so far.</summary>
+    public required int Paid { get; init; }
+
+    /// <summary>Gets what is still to bring.</summary>
+    public IReadOnlyDictionary<string, int> Remaining => Materials.Where(cost => cost.Value > Delivered.GetValueOrDefault(cost.Key)).ToDictionary(cost => cost.Key, cost => cost.Value - Delivered.GetValueOrDefault(cost.Key));
+
+    /// <summary>Gets the money still to pay.</summary>
+    public int RemainingGold => Math.Max(0, Gold - Paid);
+}

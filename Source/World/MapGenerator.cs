@@ -230,7 +230,6 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
 
         map.Buildings.Add(House("home", "house_player", 0, doors["player"]));
 
-        Put(map, new Cell(35, 21), ObjectKind.Board, "quest_board");
         Put(map, new Cell(25, 18), ObjectKind.Placed, "campfire");
 
         foreach ((string owner, Cell door) in doors)
@@ -1449,13 +1448,14 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
     {
         (int width, int height) = tier switch
         {
-            0 => (9, 8),
+            0 => (7, 6),
             1 => (12, 9),
             2 => (15, 11),
             _ => (19, 13),
         };
 
         MapState map = Blank(id, width, height, Ground.Void);
+        map.Tent = tier == 0;
         Fill(map, 1, 0, width - 2, 2, Ground.Wall);
         Fill(map, 1, 2, width - 2, height - 3, tier == 0 ? Ground.Dirt : Ground.Floor);
         int door = width / 2;
@@ -1464,11 +1464,12 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         map.Places["spawn"] = new Cell(door, height - 2);
         map.Places["middle"] = new Cell(door, height / 2);
 
-        Put(map, new Cell(1, 2), ObjectKind.Bed, "bed");
+        string bed = tier == 0 ? "sleeping_bag" : "bed";
+        Put(map, new Cell(1, 2), ObjectKind.Bed, bed);
 
         if (id == "home")
         {
-            Put(map, new Cell(2, 2), ObjectKind.Bed, "bed");
+            Put(map, new Cell(2, 2), ObjectKind.Bed, bed);
             map.Objects[map.Index(new Cell(width - 2, 2))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest", Health = 1, Contents = [.. Enumerable.Repeat<ItemStack?>(null, 36)] };
         }
 

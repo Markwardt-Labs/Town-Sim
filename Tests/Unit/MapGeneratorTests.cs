@@ -283,6 +283,23 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The lowest home level is a small tent with a sleeping bag, and later ones are rooms with beds.</summary>
+    [Test]
+    public void TheFirstHomeIsATent()
+    {
+        MapState tent = generator.Interior("house_finn", 0, new Cell(5, 5));
+        tent.Tent.ShouldBeTrue();
+        (tent.Width, tent.Height).ShouldBe((7, 6));
+        tent.Objects.Values.Select(found => found.Item).ShouldBe(["sleeping_bag"]);
+
+        MapState home = generator.Interior("home", 0, new Cell(22, 17));
+        home.Objects.Values.Where(found => found.Kind == ObjectKind.Bed).ShouldAllBe(found => found.Item == "sleeping_bag");
+
+        MapState house = generator.Interior("house_finn", 1, new Cell(5, 5));
+        house.Tent.ShouldBeFalse();
+        house.Objects.Values.ShouldContain(found => found.Item == "bed");
+    }
+
     private static HashSet<Cell> Reach(MapState map, Cell start)
     {
         HashSet<Cell> seen = [start];
