@@ -164,6 +164,21 @@ internal sealed class WorkshopTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("crab_pot").ShouldBe(0);
     }
 
+    /// <summary>A crab pot is never set under a building, where it could not be reached.</summary>
+    [Test]
+    public void ACrabPotGoesNowhereUnderABuilding()
+    {
+        Flood(1);
+        game.Farm.SetGround(spot, Ground.Water);
+        game.Farm.SetGround(new Cell(spot.X - 1, spot.Y), Ground.Grass);
+        game.Farm.Buildings.Add(new BuildingState { Id = "shed", Sprite = "coop", X = spot.X, Y = spot.Y, Width = 1, Height = 1 });
+        game.Hold(player, "crab_pot");
+        game.Use(player, spot);
+
+        game.Farm.ObjectAt(spot).ShouldBeNull();
+        player.Inventory.CountOf("crab_pot").ShouldBe(1);
+    }
+
     /// <summary>A pot taken out of the water lands at the feet of whoever takes it.</summary>
     [Test]
     public void ATakenPotLandsAtTheFeet()

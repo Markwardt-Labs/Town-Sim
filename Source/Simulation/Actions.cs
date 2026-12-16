@@ -1819,6 +1819,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         pages.Find(context, player, 30);
     }
 
+    // Oaks drop acorns and the needle trees pinecones; palms and willows have nothing to sow.
+    private string? SeedOf(string tree)
+        => tree switch { "tree_oak" => "acorn", "tree_pine" or "tree_fir" or "tree_snow" => "pinecone", _ => null };
+
     // A grown tree lets something fall the first time it is shaken in a day, or nothing but leaves.
     private void Shake(ISimContext context, PlayerState player, MapState map, Cell target, MapObject tree)
     {
@@ -1835,7 +1839,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Touch(map, target);
         int roll = context.Random.Next(100);
         IReadOnlyList<string> finds = context.Catalog.ForageFinds[(int)context.State.World.Season];
-        string? fallen = roll < 25 ? "sap" : roll < 45 ? (tree.Item == "tree_pine" ? "pinecone" : "acorn") : roll < 52 ? finds[context.Random.Next(finds.Count)] : null;
+        string? fallen = roll < 25 ? "sap" : roll < 45 ? SeedOf(tree.Item) : roll < 52 ? finds[context.Random.Next(finds.Count)] : null;
 
         if (fallen is not null)
         {
@@ -1904,9 +1908,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 }
 
                 // Now and then there is something to sow from it.
-                if (found.Item is "tree_oak" or "tree_pine" or "tree_snow" && (context.Random.Next(100) < 20 || forester))
+                if (SeedOf(found.Item) is { } seed && (context.Random.Next(100) < 20 || forester))
                 {
-                    context.Drop(found.Item == "tree_oak" ? "acorn" : "pinecone", 1, map.Id, x - 0.4f, y);
+                    context.Drop(seed, 1, map.Id, x - 0.4f, y);
                 }
 
                 break;
@@ -2204,7 +2208,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        bool occupied = (!pot && !hung && map.IsBlocked(target)) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null
+        bool occupied = (!pot && !hung && map.IsBlocked(target)) || (pot && map.BuildingAt(target) is not null) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null
             || map.Warps.Any(warp => Math.Abs(warp.From.X - target.X) + Math.Abs(warp.From.Y - target.Y) < 2)
             || (!item.IsWalkThrough && Taken(context, map, target));
 

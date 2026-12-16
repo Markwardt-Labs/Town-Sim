@@ -615,8 +615,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
             && !context.State.IsWayThrough(map, cell)
             && !context.Occupied(map, cell)
-            && !(map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
-                || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40) || (cell.X is >= 33 and <= 40 && cell.Y is >= 31 and <= 39)));
+            && !map.IsReserved(cell);
     }
 
     // Tall grass creeps a few tiles a night from what already stands, and a patch mown down to little comes up again elsewhere.

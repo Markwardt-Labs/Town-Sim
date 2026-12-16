@@ -308,6 +308,13 @@ internal static class MapStateExtensions
         public bool IsWhole => map.Width > 0 && map.Height > 0 && map.Tiles.LongLength == (long)map.Width * map.Height
             && map.Objects.Keys.Concat(map.Soil.Keys).All(map.Holds);
 
+        /// <summary>Tells whether a cell is on the settlement's farm plot, the paths and yards or the house plots, which nothing may be dropped or sprout on.</summary>
+        /// <param name="cell">The cell.</param>
+        /// <returns>True when it is reserved; always false off the settlement.</returns>
+        public bool IsReserved(Cell cell)
+            => map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
+                || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40) || (cell.X is >= 33 and <= 40 && cell.Y is >= 31 and <= 39));
+
         /// <summary>Gets the cell outside the warden's arena gate: where a player is set down when carried out, and where friends and pets wait.</summary>
         public Cell ArenaGate => map.Buildings.FirstOrDefault(building => building.Id == "arena_gate") is { } found
             ? new Cell(found.Door.X, found.Door.Y + 1)

@@ -665,7 +665,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
                 || (ground == Ground.Sand && map.Id is "coast" or "isle");
 
             if (open && !map.BesidePool(cell) && !map.BesideVent(cell) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
-                && cell != summit && !context.State.IsWayThrough(map, cell)
+                && cell != summit && !map.IsReserved(cell) && !context.State.IsWayThrough(map, cell)
                 // Nothing lands on anyone, even across the lava.
                 && !context.Occupied(map, cell))
             {

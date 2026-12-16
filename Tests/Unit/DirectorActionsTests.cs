@@ -30,6 +30,20 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         actions.Encounter(game.Context, "meteor", "settlement", 5, "").ShouldBe("There is already plenty lying about there.");
     }
 
+    /// <summary>Strewn finds stay off the farm plot and the other reserved ground.</summary>
+    [Test]
+    public void FindsKeepOffTheFarmPlot()
+    {
+        for (int day = 0; day < 30; day++)
+        {
+            game.NewsDay();
+            actions.Encounter(game.Context, "meteor", "settlement", 5, "");
+        }
+
+        game.Farm.Objects.Where(pair => pair.Value.Kind == ObjectKind.Ore).ShouldNotBeEmpty();
+        game.Farm.Objects.Where(pair => pair.Value.Kind == ObjectKind.Ore).ShouldAllBe(pair => !game.Farm.IsReserved(game.Farm.CellAt(pair.Key)));
+    }
+
     /// <summary>Only residents get schedules, of real places and real phases of the day, with two places for a phase at most.</summary>
     [Test]
     public void SchedulesAreChecked()

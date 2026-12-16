@@ -16949,10 +16949,10 @@ static partial class Art
     }
 
     // A tall brass stand carrying a pierced lantern of amber glass.
-    private static Canvas BrassLamp()
+    private static Canvas BrassLamp(Ramp? metal = null)
     {
         Canvas c = New(16, 32);
-        Ramp brass = new("8c5424", "d89c38", "fce488");
+        Ramp brass = metal ?? new("8c5424", "d89c38", "fce488");
         Part(c, l => l.Ellipse(8, 29.5f, 5.5f, 2, brass.Mid).Ellipse(8, 28, 3.5f, 1.8f, brass.Mid).Rect(4, 28, 4, 1, brass.Light).Rect(8, 30, 5, 1, brass.Dark), 0.65f);
         Part(c, l => l.Rect(7, 15, 2, 13, brass.Mid).Rect(7, 15, 1, 13, brass.Light).Ball(8, 24, 2.4f, 2, brass).Ball(8, 18, 2, 1.6f, brass), 0.65f);
         Part(c, l =>
@@ -17007,6 +17007,9 @@ static partial class Art
     {
         Add("silk_rug", SilkRug());
         Add("brass_lamp", BrassLamp());
+        Add("brass_lamp_look1", BrassLamp(new("5c6470", "98a4b4", "e0e8f4")));
+        Add("brass_lamp_look2", BrassLamp(new("1c4c44", "3c8c7c", "88d4bc")));
+        Add("brass_lamp_look3", BrassLamp(new("1c1c24", "3c3c4c", "7c7c94")));
         Add("carved_screen", CarvedScreen());
         Add("carved_screen_look1", CarvedScreen(new("8c6c44", "c8a468", "ecd29c")));
         Add("carved_screen_look2", CarvedScreen(new("1c3c30", "2c6c54", "58a088")));
@@ -21467,13 +21470,21 @@ static partial class Art
 
     private static void Pedestal()
     {
-        Canvas stand = New(16, 24);
-        stand.Ellipse(8, 22, 7, 1.5f, Rgba.Hex("000000", 60));
-        Part(stand, l => l.Box(3, 19, 10, 4, Stone));
-        Part(stand, l => l.Rect(5, 12, 6, 7, Stone.Mid).Rect(5, 12, 1, 7, Stone.Light).Rect(10, 12, 1, 7, Stone.Dark));
-        Part(stand, l => l.Box(2, 9, 12, 4, Stone));
-        Part(stand, l => l.Rect(4, 9, 8, 1, "a8343c").Rect(4, 10, 8, 1, "7c2430"));
-        Add("pedestal", stand);
+        Canvas Plinth(Ramp block, string cloth, string fold)
+        {
+            Canvas stand = New(16, 24);
+            stand.Ellipse(8, 22, 7, 1.5f, Rgba.Hex("000000", 60));
+            Part(stand, l => l.Box(3, 19, 10, 4, block));
+            Part(stand, l => l.Rect(5, 12, 6, 7, block.Mid).Rect(5, 12, 1, 7, block.Light).Rect(10, 12, 1, 7, block.Dark));
+            Part(stand, l => l.Box(2, 9, 12, 4, block));
+            Part(stand, l => l.Rect(4, 9, 8, 1, cloth).Rect(4, 10, 8, 1, fold));
+            return stand;
+        }
+
+        Add("pedestal", Plinth(Stone, "a8343c", "7c2430"));
+        Add("pedestal_look1", Plinth(new("a4a0a8", "d8d4dc", "f8f6fc"), "d8a830", "a07818"));
+        Add("pedestal_look2", Plinth(new("1c1c24", "3c3c4c", "6c6c84"), "3e7ac2", "2c4a8a"));
+        Add("pedestal_look3", Plinth(Wood, "4c9c3e", "2c6c2c"));
         Drawn("pedestal", c =>
         {
             c.Box(4, 11, 8, 4, Stone).Rect(6, 7, 4, 4, Stone.Mid).Rect(6, 7, 1, 4, Stone.Light);
