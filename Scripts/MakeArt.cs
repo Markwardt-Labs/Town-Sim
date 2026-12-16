@@ -6904,6 +6904,7 @@ static partial class Art
         Item("trout", Colors("f0e8d8", "a0b08c", "5c7458", "8c9468", "e86c80"), common);
         Item("salmon", Colors("ffd8c8", "f08468", "6c7c90", "c85c58", "ffac90"), common);
         Item("bass", Colors("e4e4b0", "6c9c48", "3c6038", "587838", "2c4830"), common);
+        Item("ore_loach", Colors("e8d4b0", "b0784c", "603c28", "8c5c3c", "d8a470"), common);
         Item("moat_chub", Colors("ece4b8", "a0ac74", "5c7048", "8c9c5c", "ccd49c"), common);
         Item("gloom_tench", Colors("e4e0f8", "8484bc", "444478", "6464a0", "b0b0e8"), common);
         Item("icefish", Colors("ffffff", "b8e8f8", "70b4e0", "88d0f0", "e8fcff"), common);
@@ -10961,7 +10962,7 @@ static partial class Art
         FrontierIcons();
         Rings();
         ShoreGoods();
-        foreach (string fish in new[] { "sunfish", "carp", "trout", "salmon", "catfish", "bass", "eel", "icefish", "cave_fish", "legend_fish", "pike", "perch", "glowfish", "sardine", "mackerel", "tuna", "pufferfish", "octopus", "snapper", "moat_chub", "gloom_tench" })
+        foreach (string fish in new[] { "sunfish", "carp", "trout", "salmon", "catfish", "bass", "eel", "icefish", "cave_fish", "legend_fish", "pike", "perch", "glowfish", "sardine", "mackerel", "tuna", "pufferfish", "octopus", "snapper", "ore_loach", "moat_chub", "gloom_tench" })
         {
             SmokedFish(fish);
         }
@@ -13014,7 +13015,7 @@ static partial class Art
         string[] tentacled = ["..DDD..", ".BBBBB.", ".BeBeB.", "..BBB..", ".f.f.f."];
         string[] winged = ["...fBf..", "..DDDDe.", "DDLBBBBB", "..DDDDe.", "...fBf.."];
 
-        foreach (string fish in (string[])["sunfish", "carp", "trout", "salmon", "catfish", "bass", "eel", "icefish", "cave_fish", "legend_fish", "pike", "perch", "glowfish", "sardine", "mackerel", "tuna", "pufferfish", "octopus", "snapper", "char", "golden_trout", "sturgeon", "mudfish", "koi", "snakehead", "sand_darter", "oasis_perch", "dune_eel", "clownfish", "parrotfish", "marlin", "smelt", "burbot", "lake_trout", "blenny", "wrasse", "cod", "conger", "steam_loach", "copper_koi", "hollow_catfish", "ironjaw", "emperor_koi", "tidewarden", "bluegill", "walleye", "flounder", "grayling", "gearfin", "lamp_eel", "brass_coelacanth", "cloud_minnow", "glass_carp", "sky_ray", "moat_chub", "gloom_tench"])
+        foreach (string fish in (string[])["sunfish", "carp", "trout", "salmon", "catfish", "bass", "eel", "icefish", "cave_fish", "legend_fish", "pike", "perch", "glowfish", "sardine", "mackerel", "tuna", "pufferfish", "octopus", "snapper", "char", "golden_trout", "sturgeon", "mudfish", "koi", "snakehead", "sand_darter", "oasis_perch", "dune_eel", "clownfish", "parrotfish", "marlin", "smelt", "burbot", "lake_trout", "blenny", "wrasse", "cod", "conger", "steam_loach", "copper_koi", "hollow_catfish", "ironjaw", "emperor_koi", "tidewarden", "bluegill", "walleye", "flounder", "grayling", "gearfin", "lamp_eel", "brass_coelacanth", "cloud_minnow", "glass_carp", "sky_ray", "ore_loach", "moat_chub", "gloom_tench"])
         {
             // A very pale fish is mostly outline by count, so the sky's own are given their colours.
             (Rgba body, Rgba fin) = fish switch
@@ -14038,6 +14039,7 @@ static partial class Art
         Roe("eel", "c8c070", "44542c");
         Roe("icefish", "b8e8f8", "4890d0");
         Roe("cave_fish", "ecc4d0", "845c80");
+        Roe("ore_loach", "d8a470", "603c28");
         Roe("moat_chub", "e8b848", "5c7048");
         Roe("gloom_tench", "b8b0f0", "444478");
         Roe("legend_fish", "fcd030", "e8443c");
