@@ -730,11 +730,21 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         menu.Words().ShouldContain("Sable the Warden");
-        menu.Words().ShouldContain("Tent: Wood x20");
+        menu.Words().ShouldContain("Tent still needs: Wood x20");
         menu.Words().ShouldNotContain("Juniper the Innkeeper", Case.Sensitive, "later tiers are not listed yet");
+        menu.Words().ShouldContain("Someone is waiting for word of you.");
+        menu.Buttons("Build tent").ShouldNotBeEmpty();
+        menu.Buttons("Recruit").ShouldBeEmpty("a villager is recruited once their tent stands");
+        menu.Words().ShouldContain("Your neighbors");
+
+        player.Visiting = "board";
+        player.Inventory.Add(game.Services.Catalog.Items["wood"], 20);
+        player.Inventory.Add(game.Services.Catalog.Items["fiber"], 10);
+        game.Send(player, CommandKind.Build, text: "tent_sable");
+        game.Farm.Buildings.ShouldContain(building => building.Id == "house_sable");
+        Refresh();
         menu.Buttons("Recruit").ShouldNotBeEmpty();
         menu.Buttons("Recruit").ShouldAllBe(button => button.Disabled);
-        menu.Words().ShouldContain("Your neighbors");
 
         menu.Press("Feed");
         sent.ShouldContain(command => command.Kind == CommandKind.Feed && command.Text == "rowan");

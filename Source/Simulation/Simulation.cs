@@ -814,6 +814,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Supper => actor.Visiting == "juniper",
             CommandKind.Expedition => actor.Visiting == "samira",
             CommandKind.Errand => actor.Visiting == command.Text,
+            CommandKind.Build => !command.Text.StartsWith("tent_", StringComparison.Ordinal) || actor.Visiting == "board",
             CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder or CommandKind.Recruit or CommandKind.Feed => actor.Visiting == "board",
             CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo => actor.Visiting == post.Courier,
             CommandKind.Steer or CommandKind.Ascend => actor.Visiting == "airship",

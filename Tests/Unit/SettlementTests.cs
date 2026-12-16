@@ -106,6 +106,10 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
 
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 4);
         game.Send(player, CommandKind.Build, text: "tent_pell");
+        player.Inventory.CountOf("wood").ShouldBe(4, "a tent is only put up from the message board");
+
+        player.Visiting = "board";
+        game.Send(player, CommandKind.Build, text: "tent_pell");
         game.Messages.ShouldContain("Tent for Pell still needs wood x6, fiber x5.");
         game.Farm.Buildings.ShouldNotContain(building => building.Id == "house_pell");
 
@@ -113,6 +117,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         player.Inventory.Add(game.Services.Catalog.Items["fiber"], 5);
         game.Send(player, CommandKind.Build, text: "tent_pell");
         game.Farm.Buildings.ShouldContain(building => building.Id == "house_pell");
+        player.Visiting = null;
         game.World.Total("tents").ShouldBe(1);
         settlement.Plots(game.Context).ShouldNotContain(plot => plot.Id == "tent_pell");
 

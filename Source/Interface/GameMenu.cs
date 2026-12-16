@@ -2279,7 +2279,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             GreatWorks(page, state, self);
         }
 
-        foreach (IGrouping<string, PlotInfo> group in services.Settlement.Plots(reading).GroupBy(plot => plot.Group))
+        foreach (IGrouping<string, PlotInfo> group in services.Settlement.Plots(reading).Where(plot => plot.Group != "Tents").GroupBy(plot => plot.Group))
         {
             Note(page, group.Key, 8, services.Ui.Heading);
 
@@ -2643,7 +2643,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         SimContext reading = new(state, services.Catalog, Random.Shared);
         int listed = services.Settlement.BoardTier(reading);
         string[] names = ["First neighbors", "Settlers", "Townsfolk", "Notables"];
-        Note(page, "Put up a tent for someone on the Build tab, then hand over the supplies they ask for. They move in the next day.");
+        Note(page, "Everyone who joins you comes through this board. When word of you reaches someone they are pinned here: put up their tent, then hand over the supplies they ask for. They move in the next day.");
 
         foreach (IGrouping<int, RecruitInfo> tier in services.Catalog.Recruits.Where(recruit => recruit.Tier <= listed && !state.Villagers[recruit.Villager].Arrived && services.Settlement.IsEligible(reading, recruit.Villager)).GroupBy(recruit => recruit.Tier))
         {
@@ -2655,13 +2655,24 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 bool tent = state.MapOf("settlement")!.Buildings.Any(building => building.Id == "house_" + recruit.Villager);
                 string? refusal = services.Settlement.Refusal(reading, self, recruit.Villager);
                 bool coming = state.World.Recruits.Contains(recruit.Villager);
-                string wants = coming ? "Moving in tomorrow." : $"{(tent ? "Tent: up." : $"Tent: {Costs(recruit.Tent, recruit.TentGold)}.")} Supplies: {Costs(recruit.Supplies)}.";
+                PlotInfo? plot = services.Settlement.Plots(reading).FirstOrDefault(known => known.Id == "tent_" + recruit.Villager);
+                string tentWords = tent ? "Tent: up." : plot is null ? $"Tent: {Costs(recruit.Tent, recruit.TentGold)}." : $"Tent still needs: {Costs(plot.Remaining, plot.RemainingGold)}.{(plot.Started ? $" Brought: {Costs(plot.Delivered, plot.Paid)}." : "")}";
+                string wants = coming ? "Moving in tomorrow." : $"{tentWords} Supplies: {Costs(recruit.Supplies)}.";
                 HBoxContainer row = Entry(page, "portrait_" + recruit.Villager, $"{info.Name} the {info.Role}: {info.Offers}\n{wants}");
-                Button join = services.Ui.Button("Recruit", () => send(new PlayerCommand { Kind = CommandKind.Recruit, Text = recruit.Villager }));
+                Button join = tent || coming
+                    ? services.Ui.Button("Recruit", () => send(new PlayerCommand { Kind = CommandKind.Recruit, Text = recruit.Villager }))
+                    : services.Ui.Button("Build tent", () => send(new PlayerCommand { Kind = CommandKind.Build, Text = "tent_" + recruit.Villager }));
                 join.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-                join.Disabled = refusal is not null;
+                join.Disabled = tent || coming
+                    ? refusal is not null
+                    : plot is null || (!(plot.RemainingGold > 0 && state.World.Money > 0) && !plot.Remaining.Any(need => state.Players.Values.Where(player => player.Connected).Sum(player => player.Inventory.CountOf(need.Key)) > 0));
                 row.AddChild(join);
             }
+        }
+
+        foreach (RecruitInfo waiting in services.Catalog.Recruits.Where(recruit => recruit.Tier <= listed && !state.Villagers[recruit.Villager].Arrived && !services.Settlement.IsEligible(reading, recruit.Villager)))
+        {
+            Entry(page, "quest_board", $"Someone is waiting for word of you. {services.Catalog.Villager(waiting.Villager)!.ArrivalHint}");
         }
 
         Note(page, "Others will ask to join as word of your settlement spreads: explore the valley, clear the way and grow.");
