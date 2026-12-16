@@ -142,6 +142,8 @@ The `roast` animation holds a stick in the hand like a tool: `ToolPainter` paint
 
 Speech is a parchment balloon (`ui_bubble`, a nine patch) with a tail (`ui_bubble_tail`) under it, as wide as its words up to a limit past which they wrap, sitting on the head or above the name when one is shown.
 
+A neighbor in a mood worth showing carries a small bobbing bubble above their head (`mood_hungry`, `mood_unhappy`, `mood_delighted`, `mood_playful`), which `WorldView.DrawMoods` keeps in step with `VillagerState.Mood` for those on the shown map; any other mood shows nothing.
+
 A neighbor hiding has no pose art of their own: `HidingPeeks` crops their ordinary standing frame and hat to a head over the cover or half a figure beside it, placed against the opaque edge of the cover's sprite and sorted behind or in front of it, with a few leaves over the cut.
 
 ## Interface
