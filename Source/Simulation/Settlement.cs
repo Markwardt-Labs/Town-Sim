@@ -324,6 +324,11 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     {
         foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Arrived && villager.ArrivalDay < context.State.World.Day))
         {
+            if (villager.Mood == "delighted" && Thanks(context, villager.Id) is { } gift)
+            {
+                context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = context.Catalog.Villager(villager.Id)!.Name, Text = "Thank you for the lovely meal. I came across this and thought of you.", Gift = gift, Day = context.State.World.Day });
+            }
+
             if (villager.FedDay >= context.State.World.Day - 1)
             {
                 villager.Neglect = 0;
@@ -1007,6 +1012,14 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
 
         context.Touch(map);
+    }
+
+    // Something small they love and could have found along the way, never a thing of great worth.
+    private string? Thanks(ISimContext context, string villager)
+    {
+        List<string> finds = [.. context.Catalog.Villager(villager)!.Loved.Where(id => context.Catalog.Items.TryGetValue(id, out ItemInfo? item) && item.Kind is ItemKind.Forage or ItemKind.Produce && item.Price <= 200).Order()];
+
+        return finds.Count == 0 ? null : finds[(context.State.World.Day + villager.Sum(letter => letter)) % finds.Count];
     }
 
     private void Mail(ISimContext context, string from, string text)

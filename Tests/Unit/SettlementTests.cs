@@ -327,6 +327,28 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         player.Relationship("rowan").Points.ShouldBe(points + (rowan.Loved.Contains(wanted) ? 25 : 16));
     }
 
+    /// <summary>A neighbor who went to bed delighted leaves a small thank-you in the post, and one who did not leaves none.</summary>
+    [Test]
+    public void ADelightedNeighborSendsThanks()
+    {
+        ICatalog catalog = game.Services.Catalog;
+        string[] kept = [.. catalog.Villagers.Where(info => info.Loved.Any(id => catalog.Items.TryGetValue(id, out ItemInfo? item) && item.Kind is ItemKind.Forage or ItemKind.Produce && item.Price <= 200)).Select(info => info.Id).Take(2)];
+        kept.Length.ShouldBe(2);
+        game.Arrive(kept);
+        game.World.Day = 9;
+
+        game.State.Villagers[kept[0]].Mood = "delighted";
+        game.State.Villagers[kept[1]].Mood = "content";
+        int letters = game.World.Letters.Count;
+        game.Services.Settlement.Nightfall(game.Context);
+
+        game.World.Letters.Count.ShouldBe(letters + 1);
+        Letter thanks = game.World.Letters[^1];
+        thanks.From.ShouldBe(catalog.Villager(kept[0])!.Name);
+        thanks.Gift.ShouldNotBeNull();
+        catalog.Villager(kept[0])!.Loved.ShouldContain(thanks.Gift!);
+    }
+
     /// <summary>A better home asks for finer meals and widens what the villager sells.</summary>
     [Test]
     public void AnUpgradedHomeBringsMoreAndAsksMore()
