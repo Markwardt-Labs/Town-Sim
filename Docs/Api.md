@@ -53,7 +53,7 @@ The AI changes a game only through these tools. Each answers in words, saying wh
 | `set_forecast` | Tomorrow's weather, within what the season allows. |
 | `welcome_villager` | Moves in an eligible newcomer, one a day. |
 | `announce` | News to all players, up to 4 a day. |
-| `remember` | A note in the journal. |
+| `remember` | A note in the journal, up to 4 a day. |
 
 Talking is separate: the AI is asked for a `DialogueReply` (a line, up to three choices, a change in regard, a mood and a memory), which the rules clip and bound before applying.
 

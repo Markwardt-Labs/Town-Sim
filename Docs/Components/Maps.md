@@ -8,11 +8,11 @@ A map is a grid of ground bytes with sparse dictionaries of objects and tilled s
 
 ## Areas
 
-Maps connect by warps, doors and stairs, and a joined player holds only the map they stand on and those next to it (`Areas`), so going through a way out is never a wait.
+Maps connect by warps, doors, stairs and the airship's lift, and a joined player holds only the map they stand on and those next to it (`Areas`), so going through a way out is never a wait.
 
 ## Generation
 
-The insides of the coop and barn are laid out when first needed, like the greenhouse, and persist. The settlement, forest, river, ruins, coast, highlands, marsh, dunes, isle, frostpeak, volcano, reef, headland, sea cave and hollow are made once, from the world seed, when a world is founded, and persist.
+The insides of the coop and barn are laid out when first needed, like the greenhouse, and persist. The settlement, forest, river, ruins, coast, highlands, marsh, dunes, isle, frostpeak, volcano, reef, headland, sea cave and hollow, with the arena, the tavern's dining room and the players' home, are made once, from the world seed, when a world is founded, and persist.
 
 Every area where trees grow wild has a kind of country (`Catalog.Biomes`, keyed by area) naming its one tree, so that nothing natural in an area looks out of place beside the rest: it is the only tree the generator scatters there and walls the area in with, and the only one a sapling that comes up there by itself grows into (`DayCycle`; a sown one grows true to its seed). The settlement and the river are oak woodland, the forest and the ruins pinewood, the highlands fir, Frostpeak snow-laden pine, the marsh willow, and the coast, Gull Isle and the oasis of the Dunes palm (the Dunes walled in by cacti). Seasons change how each tree looks, never which tree it is.
 
