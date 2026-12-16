@@ -2571,6 +2571,8 @@ internal sealed class Catalog : ICatalog
         new() { Id = "dapple", Name = "Dapple gray" },
         new() { Id = "palomino", Name = "Palomino" },
         new() { Id = "piebald", Name = "Piebald" },
+        new() { Id = "chestnut", Name = "Chestnut" },
+        new() { Id = "white", Name = "White" },
     ];
 
     /// <inheritdoc />

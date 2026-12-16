@@ -10480,6 +10480,14 @@ static partial class Art
     private static HorseCoat PalominoCoat()
         => new(new("b4742c", "dca044", "f8cc74"), new("8c541c", "b4782c", "c89040"), new("c4a880", "f0e0bc", "fffbe8"), "c89878", "e4b898", "fffbe8");
 
+    // Bright red-brown with a flaxen mane and tail.
+    private static HorseCoat ChestnutCoat()
+        => new(new("9c3c14", "d46c28", "f8a060"), new("74280c", "a84c1c", "c4682c"), new("e0b878", "f8e4a8", "fffbe0"), "d89c78", "ecbc98", "f4ecd8");
+
+    // Clean white all over, with pale grey shading.
+    private static HorseCoat WhiteCoat()
+        => new(new("b4b0bc", "e8e4ea", "fffcff"), new("908c9a", "bcb8c4", "d8d4de"), new("c4c0cc", "e4e0ea", "fffcff"), "d8a4a0", "f0c4bc", "fffcff");
+
     // White with black patches.
     private static HorseCoat PiebaldCoat()
         => new(new("b8aeb8", "e8e2e0", "fffaf2"), new("928896", "beb6be", "d8d0d4"), new("16121c", "26202e", "4c445a"), "d89c98", "f0bcb4", "fffaf2")
@@ -10976,6 +10984,8 @@ static partial class Art
         Add("horse_dapple", HorseSheet(DappleCoat()));
         Add("horse_palomino", HorseSheet(PalominoCoat()));
         Add("horse_piebald", HorseSheet(PiebaldCoat()));
+        Add("horse_chestnut", HorseSheet(ChestnutCoat()));
+        Add("horse_white", HorseSheet(WhiteCoat()));
         Add("enemy_ember", Frames(16, 16, Ember));
         Add("enemy_shade", Frames(16, 24, Shade));
         Add("enemy_wyrm", Frames(32, 32, Wyrm));
