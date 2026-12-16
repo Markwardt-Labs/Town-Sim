@@ -3122,7 +3122,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         HashSet<string> shown = [];
 
-        foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == shownMap && villager.Mood is "hungry" or "unhappy" or "delighted"))
+        foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == shownMap && villager.Mood is "hungry" or "unhappy" or "delighted" or "playful"))
         {
             shown.Add(villager.Id);
             string sprite = "mood_" + villager.Mood;

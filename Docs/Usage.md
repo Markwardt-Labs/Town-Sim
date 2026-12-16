@@ -856,7 +856,7 @@ Finn, Marigold, Elowen, Tamsin, Wren, Lark and Samira are up for a game. Talk to
 
 After a count of 8 seconds, the neighbor you asked and up to two others have hidden behind a tree, bush, rock, stump or building on the farm, or by the river. Each stays partly in sight: a head over a bush or rock, or a figure leaning out from a trunk or wall. Now and then their cover rustles or a giggle escapes, more often when you are near, and the clock line says how warm you are (Hot, Warm, Cool or Cold, or that nobody hides on this map). Interact with a hider or what hides them, from close by, to find them. The finder warms to them and is handed a small present.
 
-The game ends when everyone is found or the part of the day moves on, and whoever is still hidden has won. A hider who is needed elsewhere (supper, a table game, going along as a companion, or losing what hides them) drops out. A game is not taken up again from a save, though it still counts as the day's. The journal keeps count of finds and hiding places, and 12 finds between you is an achievement.
+A neighbor who has been found carries a star bubble for the rest of the day. The game ends when everyone is found or the part of the day moves on, and whoever is still hidden has won. A hider who is needed elsewhere (supper, a table game, going along as a companion, or losing what hides them) drops out. A game is not taken up again from a save, though it still counts as the day's. The journal keeps count of finds and hiding places, and 12 finds between you is an achievement.
 
 ## Songs
 

@@ -169,6 +169,10 @@ internal sealed class PolishTests(Node testScene) : TestClass(testScene)
         Seen("mood_hungry").ShouldBe(0);
         Seen("mood_delighted").ShouldBe(1);
 
+        game.State.Villagers["rowan"].Mood = "playful";
+        Show(DayPhase.Morning, Weather.Sunny);
+        Seen("mood_playful").ShouldBe(1);
+
         game.State.Villagers["rowan"].Mood = "content";
         Show(DayPhase.Morning, Weather.Sunny);
         Seen("mood_delighted").ShouldBe(0);
