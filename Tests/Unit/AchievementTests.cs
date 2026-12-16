@@ -43,6 +43,19 @@ internal sealed class AchievementTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(money + 2300);
     }
 
+    /// <summary>Welcoming, housing and feeding neighbors each have a goal of their own.</summary>
+    [Test]
+    public void TheSettlementHasItsOwnGoals()
+    {
+        game.World.Count("recruited", 10);
+        game.World.Count("upgrades", 5);
+        game.World.Count("fed", 100);
+
+        game.Services.Achievements.Check(game.Context);
+
+        game.World.Achievements.ShouldBe(["recruits", "homes", "hosting"], true);
+    }
+
     /// <summary>The check runs even while the clock stands still.</summary>
     [Test]
     public void AGoalPaysWhilePaused()
