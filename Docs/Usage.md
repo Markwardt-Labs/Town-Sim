@@ -1100,7 +1100,7 @@ A path in the forest leads northwest to an old shrine. Interact with it to give 
 
 ## Growing the settlement
 
-Every building has a fixed plot in the settlement, so there is nothing to place: press B and **Bring** what you carry (and the shared purse's money) to a plot, as often as you like, and it goes up when everything is there. A plot is listed once what it needs first stands and the neighbor it needs lives here. Tents for the neighbors on the message board and better homes for the neighbors who live here are plots too, under their own headings. The message board is the first plot of all.
+Every building has a fixed plot in the settlement, so there is nothing to place: press B and **Bring** what you carry (and the shared purse's money) to a plot, as often as you like, and it goes up when everything is there. A plot is listed once what it needs first stands and the neighbor it needs lives here. Better homes for the neighbors who live here are plots too, under their own heading; tents are built only from the message board's Neighbors tab. The message board is the first plot of all.
 
 | Project | Cost | Needs first | Effect |
 | --- | --- | --- | --- |
@@ -1124,7 +1124,7 @@ Once the well is dug, interact with its front to toss in 50g from the shared mon
 
 With the stable built, press H outdoors to ride, which is faster than walking. You get off by pressing H again, using the held item, going indoors or to bed, or being knocked down.
 
-The camp becomes a **hamlet** with two villagers and a cabin, a **village** with four villagers and the well, and a **town** with six villagers and the market. Villagers start in tents and, after two days, improve their homes to match the settlement. Each has done up the inside their own way, with their own walls, floor, rug and something of their trade on the wall. Whatever is planted where a building goes up is dug up and left by it: the produce of a ripe plant, the seed of a young one or of a sapling you sowed.
+The camp becomes a **hamlet** with two villagers and a cabin, a **village** with four villagers and the well, and a **town** with six villagers and the market. Villagers start in tents, and a home is only raised when you build its upgrade. Each has done up the inside their own way, with their own walls, floor, rug and something of their trade on the wall. Whatever is planted where a building goes up is dug up and left by it: the produce of a ripe plant, the seed of a young one or of a sapling you sowed.
 
 **The market's call.** With the market square open, each week (days 1, 8, 15 and 22 of a season begin one) the market calls for one crop that grows in that season and whose seed is sold, and pays half as much again for it at Marigold's counter. The morning news names it on the first day of the week along with the next week's, and the calendar page shows both, so that there is time to plant.
 
