@@ -40,7 +40,6 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.World.Tier = 3;
         game.World.Requests.Add(new RequestState { Id = 4, Villager = "rowan", Item = "wood", Count = 5, Reward = 60, Text = "Planks, please." });
         game.World.Letters.Add(new Letter { Id = 9, From = "Marigold", Text = "A little something.", Gift = "bread", Day = 1 });
-        game.World.Record("Something happened.");
         player.Relationship("rowan").Points = 600;
         player.Relationship("rowan").Status = RelationshipStatus.Married;
         game.State.Villagers["marigold"].Partner = "bo";
@@ -89,7 +88,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         menu.IsOpen.ShouldBeFalse();
-        menu.Words().ShouldNotContain("Chronicle");
+        menu.Words().ShouldNotContain("Mission");
     }
 
     /// <summary>Every page shows what it is about.</summary>
@@ -101,7 +100,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         [
             (MenuPage.Pack, "", "Pack"),
             (MenuPage.Craft, "", "Craft"),
-            (MenuPage.Journal, "", "Something happened."),
+            (MenuPage.Journal, "", "Mission"),
             (MenuPage.Build, "", "Build"),
             (MenuPage.Shop, "rowan", "Rowan's wares"),
             (MenuPage.Shop, "marigold", "Marigold's wares"),

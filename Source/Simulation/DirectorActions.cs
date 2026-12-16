@@ -599,7 +599,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "There is nothing to note.";
         }
 
-        // The chronicle only holds so much, so a storyteller that notes everything would crowd out what really happened.
+        // The event log only holds so much, so a storyteller that notes everything would crowd out what really happened.
         if (context.State.World.NotesToday >= 4)
         {
             return "Nothing more is noted today.";

@@ -78,7 +78,7 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the mail, newest last.</summary>
     public List<Letter> Letters { get; set; } = [];
 
-    /// <summary>Gets or sets what has happened, newest last.</summary>
+    /// <summary>Gets or sets what has happened, newest last, for the storyteller to read.</summary>
     public List<string> Journal { get; set; } = [];
 
     /// <summary>Gets or sets today's festival, or empty.</summary>
@@ -201,7 +201,7 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets how much news the storyteller has announced today.</summary>
     public int AnnouncementsToday { get; set; }
 
-    /// <summary>Gets or sets how many notes the storyteller has added to the chronicle today.</summary>
+    /// <summary>Gets or sets how many notes the storyteller has added to the event log today.</summary>
     public int NotesToday { get; set; }
 
     /// <summary>Gets or sets what the travelling merchant still has for sale.</summary>

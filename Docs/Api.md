@@ -52,8 +52,8 @@ The AI changes a game only through these tools. Each answers in words, saying wh
 | `start_festival` | At most once every 14 days, never on a calendar festival day, before the evening, with at least two residents. Everyone playing is refreshed with 60 energy as they gather. |
 | `set_forecast` | Tomorrow's weather, within what the season allows. |
 | `welcome_villager` | Moves in a villager the players have already recruited at the message board, ahead of the next morning. |
-| `announce` | News written in the journal for all players, up to 4 a day. |
-| `remember` | A note in the journal, up to 4 a day. |
+| `announce` | News for all players, kept in the event log, up to 4 a day. |
+| `remember` | A note in the event log, up to 4 a day. |
 
 Talking is separate: the AI is asked for a `DialogueReply` (a line, up to three choices, a change in regard, a mood and a memory), which the rules clip and bound before applying.
 

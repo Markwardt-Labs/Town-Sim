@@ -9,7 +9,7 @@ AI work runs on other threads and reaches the game only through `StoryWorld.Run`
 ## When the AI is asked
 
 - A new day: the authored storyteller adds its bit of life (requests, Sable's bounties, small events), then the AI plans. `WorldFacts.PlannedDay` is saved, so loading does not plan a day twice.
-- News in the journal: after a quiet spell (at least 120 seconds between reactions), the newest entries, at most four, are sent together. Entries the AI's own tool calls write are not news, or it would keep answering itself.
+- News in the event log: after a quiet spell (at least 120 seconds between reactions), the newest entries, at most four, are sent together. Entries the AI's own tool calls write are not news, or it would keep answering itself.
 - Time passing: every 300 seconds (first after 240), when there is no news.
 - A talk: at once, one request per exchange. A villager answers one at a time, since several players may be talking to them, and a talk that has ended or moved on while waiting is not asked.
 
@@ -35,4 +35,4 @@ A letter from the AI may enclose only something small (`IDirectorActions.Giftabl
 
 What the AI writes lands in labels that grow with their text, so it is cut to length and its line breaks are flattened (a letter keeps its lines, without the empty ones) before it enters the state.
 
-What it leaves behind is bounded as well as what it says: one chest of its own waits to be found on a map at a time, only a few notes a day go into the chronicle so that they cannot crowd out what really happened, and awards are neither sent nor asked for.
+What it leaves behind is bounded as well as what it says: one chest of its own waits to be found on a map at a time, only a few notes a day go into the event log so that they cannot crowd out what really happened, and awards are neither sent nor asked for.

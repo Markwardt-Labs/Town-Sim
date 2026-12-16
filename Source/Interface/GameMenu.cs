@@ -660,9 +660,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (Page == MenuPage.Journal)
         {
-            // The chronicle stops growing at its limit, so its newest entry is what tells it has moved on. A mission can change with a total that nothing else here shows, such as the wood gathered.
+            // A mission can change with a total that nothing else here shows, such as the wood gathered.
             now.Append('|').Append(world.Mission).Append(world.Mission < services.Catalog.Missions.Count ? services.Settlement.Progress(new SimContext(state, services.Catalog, Random.Shared), services.Catalog.Missions[world.Mission]) : 0).AppendJoin(',', world.Recruits);
-            now.Append('|').Append(world.Total("hiders_found")).Append(world.Journal.LastOrDefault()).Append('|').AppendJoin(',', state.Villagers.Values.Select(other => other.Partner));
+            now.Append('|').Append(world.Total("hiders_found")).Append('|').AppendJoin(',', state.Villagers.Values.Select(other => other.Partner));
             now.Append('|').AppendJoin(',', services.Catalog.Achievements.Select(goal => world.Total(goal.Total)));
             now.Append('|').AppendJoin(',', services.Catalog.Hunts.Select(hunt => world.Total("slain_" + hunt.Enemy)));
             now.Append('|').Append(state.Arena.PaidDay).Append(':').Append(state.Arena.Paid).Append(':').Append(world.Total("arena_best"));
@@ -1417,14 +1417,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 beside.AddChild(services.Ui.Hearts(bond?.Hearts ?? 0));
                 beside.AddChild(account);
             }
-        }
-
-        Section(leaves, page, "Chronicle");
-        Note(page, "Chronicle", 8, services.Ui.Heading);
-
-        foreach (string entry in Enumerable.Reverse(state.World.Journal).Take(12))
-        {
-            Note(page, entry);
         }
     }
 
