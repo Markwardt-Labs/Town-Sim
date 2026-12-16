@@ -13697,6 +13697,28 @@ static partial class Art
             Worn(wool, 1, [Rw(6, "aabb"), Rw(6, "abbc"), .. Side(Rb(5, 6, 2, 1), Rb(4, 8, 2, 2), Rb(3, 10, 3, 2), Rw(3, "LMDMLMDMMD")), Rw(2, "abababababab"), Rw(2, "bcbcbcbcbcbc")]),
             Worn(wool, 1, [Rw(6, "aabb"), Rw(6, "abbc"), Rb(5, 6, 2, 1), Rb(4, 8, 2, 2), Rb(3, 10, 3, 2), Rw(3, "LMDMLMDMMD"), Rw(2, "abababababab"), Rw(2, "bcbcbcbcbcbc")]));
 
+        Dictionary<char, Rgba> tweed = Tones("8c7c64");
+        string[] capFront = [Rb(5, 6, 2, 1), Rb(4, 8), Rw(3, "LMMMMMMMMD"), Rw(3, "LMMMGMMMMD"), Rw(2, "DDDDDDDDDDDD")];
+        string[] capBack = [Rb(5, 6, 2, 1), Rb(4, 8), Rw(3, "LMMMMMMMMD"), Rw(3, "LMMMMMMMMD"), Rw(3, "DDDDDDDDDD")];
+        Hat("flat_cap",
+            Worn(tweed, 2, capFront),
+            Worn(tweed, 2, [.. Side(Rb(5, 6, 2, 1), Rb(4, 8), Rw(3, "LMMMMMMMMD"), Rw(3, "LMMMMMMMMD")), Rw(1, "DDDDDDDDDDDD")]),
+            Worn(tweed, 2, capBack));
+
+        Dictionary<char, Rgba> sailor = Tones("f4f0e4");
+        string[] sailorFront = [Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "nnnnnnnnnn"), Rw(3, "DDDDDDDDDD")];
+        Hat("sailor_cap",
+            Worn(sailor, 2, sailorFront),
+            Worn(sailor, 2, [.. Side(Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2)), Rw(3, "nnnnnnnnnnn"), Rw(3, "DDDDDDDDDDD")]),
+            Worn(sailor, 2, sailorFront));
+
+        Dictionary<char, Rgba> pith = Tones("d8c49c");
+        string[] pithFront = [Rb(6, 4, 1, 1), Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "LMMMMMMMMD"), Rw(3, "vvvvvvvvvv"), Rw(1, "DDDDDDDDDDDDDD")];
+        Hat("pith_helmet",
+            Worn(pith, 1, pithFront),
+            Worn(pith, 1, [.. Side(Rb(6, 4, 1, 1), Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "LMMMMMMMMD"), Rw(3, "vvvvvvvvvv")), Rw(0, "DDDDDDDDDDDDDDD")]),
+            Worn(pith, 1, pithFront));
+
         Dictionary<char, Rgba> red = Tones("d0443c");
         string[] bandanaFront = [Rb(5, 6, 2, 1), Rb(4, 8), Rw(3, "LLMWMMMWMD"), Rw(3, "LMMMMWMMDD"), Rw(3, "LMWMMMMMMD"), Rw(3, "DDDDDDDDDD")];
         Hat("bandana",

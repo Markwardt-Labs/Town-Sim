@@ -1549,6 +1549,9 @@ internal sealed class Catalog : ICatalog
             new() { Output = "holly_wreath", Ingredients = Cost(("holly", 2), ("fiber", 3)) },
             new() { Output = "sun_hat", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 3), ("fiber", 5)), Teacher = "teasel" },
             new() { Output = "knit_cap", NeedsWorkbench = true, Ingredients = Cost(("cloth", 1), ("fiber", 5)), Teacher = "teasel" },
+            new() { Output = "flat_cap", NeedsWorkbench = true, Ingredients = Cost(("cloth", 1), ("fiber", 3)), Teacher = "teasel" },
+            new() { Output = "sailor_cap", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 2), ("fiber", 3)), Teacher = "teasel" },
+            new() { Output = "pith_helmet", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 2), ("wood", 4)), Teacher = "teasel" },
             new() { Output = "khopesh", NeedsWorkbench = true, Ingredients = Cost(("king_seal", 1), ("gold_bar", 2), ("spirit_ash", 3)), Teacher = "cassius" },
             new() { Output = "scarab_ring", NeedsWorkbench = true, Ingredients = Cost(("scarab_shell", 10), ("gold_bar", 1)), Teacher = "cassius" },
             new() { Output = "linen_boots", NeedsWorkbench = true, Ingredients = Cost(("linen_wrap", 6), ("spirit_ash", 2)), Teacher = "elowen" },
@@ -1846,6 +1849,9 @@ internal sealed class Catalog : ICatalog
         Add("tailor_cap", "Tailor's Cap", ItemKind.Hat);
         Add("sun_hat", "Linen Sun Hat", ItemKind.Hat);
         Add("knit_cap", "Woolly Cap", ItemKind.Hat);
+        Add("flat_cap", "Tweed Flat Cap", ItemKind.Hat);
+        Add("sailor_cap", "Sailor's Cap", ItemKind.Hat);
+        Add("pith_helmet", "Pith Helmet", ItemKind.Hat);
 
         foreach (DyeInfo dye in Dyes)
         {
