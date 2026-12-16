@@ -64,21 +64,11 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
         MapState map = context.State.Maps[player.Map];
 
-        if (item.EndsWith("_bar", StringComparison.Ordinal) && !Near(map, player, found => found.Item == "furnace"))
-        {
-            context.Toast(player.Id, "Stand by a furnace to smelt.");
-            return;
-        }
+        string station = context.Catalog.StationOf(recipe);
 
-        if (recipe.NeedsWorkbench && !Near(map, player, found => found.Item == "workbench"))
+        if (!Near(map, player, found => found.Item == station || (station == "campfire" && found.Item == "fireplace")))
         {
-            context.Toast(player.Id, "Stand by a workbench to make that.");
-            return;
-        }
-
-        if (context.Catalog.Items[item].Kind == ItemKind.Food && !Near(map, player, found => found.Item is "campfire" or "fireplace"))
-        {
-            context.Toast(player.Id, "Stand by a campfire or fireplace to cook.");
+            context.Toast(player.Id, station switch { "furnace" => "Stand by a furnace to smelt.", "campfire" => "Stand by a campfire or fireplace to cook.", _ => "Stand by a workbench to make that." });
             return;
         }
 

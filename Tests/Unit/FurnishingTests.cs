@@ -83,6 +83,7 @@ internal sealed class FurnishingTests(Node testScene) : TestClass(testScene)
         game.Arrive(recipe.Teacher!);
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 2);
         player.Inventory.Add(game.Services.Catalog.Items["stone"], 1);
+        game.Bench(player);
 
         game.Send(player, CommandKind.Craft, text: "arrow");
 

@@ -27,7 +27,7 @@ internal enum SimEventKind
     /// <summary>Open the chest at (X, Y).</summary>
     OpenChest,
 
-    /// <summary>Open crafting.</summary>
+    /// <summary>Open the crafting of the station in Text: workbench, furnace or campfire.</summary>
     OpenCrafting,
 
     /// <summary>A fish bit: Text is the fish and Value its difficulty.</summary>

@@ -237,7 +237,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     /// <summary>Opens a page.</summary>
     /// <param name="page">The page.</param>
-    /// <param name="subject">The villager of a shop.</param>
+    /// <param name="subject">The villager of a shop, or the station of the crafting.</param>
     /// <param name="cell">The tile of a chest.</param>
     public void Open(MenuPage page, string subject = "", Cell cell = default)
     {
@@ -417,6 +417,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MenuPage.Sign => "Signpost",
             MenuPage.Painting => "Painting",
             MenuPage.Cauldron => "Cauldron",
+            MenuPage.Craft => villager switch { "workbench" => "Workbench", "furnace" => "Furnace", "campfire" => "Campfire", _ => "Craft" },
             MenuPage.Pause => "Paused",
             MenuPage.Chest => state.Maps[self.Map].ObjectAt(chest)?.Item switch { "farm_stand" => "Farm stand", "harvest_golem" => "Golem", _ => "Chest" },
             MenuPage.Errand => services.Catalog.Villager(villager)!.Name + "'s errand",
@@ -693,25 +694,23 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             MenuPage.Pack => "item_chest",
             MenuPage.Self => "heart",
-            MenuPage.Craft => "item_workbench",
             MenuPage.Journal => "icon_book",
             MenuPage.Calendar => "icon_festival",
             MenuPage.Build => "item_wood",
             _ => "item_treasure_map",
         };
 
-    // The tabs come with the first steps: crafting once there is something to craft with, building once there are tools, and the calendar and map once a neighbor has come.
+    // The tabs come with the first steps: building once there are tools, and the calendar and map once a neighbor has come.
     private bool Unlocked(MenuPage page)
         => page switch
         {
-            MenuPage.Craft => revealed >= 2,
             MenuPage.Build => revealed >= 4,
             MenuPage.Calendar or MenuPage.Map => revealed >= 7,
             _ => true,
         };
 
     private MenuPage[] Tabbed()
-        => [MenuPage.Pack, MenuPage.Self, MenuPage.Craft, MenuPage.Journal, MenuPage.Calendar, MenuPage.Build, MenuPage.Map];
+        => [MenuPage.Pack, MenuPage.Self, MenuPage.Journal, MenuPage.Calendar, MenuPage.Build, MenuPage.Map];
 
     private void Map(VBoxContainer page, GameState state, PlayerState self)
     {
@@ -1166,11 +1165,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Craft(VBoxContainer page, GameState state, PlayerState self)
     {
         List<RecipeInfo> known = [.. services.Catalog.Recipes
-            .Where(recipe => (recipe.Teacher is null || state.Villagers[recipe.Teacher].Arrived) && recipe.Renown <= state.World.Total("supper_renown") && recipe.Ingredients.Keys.All(self.Seen.Contains))
+            .Where(recipe => (villager == "" || services.Catalog.StationOf(recipe) == villager) && (recipe.Teacher is null || state.Villagers[recipe.Teacher].Arrived) && recipe.Renown <= state.World.Total("supper_renown") && recipe.Ingredients.Keys.All(self.Seen.Contains))
             .OrderBy(Shelf)];
 
         if (known.Count == 0)
         {
+            Note(page, "Nothing to make yet.", 8);
             return;
         }
 
@@ -1243,12 +1243,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             needs.AddChild(services.Ui.Text($"{services.Catalog.Items[ingredient].Name} {carried}/{count}", 7, carried >= count ? services.Ui.Good : services.Ui.Bad));
         }
 
-        string? beside = recipe.Output.EndsWith("_bar", StringComparison.Ordinal) ? "a furnace" : recipe.NeedsWorkbench ? "a workbench" : item.Kind == ItemKind.Food ? "a campfire or fireplace" : null;
-
-        if (beside is not null)
+        if (item.Kind == ItemKind.Food && !state.World.Dishes.Contains(recipe.Output))
         {
-            string untried = item.Kind == ItemKind.Food && !state.World.Dishes.Contains(recipe.Output) ? " Not yet in the cookbook." : "";
-            words.AddChild(services.Ui.Text($"Needs {beside} nearby.{untried}", 6));
+            words.AddChild(services.Ui.Text("Not yet in the cookbook.", 6));
         }
 
         // Both are always there, so that a gamepad's place in the grid below does not shift as the pack changes.

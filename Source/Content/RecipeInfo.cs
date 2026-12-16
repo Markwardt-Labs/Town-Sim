@@ -15,9 +15,6 @@ internal sealed record RecipeInfo
     /// <summary>Gets the villager who must live in the settlement to teach it, or null.</summary>
     public string? Teacher { get; init; }
 
-    /// <summary>Gets a value indicating whether it can only be made beside a workbench.</summary>
-    public bool NeedsWorkbench { get; init; }
-
     /// <summary>Gets the renown the tavern's supper must have earned before it is known.</summary>
     public int Renown { get; init; }
 }

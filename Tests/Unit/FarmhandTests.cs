@@ -26,7 +26,7 @@ internal sealed class FarmhandTests(Node testScene) : TestClass(testScene)
         RecipeInfo recipe = game.Services.Catalog.Recipes.Single(known => known.Output == "harvest_golem");
 
         recipe.Teacher.ShouldBe("orrin");
-        recipe.NeedsWorkbench.ShouldBeTrue();
+        game.Services.Catalog.StationOf(recipe).ShouldBe("workbench");
         recipe.Ingredients.Keys.ShouldBe(["stone", "chitin", "gold_bar"], true);
         game.Services.Catalog.Items["harvest_golem"].Kind.ShouldBe(ItemKind.Placeable);
     }

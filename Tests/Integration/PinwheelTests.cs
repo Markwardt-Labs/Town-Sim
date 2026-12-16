@@ -25,7 +25,7 @@ internal sealed class PinwheelTests(Node testScene) : TestClass(testScene)
     public void ItIsMadeAndDrawn()
     {
         screens.Catalog.Items["pinwheel"].Kind.ShouldBe(ItemKind.Placeable);
-        screens.Catalog.Recipes.ShouldContain(recipe => recipe.Output == "pinwheel" && recipe.NeedsWorkbench && recipe.Teacher == "rowan");
+        screens.Catalog.Recipes.ShouldContain(recipe => recipe.Output == "pinwheel" && screens.Catalog.StationOf(recipe) == "workbench" && recipe.Teacher == "rowan");
 
         foreach (string sprite in (ReadOnlySpan<string>)["pinwheel", "pinwheel_1", "pinwheel_2", "item_pinwheel"])
         {

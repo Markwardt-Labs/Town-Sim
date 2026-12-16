@@ -183,7 +183,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public void MenuKeysOpenPages()
     {
-        foreach ((string action, MenuPage page) in (ReadOnlySpan<(string, MenuPage)>)[("inventory", MenuPage.Pack), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal), ("map", MenuPage.Map)])
+        foreach ((string action, MenuPage page) in (ReadOnlySpan<(string, MenuPage)>)[("inventory", MenuPage.Pack), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal), ("map", MenuPage.Map)])
         {
             Press(action);
             Tick();
@@ -194,8 +194,8 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
             screen.Menu.IsOpen.ShouldBeFalse();
         }
 
-        session.Sent.Count(command => command is { Kind: CommandKind.Menu, Number: 1 }).ShouldBe(5);
-        session.Sent.Count(command => command is { Kind: CommandKind.Menu, Number: 0 }).ShouldBe(5);
+        session.Sent.Count(command => command is { Kind: CommandKind.Menu, Number: 1 }).ShouldBe(4);
+        session.Sent.Count(command => command is { Kind: CommandKind.Menu, Number: 0 }).ShouldBe(4);
 
         Press("menu_close");
         screen.Menu.Page.ShouldBe(MenuPage.Pause);

@@ -607,7 +607,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 // Something to toast goes over a fire; otherwise the fire is where things are cooked.
                 if (found.Item is not ("campfire" or "fireplace") || !roasting.Start(context, player))
                 {
-                    Open(context, player, SimEventKind.OpenCrafting, target);
+                    context.Show(player, new SimEvent { Kind = SimEventKind.OpenCrafting, Player = player.Id, Map = player.Map, X = target.X, Y = target.Y, Text = found.Item == "fireplace" ? "campfire" : found.Item });
                 }
 
                 break;

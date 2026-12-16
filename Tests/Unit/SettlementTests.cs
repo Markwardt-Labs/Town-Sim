@@ -551,6 +551,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
             game.World.Money = 100000;
             game.Send(player, CommandKind.Build, text: project);
             game.State.Maps["home"].Objects.Values.Count(found => found.Item == "chest").ShouldBe(1, project);
+            game.Farm.Objects.Values.ShouldContain(found => found.Item == "workbench", $"the bench by the tent stays when {project} goes up");
         }
     }
 

@@ -66,6 +66,14 @@ internal sealed class TestGame
     public void NewsDay()
         => World.LettersToday = World.EncountersToday = World.AnnouncementsToday = World.NotesToday = 0;
 
+    /// <summary>Sets a workbench down beside a player, as one stands by the tent at the start.</summary>
+    /// <param name="player">The player.</param>
+    public void Bench(PlayerState player)
+    {
+        MapState map = State.Maps[player.Map];
+        map.Objects[map.Index(map.OpenNear(new Cell((int)player.X + 1, (int)player.Y)))] = new MapObject { Kind = ObjectKind.Placed, Item = "workbench", Health = 1 };
+    }
+
     /// <summary>Raises the home to a cabin, whose room has a chest, and gives the new room.</summary>
     /// <returns>The home's room.</returns>
     public MapState Cottage()

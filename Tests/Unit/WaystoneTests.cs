@@ -80,8 +80,7 @@ internal sealed class WaystoneTests(Node testScene) : TestClass(testScene)
     [Test]
     public void CraftsSeveralAtOnce()
     {
-        RecipeInfo recipe = game.Services.Catalog.Recipes.First(known => known.Teacher is null && !known.NeedsWorkbench
-            && game.Services.Catalog.Items[known.Output].Kind != ItemKind.Food && !known.Output.EndsWith("_bar", StringComparison.Ordinal));
+        RecipeInfo recipe = game.Services.Catalog.Recipes.First(known => known.Teacher is null && game.Services.Catalog.StationOf(known) == "workbench");
 
         for (int slot = 0; slot < player.Inventory.Count; slot++)
         {
@@ -93,6 +92,7 @@ internal sealed class WaystoneTests(Node testScene) : TestClass(testScene)
             player.Inventory.Add(game.Services.Catalog.Items[item], count * 3);
         }
 
+        game.Bench(player);
         game.Send(player, CommandKind.Craft, number: 5, text: recipe.Output);
 
         player.Inventory.CountOf(recipe.Output).ShouldBe(recipe.Count * 3);

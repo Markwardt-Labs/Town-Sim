@@ -690,8 +690,6 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.World.Mission = 0;
         menu.Open(MenuPage.Pack);
         Refresh();
-        menu.Open(MenuPage.Craft);
-        menu.Page.ShouldBe(MenuPage.Pack, "crafting is not known yet");
         menu.Open(MenuPage.Build);
         menu.Page.ShouldBe(MenuPage.Pack);
         menu.Open(MenuPage.Map);
@@ -704,10 +702,8 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         game.World.Mission = 2;
         Refresh();
-        menu.Open(MenuPage.Craft);
-        menu.Page.ShouldBe(MenuPage.Craft);
         menu.Open(MenuPage.Build);
-        menu.Page.ShouldBe(MenuPage.Craft);
+        menu.Page.ShouldBe(MenuPage.Journal);
 
         game.World.Mission = 7;
         Refresh();
@@ -717,13 +713,30 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Page.ShouldBe(MenuPage.Map);
     }
 
+    /// <summary>Crafting has no tab, and a station's page lists only what is made there.</summary>
+    [Test]
+    public void EachStationListsItsOwnRecipes()
+    {
+        player.Seen.UnionWith(["wood", "stone", "copper_ore", "wheat", "flour", "egg", "milk"]);
+        menu.FindChild(nameof(MenuPage.Craft), true, false).ShouldBeNull("crafting has no tab");
+        menu.Open(MenuPage.Craft, "furnace");
+        Refresh();
+        menu.All<SlotButton>().ShouldAllBe(slot => slot.Name.ToString().EndsWith("_bar", StringComparison.Ordinal));
+        menu.All<SlotButton>().ShouldContain(slot => slot.Name == "copper_bar");
+
+        menu.Open(MenuPage.Craft, "workbench");
+        Refresh();
+        menu.All<SlotButton>().ShouldContain(slot => slot.Name == "hoe");
+        menu.All<SlotButton>().ShouldNotContain(slot => slot.Name == "copper_bar");
+    }
+
     /// <summary>A recipe is listed only once everything in it has been held.</summary>
     [Test]
     public void CraftingListsWhatHasBeenSeen()
     {
         player.Seen.Clear();
         player.Seen.UnionWith(["wood", "stone"]);
-        menu.Open(MenuPage.Craft);
+        menu.Open(MenuPage.Craft, "workbench");
         Refresh();
         menu.All<SlotButton>().ShouldContain(slot => slot.Name == "hoe");
         menu.All<SlotButton>().ShouldContain(slot => slot.Name == "workbench");

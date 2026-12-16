@@ -231,6 +231,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         map.Buildings.Add(House("home", "house_player", 0, doors["player"]));
 
         Put(map, new Cell(25, 18), ObjectKind.Placed, "campfire");
+        Put(map, new Cell(20, 18), ObjectKind.Placed, "workbench");
 
         foreach ((string owner, Cell door) in doors)
         {
@@ -261,6 +262,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
             => map.GroundAt(cell) != Ground.Grass
                 || works.Any(site => cell.X >= site.Left && cell.X <= site.Right && cell.Y >= site.Top && cell.Y <= site.Bottom)
                 || doors.Values.Any(door => cell.X >= door.X - 4 && cell.X <= door.X + 4 && cell.Y >= door.Y - 4 && cell.Y <= door.Y + 2)
+                || (cell.X is >= 17 and <= 27 && cell.Y is >= 17 and <= 22)
                 || (cell.X is >= 38 and <= 47 && cell.Y is >= 26 and <= 34)
                 || (cell.X is >= 24 and <= 38 && cell.Y is >= 18 and <= 30)
                 || (cell.X is <= 3 or >= 60 && cell.Y is >= 21 and <= 26)

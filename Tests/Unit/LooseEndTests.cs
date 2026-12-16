@@ -67,6 +67,7 @@ internal sealed class LooseEndTests(Node testScene) : TestClass(testScene)
     {
         Fill();
         player.Inventory[0] = new ItemStack { Item = "wood", Count = 30 };
+        game.Bench(player);
 
         game.Send(player, CommandKind.Craft, text: "chest");
 
@@ -80,6 +81,7 @@ internal sealed class LooseEndTests(Node testScene) : TestClass(testScene)
     {
         Fill();
         player.Inventory[0] = new ItemStack { Item = "wood", Count = 31 };
+        game.Bench(player);
 
         game.Send(player, CommandKind.Craft, text: "chest");
 

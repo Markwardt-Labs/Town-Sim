@@ -56,21 +56,24 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
         RecipeInfo chest = screens.Catalog.Recipes.Single(recipe => recipe.Output == "chest");
         RecipeInfo cooked = screens.Catalog.Recipes.First(recipe => recipe.Teacher is null && screens.Catalog.Items[recipe.Output].Kind == ItemKind.Food);
         player.Inventory.Add(screens.Catalog.Items["wood"], 7);
-        menu.Open(MenuPage.Craft);
+        menu.Open(MenuPage.Craft, "workbench");
         Refresh();
 
         List<SlotButton> grid = [.. menu.All<SlotButton>()];
         grid.Count.ShouldBeGreaterThan(5);
-        grid[0].Name.ToString().ShouldBe(cooked.Output, "the kitchen comes first");
+        grid.ShouldNotContain(slot => slot.Name == cooked.Output, "a workbench does not cook");
 
         grid.Single(slot => slot.Name == chest.Output).EmitSignal(BaseButton.SignalName.Pressed);
         Refresh();
         menu.Words().ShouldContain("Wood 7/30");
         menu.Buttons("Make").ShouldHaveSingleItem().Disabled.ShouldBeTrue();
 
+        menu.Open(MenuPage.Craft, "campfire");
+        Refresh();
+        menu.All<SlotButton>().First().Name.ToString().ShouldBe(cooked.Output, "the kitchen comes first");
         menu.All<SlotButton>().Single(slot => slot.Name == cooked.Output).EmitSignal(BaseButton.SignalName.Pressed);
         Refresh();
-        menu.Words().ShouldContain("Needs a campfire or fireplace nearby.");
+        menu.Words().ShouldContain("Not yet in the cookbook.");
     }
 
     /// <summary>A letter that drops in while the post is open is read there and then.</summary>

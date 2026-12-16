@@ -14,6 +14,37 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
+    /// <summary>Even the basics are made at a workbench, which stands in front of the tent from the start.</summary>
+    [Test]
+    public void EverythingIsMadeAtAStation()
+    {
+        game.Farm.Objects.Values.ShouldContain(found => found.Item == "workbench");
+        Give("wood", 38);
+        game.Stand(player, TestAt.Of("settlement", 45, 5));
+
+        game.Send(player, CommandKind.Craft, text: "chest");
+
+        player.Inventory.CountOf("chest").ShouldBe(0);
+        game.Messages.ShouldContain("Stand by a workbench to make that.");
+
+        game.Stand(player, game.Farm.PlaceOf("settlement", "home"));
+        game.Send(player, CommandKind.Craft, text: "chest");
+
+        player.Inventory.CountOf("chest").ShouldBe(1);
+    }
+
+    /// <summary>Using a station opens the crafting of that station.</summary>
+    [Test]
+    public void UsingAStationOpensItsCrafting()
+    {
+        Cell bench = game.Farm.CellAt(game.Farm.Objects.First(pair => pair.Value.Item == "workbench").Key);
+        game.Stand(player, new Cell(bench.X, bench.Y - 1));
+
+        game.Send(player, CommandKind.Interact, bench);
+
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.OpenCrafting && happened.Text == "workbench");
+    }
+
     /// <summary>Recipes turn ingredients into things.</summary>
     [Test]
     public void CraftingUsesIngredients()

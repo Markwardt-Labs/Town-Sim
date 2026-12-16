@@ -171,7 +171,7 @@ internal sealed class ContraptionTests(Node testScene) : TestClass(testScene)
         foreach (string item in (string[])["lightning_rod", "great_sprinkler", "auto_petter"])
         {
             RecipeInfo recipe = game.Services.Catalog.Recipes.Single(recipe => recipe.Output == item);
-            recipe.NeedsWorkbench.ShouldBeTrue();
+            game.Services.Catalog.StationOf(recipe).ShouldBe("workbench");
             recipe.Teacher.ShouldBe("tamsin");
         }
     }

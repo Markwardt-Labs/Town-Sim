@@ -19,16 +19,16 @@ The title screen offers:
 
 A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen has the music and sound switches too.
 
-You begin on day 1 of spring with a tent, an axe and a pickaxe, and nothing else: no tabs but the Pack and the Journal, no money and no neighbors. The game opens up as you go. The **Mission** panel in the top left corner, and the Journal's **Mission**, say what to do next, and finishing a step reveals more:
+You begin on day 1 of spring with a tent, an axe and a pickaxe, and nothing else: no tabs but the Pack, Self and the Journal, no money and no neighbors. The game opens up as you go. The **Mission** panel in the top left corner, and the Journal's **Mission**, say what to do next, and finishing a step reveals more:
 
 1. Gather 20 wood from the trees and 15 stone from the rocks.
-2. The **Craft** tab appears. Make a hoe and a watering can.
+2. Make a hoe and a watering can at the **workbench** in front of your tent.
 3. The **Build** tab appears. It lists plots in the settlement: bring wood and stone to the **message board's** plot in the square until it is built.
 4. The board lists the neighbors who have heard of you and could join (the first three after you have gathered wood, made a hoe and built the board; the rest as you open the valley, descend the mine and grow), and a message tells you when someone new asks. Every place where something can be built carries a signpost in the world (with planks and stone piled beside it once you have brought something). Everything about a newcomer happens on the board: **Build tent** brings materials to their tent (the plot on their own door's spot), and once it stands **Recruit** hands over the supplies they ask for. The board also pins a note for each newcomer who is still waiting on word of you, saying what would bring them.
 5. They move into their tent the next morning, and the **Calendar** and **Map** tabs appear. Keep recruiting and keep your neighbors fed.
 6. Later steps ask for a first better home, 30 meals given, the tavern built, twelve neighbors living here, the market square opened, five finer homes, and finally all twenty neighbors.
 
-Nothing is listed before you have found it. The Craft tab shows a recipe once you have held everything it takes (and, for the ones a neighbor teaches, once they live here); the journal grows a section for a record only once it has an entry, and lists only the achievements you have earned; neighbors who have not moved in appear nowhere but on the message board, and only once they have been unlocked and the tier has been reached.
+Nothing is listed before you have found it. A crafting station lists a recipe once you have held everything it takes (and, for the ones a neighbor teaches, once they live here); the journal grows a section for a record only once it has an entry, and lists only the achievements you have earned; neighbors who have not moved in appear nowhere but on the message board, and only once they have been unlocked and the tier has been reached.
 
 The game saves when a day ends and when you leave through **Save and quit to the main menu** or close the window. Closing it any other way loses the current day. If a save cannot be written (a full disk, a folder without write access), the game says so and carries on.
 
@@ -48,12 +48,11 @@ The **Self** tab, after the Pack, shows your character with their health and ene
 | Face | The way you last walked; on a diagonal, to the side | The same |
 | Sprint | Hold Shift while walking | Hold either trigger while walking |
 | Use the held item (tool, bow, seed, food, placeable, a stone or the rowboat at the water, a gold pan at a glint) at the tile you face | Space, C or left click | X |
-| Talk, give, harvest, open, enter, sleep, sit, shake a tree | E, X or right click | A |
+| Talk, give, harvest, open, craft at a station, enter, sleep, sit, shake a tree | E, X or right click | A |
 | Pick a hotbar slot (again to put it away) | 1-9, 0, -, = or mouse wheel | Shoulder buttons |
 | Pack | I or Tab | Y |
 | Self (character, appearance, skills) | P | Shoulder buttons from another page |
 | Move on to the next part of the day (go to bed in the evening), or ask for a little longer | T, or the button on the Pack page | The button on the Pack page |
-| Crafting | R | A at a campfire, furnace or workbench |
 | Build (bring materials to a plot) | B | Back |
 | Journal | J | Start |
 | Calendar | K | Shoulder buttons from another page |
@@ -697,7 +696,7 @@ Point at anything in a pack, chest, shop or recipe to read its name, when a seed
 
 ## Crafting and upgrades
 
-Press R to craft. What you know is laid out as a grid (kitchen, machines, things to set down, then gear and supplies), faint where something is missing. Pick one to see what goes into it against what you carry, then **Make** it, or **x5** for up to five batches at once. Tools and hats are made one at a time, and a tool you already carry not at all. Bread, salad, other food and potions need a campfire or fireplace nearby (one stands beside your tent). Metal bars need a furnace nearby, and the bench, sprinkler, scarecrow, furnace, machines, great sprinkler, auto petter, rings and decorations (flower pot, flower bed, hay bale, garden gnome, lamp post, bird bath, signpost, starting post, display pedestal, terrarium) need a workbench. Villagers teach further recipes. A lamp post lights up in the evening.
+All crafting is done at a station: interact with a workbench, furnace or campfire (or a fireplace) and its page lists only what is made there. A workbench stands in front of your tent, and the workbench itself (25 wood, 5 stone) can be made at one and set down anywhere. What you know is laid out as a grid (machines, things to set down, then gear and supplies; the kitchen at a campfire), faint where something is missing. Pick one to see what goes into it against what you carry, then **Make** it, or **x5** for up to five batches at once. Tools and hats are made one at a time, and a tool you already carry not at all. Bread, salad, other food and potions are made at a campfire or fireplace (one stands beside your tent), and metal bars at a furnace; everything else, from tools and fences to the bench, sprinkler, scarecrow, furnace, machines, rings and decorations, at a workbench. Crafting needs you to stand within a few tiles of the station. Villagers teach further recipes. A lamp post lights up in the evening.
 
 There are 12 pieces of furniture to buy from villagers and place indoors or out: armchair, dining table, bookshelf, floor lamp, red rug, potted fern, easel, grandfather clock, piano, aquarium, globe and banner. The floor lamp lights up in the evening, the rug can be walked over and the grandfather clock strikes as each part of the day begins and, when used, gives the date and the next festival and steps through three looks (walnut, pale oak and ebony), the globe changes look when used (sea blue, antique sepia or a night-sky blue) and so do the banner (blue, crimson or green) the ship's wheel (oak, ebony or whitewashed) the carved screen (rosewood, blond wood or jade) and the bookshelf (mahogany, honey oak or slate with its own bindings) and the floor lamp (amber, rose or sea-green shade, lighting its own color) and the dining table (a red-striped, blue-striped or green-striped cloth on dark, pale or oak boards); anything solid needs a spot nobody is standing on. Nothing solid, trees included, can go right in front of a door or where a way from another area comes out. Trade runs bring home three rarer pieces: a silk rug, a brass lamp and a carved screen. Samira teaches how to hang a woven tapestry from alpaca cloth and wood at a workbench (cream and rose, navy and gold, or sage and green once hung). Lark sells a music stand, a lute, a music box and a harp, and teaches a hand drum (15 wood, 2 boar hide) and a wind chime (1 copper bar, 3 shells), both made at a workbench. Seats to make: a log stool (8 wood, known from the start), and at a workbench a rocking chair (Rowan: 18 wood, 6 fiber), a deck chair (Teasel: 2 bolts of linen, 6 wood), a garden swing (Rowan: 30 wood, 12 fiber) and a hammock (Finn: 16 wood, 40 fiber).
 
