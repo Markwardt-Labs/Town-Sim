@@ -271,7 +271,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         context.State.World.Count("urns");
         int roll = context.Random.Next(100);
 
-        if (roll < 6)
+        if (roll < 6 && map.Id.IsBarrow && map.Id.FloorNumber >= 4)
         {
             Spawn(context, "urn_spirit", map, target);
             return;

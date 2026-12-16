@@ -308,6 +308,11 @@ internal static class MapStateExtensions
         public bool IsWhole => map.Width > 0 && map.Height > 0 && map.Tiles.LongLength == (long)map.Width * map.Height
             && map.Objects.Keys.Concat(map.Soil.Keys).All(map.Holds);
 
+        /// <summary>Gets the cell outside the warden's arena gate: where a player is set down when carried out, and where friends and pets wait.</summary>
+        public Cell ArenaGate => map.Buildings.FirstOrDefault(building => building.Id == "arena_gate") is { } found
+            ? new Cell(found.Door.X, found.Door.Y + 1)
+            : map.Places["spawn"];
+
         /// <summary>Tells whether an index is that of one of its tiles.</summary>
         /// <param name="index">The index.</param>
         /// <returns>True when it is.</returns>

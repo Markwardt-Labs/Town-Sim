@@ -41,6 +41,19 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         player.Map.ShouldBe("arena");
     }
 
+    /// <summary>Pets and friends wait at the gate while their farmer is on the sand.</summary>
+    [Test]
+    public void FriendsAndPetsWaitAtTheGate()
+    {
+        PetState dog = new() { Id = 900, Kind = "dog", Name = "Bracken", Map = "forest", Follows = player.Id, Affection = 100 };
+        game.State.Pets.Add(dog);
+        game.Run(1);
+
+        dog.Map.ShouldBe("forest");
+        Cell door = game.State.Maps["forest"].Buildings.Single(building => building.Id == "arena_gate").Door;
+        dog.Y.ShouldBeGreaterThan(door.Y);
+    }
+
     /// <summary>The way out leads back to the foot of the gate.</summary>
     [Test]
     public void TheWayOutLeadsToTheForest()

@@ -150,9 +150,7 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
     public void CarryOut(ISimContext context, PlayerState player)
     {
         MapState forest = context.State.Maps["forest"];
-        Cell gate = forest.Buildings.FirstOrDefault(building => building.Id == "arena_gate") is { } found
-            ? new Cell(found.Door.X, found.Door.Y + 1)
-            : forest.Places["spawn"];
+        Cell gate = forest.ArenaGate;
 
         if (player.Activity == PlayerActivity.Downed)
         {

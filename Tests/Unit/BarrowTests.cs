@@ -209,7 +209,7 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
         game.State.TrapSeconds.ShouldBe(2, 0.2f);
     }
 
-    /// <summary>Urns break to a blow, a hand or a bomb, and between them give finds and the odd spirit.</summary>
+    /// <summary>Urns break to a blow, a hand or a bomb, and between them give finds, and from floor 4 the odd spirit.</summary>
     [Test]
     public void UrnsBreakForWhatIsInThem()
     {
@@ -248,6 +248,17 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
         }
 
         game.World.Total("urns").ShouldBe(404);
+        game.State.Enemies.ShouldNotContain(enemy => enemy.Kind == "urn_spirit", "none stir in the first floors");
+
+        MapState deep = game.Services.Actions.Map(game.Context, "barrow4");
+        deep.SetGround(urn, Ground.Sandstone);
+
+        for (int broken = 0; broken < 400; broken++)
+        {
+            deep.Objects[deep.Index(urn)] = new MapObject { Kind = ObjectKind.Urn, Item = "urn", Health = 1 };
+            game.Services.Combat.Smash(game.Context, player, deep, urn);
+        }
+
         game.State.Enemies.ShouldContain(enemy => enemy.Kind == "urn_spirit");
 
         foreach (string item in (string[])["coal", "bone", "scarab_shell", "linen_wrap", "ancient_coin"])

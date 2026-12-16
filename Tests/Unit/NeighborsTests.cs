@@ -102,6 +102,19 @@ internal sealed class NeighborsTests(Node testScene) : TestClass(testScene)
         player.ActiveBuff(game.State.Minutes).ShouldBe(BuffKind.None);
     }
 
+    /// <summary>Sable's drill is held back, and not spent, while another boost is running.</summary>
+    [Test]
+    public void TheDrillWaitsOutAnotherBoost()
+    {
+        player.Buff = BuffKind.Angler;
+        player.BuffUntil = 26 * 60;
+        Talk("sable", 1500);
+        Ask("sable");
+
+        player.ActiveBuff(game.State.Minutes).ShouldBe(BuffKind.Angler);
+        player.Kindnesses.ShouldNotContainKey("sable");
+    }
+
     /// <summary>Tamsin brings machines on and Wren sees to the animals.</summary>
     [Test]
     public void MachinesAndAnimals()

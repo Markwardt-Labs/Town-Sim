@@ -18536,12 +18536,14 @@ static partial class Art
     }
 
     // A brass tube on three legs, tipped up at the sky.
-    private static Canvas Telescope()
+    private static Canvas Telescope(Ramp? tube = null, Ramp? legs = null, string glint = "a8dcfc")
     {
         Canvas c = New(16, 32);
-        Part(c, l => l.Line(8, 18, 3, 30, Wood.Mid).Line(7, 18, 2, 30, Wood.Mid).Line(8, 18, 13, 30, Wood.Dark).Line(9, 18, 14, 30, Wood.Dark).Line(8, 18, 8, 30, Wood.Light), 0.65f);
-        Part(c, l => l.Poly(Gold.Mid, (1, 18), (11, 5), (15, 9), (4, 21)).Line(2, 18, 11, 6, Gold.Light).Line(5, 20, 14, 10, Gold.Dark).Poly(Gold.Dark, (10, 4), (13, 2), (16, 7), (14, 9)), 0.65f);
-        c.Line(6, 12, 9, 15, "34347c").Px(14, 4, "a8dcfc").Px(13, 3, "d8f0ff");
+        Ramp brass = tube ?? Gold;
+        Ramp stand = legs ?? Wood;
+        Part(c, l => l.Line(8, 18, 3, 30, stand.Mid).Line(7, 18, 2, 30, stand.Mid).Line(8, 18, 13, 30, stand.Dark).Line(9, 18, 14, 30, stand.Dark).Line(8, 18, 8, 30, stand.Light), 0.65f);
+        Part(c, l => l.Poly(brass.Mid, (1, 18), (11, 5), (15, 9), (4, 21)).Line(2, 18, 11, 6, brass.Light).Line(5, 20, 14, 10, brass.Dark).Poly(brass.Dark, (10, 4), (13, 2), (16, 7), (14, 9)), 0.65f);
+        c.Line(6, 12, 9, 15, "34347c").Px(14, 4, glint).Px(13, 3, "d8f0ff");
         Part(c, l => l.Ellipse(8, 17, 2, 2, Iron.Mid), 0.65f);
         return c;
     }
@@ -18576,6 +18578,8 @@ static partial class Art
         });
 
         Add("telescope", Telescope());
+        Add("telescope_look1", Telescope(new("5c6470", "98a4b4", "e0e8f4"), new("2c3440", "4c586c", "7c8ca4"), "fcd8d8"));
+        Add("telescope_look2", Telescope(new("2c3c34", "4c6c58", "88b494"), new("6c4c2c", "a47c4c", "d4a874"), "d8fcd8"));
         Drawn("telescope", c =>
         {
             Part(c, l => l.Line(8, 9, 4, 15, Wood.Mid).Line(8, 9, 12, 15, Wood.Dark).Line(8, 9, 8, 15, Wood.Light), 0.65f);
@@ -23720,10 +23724,24 @@ static partial class Art
         Add("buoy", buoy);
         Add("item_buoy", buoy.Outline());
 
-        Canvas anchor = New(16, 24);
-        Part(anchor, l => l.Rect(7, 4, 2, 15, Iron.Mid).Rect(7, 4, 1, 15, Iron.Light).Rect(4, 7, 8, 2, Iron.Mid).Line(2, 14, 4, 20, Iron.Mid).Line(14, 14, 12, 20, Iron.Mid).Line(3, 20, 8, 22, Iron.Mid).Line(13, 20, 8, 22, Iron.Mid), 0.65f);
-        anchor.Ellipse(8, 3, 2.2f, 2.2f, Iron.Mid).Ellipse(8, 3, 1, 1, "2c2c3c").Px(2, 14, Iron.Light).Px(14, 14, Iron.Light).Line(10, 3, 13, 6, "a87c48");
-        Add("anchor", anchor);
+        Canvas Anchor(Ramp metal, string rope, bool weedy = false)
+        {
+            Canvas a = New(16, 24);
+            Part(a, l => l.Rect(7, 4, 2, 15, metal.Mid).Rect(7, 4, 1, 15, metal.Light).Rect(4, 7, 8, 2, metal.Mid).Line(2, 14, 4, 20, metal.Mid).Line(14, 14, 12, 20, metal.Mid).Line(3, 20, 8, 22, metal.Mid).Line(13, 20, 8, 22, metal.Mid), 0.65f);
+            a.Ellipse(8, 3, 2.2f, 2.2f, metal.Mid).Ellipse(8, 3, 1, 1, "2c2c3c").Px(2, 14, metal.Light).Px(14, 14, metal.Light).Line(10, 3, 13, 6, rope);
+
+            if (weedy)
+            {
+                a.Line(5, 9, 4, 13, "4c8c44").Line(4, 13, 5, 16, "68ac48").Line(11, 9, 12, 12, "4c8c44").Px(3, 20, "68ac48").Px(13, 20, "4c8c44");
+            }
+
+            return a;
+        }
+
+        Add("anchor", Anchor(Iron, "a87c48"));
+        Add("anchor_look1", Anchor(new("6c4c10", "c49a30", "f4d870"), "e8e0d0"));
+        Add("anchor_look2", Anchor(new("1c2c58", "2c4c98", "6c8cd8"), "f0f0f0"));
+        Add("anchor_look3", Anchor(new("5c3424", "98583c", "c88c64"), "7c6c4c", true));
         Drawn("anchor", c =>
         {
             Part(c, l => l.Rect(7, 2, 2, 11, Iron.Mid).Rect(4, 5, 8, 2, Iron.Mid).Line(2, 10, 4, 14, Iron.Mid).Line(14, 10, 12, 14, Iron.Mid).Line(3, 14, 8, 15, Iron.Mid).Line(13, 14, 8, 15, Iron.Mid), 0.65f);
@@ -42203,6 +42221,8 @@ static partial class Art
         Top("potters_wheel", 19);
         Top("clay_pot", 7);
         Top("garden_urn", 8);
+        Top("bath_tub", 7, 1);
+
         Top("race_post", 8, 1);
         Top("pedestal", 12, 1);
         Peak("show_rosette", 4);
@@ -42223,8 +42243,8 @@ static partial class Art
         Top("harbor_lamp", 5);
         Top("buoy", 7);
         Top("anchor", 10);
+
         Capped("steam_cooker", c => Dust(c, 0, 4, c.W, 10));
-        Top("bath_tub", 7, 1);
         Top("bamboo_screen", 4);
         Top("wooden_bucket", 9, 1);
         Top("champion_standard", 8);
@@ -42278,6 +42298,7 @@ static partial class Art
         Capped("steam_fountain", c => Dust(c, 0, 10, c.W, 20, 1));
         Top("clockwork_bird", 10, 1);
         Peak("telescope", 14, 1);
+
         Posts("flag_garland", 9);
         Top("pennant", 8, 1);
         Capped("dye_vat", c => Dust(c, 0, 7, c.W, 15));

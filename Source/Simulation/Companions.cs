@@ -122,11 +122,18 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 continue;
             }
 
-            // Nobody comes diving: a friend waits on the pier until their farmer is back up.
+            // Nobody comes diving or into the ring: a friend waits on the pier or at the gate until their farmer is back.
             if (leader.Map == "reef")
             {
                 Cell pier = context.State.Maps["isle"].Places["pier"];
                 (villager.Map, villager.X, villager.Y, villager.Moving) = ("isle", pier.X + 0.5f, pier.Y + 0.6f, false);
+                continue;
+            }
+
+            if (leader.Map == "arena")
+            {
+                Cell gate = context.State.Maps["forest"].ArenaGate;
+                (villager.Map, villager.X, villager.Y, villager.Moving) = ("forest", gate.X + 0.5f, gate.Y + 0.6f, false);
                 continue;
             }
 
