@@ -293,10 +293,12 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         {
             Relationship bond = player.Relationship(villager);
             bond.Points = Math.Clamp(bond.Points + (taste.Loved.Contains(meal) ? 15 : 6), 0, 2500);
+            state.Mood = "delighted";
             context.Toast(player.Id, $"{taste.Name} {(taste.Loved.Contains(meal) ? "loved" : "liked")} the {context.Catalog.Items[meal].Name.ToLowerInvariant()}!");
             return;
         }
 
+        state.Mood = "content";
         context.Toast(player.Id, $"{taste.Name} enjoyed the {context.Catalog.Items[meal].Name.ToLowerInvariant()}.");
     }
 

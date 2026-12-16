@@ -4569,13 +4569,18 @@ static partial class Art
         return c;
     }
 
-    // The bubble over a neighbor who is hungry (an empty bowl and spoon) or unhappy (a rain cloud).
-    private static Canvas MoodBubble(bool unhappy)
+    // The bubble over a neighbor who is hungry (an empty bowl and spoon), unhappy (a rain cloud) or delighted with a favourite meal (a heart).
+    private static Canvas MoodBubble(bool unhappy, bool delighted = false)
     {
         Canvas c = New(16, 16);
         Part(c, l => l.Rect(2, 0, 12, 12, "fffbe8").Rect(1, 1, 14, 10, "fffbe8").Poly("fffbe8", (6, 11), (10, 11), (8, 15)), 0.8f);
 
-        if (unhappy)
+        if (delighted)
+        {
+            Part(c, l => l.Ball(5.5f, 5.5f, 2.6f, 2.4f, new Ramp("a8243c", "e84860", "ff98a8")).Ball(10.5f, 5.5f, 2.6f, 2.4f, new Ramp("a8243c", "e84860", "ff98a8")).Poly("e84860", (3, 6), (13, 6), (8, 11)), 0.6f);
+            c.Px(5, 4, "ffd0d8").Px(4, 5, "ffd0d8").Px(11, 3, "fff4a8").Px(12, 2, "fff4a8");
+        }
+        else if (unhappy)
         {
             Part(c, l => l.Ball(6, 6, 3, 2.4f, new Ramp("6c7c98", "98a8c0", "c8d4e4")).Ball(10, 6, 2.6f, 2.2f, new Ramp("6c7c98", "98a8c0", "c8d4e4")), 0.6f);
             c.Px(5, 9, "4c84d0").Px(8, 10, "4c84d0").Px(11, 9, "4c84d0");
@@ -5084,6 +5089,7 @@ static partial class Art
         Add("tavern", Tavern());
         Add("mood_hungry", MoodBubble(false));
         Add("mood_unhappy", MoodBubble(true));
+        Add("mood_delighted", MoodBubble(false, true));
         Add("plot_sign", PlotSign(false));
         Add("plot_sign_1", PlotSign(true));
         Doorsteps();

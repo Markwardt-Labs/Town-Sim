@@ -224,6 +224,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         player.Inventory.Add(game.Services.Catalog.Items["bread"], 1);
         game.Send(player, CommandKind.Feed, text: "rowan");
         rowan.Unhappy.ShouldBeFalse();
+        rowan.Mood.ShouldNotBe("unhappy", "the bubble goes as soon as they have eaten");
         rowan.FedDay.ShouldBe(game.World.Day);
         game.Send(player, CommandKind.Feed, text: "rowan");
         game.Messages.ShouldContain("Rowan has eaten today.");
@@ -263,6 +264,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         int points = player.Relationship("rowan").Points;
         game.Send(player, CommandKind.Feed, text: "rowan");
         player.Relationship("rowan").Points.ShouldBe(points, "a meal that is not a favourite only feeds");
+        game.State.Villagers["rowan"].Mood.ShouldBe("content");
 
         game.State.Villagers["rowan"].FedDay = 0;
         player.Inventory.Add(game.Services.Catalog.Items["bread"], 1);
@@ -270,6 +272,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Feed, text: "rowan");
         player.Relationship("rowan").Points.ShouldBe(points + 6);
         game.Messages.ShouldContain(message => message.Contains("liked the bread"));
+        game.State.Villagers["rowan"].Mood.ShouldBe("delighted");
         player.Inventory.CountOf("carrot").ShouldBe(1, "the liked dish went first");
     }
 
