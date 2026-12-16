@@ -22183,10 +22183,18 @@ static partial class Art
             c.Rect(5, 6, 2, 2, "1c3430").Rect(9, 6, 2, 2, "1c3430").Px(5, 4, "d8fcb0");
         });
 
-        Canvas prismLamp = New(16, 24);
-        Part(prismLamp, l => l.Rect(4, 19, 8, 4, Gold.Mid).Rect(4, 19, 8, 1, Gold.Light).Rect(6, 16, 4, 3, Gold.Dark), 0.65f);
-        Orb(prismLamp, 8, 10, 6.5f);
-        Add("prism_lamp", prismLamp);
+        Canvas PrismLamp(Rgba[]? tones = null)
+        {
+            Canvas lamp = New(16, 24);
+            Part(lamp, l => l.Rect(4, 19, 8, 4, Gold.Mid).Rect(4, 19, 8, 1, Gold.Light).Rect(6, 16, 4, 3, Gold.Dark), 0.65f);
+            Orb(lamp, 8, 10, 6.5f, tones);
+            return lamp;
+        }
+
+        Add("prism_lamp", PrismLamp());
+        Add("prism_lamp_look1", PrismLamp(["fcf0a0", "fcc060", "f08c4c", "d85c4c", "a84c70", "744480"]));
+        Add("prism_lamp_look2", PrismLamp(["d8fcf0", "98e8d8", "5cc4c4", "4c94dc", "4c64c4", "6c4cb0"]));
+        Add("prism_lamp_look3", PrismLamp(["fcfcfc", "e8e4f0", "d0c8e0", "b8acd0", "d8c0e8", "f4e8fc"]));
         Drawn("prism_lamp", c =>
         {
             Part(c, l => l.Rect(4, 12, 8, 3, Gold.Mid).Rect(4, 12, 8, 1, Gold.Light), 0.65f);
@@ -22272,9 +22280,9 @@ static partial class Art
     });
 
     // An orb banded in many colours.
-    private static void Orb(Canvas c, int x, int y, float radius)
+    private static void Orb(Canvas c, int x, int y, float radius, Rgba[]? tones = null)
     {
-        Rgba[] bands = ["ec7c98", "fcb040", "fcf0a0", "70d4c0", "4c94dc", "bd8ade"];
+        Rgba[] bands = tones ?? ["ec7c98", "fcb040", "fcf0a0", "70d4c0", "4c94dc", "bd8ade"];
         Part(c, l =>
         {
             l.Ellipse(x, y, radius, radius, bands[0]);
@@ -23155,11 +23163,20 @@ static partial class Art
         Add("lantern_line_2", Strung(1));
         Add("item_lantern_line", New(16, 16).Blit(line, 0, -4).Outline());
 
-        Canvas star = New(16, 24);
-        Part(star, l => l.Rect(7, 14, 2, 9, Wood.Mid).Rect(7, 14, 1, 9, Wood.Light).Rect(5, 22, 6, 1, Wood.Dark));
-        Part(star, l => l.Poly("f8d048", (8, 0), (10, 5), (15, 6), (11, 9), (12, 14), (8, 11), (4, 14), (5, 9), (1, 6), (6, 5)));
-        star.Ellipse(8, 8, 2.6f, 2.8f, glowing).Px(8, 7, "ffffff").Px(7, 4, "fff0b0");
+        Canvas StarOnPost(string points)
+        {
+            Canvas lit = New(16, 24);
+            Part(lit, l => l.Rect(7, 14, 2, 9, Wood.Mid).Rect(7, 14, 1, 9, Wood.Light).Rect(5, 22, 6, 1, Wood.Dark));
+            Part(lit, l => l.Poly(points, (8, 0), (10, 5), (15, 6), (11, 9), (12, 14), (8, 11), (4, 14), (5, 9), (1, 6), (6, 5)));
+            lit.Ellipse(8, 8, 2.6f, 2.8f, glowing).Px(8, 7, "ffffff").Px(7, 4, "fff0b0");
+            return lit;
+        }
+
+        Canvas star = StarOnPost("f8d048");
         Add("star_lantern", star);
+        Add("star_lantern_look1", StarOnPost("a8c8f0"));
+        Add("star_lantern_look2", StarOnPost("f08cb0"));
+        Add("star_lantern_look3", StarOnPost("98d868"));
         Add("item_star_lantern", New(16, 16).Blit(star, 0, -3).Outline());
 
         Drawn("firework", c =>

@@ -664,8 +664,8 @@ internal sealed class Catalog : ICatalog
         Add("bomb", "Bomb", ItemKind.Special, 25, supply: true);
 
         Add("ruby_ring", "Ruby Ring", ItemKind.Ring, 420);
-        Add("topaz_ring", "Topaz Ring", ItemKind.Ring, 220);
-        Add("amethyst_ring", "Amethyst Ring", ItemKind.Ring, 220);
+        Add("topaz_ring", "Topaz Ring", ItemKind.Ring, 150);
+        Add("amethyst_ring", "Amethyst Ring", ItemKind.Ring, 160);
         Add("emerald_ring", "Emerald Ring", ItemKind.Ring, 360);
         Add("diamond_ring", "Diamond Ring", ItemKind.Ring, 950);
 
@@ -1785,7 +1785,7 @@ internal sealed class Catalog : ICatalog
         Add("steam_fountain", "Steam Fountain", ItemKind.Placeable, 350);
         Add("clockwork_bird", "Clockwork Bird", ItemKind.Placeable, 80);
         Add("aviator_cap", "Aviator's Cap", ItemKind.Hat);
-        Add("piston_boots", "Piston Boots", ItemKind.Boots, 700);
+        Add("piston_boots", "Piston Boots", ItemKind.Boots, 340);
 
         // What the Sunken Barrow yields, and what is made of it.
         Add("linen_wrap", "Old Linen", ItemKind.Resource, 30);
@@ -2263,7 +2263,7 @@ internal sealed class Catalog : ICatalog
     ];
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<string, int> Looks { get; } = new Dictionary<string, int> { ["gnome"] = 4, ["flower_pot"] = 4, ["flower_bed"] = 4, ["scarecrow"] = 3, ["hay_bale"] = 3, ["pinwheel"] = 4, ["lamp_post"] = 3, ["bird_bath"] = 3, ["jack_o_lantern"] = 4, ["stone_lantern"] = 3, ["garden_arch"] = 4, ["pressed_frame"] = 4, ["red_rug"] = 4, ["silk_rug"] = 3, ["topiary"] = 4, ["potted_fern"] = 4, ["buoy"] = 3, ["gear_lamp"] = 3, ["clockwork_bird"] = 3, ["brass_orrery"] = 3, ["steam_fountain"] = 3, ["cloud_globe"] = 3, ["sundial"] = 3, ["ice_sculpture"] = 3, ["bamboo_screen"] = 3, ["lava_lamp"] = 3, ["grandfather_clock"] = 3, ["globe"] = 3, ["banner"] = 3, ["ships_wheel"] = 3, ["carved_screen"] = 3, ["bookshelf"] = 3, ["floor_lamp"] = 3, ["dining_table"] = 3, ["tapestry"] = 3, ["windsock"] = 3, ["balloon_bunch"] = 3, ["wooden_bucket"] = 3, ["garden_urn"] = 4, ["bath_tub"] = 4, ["telescope"] = 3, ["anchor"] = 4, ["brass_lamp"] = 4, ["pedestal"] = 4, ["slime_statue"] = 4, ["sea_glass_lamp"] = 4, ["ice_lantern"] = 4, ["jelly_lamp"] = 4, ["star_lamp"] = 4, ["harbor_lamp"] = 4 };
+    public IReadOnlyDictionary<string, int> Looks { get; } = new Dictionary<string, int> { ["gnome"] = 4, ["flower_pot"] = 4, ["flower_bed"] = 4, ["scarecrow"] = 3, ["hay_bale"] = 3, ["pinwheel"] = 4, ["lamp_post"] = 3, ["bird_bath"] = 3, ["jack_o_lantern"] = 4, ["stone_lantern"] = 3, ["garden_arch"] = 4, ["pressed_frame"] = 4, ["red_rug"] = 4, ["silk_rug"] = 3, ["topiary"] = 4, ["potted_fern"] = 4, ["buoy"] = 3, ["gear_lamp"] = 3, ["clockwork_bird"] = 3, ["brass_orrery"] = 3, ["steam_fountain"] = 3, ["cloud_globe"] = 3, ["sundial"] = 3, ["ice_sculpture"] = 3, ["bamboo_screen"] = 3, ["lava_lamp"] = 3, ["grandfather_clock"] = 3, ["globe"] = 3, ["banner"] = 3, ["ships_wheel"] = 3, ["carved_screen"] = 3, ["bookshelf"] = 3, ["floor_lamp"] = 3, ["dining_table"] = 3, ["tapestry"] = 3, ["windsock"] = 3, ["balloon_bunch"] = 3, ["wooden_bucket"] = 3, ["garden_urn"] = 4, ["bath_tub"] = 4, ["telescope"] = 3, ["anchor"] = 4, ["brass_lamp"] = 4, ["pedestal"] = 4, ["slime_statue"] = 4, ["sea_glass_lamp"] = 4, ["ice_lantern"] = 4, ["jelly_lamp"] = 4, ["star_lamp"] = 4, ["harbor_lamp"] = 4, ["star_lantern"] = 4, ["prism_lamp"] = 4 };
 
     /// <inheritdoc />
     public IReadOnlyList<HeldLine> HeldLines { get; } =
