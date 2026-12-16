@@ -11,6 +11,15 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>The title screen offers to continue the latest campaign, and each page passes on what was chosen.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

@@ -72,6 +72,22 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         player.Facing.ShouldBe(Direction.Left);
     }
 
+    /// <summary>Going diagonally faces to the side, and only going mostly straight up or down faces away or toward the camera.</summary>
+    [Test]
+    public void DiagonalsFaceTheSide()
+    {
+        game.Clear(game.Farm, TestAt.Of("settlement", 14, 34), 6);
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
+
+        foreach ((float x, float y, Direction faced) in ((float, float, Direction)[])[(1, 1, Direction.Right), (-1, 1, Direction.Left), (1, -1, Direction.Right), (-1, -1, Direction.Left), (0, 1, Direction.Down), (0, -1, Direction.Up), (0.2f, 1, Direction.Down), (0.2f, -1, Direction.Up), (-1, 0, Direction.Left), (1, 0.3f, Direction.Right)])
+        {
+            game.Walk(player, x, y);
+            game.Run(0.05f);
+            player.Facing.ShouldBe(faced, $"heading {x}, {y}");
+            game.Stand(player, TestAt.Of("settlement", 14, 34));
+        }
+    }
+
     /// <summary>A hostile direction is clamped to a walking pace.</summary>
     [Test]
     public void WildHeadingsAreClamped()

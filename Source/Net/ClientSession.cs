@@ -118,7 +118,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         float length = MathF.Max(1, MathF.Sqrt((heading.X * heading.X) + (heading.Y * heading.Y)));
         self.Sprinting = sprint && self.CanSprint;
         float speed = self.Speed(State.Minutes);
-        self.Facing = MathF.Abs(heading.X) > MathF.Abs(heading.Y) ? (heading.X < 0 ? Direction.Left : Direction.Right) : (heading.Y < 0 ? Direction.Up : Direction.Down);
+        self.Facing = Direction.Heading(heading.X, heading.Y);
         (float x, float y) = movement.Move(map, self.X, self.Y, heading.X / length * speed * seconds, heading.Y / length * speed * seconds, self.Afloat, close: true, aloft: self.Flying);
         self.Moving = x != self.X || y != self.Y;
         self.Sprinting &= self.Moving;

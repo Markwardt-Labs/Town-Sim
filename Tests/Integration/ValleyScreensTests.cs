@@ -17,6 +17,20 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        game = null!;
+        player = null!;
+        menu = null!;
+        session = null!;
+        screen = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Makes a town, its menu and its screen.</summary>
     /// <returns>A task for the first frames.</returns>
     [Setup]
@@ -154,66 +168,40 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldContain("Offering of Seeds");
     }
 
-    /// <summary>A click with the bow aims at the mouse however far; a key or another tool stays close.</summary>
+    /// <summary>Whatever is used, with a click or a key, goes at the tile the farmer faces, and the mouse is not asked.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task TheBowAimsAtTheMouse()
+    public async Task UseGoesWhereTheFarmerFaces()
     {
         game.Stand(player, TestAt.Of("settlement", 14, 34));
         player.Facing = Direction.Right;
-        game.Hold(player, "bow");
-        await Settle();
-        WorldView view = screen.All<WorldView>().Single();
-        Cell target = TestAt.Of("settlement", 30, 20);
-        view.Mouse = () => new Vector2((target.X * 16) + 8, (target.Y * 16) + 8);
-        Cell pointed = view.MouseCell();
-        pointed.ShouldBe(target);
-        Cell start = TestAt.Of("settlement", 14, 34);
         Cell ahead = TestAt.Of("settlement", 15, 34);
-        (MathF.Abs(pointed.X - start.X) + MathF.Abs(pointed.Y - start.Y)).ShouldBeGreaterThan(3, "the mouse is off in a corner");
 
-        Click(true);
-        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(pointed);
-
-        // Holding the button looses again, still at the mouse.
-        session.Sent.Clear();
-
-        for (int frame = 0; frame < 5; frame++)
+        foreach (string held in (string[])["bow", "snowball", "hoe"])
         {
-            screen._Process(0.1);
+            game.Hold(player, held);
+            await Settle();
+            session.Sent.Clear();
+            Click(true);
+            Click(false);
+            Tick();
+            session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(ahead, held);
         }
-
-        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(pointed);
-        Click(false);
-        Tick();
-
-        game.Hold(player, "hoe");
-        await Settle();
-        session.Sent.Clear();
-        Click(true);
-        Click(false);
-        Tick();
-        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(ahead);
-
-        // A snowball is thrown where the mouse points too.
-        game.Hold(player, "snowball");
-        await Settle();
-        session.Sent.Clear();
-        Click(true);
-        Click(false);
-        Tick();
-        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(view.MouseCell());
-        view.MouseCell().ShouldNotBe(ahead);
 
         game.Hold(player, "bow");
         await Settle();
         session.Sent.Clear();
         screen._UnhandledInput(new InputEventAction { Action = "use_tool", Pressed = true });
         session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(ahead);
-
-        screen.Menu.Pad = true;
+        Click(false);
         Tick();
-        screen.Menu.Pad = false;
+
+        player.Facing = Direction.Up;
+        game.Hold(player, "bow");
+        await Settle();
+        session.Sent.Clear();
+        screen._UnhandledInput(new InputEventAction { Action = "use_tool", Pressed = true });
+        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(TestAt.Of("settlement", 14, 33));
     }
 
     /// <summary>Insects and arrows are drawn where they are and glow if they can. An insect that comes out in sight flies in from beyond the edge of the screen and one that goes flies off out of sight first, while an arrow goes when it goes.</summary>

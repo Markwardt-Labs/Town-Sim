@@ -18,6 +18,20 @@ internal sealed class SupperScreensTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        game = null!;
+        player = null!;
+        menu = null!;
+        session = null!;
+        screen = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Makes a town with a tavern in the evening, its menu and its screen.</summary>
     /// <returns>A task for the first frames.</returns>
     [Setup]

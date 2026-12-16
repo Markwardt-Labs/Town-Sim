@@ -16,6 +16,18 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        game = null!;
+        session = null!;
+        player = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Removes what was shown.</summary>
     /// <returns>A task for its removal.</returns>
     [Cleanup]

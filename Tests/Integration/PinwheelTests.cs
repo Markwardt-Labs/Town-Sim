@@ -11,6 +11,15 @@ internal sealed class PinwheelTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>It can be made at a workbench, and every frame it turns through is drawn.</summary>
     [Test]
     public void ItIsMadeAndDrawn()

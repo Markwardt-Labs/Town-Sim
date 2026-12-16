@@ -238,6 +238,22 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
         game.Farm.ObjectAt(new Cell(field.X + 2, field.Y)).ShouldBeNull();
     }
 
+    /// <summary>A snowball used on the tile beside the thrower goes dead straight the way they face, and so reaches a friend further along.</summary>
+    [Test]
+    public void ASnowballGoesTheWayTheThrowerFaces()
+    {
+        game.Stand(Other, new Cell(field.X + 3, field.Y));
+        Give(player, "snowball", 1);
+        Select(player, "snowball");
+        player.Facing = Direction.Right;
+        game.Farm.SetGround(new Cell(field.X + 1, field.Y), Ground.Dirt);
+
+        game.Send(player, CommandKind.Use, new Cell(field.X + 1, field.Y));
+
+        Snow.ShouldBe(0);
+        game.Messages.ShouldContain("You got Bea!");
+    }
+
     /// <summary>A villager takes a snowball in good part, and warms to it only once a day.</summary>
     [Test]
     public void VillagersJoinInOnceADay()

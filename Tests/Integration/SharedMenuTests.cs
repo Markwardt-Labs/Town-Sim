@@ -17,6 +17,20 @@ internal sealed class SharedMenuTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        game = null!;
+        folder = null!;
+        network = null!;
+        host = null!;
+        client = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Hosts a game and joins it.</summary>
     [Setup]
     public void Setup()

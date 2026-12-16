@@ -11,6 +11,15 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Light is full on a bright morning, weaker later, and none in the rain, in a room or in a mine.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

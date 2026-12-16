@@ -1207,7 +1207,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         player.Sprinting = heading.Sprint && player.CanSprint;
         float speed = player.Speed(context.State.Minutes);
         MapState map = context.State.Maps[player.Map];
-        player.Facing = MathF.Abs(heading.X) > MathF.Abs(heading.Y) ? (heading.X < 0 ? Direction.Left : Direction.Right) : (heading.Y < 0 ? Direction.Up : Direction.Down);
+        player.Facing = Direction.Heading(heading.X, heading.Y);
         float dy = heading.Y / length * speed * seconds;
         (float x, float y) = movement.Move(map, player.X, player.Y, heading.X / length * speed * seconds, dy, player.Afloat, close: true, aloft: player.Flying);
         player.Moving = x != player.X || y != player.Y;

@@ -210,7 +210,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
         bool aiming = !busy && !self.Afloat && !self.Flying && self.Held is { } held && Aims(held);
         world.Highlight(Marker && aiming
-            ? self.Held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
+            ? Ahead(self)
             : null);
         hud.MarkerHint = aiming && !menu.Pad ? (Marker ? "V: Hide tile marker" : "V: Show tile marker") : "";
         hud.Covered = menu.IsOpen || self.Conversation is not null || seated;
@@ -438,13 +438,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         else if (@event.IsActionPressed("use_tool"))
         {
             swinging = true;
-            Use(self, @event is InputEventMouseButton);
+            Use(self);
         }
         else if (@event.IsActionPressed("interact") && state.Maps.TryGetValue(self.Map, out MapState? around))
         {
-            Cell target = @event is InputEventMouseButton && MathF.Abs(world.MouseCell().X + 0.5f - self.X) <= 2 && MathF.Abs(world.MouseCell().Y + 0.5f - self.Y) <= 2.2f
-                ? world.MouseCell()
-                : Pick(state, self, around).Cell;
+            Cell target = Pick(state, self, around).Cell;
             session.Send(new PlayerCommand { Kind = CommandKind.Interact, X = target.X, Y = target.Y });
         }
         else if (@event.IsActionPressed("next_item"))
@@ -565,7 +563,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         if (free && swinging && useSeconds <= 0 && self.Activity == PlayerActivity.Idle && self.Held is { } held
             && services.Catalog.Items[held].Kind is ItemKind.Tool && held != "diving_helmet" && !held.StartsWith("rod", StringComparison.Ordinal))
         {
-            Use(self, Input.IsMouseButtonPressed(MouseButton.Left));
+            Use(self);
         }
     }
 
@@ -578,12 +576,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             _ => held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" or "gold_pan" || held.StartsWith("jar_", StringComparison.Ordinal),
         };
 
-    private void Use(PlayerState self, bool mouse)
+    // Whatever is used goes at the tile the farmer faces, wherever the mouse is.
+    private void Use(PlayerState self)
     {
-        Cell pointed = world.MouseCell();
-        // The bow and a thrown snowball go where the mouse points, however far.
-        bool near = mouse && (self.Held is "bow" or "snowball" || (MathF.Abs(pointed.X + 0.5f - self.X) <= 1.6f && MathF.Abs(pointed.Y + 0.5f - self.Y) <= 1.8f));
-        Cell target = near ? pointed : Ahead(self);
+        Cell target = Ahead(self);
         useSeconds = 0.38f;
         session.Send(new PlayerCommand { Kind = CommandKind.Use, X = target.X, Y = target.Y });
     }

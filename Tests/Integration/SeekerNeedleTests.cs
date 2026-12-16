@@ -10,6 +10,15 @@ internal sealed class SeekerNeedleTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>The needle shows only in hand, and points to the nearest thing to be found.</summary>
     [Test]
     public void TheNeedleFindsTheNearest()

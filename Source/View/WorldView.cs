@@ -165,9 +165,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     /// <summary>Gets how dark the night out of doors has grown, from 0 by day to 1.</summary>
     public float Night { get; private set; }
 
-    /// <summary>Gets or sets where the mouse is in the world, for when it is not the real one, as in a test.</summary>
-    public Func<Vector2>? Mouse { get; set; }
-
     /// <summary>Gets or sets what lists the plots that can be built on now, for the signs that stand on them, or null for no signs.</summary>
     public Func<GameState, IReadOnlyList<PlotInfo>>? Plotter { get; set; }
 
@@ -208,14 +205,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         AddChild(light);
         AddChild(camera);
         camera.MakeCurrent();
-    }
-
-    /// <summary>Gets the tile under the mouse.</summary>
-    /// <returns>The tile.</returns>
-    public Cell MouseCell()
-    {
-        Vector2 mouse = Mouse?.Invoke() ?? GetGlobalMousePosition();
-        return new Cell((int)MathF.Floor(mouse.X / 16), (int)MathF.Floor(mouse.Y / 16));
     }
 
     /// <summary>Marks the tile an action would affect.</summary>

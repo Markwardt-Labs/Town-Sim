@@ -11,6 +11,15 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>The banner lies along the top, clear of the player, and stops short of the calendar however wide it grows.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

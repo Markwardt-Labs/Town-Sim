@@ -12,6 +12,15 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Animals all chased off at once run elsewhere on the map rather than going, and none fades; one that is cornered on the way may stop short of its refuge.</summary>
     [Test]
     public void ChasedAnimalsRunElsewhere()

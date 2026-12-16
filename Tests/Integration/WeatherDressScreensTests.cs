@@ -16,6 +16,19 @@ internal sealed class WeatherDressScreensTests(Node testScene) : TestClass(testS
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        game = null!;
+        session = null!;
+        player = null!;
+        screen = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Shows a farmer with an umbrella beside one villager who has their own and one who goes without.</summary>
     /// <returns>A task for the first frames.</returns>
     [Setup]

@@ -14,6 +14,18 @@ internal sealed class HideAndSeekScreenTests(Node testScene) : TestClass(testSce
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        game = null!;
+        session = null!;
+        screen = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Shows a fair morning with playful neighbors about.</summary>
     /// <returns>A task for the first frames.</returns>
     [Setup]

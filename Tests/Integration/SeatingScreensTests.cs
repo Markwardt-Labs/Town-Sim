@@ -16,6 +16,19 @@ internal sealed class SeatingScreensTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        game = null!;
+        session = null!;
+        player = null!;
+        screen = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Shows a game with a farmer facing an empty patch.</summary>
     /// <returns>A task for the first frames.</returns>
     [Setup]

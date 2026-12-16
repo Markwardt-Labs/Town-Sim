@@ -11,6 +11,15 @@ internal sealed class PickupScreensTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Whatever is gained shows as a pickup with its picture, and the first look shows nothing.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

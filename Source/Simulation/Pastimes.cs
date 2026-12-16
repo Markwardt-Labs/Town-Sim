@@ -554,9 +554,11 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         float acrossY = target.Y + 0.5f - fromY;
         float length = MathF.Sqrt((acrossX * acrossX) + (acrossY * acrossY));
 
-        if (length < 0.01f)
+        // Whatever is right beside them says only which way, so a throw there goes dead straight the way they face.
+        if (length < 1.7f)
         {
-            return;
+            (acrossX, acrossY) = player.Facing switch { Direction.Left => (-1f, 0f), Direction.Right => (1f, 0f), Direction.Up => (0f, -1f), _ => (0f, 1f) };
+            length = 1;
         }
 
         player.Inventory.Remove("snowball");

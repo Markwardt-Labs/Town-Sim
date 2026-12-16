@@ -45,8 +45,9 @@ Anywhere in the game, **Change appearance** on the pack page or the pause page o
 | Action | Keyboard and mouse | Gamepad |
 | --- | --- | --- |
 | Walk | WASD or arrow keys | Left stick or D-pad |
+| Face | The way you last walked; on a diagonal, to the side | The same |
 | Sprint | Hold Shift while walking | Hold either trigger while walking |
-| Use the held item (tool, bow, seed, food, placeable, a stone or the rowboat at the water, a gold pan at a glint) | Space, C or left click | X |
+| Use the held item (tool, bow, seed, food, placeable, a stone or the rowboat at the water, a gold pan at a glint) at the tile you face | Space, C or left click | X |
 | Talk, give, harvest, open, enter, sleep, sit, shake a tree | E, X or right click | A |
 | Pick a hotbar slot (again to put it away) | 1-9, 0, -, = or mouse wheel | Shoulder buttons |
 | Pack | I or Tab | Y |
@@ -171,7 +172,7 @@ Halvard teaches the **seeker's needle** (1 lodestone, 2 copper bars, at a workbe
 With an empty hand, interact with clear ground to take up a handful: a **snowball** where snow lies (grass in winter, and the snows of Frostpeak in any season), or **wet sand** on a beach (not in winter, except on Gull Isle). Twenty is as many as you can carry, and nothing of either lasts the night.
 
 - Use a snowball on clear snow beside you (not in a doorway or beside an exit) to start a **snowman**, and twice more on it to finish. Anyone may add to anyone's. Interact with a finished one while holding a hat to dress it, and empty handed to take the hat back.
-- Use a snowball farther off, or on someone, to **throw** it, at the mouse pointer however far (straight ahead with keys or a gamepad). Friends are told who got them. A villager takes it in good part, and warms to you a little the first time each day.
+- Use a snowball on someone, or on anything that is not clear snow, to **throw** it straight ahead, the way you face. Friends are told who got them. A villager takes it in good part, and warms to you a little the first time each day.
 - Wet sand heaps into a **sandcastle** the same way, in three goes.
 
 Lie down where snow or sand lies clear and **make an angel** (F6, or the pause screen): your farmer sweeps their arms and legs, and the shape stays for a minute after you get up. The first of each farmer's day is counted, and a neighbor standing near warms to you a little for it. Making them on 10 days between you is an achievement.
@@ -479,7 +480,7 @@ Great deeds earn each farmer sunpetals, and each is 12 more energy and 5 more he
 
 ## Fighting and the mine
 
-Swing a sword, spear or war hammer at monsters, or shoot them with the bow; neither a blow nor an arrow passes a wall or a rock. Sable's spear reaches farther but only straight ahead. Bram's war hammer hits hard all around, but slowly and for energy. Neither can be upgraded. The khopesh, made from what the barrow's king leaves, hits harder than any of them in a wide sweep. A shot uses one arrow and no energy, flies about eight tiles toward the mouse pointer (straight ahead with keys, a gamepad or a point right beside you) and is stopped by walls, buildings, trees and rock. Sable sells the bow and arrows, ten at a time, and teaches how to make ten from 2 wood and 1 stone.
+Swing a sword, spear or war hammer at monsters, or shoot them with the bow; neither a blow nor an arrow passes a wall or a rock. Sable's spear reaches farther but only straight ahead. Bram's war hammer hits hard all around, but slowly and for energy. Neither can be upgraded. The khopesh, made from what the barrow's king leaves, hits harder than any of them in a wide sweep. A shot uses one arrow and no energy, flies about eight tiles straight ahead and is stopped by walls, buildings, trees and rock. Sable sells the bow and arrows, ten at a time, and teaches how to make ten from 2 wood and 1 stone.
 
 Now and then a floor of the mine (from floor 3), the barrow or the Undervault has a **champion**: a crowned, glowing monster with two and a half times the health and a harder blow. It leaves a purse of 50g to 150g, drops more of what its kind drops and sometimes a gem.
 

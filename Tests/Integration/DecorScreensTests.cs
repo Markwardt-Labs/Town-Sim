@@ -15,6 +15,18 @@ internal sealed class DecorScreensTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        game = null!;
+        player = null!;
+        menu = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Makes a town and its menu.</summary>
     /// <returns>A task for the first frames.</returns>
     [Setup]
