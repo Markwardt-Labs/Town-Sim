@@ -767,7 +767,7 @@ Wear a hat from the pack and take it off there. It is worn alongside a ring, and
 - The supper service earns a maitre d's cap once the tavern is a Valley Table.
 - Tamsin teaches the sun veil, sewn at a workbench from 5 serpent scales and 1 cloth.
 - The wardens' tallies send a slime cap, bat hood, skull mask, frog hat, brass goggles, sentry helm, cloud hood and vane cap.
-- Teasel teaches the linen sun hat (3 bolts of linen, 5 fiber), the woolly cap (1 cloth, 5 fiber), the tweed flat cap (1 cloth, 3 fiber), the sailor's cap (2 bolts of linen, 3 fiber), the pith helmet (2 bolts of linen, 4 wood), the red fez (1 cloth, 2 fiber), the bowler hat (2 cloth, 3 fiber) and the drover's hat (2 bolts of linen, 4 hay), sewn at a workbench.
+- Teasel teaches the linen sun hat (3 bolts of linen, 5 fiber), the woolly cap (1 cloth, 5 fiber), the tweed flat cap (1 cloth, 3 fiber), the sailor's cap (2 bolts of linen, 3 fiber), the pith helmet (2 bolts of linen, 4 wood), the red fez (1 cloth, 2 fiber), the bowler hat (2 cloth, 3 fiber), the drover's hat (2 bolts of linen, 4 hay), the straw boater (6 fiber, 1 bolt of linen), the sou'wester (2 bolts of linen, 2 sap), the spring bonnet (1 bolt of linen, 3 fiber, 1 pressed flower) and the bucket hat (1 cloth, 4 fiber), sewn at a workbench.
 - Halvard teaches the oilskin hat (1 cloth, 3 lamp oil, 5 fiber), sewn at a workbench, and his errand gives a keeper's cap.
 - Yarrow teaches the bamboo hat, and a feathered cap is made from the feathers of watched birds, both sewn at a workbench.
 - The Egg Hunt awards bunny ears, Spirit Night a witch hat, the warden's arena a champion's helm and a Lantern Night show a Lantern Bearer's hat.

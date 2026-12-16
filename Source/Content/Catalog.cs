@@ -1564,6 +1564,10 @@ internal sealed class Catalog : ICatalog
             new() { Output = "pith_helmet", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 2), ("wood", 4)), Teacher = "teasel" },
             new() { Output = "fez", NeedsWorkbench = true, Ingredients = Cost(("cloth", 1), ("fiber", 2)), Teacher = "teasel" },
             new() { Output = "bowler_hat", NeedsWorkbench = true, Ingredients = Cost(("cloth", 2), ("fiber", 3)), Teacher = "teasel" },
+            new() { Output = "boater", NeedsWorkbench = true, Ingredients = Cost(("fiber", 6), ("linen_bolt", 1)), Teacher = "teasel" },
+            new() { Output = "sou_wester", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 2), ("sap", 2)), Teacher = "teasel" },
+            new() { Output = "bonnet", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 1), ("fiber", 3), ("pressed_flower", 1)), Teacher = "teasel" },
+            new() { Output = "bucket_hat", NeedsWorkbench = true, Ingredients = Cost(("cloth", 1), ("fiber", 4)), Teacher = "teasel" },
             new() { Output = "cowboy_hat", NeedsWorkbench = true, Ingredients = Cost(("linen_bolt", 2), ("hay", 4)), Teacher = "teasel" },
             new() { Output = "khopesh", NeedsWorkbench = true, Ingredients = Cost(("king_seal", 1), ("gold_bar", 2), ("spirit_ash", 3)), Teacher = "cassius" },
             new() { Output = "scarab_ring", NeedsWorkbench = true, Ingredients = Cost(("scarab_shell", 10), ("gold_bar", 1)), Teacher = "cassius" },
@@ -1868,6 +1872,10 @@ internal sealed class Catalog : ICatalog
         Add("fez", "Red Fez", ItemKind.Hat);
         Add("bowler_hat", "Bowler Hat", ItemKind.Hat);
         Add("cowboy_hat", "Drover's Hat", ItemKind.Hat);
+        Add("boater", "Straw Boater", ItemKind.Hat);
+        Add("sou_wester", "Sou'wester", ItemKind.Hat);
+        Add("bonnet", "Spring Bonnet", ItemKind.Hat);
+        Add("bucket_hat", "Bucket Hat", ItemKind.Hat);
 
         foreach (DyeInfo dye in Dyes)
         {

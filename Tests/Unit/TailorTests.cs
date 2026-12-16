@@ -40,7 +40,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         game.Farm.Buildings.ShouldContain(building => building.Id == "house_teasel");
         game.World.Letters.ShouldContain(letter => letter.From == "Teasel");
 
-        foreach (string made in new[] { "dye_vat", "woven_rug", "flag_garland", "pennant", "dress_form", "sun_hat", "knit_cap", "flat_cap", "sailor_cap", "pith_helmet", "fez", "bowler_hat", "cowboy_hat" })
+        foreach (string made in new[] { "dye_vat", "woven_rug", "flag_garland", "pennant", "dress_form", "sun_hat", "knit_cap", "flat_cap", "sailor_cap", "pith_helmet", "fez", "bowler_hat", "cowboy_hat", "boater", "sou_wester", "bonnet", "bucket_hat" })
         {
             game.Services.Catalog.Recipes.Single(recipe => recipe.Output == made).Teacher.ShouldBe("teasel", made);
         }
@@ -496,7 +496,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
             game.World.SaleOf(catalog.Items[stock.Item].Price).ShouldBeLessThan(stock.Price, stock.Item);
         }
 
-        foreach (string made in new[] { "woven_rug", "flag_garland", "pennant", "dress_form", "sun_hat", "knit_cap", "flat_cap", "sailor_cap", "pith_helmet", "fez", "bowler_hat", "cowboy_hat" })
+        foreach (string made in new[] { "woven_rug", "flag_garland", "pennant", "dress_form", "sun_hat", "knit_cap", "flat_cap", "sailor_cap", "pith_helmet", "fez", "bowler_hat", "cowboy_hat", "boater", "sou_wester", "bonnet", "bucket_hat" })
         {
             RecipeInfo recipe = catalog.Recipes.Single(known => known.Output == made);
             int worth = recipe.Ingredients.Sum(ingredient => catalog.Items[ingredient.Key].Price * ingredient.Value);

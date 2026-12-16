@@ -13739,6 +13739,32 @@ static partial class Art
             Worn(fezTone, 2, [.. Side(Rw(5, "LMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "LMMMMMMD")), Rw(4, "DDDDDDDDDD"), Rw(3, "..........x"), Rw(3, "..........z")]),
             Worn(fezTone, 2, [Rw(5, "LMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "DDDDDDDD")]));
 
+        Dictionary<char, Rgba> boater = Tones("ecd49c", "3c5c9c");
+        string[] boaterCrown = [Rw(4, "LLLLLLLD"), Rw(4, "LMMMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "abbbbbbc")];
+        Hat("boater",
+            Worn(boater, 2, [.. boaterCrown, Rw(1, "LLMMMMMMMMMMDD"), Rw(2, "MMMMMMMMMMDD")]),
+            Worn(boater, 2, [.. Side(boaterCrown), Rw(1, "LLMMMMMMMMMMMDD"), Rw(1, "MMMMMMMMMMMMDD")]),
+            Worn(boater, 2, [.. boaterCrown, Rw(1, "LLMMMMMMMMMMDD"), Rw(2, "MMMMMMMMMMDD")]));
+
+        Dictionary<char, Rgba> oilskin = Tones("e8b830", "fdf8ee");
+        Hat("sou_wester",
+            Worn(oilskin, 2, [Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rw(2, "LLMMMMMMMMDD"), Rw(2, "DDDDDDDDDDDD"), Rw(3, "D........D"), Rw(3, "D........D")]),
+            Worn(oilskin, 2, [.. Side(Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2)), Rw(2, "LLMMMMMMMMMDD"), Rw(1, "DDDDDDDDDDDDDD"), Rw(10, "DD"), Rw(10, "D")]),
+            Worn(oilskin, 2, [Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rw(2, "LLMMMMMMMMDD"), Rw(2, "LMMMMMMMMMMD"), Rw(3, "MMMMMMMMMD"), Rw(4, "MDDDDDDM")]));
+
+        Dictionary<char, Rgba> bonnet = Tones("ecca84", "e8708c");
+        Hat("bonnet",
+            Worn(bonnet, 2, [Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rw(2, "LMMMMMMMMMMD"), Rw(3, "abbbbbbbbcbb"), Rw(2, "MD......MDab"), Rw(2, "MD......MD.bc")]),
+            Worn(bonnet, 2, [.. Side(Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2)), Rw(2, "LMMMMMMMMMMMD"), Rw(3, "abbbbbbbbbbc"), Rw(3, "LMMMMMMMMD"), Rw(10, "abc")]),
+            Worn(bonnet, 2, [Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rw(2, "LMMMMMMMMMMD"), Rw(3, "abbbbbbbbcbb"), Rw(2, "MMMMMMMMMMMD"), Rw(10, "bc")]));
+
+        Dictionary<char, Rgba> bucket = Tones("6c8cb4", "e4dcc4");
+        string[] bucketFront = [Rb(5, 6, 2, 1), Rb(4, 8), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "abababababab"[..10]), Rw(2, "LLMMMMMMMMDD"), Rw(2, "DDDDDDDDDDDD")];
+        Hat("bucket_hat",
+            Worn(bucket, 2, bucketFront),
+            Worn(bucket, 2, [.. Side(Rb(5, 6, 2, 1), Rb(4, 8), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "ababababab")), Rw(1, "LLMMMMMMMMMMDD"), Rw(1, "DDDDDDDDDDDDDD")]),
+            Worn(bucket, 2, bucketFront));
+
         Dictionary<char, Rgba> bowler = Tones("34343e");
         string[] bowlerFront = [Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "KKKKKKKKKK"), Rw(1, "DDDDDDDDDDDDDD")];
         Hat("bowler_hat",
