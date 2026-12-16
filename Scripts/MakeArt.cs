@@ -21087,13 +21087,35 @@ static partial class Art
         pot.Rect(4, 9, 8, 1, bisque.Dark).Px(6, 11, bisque.Dark).Px(9, 11, bisque.Dark);
         Standing("clay_pot", pot, 0);
 
-        Canvas urn = New(16, 24);
-        Part(urn, l => l.Ellipse(8, 21.5f, 4.4f, 2f, bisque.Dark).Rect(4, 21, 8, 2, bisque.Dark));
-        Part(urn, l => l.Ball(8, 15, 6.4f, 6.6f, bisque));
-        Part(urn, l => l.Rect(6, 6, 4, 4, bisque.Mid).Rect(6, 6, 1, 4, bisque.Light).Rect(5, 4, 6, 2, bisque.Mid).Rect(5, 4, 6, 1, bisque.Light));
-        Part(urn, l => l.Rect(1, 11, 2, 6, bisque.Mid).Rect(13, 11, 2, 6, bisque.Dark));
-        urn.Rect(3, 13, 10, 1, bisque.Dark).Rect(3, 17, 10, 1, bisque.Dark).Px(6, 15, bisque.Dark).Px(9, 15, bisque.Dark).Px(7, 5, "5c4428").Px(8, 5, "5c4428");
+        Canvas Urn(Ramp glaze)
+        {
+            Canvas made = New(16, 24);
+            Part(made, l => l.Ellipse(8, 21.5f, 4.4f, 2f, glaze.Dark).Rect(4, 21, 8, 2, glaze.Dark));
+            Part(made, l => l.Ball(8, 15, 6.4f, 6.6f, glaze));
+            Part(made, l => l.Rect(6, 6, 4, 4, glaze.Mid).Rect(6, 6, 1, 4, glaze.Light).Rect(5, 4, 6, 2, glaze.Mid).Rect(5, 4, 6, 1, glaze.Light));
+            Part(made, l => l.Rect(1, 11, 2, 6, glaze.Mid).Rect(13, 11, 2, 6, glaze.Dark));
+            made.Rect(3, 13, 10, 1, glaze.Dark).Rect(3, 17, 10, 1, glaze.Dark).Px(6, 15, glaze.Dark).Px(9, 15, glaze.Dark).Px(7, 5, "5c4428").Px(8, 5, "5c4428");
+            return made;
+        }
+
+        Canvas urn = Urn(bisque);
         Standing("garden_urn", urn, 6);
+
+        // Left bare, spilling ferns, brimming with blooms, or glazed blue.
+        Canvas ferns = Copy(urn);
+        ferns.Rect(5, 3, 6, 2, "2c6a34").Line(8, 4, 8, 0, "3c8c44").Line(7, 4, 3, 1, "3c8c44").Line(9, 4, 13, 1, "3c8c44").Line(6, 4, 2, 5, "3c8c44").Line(10, 4, 14, 5, "3c8c44");
+        ferns.Px(3, 0, "5cb45c").Px(13, 0, "5cb45c").Px(2, 4, "5cb45c").Px(14, 4, "5cb45c").Px(8, 0, "5cb45c").Px(5, 2, "5cb45c").Px(11, 2, "5cb45c").Line(1, 5, 1, 8, "3c8c44").Line(15, 5, 15, 9, "3c8c44");
+        Add("garden_urn_look1", ferns);
+
+        Canvas blooming = Copy(urn);
+        blooming.Rect(5, 3, 6, 2, "3c6c34").Line(7, 3, 7, 1, "4c9c3e").Line(9, 3, 9, 0, "4c9c3e").Line(11, 3, 12, 2, "4c9c3e").Line(5, 3, 4, 2, "4c9c3e");
+        blooming.Rect(6, 0, 3, 2, "e8869c").Px(7, 0, "fdea80").Rect(9, 0, 3, 2, "ffffff").Px(10, 0, "e2862c").Rect(3, 1, 3, 2, "fdea80").Px(4, 1, "e2862c").Rect(11, 2, 3, 2, "e8869c").Px(12, 2, "fdea80");
+        Add("garden_urn_look2", blooming);
+
+        Ramp blueGlaze = new("2c4c84", "4474b8", "88b0e8");
+        Canvas glazed = Urn(blueGlaze);
+        glazed.Rect(3, 9, 10, 1, "f4f0e0").Rect(3, 15, 10, 1, "f4f0e0").Px(5, 12, "f4f0e0").Px(8, 12, "f4f0e0").Px(11, 12, "f4f0e0").Px(6, 18, "f4f0e0").Px(10, 18, "f4f0e0");
+        Add("garden_urn_look3", glazed);
 
         Canvas tile = New(16, 16).Rect(0, 0, 16, 16, "b8643c");
 
@@ -24212,6 +24234,26 @@ static partial class Art
         tub.Line(3, 10, 3, 14, "6e4030").Line(8, 11, 8, 14, "6e4030").Line(13, 10, 13, 14, "6e4030").Px(6, 3, Rgba.Hex("ffffff", 170)).Px(10, 2, Rgba.Hex("ffffff", 130));
         Add("bath_tub", tub);
         Add("item_bath_tub", tub.Outline());
+
+        // Filled with foam, strewn with petals, or with a toy duck afloat.
+        Canvas foamy = Copy(tub);
+        foamy.Ellipse(8, 8, 6, 3.8f, "f4fcfc").Ellipse(8, 7.5f, 4.6f, 2.4f, "ffffff").Ball(5, 6, 2f, 1.6f, "ffffff").Ball(10, 5.5f, 2.2f, 1.8f, "ffffff").Ball(8, 4, 1.6f, 1.4f, "ffffff").Px(4, 5, "cce8f0").Px(11, 6, "cce8f0").Px(7, 3, "cce8f0").Px(9, 8, "cce8f0");
+        foamy.Rect(1, 9, 14, 1, "cc9456");
+        Add("bath_tub_look1", foamy);
+
+        Canvas petals = Copy(tub);
+
+        foreach ((int x, int y, string tint) in new[] { (4, 7, "e8567c"), (7, 8, "f48ca8"), (10, 7, "e8567c"), (6, 6, "f8b4c4"), (9, 9, "f48ca8"), (12, 8, "f8b4c4") })
+        {
+            petals.Px(x, y, tint).Px(x + 1, y, tint);
+        }
+
+        Add("bath_tub_look2", petals);
+
+        Canvas ducky = Copy(tub);
+        ducky.Rect(6, 5, 4, 3, "fcd848").Rect(9, 3, 3, 3, "fcd848").Px(12, 4, "f0803c").Px(11, 4, "2c2c34").Rect(6, 5, 1, 2, "fce890").Rect(7, 7, 3, 1, "e0b030");
+        ducky.Px(5, 6, "ffffff").Px(13, 8, "ffffff");
+        Add("bath_tub_look3", ducky);
 
         Canvas screen = New(16, 24);
 

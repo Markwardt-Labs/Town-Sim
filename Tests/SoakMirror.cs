@@ -65,7 +65,7 @@ internal sealed class SoakMirror(TestServices services) : IDisposable
                     Hold(ours.Contains(key) && (!byMap || held.Contains(key)) ? ours[key] : null, theirs.Contains(key) ? theirs[key] : null, [member.Name, key], found);
                 }
             }
-            else if (mine is System.Collections.IList list && list.Cast<object>().FirstOrDefault()?.GetType().GetProperty("Map")?.PropertyType == typeof(string) && member.Name is not (nameof(GameState.Matches) or nameof(GameState.Slimes)))
+            else if (mine is System.Collections.IList list && list.Cast<object>().FirstOrDefault()?.GetType().GetProperty("Map")?.PropertyType == typeof(string) && member.Name is not (nameof(GameState.Matches) or nameof(GameState.Slimes) or nameof(GameState.Animals) or nameof(GameState.Pets)))
             {
                 List<object> near = [.. list.Cast<object>().Where(item => held.Contains((string)item.GetType().GetProperty("Map")!.GetValue(item)!))];
                 Hold(near, other, [member.Name], found);

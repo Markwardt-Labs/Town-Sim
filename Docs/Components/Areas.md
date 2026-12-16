@@ -14,7 +14,7 @@ The host keeps every map, because the day turn, saves and rules such as crops an
 
 - Joining sends the game with only those maps.
 - Each step the host works out what is loaded for each player and sends whole any map newly loaded, before the message that moves the player there, so the map they arrive on is always held. A map no longer loaded is let go with the existing `Gone` message, after the player messages, so that nobody is still thought to stand on it.
-- Changed maps and tiles go only to those holding the map, and the snapshot of what moves (enemies, drops, animals, pets, insects, birds, balloons, arrows, spit, bombs, shoals and glints) lists only what is on the maps each receiver holds. Players and villagers are always sent, since they are few and a map name is all the screen needs of them.
+- Changed maps and tiles go only to those holding the map, and the snapshot of what moves (enemies, drops, insects, birds, balloons, arrows, spit, bombs, shoals and glints) lists only what is on the maps each receiver holds. Players, villagers, farm animals, hutch slimes and pets are always sent, since they are few and the menus list the whole roster wherever the player stands; the world view draws only those on the shown map.
 - A map that comes back is sent whole, as it now stands, so a change made while it was away needs no replaying.
 
 Because the next map is already held, travel needs no waiting and the screen never goes dark between maps: only a new day comes up out of the dark.

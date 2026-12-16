@@ -307,8 +307,5 @@ internal sealed class Economy(ISkills skills) : IEconomy
     }
 
     private bool Near(MapState map, PlayerState player, Func<MapObject, bool> wanted)
-        => map.Objects.Any(pair => wanted(pair.Value) && Math.Abs(map.CellAt(pair.Key).X - player.X) <= 3.5f && Math.Abs(map.CellAt(pair.Key).Y - player.Y) <= 3.5f);
-
-    // Paying for a thing may empty the very slot it then goes into.
-
+        => map.Objects.Any(pair => wanted(pair.Value) && Math.Abs(map.CellAt(pair.Key).X + 0.5f - player.X) <= 3.5f && Math.Abs(map.CellAt(pair.Key).Y + 0.5f - player.Y) <= 3.5f);
 }

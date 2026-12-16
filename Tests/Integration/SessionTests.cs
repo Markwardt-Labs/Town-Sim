@@ -120,6 +120,16 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.State.Drops.ShouldContain(drop => drop.Map == "settlement");
     }
 
+    /// <summary>Farm animals and pets stay on the roster of a player who is far from them, since the menus list them all.</summary>
+    [Test]
+    public void TheRosterIncludesAnimalsOnFarMaps()
+    {
+        host.State.Animals.Add(new AnimalState { Id = 701, Kind = "chicken", Name = "Far", Map = "frostpeak", X = 5, Y = 5 });
+        Pump();
+
+        client.State!.Animals.ShouldContain(animal => animal.Name == "Far");
+    }
+
     /// <summary>Each sees the other walk, and the walker is predicted on their own screen.</summary>
     [Test]
     public void WalkingIsSeenOnBothSides()
