@@ -392,7 +392,7 @@ Tamsin teaches five more things to build at a workbench.
 
 ## Pets
 
-Wren keeps six pets, one of each for the settlement. Each comes in one of four coats, and can be renamed from Wren's page as animals are from Hazel's. Pet each once a day to make it fonder; interact again to have it follow you or run home. Holding one of its treats (listed on Wren's page) and interacting hands it over instead, once a day, for more fondness than a petting. One that stays home waits on the porch in the morning, spends the afternoon at a place it likes (the farm, the well, the plaza or the pond) and is back on the porch for the evening. A very fond pet sometimes leaves a present on the doorstep. A pet that has stood a few seconds settles: dogs, cats and rabbits sit (turned to their farmer when at their heels), a turtle draws itself in, a parrot preens and a hedgehog sits up to sniff. The wind-up owl never does.
+Wren keeps six pets, one of each for the settlement. Each comes in one of five coats, and can be renamed from Wren's page as animals are from Hazel's. Pet each once a day to make it fonder; interact again to have it follow you or run home. Holding one of its treats (listed on Wren's page) and interacting hands it over instead, once a day, for more fondness than a petting. One that stays home waits on the porch in the morning, spends the afternoon at a place it likes (the farm, the well, the plaza or the pond) and is back on the porch for the evening. A very fond pet sometimes leaves a present on the doorstep. A pet that has stood a few seconds settles: dogs, cats and rabbits sit (turned to their farmer when at their heels), a turtle draws itself in, a parrot preens and a hedgehog sits up to sniff. The wind-up owl never does.
 
 **Tricks.** A very fond pet (the same fondness at which it starts to use its knack) answers its farmer's gestures from up to three tiles off: it hops at a wave, wriggles at a heart, bounces at a laugh, starts up at a warning, turns round and round at a dance and rolls about beside an angel. The first trick of each day makes it a little fonder. A pet not yet that fond only turns to look.
 
@@ -407,7 +407,7 @@ Wren also sells a fetch ball (40g). Hold it and use it to throw it the way you f
 | Turtle | 1200g | Once very fond, makes fish fight less for whoever it follows |
 | Hedgehog | 900g | Once very fond, bristles at whatever threatens whoever it follows, so that blows hurt them 15% less |
 
-With the tinker's workshop standing, Tamsin also builds a **wind-up owl** (1500g, 3 brass bars, 10 brass cogs, 6 coil springs), which comes in brass, copper, verdigris or silver. It is petted, named (on Tamsin's page or Wren's) and called to heel like any pet, the first touch of the day winding it up. While it is wound and at your side it draws drops to you from much farther off, lights its lantern when the day dims, and thins the dark of the mine and Undervault. Its treats are coal and sap.
+With the tinker's workshop standing, Tamsin also builds a **wind-up owl** (1500g, 3 brass bars, 10 brass cogs, 6 coil springs), which comes in brass, copper, verdigris, silver or blue steel. It is petted, named (on Tamsin's page or Wren's) and called to heel like any pet, the first touch of the day winding it up. While it is wound and at your side it draws drops to you from much farther off, lights its lantern when the day dims, and thins the dark of the mine and Undervault. Its treats are coal and sap.
 
 ## Skills and meals
 

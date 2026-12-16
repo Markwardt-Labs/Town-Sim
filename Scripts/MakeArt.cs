@@ -29134,9 +29134,10 @@ static partial class Art
         Coat("pet_turtle", ("5c3c24 8c6434 bc9450 d8b46c", "6c2c24 a04830 cc7448 e8a070"));
         NewfoundCoats();
         FourthCoats();
+        FifthPetCoats();
 
         // The owl's other platings: copper, brass gone green, and silver.
-        foreach (string plating in (string[])["843428 bc603c ec9c68", "24584c 40907c 90d4b8", "585c78 9ca4bc e8f0fc"])
+        foreach (string plating in (string[])["843428 bc603c ec9c68", "24584c 40907c 90d4b8", "585c78 9ca4bc e8f0fc", "20384c 3c68a0 7cb0e4"])
         {
             Coat("pet_cogowl", ("8c5a24 c8903c f4d07c", plating));
         }
@@ -34719,6 +34720,17 @@ static partial class Art
     }
 
     // One coat more for every beast that comes home to the farm, so that a full coop or barn seldom shows two alike.
+    // A fifth coat for each of Wren's pets: a slate dog, a chocolate cat, a lilac rabbit, a golden parrot, a plum turtle and a lilac hedgehog.
+    private static void FifthPetCoats()
+    {
+        Coat("pet_dog", ("8c5030 c8823c ecb068 6c3828", "5c6c84 8c9cb4 c4d0dc 44546c"));
+        Coat("pet_cat", ("4c4860 7c7a8c aca8b0 46405a", "5c3c2c 8c6448 b89070 442c20"));
+        Coat("pet_rabbit", ("8a6a54 c4a488 ecd8bc", "7c8498 acb4c4 dce0e8"));
+        Coat("pet_parrot", ("a82830 dc4038 f47860", "c88c10 f0c030 fce878"));
+        Coat("pet_turtle", ("5c3c24 8c6434 bc9450 d8b46c", "4c3c5c 74609c a08cc4 c8b8e4"));
+        Coat("pet_hedgehog", ("4c3428 74523c 9c7450 d8b484", "5c4c6c 84749c b0a0c8 dcd0ec"), ("cca884 f0d8b4 fcecd0", "e0d0c8 f8ece8 fff8f4"));
+    }
+
     private static void FourthCoats()
     {
         Coat("animal_chicken", ("c4b4c0 f4eee4 ffffff", "241c2c 3c3444 645870"));

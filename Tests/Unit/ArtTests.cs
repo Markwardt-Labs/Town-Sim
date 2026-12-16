@@ -382,16 +382,17 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         Have(["fruit_sapling", "tree_fruit", "tree_palm", "coop", "barn", "boat", "driftwood", "bunting", "lantern_post", "banquet_table"]);
     }
 
-    /// <summary>Every animal and pet comes in three coats, each with all the poses of the plain one, and its identifier always picks the same.</summary>
+    /// <summary>Every animal comes in four coats and every pet in five, each with all the poses of the plain one, and its identifier always picks the same.</summary>
     [Test]
     public void BeastsComeInSeveralCoats()
     {
         foreach (string beast in services.Catalog.Animals.Keys.Select(animal => "animal_" + animal).Concat(services.Catalog.Pets.Select(pet => "pet_" + pet.Kind)))
         {
-            string[] coats = [.. Enumerable.Range(0, 4).Select(id => art.Coat(beast, id))];
+            int count = beast.StartsWith("pet_", StringComparison.Ordinal) ? 5 : 4;
+            string[] coats = [.. Enumerable.Range(0, count).Select(id => art.Coat(beast, id))];
 
-            coats.ShouldBe([beast, beast + "~1", beast + "~2", beast + "~3"]);
-            art.Coat(beast, 5).ShouldBe(coats[1], beast);
+            coats.ShouldBe([beast, .. Enumerable.Range(1, count - 1).Select(number => $"{beast}~{number}")]);
+            art.Coat(beast, count + 1).ShouldBe(coats[1], beast);
 
             foreach (string pose in (string[])["", "_down", "_up", "_sleep", "_graze", "_sit", "_down_sit"])
             {
