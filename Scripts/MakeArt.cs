@@ -42735,6 +42735,11 @@ static partial class Art
             Dust(c, 12, 0, c.W, rows, 2, level: false);
         });
 
+        foreach (string kind in (string[])["", "_tent", "_home"])
+        {
+            Capped($"plot_sign{kind}", c => Dust(c, 5, 0, 27, 4, 1));
+        }
+
         Top("recycling_machine", 14);
         Capped("sprinkler", c => Dust(c, 4, 5, 12, 11));
         Top("workbench", 9, 1);

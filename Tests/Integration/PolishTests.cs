@@ -117,6 +117,14 @@ internal sealed class PolishTests(Node testScene) : TestClass(testScene)
         Seen("plot_sign").ShouldBe(plots - 1);
         Seen("plot_sign_1").ShouldBe(1);
 
+        game.World.Day = 91;
+        game.World.Season.ShouldBe(Season.Winter);
+        world.Refresh(game.State, game.Player.Id, 1, 0.6f);
+        Seen("plot_sign").ShouldBe(0);
+        Seen("plot_sign_snowcap").ShouldBe(plots - 1);
+        Seen("plot_sign_1_snowcap").ShouldBe(1);
+
+        game.World.Day = 1;
         game.Stand(game.Player, new Cell(9, 11), "tavern_room");
         world.Refresh(game.State, game.Player.Id, 1, 0.6f);
         Seen("plot_sign").ShouldBe(0);
