@@ -37,6 +37,18 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("parsnip").ShouldBe(3);
     }
 
+    /// <summary>An empty pedestal touched with empty hands changes its look instead.</summary>
+    [Test]
+    public void AnEmptyPedestalChangesItsLook()
+    {
+        Put("pedestal");
+        game.Hold(player, null);
+        Touch();
+
+        game.Farm.ObjectAt(spot)!.Look.ShouldBe(1);
+        game.Farm.ObjectAt(spot)!.Text.ShouldBeNull();
+    }
+
     /// <summary>A full pack leaves the thing on show, and the pedestal cannot be taken up from under it.</summary>
     [Test]
     public void APedestalIsNeverEmptiedIntoNothing()

@@ -13214,13 +13214,21 @@ static partial class Art
             c.Ellipse(8, 9, 1.6f, 2.2f, "fcf8c8").Px(8, 8, "ffffff").Px(5, 6, "d4fcec").Line(7, 5, 7, 8, "3c7c74").Line(4, 9, 7, 9, "3c7c74");
         });
 
-        Canvas lantern = New(16, 24);
-        Part(lantern, l => l.Rect(3, 20, 10, 3, Wood.Mid).Rect(3, 20, 10, 1, Wood.Light).Rect(6, 18, 4, 2, Wood.Dark), 0.65f);
-        Part(lantern, l => l.Ellipse(8, 12, 5.6f, 6.6f, "58c4a4").Poly("6ca8e4", (8, 6), (13, 9), (13, 14), (9, 12)).Poly("b4dc7c", (3, 13), (8, 12), (9, 18), (5, 17)), 0.6f);
-        lantern.Line(8, 6, 8, 11, "3c7c74").Line(3, 13, 8, 12, "3c7c74").Line(9, 12, 13, 14, "3c7c74").Line(8, 12, 9, 18, "3c7c74");
-        lantern.Ellipse(8, 12, 1.8f, 2.6f, "fcf8c8").Px(8, 11, "ffffff").Px(5, 9, "d4fcec").Px(5, 10, "d4fcec");
-        Part(lantern, l => l.Rect(5, 4, 6, 2, Wood.Mid).Rect(7, 2, 2, 2, Wood.Light), 0.65f);
-        Add("sea_glass_lamp", lantern);
+        Canvas GlassLamp(string one, string two, string three, string seam)
+        {
+            Canvas lantern = New(16, 24);
+            Part(lantern, l => l.Rect(3, 20, 10, 3, Wood.Mid).Rect(3, 20, 10, 1, Wood.Light).Rect(6, 18, 4, 2, Wood.Dark), 0.65f);
+            Part(lantern, l => l.Ellipse(8, 12, 5.6f, 6.6f, one).Poly(two, (8, 6), (13, 9), (13, 14), (9, 12)).Poly(three, (3, 13), (8, 12), (9, 18), (5, 17)), 0.6f);
+            lantern.Line(8, 6, 8, 11, seam).Line(3, 13, 8, 12, seam).Line(9, 12, 13, 14, seam).Line(8, 12, 9, 18, seam);
+            lantern.Ellipse(8, 12, 1.8f, 2.6f, "fcf8c8").Px(8, 11, "ffffff").Px(5, 9, "d4fcec").Px(5, 10, "d4fcec");
+            Part(lantern, l => l.Rect(5, 4, 6, 2, Wood.Mid).Rect(7, 2, 2, 2, Wood.Light), 0.65f);
+            return lantern;
+        }
+
+        Add("sea_glass_lamp", GlassLamp("58c4a4", "6ca8e4", "b4dc7c", "3c7c74"));
+        Add("sea_glass_lamp_look1", GlassLamp("c88c3c", "e8b45c", "9c5c2c", "6c4018"));
+        Add("sea_glass_lamp_look2", GlassLamp("9c78d0", "c8a4f0", "6c88e0", "483c80"));
+        Add("sea_glass_lamp_look3", GlassLamp("e8b4c8", "f4dce8", "b4d4e8", "9c7c98"));
 
         // The ring of water about something that floats.
         Canvas rings = New(16, 8);
@@ -22139,12 +22147,20 @@ static partial class Art
             Part(c, l => l.Ball(8, 8, 4.5f, 4.5f, new("a42c2c", "e05038", "fc9460")).Ellipse(8, 8, 1.8f, 2.2f, "ffd0a4"), 0.6f);
         });
 
-        Canvas statue = New(16, 24);
-        statue.Ellipse(8, 22, 7, 1.5f, Rgba.Hex("000000", 60));
-        Part(statue, l => l.Box(2, 17, 12, 6, Stone));
-        Part(statue, l => l.Ball(8, 12, 6, 6, new("2c8c54", "52c45c", "a4ec78")).Rect(2, 12, 12, 5, "52c45c").Rect(3, 15, 10, 2, "2c8c54"), 0.65f);
-        statue.Rect(5, 11, 2, 3, "1c3430").Rect(10, 11, 2, 3, "1c3430").Px(5, 11, "ffffff").Px(10, 11, "ffffff").Rect(7, 15, 3, 1, "1c3430").Px(5, 8, "d8fcb0").Px(6, 7, "d8fcb0");
-        Add("slime_statue", statue);
+        Canvas Statue(Ramp jelly, string shine, string pupil = "1c3430")
+        {
+            Canvas statue = New(16, 24);
+            statue.Ellipse(8, 22, 7, 1.5f, Rgba.Hex("000000", 60));
+            Part(statue, l => l.Box(2, 17, 12, 6, Stone));
+            Part(statue, l => l.Ball(8, 12, 6, 6, jelly).Rect(2, 12, 12, 5, jelly.Mid).Rect(3, 15, 10, 2, jelly.Dark), 0.65f);
+            statue.Rect(5, 11, 2, 3, pupil).Rect(10, 11, 2, 3, pupil).Px(5, 11, "ffffff").Px(10, 11, "ffffff").Rect(7, 15, 3, 1, pupil).Px(5, 8, shine).Px(6, 7, shine);
+            return statue;
+        }
+
+        Add("slime_statue", Statue(new("2c8c54", "52c45c", "a4ec78"), "d8fcb0"));
+        Add("slime_statue_look1", Statue(new("2c4c9c", "4c84e0", "98c0fc"), "d8e8ff"));
+        Add("slime_statue_look2", Statue(new("a83c70", "e068a0", "fca8cc"), "ffe0f0", "341c2c"));
+        Add("slime_statue_look3", Statue(new("a8781c", "e8b838", "fce890"), "fff4c0", "34280c"));
         Drawn("slime_statue", c =>
         {
             Part(c, l => l.Box(3, 11, 10, 4, Stone));

@@ -531,7 +531,15 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 Open(context, player, SimEventKind.OpenChest, target);
                 break;
             case ObjectKind.Placed when found.Item == "pedestal":
-                displays.Show(context, player, map, target, found);
+                if (found.Text is null && player.Held is null)
+                {
+                    Restyle(context, map, target, found);
+                }
+                else
+                {
+                    displays.Show(context, player, map, target, found);
+                }
+
                 break;
             case ObjectKind.Placed when found.Item is "aquarium" or "terrarium":
                 displays.Keep(context, player, map, target, found);
@@ -555,6 +563,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                     if (found.Item == "grandfather_clock")
                     {
                         context.Toast(player.Id, $"The clock ticks on. {context.State.World.CalendarNews}");
+                    }
+
+                    if (found.Item == "telescope")
+                    {
+                        context.Toast(player.Id, $"Through the glass you read the sky. Tomorrow, {context.State.World.SkyTomorrow.Omen}.");
+                        context.Toast(player.Id, context.State.World.MoonNews);
                     }
                 }
 
@@ -592,10 +606,6 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Toast(player.Id, $"The vane swings round: {coming} tomorrow. It points to {context.State.World.WindTomorrow.Omen}.");
                 break;
             case ObjectKind.Placed when found.Item == "moon_dial":
-                context.Toast(player.Id, context.State.World.MoonNews);
-                break;
-            case ObjectKind.Placed when found.Item == "telescope":
-                context.Toast(player.Id, $"Through the glass you read the sky. Tomorrow, {context.State.World.SkyTomorrow.Omen}.");
                 context.Toast(player.Id, context.State.World.MoonNews);
                 break;
             case ObjectKind.Placed when found.Item == "cauldron":

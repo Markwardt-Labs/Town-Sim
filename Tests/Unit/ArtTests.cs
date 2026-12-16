@@ -26,6 +26,17 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     public void EveryItemHasAnIcon()
         => Have(services.Catalog.Items.Keys.Select(item => "item_" + item));
 
+    /// <summary>A thing that can be restyled has a picture for each of its looks and none the cycle cannot reach.</summary>
+    [Test]
+    public void EveryLookCanBeReached()
+    {
+        foreach ((string item, int looks) in services.Catalog.Looks)
+        {
+            Have(Enumerable.Range(1, looks - 1).Select(look => $"{item}_look{look}"));
+            art.Has($"{item}_look{looks}").ShouldBeFalse(item);
+        }
+    }
+
     /// <summary>Every bird has its picture.</summary>
     [Test]
     public void EveryBirdHasAPicture()

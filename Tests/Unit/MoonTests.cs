@@ -132,6 +132,20 @@ internal sealed class MoonTests(Node testScene) : TestClass(testScene)
         game.Farm.ObjectAt(spot)!.Look.ShouldBe(1);
     }
 
+    /// <summary>A placed telescope tells the sky and also changes its look.</summary>
+    [Test]
+    public void ATelescopeReadsTheSkyAndChangesItsLook()
+    {
+        Cell spot = new(20, 30);
+        game.Clear(game.Farm, spot);
+        game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "telescope", Health = 1 };
+        game.Stand(player, new Cell(spot.X - 1, spot.Y));
+        game.Send(player, CommandKind.Interact, spot);
+
+        game.Messages.ShouldContain(message => message.StartsWith("Through the glass you read the sky.", StringComparison.Ordinal));
+        game.Farm.ObjectAt(spot)!.Look.ShouldBe(1);
+    }
+
     /// <summary>The astronomer and a telescope both say what the moon will do.</summary>
     [Test]
     public void TheMoonCanBeForetold()
