@@ -927,10 +927,14 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         Cell door = generator.DoorOf("player");
         MapState fresh = generator.Interior("home", context.State.World.HomeTier, new Cell(door.X, door.Y + 1));
 
-        // The new room's empty chest makes way for what the old room held; the old starting chest takes its place.
+        // The new room's empty chest makes way for what the old room held; the old starting chest takes its place. A tent had no chest, so the new room keeps its own.
         int spot = fresh.Objects.First(pair => pair.Value.Contents is not null).Key;
-        int start = old.Index(new Cell(old.Width - 2, 2));
-        fresh.Objects.Remove(spot);
+        int start = old.Tent ? -1 : old.Index(new Cell(old.Width - 2, 2));
+
+        if (!old.Tent)
+        {
+            fresh.Objects.Remove(spot);
+        }
 
         foreach ((int index, MapObject placed) in old.Objects.Where(pair => pair.Value.Kind == ObjectKind.Placed).OrderByDescending(pair => pair.Key == start))
         {

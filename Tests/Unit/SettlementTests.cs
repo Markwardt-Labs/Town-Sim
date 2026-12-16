@@ -515,18 +515,17 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Farm.Objects.Values.Count(found => found.Item == "flower_pot").ShouldBe(4, "the village's pair and the town's");
     }
 
-    /// <summary>Building the cabin moves the home into a bigger room with its chest and what is in it.</summary>
+    /// <summary>Building the cabin moves the home into a bigger room with what was put in the tent, and gives it its chest.</summary>
     [Test]
     public void AHomeUpgradeKeepsWhatWasPutThere()
     {
         game.Arrive("rowan");
         MapState home = game.State.Maps["home"];
-        MapObject starter = home.Objects.Values.Single(found => found.Contents is not null);
-        starter.Contents![0] = new ItemStack { Item = "wood", Count = 9 };
+        home.Objects.Values.Any(found => found.Contents is not null).ShouldBeFalse("a tent has no chest");
         MapObject second = new() { Kind = ObjectKind.Placed, Item = "chest", Contents = [new ItemStack { Item = "stone", Count = 4 }] };
-        home.Objects[home.Index(new Cell(4, 4))] = second;
-        home.Objects[home.Index(new Cell(3, 2))] = new MapObject { Kind = ObjectKind.Placed, Item = "torch" };
-        game.Stand(player, new Cell(3, 3), "home");
+        home.Objects[home.Index(new Cell(3, 4))] = second;
+        home.Objects[home.Index(new Cell(1, 3))] = new MapObject { Kind = ObjectKind.Placed, Item = "torch" };
+        game.Stand(player, new Cell(2, 4), "home");
         Supply();
 
         game.Send(player, CommandKind.Build, text: "home_1");
@@ -535,9 +534,8 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         fresh.Width.ShouldBe(12);
         List<MapObject> chests = [.. fresh.Objects.Values.Where(found => found.Item == "chest")];
         chests.Count.ShouldBe(2);
-        chests.Sum(chest => chest.Contents!.CountOf("wood")).ShouldBe(9);
         chests.Sum(chest => chest.Contents!.CountOf("stone")).ShouldBe(4);
-        fresh.Objects.Values.ShouldContain(found => found.Item == "torch", "a thing where furniture now stands moves aside");
+        fresh.Objects.Values.ShouldContain(found => found.Item == "torch");
         new Cell((int)player.X, (int)player.Y).ShouldBe(fresh.Places["spawn"]);
     }
 

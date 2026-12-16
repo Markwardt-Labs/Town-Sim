@@ -600,6 +600,12 @@ internal static class MapStateExtensions
         {
             List<Furnishing> found = [];
 
+            // A tent is only canvas, a groundsheet and a bedroll.
+            if (map.Tent)
+            {
+                return found;
+            }
+
             // A painting hung on the wall takes the place of whatever the room would otherwise have there.
             bool Covered(int x) => map.GroundAt(new Cell(x, 1)) == Ground.Wall && map.ObjectAt(new Cell(x, 1)) is not null;
 

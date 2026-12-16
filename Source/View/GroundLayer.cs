@@ -1958,7 +1958,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         {
             if (Piece(joined, quarter) is { } piece)
             {
-                Quarter($"roomframe_{piece}{quarter}", cell, quarter);
+                Quarter($"{(map!.Tent ? "tentframe" : "roomframe")}_{piece}{quarter}", cell, quarter);
             }
         }
     }

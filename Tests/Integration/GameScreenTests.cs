@@ -607,7 +607,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldContain("Marigold's wares");
         Happen(new SimEvent { Kind = SimEventKind.OpenBoard });
         screen.Menu.Page.ShouldBe(MenuPage.Board);
-        MapState home = game.State.Maps["home"];
+        MapState home = game.Cottage();
         (int index, _) = home.Objects.First(pair => pair.Value.Contents is not null);
         game.Stand(player, new Cell(3, 4), "home");
         Happen(new SimEvent { Kind = SimEventKind.OpenChest, X = home.CellAt(index).X, Y = home.CellAt(index).Y });

@@ -1177,32 +1177,38 @@ static partial class Art
     private static Canvas TentWall()
     {
         Random rng = Seeded("tent_wall");
-        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "cdb88c");
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "d8c898");
+        c.Rect(0, 11, 16, 5, "c8b484").Rect(0, 14, 16, 2, "b8a272");
+
         for (int x = 0; x < 16; x += 8)
         {
-            c.Rect(x, 0, 1, 16, "a08c64").Rect(x + 1, 0, 1, 16, "e4d4aa");
+            c.Rect(x, 0, 1, 16, "ece0b4").Rect(x + 1, 0, 1, 16, "a8946a");
+
+            for (int y = 1; y < 16; y += 3)
+            {
+                c.Px(x + 1, y, "6c5c3c").Px(x + 1, y + 1, "6c5c3c");
+            }
         }
 
-        for (int y = 3; y < 16; y += 5)
-        {
-            c.Rect(0, y, 16, 1, "bba578");
-        }
-
-        Speckle(c, rng, "d8c498", 26);
+        Speckle(c, rng, "e4d6a8", 22);
+        Speckle(c, rng, "c0ac7c", 22);
         return c;
     }
 
     private static Canvas TentFloor()
     {
         Random rng = Seeded("tent_floor");
-        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "6c6044");
-        for (int y = 0; y < 16; y += 4)
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "7c6e46");
+        c.Rect(0, 0, 1, 16, "9a8a5c").Rect(1, 0, 1, 16, "6a5c38");
+
+        for (int y = 1; y < 16; y += 3)
         {
-            c.Rect(0, y, 16, 1, "5c5238");
+            c.Px(2, y, "4e4228").Px(2, y + 1, "4e4228");
         }
 
-        Speckle(c, rng, "7c6e50", 30);
-        Speckle(c, rng, "544a32", 18);
+        Speckle(c, rng, "8a7c50", 34);
+        Speckle(c, rng, "6c5f3c", 26);
+        c.Line(5, 6, 11, 7, "74663f").Line(4, 12, 10, 11, "74663f");
         return c;
     }
 
@@ -26528,6 +26534,7 @@ static partial class Art
         }
 
         Quarters("roomframe", New(16, 16), Beam);
+        Quarters("tentframe", New(16, 16), Hem);
         Add("bed_soil0", Loam("bed_soil0"));
         Add("bed_soil1", Loam("bed_soil1"));
         Quarters("bedframe", Made("bed_soil0"), Bed);
@@ -26660,6 +26667,34 @@ static partial class Art
         }
 
         return (ground, over);
+    }
+
+    // The hem of a tent's canvas where it meets the dark: a dark edge, a stitched seam and a rolled lip, in the same shape as the beam.
+    private static (Canvas Ground, Canvas Over) Hem(string piece)
+    {
+        Rgba[] canvas = ["2a2418", "d8c898", "b8a470", "8a7a50"];
+        Canvas over = New(8, 8);
+
+        for (int y = 0; y < 8; y++)
+        {
+            for (int x = 0; x < 8; x++)
+            {
+                int depth = piece switch
+                {
+                    "first" => y,
+                    "second" => x,
+                    "outer" => Math.Min(x, y),
+                    _ => Math.Max(x, y),
+                };
+
+                if (depth < canvas.Length)
+                {
+                    over.Px(x, y, depth == 2 && (x + y) % 2 == 0 ? "5c4c30" : canvas[depth]);
+                }
+            }
+        }
+
+        return (New(8, 8), over);
     }
 
     // The wooden frame of a room, drawn on the dark beside it: a beam along each side that the room lies on, joined at outer corners and

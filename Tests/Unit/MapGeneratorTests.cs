@@ -247,9 +247,9 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
     [Test]
     public void InteriorsGrowWithTheTier()
     {
-        int width = 0;
+        int width = generator.Interior("home", 0, new Cell(22, 17)).Width;
 
-        for (int tier = 0; tier <= 3; tier++)
+        for (int tier = 1; tier <= 3; tier++)
         {
             MapState home = generator.Interior("home", tier, new Cell(22, 17));
             home.Width.ShouldBeGreaterThan(width);
@@ -283,17 +283,22 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>The lowest home level is a small tent with a sleeping bag, and later ones are rooms with beds.</summary>
+    /// <summary>The lowest home level is a small tent with nothing but a bedroll, and later ones are rooms with beds.</summary>
     [Test]
     public void TheFirstHomeIsATent()
     {
-        MapState tent = generator.Interior("house_finn", 0, new Cell(5, 5));
-        tent.Tent.ShouldBeTrue();
-        (tent.Width, tent.Height).ShouldBe((7, 6));
-        tent.Objects.Values.Select(found => found.Item).ShouldBe(["sleeping_bag"]);
-
-        MapState home = generator.Interior("home", 0, new Cell(22, 17));
-        home.Objects.Values.Where(found => found.Kind == ObjectKind.Bed).ShouldAllBe(found => found.Item == "sleeping_bag");
+        foreach (string id in (string[])["house_finn", "home"])
+        {
+            MapState tent = generator.Interior(id, 0, new Cell(5, 5));
+            tent.Tent.ShouldBeTrue();
+            (tent.Width, tent.Height).ShouldBe((5, 6));
+            tent.Objects.Values.Select(found => found.Item).ShouldBe(["sleeping_bag"]);
+            HashSet<Cell> reached = Reach(tent, tent.Places["spawn"]);
+            reached.ShouldContain(tent.Warps.ShouldHaveSingleItem().From);
+            reached.ShouldContain(new Cell(2, 4), "the bedroll can be reached from its foot");
+            tent.IsBlocked(new Cell(2, 3)).ShouldBeTrue("a bedroll is two tiles deep");
+            tent.IsBlocked(tent.Places["middle"]).ShouldBeFalse();
+        }
 
         MapState house = generator.Interior("house_finn", 1, new Cell(5, 5));
         house.Tent.ShouldBeFalse();

@@ -66,6 +66,14 @@ internal sealed class TestGame
     public void NewsDay()
         => World.LettersToday = World.EncountersToday = World.AnnouncementsToday = World.NotesToday = 0;
 
+    /// <summary>Raises the home to a cabin, whose room has a chest, and gives the new room.</summary>
+    /// <returns>The home's room.</returns>
+    public MapState Cottage()
+    {
+        World.HomeTier = 1;
+        return State.Maps["home"] = Services.Generator.Interior("home", 1, Farm.PlaceOf("settlement", "home"));
+    }
+
     /// <summary>Gets the rules.</summary>
     public TestServices Services { get; }
 

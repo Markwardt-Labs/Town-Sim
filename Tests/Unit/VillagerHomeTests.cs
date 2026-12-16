@@ -18,7 +18,7 @@ internal sealed class VillagerHomeTests(Node testScene) : TestClass(testScene)
         {
             int before = 0;
 
-            for (int tier = 0; tier < 4; tier++)
+            for (int tier = 1; tier < 4; tier++)
             {
                 MapState room = game.Services.Generator.Interior("house_" + info.Id, tier, new Cell(5, 5));
                 game.Services.Generator.Furnish(room, info.Furniture, _ => true);
@@ -65,15 +65,14 @@ internal sealed class VillagerHomeTests(Node testScene) : TestClass(testScene)
         room.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Scenery && found.Item == "furnace");
     }
 
-    /// <summary>A tent has a mat in the middle of it, where a house has a rug of its own.</summary>
+    /// <summary>A tent holds nothing but a bedroll, with no rug or mat.</summary>
     [Test]
-    public void ATentHasAMat()
+    public void ATentHoldsOnlyABedroll()
     {
         MapState tent = game.Services.Generator.Interior("house_bram", 0, new Cell(5, 5));
-        MapState house = game.Services.Generator.Interior("house_bram", 1, new Cell(5, 5));
 
-        tent.Furnishings().Count(furnishing => furnishing.Sprite.StartsWith("decor_rug_", StringComparison.Ordinal)).ShouldBe(6);
-        house.Furnishings().ShouldNotContain(furnishing => furnishing.Sprite.StartsWith("decor_rug_", StringComparison.Ordinal));
+        tent.Objects.Values.Select(found => found.Item).ShouldBe(["sleeping_bag"]);
+        tent.Furnishings().ShouldBeEmpty();
     }
 
     private List<Cell> Open(MapState room)

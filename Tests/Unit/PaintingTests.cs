@@ -209,6 +209,7 @@ internal sealed class PaintingTests(Node testScene) : TestClass(testScene)
     public void SomePlacesHaveNoView()
     {
         TestGame game = Set();
+        game.State.Villagers["juniper"].HomeTier = 1;
         game.Services.Actions.Map(game.Context, "house_juniper");
         MapState house = game.State.Maps["house_juniper"];
         Cell stood = new(5, 5);
@@ -264,8 +265,7 @@ internal sealed class PaintingTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("A painting would not last out of doors. Hang it indoors.");
         game.Player.Held.ShouldBe("painting_forest_fall");
 
-        game.Services.Actions.Map(game.Context, "home");
-        MapState home = game.State.Maps["home"];
+        MapState home = game.Cottage();
         Cell wall = new(4, 1);
         home.HangsAt(wall).ShouldBeTrue();
         home.HangsAt(new Cell(4, 0)).ShouldBeFalse();
@@ -294,18 +294,18 @@ internal sealed class PaintingTests(Node testScene) : TestClass(testScene)
     public void AGrownHomeKeepsItsPicturesOnTheWall()
     {
         TestGame game = Set();
-        game.Services.Actions.Map(game.Context, "home");
-        MapState old = game.State.Maps["home"];
+        MapState old = game.Cottage();
+        game.World.Projects.Add("home_1");
         old.Objects[old.Index(new Cell(4, 1))] = new MapObject { Kind = ObjectKind.Placed, Item = "painting_coast_summer", Health = 1 };
         game.World.Money = 100000;
         int slot = 20;
 
-        foreach ((string item, int count) in game.Services.Catalog.Projects.Single(project => project.Id == "home_1").Materials)
+        foreach ((string item, int count) in game.Services.Catalog.Projects.Single(project => project.Id == "home_2").Materials)
         {
             game.Player.Inventory[slot++] = new ItemStack { Item = item, Count = count };
         }
 
-        game.Send(game.Player, CommandKind.Build, text: "home_1");
+        game.Send(game.Player, CommandKind.Build, text: "home_2");
 
         MapState fresh = game.State.Maps["home"];
         (int index, _) = fresh.Objects.Single(pair => pair.Value.Item == "painting_coast_summer");

@@ -17,7 +17,7 @@ internal sealed class LidTests(Node testScene) : TestClass(testScene)
     public void AChestOpensWhenLookedInto()
     {
         PlayerState player = game.Player;
-        MapState home = game.State.Maps["home"];
+        MapState home = game.Cottage();
         (int index, MapObject _) = home.Objects.First(pair => pair.Value.Item == "chest");
         Cell chest = home.CellAt(index);
         game.Stand(player, new Cell(chest.X, chest.Y + 1), "home");

@@ -68,7 +68,7 @@ Each gated way (out of the settlement, from the river to the coast, from the coa
 
 ## Home decor
 
-The home's floor and walls are not part of its map: `WorldFacts` holds the chosen styles and the ground is drawn with their tiles. They therefore survive the map being made anew when the home grows. The first style of each is the plain look. A tent (`MapState.Tent`, every interior of the lowest home level) ignores them: it is drawn in canvas walls over a groundcloth, with no rug, rail or skirting, and holds a sleeping bag in place of a bed; a neighbor's tent has nothing else, while the players' tent keeps its storage chest.
+The home's floor and walls are not part of its map: `WorldFacts` holds the chosen styles and the ground is drawn with their tiles. They therefore survive the map being made anew when the home grows. The first style of each is the plain look. A tent (`MapState.Tent`, every interior of the lowest home level) ignores them: it is drawn in canvas walls over a groundcloth, with no rug, rail, skirting, window, mat or frame of boards. It is a small peaked shape (five by six, three by three of floor) holding one sleeping bag and nothing else, for the players' tent and a neighbor's alike; the first chest comes with the cabin (`Settlement.Remodel` keeps the new room's own chest when the old room was a tent, and carries over whatever was set down in it).
 
 ## Walking
 

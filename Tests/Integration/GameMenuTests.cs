@@ -426,7 +426,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AChestGivesAndTakes()
     {
-        MapState home = game.State.Maps["home"];
+        MapState home = game.Cottage();
         (int index, MapObject chest) = home.Objects.First(pair => pair.Value.Contents is not null);
         chest.Contents![0] = new ItemStack { Item = "coal", Count = 3 };
         game.Stand(player, new Cell(3, 4), "home");

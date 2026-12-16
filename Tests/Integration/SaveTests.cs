@@ -34,7 +34,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         game.World.Requests.Add(new RequestState { Id = 5, Villager = "rowan", Item = "wood", Count = 2 });
         player.Relationship("rowan").Points = 700;
         game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 14, 34))] = new SoilState { Crop = "parsnip", Days = 2, Watered = true };
-        game.State.Maps["home"].Objects.Values.Single(found => found.Contents is not null).Contents![3] = new ItemStack { Item = "coal", Count = 7 };
+        game.Cottage().Objects.Values.Single(found => found.Contents is not null).Contents![3] = new ItemStack { Item = "coal", Count = 7 };
         game.Services.Actions.Map(game.Context, "mine2");
         game.Services.Actions.Map(game.Context, "house_rowan");
         game.Context.Drop("sap", 2, "forest", 4, 5);

@@ -670,8 +670,8 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         List<Cell> back = [.. Enumerable.Range(3, right - 2).Reverse().Where(column => (column - 2) % 4 != 0).Select(column => new Cell(column, 2)).Where(Open)];
         List<Cell> spots = [.. back.Take(2), .. new Cell[] { new(1, low), new(right, low) }.Where(Open), .. back.Skip(2).Take(1), .. new Cell[] { new(right, low - 3), new(1, low - 3) }.Where(Open)];
 
-        // A tent holds three pieces, a cottage five and anything larger all of them.
-        int space = room.Width < 12 ? 3 : room.Width < 15 ? 5 : spots.Count;
+        // A cottage holds five pieces and anything larger all of them.
+        int space = room.Width < 15 ? 5 : spots.Count;
 
         foreach ((Cell cell, string item) in spots.Take(space).Zip(pieces))
         {
@@ -1446,30 +1446,32 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
     /// <inheritdoc />
     public MapState Interior(string id, int tier, Cell outside)
     {
+        if (tier == 0)
+        {
+            return Tent(id, outside);
+        }
+
         (int width, int height) = tier switch
         {
-            0 => (7, 6),
             1 => (12, 9),
             2 => (15, 11),
             _ => (19, 13),
         };
 
         MapState map = Blank(id, width, height, Ground.Void);
-        map.Tent = tier == 0;
         Fill(map, 1, 0, width - 2, 2, Ground.Wall);
-        Fill(map, 1, 2, width - 2, height - 3, tier == 0 ? Ground.Dirt : Ground.Floor);
+        Fill(map, 1, 2, width - 2, height - 3, Ground.Floor);
         int door = width / 2;
-        map.SetGround(new Cell(door, height - 1), tier == 0 ? Ground.Dirt : Ground.Floor);
+        map.SetGround(new Cell(door, height - 1), Ground.Floor);
         map.Warps.Add(new Warp { From = new Cell(door, height - 1), Map = catalog.MapOf("settlement"), To = outside });
         map.Places["spawn"] = new Cell(door, height - 2);
         map.Places["middle"] = new Cell(door, height / 2);
 
-        string bed = tier == 0 ? "sleeping_bag" : "bed";
-        Put(map, new Cell(1, 2), ObjectKind.Bed, bed);
+        Put(map, new Cell(1, 2), ObjectKind.Bed, "bed");
 
         if (id == "home")
         {
-            Put(map, new Cell(2, 2), ObjectKind.Bed, bed);
+            Put(map, new Cell(2, 2), ObjectKind.Bed, "bed");
             map.Objects[map.Index(new Cell(width - 2, 2))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest", Health = 1, Contents = [.. Enumerable.Repeat<ItemStack?>(null, 36)] };
         }
 
@@ -1494,6 +1496,23 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
             Put(map, new Cell(width - 5, 2), ObjectKind.Scenery, "shelf");
         }
 
+        return map;
+    }
+
+    // The inside of a tent is a peaked shape of canvas round a groundsheet, with a bedroll and nothing else.
+    private MapState Tent(string id, Cell outside)
+    {
+        MapState map = Blank(id, 5, 6, Ground.Void);
+        map.Tent = true;
+        map.SetGround(new Cell(2, 0), Ground.Wall);
+        Fill(map, 1, 1, 3, 1, Ground.Wall);
+        Fill(map, 0, 2, 5, 3, Ground.Wall);
+        Fill(map, 1, 2, 3, 3, Ground.Dirt);
+        map.SetGround(new Cell(2, 5), Ground.Dirt);
+        map.Warps.Add(new Warp { From = new Cell(2, 5), Map = catalog.MapOf("settlement"), To = outside });
+        map.Places["spawn"] = new Cell(2, 4);
+        map.Places["middle"] = new Cell(3, 3);
+        Put(map, new Cell(2, 2), ObjectKind.Bed, "sleeping_bag");
         return map;
     }
 

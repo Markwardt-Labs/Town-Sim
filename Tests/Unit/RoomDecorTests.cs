@@ -122,16 +122,18 @@ internal sealed class RoomDecorTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>Only rooms are furnished, and every sprite chosen exists.</summary>
+    /// <summary>Only rooms are furnished, a tent is only its canvas, and every sprite chosen exists.</summary>
     [Test]
     public void OnlyRoomsAreFurnished()
     {
         field.Furnishings().ShouldBeEmpty();
         generator.Mine(3, 1).Furnishings().ShouldBeEmpty();
         generator.Arena().Furnishings().ShouldBeEmpty();
+        generator.Interior("home", 0, default).Furnishings().ShouldBeEmpty();
+        generator.Interior("house_finn", 0, default).Furnishings().ShouldBeEmpty();
 
         List<MapState> rooms = [generator.TavernRoom(default)];
-        rooms.AddRange(Enumerable.Range(0, 4).SelectMany(tier => (MapState[])[generator.Interior("home", tier, default), generator.Interior("house_finn", tier, default)]));
+        rooms.AddRange(Enumerable.Range(1, 3).SelectMany(tier => (MapState[])[generator.Interior("home", tier, default), generator.Interior("house_finn", tier, default)]));
 
         foreach (MapState room in rooms)
         {
@@ -196,7 +198,7 @@ internal sealed class RoomDecorTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ADoorGetsAMat()
     {
-        MapState home = generator.Interior("home", 0, new Cell(22, 17));
+        MapState home = generator.Interior("home", 1, new Cell(22, 17));
 
         home.Furnishings().ShouldContain(new Furnishing { Cell = home.Warps[0].From, Sprite = "decor_mat" });
     }

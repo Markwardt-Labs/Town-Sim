@@ -82,7 +82,7 @@ internal sealed class HandlingTests(Node testScene) : TestClass(testScene)
     {
         foreach (VillagerInfo info in game.Services.Catalog.Villagers)
         {
-            for (int tier = 0; tier < 4; tier++)
+            for (int tier = 1; tier < 4; tier++)
             {
                 MapState room = game.Services.Generator.Interior("house_" + info.Id, tier, new Cell(5, 5));
                 game.Services.Generator.Furnish(room, info.Furniture, _ => true);
