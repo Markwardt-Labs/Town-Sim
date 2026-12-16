@@ -20,14 +20,40 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
-    /// <summary>The first neighbors ask for nothing but a tent and supplies.</summary>
+    /// <summary>Nobody is there to start with: the first neighbors are unlocked by gathering wood, making a hoe and building the board.</summary>
     [Test]
-    public void TheFirstNeighborsAskForNothingBeyondSupplies()
+    public void TheFirstNeighborsAreUnlockedByTheFirstSteps()
     {
-        Eligible("pell", true);
+        game.State.World.Projects.Remove("board");
+        game.State.Villagers.Values.ShouldAllBe(villager => !villager.Arrived);
+        Eligible("pell", false);
+        Eligible("rowan", false);
+        Eligible("marigold", false);
+
+        game.World.Count("wood", 20);
         Eligible("rowan", true);
+        game.World.Count("crafted_hoe");
         Eligible("marigold", true);
+        game.World.Projects.Add("board");
+        Eligible("pell", true);
         Eligible("bram", false);
+    }
+
+    /// <summary>Whoever has not been unlocked is not offered a tent and cannot be recruited, and the unlock is announced once.</summary>
+    [Test]
+    public void SomeoneWhoIsNotUnlockedCannotBeRecruited()
+    {
+        game.World.Count("wood", 5);
+        game.Services.Settlement.Plots(game.Context).ShouldNotContain(plot => plot.Id == "tent_rowan");
+        game.Services.Settlement.Refusal(game.Context, player, "rowan").ShouldBe("Nobody of that name has come asking.");
+
+        game.Context.Events.Clear();
+        game.World.Count("wood", 15);
+        game.Services.Settlement.Advance(game.Context);
+        game.Services.Settlement.Plots(game.Context).ShouldContain(plot => plot.Id == "tent_rowan");
+        game.Context.Events.Count(happened => happened.Kind == SimEventKind.Announce && happened.Text.Contains("Rowan")).ShouldBe(1);
+        game.Services.Settlement.Advance(game.Context);
+        game.Context.Events.Count(happened => happened.Kind == SimEventKind.Announce && happened.Text.Contains("Rowan")).ShouldBe(1);
     }
 
     /// <summary>The smith needs the carpenter.</summary>
@@ -133,11 +159,17 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.World.Total("built_board").ShouldBe(1);
         List<string> offered = [.. settlement.Plots(game.Context).Select(plot => plot.Id)];
         offered.ShouldContain("tent_pell");
-        offered.ShouldContain("tent_rowan");
-        offered.ShouldContain("tent_marigold");
         offered.ShouldContain("well");
+        offered.ShouldNotContain("tent_rowan");
+        offered.ShouldNotContain("tent_marigold");
         offered.ShouldNotContain("tent_bram");
         offered.ShouldNotContain("tavern");
+
+        game.World.Count("wood", 20);
+        game.World.Count("crafted_hoe");
+        offered = [.. settlement.Plots(game.Context).Select(plot => plot.Id)];
+        offered.ShouldContain("tent_rowan");
+        offered.ShouldContain("tent_marigold");
     }
 
     /// <summary>The board lists later villagers only as the settlement fills.</summary>

@@ -725,6 +725,10 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Board);
         Refresh();
 
+        menu.Words().ShouldNotContain("Sable the Warden", Case.Sensitive, "nobody is listed before they are unlocked");
+        game.World.Cleared.Add("log");
+        Refresh();
+
         menu.Words().ShouldContain("Sable the Warden");
         menu.Words().ShouldContain("Tent: Wood x20");
         menu.Words().ShouldNotContain("Juniper the Innkeeper", Case.Sensitive, "later tiers are not listed yet");

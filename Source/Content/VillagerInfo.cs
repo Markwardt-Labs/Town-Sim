@@ -45,7 +45,7 @@ internal sealed record VillagerInfo
     /// <summary>Gets how their home is done up.</summary>
     public RoomStyle Room { get; init; } = new();
 
-    /// <summary>Gets what has to happen before they can arrive, for the journal.</summary>
+    /// <summary>Gets what has to happen before they are unlocked, as the authors' note of `Settlement.IsEligible`.</summary>
     public required string ArrivalHint { get; init; }
 
     /// <summary>Gets the items they love as gifts.</summary>

@@ -651,6 +651,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
         now.Append('|').AppendJoin(',', world.Letters.Select(letter => letter.Id));
 
+        // Who has asked to join follows the totals that unlock them, which nothing else on these pages shows.
+        if (Page is MenuPage.Build or MenuPage.Board)
+        {
+            SimContext asking = new(state, services.Catalog, Random.Shared);
+            now.Append('|').AppendJoin(',', services.Catalog.Recruits.Where(recruit => services.Settlement.IsEligible(asking, recruit.Villager)).Select(recruit => recruit.Villager));
+        }
+
         if (Page == MenuPage.Journal)
         {
             // The chronicle stops growing at its limit, so its newest entry is what tells it has moved on. A mission can change with a total that nothing else here shows, such as the wood gathered.
@@ -2638,7 +2645,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         string[] names = ["First neighbors", "Settlers", "Townsfolk", "Notables"];
         Note(page, "Put up a tent for someone on the Build tab, then hand over the supplies they ask for. They move in the next day.");
 
-        foreach (IGrouping<int, RecruitInfo> tier in services.Catalog.Recruits.Where(recruit => recruit.Tier <= listed && !state.Villagers[recruit.Villager].Arrived).GroupBy(recruit => recruit.Tier))
+        foreach (IGrouping<int, RecruitInfo> tier in services.Catalog.Recruits.Where(recruit => recruit.Tier <= listed && !state.Villagers[recruit.Villager].Arrived && services.Settlement.IsEligible(reading, recruit.Villager)).GroupBy(recruit => recruit.Tier))
         {
             Note(page, names[tier.Key - 1], 8, services.Ui.Heading);
 
@@ -2648,7 +2655,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 bool tent = state.MapOf("settlement")!.Buildings.Any(building => building.Id == "house_" + recruit.Villager);
                 string? refusal = services.Settlement.Refusal(reading, self, recruit.Villager);
                 bool coming = state.World.Recruits.Contains(recruit.Villager);
-                string wants = coming ? "Moving in tomorrow." : $"{(tent ? "Tent: up." : $"Tent: {Costs(recruit.Tent, recruit.TentGold)}.")} Supplies: {Costs(recruit.Supplies)}.{(services.Settlement.IsEligible(reading, recruit.Villager) ? "" : " " + info.ArrivalHint)}";
+                string wants = coming ? "Moving in tomorrow." : $"{(tent ? "Tent: up." : $"Tent: {Costs(recruit.Tent, recruit.TentGold)}.")} Supplies: {Costs(recruit.Supplies)}.";
                 HBoxContainer row = Entry(page, "portrait_" + recruit.Villager, $"{info.Name} the {info.Role}: {info.Offers}\n{wants}");
                 Button join = services.Ui.Button("Recruit", () => send(new PlayerCommand { Kind = CommandKind.Recruit, Text = recruit.Villager }));
                 join.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -2657,10 +2664,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             }
         }
 
-        if (listed < services.Catalog.BoardTiers.Count)
-        {
-            Note(page, "More will ask to join as your settlement grows.");
-        }
+        Note(page, "Others will ask to join as word of your settlement spreads: explore the valley, clear the way and grow.");
 
         List<VillagerInfo> here = [.. services.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived)];
 

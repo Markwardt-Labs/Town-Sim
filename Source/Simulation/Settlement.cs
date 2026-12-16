@@ -117,7 +117,9 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         return villager switch
         {
-            "pell" or "rowan" or "marigold" => true,
+            "pell" => world.Projects.Contains("board"),
+            "rowan" => world.Total("wood") >= 20,
+            "marigold" => world.Total("crafted_hoe") >= 1,
             "bram" => Here("rowan"),
             "sable" => world.Cleared.Contains("log"),
             "finn" => world.Cleared.Contains("bridge"),
@@ -151,7 +153,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     {
         RecruitInfo? info = context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager);
 
-        if (info is null || !context.State.Villagers.TryGetValue(villager, out VillagerState? state) || info.Tier > BoardTier(context))
+        if (info is null || !context.State.Villagers.TryGetValue(villager, out VillagerState? state) || info.Tier > BoardTier(context) || !IsEligible(context, villager))
         {
             return "Nobody of that name has come asking.";
         }
@@ -169,11 +171,6 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         if (!HasHouse(context, villager))
         {
             return "Their tent has not been put up.";
-        }
-
-        if (!IsEligible(context, villager))
-        {
-            return context.Catalog.Villager(villager)!.ArrivalHint;
         }
 
         List<PlayerState> givers = [player, .. context.Active.Where(other => other != player)];
@@ -378,6 +375,16 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             }
         }
 
+        if (world.Projects.Contains("board"))
+        {
+            foreach (RecruitInfo recruit in context.Catalog.Recruits.Where(recruit => recruit.Tier <= BoardTier(context) && world.Total("word_" + recruit.Villager) == 0 && IsEligible(context, recruit.Villager)))
+            {
+                world.Count("word_" + recruit.Villager);
+                VillagerInfo info = context.Catalog.Villager(recruit.Villager)!;
+                context.Announce($"{info.Name} the {info.Role.ToLowerInvariant()} has heard of your settlement and is asking to join. See the message board.");
+            }
+        }
+
         while (world.Mission < context.Catalog.Missions.Count && Progress(context, context.Catalog.Missions[world.Mission]) >= context.Catalog.Missions[world.Mission].Target)
         {
             context.Announce($"Done: {context.Catalog.Missions[world.Mission].Title}.{(world.Mission + 1 < context.Catalog.Missions.Count ? $" Next: {context.Catalog.Missions[world.Mission + 1].Text}" : "")}");
@@ -495,7 +502,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         {
             string villager = id[5..];
 
-            return context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit && world.Projects.Contains("board") && recruit.Tier <= BoardTier(context)
+            return context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit && world.Projects.Contains("board") && recruit.Tier <= BoardTier(context) && IsEligible(context, villager)
                 && !context.State.Villagers[villager].Arrived && !HasHouse(context, villager)
                     ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent, Gold = recruit.TentGold, Delivered = delivered, Paid = paid }
                     : null;

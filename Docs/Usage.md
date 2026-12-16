@@ -24,10 +24,10 @@ You begin on day 1 of spring with a tent, an axe and a pickaxe, and nothing else
 1. Gather 20 wood from the trees and 15 stone from the rocks.
 2. The **Craft** tab appears. Make a hoe and a watering can.
 3. The **Build** tab appears. It lists plots in the settlement: bring wood and stone to the **message board's** plot in the square until it is built.
-4. The board lists the neighbors who could join you. Put up a tent for one of them on the Build tab, then read the board and **Recruit** them by handing over the supplies they ask for.
+4. The board lists the neighbors who have heard of you and could join (the first three after you have gathered wood, made a hoe and built the board; the rest as you open the valley, descend the mine and grow), and a message tells you when someone new asks. Put up a tent for one of them on the Build tab, then read the board and **Recruit** them by handing over the supplies they ask for.
 5. They move into their tent the next morning, and the **Calendar** and **Map** tabs appear. Keep recruiting and keep your neighbors fed.
 
-Nothing is listed before you have found it. The Craft tab shows a recipe once you have held everything it takes (and, for the ones a neighbor teaches, once they live here); the journal grows a section for a record only once it has an entry, and lists only the achievements you have earned; neighbors who have not moved in appear nowhere but on the message board, and only in the tier it has reached.
+Nothing is listed before you have found it. The Craft tab shows a recipe once you have held everything it takes (and, for the ones a neighbor teaches, once they live here); the journal grows a section for a record only once it has an entry, and lists only the achievements you have earned; neighbors who have not moved in appear nowhere but on the message board, and only once they have been unlocked and the tier has been reached.
 
 The game saves when a day ends and when you leave through **Save and quit to the main menu** or close the window. Closing it any other way loses the current day. If a save cannot be written (a full disk, a folder without write access), the game says so and carries on.
 
