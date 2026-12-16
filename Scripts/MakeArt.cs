@@ -4484,6 +4484,113 @@ static partial class Art
         return c;
     }
 
+    // A round yurt: a low felt wall under a wide cone of cloth, with a wooden door and a pennant on the pole.
+    private static Canvas BellTent(string color)
+    {
+        Canvas c = New(48, 50);
+        Ramp cloth = Ramp.Of(color);
+        Ramp felt = new("a89878", "d4c4a0", "f0e4c4");
+        Part(c, l =>
+        {
+            l.Rect(7, 34, 34, 13, felt.Mid);
+            l.Rect(7, 34, 12, 13, felt.Light).Rect(32, 34, 9, 13, felt.Dark);
+
+            for (int x = 10; x < 40; x += 5)
+            {
+                l.Line(x, 35, x + 2, 46, felt.Dark).Line(x + 2, 35, x, 46, felt.Dark);
+            }
+
+            l.Rect(7, 44, 34, 3, Wood.Mid).Rect(7, 44, 34, 1, Wood.Light);
+        });
+        Roofing(c, l =>
+        {
+            l.Poly(cloth.Mid, (24, 6), (47, 36), (1, 36));
+            l.Poly(cloth.Light, (24, 6), (24, 36), (1, 36));
+            l.Poly(cloth.Dark, (24, 6), (47, 36), (36, 36));
+
+            for (int y = 14; y < 36; y += 5)
+            {
+                int half = 2 + ((y - 6) * 23 / 30);
+                l.Line(24 - half, y, 24 + half, y, cloth.Dark);
+            }
+
+            l.Rect(1, 34, 46, 2, cloth.Dark).Rect(1, 34, 46, 1, cloth.Light);
+        });
+        Part(c, l => l.Rect(18, 36, 12, 11, Wood.Dark).Rect(19, 37, 10, 10, "341e30").Rect(19, 37, 5, 10, Wood.Mid).Rect(24, 37, 5, 10, Wood.Light).Rect(24, 37, 1, 10, Wood.Dark).Px(27, 42, Gold.Light));
+        Part(c, l => l.Rect(23, 0, 2, 8, Wood.Mid).Poly("f4d060", (25, 0), (32, 2), (25, 4)));
+        c.Kept.Add((19, 37, 10, 10));
+        return c;
+    }
+
+    // A wall tent: striped cloth over a hipped roof and a scalloped valance, with a flap door.
+    private static Canvas PavilionTent(string color)
+    {
+        Canvas c = New(48, 50);
+        Ramp cloth = Ramp.Of(color);
+        Rgba cream = "f4e8c0";
+        Part(c, l =>
+        {
+            l.Rect(6, 30, 36, 17, cream);
+            l.Rect(6, 30, 3, 17, "ffffff").Rect(39, 30, 3, 17, "c8bcb0");
+
+            for (int x = 12; x < 40; x += 6)
+            {
+                l.Rect(x, 30, 1, 17, "d8cca8");
+            }
+
+            l.Rect(6, 44, 36, 3, cloth.Dark);
+        });
+        Roofing(c, l =>
+        {
+            l.Poly(cloth.Mid, (16, 8), (32, 8), (46, 32), (2, 32));
+            for (int stripe = 0; stripe < 6; stripe += 2)
+            {
+                int top = 16 + (stripe * 16 / 6);
+                int bottom = 2 + (stripe * 44 / 6);
+                l.Poly(cream, (top, 8), (top + (16 / 6) + 1, 8), (bottom + (44 / 6), 32), (bottom, 32));
+            }
+
+            l.Poly(cloth.Dark, (32, 8), (46, 32), (40, 32), (29, 8));
+            l.Rect(2, 30, 44, 2, cloth.Dark).Rect(2, 30, 44, 1, cloth.Light);
+
+            for (int x = 3; x < 46; x += 6)
+            {
+                l.Ellipse(x + 2, 33, 3, 2, x % 12 == 3 ? cloth.Mid : cream);
+            }
+        });
+        Part(c, l => l.Poly("341e30", (19, 47), (20, 37), (24, 34), (28, 37), (29, 47)));
+        Part(c, l => l.Poly(cloth.Light, (24, 34), (19, 47), (15, 47), (20, 36)), 0.6f);
+        Part(c, l => l.Poly(cloth.Mid, (24, 34), (29, 47), (33, 47), (28, 36)), 0.6f);
+        Part(c, l => l.Rect(23, 1, 2, 8, Wood.Mid).Poly("f4d060", (25, 1), (32, 3), (25, 5)));
+        c.Kept.Add((19, 35, 11, 13));
+        return c;
+    }
+
+    // The sign that stands on a plot of ground where something can be built: a board with a hammer, and once anything has been brought, planks and stone beside it.
+    private static Canvas PlotSign(bool started)
+    {
+        Canvas c = New(32, 28);
+        Part(c, l => l.Rect(9, 12, 3, 15, Wood.Mid).Rect(9, 12, 1, 15, Wood.Light).Rect(11, 12, 1, 15, Wood.Dark).Rect(20, 12, 3, 15, Wood.Mid).Rect(20, 12, 1, 15, Wood.Light).Rect(22, 12, 1, 15, Wood.Dark));
+        Part(c, l =>
+        {
+            l.Box(5, 2, 22, 14, PaleWood);
+            l.Rect(7, 4, 18, 10, "f0e4c0");
+            l.Rect(7, 4, 18, 1, "c8443c").Rect(7, 13, 18, 1, "c8443c");
+            l.Stamp(12, 5, With(('1', "6c4a36"), ('2', "a8a8b4")), "..2222...", ".22222...", "..2222...", "...1.....", "...1.....", "...1.....", "...1.....");
+            l.Stamp(19, 6, With(('1', "6c4a36"), ('2', "a8a8b4")), "1.1.", "1.1.", ".2..", ".2..", ".2..");
+        });
+        c.Line(12, 22, 19, 22, "d8c090").Line(12, 23, 19, 23, "a8905c");
+        c.Poly("c8443c", (13, 22), (16, 22), (14, 26)).Poly("f4d060", (17, 22), (19, 22), (18, 25));
+
+        if (started)
+        {
+            Part(c, l => l.Rect(0, 24, 9, 3, PaleWood.Mid).Rect(0, 24, 9, 1, PaleWood.Light).Rect(1, 21, 8, 3, Wood.Mid).Rect(1, 21, 8, 1, Wood.Light).Rect(0, 18, 9, 3, PaleWood.Light).Rect(0, 20, 9, 1, PaleWood.Dark), 0.6f);
+            Part(c, l => l.Ball(26, 24, 4, 3, Stone).Ball(29, 22, 2.5f, 2.2f, Stone), 0.6f);
+        }
+
+        return Grounded(c, 2, 2, 70);
+    }
+
     private static Canvas House(string owner, Ramp roof, int tier)
     {
         Ramp wall = tier switch
@@ -4936,10 +5043,15 @@ static partial class Art
 
     private static void Buildings()
     {
+        int shape = 0;
+
         foreach ((string owner, string color) in Owners)
         {
             Ramp roof = Ramp.Of(color);
-            Add($"house_{owner}_0", Tent(owner == "rowan" ? "b47c4c" : owner == "bram" ? "807c88" : color, 10));
+            string cloth = owner == "rowan" ? "b47c4c" : owner == "bram" ? "807c88" : color;
+
+            // The neighbors' tents come in three cuts, so that a camp does not look like one tent over and over; the farmer's own stays the pitched one.
+            Add($"house_{owner}_0", owner == "player" ? Tent(cloth, 10) : (shape++ % 3) switch { 0 => Tent(cloth, 10), 1 => BellTent(cloth), _ => PavilionTent(cloth) });
             for (int tier = 1; tier <= 3; tier++)
             {
                 Add($"house_{owner}_{tier}", House(owner, roof, tier));
@@ -4947,6 +5059,8 @@ static partial class Art
         }
 
         Add("tavern", Tavern());
+        Add("plot_sign", PlotSign(false));
+        Add("plot_sign_1", PlotSign(true));
         Doorsteps();
         Beachcombings();
     }
@@ -24287,8 +24401,9 @@ static partial class Art
             Part(c, l => l.Rect(x, 2, 6, 20, "8c7a6c").Rect(x, 2, 6, 2, "bcaa98"), 0.6f);
         }
 
-        Roof(c, roof, (1, 62), (18, 16), (98, 16), (115, 62));
+        HipRoof(c, roof, 62, 16, 1, 18, 98, 115, 10);
         Part(c, l => l.Rect(16, 12, 84, 4, timber.Mid).Rect(16, 12, 84, 1, timber.Light), 0.6f);
+        CrossGable(c, roof, 58, 64, 22, 30, 12);
         Roof(c, roof, (36, 64), (58, 30), (80, 64));
         Part(c, l => l.Poly(plaster.Mid, (42, 62), (58, 40), (74, 62)).Ellipse(58, 53, 5, 5, timber.Mid).Ellipse(58, 53, 3.4f, 3.4f, "7cb4c4").Line(58, 49, 58, 57, timber.Mid).Line(54, 53, 62, 53, timber.Mid));
 

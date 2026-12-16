@@ -100,6 +100,29 @@ internal sealed class PolishTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A sign stands on every plot that can be built, and shows once anything has been brought to it; away from the settlement there are none.</summary>
+    [Test]
+    public void PlotsAreMarkedWithSigns()
+    {
+        world.Plotter = state => screens.Settlement.Plots(new SimContext(state, screens.Catalog, new Random(1)));
+        int plots = screens.Settlement.Plots(game.Context).Count;
+        plots.ShouldBeGreaterThan(1);
+
+        Show(DayPhase.Morning, Weather.Sunny);
+        Seen("plot_sign").ShouldBe(plots);
+        Seen("plot_sign_1").ShouldBe(0);
+
+        game.World.Sites["well"] = new SiteState { Delivered = { ["stone"] = 5 } };
+        world.Refresh(game.State, game.Player.Id, 1, 0.6f);
+        Seen("plot_sign").ShouldBe(plots - 1);
+        Seen("plot_sign_1").ShouldBe(1);
+
+        game.Stand(game.Player, new Cell(9, 11), "tavern_room");
+        world.Refresh(game.State, game.Player.Id, 1, 0.6f);
+        Seen("plot_sign").ShouldBe(0);
+        Seen("plot_sign_1").ShouldBe(0);
+    }
+
     private void Show(DayPhase phase, Weather weather)
     {
         game.State.Phase = phase;

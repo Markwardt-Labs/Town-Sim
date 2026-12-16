@@ -16,8 +16,9 @@ internal sealed class AchievementTests(Node testScene) : TestClass(testScene)
     {
         int money = game.World.Money;
         game.World.Count("harvest", 49);
-        game.Run(0.2f);
+        game.Run(0.6f);
         game.World.Achievements.ShouldBeEmpty();
+        game.Context.Events.Clear();
 
         game.World.Count("harvest");
         game.Run(0.5f);

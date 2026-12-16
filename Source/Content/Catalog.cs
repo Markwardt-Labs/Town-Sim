@@ -1735,19 +1735,19 @@ internal sealed class Catalog : ICatalog
 
         Projects =
         [
-            new() { Id = "board", Name = "Message Board", Description = "Lists the neighbors who could join you, and the requests that come in.", Gold = 0, Materials = Cost(("wood", 20), ("stone", 10)) },
+            new() { Id = "board", Name = "Message Board", Description = "Lists the neighbors who could join you, and the requests that come in.", Gold = 0, Materials = Cost(("wood", 20), ("stone", 10)), Site = (35, 21, 1, 1) },
             new() { Id = "home_1", Name = "Cabin", Description = "Turns your tent into a wooden cabin, which can hold a spouse.", Gold = 500, Materials = Cost(("wood", 60), ("stone", 20)) },
             new() { Id = "home_2", Name = "Farmhouse", Description = "A roomy farmhouse with a fireplace.", Gold = 3000, Materials = Cost(("wood", 150), ("stone", 100)), Requires = "home_1" },
-            new() { Id = "well", Name = "Village Well", Description = "Clean water in the square. A village needs one.", Gold = 600, Materials = Cost(("stone", 60), ("wood", 20)) },
-            new() { Id = "tavern", Name = "Tavern", Description = "A place to gather in the evenings and hold festivals.", Gold = 2000, Materials = Cost(("wood", 160), ("stone", 80)), Requires = "well" },
+            new() { Id = "well", Name = "Village Well", Description = "Clean water in the square. A village needs one.", Gold = 600, Materials = Cost(("stone", 60), ("wood", 20)), Site = (27, 26, 2, 2) },
+            new() { Id = "tavern", Name = "Tavern", Description = "A place to gather in the evenings and hold festivals.", Gold = 2000, Materials = Cost(("wood", 160), ("stone", 80)), Requires = "well", Site = (41, 29, 7, 4) },
             new() { Id = "home_3", Name = "Manor", Description = "The finest home in the valley.", Gold = 12000, Materials = Cost(("wood", 300), ("stone", 200), ("gold_bar", 5)), Requires = "home_2" },
-            new() { Id = "coop", Name = "Coop", Description = "Room for six birds and rabbits.", Gold = 800, Materials = Cost(("wood", 80), ("stone", 40)), Needs = "hazel" },
-            new() { Id = "barn", Name = "Barn", Description = "Room for six larger beasts, from cows to yaks.", Gold = 2500, Materials = Cost(("wood", 150), ("stone", 80)), Requires = "coop", Needs = "hazel" },
-            new() { Id = "market", Name = "Market Square", Description = "Stalls that raise the price of everything you sell, and call for one crop each week.", Gold = 4000, Materials = Cost(("wood", 100), ("stone", 100), ("iron_bar", 5)), Requires = "tavern" },
-            new() { Id = "greenhouse", Name = "Greenhouse", Description = "Grows crops of any season, out of reach of the weather.", Gold = 3000, Materials = Cost(("wood", 120), ("stone", 100)), Needs = "marigold" },
-            new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Gold = 4000, Materials = Cost(("wood", 100), ("iron_bar", 5)), Needs = "hazel" },
-            new() { Id = "hutch", Name = "Slime Hutch", Description = "A damp little house and pen for eight slimes, caught alive with a slime jar.", Gold = 1500, Materials = Cost(("wood", 100), ("stone", 80), ("slime_gel", 10)), Needs = "hazel" },
-            new() { Id = "workshop", Name = "Tinker's Workshop", Description = "Benches and a crane, where the great works of the Aurel can be built anew.", Gold = 1200, Materials = Cost(("wood", 80), ("stone", 40), ("copper_bar", 3)), Needs = "tamsin" },
+            new() { Id = "coop", Name = "Coop", Description = "Room for six birds and rabbits.", Gold = 800, Materials = Cost(("wood", 80), ("stone", 40)), Needs = "hazel", Site = (51, 39, 4, 3) },
+            new() { Id = "barn", Name = "Barn", Description = "Room for six larger beasts, from cows to yaks.", Gold = 2500, Materials = Cost(("wood", 150), ("stone", 80)), Requires = "coop", Needs = "hazel", Site = (56, 39, 5, 3) },
+            new() { Id = "market", Name = "Market Square", Description = "Stalls that raise the price of everything you sell, and call for one crop each week.", Gold = 4000, Materials = Cost(("wood", 100), ("stone", 100), ("iron_bar", 5)), Requires = "tavern", Site = (35, 28, 6, 2) },
+            new() { Id = "greenhouse", Name = "Greenhouse", Description = "Grows crops of any season, out of reach of the weather.", Gold = 3000, Materials = Cost(("wood", 120), ("stone", 100)), Needs = "marigold", Site = (2, 28, 5, 3) },
+            new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Gold = 4000, Materials = Cost(("wood", 100), ("iron_bar", 5)), Needs = "hazel", Site = (2, 36, 4, 3) },
+            new() { Id = "hutch", Name = "Slime Hutch", Description = "A damp little house and pen for eight slimes, caught alive with a slime jar.", Gold = 1500, Materials = Cost(("wood", 100), ("stone", 80), ("slime_gel", 10)), Needs = "hazel", Site = (34, 31, 5, 3) },
+            new() { Id = "workshop", Name = "Tinker's Workshop", Description = "Benches and a crane, where the great works of the Aurel can be built anew.", Gold = 1200, Materials = Cost(("wood", 80), ("stone", 40), ("copper_bar", 3)), Needs = "tamsin", Site = (57, 18, 5, 3) },
         ];
 
         Recruits =

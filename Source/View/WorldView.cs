@@ -73,6 +73,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, (Vector2 At, int Way)> headings = [];
     private readonly Dictionary<int, float> walked = [];
     private readonly List<Sprite2D> decorations = [];
+    private readonly Dictionary<string, (Sprite2D Node, string Sprite)> signs = [];
+    private float plotted = -1;
     private readonly List<Sprite2D> penPosts = [];
     private readonly Dictionary<int, Sprite2D> bombs = [];
     private readonly Dictionary<int, Sprite2D> balloons = [];
@@ -164,6 +166,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     /// <summary>Gets or sets where the mouse is in the world, for when it is not the real one, as in a test.</summary>
     public Func<Vector2>? Mouse { get; set; }
+
+    /// <summary>Gets or sets what lists the plots that can be built on now, for the signs that stand on them, or null for no signs.</summary>
+    public Func<GameState, IReadOnlyList<PlotInfo>>? Plotter { get; set; }
 
     /// <summary>Gets or sets what is played when a firework bursts, which is up to the screen that owns the sounds.</summary>
     public Action<string>? Sounded { get; set; }
@@ -690,6 +695,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawEnemies(state);
         DrawDrops(state);
         DrawDecorations(state);
+        DrawPlots(state);
         DrawIdleHorse(state, self);
         DrawBalloons(state);
         DrawPen(state);
@@ -914,6 +920,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         idleHorse = null;
         balloons.Clear();
         decorations.Clear();
+        signs.Clear();
+        plotted = -1;
         penPosts.Clear();
         lamps.Clear();
         aetherLamps.Clear();
@@ -3103,6 +3111,42 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             decorations.Clear();
+        }
+    }
+
+    // A sign stands where something can be built by bringing materials, and shows whether any have been brought. The list is looked at twice a second, which is plenty for what changes with a delivery or a day.
+    private void DrawPlots(GameState state)
+    {
+        if (Plotter is null || Home(state) is null)
+        {
+            foreach ((Sprite2D node, _) in signs.Values)
+            {
+                node.QueueFree();
+            }
+
+            signs.Clear();
+            plotted = -1;
+            return;
+        }
+
+        if (plotted >= 0 && clock - plotted < 0.5f)
+        {
+            return;
+        }
+
+        plotted = clock;
+        List<PlotInfo> open = [.. Plotter(state)];
+        Dictionary<string, string> wanted = open.ToDictionary(plot => plot.Id, plot => plot.Started ? "plot_sign_1" : "plot_sign");
+
+        foreach (string id in signs.Keys.Where(id => !wanted.TryGetValue(id, out string? sprite) || signs[id].Sprite != sprite).ToList())
+        {
+            signs[id].Node.QueueFree();
+            signs.Remove(id);
+        }
+
+        foreach (PlotInfo plot in open.Where(plot => !signs.ContainsKey(plot.Id)))
+        {
+            signs[plot.Id] = (Standing(wanted[plot.Id], new Vector2((plot.Site.X + 0.5f) * 16, (plot.Site.Y + 1) * 16)), wanted[plot.Id]);
         }
     }
 

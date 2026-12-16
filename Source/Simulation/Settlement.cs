@@ -504,7 +504,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
             return context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit && world.Projects.Contains("board") && recruit.Tier <= BoardTier(context) && IsEligible(context, villager)
                 && !context.State.Villagers[villager].Arrived && !HasHouse(context, villager)
-                    ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent, Gold = recruit.TentGold, Delivered = delivered, Paid = paid }
+                    ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent, Gold = recruit.TentGold, Delivered = delivered, Paid = paid, Site = Beside(generator.DoorOf(villager), -1) }
                     : null;
         }
 
@@ -523,6 +523,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                     Gold = upgrade.Gold,
                     Delivered = delivered,
                     Paid = paid,
+                    Site = Beside(generator.DoorOf(villager), 2),
                 }
                 : null;
         }
@@ -539,7 +540,29 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             return null;
         }
 
-        return new PlotInfo { Id = id, Name = project.Name, Description = project.Description, Group = "Buildings", Materials = project.Materials, Gold = project.Gold, Delivered = delivered, Paid = paid };
+        return new PlotInfo
+        {
+            Id = id,
+            Name = project.Name,
+            Description = project.Description,
+            Group = "Buildings",
+            Materials = project.Materials,
+            Gold = project.Gold,
+            Delivered = delivered,
+            Paid = paid,
+            Site = project.Site is { } footprint ? new Cell(context.State.MapOf("settlement")!.Origin("settlement").X + footprint.X, context.State.MapOf("settlement")!.Origin("settlement").Y + footprint.Y + footprint.Height) : Beside(generator.DoorOf("player"), 2),
+        };
+    }
+
+    // The tile in front of a door and a few to one side, where a plot's sign stands clear of the doorway.
+    private Cell Beside(Cell door, int across)
+        => new(door.X + across, door.Y + 1);
+
+    private BuildingState Raised(ISimContext context, string id)
+    {
+        (int x, int y, int width, int height) = context.Catalog.Projects.First(project => project.Id == id).Site!.Value;
+        Cell origin = context.State.MapOf("settlement")!.Origin("settlement");
+        return new BuildingState { Id = id, Sprite = id, X = origin.X + x, Y = origin.Y + y, Width = width, Height = height };
     }
 
     private bool HasHouse(ISimContext context, string villager)
@@ -586,34 +609,24 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 Raise(context, map, generator.House("home", "house_player", world.HomeTier, generator.DoorOf("player")));
                 Remodel(context);
                 break;
-            case "well":
-                Raise(context, map, new BuildingState { Id = "well", Sprite = "well", X = map.Origin("settlement").X + 27, Y = map.Origin("settlement").Y + 26, Width = 2, Height = 2 });
+            case "well" or "workshop" or "tavern":
+                Raise(context, map, Raised(context, plot));
                 break;
-            case "coop":
-                Raise(context, map, new BuildingState { Id = "coop", Sprite = "coop", X = map.Origin("settlement").X + 51, Y = map.Origin("settlement").Y + 39, Width = 4, Height = 3 });
-                Sweep(context, map, 50, 42, 13, 5);
-                break;
-            case "barn":
-                Raise(context, map, new BuildingState { Id = "barn", Sprite = "barn", X = map.Origin("settlement").X + 56, Y = map.Origin("settlement").Y + 39, Width = 5, Height = 3 });
+            case "coop" or "barn":
+                Raise(context, map, Raised(context, plot));
                 Sweep(context, map, 50, 42, 13, 5);
                 break;
             case "hutch":
-                Raise(context, map, new BuildingState { Id = "hutch", Sprite = "hutch", X = map.Origin("settlement").X + 34, Y = map.Origin("settlement").Y + 31, Width = 5, Height = 3 });
+                Raise(context, map, Raised(context, plot));
                 Sweep(context, map, 33, 34, 8, 6);
                 break;
             case "greenhouse":
-                Raise(context, map, new BuildingState { Id = "greenhouse", Sprite = "greenhouse", X = map.Origin("settlement").X + 2, Y = map.Origin("settlement").Y + 28, Width = 5, Height = 3 });
+                Raise(context, map, Raised(context, plot));
                 Sweep(context, map, 1, 28, 8, 5);
                 break;
             case "stable":
-                Raise(context, map, new BuildingState { Id = "stable", Sprite = "stable", X = map.Origin("settlement").X + 2, Y = map.Origin("settlement").Y + 36, Width = 4, Height = 3 });
+                Raise(context, map, Raised(context, plot));
                 Sweep(context, map, 1, 35, 8, 6);
-                break;
-            case "workshop":
-                Raise(context, map, new BuildingState { Id = "workshop", Sprite = "workshop", X = map.Origin("settlement").X + 57, Y = map.Origin("settlement").Y + 18, Width = 5, Height = 3 });
-                break;
-            case "tavern":
-                Raise(context, map, new BuildingState { Id = "tavern", Sprite = "tavern", X = map.Origin("settlement").X + 41, Y = map.Origin("settlement").Y + 29, Width = 7, Height = 4 });
                 break;
             case "market":
                 foreach (int column in (int[])[35, 38])

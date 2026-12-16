@@ -23,4 +23,7 @@ internal sealed record ProjectInfo
 
     /// <summary>Gets the villager who must live in the settlement for it, besides the carpenter, or null.</summary>
     public string? Needs { get; init; }
+
+    /// <summary>Gets where it stands, as the column, row, width and height of its footprint in the settlement, or null when it is not a building of its own.</summary>
+    public (int X, int Y, int Width, int Height)? Site { get; init; }
 }

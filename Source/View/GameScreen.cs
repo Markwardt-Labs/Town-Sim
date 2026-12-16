@@ -72,7 +72,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     /// <inheritdoc />
     public override void _Ready()
     {
-        world = new WorldView(services.Art, services.Catalog, services.Characters) { Sounded = services.Sounds.Play };
+        world = new WorldView(services.Art, services.Catalog, services.Characters) { Sounded = services.Sounds.Play, Plotter = state => services.Settlement.Plots(new SimContext(state, services.Catalog, Random.Shared)) };
         AddChild(world);
         AddChild(layer);
         waiting.AddThemeFontOverride("font", services.Art.Lettering(8));
