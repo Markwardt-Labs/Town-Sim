@@ -6,6 +6,10 @@
 
 A map is a grid of ground bytes with sparse dictionaries of objects and tilled soil by tile index, plus buildings, warps and named places. A tile is blocked by water, walls and rock walls, by a building, or by most objects; weeds, forage, saplings, ladders, dig spots, traps, paths, torches and rugs can be walked over.
 
+## Areas
+
+Maps connect by warps, doors and stairs, and a joined player holds only the map they stand on and those next to it (`Areas`), so going through a way out is never a wait.
+
 ## Generation
 
 The insides of the coop and barn are laid out when first needed, like the greenhouse, and persist. The settlement, forest, river, ruins, coast, highlands, marsh, dunes, isle, frostpeak, volcano, reef, headland, sea cave and hollow are made once, from the world seed, when a world is founded, and persist.

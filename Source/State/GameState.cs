@@ -103,7 +103,10 @@ internal static class GameStateExtensions
     extension(GameState state)
     {
         /// <summary>Gets a value indicating whether it holds together as a game: what is read from a file or a host need not.</summary>
-        public bool IsWhole => state.World.Day >= 1 && state.Maps.ContainsKey("settlement")
+        public bool IsWhole => state.Maps.ContainsKey("settlement") && state.HoldsTogether;
+
+        /// <summary>Gets a value indicating whether what it holds fits together, though a joined player's copy has only the maps near them.</summary>
+        public bool HoldsTogether => state.World.Day >= 1
             && state.Maps.All(pair => pair.Key == pair.Value.Id && pair.Value.IsWhole)
             && state.Players.All(pair => pair.Key == pair.Value.Id && pair.Value.IsWhole)
             && state.Villagers.All(pair => pair.Key == pair.Value.Id)
@@ -182,14 +185,17 @@ internal static class GameStateExtensions
             return near.Where(cell => !room.IsBlocked(cell) && !taken.Contains(cell)).DefaultIfEmpty(room.OpenNear(middle)).First();
         }
 
-        /// <summary>Finds every waystone that has been raised.</summary>
+        /// <summary>Finds every waystone that has been raised, on a map held or, from the facts the host keeps, on one that is not.</summary>
         /// <returns>Where each stands, in a steady order.</returns>
         public IEnumerable<(string Map, Cell Cell)> Waystones()
             => state.Maps.Values
-                .OrderBy(map => map.Id, StringComparer.Ordinal)
                 .SelectMany(map => map.Objects
                     .Where(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "waystone" })
-                    .OrderBy(pair => pair.Key)
-                    .Select(pair => (map.Id, map.CellAt(pair.Key))));
+                    .Select(pair => (Map: map.Id, Cell: map.CellAt(pair.Key))))
+                .Concat(state.World.Stones.Select(stone => stone.Split('|')).Where(parts => parts.Length == 3 && !state.Maps.ContainsKey(parts[0]) && int.TryParse(parts[1], out _) && int.TryParse(parts[2], out _))
+                    .Select(parts => (Map: parts[0], Cell: new Cell(int.Parse(parts[1]), int.Parse(parts[2])))))
+                .OrderBy(stone => stone.Map, StringComparer.Ordinal)
+                .ThenBy(stone => stone.Cell.Y)
+                .ThenBy(stone => stone.Cell.X);
     }
 }

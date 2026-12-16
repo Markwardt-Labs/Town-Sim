@@ -9,6 +9,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the identifier of the character the host last played, which continuing takes up again.</summary>
     public string Host { get; set; } = "";
 
+    /// <summary>Gets or sets where every waystone stands, as map, column and row, which the host keeps so that a player knows of stones on maps their copy of the game does not hold.</summary>
+    public List<string> Stones { get; set; } = [];
+
     /// <summary>Gets or sets the seed the world was made from.</summary>
     public int Seed { get; set; }
 

@@ -59,8 +59,13 @@ internal sealed class VolcanoSessionTests(Node testScene) : TestClass(testScene)
         Pump(6);
 
         host.State.Maps["volcano"].GroundAt(lava).ShouldBe(Ground.Lava);
-        client.State!.Maps["volcano"].GroundAt(lava).ShouldBe(Ground.Lava);
-        client.State.Players["bo"].Map.ShouldBe("home");
+        client.State!.Players["bo"].Map.ShouldBe("home");
+        client.State.Maps.ShouldNotContainKey("volcano");
+
+        game.Stand(bo, bank, "volcano");
+        Pump(4);
+
+        client.State.Maps["volcano"].GroundAt(lava).ShouldBe(Ground.Lava);
     }
 
     private void Pump(int steps)

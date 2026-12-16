@@ -47,6 +47,8 @@ internal sealed class SoakMirror(TestServices services) : IDisposable
         }
 
         List<(string Where, string What)> found = [];
+        // A friend holds the map they stand on and the ones beside it, and is told only of what is on those.
+        HashSet<string> held = [.. new Areas().Loaded(host!.State, [copy.Players.TryGetValue(client.PlayerId, out PlayerState? self) ? self.Map : "settlement"])];
 
         // Taken a piece at a time: reading the whole game back to walk it, after every single deed, would take all day.
         foreach (PropertyInfo member in members)
@@ -56,10 +58,17 @@ internal sealed class SoakMirror(TestServices services) : IDisposable
 
             if (mine is System.Collections.IDictionary ours && other is System.Collections.IDictionary theirs)
             {
-                foreach (string key in ours.Keys.Cast<string>().Union(theirs.Keys.Cast<string>()))
+                bool byMap = member.Name is nameof(GameState.Maps) or nameof(GameState.Shoals) or nameof(GameState.Glints);
+
+                foreach (string key in ours.Keys.Cast<string>().Where(key => !byMap || held.Contains(key)).Union(theirs.Keys.Cast<string>()))
                 {
-                    Hold(ours.Contains(key) ? ours[key] : null, theirs.Contains(key) ? theirs[key] : null, [member.Name, key], found);
+                    Hold(ours.Contains(key) && (!byMap || held.Contains(key)) ? ours[key] : null, theirs.Contains(key) ? theirs[key] : null, [member.Name, key], found);
                 }
+            }
+            else if (mine is System.Collections.IList list && list.Cast<object>().FirstOrDefault()?.GetType().GetProperty("Map")?.PropertyType == typeof(string) && member.Name is not (nameof(GameState.Matches) or nameof(GameState.Slimes)))
+            {
+                List<object> near = [.. list.Cast<object>().Where(item => held.Contains((string)item.GetType().GetProperty("Map")!.GetValue(item)!))];
+                Hold(near, other, [member.Name], found);
             }
             else
             {

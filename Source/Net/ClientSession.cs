@@ -140,7 +140,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         // Nothing is taken from a message that does not fit the game held, or the screen would trip over it from then on.
         if (message.State is not null)
         {
-            if (!message.State.IsWhole || !message.State.Players.TryGetValue(message.PlayerId ?? "", out PlayerState? mine) || !message.State.Maps.ContainsKey(mine.Map))
+            if (!message.State.HoldsTogether || !message.State.Players.TryGetValue(message.PlayerId ?? "", out PlayerState? mine) || !message.State.Maps.ContainsKey(mine.Map))
             {
                 Failure ??= garbled;
                 return;

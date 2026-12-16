@@ -20,6 +20,10 @@ internal sealed class HostSession : IGameSession
     private readonly float creatingPatience = 900;
     private readonly Dictionary<string, string> sent = [];
     private readonly Dictionary<string, string> placed = [];
+    private readonly IAreas areas = new Areas();
+    // The maps each joined player holds a copy of: the one they stand on and those connected to it.
+    private readonly Dictionary<int, HashSet<string>> held = [];
+    private float stoneSeconds;
     private float snapshotSeconds;
     private float syncSeconds;
     private (int Day, DayPhase Phase) told = (1, DayPhase.Morning);
@@ -52,7 +56,7 @@ internal sealed class HostSession : IGameSession
     }
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/60";
+    public static string Version => "TownSim/61";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -114,6 +118,7 @@ internal sealed class HostSession : IGameSession
         Receive(seconds);
         simulation.Step(seconds);
         director.Update(simulation, seconds);
+        Remember(seconds);
         ISimContext context = simulation.Context;
         List<SimEvent> events = [.. context.Events];
         context.Events.Clear();
@@ -161,6 +166,29 @@ internal sealed class HostSession : IGameSession
         }
     }
 
+    // Where the waystones stand goes in the shared facts, so that a player whose copy lacks the map of a stone still sees it on the list.
+    private void Remember(float seconds)
+    {
+        stoneSeconds -= seconds;
+
+        if (stoneSeconds > 0)
+        {
+            return;
+        }
+
+        stoneSeconds = 1;
+        List<string> stones = [.. State.Maps.Values.OrderBy(map => map.Id, StringComparer.Ordinal).SelectMany(map => map.Objects
+            .Where(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "waystone" })
+            .Select(pair => map.CellAt(pair.Key))
+            .OrderBy(cell => cell.Y).ThenBy(cell => cell.X)
+            .Select(cell => $"{map.Id}|{cell.X}|{cell.Y}"))];
+
+        if (!stones.SequenceEqual(State.World.Stones))
+        {
+            State.World.Stones = stones;
+        }
+    }
+
     private void Receive(float seconds)
     {
         if (transport is null)
@@ -175,6 +203,8 @@ internal sealed class HostSession : IGameSession
                 refused.Remove(happened.Peer);
                 silent.Remove(happened.Peer);
                 creating.Remove(happened.Peer);
+
+                held.Remove(happened.Peer);
 
                 if (peers.Remove(happened.Peer, out string? gone))
                 {
@@ -231,6 +261,7 @@ internal sealed class HostSession : IGameSession
                 if (returning is not null && peers.FirstOrDefault(peer => peer.Value == returning) is { Value: not null } stale)
                 {
                     peers.Remove(stale.Key);
+                    held.Remove(stale.Key);
                     simulation.Leave(returning);
                     Refuse(stale.Key, "You joined again from this computer.");
                 }
@@ -246,7 +277,9 @@ internal sealed class HostSession : IGameSession
                 MapRevision++;
                 // The newcomer's copy may differ from what was last sent, so a change back to that must go out again.
                 sent.Clear();
-                transport.Send(happened.Peer, wire.Pack(new NetMessage { PlayerId = joined.Id, State = State }));
+                HashSet<string> wanted = [.. areas.Loaded(State, [joined.Map])];
+                held[happened.Peer] = wanted;
+                transport.Send(happened.Peer, Whole(joined.Id, wanted));
             }
         }
 
@@ -297,11 +330,12 @@ internal sealed class HostSession : IGameSession
             Broadcast(new NetMessage { Minutes = State.Minutes, World = State.World });
         }
 
+        // Only those holding a map are told what changes in it; the others are given it whole when they come to need it.
         foreach (string id in context.ChangedMaps)
         {
             if (State.Maps.TryGetValue(id, out MapState? map))
             {
-                Broadcast(new NetMessage { Map = map });
+                Broadcast(new NetMessage { Map = map }, holders: id);
             }
         }
 
@@ -309,10 +343,15 @@ internal sealed class HostSession : IGameSession
             .Where(cell => !context.ChangedMaps.Contains(cell.Map) && State.Maps.TryGetValue(cell.Map, out MapState? touched) && touched.Holds(cell.Index))
             .Select(cell => new CellUpdate { Map = cell.Map, Index = cell.Index, Ground = (Ground)State.Maps[cell.Map].Tiles[cell.Index], Object = State.Maps[cell.Map].Objects.GetValueOrDefault(cell.Index), Soil = State.Maps[cell.Map].Soil.GetValueOrDefault(cell.Index) })];
 
-        if (cells.Count > 0)
+        foreach ((int peer, HashSet<string> maps) in held)
         {
-            Broadcast(new NetMessage { Cells = cells });
+            if (cells.Where(cell => maps.Contains(cell.Map)).ToList() is { Count: > 0 } theirs)
+            {
+                transport.Send(peer, wire.Pack(new NetMessage { Cells = theirs }));
+            }
         }
+
+        List<(int Peer, string Map)> dropped = Stream();
 
         List<string> gone = [.. context.ChangedMaps.Where(id => !State.Maps.ContainsKey(id))];
 
@@ -343,6 +382,11 @@ internal sealed class HostSession : IGameSession
             Broadcast(new NetMessage { Gone = id });
         }
 
+        foreach ((int peer, string id) in dropped)
+        {
+            transport.Send(peer, wire.Pack(new NetMessage { Gone = id }));
+        }
+
         foreach ((int peer, string player) in peers)
         {
             List<SimEvent> theirs = [.. events.Where(happened => happened.Player is null || happened.Player == player)];
@@ -356,8 +400,62 @@ internal sealed class HostSession : IGameSession
         if (snapshotSeconds <= 0)
         {
             snapshotSeconds = 0.05f;
-            Broadcast(new NetMessage { Snapshot = Capture() }, false);
+            Dictionary<string, Snapshot> taken = [];
+
+            foreach ((int peer, HashSet<string> maps) in held)
+            {
+                string key = string.Join('|', maps.Order(StringComparer.Ordinal));
+
+                if (!taken.TryGetValue(key, out Snapshot? snapshot))
+                {
+                    taken[key] = snapshot = Capture(maps);
+                }
+
+                transport.Send(peer, wire.Pack(new NetMessage { Snapshot = snapshot }), false);
+            }
         }
+    }
+
+    // A copy of the whole game for someone just joined, holding only the maps they have a use for.
+    private byte[] Whole(string player, HashSet<string> maps)
+    {
+        Dictionary<string, MapState> all = State.Maps;
+        State.Maps = all.Where(pair => maps.Contains(pair.Key)).ToDictionary();
+
+        try
+        {
+            return wire.Pack(new NetMessage { PlayerId = player, State = State });
+        }
+        finally
+        {
+            State.Maps = all;
+        }
+    }
+
+    // Brings each player's copy in line with where they stand: maps they have come near are sent whole before anything moves them there, and those they have left behind are let go once they have gone.
+    private List<(int Peer, string Map)> Stream()
+    {
+        List<(int Peer, string Map)> dropped = [];
+
+        foreach ((int peer, string player) in peers)
+        {
+            if (!held.TryGetValue(peer, out HashSet<string>? have) || !State.Players.TryGetValue(player, out PlayerState? self))
+            {
+                continue;
+            }
+
+            HashSet<string> wanted = [.. areas.Loaded(State, [self.Map])];
+
+            foreach (string id in wanted.Where(id => !have.Contains(id)))
+            {
+                transport!.Send(peer, wire.Pack(new NetMessage { Map = State.Maps[id] }));
+            }
+
+            dropped.AddRange(have.Where(id => !wanted.Contains(id) && State.Maps.ContainsKey(id)).Select(id => (peer, id)));
+            held[peer] = wanted;
+        }
+
+        return dropped;
     }
 
     private void Sync<T>(string key, T value, NetMessage message)
@@ -371,17 +469,17 @@ internal sealed class HostSession : IGameSession
         }
     }
 
-    private void Broadcast(NetMessage message, bool reliable = true)
+    private void Broadcast(NetMessage message, bool reliable = true, string? holders = null)
     {
         byte[] packet = wire.Pack(message);
 
-        foreach (int peer in peers.Keys)
+        foreach (int peer in peers.Keys.Where(peer => holders is null || (held.TryGetValue(peer, out HashSet<string>? maps) && maps.Contains(holders))))
         {
             transport!.Send(peer, packet, reliable);
         }
     }
 
-    private Snapshot Capture()
+    private Snapshot Capture(HashSet<string> maps)
         => new()
         {
             Minutes = State.Minutes,
@@ -399,18 +497,18 @@ internal sealed class HostSession : IGameSession
             Supper = State.Supper,
             Matches = State.Matches,
             Seek = State.Seek,
-            Enemies = State.Enemies,
-            Drops = State.Drops,
-            Animals = State.Animals,
+            Enemies = [.. State.Enemies.Where(enemy => maps.Contains(enemy.Map))],
+            Drops = [.. State.Drops.Where(drop => maps.Contains(drop.Map))],
+            Animals = [.. State.Animals.Where(animal => maps.Contains(animal.Map))],
             Slimes = State.Slimes,
-            Pets = State.Pets,
-            Critters = State.Critters,
-            Birds = State.Birds,
-            Balloons = State.Balloons,
-            Shoals = State.Shoals,
-            Glints = State.Glints,
-            Arrows = State.Arrows,
-            Shots = State.Shots,
-            Bombs = State.Bombs,
+            Pets = [.. State.Pets.Where(pet => maps.Contains(pet.Map))],
+            Critters = [.. State.Critters.Where(critter => maps.Contains(critter.Map))],
+            Birds = [.. State.Birds.Where(bird => maps.Contains(bird.Map))],
+            Balloons = [.. State.Balloons.Where(balloon => maps.Contains(balloon.Map))],
+            Shoals = State.Shoals.Where(pair => maps.Contains(pair.Key)).ToDictionary(),
+            Glints = State.Glints.Where(pair => maps.Contains(pair.Key)).ToDictionary(),
+            Arrows = [.. State.Arrows.Where(arrow => maps.Contains(arrow.Map))],
+            Shots = [.. State.Shots.Where(shot => maps.Contains(shot.Map))],
+            Bombs = [.. State.Bombs.Where(bomb => maps.Contains(bomb.Map))],
         };
 }

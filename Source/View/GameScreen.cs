@@ -32,7 +32,6 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private TablePanel table = null!;
     private readonly DayTally tally = new();
     private readonly ColorRect curtain = new() { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
-    private string curtained = "";
     private float lifting = 3;
     private Vector2 heading;
     private bool hurrying;
@@ -197,7 +196,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         tally.Watch(state.World);
-        Unveil(self.Map, seconds);
+        Unveil(seconds);
         bool seated = Seated(state, self);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying || seated;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
@@ -1100,20 +1099,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         };
     }
 
-    // Coming through a door or over the edge of a map, the new place opens out of the dark.
-    private void Unveil(string map, float seconds)
+    // Only a new day comes up out of the dark. Going from map to map is never hidden: the maps beside a player's are already held, so the next one is there at once.
+    private void Unveil(float seconds)
     {
-        if (curtained != map)
-        {
-            if (curtained.Length > 0)
-            {
-                curtain.Color = curtain.Color with { A = 1 };
-                lifting = curtain.Visible ? MathF.Min(lifting, 4) : 4;
-            }
-
-            curtained = map;
-        }
-        else if (curtain.Visible)
+        if (curtain.Visible)
         {
             curtain.Color = curtain.Color with { A = MathF.Max(0, curtain.Color.A - (seconds * lifting)) };
         }

@@ -49,7 +49,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.IsHost.ShouldBeFalse();
         client.Failure.ShouldBeNull();
         client.Status.ShouldBe("Joined a friend's game.");
-        client.State!.Maps.Keys.ShouldBe(host.State.Maps.Keys, true);
+        client.State!.Maps.Keys.ShouldBe(new Areas().Loaded(host.State, ["settlement"]), true);
         client.MapRevision.ShouldBeGreaterThan(0);
         host.IsHost.ShouldBeTrue();
         host.Failure.ShouldBeNull();
@@ -57,6 +57,67 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         host.State.Players["bo"].Connected.ShouldBeTrue();
         host.Status.ShouldStartWith("Hosting, 1 joined.");
         clientEvents.ShouldContain(happened => happened.Kind == SimEventKind.Toast || happened.Kind == SimEventKind.Announce);
+    }
+
+    /// <summary>A joined player holds only the map they stand on and those it leads to, so the rest of the world costs them nothing until they come near.</summary>
+    [Test]
+    public void AJoinedPlayerHoldsOnlyTheMapsNearThem()
+    {
+        host.State.Maps.ShouldContainKey("frostpeak");
+        client.State!.Maps.ShouldContainKey("settlement");
+        client.State.Maps.ShouldNotContainKey("frostpeak");
+        client.State.Maps.Count.ShouldBeLessThan(host.State.Maps.Count);
+        client.State.Maps["settlement"].Tiles.ShouldBe(host.State.Maps["settlement"].Tiles);
+        client.State.Maps.Values.All(map => map.IsWhole).ShouldBeTrue();
+    }
+
+    /// <summary>Walking to the next map finds it already held, and the maps left behind are let go, so travel needs no wait however far it goes.</summary>
+    [Test]
+    public void TravelFindsTheNextMapWaiting()
+    {
+        string next = host.State.Maps["settlement"].Warps.Select(warp => warp.Map).First(map => map != "settlement" && host.State.Maps.ContainsKey(map));
+        client.State!.Maps.ShouldContainKey(next);
+
+        Stand("bo", host.State.Maps[next].Places["spawn"], next);
+
+        client.State.Players["bo"].Map.ShouldBe(next);
+        client.State.Maps.Keys.ShouldBe(new Areas().Loaded(host.State, [next]), true);
+
+        Stand("bo", host.State.Maps["frostpeak"].Places["spawn"], "frostpeak");
+
+        client.State.Players["bo"].Map.ShouldBe("frostpeak");
+        client.State.Maps.ShouldContainKey("frostpeak");
+        client.State.Maps.ShouldNotContainKey("settlement");
+        client.State.Maps.Keys.ShouldBe(new Areas().Loaded(host.State, ["frostpeak"]), true);
+    }
+
+    /// <summary>What changes on a map nobody near holds is not sent, and the map comes whole, up to date, when its turn comes.</summary>
+    [Test]
+    public void AMapComesBackAsItNowStands()
+    {
+        Stand("bo", host.State.Maps["frostpeak"].Places["spawn"], "frostpeak");
+        client.State!.Maps.ShouldNotContainKey("settlement");
+        host.State.Maps["settlement"].Tiles[host.State.Maps["settlement"].Index(plot)] = (byte)Ground.Water;
+        game.Context.Touch(host.State.Maps["settlement"], plot);
+        Pump();
+
+        client.State.Maps.ShouldNotContainKey("settlement");
+
+        Stand("bo", plot, "settlement");
+
+        client.State.Maps["settlement"].Tiles[client.State.Maps["settlement"].Index(plot)].ShouldBe((byte)Ground.Water);
+    }
+
+    /// <summary>The creatures and drops of a map a player does not hold are not sent to them either.</summary>
+    [Test]
+    public void ThingsOnFarMapsAreNotSent()
+    {
+        host.State.Drops.Add(new DropState { Map = "frostpeak", Item = "stone", Count = 1, X = 5, Y = 5 });
+        host.State.Drops.Add(new DropState { Map = "settlement", Item = "stone", Count = 1, X = 5, Y = 5 });
+        Pump();
+
+        client.State!.Drops.ShouldAllBe(drop => drop.Map != "frostpeak");
+        client.State.Drops.ShouldContain(drop => drop.Map == "settlement");
     }
 
     /// <summary>Each sees the other walk, and the walker is predicted on their own screen.</summary>

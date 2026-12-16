@@ -164,7 +164,7 @@ At most one is open, kept in `WorldFacts.Order` as which it is, how much has com
 
 ## Waystones and treasure
 
-Waystones are ordinary placed objects, so there is no list to keep in step: `GameState.Waystones` finds them on the maps, for the menu as for the rules. A journey is checked on the host to start beside one stone and end at another.
+Waystones are ordinary placed objects: `GameState.Waystones` finds them on the maps held, and adds those the host lists in `WorldFacts.Stones` for maps a joined player does not hold, for the menu as for the rules. A journey is checked on the host to start beside one stone and end at another.
 
 A hunted treasure is a map and tile on the player who read the map. `Hoards` picks the tile by flooding from the ways into an area, so it is never behind water, walls or scenery that cannot be removed.
 
