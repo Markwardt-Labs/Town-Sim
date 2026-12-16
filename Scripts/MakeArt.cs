@@ -4569,6 +4569,26 @@ static partial class Art
         return c;
     }
 
+    // The bubble over a neighbor who is hungry (an empty bowl and spoon) or unhappy (a rain cloud).
+    private static Canvas MoodBubble(bool unhappy)
+    {
+        Canvas c = New(16, 16);
+        Part(c, l => l.Rect(2, 0, 12, 12, "fffbe8").Rect(1, 1, 14, 10, "fffbe8").Poly("fffbe8", (6, 11), (10, 11), (8, 15)), 0.8f);
+
+        if (unhappy)
+        {
+            Part(c, l => l.Ball(6, 6, 3, 2.4f, new Ramp("6c7c98", "98a8c0", "c8d4e4")).Ball(10, 6, 2.6f, 2.2f, new Ramp("6c7c98", "98a8c0", "c8d4e4")), 0.6f);
+            c.Px(5, 9, "4c84d0").Px(8, 10, "4c84d0").Px(11, 9, "4c84d0");
+        }
+        else
+        {
+            Part(c, l => l.Rect(3, 5, 10, 1, "8c5a3c").Poly("c8884c", (4, 6), (12, 6), (11, 9), (5, 9)).Line(11, 2, 13, 5, "6c4a36"), 0.6f);
+            c.Px(4, 6, "e8b070").Px(8, 4, "d8d4c8").Px(6, 3, "d8d4c8");
+        }
+
+        return c;
+    }
+
     // The sign that stands on a plot of ground where something can be built: a board with a hammer, and once anything has been brought, planks and stone beside it.
     private static Canvas PlotSign(bool started)
     {
@@ -5062,6 +5082,8 @@ static partial class Art
         }
 
         Add("tavern", Tavern());
+        Add("mood_hungry", MoodBubble(false));
+        Add("mood_unhappy", MoodBubble(true));
         Add("plot_sign", PlotSign(false));
         Add("plot_sign_1", PlotSign(true));
         Doorsteps();

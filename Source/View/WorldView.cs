@@ -74,6 +74,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, float> walked = [];
     private readonly List<Sprite2D> decorations = [];
     private readonly Dictionary<string, (Sprite2D Node, string Sprite)> signs = [];
+    private readonly Dictionary<string, Sprite2D> moods = [];
     private float plotted = -1;
     private readonly List<Sprite2D> penPosts = [];
     private readonly Dictionary<int, Sprite2D> bombs = [];
@@ -696,6 +697,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawDrops(state);
         DrawDecorations(state);
         DrawPlots(state);
+        DrawMoods(state);
         DrawIdleHorse(state, self);
         DrawBalloons(state);
         DrawPen(state);
@@ -921,6 +923,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         balloons.Clear();
         decorations.Clear();
         signs.Clear();
+        moods.Clear();
         plotted = -1;
         penPosts.Clear();
         lamps.Clear();
@@ -3111,6 +3114,37 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             decorations.Clear();
+        }
+    }
+
+    // A neighbor who has gone without a meal or is unhappy carries a small bubble over their head, which bobs, so that it is seen without opening the board.
+    private void DrawMoods(GameState state)
+    {
+        HashSet<string> shown = [];
+
+        foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == shownMap && villager.Mood is "hungry" or "unhappy"))
+        {
+            shown.Add(villager.Id);
+            string sprite = "mood_" + villager.Mood;
+
+            if (!moods.TryGetValue(villager.Id, out Sprite2D? node))
+            {
+                node = new Sprite2D { Texture = art.Get(sprite), Centered = false, Offset = new Vector2(-8, -16), ZIndex = 5 };
+                sorted.AddChild(node);
+                moods[villager.Id] = node;
+            }
+            else if (node.Texture != art.Get(sprite))
+            {
+                node.Texture = art.Get(sprite);
+            }
+
+            node.Position = new Vector2(villager.X * 16, (villager.Y * 16) - 34 + MathF.Round(MathF.Sin((clock * 3) + villager.Id.Length) * 1.5f));
+        }
+
+        foreach (string id in moods.Keys.Where(id => !shown.Contains(id)).ToList())
+        {
+            moods[id].QueueFree();
+            moods.Remove(id);
         }
     }
 

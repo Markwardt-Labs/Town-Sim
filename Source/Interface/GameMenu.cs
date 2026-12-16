@@ -408,7 +408,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         heading.Text = Page switch
         {
             MenuPage.Shop => villager == "merchant" ? "Traveling merchant" : villager == "caravan" ? "Caravan stall" : services.Catalog.Villager(villager)!.Name + "'s wares",
-            MenuPage.Board => "Requests",
+            MenuPage.Board => "Message Board",
             MenuPage.Expedition => "Trade runs",
             MenuPage.Voyage => "The Skylark",
             MenuPage.Travel => "Waystones",
@@ -1166,9 +1166,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         foreach (IGrouping<int, RecipeInfo> shelf in known.GroupBy(Shelf))
         {
-            // Everything that can be cooked, at a fire or on a stick before it.
-            int dishes = services.Catalog.Recipes.Where(recipe => services.Catalog.Items[recipe.Output].Kind == ItemKind.Food).Select(recipe => recipe.Output).Union(services.Catalog.Roasts.Values).Count();
-            Note(page, shelf.Key switch { 0 => $"Kitchen ({state.World.Dishes.Count} of {dishes} dishes cooked)", 1 => "Machines", 2 => "Things to set down", _ => "Gear and supplies" }, 8, services.Ui.Heading);
+            Note(page, shelf.Key switch { 0 => state.World.Dishes.Count == 0 ? "Kitchen" : $"Kitchen ({state.World.Dishes.Count} dishes cooked)", 1 => "Machines", 2 => "Things to set down", _ => "Gear and supplies" }, 8, services.Ui.Heading);
             GridContainer grid = new() { Columns = 13 };
             grid.AddThemeConstantOverride("h_separation", 1);
             grid.AddThemeConstantOverride("v_separation", 1);
@@ -2285,7 +2283,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             foreach (PlotInfo plot in group)
             {
-                string picture = plot.Id.StartsWith("home_", StringComparison.Ordinal) ? "house_player_" + plot.Id["home_".Length..] : plot.Id == "market" ? "market_stall" : plot.Id.StartsWith("tent_", StringComparison.Ordinal) || plot.Id.StartsWith("upgrade_", StringComparison.Ordinal) ? "item_wood" : plot.Id == "board" ? "quest_board" : plot.Id;
+                string picture = plot.Id.StartsWith("home_", StringComparison.Ordinal) ? "house_player_" + plot.Id["home_".Length..] : plot.Id == "market" ? "market_stall" : plot.Id.StartsWith("upgrade_", StringComparison.Ordinal) ? $"house_{plot.Id["upgrade_".Length..]}_{state.Villagers[plot.Id["upgrade_".Length..]].HomeTier + 1}" : plot.Id.StartsWith("tent_", StringComparison.Ordinal) ? "item_wood" : plot.Id == "board" ? "quest_board" : plot.Id;
                 string delivered = plot.Delivered.Count > 0 || plot.Paid > 0 ? $"\nBrought: {Costs(plot.Delivered, plot.Paid)}" : "";
                 HBoxContainer row = Entry(page, services.Art.Get(picture), $"{plot.Name}: {plot.Description}\nStill needs: {Costs(plot.Remaining, plot.RemainingGold)}{delivered}", 36);
                 Button bring = services.Ui.Button("Bring", () => send(new PlayerCommand { Kind = CommandKind.Build, Text = plot.Id }));

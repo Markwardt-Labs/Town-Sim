@@ -123,6 +123,28 @@ internal sealed class PolishTests(Node testScene) : TestClass(testScene)
         Seen("plot_sign_1").ShouldBe(0);
     }
 
+    /// <summary>A neighbor who is hungry or unhappy carries a bubble that says so, and it goes once they are fed.</summary>
+    [Test]
+    public void HungryNeighborsCarryABubble()
+    {
+        game.Arrive("rowan", "bram");
+        game.State.Villagers["rowan"].Map = game.Player.Map;
+        game.State.Villagers["bram"].Map = game.Player.Map;
+        Show(DayPhase.Morning, Weather.Sunny);
+        Seen("mood_hungry").ShouldBe(0);
+        Seen("mood_unhappy").ShouldBe(0);
+
+        game.State.Villagers["rowan"].Mood = "hungry";
+        game.State.Villagers["bram"].Mood = "unhappy";
+        Show(DayPhase.Morning, Weather.Sunny);
+        Seen("mood_hungry").ShouldBe(1);
+        Seen("mood_unhappy").ShouldBe(1);
+
+        game.State.Villagers["rowan"].Mood = "content";
+        Show(DayPhase.Morning, Weather.Sunny);
+        Seen("mood_hungry").ShouldBe(0);
+    }
+
     private void Show(DayPhase phase, Weather weather)
     {
         game.State.Phase = phase;

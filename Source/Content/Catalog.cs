@@ -1781,7 +1781,7 @@ internal sealed class Catalog : ICatalog
             new() { Title = "Make a hoe", Text = "Open the Craft tab and make a hoe from wood and stone.", Counter = "crafted_hoe", Target = 1 },
             new() { Title = "Make a watering can", Text = "Open the Craft tab and make a watering can.", Counter = "crafted_watering_can", Target = 1 },
             new() { Title = "Build the message board", Text = "Open the Build tab and bring wood and stone to the message board's plot in the square.", Counter = "built_board", Target = 1 },
-            new() { Title = "Put up a tent", Text = "Read the message board: it lists who could join you. Bring materials to build a tent for one of them.", Counter = "tents", Target = 1 },
+            new() { Title = "Put up a tent", Text = "Read the message board: it lists who could join you. Use Build tent there to bring materials for one of them.", Counter = "tents", Target = 1 },
             new() { Title = "Recruit a neighbor", Text = "Once a tent stands, hand over the supplies listed on the board to recruit its villager. They move in the next day.", Counter = "recruited", Target = 1 },
             new() { Title = "Welcome three neighbors", Text = "Keep recruiting from the board, and keep your neighbors fed.", Counter = "residents", Target = 3 },
             new() { Title = "Build a thriving settlement", Text = "Recruit from every tier of the board as new names appear.", Counter = "residents", Target = 8 },
