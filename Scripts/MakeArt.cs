@@ -29921,6 +29921,8 @@ static partial class Art
         ("red", new("781428", "c42434", "f0605c")),
         ("blue", new("1c286c", "2c60c4", "60a8f4")),
         ("purple", new("3c1860", "7c3cac", "bc80e4")),
+        ("yellow", new("8c5c10", "e0a82c", "fce47c")),
+        ("green", new("143c24", "2c8c44", "70d078")),
     ];
 
     private static void Vehicles()

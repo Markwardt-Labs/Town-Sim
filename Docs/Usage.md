@@ -625,7 +625,7 @@ H gets you on and off the one you have chosen, and G goes to the next of those b
 
 ### Paint and coats
 
-The stable's horse comes in seven coats (bay, black, dapple grey, palomino, piebald, chestnut and white), chosen for free on the build page under the stable, or beside the horse in the list of vehicles once there are any. Each vehicle can be painted red, blue or purple from the same list. The first coat of a colour on a vehicle takes one pot of that dye from your pack; after that anyone may use it, and change back and forth, for nothing. Coats and paints are each farmer's own choice.
+The stable's horse comes in seven coats (bay, black, dapple grey, palomino, piebald, chestnut and white), chosen for free on the build page under the stable, or beside the horse in the list of vehicles once there are any. Each vehicle can be painted red, blue, purple, yellow or green from the same list. The first coat of a colour on a vehicle takes one pot of that dye from your pack; after that anyone may use it, and change back and forth, for nothing. Coats and paints are each farmer's own choice.
 
 ### Weather balloons
 

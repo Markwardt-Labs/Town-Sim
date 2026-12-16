@@ -2582,6 +2582,8 @@ internal sealed class Catalog : ICatalog
         new() { Id = "red", Name = "Red", Dye = "red" },
         new() { Id = "blue", Name = "Blue", Dye = "blue" },
         new() { Id = "purple", Name = "Purple", Dye = "purple" },
+        new() { Id = "yellow", Name = "Yellow", Dye = "yellow" },
+        new() { Id = "green", Name = "Green", Dye = "green" },
     ];
 
     /// <inheritdoc />
