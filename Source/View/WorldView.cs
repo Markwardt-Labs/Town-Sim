@@ -745,6 +745,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Mist(map, delta);
         Frame(state, map, self, delta);
         Shade(state, map, delta);
+        ground.Follow(new Rect2(camera.Position - (seen / 2), seen));
     }
 
     // A tall thing whose crown hides this farmer turns partly transparent, so that both are seen. Nobody else behind it changes what is on this screen.

@@ -35,6 +35,18 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private readonly List<Cell> glints = [];
     // How many tiles of open water lie between each tile and dry ground, out of doors.
     private int[] fathoms = [];
+
+    // The open water's depths for the map as it is, kept as long as the banks are since a whole map's worth takes long to work out.
+    private int[]? sounded;
+
+    // The tiles drawn, from the first column and row up to but not including the last, which on a large map follow the view since drawing every tile of it would take far too long.
+    private int windowLeft;
+    private int windowTop;
+    private int windowRight;
+    private int windowBottom;
+    private (int Width, int Height) extent;
+    private bool followed;
+    private int stacked;
     private readonly IShoreline shoreline = new Shoreline();
 
     // The painted water and banks of the tiles at a shore, one for each frame, kept until the ground or the season changes.
@@ -55,6 +67,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private int signature;
     private int seed;
 
+    /// <summary>The tiles that are drawn.</summary>
+    internal Rect2I Window => new(windowLeft, windowTop, windowRight - windowLeft, windowBottom - windowTop);
+
     /// <summary>Shows a map.</summary>
     /// <param name="shown">The map.</param>
     /// <param name="time">The season.</param>
@@ -70,13 +85,20 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         rug = shown.Tent ? "" : theirs?.Rug ?? "";
         int now = Sign(shown, time);
         bool same = ReferenceEquals(map, shown) && now == signature;
+        bool another = !ReferenceEquals(map, shown) || (shown.Width, shown.Height) != extent;
         map = shown;
+
+        if (another)
+        {
+            extent = (shown.Width, shown.Height);
+            followed = false;
+            (windowLeft, windowTop, windowRight, windowBottom) = (0, 0, shown.Width, shown.Height);
+        }
+
         mouths.Clear();
         mouths.AddRange(shown.Id == "overworld" ? shown.Warps.Where(warp => warp.Map == "seacave" && shown.AreaAt(warp.From) == "headland").Select(warp => warp.From) : []);
         steps.Clear();
         steps.AddRange(shown.Id == "overworld" ? shown.Buildings.Where(building => building.Id == "barrow").Select(building => new Cell(building.X + (building.Width / 2), building.Y + building.Height)) : []);
-        stacks.Clear();
-        stacks.AddRange(shown.Id == "overworld" ? Enumerable.Range(0, shown.Width * shown.Height).Select(shown.CellAt).Where(cell => shown.AreaAt(cell) == "headland" && Stacked(shown, cell)) : []);
         seed = shown.Id.Aggregate(17, (sum, letter) => unchecked((sum * 31) + letter));
         season = time;
         signature = now;
@@ -86,12 +108,15 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         ground.Add(time);
         ground.AddBytes(shown.Tiles);
 
-        if (ground.ToHashCode() is int fresh && fresh != shored)
+        if (ground.ToHashCode() is int fresh && (fresh != shored || another))
         {
             shored = fresh;
             shores.Clear();
             soundings.Clear();
             sheets.Clear();
+            sounded = null;
+            stacks.Clear();
+            stacks.AddRange(shown.Id == "overworld" ? Enumerable.Range(0, shown.Width * shown.Height).Select(shown.CellAt).Where(cell => shown.AreaAt(cell) == "headland" && Stacked(shown, cell)) : []);
         }
 
         // A tiny change elsewhere on the map, such as a machine finishing, leaves what is drawn here exactly as it was.
@@ -101,6 +126,30 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         }
 
         return !same;
+    }
+
+    /// <summary>Keeps the drawn tiles of a large map around what the camera sees, drawing them again once the view nears the edge of them.</summary>
+    /// <param name="view">What is in view, in pixels of the map.</param>
+    public void Follow(Rect2 view)
+    {
+        if (map is null || map.Width * map.Height <= 4096)
+        {
+            return;
+        }
+
+        int left = (int)MathF.Floor(view.Position.X / 16) - 3;
+        int top = (int)MathF.Floor(view.Position.Y / 16) - 3;
+        int right = (int)MathF.Ceiling(view.End.X / 16) + 3;
+        int bottom = (int)MathF.Ceiling(view.End.Y / 16) + 3;
+
+        if (followed && left >= windowLeft - (windowLeft == 0 ? 3 : 0) && top >= windowTop - (windowTop == 0 ? 3 : 0) && right <= windowRight + (windowRight == map.Width ? 3 : 0) && bottom <= windowBottom + (windowBottom == map.Height ? 3 : 0))
+        {
+            return;
+        }
+
+        followed = true;
+        (windowLeft, windowTop, windowRight, windowBottom) = (Math.Max(0, left - 12), Math.Max(0, top - 12), Math.Min(map.Width, right + 12), Math.Min(map.Height, bottom + 12));
+        QueueRedraw();
     }
 
     /// <summary>Follows the trap clock, which the floor traps spring by.</summary>
@@ -580,13 +629,24 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         glints.Clear();
         shimmer.QueueRedraw();
         ranked = [];
-        ranked = [.. Enumerable.Range(0, map.Width * map.Height).Select(index => Rank(map.CellAt(index)))];
-        fathoms = map.IsIndoors ? [] : Sounded();
+        int[] ranks = new int[map.Width * map.Height];
+        Array.Fill(ranks, int.MinValue);
+
+        for (int y = Math.Max(0, windowTop - 2); y < Math.Min(map.Height, windowBottom + 2); y++)
+        {
+            for (int x = Math.Max(0, windowLeft - 2); x < Math.Min(map.Width, windowRight + 2); x++)
+            {
+                ranks[(y * map.Width) + x] = Rank(new Cell(x, y));
+            }
+        }
+
+        ranked = ranks;
+        fathoms = map.IsIndoors ? [] : sounded ??= Sounded();
         ILookup<Cell, Furnishing> furnished = map.Furnishings().ToLookup(piece => piece.Cell);
 
-        for (int y = 0; y < map.Height; y++)
+        for (int y = windowTop; y < windowBottom; y++)
         {
-            for (int x = 0; x < map.Width; x++)
+            for (int x = windowLeft; x < windowRight; x++)
             {
                 Cell cell = new(x, y);
                 Ground ground = Seen(cell);
@@ -844,7 +904,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     }
 
     private int Rank(Cell cell)
-        => ranked.Length > 0 && map!.Contains(cell) ? ranked[(cell.Y * map.Width) + cell.X] : Surface(cell) is { } kind ? Array.IndexOf(layers, kind) : -1;
+        => ranked.Length > 0 && map!.Contains(cell) && ranked[(cell.Y * map.Width) + cell.X] != int.MinValue ? ranked[(cell.Y * map.Width) + cell.X] : Surface(cell) is { } kind ? Array.IndexOf(layers, kind) : -1;
 
     private int Speck(Cell cell)
         => (((cell.X * 73856093) ^ (cell.Y * 19349663)) & 0x7fffffff) % 100;

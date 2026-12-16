@@ -42,6 +42,27 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.Show(game.Farm, Season.Spring, (0, 0)).ShouldBeTrue();
     }
 
+    /// <summary>A large map is drawn only around the view, and again once the view nears the edge of what is drawn.</summary>
+    [Test]
+    public void ALargeMapIsDrawnAroundTheView()
+    {
+        layer.Window.Size.ShouldBe(new Vector2I(game.Farm.Width, game.Farm.Height));
+
+        layer.Follow(new Rect2(100 * 16, 100 * 16, 480, 270));
+        Rect2I window = layer.Window;
+        window.Size.X.ShouldBeLessThan(game.Farm.Width / 2);
+        window.Size.Y.ShouldBeLessThan(game.Farm.Height / 2);
+        window.HasPoint(new Vector2I(100, 100)).ShouldBeTrue();
+        window.HasPoint(new Vector2I(130, 117)).ShouldBeTrue();
+
+        layer.Follow(new Rect2((100 * 16) + 40, (100 * 16) + 40, 480, 270));
+        layer.Window.ShouldBe(window);
+
+        layer.Follow(new Rect2(10 * 16, 10 * 16, 480, 270));
+        layer.Window.ShouldNotBe(window);
+        layer.Window.HasPoint(new Vector2I(10, 10)).ShouldBeTrue();
+    }
+
     /// <summary>What hangs on a back wall is drawn clear of the rail above and the skirting below, pictures level with the windows.</summary>
     [Test]
     public void WallPiecesHangWithinTheWall()
