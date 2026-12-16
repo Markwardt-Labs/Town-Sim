@@ -171,14 +171,14 @@ internal sealed class FarmVarietyTests(Node testScene) : TestClass(testScene)
         glass.SoilAt(new Cell(4, 4))!.Crop.ShouldBe("artichoke");
     }
 
-    /// <summary>Each new crop is cooked into a dish that sells for more than what went into it.</summary>
+    /// <summary>Each new crop and fish is cooked into a dish that sells for more than what went into it.</summary>
     [Test]
     public void TheNewDishesAreCooked()
     {
-        game.Arrive("juniper", "marigold", "hazel");
+        game.Arrive("juniper", "marigold", "hazel", "finn");
         game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "campfire" };
 
-        foreach (string dish in (string[])["snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke"])
+        foreach (string dish in (string[])["snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "loach_fry", "tench_pie", "herbed_chub"])
         {
             RecipeInfo recipe = game.Services.Catalog.Recipes.Single(known => known.Output == dish);
             Carry([.. recipe.Ingredients.Select(part => (part.Key, part.Value))]);
