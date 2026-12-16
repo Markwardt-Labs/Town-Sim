@@ -278,6 +278,22 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("carrot").ShouldBe(1, "the liked dish went first");
     }
 
+    /// <summary>A neighbor still delighted by a favourite meal is warmer to the first word of the day.</summary>
+    [Test]
+    public void ADelightedNeighborIsWarmerToTalkTo()
+    {
+        game.Arrive("rowan", "bram");
+        game.State.Villagers["rowan"].Mood = "delighted";
+        int rowan = player.Relationship("rowan").Points;
+        int bram = player.Relationship("bram").Points;
+
+        game.Services.Social.Talk(game.Context, player, "rowan");
+        game.Services.Social.Talk(game.Context, player, "bram");
+
+        (player.Relationship("rowan").Points - rowan).ShouldBe(30);
+        (player.Relationship("bram").Points - bram).ShouldBe(20);
+    }
+
     /// <summary>A better home asks for finer meals and widens what the villager sells.</summary>
     [Test]
     public void AnUpgradedHomeBringsMoreAndAsksMore()

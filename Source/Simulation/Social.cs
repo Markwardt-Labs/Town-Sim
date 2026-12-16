@@ -62,7 +62,7 @@ internal sealed class Social : ISocial
         if (!bond.TalkedToday)
         {
             bond.TalkedToday = true;
-            Befriend(player, villager, context.State.World.Festival.Length > 0 ? 50 : 20);
+            Befriend(player, villager, (context.State.World.Festival.Length > 0 ? 50 : 20) + (state.Mood == "delighted" ? 10 : 0));
         }
 
         Cover(context, player, villager);
