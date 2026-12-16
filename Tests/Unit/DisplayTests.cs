@@ -49,6 +49,24 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         game.Farm.ObjectAt(spot)!.Text.ShouldBeNull();
     }
 
+    /// <summary>Whatever the catalog says can be restyled changes its look when touched empty-handed, and wraps round.</summary>
+    [Test]
+    public void EveryRestylableThingTakesAnotherLook()
+    {
+        game.Hold(player, null);
+
+        foreach ((string item, int looks) in game.Services.Catalog.Looks)
+        {
+            Put(item);
+
+            for (int touch = 1; touch <= looks; touch++)
+            {
+                Touch();
+                game.Farm.ObjectAt(spot)!.Look.ShouldBe(touch % looks, item);
+            }
+        }
+    }
+
     /// <summary>A full pack leaves the thing on show, and the pedestal cannot be taken up from under it.</summary>
     [Test]
     public void APedestalIsNeverEmptiedIntoNothing()
