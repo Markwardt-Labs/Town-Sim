@@ -101,6 +101,7 @@ internal sealed class BootAndOrderScreensTests(Node testScene) : TestClass(testS
         sent.Clear();
         player.Inventory[20] = null;
         player.Boots = "wyrmscale_boots";
+        menu.Open(MenuPage.Self);
         Refresh();
         menu.Words().ShouldContain("On your feet, the wyrmscale boots: monsters and bombs hurt you a third less and you walk faster.");
         menu.Press("Take off");

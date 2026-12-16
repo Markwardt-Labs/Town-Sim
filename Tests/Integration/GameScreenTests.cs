@@ -916,7 +916,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Press("inventory");
         Pad(JoyButton.RightShoulder);
         Tick();
-        screen.Menu.Page.ShouldBe(MenuPage.Craft);
+        screen.Menu.Page.ShouldBe(MenuPage.Self);
         Pad(JoyButton.LeftShoulder);
         Pad(JoyButton.LeftShoulder);
         Tick();

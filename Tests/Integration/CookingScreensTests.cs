@@ -53,7 +53,7 @@ internal sealed class CookingScreensTests(Node testScene) : TestClass(testScene)
     {
         player.Practice[SkillKind.Cooking] = 750;
 
-        menu.Open(MenuPage.Journal);
+        menu.Open(MenuPage.Self);
         menu.Refresh(game.State, player, "");
 
         // The pictures beside the perks themselves, not the emblem of every skill above them.
@@ -69,7 +69,7 @@ internal sealed class CookingScreensTests(Node testScene) : TestClass(testScene)
     {
         player.Ring = "diamond_ring";
 
-        menu.Open(MenuPage.Pack);
+        menu.Open(MenuPage.Self);
         menu.Refresh(game.State, player, "");
 
         menu.Words().ShouldContain("harvest, forage, ore and cooking");

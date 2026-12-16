@@ -49,12 +49,12 @@ internal sealed class MasteryScreensTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
-    /// <summary>The journal offers each tier a skill has reached, and marks what was taken.</summary>
+    /// <summary>The self page offers each tier a skill has reached, and marks what was taken.</summary>
     [Test]
-    public void TheJournalShowsBothTiers()
+    public void ThePerksShowBothTiers()
     {
         player.Practice[SkillKind.Farming] = 750;
-        menu.Open(MenuPage.Journal);
+        menu.Open(MenuPage.Self);
         Refresh();
         menu.Words().ShouldContain("Farming: Grower.");
         menu.Words().ShouldNotContain("Seed Saver");

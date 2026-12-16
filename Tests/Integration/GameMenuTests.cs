@@ -132,6 +132,28 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The self page follows the pack and shows the farmer, their look with a button to change it, what they wear and their skills.</summary>
+    [Test]
+    public void TheSelfPageShowsTheFarmer()
+    {
+        player.Practice[SkillKind.Farming] = 150;
+        player.Hat = "straw_hat";
+        menu.Open(MenuPage.Pack);
+        Refresh();
+        menu.Turn(1);
+        Refresh();
+
+        menu.Page.ShouldBe(MenuPage.Self);
+        menu.Words().ShouldContain(player.Name);
+        menu.Words().ShouldContain($"Health {player.Health}/{player.MaxHealth}");
+        menu.Words().ShouldContain("Wearing the straw hat.");
+        menu.Words().ShouldContain("Skills");
+        menu.All<CharacterPreview>().ShouldHaveSingleItem().Look.ShouldBe(player.Appearance);
+
+        menu.Press("Customize");
+        menu.Page.ShouldBe(MenuPage.Wardrobe);
+    }
+
     /// <summary>An item picked in the pack can be moved, eaten or thrown away.</summary>
     [Test]
     public void TheGridMovesAndUsesItems()
@@ -596,11 +618,14 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.State.Animals.Add(new AnimalState { Id = 700, Kind = "cow", Name = "Maple", Affection = 100 });
         game.State.Animals.Add(new AnimalState { Id = 701, Kind = "chicken", Name = "Poppy", Affection = 40 });
         game.State.Animals.Add(new AnimalState { Id = 702, Kind = "duck", Name = "Olive", Fed = false });
+        menu.Open(MenuPage.Self);
+        Refresh();
+        menu.Words().ShouldContain("Mining\n2");
+
         menu.Open(MenuPage.Journal);
         Refresh();
 
         string words = menu.Words();
-        words.ShouldContain("Mining\n2");
         words.ShouldContain("Maple the cow, very fond of you");
         words.ShouldContain("Poppy the chicken, friendly");
         words.ShouldContain("Olive the duck, still shy, waiting for hay");

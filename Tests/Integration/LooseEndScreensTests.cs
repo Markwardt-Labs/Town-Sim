@@ -138,7 +138,7 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
     public void SkillsAreShownAsRungs()
     {
         player.Practice[SkillKind.Fishing] = 100;
-        menu.Open(MenuPage.Journal);
+        menu.Open(MenuPage.Self);
         Refresh();
 
         player.Level(SkillKind.Fishing).ShouldBe(1);
@@ -159,6 +159,9 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
         Refresh();
 
         menu.Words().ShouldContain("Ready: 1/1.");
+
+        menu.Open(MenuPage.Self);
+        Refresh();
         menu.Words().ShouldContain("Quickens your step until the evening.");
     }
 

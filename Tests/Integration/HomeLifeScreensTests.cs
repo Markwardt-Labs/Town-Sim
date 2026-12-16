@@ -117,9 +117,9 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
     public void TheWardrobeIsOfferedAnywhere()
     {
         game.Stand(player, TestAt.Of("settlement", 14, 34));
-        menu.Open(MenuPage.Pack);
+        menu.Open(MenuPage.Self);
         Refresh();
-        menu.Press("Change appearance");
+        menu.Press("Customize");
         Refresh();
 
         menu.Page.ShouldBe(MenuPage.Wardrobe);
@@ -158,6 +158,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
 
         sent.Clear();
         player.Tackle = "cork_bobber";
+        menu.Open(MenuPage.Self);
         Refresh();
         menu.Words().ShouldContain("On your line, the cork bobber: fish fight less.");
         menu.Press("Take off");

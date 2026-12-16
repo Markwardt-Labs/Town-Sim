@@ -42,7 +42,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private bool swinging;
     private bool ended;
     private CharacterCreator? creator;
-    private readonly (string Action, MenuPage Page)[] keyed = [("inventory", MenuPage.Pack), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal), ("calendar", MenuPage.Calendar), ("map", MenuPage.Map), ("songs", MenuPage.Songs)];
+    private readonly (string Action, MenuPage Page)[] keyed = [("inventory", MenuPage.Pack), ("character", MenuPage.Self), ("crafting", MenuPage.Craft), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal), ("calendar", MenuPage.Calendar), ("map", MenuPage.Map), ("songs", MenuPage.Songs)];
 
     /// <summary>Gets or sets what returns to the main menu, with why when something went wrong.</summary>
     public Action<string>? Left { get; set; }

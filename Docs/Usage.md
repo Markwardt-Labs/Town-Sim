@@ -38,7 +38,7 @@ Every campaign has its own characters. The creator opens when you start a campai
 
 The character is kept in the campaign's save, the host's for friends too, and is yours again whenever you return from the same computer.
 
-Anywhere in the game, **Change appearance** on the pack page or the pause page opens the same controls as a wardrobe; **Apply** changes how you look for everyone at once, and can be done again after a moment, and **Apply** or **Back** returns to the page it was opened from. A dye tints the outfit's first color, and children take their coloring from their parents.
+The **Self** tab, after the Pack, shows your character with their health and energy, what you wear (rings, hats, boots, tackle, dyed outfit and set gems), the boosts running and your skills. Anywhere in the game, **Customize** on the Self page or the pause page opens the same controls as a wardrobe; **Apply** changes how you look for everyone at once, and can be done again after a moment, and **Apply** or **Back** returns to the page it was opened from. A dye tints the outfit's first color, and children take their coloring from their parents.
 
 ## Controls
 
@@ -51,6 +51,7 @@ Anywhere in the game, **Change appearance** on the pack page or the pause page o
 | Talk, give, harvest, open, enter, sleep, sit, shake a tree | E, X or right click | A |
 | Pick a hotbar slot (again to put it away) | 1-9, 0, -, = or mouse wheel | Shoulder buttons |
 | Pack | I or Tab | Y |
+| Self (character, appearance, skills) | P | Shoulder buttons from another page |
 | Move on to the next part of the day (go to bed in the evening), or ask for a little longer | T, or the button on the Pack page | The button on the Pack page |
 | Crafting | R | A at a campfire, furnace or workbench |
 | Build (bring materials to a plot) | B | Back |
@@ -418,7 +419,7 @@ With the tinker's workshop standing, Tamsin also builds a **wind-up owl** (1500g
 
 ## Skills and meals
 
-Each player has six skills, levels 0 to 10, raised by doing and listed in the journal. At level 5, and again at level 10, each skill offers one of two perks, taken in the journal and kept for good.
+Each player has six skills, levels 0 to 10, raised by doing and listed on the Self page. At level 5, and again at level 10, each skill offers one of two perks, taken there and kept for good.
 
 | Skill | Raised by | Each level | At level 5 | Perk, one of |
 | --- | --- | --- | --- | --- |

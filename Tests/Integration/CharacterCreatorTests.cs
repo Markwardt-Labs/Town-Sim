@@ -459,11 +459,11 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         TestScene.AddChild(menu);
         await TestScene.Frames();
 
-        menu.Open(MenuPage.Pack);
+        menu.Open(MenuPage.Self);
         menu.Refresh(game.State, player, "");
-        menu.Buttons("Change appearance").ShouldHaveSingleItem();
+        menu.Buttons("Customize").ShouldHaveSingleItem();
         menu.Buttons("Change look").ShouldBeEmpty();
-        menu.Press("Change appearance");
+        menu.Press("Customize");
         menu.Refresh(game.State, player, "");
 
         menu.Page.ShouldBe(MenuPage.Wardrobe);
@@ -483,7 +483,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         command.Kind.ShouldBe(CommandKind.Customize);
         Appearance.Parse(command.Text).ShouldBe(editor.Look);
         editor.Look.Skin.ShouldBe(9);
-        menu.Page.ShouldBe(MenuPage.Pack);
+        menu.Page.ShouldBe(MenuPage.Self);
 
         game.Send(player, CommandKind.Customize, text: command.Text);
         player.Appearance.ShouldBe(editor.Look);
@@ -505,13 +505,13 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
         game.Stand(player, new Cell(14, 34));
 
-        menu.Open(MenuPage.Pack);
+        menu.Open(MenuPage.Self);
         menu.Refresh(game.State, player, "");
-        menu.Buttons("Change appearance").ShouldHaveSingleItem();
+        menu.Buttons("Customize").ShouldHaveSingleItem();
 
         menu.Open(MenuPage.Pause);
         menu.Refresh(game.State, player, "");
-        menu.Press("Change appearance");
+        menu.Press("Customize");
         menu.Refresh(game.State, player, "");
         menu.Page.ShouldBe(MenuPage.Wardrobe);
         menu.Press("Back");
@@ -519,7 +519,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         sent.ShouldBeEmpty();
         menu.Refresh(game.State, player, "");
 
-        menu.Press("Change appearance");
+        menu.Press("Customize");
         menu.Refresh(game.State, player, "");
         AppearanceEditor editor = menu.All<AppearanceEditor>().ShouldHaveSingleItem();
         menu.Turn(1);

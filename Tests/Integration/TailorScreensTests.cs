@@ -32,7 +32,7 @@ internal sealed class TailorScreensTests(Node testScene) : TestClass(testScene)
         GameMenu menu = new(screens, sent.Add) { IsHost = true };
         TestScene.AddChild(menu);
         await TestScene.Frames();
-        menu.Open(MenuPage.Pack);
+        menu.Open(MenuPage.Self);
         menu.Refresh(game.State, game.Player, "A test status.");
         menu.Buttons("Change outfit").ShouldBeEmpty();
 

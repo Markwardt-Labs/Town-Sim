@@ -91,12 +91,12 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         menu.Buttons("Offer what you carry").Count.ShouldBe(5);
     }
 
-    /// <summary>The journal offers both perks of a skill at level five, and then names the one taken.</summary>
+    /// <summary>The self page offers both perks of a skill at level five, and then names the one taken.</summary>
     [Test]
-    public void TheJournalOffersPerks()
+    public void ThePerksAreOffered()
     {
         player.Practice[SkillKind.Farming] = 1;
-        menu.Open(MenuPage.Journal);
+        menu.Open(MenuPage.Self);
         Refresh();
         menu.Buttons("Take").ShouldBeEmpty();
 

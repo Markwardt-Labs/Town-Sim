@@ -425,7 +425,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         };
 
         // The pack and its neighbors stay open to whoever is down, but the host hears none of their buttons.
-        if (self.Activity == PlayerActivity.Downed && Page is MenuPage.Pack or MenuPage.Craft or MenuPage.Build)
+        if (self.Activity == PlayerActivity.Downed && Page is MenuPage.Pack or MenuPage.Self or MenuPage.Craft or MenuPage.Build)
         {
             Note(page, "You are knocked down: nothing here can be done until you are back on your feet.", 8, services.Ui.Bad);
         }
@@ -434,6 +434,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             case MenuPage.Pack:
                 Pack(page, state, self);
+                break;
+            case MenuPage.Self:
+                Character(page, state, self);
                 break;
             case MenuPage.Craft:
                 Craft(page, state, self);
@@ -585,6 +588,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').Append(self.Outfit).Append(world.Dyes.Count).Append(world.Commission?.Given).Append('|').Append(self.Tackle).Append('|').Append(self.Appearance.Code).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append(world.PaintStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Records.Values.Sum(record => record.Length)).Append('|').Append(world.Order?.Id).Append(world.Order?.Given);
         now.Append('|').Append(state.Phase).Append(self.ReadyToMoveOn).Append(self.Energy < self.MaxEnergy || self.Health < self.MaxHealth);
+        now.Append('|').Append(self.Health).Append('/').Append(self.Energy).Append('/').Append(self.MaxHealth).Append('/').Append(self.MaxEnergy).Append(self.Name);
         now.AppendJoin(',', state.Players.Values.Select(other => $"{other.Connected}{other.Activity is PlayerActivity.Downed}{other.ReadyToMoveOn || other.Activity == PlayerActivity.Sleeping}"));
         now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound).Append('|').AppendJoin(',', self.Enchants.Values);
 
@@ -688,6 +692,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         => page switch
         {
             MenuPage.Pack => "item_chest",
+            MenuPage.Self => "heart",
             MenuPage.Craft => "item_workbench",
             MenuPage.Journal => "icon_book",
             MenuPage.Calendar => "icon_festival",
@@ -706,7 +711,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         };
 
     private MenuPage[] Tabbed()
-        => [MenuPage.Pack, MenuPage.Craft, MenuPage.Journal, MenuPage.Calendar, MenuPage.Build, MenuPage.Map];
+        => [MenuPage.Pack, MenuPage.Self, MenuPage.Craft, MenuPage.Journal, MenuPage.Calendar, MenuPage.Build, MenuPage.Map];
 
     private void Map(VBoxContainer page, GameState state, PlayerState self)
     {
@@ -1051,6 +1056,50 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         HBoxContainer clock = Entry(page, state.Dial, $"It is the {state.Phase.Label.ToLowerInvariant()}, and it stays so until everyone is ready for {phase}.{waiting}");
         clock.AddChild(services.Ui.Button(self.ReadyToMoveOn ? "Wait a little longer" : state.Phase == DayPhase.Evening ? "Go to bed" : "Move on", () => send(new PlayerCommand { Kind = CommandKind.MoveOn, Number = self.ReadyToMoveOn ? 0 : 1 })));
 
+        if (self.Map == "home")
+        {
+            // A tent has no boards until some are laid: its first floor is the earth it stands on.
+            IReadOnlyList<StyleInfo> floors = state.World.HomeTier == 0
+                ? [new() { Id = "dirt", Name = "Bare earth" }, .. services.Catalog.Floors.Skip(1)]
+                : services.Catalog.Floors;
+            Decor(page, "floor", "Floor", "Change floor", floors, state.World.FloorStyle);
+            Decor(page, "wall", "Walls", "Change walls", services.Catalog.Walls, state.World.WallStyle);
+            Decor(page, "paint", "Outside paint", "Change paint", services.Catalog.Paints, state.World.PaintStyle);
+        }
+
+        // Sorting moves things about, so anything picked up is put down first.
+        Button sort = services.Ui.Button("Sort pack (hotbar stays)", () =>
+        {
+            picked = -1;
+            send(new PlayerCommand { Kind = CommandKind.Sort });
+        });
+        sort.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+
+        page.AddChild(sort);
+    }
+
+    private void Character(VBoxContainer page, GameState state, PlayerState self)
+    {
+        PanelContainer card = services.Ui.Inset();
+        page.AddChild(card);
+        HBoxContainer body = services.Ui.Row(8);
+        card.AddChild(body);
+        body.AddChild(new CharacterPreview(services)
+        {
+            Look = self.Appearance,
+            Dye = services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == self.Outfit) is { } dyed ? Color.FromHtml(dyed.Color).ToHtml(false) : null,
+        });
+        VBoxContainer facts = services.Ui.Column(2);
+        facts.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        facts.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        body.AddChild(facts);
+        facts.AddChild(services.Ui.Text(self.Name, 8, services.Ui.Heading));
+        facts.AddChild(services.Ui.Text($"Health {self.Health}/{self.MaxHealth}", 7));
+        facts.AddChild(services.Ui.Text($"Energy {self.Energy}/{self.MaxEnergy}", 7));
+        Button customize = services.Ui.Button("Customize", () => Open(MenuPage.Wardrobe));
+        customize.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
+        facts.AddChild(customize);
+
         if (self.ActiveBuff(state.Minutes) is not BuffKind.None and BuffKind buff)
         {
             Entry(page, "ui_energy", $"{buff.Telling} until {Until(self.BuffUntil)}.");
@@ -1100,30 +1149,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             outfit.AddChild(services.Ui.Button("Change outfit", () => send(new PlayerCommand { Kind = CommandKind.Outfit, Text = next ?? "" })));
         }
 
-        // How someone looks can be changed wherever they are.
-        HBoxContainer wardrobe = Entry(page, services.Characters.Portrait(self.Appearance), "Your appearance", 24);
-        wardrobe.AddChild(services.Ui.Button("Change appearance", () => Open(MenuPage.Wardrobe)));
-
-        if (self.Map == "home")
+        if (self.Practice.Values.Any(practiced => practiced > 0))
         {
-            // A tent has no boards until some are laid: its first floor is the earth it stands on.
-            IReadOnlyList<StyleInfo> floors = state.World.HomeTier == 0
-                ? [new() { Id = "dirt", Name = "Bare earth" }, .. services.Catalog.Floors.Skip(1)]
-                : services.Catalog.Floors;
-            Decor(page, "floor", "Floor", "Change floor", floors, state.World.FloorStyle);
-            Decor(page, "wall", "Walls", "Change walls", services.Catalog.Walls, state.World.WallStyle);
-            Decor(page, "paint", "Outside paint", "Change paint", services.Catalog.Paints, state.World.PaintStyle);
+            Skills(page, self);
         }
-
-        // Sorting moves things about, so anything picked up is put down first.
-        Button sort = services.Ui.Button("Sort pack (hotbar stays)", () =>
-        {
-            picked = -1;
-            send(new PlayerCommand { Kind = CommandKind.Sort });
-        });
-        sort.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-
-        page.AddChild(sort);
     }
 
     // The home is everyone's, so what is chosen here shows to all.
@@ -1267,11 +1296,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (self.Songs.Count > 0)
         {
             page.AddChild(services.Ui.Button(Pad ? "Play a song" : "Play a song (N)", () => Open(MenuPage.Songs)));
-        }
-
-        if (self.Practice.Values.Any(practiced => practiced > 0))
-        {
-            Skills(page, self);
         }
 
         if (self.Errands.Count > 0 || services.Catalog.Villagers.Any(info => services.Errands.Open(services.Catalog, self, info.Id) is not null))
@@ -3003,7 +3027,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         sound.AddChild(effects);
         page.AddChild(sound);
         page.AddChild(services.Ui.Button("Resume", Close));
-        page.AddChild(services.Ui.Button("Change appearance", () => Open(MenuPage.Wardrobe)));
+        page.AddChild(services.Ui.Button("Customize", () => Open(MenuPage.Wardrobe)));
         page.AddChild(services.Ui.Button(IsHost ? "Save and quit to the main menu" : "Leave for the main menu", () => Quit?.Invoke()));
     }
 

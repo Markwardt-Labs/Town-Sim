@@ -6,6 +6,9 @@ internal enum MenuPage
     /// <summary>The inventory.</summary>
     Pack,
 
+    /// <summary>The player's own character: who they are, how they look and what they are good at.</summary>
+    Self,
+
     /// <summary>Crafting recipes.</summary>
     Craft,
 

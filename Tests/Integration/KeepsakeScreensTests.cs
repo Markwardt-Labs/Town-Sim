@@ -91,6 +91,7 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
         sent.Clear();
         player.Inventory[20] = null;
         player.Hat = "straw_hat";
+        menu.Open(MenuPage.Self);
         await TestScene.Frames(1);
         Refresh();
         menu.Words().ShouldContain("Wearing the straw hat.");

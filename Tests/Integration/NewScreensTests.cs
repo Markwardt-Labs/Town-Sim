@@ -91,6 +91,7 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
         sent.ShouldContain(command => command.Kind == CommandKind.Equip && command.Number == 20);
 
         player.Ring = "emerald_ring";
+        menu.Open(MenuPage.Self);
         Refresh();
         menu.Words().ShouldContain("Wearing the emerald ring: you walk faster.");
         menu.Press("Take off");
