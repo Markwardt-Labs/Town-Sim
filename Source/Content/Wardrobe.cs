@@ -256,7 +256,7 @@ internal static class Wardrobe
         new()
         {
             Name = "Sailor",
-            Parts = ["Shirt", "Collar", "Shoes"],
+            Parts = ["Shirt", "Collar, legs", "Shoes"],
             Colors = [0, 13, 3],
             Variants =
             [

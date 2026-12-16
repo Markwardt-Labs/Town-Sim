@@ -18926,13 +18926,14 @@ static partial class Art
     }
 
     // A clear block on a stone foot with a light inside.
-    private static Canvas IceLantern()
+    private static Canvas IceLantern(Ramp? block = null, string flame = "fce678", string cap = "eef5fb")
     {
         Canvas c = New(16, 24);
+        Ramp ice = block ?? new Ramp("4c7cb4", "84bce4", "d4f0ff");
         Part(c, l => l.Rect(3, 20, 10, 3, "7c7484").Rect(3, 20, 10, 1, "a8a2ac"), 0.65f);
-        Part(c, l => l.Box(3, 8, 10, 12, new Ramp("4c7cb4", "84bce4", "d4f0ff")), 0.65f);
-        Part(c, l => l.Poly("eef5fb", (2, 8), (8, 3), (14, 8)), 0.65f);
-        c.Ellipse(8, 14, 3, 4, "fce678").Rect(7, 13, 2, 4, "fffbe0").Line(4, 10, 4, 17, "d4f0ff");
+        Part(c, l => l.Box(3, 8, 10, 12, ice), 0.65f);
+        Part(c, l => l.Poly(cap, (2, 8), (8, 3), (14, 8)), 0.65f);
+        c.Ellipse(8, 14, 3, 4, flame).Rect(7, 13, 2, 4, "fffbe0").Line(4, 10, 4, 17, ice.Light);
         return c;
     }
 
@@ -19192,6 +19193,9 @@ static partial class Art
         FrostDishes();
 
         Add("ice_lantern", IceLantern());
+        Add("ice_lantern_look1", IceLantern(new("a8486c", "e488a8", "ffd8e8"), "ffb060", "fcecf4"));
+        Add("ice_lantern_look2", IceLantern(new("2c8470", "6cc8ac", "ccfcec"), "d8fc80", "ecfcf4"));
+        Add("ice_lantern_look3", IceLantern(new("5c449c", "9c80dc", "e4d8ff"), "ffc8f0", "f4eefc"));
         Drawn("ice_lantern", c =>
         {
             Part(c, l => l.Box(3, 5, 10, 9, new Ramp("4c7cb4", "84bce4", "d4f0ff")).Poly("eef5fb", (2, 5), (8, 0), (14, 5)).Rect(3, 13, 10, 2, "7c7484"), 0.65f);
@@ -21680,11 +21684,19 @@ static partial class Art
 
         SeaGoods();
 
-        Canvas lamp = New(16, 24);
-        Part(lamp, l => l.Rect(4, 20, 8, 3, "8c4c30").Rect(4, 20, 8, 1, "cc7c44"), 0.65f);
-        Part(lamp, l => l.Ellipse(8, 13, 5.5f, 7, "9460c4").Ellipse(8, 13, 3.6f, 5, "fcb4ec").Ellipse(8, 12, 1.8f, 2.6f, "ffffff"), 0.6f);
-        Part(lamp, l => l.Rect(5, 4, 6, 3, "cc7c44").Rect(7, 2, 2, 2, "f4b46c"), 0.65f);
-        Add("jelly_lamp", lamp);
+        Canvas JellyLamp(string bell, string glow)
+        {
+            Canvas lamp = New(16, 24);
+            Part(lamp, l => l.Rect(4, 20, 8, 3, "8c4c30").Rect(4, 20, 8, 1, "cc7c44"), 0.65f);
+            Part(lamp, l => l.Ellipse(8, 13, 5.5f, 7, bell).Ellipse(8, 13, 3.6f, 5, glow).Ellipse(8, 12, 1.8f, 2.6f, "ffffff"), 0.6f);
+            Part(lamp, l => l.Rect(5, 4, 6, 3, "cc7c44").Rect(7, 2, 2, 2, "f4b46c"), 0.65f);
+            return lamp;
+        }
+
+        Add("jelly_lamp", JellyLamp("9460c4", "fcb4ec"));
+        Add("jelly_lamp_look1", JellyLamp("2c8c9c", "a4f4ec"));
+        Add("jelly_lamp_look2", JellyLamp("c8602c", "ffd890"));
+        Add("jelly_lamp_look3", JellyLamp("b43c58", "ffb4c0"));
         Drawn("jelly_lamp", c =>
         {
             Part(c, l => l.Rect(4, 13, 8, 2, "cc7c44").Rect(5, 2, 6, 2, "cc7c44"), 0.65f);

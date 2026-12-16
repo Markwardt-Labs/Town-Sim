@@ -24,6 +24,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
     public void ABadModelServerIsReplaced()
     {
         new AiSettings { LocalServer = "" }.LocalServer.ShouldBe("http://localhost:11434/v1");
+        new AiSettings { LocalModel = "  " }.LocalModel.ShouldBe("qwen3:14b");
         new AiSettings { LocalServer = "not an address" }.LocalServer.ShouldBe("http://localhost:11434/v1");
         new AiSettings { LocalServer = "file:///etc" }.LocalServer.ShouldBe("http://localhost:11434/v1");
         new AiSettings { LocalServer = "http://models:1/v1" }.LocalServer.ShouldBe("http://models:1/v1");

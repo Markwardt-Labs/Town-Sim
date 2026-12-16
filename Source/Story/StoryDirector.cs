@@ -42,7 +42,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
     private float restSeconds;
     private float quietSeconds = 150;
     private float pulseSeconds = 240;
-    private bool directing;
+    private int directing;
     private int seenJournal = -1;
     private string lastEntry = "";
     private string trouble = "";
@@ -51,7 +51,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
     public TimeSpan TalkPatience { get; set; } = TimeSpan.FromSeconds(45);
 
     /// <inheritdoc />
-    public string Status => ai is null ? "AI off: authored story" : trouble.Length > 0 ? "AI unavailable: " + trouble : directing ? "AI is planning" : "AI ready";
+    public string Status => ai is null ? "AI off: authored story" : trouble.Length > 0 ? "AI unavailable: " + trouble : directing > 0 ? "AI is planning" : "AI ready";
 
     private bool Available => ai is not null && restSeconds <= 0;
 
@@ -129,7 +129,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
 
     private void React()
     {
-        if (!Available || directing || quietSeconds > 0)
+        if (!Available || directing > 0 || quietSeconds > 0)
         {
             return;
         }
@@ -151,7 +151,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
 
     private void Direct(Func<CancellationToken, Task> work)
     {
-        directing = true;
+        Interlocked.Increment(ref directing);
         CancellationToken cancellation = closing.Token;
         _ = Task.Run(async () =>
         {
@@ -166,7 +166,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
             }
             finally
             {
-                directing = false;
+                Interlocked.Decrement(ref directing);
             }
         });
     }

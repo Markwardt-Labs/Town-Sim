@@ -15,7 +15,7 @@ internal sealed record AiSettings
     public string LocalModel
     {
         get;
-        init => field = value ?? "qwen3:14b";
+        init => field = string.IsNullOrWhiteSpace(value) ? "qwen3:14b" : value;
     } = "qwen3:14b";
 
     /// <summary>Gets the model server when the provider is local.</summary>
