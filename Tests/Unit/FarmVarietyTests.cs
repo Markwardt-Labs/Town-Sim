@@ -117,7 +117,7 @@ internal sealed class FarmVarietyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheNewSeedsAreSoldByTheSeedMerchant()
     {
-        foreach (string crop in (string[])["snow_pea", "saffron", "artichoke"])
+        foreach (string crop in (string[])["snow_pea", "saffron", "artichoke", "brussels_sprout"])
         {
             game.Services.Catalog.Villager("marigold")!.Stock.ShouldContain(offer => offer.Item == crop + "_seeds" && offer.Price == game.Services.Catalog.Crops[crop].SeedPrice, crop);
             game.Services.Catalog.Machines.ShouldContain(recipe => recipe.Machine == "seed_maker" && recipe.Output == crop + "_seeds");

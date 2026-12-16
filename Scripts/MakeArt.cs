@@ -9319,7 +9319,7 @@ static partial class Art
             ("radish", "e8488c"), ("pepper", "68b428"), ("eggplant", "7c3c9c"), ("frost_cabbage", "98dcc8"), ("winterroot", "6898e0"),
             ("garlic", "e4dcc0"), ("carrot", "f8841c"), ("onion", "d89c40"), ("beet", "a01c54"), ("kale", "3c8840"),
             ("cucumber", "5c9c34"), ("yam", "c4603c"), ("leek", "b8d890"), ("zucchini", "3c8030"), ("turnip", "c8a0d0"),
-            ("snow_pea", "9cd05c"), ("artichoke", "8ca858"), ("lettuce", "a4dc60"), ("asparagus", "7ca848"), ("broccoli", "3c7c44"),
+            ("snow_pea", "9cd05c"), ("artichoke", "8ca858"), ("lettuce", "a4dc60"), ("asparagus", "7ca848"), ("broccoli", "3c7c44"), ("brussels_sprout", "6cac58"),
             ("ember_chili", "f0561c"), ("silver_bean", "a8bcc8"), ("gear_gourd", "c48434"),
         })
         {
@@ -28233,10 +28233,11 @@ static partial class Art
     private static readonly Ramp Raspberry = new("8c1440", "d02c60", "f87c9c");
     private static readonly Ramp Floret = new("1c4c30", "2c7440", "5ca858");
     private static readonly Ramp BroccoliStalk = new("7c9c50", "a8c878", "d8ecac");
+    private static readonly Ramp SproutGreen = new("3c7c30", "6cb448", "a8e478");
 
     private static void Greens()
     {
-        foreach ((string id, Ramp leaf) in (ReadOnlySpan<(string, Ramp)>)[("lettuce", LettuceLeaf), ("asparagus", SpearGreen), ("raspberry", CaneLeaf), ("broccoli", new("2c5850", "408070", "74b49c"))])
+        foreach ((string id, Ramp leaf) in (ReadOnlySpan<(string, Ramp)>)[("lettuce", LettuceLeaf), ("asparagus", SpearGreen), ("raspberry", CaneLeaf), ("broccoli", new("2c5850", "408070", "74b49c")), ("brussels_sprout", new("2c5c44", "48906c", "84c8a0"))])
         {
             Canvas sown = New(16, 16);
             Seedling(sown, leaf);
@@ -28254,6 +28255,7 @@ static partial class Art
         SeedPacket("asparagus", [".h..h.", ".G..G.", "hG.hGh", "Gg.GgG", "gg.ggg", ".g..g."]);
         SeedPacket("raspberry", [".g..g.", "..gg..", ".jqjq.", "jqjqjq", "qjqjqq", ".qjqq."]);
         SeedPacket("broccoli", [".gGgg.", "gGgfGg", "fggGgf", ".fGGf.", "..GG..", "..GG.."]);
+        SeedPacket("brussels_sprout", ["..gg..", ".gGGg.", "gGfGGg", "gGGgGg", ".ggGg.", "..ff.."]);
         GreenGoods();
     }
 
@@ -28304,6 +28306,20 @@ static partial class Art
                     {
                         c.Px(x, y, "ffffff").Px(x + 1, y, "f4ecd8").Px(x, y + 1, "f4ecd8").Px(x + 1, y + 1, "f8d830");
                     }
+                }
+
+                break;
+            case "brussels_sprout" when stage == 1:
+                Leaves(c, leaf, 2.6f, 2.2f, (5.5f, 11.5f), (10.5f, 11.5f), (8f, 9.5f));
+                break;
+            case "brussels_sprout":
+                Part(c, l => l.Rect(7, ripe ? 3 : 7, 2, ripe ? 11 : 7, BroccoliStalk.Mid).Rect(7, ripe ? 3 : 7, 1, ripe ? 11 : 7, BroccoliStalk.Light), 0.55f);
+                Leaves(c, leaf, 3.4f, 2.2f, (4f, ripe ? 5.5f : 8.5f), (12f, ripe ? 5.5f : 8.5f), (8f, ripe ? 2.5f : 6.5f));
+
+                foreach ((int x, int y) in ripe ? [(6, 6), (9, 8), (6, 10), (9, 12)] : new[] { (6, 10), (9, 11) })
+                {
+                    Part(c, l => l.Ball(x, y, ripe ? 1.8f : 1.2f, ripe ? 1.8f : 1.2f, SproutGreen), 0.55f);
+                    c.Px(x - 1, y - 1, "d4f4a0");
                 }
 
                 break;
@@ -28375,6 +28391,14 @@ static partial class Art
             {
                 Part(c, l => l.Ball(x, y, 3.2f, 3.4f, Raspberry), 0.6f);
                 c.Px((int)x - 1, (int)y - 2, "ffc4d4").Px((int)x, (int)y, Raspberry.Dark).Px((int)x + 1, (int)y - 1, Raspberry.Light).Px((int)x - 2, (int)y + 1, Raspberry.Light).Px((int)x + 1, (int)y + 2, Raspberry.Dark);
+            }
+        });
+        Drawn("brussels_sprout", c =>
+        {
+            foreach ((float x, float y) in new[] { (5f, 8.5f), (11f, 8f), (8f, 11.5f), (7.5f, 5f) })
+            {
+                Part(c, l => l.Ball(x, y, 3.2f, 3.2f, SproutGreen), 0.6f);
+                c.Line((int)x - 1, (int)y - 2, (int)x, (int)y + 2, SproutGreen.Light).Px((int)x + 1, (int)y, SproutGreen.Dark).Px((int)x, (int)y + 1, SproutGreen.Dark);
             }
         });
         Drawn("broccoli", c =>
