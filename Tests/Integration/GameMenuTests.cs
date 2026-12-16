@@ -429,25 +429,6 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         heard.ShouldBe([(false, true), (false, false)]);
     }
 
-    /// <summary>The pause page offers the tile marker, off until chosen, and tells of each change.</summary>
-    [Test]
-    public void TheTileMarkerCanBeSwitchedFromThePausePage()
-    {
-        List<bool> told = [];
-        menu.MarkerChanged = told.Add;
-        menu.Open(MenuPage.Pause);
-        Refresh();
-
-        CheckBox marker = menu.All<CheckBox>().Single(box => box.Text == "Tile marker");
-        marker.ButtonPressed.ShouldBeFalse();
-
-        marker.ButtonPressed = true;
-        marker.ButtonPressed = false;
-
-        told.ShouldBe([true, false]);
-        menu.Marker.ShouldBeFalse();
-    }
-
     /// <summary>The map page draws every kind of area and follows who is on it.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

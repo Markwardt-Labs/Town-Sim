@@ -279,12 +279,9 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         toggles.AddChild(music);
         CheckBox sounds = Toggle("Sounds", current.Sounds);
         toggles.AddChild(sounds);
-        CheckBox marker = Toggle("Tile marker", current.TileMarker);
-        toggles.AddChild(marker);
         // Told outright, as the engine's own choice passes over the box beside and leaves the first one out of reach.
         Beside(open, music);
         Beside(music, sounds);
-        Beside(sounds, marker);
 
         Button storyteller = Entry(column, "", () => { });
         HBoxContainer local = ui.Row();
@@ -324,7 +321,6 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
             Open = open.ButtonPressed,
             Music = music.ButtonPressed,
             Sounds = sounds.ButtonPressed,
-            TileMarker = marker.ButtonPressed,
             Ai = new AiSettings { Provider = provider, LocalModel = model.Text.Trim(), LocalServer = server.Text.Trim() },
         };
         Entry(column, "Back", () => Open(TitlePage.Home));

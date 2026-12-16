@@ -237,19 +237,10 @@ internal sealed partial class Main : Node
             return;
         }
 
-        GameScreen screen = new(Screens, started.Session, settings.Music) { Effects = settings.Sounds, Marker = settings.TileMarker };
+        GameScreen screen = new(Screens, started.Session, settings.Music) { Effects = settings.Sounds };
         screen.Tuned = (tunes, effects) =>
         {
             string trouble = Keep(Preferences.Load() with { Music = tunes, Sounds = effects });
-
-            if (trouble.Length > 0)
-            {
-                screen.Warn(trouble);
-            }
-        };
-        screen.MarkerChanged = on =>
-        {
-            string trouble = Keep(Preferences.Load() with { TileMarker = on });
 
             if (trouble.Length > 0)
             {

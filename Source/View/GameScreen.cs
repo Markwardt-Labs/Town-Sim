@@ -61,11 +61,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     /// <summary>Gets or sets what is told the player's choice of music and sound effects, to be remembered.</summary>
     public Action<bool, bool>? Tuned { get; set; }
 
-    /// <summary>Gets or sets whether the tile a held tool would act on is outlined.</summary>
+    /// <summary>Gets or sets whether the tile a held tool would act on is outlined, which the tile marker key switches.</summary>
     public bool Marker { get; set; }
-
-    /// <summary>Gets or sets what is told when the tile marker is switched on the pause page.</summary>
-    public Action<bool>? MarkerChanged { get; set; }
 
     /// <summary>Tells the player something that has gone wrong on this machine.</summary>
     /// <param name="words">What to tell them.</param>
@@ -103,12 +100,6 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         menu.Quit = () => Leave("");
         services.Sounds.Muted = !Effects;
         menu.Hearing = (music, Effects);
-        menu.Marker = Marker;
-        menu.MarkerChanged = on =>
-        {
-            Marker = on;
-            MarkerChanged?.Invoke(on);
-        };
         menu.Heard = (tune, effects) =>
         {
             (music, Effects) = (tune, effects);
@@ -212,9 +203,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         bool seated = Seated(state, self);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying || seated;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
-        world.Highlight(Marker && !busy && !self.Afloat && !self.Flying && self.Held is { } held && Aims(held)
-            ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
+        bool aiming = !busy && !self.Afloat && !self.Flying && self.Held is { } held && Aims(held);
+        world.Highlight(Marker && aiming
+            ? self.Held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
             : null);
+        hud.MarkerHint = aiming && !menu.Pad ? (Marker ? "V: Hide tile marker" : "V: Show tile marker") : "";
         hud.Covered = menu.IsOpen || self.Conversation is not null || seated;
         hud.Paged = menu.IsOpen;
         hud.Talking = !menu.IsOpen && self.Conversation is not null;
@@ -425,6 +418,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         else if (@event.IsActionPressed("next_ride"))
         {
             session.Send(new PlayerCommand { Kind = CommandKind.PickRide });
+            GetViewport().SetInputAsHandled();
+        }
+        else if (@event.IsActionPressed("tile_marker"))
+        {
+            Marker = !Marker;
             GetViewport().SetInputAsHandled();
         }
         else if (@event.IsActionPressed("chat"))

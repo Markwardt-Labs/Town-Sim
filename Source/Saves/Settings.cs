@@ -26,9 +26,6 @@ internal sealed record Settings
     /// <summary>Gets whether sound effects play.</summary>
     public bool Sounds { get; init; } = true;
 
-    /// <summary>Gets whether the tile a held tool would act on is outlined.</summary>
-    public bool TileMarker { get; init; }
-
     /// <summary>Gets the secret that marks the characters played from this machine as its own.</summary>
     public string Key
     {

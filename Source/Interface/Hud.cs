@@ -16,6 +16,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private VBoxContainer messages = null!;
     private TextureRect dial = null!;
     private Label hint = null!;
+    private Label marking = null!;
     private Label clock = null!;
     private Label banner = null!;
     private Label named = null!;
@@ -39,6 +40,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
     /// <summary>Gets or sets a value indicating whether a menu or a talk is over the screen, which puts away the hotbar.</summary>
     public bool Covered { get; set; }
+
+    /// <summary>Gets or sets the words that say which key shows or hides the tile marker, or empty where there is none to offer.</summary>
+    public string MarkerHint { get; set; } = "";
 
     /// <summary>Gets or sets a value indicating whether a menu page is open.</summary>
     public bool Paged { get; set; }
@@ -128,6 +132,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         hint = Outlined(ui.Text("", 7, new Color(1, 0.95f, 0.7f)));
         hint.HorizontalAlignment = HorizontalAlignment.Center;
         Pin(hint, 0.5f, 1, new Vector2(-120, -44), new Vector2(240, 12));
+
+        marking = Outlined(ui.Text("", 7, new Color(0.8f, 0.95f, 1)));
+        marking.HorizontalAlignment = HorizontalAlignment.Right;
+        Pin(marking, 1, 1, new Vector2(-154, -44), new Vector2(150, 12));
 
         clock = Outlined(ui.Text("", 8, new Color(1, 0.9f, 0.5f)));
         clock.HorizontalAlignment = HorizontalAlignment.Center;
@@ -352,6 +360,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         toolbar.OffsetBottom = toolbar.OffsetTop + 28;
         hint.OffsetTop = raised ? -16 : -44;
         hint.OffsetBottom = hint.OffsetTop + 12;
+        marking.OffsetTop = hint.OffsetTop;
+        marking.OffsetBottom = hint.OffsetBottom;
         clock.OffsetTop = raised ? -30 : -58;
         clock.OffsetBottom = clock.OffsetTop + 12;
         banner.OffsetTop = banner.OffsetBottom = raised ? 36 : 4;
@@ -422,6 +432,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         hint.Text = prompt;
         // The prompt would peek out from behind what is being typed.
         hint.Visible = !chat.Visible;
+        marking.Text = MarkerHint;
+        marking.Visible = MarkerHint.Length > 0 && !chat.Visible && !Covered;
         string timing = self.Dash is { } run ? $"{(run.Next == run.Flags.Count - 1 ? "Back to the post" : $"Flag {run.Next + 1} of {run.Flags.Count - 1}")}   {self.DashSeconds:0.0}s   Gold {run.Gold:0.0}s"
             : self.Map == "arena" ? Bout(state)
             : state.Supper.Running ? Service(state, self)

@@ -14,10 +14,10 @@ The title screen offers:
 | **Start** | Names a new campaign, has you make your character for it and begins |
 | **Load** | Lists every campaign, the latest first |
 | **Join** | Joins a friend's game at the address you type |
-| **Settings** | **Let friends join**, **Music**, **Sounds**, **Tile marker** and the **AI storyteller** (`Off`, `Claude`, `Codex` or `Local`, with its model and server), all remembered on this computer |
+| **Settings** | **Let friends join**, **Music**, **Sounds** and the **AI storyteller** (`Off`, `Claude`, `Codex` or `Local`, with its model and server), all remembered on this computer |
 | **Quit** | Closes the game |
 
-A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen has the music, sound and tile marker switches too. The tile marker outlines the tile a held tool (hoe, watering can, axe, pickaxe, net, bow, seeds and the like) would act on; it is hidden until switched on, and remembered on this computer.
+A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen has the music and sound switches too.
 
 You begin on day 1 of spring with a tent, 500g, a hoe, watering can, axe, pickaxe, sword and fishing rod, 15 parsnip seeds and 3 bread. A first-days routine:
 
@@ -55,6 +55,7 @@ Anywhere in the game, **Change appearance** on the pack page or the pause page o
 | Get on or off your horse or steam vehicle | H | Press the left stick |
 | Change which you ride | G | **Choose** on the build page |
 | Map | M | Press the right stick |
+| Show or hide the tile marker, the outline on the tile a held hoe, watering can, axe, pickaxe, net, bow, seed or the like would act on (hidden at first, and a hint beside the hotbar names the key while such a tool is out) | V | none |
 | Chat | Enter | none |
 | Gesture: wave, heart, laugh, look out, dance, angel | F1 to F6, or the pause screen | the pause screen |
 | Close, end a talk, pause | Esc | B |

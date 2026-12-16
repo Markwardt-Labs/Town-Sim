@@ -64,12 +64,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     /// <summary>Gets or sets what is told when either is switched on the pause page.</summary>
     public Action<bool, bool>? Heard { get; set; }
 
-    /// <summary>Gets or sets whether the tile a held tool would act on is outlined, as the pause page shows it.</summary>
-    public bool Marker { get; set; }
-
-    /// <summary>Gets or sets what is told when the tile marker is switched on the pause page.</summary>
-    public Action<bool>? MarkerChanged { get; set; }
-
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -2822,7 +2816,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         PanelContainer keys = services.Ui.Inset();
         page.AddChild(keys);
-        Label controls = services.Ui.Text(Pad ? "Left stick or D-pad walks, and holding a trigger sprints. X uses the held item, A interacts. The shoulder buttons pick from the hotbar, and turn pages in a menu. Y pack, Back build, Start journal, B closes or pauses. Pressing the left stick gets on or off your horse or vehicle (choose which on the build page), pressing the right stick opens the map and tilting it scrolls a page. A keyboard is needed to chat." : "WASD move, and holding Shift sprints. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse or vehicle, G next ride, T move on, Enter chat, F1 to F6 gestures.", 7);
+        Label controls = services.Ui.Text(Pad ? "Left stick or D-pad walks, and holding a trigger sprints. X uses the held item, A interacts. The shoulder buttons pick from the hotbar, and turn pages in a menu. Y pack, Back build, Start journal, B closes or pauses. Pressing the left stick gets on or off your horse or vehicle (choose which on the build page), pressing the right stick opens the map and tilting it scrolls a page. A keyboard is needed to chat." : "WASD move, and holding Shift sprints. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse or vehicle, G next ride, T move on, V tile marker, Enter chat, F1 to F6 gestures.", 7);
         controls.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         controls.CustomMinimumSize = new Vector2(280, 0);
         keys.AddChild(controls);
@@ -2845,13 +2839,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         effects.Toggled += on => Switch((Hearing.Music, on));
         sound.AddChild(tunes);
         sound.AddChild(effects);
-        CheckBox marker = new() { Text = "Tile marker", ButtonPressed = Marker, FocusMode = FocusModeEnum.None };
-        marker.Toggled += on =>
-        {
-            Marker = on;
-            MarkerChanged?.Invoke(on);
-        };
-        sound.AddChild(marker);
         page.AddChild(sound);
         page.AddChild(services.Ui.Button("Resume", Close));
         page.AddChild(services.Ui.Button("Change appearance", () => Open(MenuPage.Wardrobe)));

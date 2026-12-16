@@ -309,25 +309,33 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Frame().ToString().ShouldBe("SlotSelected");
     }
 
-    /// <summary>The tile marker is hidden until it is switched on, and hidden again when switched off.</summary>
+    /// <summary>The tile marker is hidden until its key shows it, the key hides it again, and a hint beside the tool says which key it is.</summary>
     [Test]
-    public void TheTileMarkerIsHiddenUnlessSwitchedOn()
+    public void TheTileMarkerIsShownAndHiddenByItsKey()
     {
         bool Marked()
             => screen.All<Sprite2D>().Any(sprite => sprite.Visible && sprite.ZIndex == 1 && sprite.Texture == screens.Art.Get("cursor"));
 
         game.Hold(player, "hoe");
         Tick();
-        screen.Marker.ShouldBeFalse();
         Marked().ShouldBeFalse();
+        screen.Words().ShouldContain("V: Show tile marker");
 
-        screen.Marker = true;
+        Press("tile_marker");
         Tick();
         Marked().ShouldBeTrue();
+        screen.Words().ShouldContain("V: Hide tile marker");
+        screen.Words().ShouldNotContain("V: Show tile marker");
 
-        screen.Marker = false;
+        Press("tile_marker");
         Tick();
         Marked().ShouldBeFalse();
+        screen.Words().ShouldContain("V: Show tile marker");
+
+        game.Hold(player, "sword");
+        Tick();
+        screen.Words().ShouldNotContain("V: Show tile marker");
+        screen.Words().ShouldNotContain("V: Hide tile marker");
     }
 
     /// <summary>The sprint key hurries a walk, and says nothing while standing still.</summary>
