@@ -19,7 +19,7 @@ The title screen offers:
 
 A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen has the music and sound switches too.
 
-You begin on day 1 of spring with a tent, an axe and a pickaxe, and nothing else: no tabs but the Pack and the Journal, no money and no neighbors. The game opens up as you go. The Journal's **Mission** says what to do next, and finishing a step reveals more:
+You begin on day 1 of spring with a tent, an axe and a pickaxe, and nothing else: no tabs but the Pack and the Journal, no money and no neighbors. The game opens up as you go. The **Mission** panel in the top left corner, and the Journal's **Mission**, say what to do next, and finishing a step reveals more:
 
 1. Gather 20 wood from the trees and 15 stone from the rocks.
 2. The **Craft** tab appears. Make a hoe and a watering can.
@@ -61,6 +61,7 @@ Anywhere in the game, **Change appearance** on the pack page or the pause page o
 | Change which you ride | G | **Choose** on the build page |
 | Map | M | Press the right stick |
 | Show or hide the tile marker, the outline on the tile a held hoe, watering can, axe, pickaxe, net, bow, seed or the like would act on (hidden at first, and a hint beside the hotbar names the key while such a tool is out) | V | none |
+| Fold or open the mission panel (the key shows in its corner, and alone when it is folded; clicking it does the same) | Q | none |
 | Chat | Enter | none |
 | Gesture: wave, heart, laugh, look out, dance, angel | F1 to F6, or the pause screen | the pause screen |
 | Close, end a talk, pause | Esc | B |

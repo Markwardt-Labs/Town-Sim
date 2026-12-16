@@ -430,6 +430,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             Marker = !Marker;
             GetViewport().SetInputAsHandled();
         }
+        else if (@event.IsActionPressed("mission"))
+        {
+            hud.ToggleMission();
+            GetViewport().SetInputAsHandled();
+        }
         else if (@event.IsActionPressed("chat"))
         {
             hud.OpenChat();
@@ -1128,25 +1133,16 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             case SimEventKind.Sound when here:
                 services.Sounds.Play(happened.Text, happened.Map.Length == 0 ? 0 : MathF.Sqrt(((happened.X - self.X) * (happened.X - self.X)) + ((happened.Y - self.Y) * (happened.Y - self.Y))));
                 break;
-            // The calendar already shows the day and its part, so their passing is only noted with the other short messages.
-            case SimEventKind.Toast:
-            case SimEventKind.PhaseChanged:
-                hud.Toast(happened.Text);
-                break;
             case SimEventKind.Chat:
                 hud.Toast(happened.Text, true);
                 break;
             case SimEventKind.ChatHeld:
                 hud.Restore(happened.Text);
                 break;
-            case SimEventKind.Announce:
-                hud.Announce(happened.Text);
-                break;
             case SimEventKind.DayStarted:
                 // The host forgets who was walking overnight, so a key still held is told again.
                 forgotten = true;
                 menu.Close();
-                hud.Toast(happened.Text);
 
                 if (session.State is { } morning)
                 {

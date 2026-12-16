@@ -24875,6 +24875,7 @@ static partial class Art
         Add("ui_logo", Logo());
         Add("ui_coin", Coin());
         Add("ui_toast", Framed(8, outline, [("d9863a", "a05020")], "7a3e12"));
+        Add("ui_key", Framed(13, outline, [("fff6d8", "b8803f")], "f4d9a0"));
         Add("ui_morning", Sunrise());
         Add("ui_afternoon", Sun());
         Add("ui_evening", Moon());

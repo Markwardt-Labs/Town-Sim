@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>What is always on screen: the time of day, hotbar, bars, messages and chat.</summary>
+/// <summary>What is always on screen: the time of day, current mission, hotbar, bars and chat.</summary>
 internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand> send) : Control
 {
     private readonly List<SlotButton> slots = [];
@@ -8,17 +8,12 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly ProgressBar energy = new();
     private readonly List<Control> gauges = [];
     private readonly List<(Label Label, float Left, float Width, bool Said)> toasts = [];
-    private readonly List<(Control Board, Label Label, string Item, int Count, float Left)> pickups = [];
-    private readonly Dictionary<string, int> carried = [];
-    private BoxContainer gained = null!;
     private readonly List<string> unsent = [];
-    private bool counted;
     private VBoxContainer messages = null!;
     private TextureRect dial = null!;
     private Label hint = null!;
     private Label marking = null!;
     private Label clock = null!;
-    private Label banner = null!;
     private Label named = null!;
     private float namedSeconds;
     // How far down the screen the messages may reach while a talk's panel is below them.
@@ -33,7 +28,15 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private PanelContainer toolbar = null!;
     private bool raised;
     private LineEdit chat = null!;
-    private float bannerSeconds;
+    private PanelContainer mission = null!;
+    private Control missionKey = null!;
+    private Control missionSpacer = null!;
+    private Label missionTitle = null!;
+    private Label missionText = null!;
+    private int missionAt = -1;
+    private float missionSeconds;
+    private bool missionShut;
+    private readonly float missionWidth = 118;
     private PanelContainer recap = null!;
     private VBoxContainer recapLines = null!;
     private float recapSeconds;
@@ -58,6 +61,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
     /// <summary>Gets or sets where the left edge of a page or board in the middle of the screen lies, which the news keeps clear of, or 0 when there is none.</summary>
     public float Beside { get; set; }
+
+    /// <summary>Gets a value indicating whether the mission panel is folded away, leaving only its key.</summary>
+    public bool MissionShut => missionShut;
 
     /// <summary>Gets a value indicating whether a chat line is being typed.</summary>
     public bool IsTyping => chat.Visible;
@@ -88,9 +94,35 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         dial.Name = "TimeOfDay";
         Pin(dial, 1, 0, new Vector2(-20, 4), new Vector2(16, 16));
 
-        banner = ui.Banner();
-        Pin(banner, 0.5f, 0, new Vector2(-160, 4), new Vector2(320, 0));
-        banner.GrowHorizontal = GrowDirection.Both;
+        mission = ui.Plank();
+        mission.MouseFilter = MouseFilterEnum.Ignore;
+        VBoxContainer missionBody = ui.Column(1);
+        mission.AddChild(missionBody);
+        HBoxContainer missionHead = ui.Row(3);
+        missionSpacer = new Control { CustomMinimumSize = new Vector2(13, 13), MouseFilter = MouseFilterEnum.Ignore };
+        missionHead.AddChild(missionSpacer);
+        missionTitle = ui.Text("", 7, ui.Gold);
+        missionTitle.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        missionHead.AddChild(missionTitle);
+        missionBody.AddChild(missionHead);
+        missionText = ui.Text("", 7, ui.Light);
+        missionText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        missionText.CustomMinimumSize = new Vector2(missionWidth, 0);
+        missionBody.AddChild(missionText);
+        Pin(mission, 0, 0, new Vector2(4, 4), Vector2.Zero);
+
+        string key = InputMap.ActionGetEvents("mission").OfType<InputEventKey>().Select(press => OS.GetKeycodeString(press.PhysicalKeycode)).FirstOrDefault() ?? "";
+        missionKey = ui.KeyCap(key);
+        missionKey.Name = "MissionKey";
+        missionKey.GuiInput += press =>
+        {
+            if (press is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            {
+                ToggleMission();
+                missionKey.AcceptEvent();
+            }
+        };
+        Pin(missionKey, 0, 0, new Vector2(10, 10), new Vector2(13, 13));
 
         recap = ui.Plank();
         recapLines = ui.Column(2);
@@ -106,10 +138,6 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         Pin(messages, 0, 1, new Vector2(5, -150), new Vector2(260, 100));
         // More than the box holds piles up into the screen, not down under the hotbar.
         messages.GrowVertical = GrowDirection.Begin;
-
-        gained = new BoxContainer { Vertical = true, Alignment = BoxContainer.AlignmentMode.End, MouseFilter = MouseFilterEnum.Ignore };
-        gained.AddThemeConstantOverride("separation", 1);
-        Pin(gained, 0, 1, new Vector2(5, -42), new Vector2(104, 39));
 
         toolbar = ui.Plank();
         HBoxContainer row = ui.Row(0);
@@ -159,10 +187,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        // News waits for an open page or board to be shut, rather than peek out from behind it.
-        bool hidden = Paged || Beside > 0 || Reeling || (Talking && Crowded());
-        bannerSeconds -= hidden ? 0 : (float)delta;
-        banner.Visible = bannerSeconds > 0 && !hidden;
+        missionSeconds -= (float)delta;
+        PlaceMission();
 
         foreach (Control gauge in gauges)
         {
@@ -173,13 +199,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         recapSeconds = MathF.Max(0, recapSeconds - (float)delta);
         // The board of the day gone steps aside for any page that is opened over it.
         recap.Visible = recapSeconds > 0 && !Covered;
-        // Long news hangs further down than the board starts.
-        recap.OffsetTop = recap.OffsetBottom = banner.Visible ? MathF.Max(46, banner.OffsetTop + banner.Size.Y + 2) : 46;
+        recap.OffsetTop = recap.OffsetBottom = 46;
         recap.Modulate = Colors.White with { A = Math.Clamp(recapSeconds, 0, 1) };
         // A race's clock takes the newest messages' line. A talk's panel lies over the foot of the screen, so news is read at the top until it ends, above the name tab of a tall one.
         messages.OffsetBottom = Talking ? MathF.Min(talkingFoot, Size.Y - Under - 2) - Size.Y : clock.Visible ? -59 : chat.Visible ? -53 : -46;
-        // What was just picked up would only peek out from behind a page.
-        gained.Visible = !chat.Visible && !Paged && !Talking;
         // With the hotbar put away for a board, what is typed goes where it was, under the board rather than behind it.
         chat.OffsetTop = Beside > 0 ? -18 : -50;
         chat.OffsetBottom = chat.OffsetTop + 14;
@@ -207,21 +230,13 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
 
         TrimToasts();
+    }
 
-        for (int index = pickups.Count - 1; index >= 0; index--)
-        {
-            (Control board, Label label, string item, int count, float left) = pickups[index];
-            // What is picked up in a talk is still news once it is over.
-            left -= Talking ? 0 : (float)delta;
-            pickups[index] = (board, label, item, count, left);
-            board.Modulate = Colors.White with { A = Math.Clamp(left * 2, 0, 1) };
-
-            if (left <= 0)
-            {
-                board.QueueFree();
-                pickups.RemoveAt(index);
-            }
-        }
+    /// <summary>Folds the mission panel away, or opens it again.</summary>
+    public void ToggleMission()
+    {
+        missionShut = !missionShut;
+        mission.Visible = missionKey.Visible && !missionShut;
     }
 
     /// <summary>Starts typing a chat line.</summary>
@@ -260,8 +275,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
     }
 
-    /// <summary>Shows a short message.</summary>
-    /// <param name="text">The message.</param>
+    /// <summary>Shows a chat line, or a warning about this machine, for a moment.</summary>
+    /// <param name="text">The words.</param>
     /// <param name="said">Whether a player typed it, which keeps it wide enough to read beside a page.</param>
     public void Toast(string text, bool said = false)
     {
@@ -276,6 +291,38 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
     }
 
+    // The keycap stays where it is whether the panel is open or not, so the panel is set down to put its own corner under it.
+    private void PlaceMission()
+    {
+        if (!mission.Visible)
+        {
+            return;
+        }
+
+        Vector2 inside = missionSpacer.GlobalPosition - mission.GlobalPosition;
+        mission.OffsetLeft = mission.OffsetRight = missionKey.OffsetLeft - inside.X;
+        mission.OffsetTop = mission.OffsetBottom = missionKey.OffsetTop - inside.Y;
+    }
+
+    // The mission is read twice a second, since its count may come from a total that nothing else shows.
+    private void ShowMission(GameState state)
+    {
+        int at = state.World.Mission < services.Catalog.Missions.Count ? state.World.Mission : -1;
+
+        if (at >= 0 && (at != missionAt || missionSeconds <= 0))
+        {
+            MissionInfo info = services.Catalog.Missions[at];
+            int done = Math.Min(services.Settlement.Progress(new SimContext(state, services.Catalog, Random.Shared), info), info.Target);
+            missionTitle.Text = $"{info.Title} ({done}/{info.Target})";
+            missionText.Text = info.Text;
+            missionSeconds = 0.5f;
+        }
+
+        missionAt = at;
+        missionKey.Visible = at >= 0 && !Covered;
+        mission.Visible = missionKey.Visible && !missionShut;
+    }
+
     // The held item's name sits in the first free line above the hotbar, or under it while it rides at the top.
     private void PlaceName(float seconds)
     {
@@ -288,7 +335,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
 
         named.Modulate = Colors.White with { A = Math.Clamp(namedSeconds * 2, 0, 1) };
-        float top = raised ? (banner.Visible ? banner.Position.Y + banner.Size.Y + 1 : toolbar.OffsetBottom + 2)
+        float top = raised ? toolbar.OffsetBottom + 2
             : clock.Visible ? -71
             : hint.Text.Length > 0 ? -57
             : -44;
@@ -301,11 +348,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
     }
 
-    // A tall talk leaves the news less room than the banner takes, which then waits until it is over.
-    private bool Crowded()
-        => toasts.Count > 0 && Size.Y + messages.OffsetBottom - messages.GetCombinedMinimumSize().Y < banner.OffsetTop + banner.Size.Y + 2;
-
-    // The oldest messages make way where the pile would reach the banner or a raised hotbar. A new one is only measured once its words have been wrapped.
+    // The oldest messages make way where the pile would reach a raised hotbar. A new one is only measured once its words have been wrapped.
     private void TrimToasts()
     {
         if (toasts.Count < 2 || toasts[^1].Left > 5.9f)
@@ -313,15 +356,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             return;
         }
 
-        float top = 2;
-
-        foreach (Control above in (Control[])[banner, toolbar])
-        {
-            if (above.Visible && (above != toolbar || raised))
-            {
-                top = MathF.Max(top, above.Position.Y + above.Size.Y + 2);
-            }
-        }
+        float top = raised ? toolbar.Position.Y + toolbar.Size.Y + 2 : 2;
 
         while (toasts.Count > 1 && messages.GetCombinedMinimumSize().Y > Size.Y + messages.OffsetBottom - top)
         {
@@ -352,7 +387,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         stowed = self.Stowed;
     }
 
-    // The prompts and timings keep to the bottom, closing the gap the toolbar leaves, and the banner drops below it.
+    // The prompts and timings keep to the bottom, closing the gap the toolbar leaves.
     private void Arrange()
     {
         toolbar.AnchorTop = toolbar.AnchorBottom = raised ? 0 : 1;
@@ -364,20 +399,6 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         marking.OffsetBottom = hint.OffsetBottom;
         clock.OffsetTop = raised ? -30 : -58;
         clock.OffsetBottom = clock.OffsetTop + 12;
-        banner.OffsetTop = banner.OffsetBottom = raised ? 36 : 4;
-    }
-
-    /// <summary>Shows a banner.</summary>
-    /// <param name="text">The news.</param>
-    public void Announce(string text)
-    {
-        banner.Text = text;
-        float width = banner.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, services.Art.LetteringSize).X + 28;
-        width = Math.Clamp(width, 90, 320);
-        banner.OffsetLeft = -width / 2;
-        banner.OffsetRight = width / 2;
-        bannerSeconds = 6;
-        Toast(text);
     }
 
     /// <summary>Shows for a while what was done in the day just ended.</summary>
@@ -416,8 +437,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     public void Refresh(GameState state, PlayerState self, string prompt)
     {
         dial.Texture = services.Art.Get(state.Dial);
+        ShowMission(state);
 
-        Gain(self);
         NameHeld(self);
 
         for (int index = 0; index < slots.Count; index++)
@@ -473,62 +494,6 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             chat.Text = unsent[0];
             chat.CaretColumn = chat.Text.Length;
             unsent.RemoveAt(0);
-        }
-    }
-
-    // What is in the pack is compared from one refresh to the next, so that anything gained, from any source, is shown as a pickup; the first look only sets the baseline.
-    private void Gain(PlayerState self)
-    {
-        Dictionary<string, int> now = [];
-
-        foreach (ItemStack stack in self.Inventory.OfType<ItemStack>())
-        {
-            now[stack.Item] = now.GetValueOrDefault(stack.Item) + stack.Count;
-        }
-
-        if (counted)
-        {
-            foreach ((string item, int count) in now)
-            {
-                if (count > carried.GetValueOrDefault(item) && services.Catalog.Items.ContainsKey(item))
-                {
-                    Pickup(item, count - carried.GetValueOrDefault(item));
-                }
-            }
-        }
-
-        counted = true;
-        carried.Clear();
-
-        foreach ((string item, int count) in now)
-        {
-            carried[item] = count;
-        }
-    }
-
-    private void Pickup(string item, int count)
-    {
-        int at = pickups.FindIndex(pickup => pickup.Item == item);
-        int total = at >= 0 ? pickups[at].Count + count : count;
-        string name = services.Catalog.Items[item].Name;
-        string words = $"+{total} {name}";
-
-        if (at >= 0)
-        {
-            pickups[at].Label.Text = words;
-            pickups[at] = (pickups[at].Board, pickups[at].Label, item, total, 4);
-            return;
-        }
-
-        PanelContainer board = services.Ui.Pickup(services.Art.Get("item_" + item), words, out Label label);
-        board.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-        gained.AddChild(board);
-        pickups.Add((board, label, item, total, 4));
-
-        while (pickups.Count > 2)
-        {
-            pickups[0].Board.QueueFree();
-            pickups.RemoveAt(0);
         }
     }
 

@@ -138,26 +138,21 @@ internal sealed class TablePanelTests(Node testScene) : TestClass(testScene)
     }
 
     [Test]
-    public async Task NewsKeepsClearOfTheFrame()
+    public async Task ChatKeepsClearOfTheFrame()
     {
         game.Send(player, CommandKind.Interact, table);
         await TestScene.Frames(3);
         string words = "Ada: I have been fishing all day long off the pier and caught nothing but boots.";
         session.Pending.Add(new SimEvent { Kind = SimEventKind.Chat, Text = words });
-        session.Pending.Add(new SimEvent { Kind = SimEventKind.Announce, Text = "The sewing circle would like more blue dye than it has." });
         await TestScene.Frames(5);
 
         TablePanel panel = screen.FindChildren("*", "", true, false).OfType<TablePanel>().Single();
         float edge = panel.All<PanelContainer>().First().GlobalPosition.X;
         Label said = screen.All<Label>().Single(label => label.Text == words);
         said.GetGlobalRect().End.X.ShouldBeLessThanOrEqualTo(edge);
-        List<Label> announced = [.. screen.All<Label>().Where(label => label.Text.StartsWith("The sewing circle", StringComparison.Ordinal) && label.IsVisibleInTree())];
-        announced.Count.ShouldBe(1);
-        announced[0].GetGlobalRect().End.X.ShouldBeLessThanOrEqualTo(edge);
 
         game.Send(player, CommandKind.LeaveTable);
         await TestScene.Frames(5);
-        screen.All<Label>().Count(label => label.Text.StartsWith("The sewing circle", StringComparison.Ordinal) && label.IsVisibleInTree()).ShouldBe(2);
         said.Size.X.ShouldBeGreaterThan(edge);
     }
 

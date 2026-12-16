@@ -173,25 +173,6 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>News waits for an open page to be shut.</summary>
-    /// <returns>A task for the frames.</returns>
-    [Test]
-    public async Task ABannerWaitsForThePageToShut()
-    {
-        GameScreen screen = await Show(new Vector2I(480, 270));
-        Hud hud = screen.All<Hud>().Single();
-        hud.Announce("Big news!");
-        Label banner = screen.All<Label>().First(label => label.Text == "Big news!" && label.GetParent() == hud);
-
-        hud.Paged = true;
-        hud._Process(10);
-        banner.Visible.ShouldBeFalse();
-
-        hud.Paged = false;
-        hud._Process(0.1);
-        banner.Visible.ShouldBeTrue();
-    }
-
     /// <summary>What is said while a page is open wraps beside it instead of running on underneath.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

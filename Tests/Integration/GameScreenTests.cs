@@ -572,13 +572,13 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         string home = player.Map;
         MapState map = game.State.Maps[home];
         game.State.Maps.Remove(home);
-        Happen(new SimEvent { Kind = SimEventKind.Toast, Text = "Early news." });
+        Happen(new SimEvent { Kind = SimEventKind.Chat, Text = "Bo: Early news." });
         screen.Words().ShouldNotContain("Early news.");
 
         game.State.Maps[home] = map;
         Tick();
 
-        screen.Words().ShouldContain("Early news.");
+        screen.Words().ShouldContain("Bo: Early news.");
     }
 
     /// <summary>Every kind of happening is shown without error.</summary>
@@ -597,9 +597,9 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
             Happen(new SimEvent { Kind = SimEventKind.Effect, Text = effect, Map = map, X = player.X, Y = player.Y });
         }
 
-        screen.Words().ShouldContain("A toast.");
+        screen.Words().ShouldNotContain("A toast.");
         screen.Words().ShouldContain("Bo: hi");
-        screen.Words().ShouldContain("Big news!");
+        screen.Words().ShouldNotContain("Big news!");
 
         game.Arrive("marigold");
         Happen(new SimEvent { Kind = SimEventKind.OpenShop, Text = "marigold" });

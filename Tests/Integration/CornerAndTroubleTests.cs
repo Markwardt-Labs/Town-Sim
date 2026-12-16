@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of where the banner sits and of what the title screen says after a failed save.</summary>
-internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScene)
+/// <summary>Tests of the corners of the screen and of what the title screen says after a failed save.</summary>
+internal sealed class CornerAndTroubleTests(Node testScene) : TestClass(testScene)
 {
     private ScreenServices screens = null!;
 
@@ -20,64 +20,10 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         GC.WaitForPendingFinalizers();
     }
 
-    /// <summary>The banner lies along the top, clear of the player, and stops short of the calendar however wide it grows.</summary>
+    /// <summary>A race's clock stays clear of what is said and of the chat line.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task TheBannerKeepsToTheTopAndClearOfTheCalendar()
-    {
-        TestGame game = new();
-        PlayerState player = game.Player;
-        FakeSession session = new() { State = game.State, PlayerId = player.Id, IsHost = true };
-        GameScreen screen = new(screens, session, false);
-        TestScene.AddChild(screen);
-        screen.SetProcess(false);
-        await TestScene.Frames();
-        string news = "The Anglers' Cup is on today: land the best catch today and win the prize!";
-        session.Pending.Add(new SimEvent { Kind = SimEventKind.Announce, Text = news });
-        screen._Process(0.05);
-        await TestScene.Frames(5);
-
-        Hud hud = screen.All<Hud>().Single();
-        Label banner = hud.GetChildren().OfType<Label>().Single(label => label.Text == news);
-        TextureRect dial = hud.GetChildren().OfType<TextureRect>().Single();
-
-        banner.Visible.ShouldBeTrue();
-        banner.GetGlobalRect().End.Y.ShouldBeLessThan(hud.Size.Y / 4);
-        banner.GetGlobalRect().End.X.ShouldBeLessThanOrEqualTo(dial.GetGlobalRect().Position.X);
-        banner.GetGlobalRect().Position.X.ShouldBeGreaterThanOrEqualTo(0f);
-        screen.QueueFree();
-        await TestScene.Frames();
-    }
-
-    /// <summary>News raises the banner, while a new day or part of the day, which the corner and calendar show, is only noted with the short messages.</summary>
-    /// <returns>A task for the frames.</returns>
-    [Test]
-    public async Task OnlyNewsRaisesTheBanner()
-    {
-        TestGame game = new();
-        FakeSession session = new() { State = game.State, PlayerId = game.Player.Id, IsHost = true };
-        GameScreen screen = new(screens, session, false);
-        TestScene.AddChild(screen);
-        screen.SetProcess(false);
-        await TestScene.Frames();
-        session.Pending.Add(new SimEvent { Kind = SimEventKind.DayStarted, Text = "Day 2 of Spring" });
-        session.Pending.Add(new SimEvent { Kind = SimEventKind.PhaseChanged, Text = "Afternoon" });
-        screen._Process(0.05);
-        await TestScene.Frames();
-        Hud hud = screen.All<Hud>().Single();
-        VBoxContainer messages = hud.GetChildren().OfType<VBoxContainer>().Single();
-
-        messages.Words().ShouldContain("Day 2 of Spring");
-        messages.Words().ShouldContain("Afternoon");
-        hud.GetChildren().OfType<Label>().ShouldNotContain(label => label.Visible && (label.Text == "Day 2 of Spring" || label.Text == "Afternoon"));
-        screen.QueueFree();
-        await TestScene.Frames();
-    }
-
-    /// <summary>A race's clock stays clear of messages and of the chat line.</summary>
-    /// <returns>A task for the frames.</returns>
-    [Test]
-    public async Task TheBannerAndTheClockKeepClear()
+    public async Task TheClockKeepsClearOfChat()
     {
         TestGame game = new();
         PlayerState player = game.Player;
@@ -87,18 +33,18 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         screen.SetProcess(false);
         await TestScene.Frames();
         player.Dash = new DashState { Course = "none", Map = "overworld", Flags = [TestAt.Of("settlement", 20, 30), TestAt.Of("settlement", 30, 30)], Mounted = false, Gold = 12 };
-        session.Pending.Add(new SimEvent { Kind = SimEventKind.Announce, Text = "The Anglers' Cup is on today: land the best catch today!" });
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.Chat, Text = "Bo: The Anglers' Cup is on today: land the best catch today!" });
         screen._Process(0.05);
         await TestScene.Frames(5);
         screen.All<Hud>().Single()._Process(0.05);
         await TestScene.Frames();
 
         Label[] labels = [.. screen.All<Hud>().Single().GetChildren().OfType<Label>()];
-        Label banner = labels.Single(label => label.Text.StartsWith("The Anglers", StringComparison.Ordinal));
+        Label said = screen.All<Label>().Single(label => label.Text.StartsWith("Bo: The Anglers", StringComparison.Ordinal));
         Label clock = labels.Single(label => label.Text.StartsWith("Flag", StringComparison.Ordinal));
         VBoxContainer messages = screen.All<Hud>().Single().GetChildren().OfType<VBoxContainer>().Single();
 
-        banner.Visible.ShouldBeTrue();
+        said.Visible.ShouldBeTrue();
         (messages.Position.Y + messages.Size.Y).ShouldBeLessThanOrEqualTo(clock.Position.Y);
 
         screen.All<Hud>().Single().OpenChat();
@@ -119,7 +65,7 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         Hud hud = new(screens, _ => { });
         TestScene.AddChild(hud);
         await TestScene.Frames();
-        TextureRect dial = hud.GetChildren().OfType<TextureRect>().Single();
+        TextureRect dial = hud.GetChildren().OfType<TextureRect>().First();
 
         foreach (DayPhase phase in Enum.GetValues<DayPhase>())
         {

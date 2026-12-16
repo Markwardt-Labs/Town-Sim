@@ -38,16 +38,10 @@ internal interface IUiKit
     /// <returns>The label.</returns>
     Label Toast(string text);
 
-    /// <summary>Makes a wide board for news of the day, shown over the world; its words are centered and want to be light.</summary>
-    /// <returns>The label.</returns>
-    Label Banner();
-
-    /// <summary>Makes a small board for an item just gained: its picture beside its words.</summary>
-    /// <param name="icon">The picture of the item.</param>
-    /// <param name="text">The words.</param>
-    /// <param name="label">The label holding the words, to change them later.</param>
-    /// <returns>The board.</returns>
-    PanelContainer Pickup(Texture2D icon, string text, out Label label);
+    /// <summary>Makes a small keycap showing the name of a key, for the corner of something that key works.</summary>
+    /// <param name="key">The key's name.</param>
+    /// <returns>The keycap, which takes the mouse.</returns>
+    Control KeyCap(string key);
 
     /// <summary>Makes a button.</summary>
     /// <param name="text">Its words.</param>
@@ -212,32 +206,18 @@ internal sealed class UiKit(IArt art) : IUiKit
     }
 
     /// <inheritdoc />
-    public Label Banner()
+    public Control KeyCap(string key)
     {
-        Label label = Text("", 8, Light);
-        StyleBoxTexture board = Frame("ui_plank", 4, 6);
-        board.ContentMarginLeft = 12;
-        board.ContentMarginRight = 12;
-        label.AddThemeStyleboxOverride("normal", board);
-        label.AddThemeColorOverride("font_outline_color", new Color(0.29f, 0.13f, 0.03f));
-        label.AddThemeConstantOverride("outline_size", 2);
+        TextureRect cap = Picture(art.Get("ui_key"), new Vector2(13, 13));
+        cap.MouseFilter = Control.MouseFilterEnum.Stop;
+        cap.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
+        Label label = Text(key, 7, new Color(0.25f, 0.12f, 0.03f));
+        label.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         label.HorizontalAlignment = HorizontalAlignment.Center;
-        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.VerticalAlignment = VerticalAlignment.Center;
         label.MouseFilter = Control.MouseFilterEnum.Ignore;
-        return label;
-    }
-
-    /// <inheritdoc />
-    public PanelContainer Pickup(Texture2D icon, string text, out Label label)
-    {
-        PanelContainer board = new() { Theme = Theme, ThemeTypeVariation = "Toast", MouseFilter = Control.MouseFilterEnum.Ignore };
-        HBoxContainer row = Row(3);
-        board.AddChild(row);
-        row.AddChild(Picture(icon, new Vector2(12, 12)));
-        label = Text(text, 7, Light);
-        label.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
-        row.AddChild(label);
-        return board;
+        cap.AddChild(label);
+        return cap;
     }
 
     /// <inheritdoc />
