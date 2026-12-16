@@ -43,6 +43,12 @@ internal interface ISettlement
     /// <returns>The gold, with one for any food at all.</returns>
     int Meal(ISimContext context, string villager);
 
+    /// <summary>Gets the dish a villager is craving today, a different one of the dishes they like or love each day.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>The dish, or null when none of their favourites is a dish good enough for what they expect.</returns>
+    string? Craving(ISimContext context, string villager);
+
     /// <summary>Gives a villager a meal from the pack, the cheapest one good enough for them.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who feeds them.</param>
@@ -252,6 +258,16 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         => context.State.Villagers[villager].HomeTier is > 0 and int level ? context.Catalog.Upgrades[level - 1].Meal : 1;
 
     /// <inheritdoc />
+    public string? Craving(ISimContext context, string villager)
+    {
+        VillagerInfo taste = context.Catalog.Villager(villager)!;
+        int worth = Meal(context, villager);
+        List<string> dishes = [.. taste.Loved.Concat(taste.Liked).Where(id => context.Catalog.Items.TryGetValue(id, out ItemInfo? item) && item.Kind == ItemKind.Food && item.Price >= worth).Order()];
+
+        return dishes.Count == 0 ? null : dishes[(context.State.World.Day + villager.Sum(letter => letter)) % dishes.Count];
+    }
+
+    /// <inheritdoc />
     public void Feed(ISimContext context, PlayerState player, string villager)
     {
         if (!context.State.Villagers.TryGetValue(villager, out VillagerState? state) || !state.Arrived)
@@ -267,12 +283,13 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         int worth = Meal(context, villager);
         VillagerInfo taste = context.Catalog.Villager(villager)!;
+        string? craving = Craving(context, villager);
 
         // A favourite will do in place of the cheapest meal, unless it would cost a great deal more than the meal is worth.
         string? meal = player.Inventory.OfType<ItemStack>()
             .Select(stack => context.Catalog.Items[stack.Item])
             .Where(item => item.IsEdible && item.Kind != ItemKind.Brew && item.Price >= worth)
-            .OrderByDescending(item => item.Price <= Math.Max(worth * 3, 60) ? taste.Loved.Contains(item.Id) ? 2 : taste.Liked.Contains(item.Id) ? 1 : 0 : 0)
+            .OrderByDescending(item => item.Id == craving ? 3 : item.Price <= Math.Max(worth * 3, 60) ? taste.Loved.Contains(item.Id) ? 2 : taste.Liked.Contains(item.Id) ? 1 : 0 : 0)
             .ThenBy(item => item.Price)
             .Select(item => item.Id)
             .FirstOrDefault();
@@ -292,9 +309,9 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         if (taste.Loved.Contains(meal) || taste.Liked.Contains(meal))
         {
             Relationship bond = player.Relationship(villager);
-            bond.Points = Math.Clamp(bond.Points + (taste.Loved.Contains(meal) ? 15 : 6), 0, 2500);
+            bond.Points = Math.Clamp(bond.Points + (taste.Loved.Contains(meal) ? 15 : 6) + (meal == craving ? 10 : 0), 0, 2500);
             state.Mood = "delighted";
-            context.Toast(player.Id, $"{taste.Name} {(taste.Loved.Contains(meal) ? "loved" : "liked")} the {context.Catalog.Items[meal].Name.ToLowerInvariant()}!");
+            context.Toast(player.Id, meal == craving ? $"{taste.Name} was craving the {context.Catalog.Items[meal].Name.ToLowerInvariant()}!" : $"{taste.Name} {(taste.Loved.Contains(meal) ? "loved" : "liked")} the {context.Catalog.Items[meal].Name.ToLowerInvariant()}!");
             return;
         }
 

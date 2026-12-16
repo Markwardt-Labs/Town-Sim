@@ -294,6 +294,39 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         (player.Relationship("bram").Points - bram).ShouldBe(20);
     }
 
+    /// <summary>A neighbor craves one of the dishes they like each day, it changes from day to day, and giving it is worth more than any other favourite.</summary>
+    [Test]
+    public void ANeighborCravesADishEachDay()
+    {
+        game.Arrive("rowan");
+        VillagerInfo rowan = game.Services.Catalog.Villager("rowan")!;
+        HashSet<string> cravings = [];
+
+        for (int day = 1; day <= 12; day++)
+        {
+            game.World.Day = day;
+            string craving = game.Services.Settlement.Craving(game.Context, "rowan").ShouldNotBeNull();
+            (rowan.Loved.Contains(craving) || rowan.Liked.Contains(craving)).ShouldBeTrue(craving);
+            game.Services.Catalog.Items[craving].Kind.ShouldBe(ItemKind.Food);
+            cravings.Add(craving);
+        }
+
+        cravings.Count.ShouldBeGreaterThan(1);
+
+        game.World.Day = 5;
+        string wanted = game.Services.Settlement.Craving(game.Context, "rowan")!;
+        game.State.Villagers["rowan"].FedDay = 0;
+        player.Visiting = "board";
+        player.Inventory.Remove("bread", player.Inventory.CountOf("bread"));
+        player.Inventory.Add(game.Services.Catalog.Items[wanted], 1);
+        int points = player.Relationship("rowan").Points;
+
+        game.Send(player, CommandKind.Feed, text: "rowan");
+
+        game.Messages.ShouldContain(message => message.Contains("was craving"));
+        player.Relationship("rowan").Points.ShouldBe(points + (rowan.Loved.Contains(wanted) ? 25 : 16));
+    }
+
     /// <summary>A better home asks for finer meals and widens what the villager sells.</summary>
     [Test]
     public void AnUpgradedHomeBringsMoreAndAsksMore()

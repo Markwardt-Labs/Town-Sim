@@ -2691,7 +2691,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             int worth = services.Settlement.Meal(reading, info.Id);
             string home = neighbor.HomeTier == 0 ? "tent" : services.Catalog.Upgrades[neighbor.HomeTier - 1].Name.ToLowerInvariant();
             string mood = neighbor.Unhappy ? "Unhappy, and not helping out." : neighbor.Neglect > 0 ? $"Hungry, {neighbor.Neglect} {(neighbor.Neglect == 1 ? "day" : "days")} without a meal." : neighbor.FedDay >= state.World.Day ? "Fed today." : "Wants a meal today.";
-            HBoxContainer row = Entry(page, "portrait_" + info.Id, $"{info.Name} the {info.Role}, in a {home}. {mood}\nWants a meal worth {worth}g or more.");
+            HBoxContainer row = Entry(page, "portrait_" + info.Id, $"{info.Name} the {info.Role}, in a {home}. {mood}\nWants a meal worth {worth}g or more.{(services.Settlement.Craving(reading, info.Id) is { } craving ? $" Craving {services.Catalog.Items[craving].Name.ToLowerInvariant()} today." : "")}");
             Button feed = services.Ui.Button("Feed", () => send(new PlayerCommand { Kind = CommandKind.Feed, Text = info.Id }));
             feed.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             feed.Disabled = (neighbor.FedDay >= state.World.Day && neighbor.Neglect == 0) || !self.Inventory.Any(slot => slot is not null && services.Catalog.Items[slot.Item] is { IsEdible: true, Kind: not ItemKind.Brew } food && food.Price >= worth);
