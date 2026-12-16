@@ -8,6 +8,10 @@
 - Do not restate code comments in doc files, and do not create tables enumerating types ("types at a glance") - that's what XML doc comments and IDE navigation are for; doc files explain design, flow, and rationale instead.
 - New doc files for the design/implementation of a complex component go under `Docs/Components/`, one file per component - separate from the overall workspace documentation in `Docs/` root. A component is a related area of code or a concept, not necessarily a single type; group tightly coupled types together rather than creating one file per type.
 
+## UI text
+
+- In-game text states facts (names, counts, costs, progress, refusals) in a few words; it does not teach. No how-to paragraphs, control cheat sheets, hints under headings, or parentheses explaining a button. A prompt names only its key and action (`E: Talk to Rowan`), and the mission line is the one place the game guides the player. Controls and mechanics belong in `Docs/Usage.md`. Before adding any text to a page, panel, tooltip or toast, ask whether the player loses anything without it.
+
 ## Coding
 
 - File-scoped namespaces everywhere.

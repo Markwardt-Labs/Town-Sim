@@ -680,7 +680,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         session.Sent.Where(command => command.Kind == CommandKind.Reply).Select(command => command.Text).ShouldBe(["No", "Yes", "How are you?"]);
 
         Press("menu_close");
-        panel.Press("Goodbye (Esc)");
+        panel.Press("Goodbye");
         session.Sent.Count(command => command.Kind == CommandKind.EndTalk).ShouldBe(2);
 
         panel.Press("Browse wares");

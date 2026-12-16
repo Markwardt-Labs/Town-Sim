@@ -98,7 +98,6 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         player.Practice[SkillKind.Farming] = 1;
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("At level 5, and again at 10, a skill offers one of two perks");
         menu.Buttons("Take").ShouldBeEmpty();
 
         foreach (SkillKind skill in Enum.GetValues<SkillKind>())

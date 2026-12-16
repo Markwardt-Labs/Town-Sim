@@ -5,7 +5,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 {
     private readonly CanvasLayer layer = new();
     private readonly List<SimEvent> pending = [];
-    private readonly Label waiting = new() { Text = "Connecting to the host... (Esc cancels)" };
+    private readonly Label waiting = new() { Text = "Connecting to the host..." };
     private WorldView world = null!;
     private readonly TextureRect vignette = new()
     {

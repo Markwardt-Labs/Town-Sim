@@ -99,10 +99,10 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     {
         (MenuPage Page, string Subject, string Expected)[] pages =
         [
-            (MenuPage.Pack, "", "your hotbar"),
-            (MenuPage.Craft, "", "Neighbors teach more"),
+            (MenuPage.Pack, "", "Pack"),
+            (MenuPage.Craft, "", "Craft"),
             (MenuPage.Journal, "", "Something happened."),
-            (MenuPage.Build, "", "Materials come from"),
+            (MenuPage.Build, "", "Build"),
             (MenuPage.Shop, "rowan", "Rowan's wares"),
             (MenuPage.Shop, "marigold", "Marigold's wares"),
             (MenuPage.Shop, "bram", "Tool upgrades"),
@@ -373,7 +373,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         before.IsQueuedForDeletion().ShouldBeFalse();
     }
 
-    /// <summary>The calendar promises no cart or festival before anyone has moved in.</summary>
+    /// <summary>The calendar promises no market days before anyone has moved in.</summary>
     [Test]
     public void AnEmptyValleyHasNoMarketDays()
     {
@@ -385,7 +385,6 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Calendar);
         Refresh();
 
-        menu.Words().ShouldContain("once a neighbor has moved in");
         menu.Words().ShouldNotContain("calls two days a week");
     }
 
@@ -533,7 +532,6 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Shop, "cassius");
         Refresh();
         menu.Words().ShouldContain("The collection: 0/19");
-        menu.Words().ShouldContain("Gems come out of rocks");
 
         player.Inventory[22] = new ItemStack { Item = "ruby", Count = 1 };
         player.Inventory[23] = new ItemStack { Item = "ruby", Count = 1 };

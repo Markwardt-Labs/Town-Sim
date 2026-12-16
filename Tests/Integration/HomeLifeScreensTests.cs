@@ -255,7 +255,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         box.GetGlobalRect().End.Y.ShouldBeLessThanOrEqualTo(270);
         panel.Buttons("Browse wares").ShouldHaveSingleItem();
         panel.All<Button>().Count(button => button.Text.StartsWith("Errand: ", StringComparison.Ordinal)).ShouldBe(1);
-        panel.Buttons("Goodbye (Esc)").Single().GetGlobalRect().End.Y.ShouldBeLessThanOrEqualTo(270);
+        panel.Buttons("Goodbye").Single().GetGlobalRect().End.Y.ShouldBeLessThanOrEqualTo(270);
 
         small.QueueFree();
         await TestScene.Frames();

@@ -96,7 +96,7 @@ internal sealed class MasteryScreensTests(Node testScene) : TestClass(testScene)
         Refresh();
         await TestScene.Frames();
 
-        menu.Words().ShouldContain("The golem's basket (click to take)");
+        menu.Words().ShouldContain("The golem's basket");
         menu.All<SlotButton>().First().EmitSignal(BaseButton.SignalName.Pressed);
         sent.ShouldContain(command => command.Kind == CommandKind.ChestTake && command.Cell == post && command.Number == 0);
     }

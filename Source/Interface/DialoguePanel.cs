@@ -99,7 +99,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         line.TextSubmitted += Say;
         input.AddChild(line);
         input.AddChild(ui.Button("Say", () => Say(line.Text)));
-        farewell = ui.Button("Goodbye (Esc)", () => send(new PlayerCommand { Kind = CommandKind.EndTalk }));
+        farewell = ui.Button("Goodbye", () => send(new PlayerCommand { Kind = CommandKind.EndTalk }));
         input.AddChild(farewell);
     }
 
@@ -178,7 +178,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         else if (navigated != (Pad, keys))
         {
             navigated = (Pad, keys);
-            farewell.Text = Pad ? "Goodbye (B)" : "Goodbye (Esc)";
+            farewell.Text = Pad ? "Goodbye (B)" : "Goodbye";
             services.Ui.Navigate(this, Pad || keys);
         }
 

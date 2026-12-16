@@ -808,7 +808,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             row.AddChild(build);
         }
 
-        Note(page, "Wind it each day, as you would pet a pet, and ask it along the second time.");
         Roll(page, "Names", [.. state.Pets.Where(pet => services.Catalog.Pets.Any(info => info.Kind == pet.Kind && info.Builder == "tamsin")).Select(pet => (pet.Id, services.Art.Coat("pet_" + pet.Kind, pet.Id), pet.Name))]);
     }
 
@@ -827,7 +826,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             row.AddChild(take);
         }
 
-        Note(page, "Pet them daily, and hand one a treat for more. Greet one a second time to have it follow you or head home.");
         Roll(page, "Names", [.. state.Pets.Select(pet => (pet.Id, services.Art.Coat("pet_" + pet.Kind, pet.Id), pet.Name))]);
     }
 
@@ -846,10 +844,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             }
         }
 
-        if (offered.Count == 0)
-        {
-            Note(page, "Gems come out of rocks, deeper ones finer; a hoe turns up relics; stars drop shards, and the sea off Gull Isle keeps pearls and gold.");
-        }
     }
 
     private Label Note(VBoxContainer page, string text, int size = 7, Color? color = null, int width = 290)
@@ -950,7 +944,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Pack(VBoxContainer page, GameState state, PlayerState self)
     {
-        Note(page, "Click an item, then a slot to move it. The top row is your hotbar.");
         // What was picked may since have been eaten or thrown away, and whatever lands in its slot after it was never picked.
         if (picked >= 0 && self.Inventory[picked]?.Item != pickedItem)
         {
@@ -1108,7 +1101,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         // How someone looks can be changed wherever they are.
-        HBoxContainer wardrobe = Entry(page, services.Characters.Portrait(self.Appearance), "Change your hair, face and clothes whenever you like.", 24);
+        HBoxContainer wardrobe = Entry(page, services.Characters.Portrait(self.Appearance), "Your appearance", 24);
         wardrobe.AddChild(services.Ui.Button("Change appearance", () => Open(MenuPage.Wardrobe)));
 
         if (self.Map == "home")
@@ -1131,7 +1124,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         sort.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
 
         page.AddChild(sort);
-        Note(page, "Sell things to Marigold, the seed merchant, in her shop.");
     }
 
     // The home is everyone's, so what is chosen here shows to all.
@@ -1150,7 +1142,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (known.Count == 0)
         {
-            Note(page, "Gather something first: what you have held shows what it can make.");
             return;
         }
 
@@ -1162,7 +1153,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Workings(state, self, chosen);
-        Note(page, "Bars need a furnace nearby, food a campfire or fireplace, finer work a workbench. Neighbors teach more.");
 
         foreach (IGrouping<int, RecipeInfo> shelf in known.GroupBy(Shelf))
         {
@@ -1267,10 +1257,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MissionInfo mission = services.Catalog.Missions[world.Mission];
             Note(page, $"{mission.Title} ({Math.Min(services.Settlement.Progress(reading, mission), mission.Target)}/{mission.Target})", 8);
             Note(page, mission.Text);
-        }
-        else
-        {
-            Note(page, "The first steps are behind you. The board lists new neighbors as the settlement grows.");
         }
 
         foreach (string moving in world.Recruits)
@@ -1453,7 +1439,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         Note(page, "Hide and seek", 8, services.Ui.Heading);
         Note(page, $"Neighbors found: {found}. Hiding places seen through: {string.Join(", ", state.World.HidingPlaces.Order(StringComparer.Ordinal))}.");
-        Note(page, $"{string.Join(", ", services.Catalog.Hiders.Select(hider => services.Catalog.Villager(hider.Villager)!.Name))} will play, once a day, in a fair morning or afternoon.");
     }
 
     // A tab turns to whatever is added to the page next, which an empty marker holds the place of.
@@ -1492,7 +1477,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         pot.RemoveAll(item => self.Inventory.CountOf(item) == 0);
-        Note(page, "Pick two or three different things and light the fire. Wild finds, crops, fruit, monster remains and lesser gems go in; tools, meals, treasures and anything else worth over 250g stay out.");
 
         PanelContainer shelf = services.Ui.Strip();
         pinned.AddChild(shelf);
@@ -1597,7 +1581,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, $"Brew book {services.Catalog.Brews.Count(brew => state.World.Brews.Contains(brew.Id))}/{services.Catalog.Brews.Count}", 8, services.Ui.Heading);
-        Note(page, "A brew lasts the rest of this part of the day and the next, or until bed, and only one holds at a time.");
 
         foreach (BrewInfo brew in services.Catalog.Brews)
         {
@@ -1624,7 +1607,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, $"Dye book {state.World.Dyes.Count}/{services.Catalog.Dyes.Count}", 8, services.Ui.Heading);
-        Note(page, "A dye vat presses a flower, crop or wild plant into dye. Hold a dye and interact with a woven rug, flag garland, pennant, dress form, clay pot, garden urn, flower basket or glazed vase to color it, or use the dye on a chest, armchair, rocking chair or deck chair, and every color made is open to every outfit on the pack page.");
 
         foreach (DyeInfo dye in services.Catalog.Dyes)
         {
@@ -1652,7 +1634,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, $"Flower book {state.World.Pressed.Count}/{services.Catalog.Blooms.Count}", 8, services.Ui.Heading);
-        Note(page, "Hold a flower and interact with a flower press. It comes out flat a day later, to sell, to give or to frame.");
 
         foreach (BloomInfo bloom in services.Catalog.Blooms.Values)
         {
@@ -1664,7 +1645,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Songbook(VBoxContainer page, GameState state, PlayerState self)
     {
-        Note(page, "Each song may be played once a day. A friend of the minstrel is taught one at a time, by talking.");
 
         foreach (SongInfo song in services.Catalog.Songs)
         {
@@ -1689,7 +1669,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Petals(VBoxContainer page, PlayerState self)
     {
         Note(page, $"Sunpetals {self.Petals.Count}/{services.Catalog.Petals.Count}", 8, services.Ui.Heading);
-        Note(page, "Each is 12 more energy and 5 more health, for good.");
 
         foreach (PetalInfo petal in services.Catalog.Petals)
         {
@@ -1713,7 +1692,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             ladder.AddChild(services.Ui.Text($"{self.Level(skill)}", 7, services.Ui.Heading));
         }
 
-        Note(page, "At level 5, and again at 10, a skill offers one of two perks, for good.");
 
         foreach (SkillKind skill in Enum.GetValues<SkillKind>())
         {
@@ -1769,11 +1747,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         Note(page, $"Errands {self.Errands.Count}/{services.Catalog.Errands.Count}", 8, services.Ui.Heading);
         List<ErrandInfo> open = [.. services.Catalog.Villagers.Select(info => services.Errands.Open(services.Catalog, self, info.Id)).OfType<ErrandInfo>()];
-
-        if (open.Count == 0 && self.Errands.Count < services.Catalog.Errands.Count)
-        {
-            Note(page, "A neighbor at 4 hearts will trust you with one. Talk to them to hand it over.");
-        }
 
         foreach (ErrandInfo errand in open)
         {
@@ -1841,11 +1814,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         Note(page, $"Founders' journal {state.World.Pages}/{services.Catalog.Pages.Count}", 8, services.Ui.Heading);
 
-        if (state.World.Pages == 0)
-        {
-            Note(page, "Those who came before left pages behind. Dig, open chests and fish things up to find them.");
-        }
-
         foreach (string words in services.Catalog.Pages.Take(state.World.Pages))
         {
             Entry(page, "item_journal_page", words);
@@ -1865,7 +1833,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         SupperRankInfo rank = services.Catalog.SupperRanks.Last(known => renown >= known.Renown);
         SupperRankInfo? next = services.Catalog.SupperRanks.FirstOrDefault(known => renown < known.Renown);
         Note(page, $"Tavern supper: {rank.Name}", 8, services.Ui.Heading);
-        Note(page, $"Renown {renown}{(next is null ? ", the best there is" : $", {next.Name} at {next.Renown}")}. Tips up to {rank.TipJar}g a night, more with more hands. One service each evening, at your own pace.");
+        Note(page, $"Renown {renown}{(next is null ? ", the best there is" : $", {next.Name} at {next.Renown}")}. Tips up to {rank.TipJar}g a night.");
 
         if (supper.MenuDay == state.World.Day && supper.Menu.Count > 0)
         {
@@ -1888,7 +1856,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Note(page, $"Last service, {state.World.Date(supper.Day)}: {supper.Served} fed, {supper.Takings + supper.Tips}g.");
         }
 
-        Note(page, "A dish pays what selling it would, plus a tip, a bigger one for a dish they love. What the shops sell ready never pays more than they ask.");
     }
 
     private void Ledger(VBoxContainer page, GameState state)
@@ -1901,7 +1868,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, $"Wardens' tallies {state.World.Hunted.Count}/{services.Catalog.Hunts.Count}", 8, services.Ui.Heading);
-        Note(page, "Everyone's kills count, and a present comes by mail when a tally is full.");
 
         foreach (HuntInfo hunt in services.Catalog.Hunts)
         {
@@ -1914,7 +1880,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void FieldGuide(VBoxContainer page, GameState state)
     {
         Note(page, $"Insects {state.World.Insects.Count}/{services.Catalog.Critters.Count}", 8, services.Ui.Heading);
-        Note(page, "They take off when crowded, so swing a net from a step away. Marigold sells one.");
 
         foreach (CritterInfo critter in services.Catalog.Critters)
         {
@@ -1928,7 +1893,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Birdwatching(VBoxContainer page, GameState state)
     {
         Note(page, $"Tide pools {state.World.TideFinds.Count}/{services.Catalog.Tidelings.Count}", 8, services.Ui.Heading);
-        Note(page, "Each morning the tide leaves pools along the coast, Gull Isle and Gannet Head. A hermit crab is glad of a shell held out to it.");
 
         foreach (TideInfo creature in services.Catalog.Tidelings)
         {
@@ -1938,7 +1902,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, $"Birds {state.World.Birds.Count}/{services.Catalog.Birds.Count}", 8, services.Ui.Heading);
-        Note(page, "Fill a bird feeder (workbench: 10 wood, 5 fiber) with what birds eat, such as birdseed from Marigold, and watch whoever comes. A bird bath near by draws shy ones.");
 
         foreach (BirdInfo bird in services.Catalog.Birds)
         {
@@ -1957,7 +1920,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         int views = services.Catalog.Views.Count(view => view.Moods.Any(mood => state.World.Paintings.Contains(view.Painting(mood))));
         Note(page, $"Gallery {views}/{services.Catalog.Views.Count} views, {state.World.Paintings.Count}/{services.Catalog.Paintings.Count} pictures", 8, services.Ui.Heading);
-        Note(page, "Set up an easel (Juniper sells one, or make it at a workbench) and interact with it, a blank canvas in your pack, to paint the view: two pictures a day. The season changes it, and so may the evening, rain or something rarer overhead.");
 
         foreach (ViewInfo view in services.Catalog.Views)
         {
@@ -1992,13 +1954,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         canvas.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
         page.AddChild(canvas);
         Note(page, painting.Name, 8, services.Ui.Heading);
-        Note(page, $"{painting.View.Name}, painted by hand. Take it down with an axe or a pickaxe.");
+        Note(page, $"{painting.View.Name}, painted by hand.");
     }
 
     private void Arranging(VBoxContainer page, GameState state)
     {
         Note(page, $"Arrangements {state.World.Arrangements.Count}/{services.Catalog.Arrangements.Count}", 8, services.Ui.Heading);
-        Note(page, "Set down a vase and interact with a flower in hand to stand it there; with none, take the last one back. Three or more may make a named arrangement, paid for the first time. Flowers dry after a week.");
 
         foreach (ArrangementInfo arrangement in services.Catalog.Arrangements)
         {
@@ -2012,7 +1973,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Skywatching(VBoxContainer page, GameState state)
     {
         Note(page, $"Daydreams {state.World.Daydreams.Count}/{services.Catalog.Daydreams.Count}", 8, services.Ui.Heading);
-        Note(page, "Sit or lie on a seat out of doors in fair weather and look up: clouds by day, stars in the evening.");
 
         foreach (DaydreamInfo shape in services.Catalog.Daydreams)
         {
@@ -2033,9 +1993,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, $"Slime record {state.World.SlimeColours.Count}/{services.Catalog.Slimes.Count}", 8, services.Ui.Heading);
-        Note(page, built
-            ? $"{state.Slimes.Count}/{services.Hutch.Room} in the hutch, {state.World.Total("slime_feed")} fiber in the trough. Each eats one a night."
-            : "Slimes need a hutch to live in. The carpenter can build one.");
+
+        if (built)
+        {
+            Note(page, $"{state.Slimes.Count}/{services.Hutch.Room} in the hutch, {state.World.Total("slime_feed")} fiber in the trough.");
+        }
 
         foreach (SlimeInfo slime in services.Catalog.Slimes)
         {
@@ -2054,7 +2016,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         List<CropInfo> hybrids = [.. services.Catalog.Crops.Values.Where(crop => crop.IsHybrid)];
         Note(page, $"Cross-bred flowers {state.World.Hybrids.Count}/{hybrids.Count}", 8, services.Ui.Heading);
-        Note(page, "Two kinds of flower in bloom side by side may, overnight, bring a rarer one up on bare tilled soil beside them.");
 
         foreach (CropInfo flower in hybrids)
         {
@@ -2068,7 +2029,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         List<FishInfo> kinds = [.. services.Catalog.Fish.Where(fish => fish.Id != "old_boot")];
         Note(page, $"Fish {state.World.Fish.Count}/{kinds.Count}", 8, services.Ui.Heading);
-        Note(page, "Everyone's catches count. The great fish bite seldom and fight hard.");
 
         foreach (FishInfo fish in kinds)
         {
@@ -2088,8 +2048,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, "The Beacon", 8, services.Ui.Heading);
-        Note(page, state.World.BeaconLit ? "The lamp in the lighthouse burns tonight." : "The lamp in the lighthouse is dark. Feed it fuel in the evening.");
-        Note(page, state.World.Guided ? "Guided by last night's light: the fish bite sooner today." : "A lit beacon makes tomorrow's fishing easier, and a ship may leave a gift.");
+        Note(page, state.World.BeaconLit ? "The lamp in the lighthouse burns tonight." : "The lamp in the lighthouse is dark.");
+
+        if (state.World.Guided)
+        {
+            Note(page, "Guided by last night's light: the fish bite sooner today.");
+        }
+
         Note(page, $"Nights lit {state.World.Total("beacons")}, ships met {state.World.Total("ships")}");
     }
 
@@ -2098,7 +2063,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Offerings(VBoxContainer page, GameState state, PlayerState self)
     {
-        Note(page, "Each offering, once filled by anyone's hand, blesses the whole valley for good.");
 
         foreach (OfferingInfo offering in services.Catalog.Offerings)
         {
@@ -2167,17 +2131,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Calendar(VBoxContainer page, GameState state)
     {
         WorldFacts world = state.World;
-        Note(page, $"Today is {world.Date(world.Day)}. A birthday gift counts three times over.", 8);
+        Note(page, $"Today is {world.Date(world.Day)}.", 8);
 
         // The cart calls too often to be listed day by day without burying everything else.
         int market = Enumerable.Range(world.Day, 7).First(services.Merchant.Calls);
-        Entry(page, "merchant_cart", !state.Villagers.Values.Any(villager => villager.Arrived)
-            ? "Festivals are held, and the traveling merchant calls, once a neighbor has moved in."
-            : $"The traveling merchant calls two days a week, {(market == world.Day ? "and is here today" : "next on " + world.Date(market))}.");
+        Entry(page, "merchant_cart", $"Traveling merchant: {(market == world.Day ? "here today" : "next on " + world.Date(market))}.");
 
         if (world.Called(services.Catalog, world.Week) is { } called && world.Called(services.Catalog, world.Week + 1) is { } coming)
         {
-            Entry(page, "item_" + called.Id, $"The market is calling for {called.Name} this week, and pays half as much again for it. Next week: {coming.Name}.");
+            Entry(page, "item_" + called.Id, $"Market this week: {called.Name}, paying half as much again. Next week: {coming.Name}.");
         }
 
         Month(page, state);
@@ -2268,7 +2230,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Build(VBoxContainer page, GameState state, PlayerState self)
     {
         SimContext reading = new(state, services.Catalog, Random.Shared);
-        Note(page, "Materials come from the packs of everyone playing, money from the shared purse. Bring what you can, a little at a time.");
         // Once the workshop stands its work leads the page, and until then it waits below what must be built first.
         bool tinkering = state.World.Projects.Contains("workshop");
 
@@ -2336,7 +2297,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Garage(VBoxContainer page, GameState state, PlayerState self)
     {
         Note(page, "Steam vehicles", 8, services.Ui.Heading);
-        Note(page, "Get on and off as with a horse, and change between what you have with the next ride key. A lump of coal from your pack fires a boiler.");
 
         string[] owned = [.. state.World.Projects.Contains("stable") ? ["horse"] : (string[])[], .. services.Catalog.Vehicles.Select(vehicle => vehicle.Id).Where(state.World.Vehicles.Contains)];
         string chosen = owned.Contains(self.Ride) ? self.Ride : owned.FirstOrDefault() ?? "";
@@ -2345,7 +2305,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             // One horse, side on, out of the sheet of all the ways it faces.
             AtlasTexture horse = new() { Atlas = services.Art.Sheet, Region = new Rect2(services.Art.Region("horse".Painted(self.PaintOf("horse"))).Position + new Vector2(0, 32), new Vector2(32, 32)) };
-            Ride(Entry(page, horse, "Horse: the old way, and no coal needed.", 36), chosen, "horse");
+            Ride(Entry(page, horse, "Horse", 36), chosen, "horse");
             Paints(page, self, state, "horse", "Coat:");
         }
 
@@ -2519,7 +2479,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     // Gems set into a kind of tool, one setting to each.
     private void Settings(VBoxContainer page, GameState state, PlayerState self)
     {
-        Note(page, "Gem settings (one to each kind of tool)", 8, services.Ui.Heading);
+        Note(page, "Gem settings", 8, services.Ui.Heading);
 
         foreach (EnchantInfo setting in services.Catalog.Enchants)
         {
@@ -2551,7 +2511,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Button bring = services.Ui.Button("Bring", () => send(new PlayerCommand { Kind = CommandKind.GiveOrder }));
         bring.Disabled = self.Inventory.CountOf(info.Item) == 0;
         body.AddChild(bring);
-        body.AddChild(Written("Anyone may add to it, whenever suits. It stays pinned up until it is filled.", 6));
     }
 
     private Label Written(string text, int size = 7, Color? color = null)
@@ -2589,11 +2548,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         Note(page, $"Messages in bottles {state.World.Bottles}/{services.Catalog.Bottles.Count}", 8, services.Ui.Heading);
 
-        if (state.World.Bottles == 0)
-        {
-            Note(page, "Now and then a bottle comes up with a catch.");
-        }
-
         foreach (BottleInfo note in services.Catalog.Bottles.Take(state.World.Bottles))
         {
             Entry(page, "item_message_bottle", note.Text);
@@ -2610,7 +2564,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Entry(page, "item_" + note.Gift, $"Rolled up with it: {services.Catalog.Items[note.Gift].Name}{(note.Count > 1 ? $" x{note.Count}" : "")}.");
         }
 
-        Note(page, "The journal keeps every note you have found.");
     }
 
     private void Board(VBoxContainer page, GameState state, PlayerState self)
@@ -2641,7 +2594,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         SimContext reading = new(state, services.Catalog, Random.Shared);
         int listed = services.Settlement.BoardTier(reading);
         string[] names = ["First neighbors", "Settlers", "Townsfolk", "Notables"];
-        Note(page, "Everyone who joins you comes through this board. When word of you reaches someone they are pinned here: put up their tent, then hand over the supplies they ask for. They move in the next day.");
 
         foreach (IGrouping<int, RecruitInfo> tier in services.Catalog.Recruits.Where(recruit => recruit.Tier <= listed && !state.Villagers[recruit.Villager].Arrived && services.Settlement.IsEligible(reading, recruit.Villager)).GroupBy(recruit => recruit.Tier))
         {
@@ -2673,7 +2625,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Entry(page, "quest_board", $"Someone is waiting for word of you. {services.Catalog.Villager(waiting.Villager)!.ArrivalHint}");
         }
 
-        Note(page, "Others will ask to join as word of your settlement spreads: explore the valley, clear the way and grow.");
 
         List<VillagerInfo> here = [.. services.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived)];
 
@@ -2683,7 +2634,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Note(page, "Your neighbors", 8, services.Ui.Heading);
-        Note(page, "Each needs a meal a day. A neighbor who goes without turns unhappy and stops helping out. A better home, from the Build tab, brings more to offer and a pickier appetite.");
 
         foreach (VillagerInfo info in here)
         {
@@ -2825,7 +2775,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
-        Note(page, "Goods come from the packs of everyone playing. One run can be out at a time.");
 
         foreach (RouteInfo route in services.Catalog.Routes)
         {
@@ -2853,7 +2802,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
-        HBoxContainer lift = Entry(page, "item_skystone", "Skyholm: take the lift balloon up to the islets adrift over the valley.");
+        HBoxContainer lift = Entry(page, "item_skystone", "Skyholm");
         Button rise = services.Ui.Button("Go up", () =>
         {
             send(new PlayerCommand { Kind = CommandKind.Ascend });
@@ -2863,7 +2812,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         lift.AddChild(rise);
 
         int left = Math.Max(1, world.Total("airship_day") + 7 - world.Day);
-        Note(page, $"She is due home in {left} {(left == 1 ? "morning" : "mornings")}, with whatever the place she is bound for has to give.", 8);
+        Note(page, $"Due home in {left} {(left == 1 ? "morning" : "mornings")}.", 8);
 
         foreach (VoyageInfo voyage in services.Catalog.Voyages)
         {
@@ -2924,7 +2873,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         ItemStack? pack = self.Held is null ? null : self.Inventory[self.Selected];
-        Note(page, pack is null ? "Write to another farmer. Hold something as you open the post to send it with the note." : $"Write to another farmer, and send your {services.Catalog.Items[pack.Item].Name.ToLowerInvariant()}{(pack.Count > 1 ? $" x{pack.Count}" : "")} with it ({services.Catalog.Freight}g). It arrives in the morning.", 8, services.Ui.Heading);
+        Note(page, pack is null ? "Write to another farmer" : $"Write to another farmer, with your {services.Catalog.Items[pack.Item].Name.ToLowerInvariant()}{(pack.Count > 1 ? $" x{pack.Count}" : "")} ({services.Catalog.Freight}g)", 8, services.Ui.Heading);
         LineEdit words = new LineEdit { Text = draft ?? "", MaxLength = 200, PlaceholderText = "What should it say?" }.ShutMenuOnBack();
         words.TextChanged += text => draft = text;
         page.AddChild(words);
@@ -2956,7 +2905,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (self.Held is not { } item || !services.Catalog.Items[item].CanPost)
         {
-            Note(page, "Hold a present as you open the post to send it to a neighbor.", 7);
             return;
         }
 
@@ -3020,12 +2968,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         Note(page, box.Item switch
         {
-            "harvest_golem" => "The golem's basket (click to take)",
-            "farm_stand" => "Neighbors buy in the afternoon and the evening (click to take back)",
-            _ => "Chest (click to take)",
+            "harvest_golem" => "The golem's basket",
+            "farm_stand" => "Farm stand",
+            _ => "Chest",
         }, 8);
         Grid(page, contents, slot => send(new PlayerCommand { Kind = CommandKind.ChestTake, X = chest.X, Y = chest.Y, Number = slot }));
-        Note(page, "Your pack (click to store)", 8);
+        Note(page, "Your pack", 8);
         Grid(page, self.Inventory, slot => send(new PlayerCommand { Kind = CommandKind.ChestPut, X = chest.X, Y = chest.Y, Number = slot }));
         HBoxContainer tidying = services.Ui.Row();
         tidying.AddChild(services.Ui.Button("Add to stacks", () => send(new PlayerCommand { Kind = CommandKind.ChestStack, X = chest.X, Y = chest.Y })));
@@ -3042,12 +2990,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Note(page, $"Friends on your network can join at: {addresses} (port 24680)");
         }
 
-        PanelContainer keys = services.Ui.Inset();
-        page.AddChild(keys);
-        Label controls = services.Ui.Text(Pad ? "Left stick or D-pad walks, and holding a trigger sprints. X uses the held item, A interacts. The shoulder buttons pick from the hotbar, and turn pages in a menu. Y pack, Back build, Start journal, B closes or pauses. Pressing the left stick gets on or off your horse or vehicle (choose which on the build page), pressing the right stick opens the map and tilting it scrolls a page. A keyboard is needed to chat." : "WASD move, and holding Shift sprints. Space or left click uses the held item (the bow shoots where you point). E or right click interacts. 1-9, 0, -, = or the wheel pick from the hotbar. I pack, R craft, B build, J journal, K calendar, M map, N songs, H horse or vehicle, G next ride, T move on, V tile marker, Enter chat, F1 to F6 gestures.", 7);
-        controls.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        controls.CustomMinimumSize = new Vector2(280, 0);
-        keys.AddChild(controls);
         HBoxContainer gestures = services.Ui.Row();
 
         foreach ((string label, int number) in (ReadOnlySpan<(string, int)>)[("Wave", 0), ("Heart", 1), ("Laugh", 2), ("Look out!", 3), ("Dance", 4), ("Angel", 5)])

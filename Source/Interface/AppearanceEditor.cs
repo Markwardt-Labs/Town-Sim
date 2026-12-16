@@ -269,10 +269,6 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         undo.TooltipText = "Go back to the look before the last change";
         chance.AddChild(undo);
 
-        Label hint = ui.Text("Lock a choice to keep it when randomizing.", 6);
-        hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        hint.CustomMinimumSize = new Vector2(90, 0);
-        side.AddChild(hint);
 
         side.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
         HBoxContainer actions = ui.Row(2);
