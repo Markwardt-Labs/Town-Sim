@@ -900,6 +900,10 @@ internal sealed class Catalog : ICatalog
         Add("jewel_salad", "Jewel Salad", ItemKind.Food, 600, 150, 65, BuffKind.Speed);
         Add("olive_focaccia", "Olive Focaccia", ItemKind.Food, 420, 130, 55, BuffKind.Miner);
         Add("honeyed_porridge", "Honeyed Porridge", ItemKind.Food, 480, 140, 60, BuffKind.Might);
+        Add("goat_custard", "Goat Milk Custard", ItemKind.Food, 760, 160, 70, BuffKind.Speed);
+        Add("yak_toastie", "Yak Cheese Toastie", ItemKind.Food, 1000, 180, 80, BuffKind.Might);
+        Add("grape_plate", "Grape and Cheese Plate", ItemKind.Food, 700, 150, 65, BuffKind.Speed);
+        Add("cream_soup", "Cream of Leek Soup", ItemKind.Food, 760, 160, 70, BuffKind.Miner);
         Add("saffron_buns", "Saffron Buns", ItemKind.Food, 360, 130, 55, BuffKind.Miner);
         Add("stuffed_artichoke", "Stuffed Artichoke", ItemKind.Food, 450, 150, 70, BuffKind.Might);
 
@@ -1417,6 +1421,10 @@ internal sealed class Catalog : ICatalog
             new() { Output = "jewel_salad", Ingredients = Cost(("orange", 2), ("pomegranate", 1), ("mint_herb", 1)), Teacher = "marigold" },
             new() { Output = "olive_focaccia", Ingredients = Cost(("olive", 2), ("flour", 1)), Teacher = "hazel" },
             new() { Output = "honeyed_porridge", Ingredients = Cost(("oats", 2), ("milk", 1), ("honey", 1)), Teacher = "juniper" },
+            new() { Output = "goat_custard", Ingredients = Cost(("duck_egg", 2), ("goat_milk", 1), ("honey", 1)), Teacher = "juniper" },
+            new() { Output = "yak_toastie", Ingredients = Cost(("yak_cheese", 1), ("bread", 1)), Teacher = "hazel" },
+            new() { Output = "grape_plate", Ingredients = Cost(("grape", 2), ("cheese", 1), ("bread", 1)), Teacher = "marigold" },
+            new() { Output = "cream_soup", Ingredients = Cost(("large_milk", 1), ("potato", 2), ("leek", 1)), Teacher = "hazel" },
             new() { Output = "saffron_buns", Count = 2, Ingredients = Cost(("saffron", 1), ("flour", 2), ("egg", 1)), Teacher = "juniper" },
             new() { Output = "stuffed_artichoke", Ingredients = Cost(("artichoke", 2), ("bread", 1), ("cheese", 1)), Teacher = "hazel" },
             new() { Output = "lettuce_wrap", Ingredients = Cost(("lettuce", 2), ("egg", 1)), Teacher = "juniper" },

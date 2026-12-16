@@ -13507,7 +13507,7 @@ static partial class Art
 
     private static void Spreads()
     {
-        foreach (string dish in (string[])["bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea", "trail_mix", "lettuce_wrap", "asparagus_soup", "raspberry_fool", "broccoli_bake", "poached_pear", "fig_tart", "maple_custard", "cheese_souffle", "nettle_soup", "elderflower_cordial", "rosehip_syrup", "spruce_tea", "lavender_shortbread", "pansy_salad", "sunflower_loaf", "jam_roll", "apricot_turnover", "cloudberry_crepes", "honey_cake", "coconut_macaroon", "coconut_curry", "potato_salad", "egg_sandwich", "ploughmans_plate", "truffle_fries", "garlic_snails", "mushroom_broth", "roe_rolls", "salmon_toast", "sky_sorbet", "ember_stew", "silver_bake", "skyberry_tart", "cloud_broth", "gourd_soup", "glimmer_tart", "loach_fry", "tench_pie", "herbed_chub", "sprout_gratin", "hazel_trout", "catfish_gumbo", "salmon_bake", "pickled_mackerel", "flounder_fillets", "glazed_eel", "octopus_salad", "glowcap_soup", "glowcap_risotto", "myrtle_posset", "cauliflower_gratin", "plum_crumble", "jewel_salad", "olive_focaccia", "honeyed_porridge"])
+        foreach (string dish in (string[])["bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea", "trail_mix", "lettuce_wrap", "asparagus_soup", "raspberry_fool", "broccoli_bake", "poached_pear", "fig_tart", "maple_custard", "cheese_souffle", "nettle_soup", "elderflower_cordial", "rosehip_syrup", "spruce_tea", "lavender_shortbread", "pansy_salad", "sunflower_loaf", "jam_roll", "apricot_turnover", "cloudberry_crepes", "honey_cake", "coconut_macaroon", "coconut_curry", "potato_salad", "egg_sandwich", "ploughmans_plate", "truffle_fries", "garlic_snails", "mushroom_broth", "roe_rolls", "salmon_toast", "sky_sorbet", "ember_stew", "silver_bake", "skyberry_tart", "cloud_broth", "gourd_soup", "glimmer_tart", "loach_fry", "tench_pie", "herbed_chub", "sprout_gratin", "hazel_trout", "catfish_gumbo", "salmon_bake", "pickled_mackerel", "flounder_fillets", "glazed_eel", "octopus_salad", "glowcap_soup", "glowcap_risotto", "myrtle_posset", "cauliflower_gratin", "plum_crumble", "jewel_salad", "olive_focaccia", "honeyed_porridge", "goat_custard", "yak_toastie", "grape_plate", "cream_soup"])
         {
             Canvas picture = Made($"item_{dish}");
             Canvas small = New(10, 10);
@@ -39521,6 +39521,7 @@ static partial class Art
         FishDishes();
         GlowDishes();
         HearthDishes();
+        DairyDishes();
         AirshipDishes();
         CisternFish();
         DeeperMachines();
@@ -44080,6 +44081,67 @@ static partial class Art
             c.Ellipse(8, 9.4f, 5.8f, 2.4f, "e8dcc0").Ellipse(8, 9.2f, 4.2f, 1.4f, "f4ecd4");
             Part(c, l => l.Ellipse(8, 9, 2.6f, 1.2f, "e8a424"), 0.5f);
             c.Px(7, 8, "fce070").Px(5, 10, "d8c8a0").Px(11, 10, "d8c8a0");
+            c.Px(5, 5, Rgba.Hex("fff0e0", 190)).Px(6, 4, Rgba.Hex("fff0e0", 150)).Px(10, 5, Rgba.Hex("fff0e0", 190)).Px(9, 3, Rgba.Hex("fff0e0", 130));
+        });
+    }
+
+    private static void DairyDishes()
+    {
+        Ramp crust = new("a86c20", "e0a444", "fce08c");
+
+        void Plate(Canvas c)
+        {
+            Part(c, l => l.Ellipse(8, 10.5f, 7.4f, 4.4f, "8c8ca0").Ellipse(8, 9.8f, 7.4f, 3.8f, "e8e8f4"), 0.6f);
+            c.Ellipse(8, 9.8f, 5.2f, 2.6f, "f8f8fc");
+        }
+
+        Drawn("goat_custard", c =>
+        {
+            Part(c, l => l.Rect(3, 7, 10, 7, "d8d0c0").Rect(3, 7, 10, 1, "f4f0e4").Rect(3, 13, 10, 1, "a8a090"), 0.65f);
+            Part(c, l => l.Ellipse(8, 7.6f, 5f, 1.8f, "f4d060"), 0.55f);
+            c.Ellipse(8, 7.4f, 3.6f, 1.1f, "a85c1c").Px(6, 7, "d8883c").Px(10, 7, "d8883c");
+            c.Line(4, 10, 12, 10, "c8b8a0").Line(4, 12, 12, 12, "c8b8a0");
+            c.Px(6, 3, Rgba.Hex("fff0e0", 170)).Px(10, 4, Rgba.Hex("fff0e0", 140));
+        });
+        Drawn("yak_toastie", c =>
+        {
+            Part(c, l => l.Rect(2, 5, 12, 9, crust.Dark).Rect(3, 4, 10, 1, crust.Dark).Rect(2, 5, 12, 1, crust.Mid), 0.65f);
+            Part(c, l => l.Rect(3, 6, 10, 7, crust.Mid).Rect(3, 6, 10, 1, crust.Light), 0.55f);
+            c.Rect(4, 7, 8, 4, "f8d858").Rect(4, 7, 8, 1, "fff098");
+
+            foreach (int x in new[] { 5, 8, 11 })
+            {
+                c.Line(x, 11, x, 13, "f8d858").Px(x, 14, "f8d858");
+            }
+
+            c.Px(6, 9, "e0a830").Px(10, 8, "e0a830").Px(12, 6, crust.Dark).Px(4, 12, crust.Dark);
+        });
+        Drawn("grape_plate", c =>
+        {
+            Ramp grape = new("3c2060", "7c4ca8", "c498e0");
+            Plate(c);
+            Part(c, l => l.Poly("f4dc80", (9, 8), (14, 8), (13, 12)).Rect(9, 8, 5, 1, "fcf0b0"), 0.55f);
+            c.Px(11, 10, "d8a830").Px(12, 9, "d8a830");
+
+            foreach ((int x, int y) in new[] { (4, 6), (6, 6), (5, 8), (3, 8), (7, 8), (5, 10), (8, 10) })
+            {
+                Part(c, l => l.Ball(x, y, 1.6f, 1.5f, grape), 0.5f);
+            }
+
+            c.Px(4, 4, "58a838").Px(5, 4, "7cc858").Px(5, 5, "5c7c2c");
+            c.Rect(7, 12, 6, 1, crust.Mid);
+        });
+        Drawn("cream_soup", c =>
+        {
+            Part(c, l => l.Ellipse(8, 11, 7.2f, 4f, "5c8cc0").Ellipse(8, 9.6f, 7.2f, 3.4f, "7ca8d8"), 0.6f);
+            c.Ellipse(8, 9.4f, 5.8f, 2.4f, "e8dcc0").Ellipse(8, 9.2f, 4.2f, 1.4f, "f8f0dc");
+
+            foreach ((int x, int y) in new[] { (6, 9), (8, 8), (10, 9), (9, 10), (7, 10) })
+            {
+                c.Px(x, y, "58a838");
+            }
+
+            c.Px(8, 9, "d8a050").Px(11, 8, "e0b868");
             c.Px(5, 5, Rgba.Hex("fff0e0", 190)).Px(6, 4, Rgba.Hex("fff0e0", 150)).Px(10, 5, Rgba.Hex("fff0e0", 190)).Px(9, 3, Rgba.Hex("fff0e0", 130));
         });
     }
