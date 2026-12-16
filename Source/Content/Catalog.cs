@@ -2481,6 +2481,8 @@ internal sealed class Catalog : ICatalog
         new() { Id = "floor_check", Name = "Checkered tiles" },
         new() { Id = "floor_terracotta", Name = "Terracotta tiles" },
         new() { Id = "floor_slate", Name = "Slate flagstones" },
+        new() { Id = "floor_marble", Name = "Marble squares" },
+        new() { Id = "floor_delft", Name = "Blue delft tiles" },
     ];
 
     /// <inheritdoc />
@@ -2492,6 +2494,8 @@ internal sealed class Catalog : ICatalog
         new() { Id = "wall_roses", Name = "Rose paper" },
         new() { Id = "wall_panels", Name = "Green paneling" },
         new() { Id = "wall_brick", Name = "Red brick" },
+        new() { Id = "wall_sage", Name = "Sage stripes" },
+        new() { Id = "wall_lattice", Name = "Cream lattice" },
     ];
 
     /// <inheritdoc />
@@ -4036,7 +4040,7 @@ internal static class CatalogExtensions
 
             if (info.Price > 0 && !info.IsAward && info.Kind != ItemKind.Tool)
             {
-                lines.Add($"Worth {info.Price:N0}g");
+                lines.Add($"Base value {info.Price:N0}g");
             }
 
             return string.Join('\n', lines);

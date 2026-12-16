@@ -17818,12 +17818,26 @@ static partial class Art
         return c;
     }
 
-    private static Canvas Stripes()
+    private static Canvas Stripes(string band = "7c9cc4")
     {
         Canvas c = New(16, 16);
         for (int x = 0; x < 16; x++)
         {
-            c.Rect(x, 0, 1, 16, (x % 8) switch { < 4 => "7c9cc4", 4 or 7 => "f4ead8", _ => "dcd8d0" });
+            c.Rect(x, 0, 1, 16, (x % 8) switch { < 4 => band, 4 or 7 => "f4ead8", _ => "dcd8d0" });
+        }
+
+        return c;
+    }
+
+    private static Canvas Lattice()
+    {
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "efe4c8");
+        Speckle(c, Seeded("wall_lattice"), "e4d8ba", 24);
+
+        for (int i = 0; i < 16; i += 8)
+        {
+            c.Line(i, 0, i + 7, 7, "b89468").Line(i + 7, 0, i, 7, "b89468").Line(i, 8, i + 7, 15, "b89468").Line(i + 7, 8, i, 15, "b89468");
+            c.Px(i + 3, 3, "c8584c").Px(i + 4, 3, "c8584c").Px(i + 3, 11, "c8584c").Px(i + 4, 11, "c8584c");
         }
 
         return c;
@@ -17960,11 +17974,15 @@ static partial class Art
         Add("floor_check", FloorTiles("floor_check", "ece4d4", "4c4458", "6c6474"));
         Add("floor_terracotta", FloorTiles("floor_terracotta", "c46c48", "b86040", "e0bc98"));
         Add("floor_slate", Flagstones());
+        Add("floor_marble", FloorTiles("floor_marble", "f0ecf0", "c4d0cc", "a4a0b0"));
+        Add("floor_delft", FloorTiles("floor_delft", "f0f0f4", "4c78b4", "8cacd0"));
         Add("wall_plaster", Plaster());
         Add("wall_stripes", Stripes());
         Add("wall_roses", Roses());
         Add("wall_panels", Panels());
         Add("wall_brick", Bricks());
+        Add("wall_sage", Stripes("8cb48c"));
+        Add("wall_lattice", Lattice());
     }
 }
 

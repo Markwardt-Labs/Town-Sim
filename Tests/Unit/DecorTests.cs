@@ -19,7 +19,7 @@ internal sealed class DecorTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Decorate, number: 2, text: "floor");
         game.Send(player, CommandKind.Decorate, number: 5, text: "wall");
 
-        foreach ((string part, int style) in (ReadOnlySpan<(string, int)>)[("floor", -1), ("floor", 6), ("wall", -1), ("wall", 6), ("roof", 1), ("", 1)])
+        foreach ((string part, int style) in (ReadOnlySpan<(string, int)>)[("floor", -1), ("floor", 8), ("wall", -1), ("wall", 8), ("roof", 1), ("", 1)])
         {
             game.Send(player, CommandKind.Decorate, number: style, text: part);
         }
@@ -29,7 +29,7 @@ internal sealed class DecorTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(0);
     }
 
-    /// <summary>There are six of each, each with its own tile.</summary>
+    /// <summary>There are eight of each, each with its own tile.</summary>
     /// <returns>A task for the loading.</returns>
     [Test]
     public async Task EveryStyleHasATile()
@@ -38,8 +38,8 @@ internal sealed class DecorTests(Node testScene) : TestClass(testScene)
         IArt art = (await TestScreens.Load()).Art;
         List<StyleInfo> styles = [.. services.Catalog.Floors, .. services.Catalog.Walls];
 
-        services.Catalog.Floors.Count.ShouldBe(6);
-        services.Catalog.Walls.Count.ShouldBe(6);
+        services.Catalog.Floors.Count.ShouldBe(8);
+        services.Catalog.Walls.Count.ShouldBe(8);
         styles.Select(style => style.Id).ShouldBeUnique();
         styles.ShouldAllBe(style => art.Has(style.Id));
     }
