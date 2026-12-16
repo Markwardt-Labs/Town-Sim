@@ -31,6 +31,17 @@ internal sealed class FestivalScreensTests(Node testScene) : TestClass(testScene
         screen._Process(0.02);
     }
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        screen = null!;
+        game = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Removes the screen.</summary>
     /// <returns>A task for its removal.</returns>
     [Cleanup]
