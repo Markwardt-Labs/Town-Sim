@@ -3286,7 +3286,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 string kind = living.GetMeta("kind").AsString();
                 Rect2 region = art.Region("tank_" + kind);
                 Vector2 frame = new(region.Size.X / 2, region.Size.Y);
-                bool crawls = kind is "ladybug" or "stag_beetle" or "glow_beetle" or "cricket" or "grasshopper" or "scarab" or "water_strider" or "mantis" or "rose_chafer" or "hercules_beetle" or "brass_scarab" or "walking_leaf" or "ember_beetle" or "tiger_beetle" or "frost_beetle" or "cave_weta";
+                bool crawls = kind is "ladybug" or "stag_beetle" or "glow_beetle" or "cricket" or "grasshopper" or "scarab" or "water_strider" or "mantis" or "rose_chafer" or "hercules_beetle" or "brass_scarab" or "walking_leaf" or "ember_beetle" or "tiger_beetle" or "frost_beetle" or "cave_weta" or "click_beetle" or "katydid";
                 // Those on foot keep to the moss, and the rest flit about above it.
                 living.Position = crawls
                     ? new Vector2(MathF.Round(MathF.Sin(time * 0.5f) * 3) + ((number - 1) * 2), -8.5f)

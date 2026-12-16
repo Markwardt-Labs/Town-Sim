@@ -13048,6 +13048,7 @@ static partial class Art
             ("cricket", hopper, "7c5c34", "2b1a2c", "a88454"),
             ("ember_beetle", beetle, "342c40", "f87820", "fcb840"), ("cinder_moth", winged, "4c4048", "7c6c70", "f06428"), ("burnet_moth", winged, "1c1830", "404890", "e83c44"), ("glasswing", winged, "5c3420", "e8f8ff", "d8882c"),
             ("tiger_beetle", beetle, "2c9c54", "3c3424", "f4ecc0"), ("frost_beetle", beetle, "a4ccec", "486c98", "f4fcff"), ("cave_weta", hopper, "845438", "4c2c20", "c08c5c"), ("jade_skimmer", darter, "30a884", "2b1a2c", "e0fcf4"), ("gear_dragonfly", darter, "c08830", "5c3c28", "a8e8f4"), ("grasshopper", hopper, "68ac40", "3c6c28", "a4d868"),
+            ("painted_lady", winged, "4a3020", "e8903c", "fff0d0"), ("fritillary", winged, "3a2434", "d87030", "f4c870"), ("click_beetle", beetle, "3c3028", "2b1a2c", "c8b898"), ("katydid", hopper, "6cb84c", "3c7c2c", "d8f088"),
             ("dragonfly", darter, "d85838", "2b1a2c", "d8f0ff"), ("damselfly", darter, "3ca8d0", "2b1a2c", "e8fcff"), ("bumblebee", bee, "f4c430", "2b1a2c", "e8f4ff")])
         {
             Dictionary<char, Rgba> paint = new() { ['B'] = Rgba.Hex(body), ['f'] = Rgba.Hex(wing), ['L'] = Rgba.Hex(shine), ['e'] = "1c1020" };
@@ -28755,6 +28756,99 @@ static partial class Art
 
         Critter("hercules_beetle", Giant, (c, f) => SixLegs(c, f, 2, 8, horn.Dark));
         Specimen("hercules_beetle", c => Giant(c, 0), c => SixLegs(c, 0, 2, 9, horn.Dark));
+
+        Rgba leg = "2b1a2c";
+        Rgba dark = "2b1a2c";
+
+        // Orange with black tips and white spots, folded wings showing a paler underside with small eyes.
+        Dictionary<char, Rgba> lady = With(('K', "3a1c24"), ('o', "f08c24"), ('O', "ffb850"), ('w', "fff4e0"), ('b', "b8742c"));
+        string[] ladySpread = ["..KKK..k", ".KwKooOk", ".KKooOOk", ".KKoOOok", "..KooOok", "..KKooOk", "..KoKoOk", ".KKoooKk", "..KbbKK.", "...KK..."];
+        Critter("painted_lady", (c, f) =>
+        {
+            if (f == 0)
+            {
+                Mirrored(c, 4, lady, "..KKK..k", ".KwKooOk", ".KKooOok", "..KoOook", "..KooOok", "..KKoKok", "...KbbKk", "....KK..");
+            }
+            else
+            {
+                Mirrored(c, 3, lady, "....KK.k", "....KoOk", "....KwoK", ".....bok", ".....boK", ".....bok", ".....KbK", "......K.");
+            }
+        }, (c, f) =>
+        {
+            Pair(c, 6, 3 - f, feeler);
+            Pair(c, 5, 2 - f, feeler);
+        });
+        Specimen("painted_lady", c => Mirrored(c, 3, lady, ladySpread), c =>
+        {
+            Pair(c, 6, 2, feeler);
+            Pair(c, 5, 1, feeler);
+        });
+
+        // A chequer of orange and black with a cream band across each wing.
+        Dictionary<char, Rgba> checker = With(('K', "3a1c24"), ('o', "e0842c"), ('c', "f8d890"), ('b', "a85c24"));
+        string[] checkerSpread = ["..KKK..k", ".KoKooKk", ".KooKoKk", ".KKooKok", "..KcKcKk", "..KoKoKk", "..KcKcKk", "..KKoKKk", "...KKK..", "........"];
+        Critter("fritillary", (c, f) =>
+        {
+            if (f == 0)
+            {
+                Mirrored(c, 4, checker, "..KKK..k", ".KoKooKk", ".KooKoKk", "..KcKcKk", "..KoKoKk", "..KKcKKk", "...KKK..", "........");
+            }
+            else
+            {
+                Mirrored(c, 3, checker, "....KK.k", "....KoKk", "....KcoK", ".....Kck", ".....KoK", ".....KcK", ".....KbK", "......K.");
+            }
+        }, (c, f) =>
+        {
+            Pair(c, 6, 3 - f, feeler);
+            Pair(c, 5, 2 - f, feeler);
+        });
+        Specimen("fritillary", c => Mirrored(c, 3, checker, checkerSpread), c =>
+        {
+            Pair(c, 6, 2, feeler);
+            Pair(c, 5, 1, feeler);
+        });
+
+        // Long and dark with two false eyes on the shield behind its head.
+        Ramp snap = new("221a18", "453830", "7c6a5c");
+        void Clicker(Canvas c)
+        {
+            c.Ball(8, 10, 3.2f, 5.2f, snap).Line(8, 8, 8, 15, snap.Dark);
+            c.Rect(5, 4, 6, 4, snap.Mid).Rect(5, 4, 6, 1, snap.Light).Rect(7, 2, 2, 2, snap.Dark);
+            c.Px(6, 5, "d8d0c0").Px(6, 6, "100a0c").Px(9, 5, "d8d0c0").Px(9, 6, "100a0c");
+        }
+
+        Critter("click_beetle", (c, _) => Clicker(c), (c, f) =>
+        {
+            SixLegs(c, f, 4, 6, leg);
+            Pair(c, 6, 1 - f, leg);
+        });
+        Specimen("click_beetle", Clicker, c =>
+        {
+            SixLegs(c, 0, 4, 6, leg);
+            Pair(c, 6, 1, leg);
+        });
+
+        // A leaf with legs: broad veined wings, long threadlike feelers and a small round head.
+        Ramp leaf = new("3c7c2c", "78c044", "c4ec74");
+        Critter("katydid", (c, f) =>
+        {
+            c.Ball(7, 8.5f, 5.6f, 2.8f, leaf).Line(2, 8, 11, 8, leaf.Dark).Line(4, 7, 9, 7, leaf.Light);
+            c.Ball(12, 9.5f, 1.9f, 1.9f, leaf).Px(13, 9, "2b1a2c");
+        }, (c, f) =>
+        {
+            c.Line(7, 11, 5 + f, 14, dark).Line(10, 11, 11 - f, 14, dark);
+            c.Line(5, 11, 2, 12 + f, leaf.Dark).Line(2, 12 + f, 1, 15, leaf.Dark);
+            c.Line(13, 8, 15, 4 + f, "4c7c30").Px(15, 3 + f, "4c7c30");
+        });
+        Specimen("katydid", c =>
+        {
+            c.Ball(7, 8, 6.4f, 3.6f, leaf).Line(1, 8, 11, 8, leaf.Dark).Line(3, 6, 10, 6, leaf.Light).Line(3, 10, 9, 10, leaf.Dark);
+            c.Ball(12.5f, 9.5f, 2.4f, 2.4f, leaf).Px(13, 9, "2b1a2c");
+        }, c =>
+        {
+            c.Line(6, 12, 3, 15, dark).Line(10, 12, 12, 15, dark).Line(4, 12, 1, 12, leaf.Dark).Line(1, 12, 1, 15, leaf.Dark);
+            c.Line(13, 7, 15, 3, "4c7c30").Line(14, 8, 15, 6, "4c7c30");
+        });
     }
 }
 

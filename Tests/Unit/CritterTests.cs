@@ -72,7 +72,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
 
         Update(400);
 
-        string[] abroad = ["cricket", "firefly"];
+        string[] abroad = ["cricket", "firefly", "click_beetle", "katydid"];
         game.State.Critters.ShouldNotBeEmpty();
         game.State.Critters.ShouldAllBe(critter => abroad.Contains(critter.Kind));
 
@@ -238,7 +238,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.World.Total("bugs").ShouldBe(1);
         game.World.Total("insect_kinds").ShouldBe(1);
         game.World.Insects.ShouldBe(["ladybug"]);
-        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Announce && happened.Text == "Ada netted the valley's first ladybug! (1/40)");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Announce && happened.Text == "Ada netted the valley's first ladybug! (1/44)");
 
         game.Context.Events.Clear();
         Add("ladybug", target.X + 0.5f, target.Y + 0.5f);
