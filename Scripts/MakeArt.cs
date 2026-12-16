@@ -13719,6 +13719,26 @@ static partial class Art
             Worn(pith, 1, [.. Side(Rb(6, 4, 1, 1), Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "LMMMMMMMMD"), Rw(3, "vvvvvvvvvv")), Rw(0, "DDDDDDDDDDDDDDD")]),
             Worn(pith, 1, pithFront));
 
+        Dictionary<char, Rgba> fezTone = Tones("c8343c", null, "e8b830");
+        Hat("fez",
+            Worn(fezTone, 2, [Rw(5, "LMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "LMMMMMMDXx"), Rw(4, "LMMMMMMD.x"), Rw(4, "DDDDDDDD.z")]),
+            Worn(fezTone, 2, [.. Side(Rw(5, "LMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "LMMMMMMD")), Rw(4, "DDDDDDDDDD"), Rw(3, "..........x"), Rw(3, "..........z")]),
+            Worn(fezTone, 2, [Rw(5, "LMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "LMMMMMMD"), Rw(4, "DDDDDDDD")]));
+
+        Dictionary<char, Rgba> bowler = Tones("34343e");
+        string[] bowlerFront = [Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "KKKKKKKKKK"), Rw(1, "DDDDDDDDDDDDDD")];
+        Hat("bowler_hat",
+            Worn(bowler, 2, bowlerFront),
+            Worn(bowler, 2, [.. Side(Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "KKKKKKKKKK")), Rw(0, "DDDDDDDDDDDDDDD")]),
+            Worn(bowler, 2, bowlerFront));
+
+        Dictionary<char, Rgba> drover = Tones("a8723c");
+        string[] droverFront = [Rw(5, "LMMD"), Rw(4, "LM.MMD"), Rw(4, "LMMMMMMD"), Rw(4, "uuuuuuuu"), Rw(1, "LLMMMMMMMMMMDD"), Rw(2, "MMMMMMMMMMMD")];
+        Hat("cowboy_hat",
+            Worn(drover, 1, droverFront),
+            Worn(drover, 1, [.. Side(Rw(5, "LMMD"), Rw(4, "LM.MMD"), Rw(4, "LMMMMMMD"), Rw(4, "uuuuuuuu")), Rw(1, "LLMMMMMMMMMMMD"), Rw(1, "MMMMMMMMMMMMMD")]),
+            Worn(drover, 1, droverFront));
+
         Dictionary<char, Rgba> red = Tones("d0443c");
         string[] bandanaFront = [Rb(5, 6, 2, 1), Rb(4, 8), Rw(3, "LLMWMMMWMD"), Rw(3, "LMMMMWMMDD"), Rw(3, "LMWMMMMMMD"), Rw(3, "DDDDDDDDDD")];
         Hat("bandana",
