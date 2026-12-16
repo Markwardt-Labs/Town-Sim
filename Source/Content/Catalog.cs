@@ -895,6 +895,8 @@ internal sealed class Catalog : ICatalog
             new() { Id = "steam_loach", Waters = ["hollow"], Seasons = all, Length = 16, Difficulty = 30, Weight = 22 },
             new() { Id = "copper_koi", Waters = ["hollow"], Seasons = [Season.Spring, Season.Fall, Season.Winter], Length = 50, Difficulty = 56, Weight = 12 },
             new() { Id = "hollow_catfish", Waters = ["hollow"], Seasons = [Season.Summer, Season.Fall, Season.Winter], Length = 110, Difficulty = 82, Weight = 5 },
+            new() { Id = "moat_chub", Waters = ["ruins"], Seasons = [Season.Spring, Season.Summer, Season.Fall], Length = 30, Difficulty = 34, Weight = 16 },
+            new() { Id = "gloom_tench", Waters = ["ruins"], Seasons = [Season.Fall, Season.Winter, Season.Spring], Length = 48, Difficulty = 68, Weight = 6 },
             new() { Id = "ironjaw", Waters = ["river"], Seasons = [Season.Winter], Length = 190, Difficulty = 95, Weight = 1, Legendary = true },
             new() { Id = "emperor_koi", Waters = ["marsh"], Seasons = summer, Length = 100, Difficulty = 92, Weight = 1, Legendary = true },
             new() { Id = "tidewarden", Waters = ["coast"], Seasons = fall, Length = 260, Difficulty = 96, Weight = 1, Legendary = true },
@@ -907,6 +909,8 @@ internal sealed class Catalog : ICatalog
             new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak", "headland", "hollow", "vault", "skyholm"], Seasons = all, Length = 30, Difficulty = 5, Weight = 3 },
         ];
 
+        Add("moat_chub", "Moat Chub", ItemKind.Fish, 60, 12, 6);
+        Add("gloom_tench", "Gloom Tench", ItemKind.Fish, 210, 20, 10);
         Add("ironjaw", "Old Ironjaw", ItemKind.Fish, 800, 40, 20);
         Add("gearfin", "Gearfin", ItemKind.Fish, 130, 15, 8);
         Add("lamp_eel", "Lamp Eel", ItemKind.Fish, 260, 25, 12);
