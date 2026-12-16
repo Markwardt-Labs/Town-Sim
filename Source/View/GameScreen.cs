@@ -61,6 +61,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     /// <summary>Gets or sets what is told the player's choice of music and sound effects, to be remembered.</summary>
     public Action<bool, bool>? Tuned { get; set; }
 
+    /// <summary>Gets or sets whether the tile a held tool would act on is outlined.</summary>
+    public bool Marker { get; set; }
+
+    /// <summary>Gets or sets what is told when the tile marker is switched on the pause page.</summary>
+    public Action<bool>? MarkerChanged { get; set; }
+
     /// <summary>Tells the player something that has gone wrong on this machine.</summary>
     /// <param name="words">What to tell them.</param>
     public void Warn(string words)
@@ -97,6 +103,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         menu.Quit = () => Leave("");
         services.Sounds.Muted = !Effects;
         menu.Hearing = (music, Effects);
+        menu.Marker = Marker;
+        menu.MarkerChanged = on =>
+        {
+            Marker = on;
+            MarkerChanged?.Invoke(on);
+        };
         menu.Heard = (tune, effects) =>
         {
             (music, Effects) = (tune, effects);
@@ -200,7 +212,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         bool seated = Seated(state, self);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying || seated;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
-        world.Highlight(!busy && !self.Afloat && !self.Flying && self.Held is { } held && Aims(held)
+        world.Highlight(Marker && !busy && !self.Afloat && !self.Flying && self.Held is { } held && Aims(held)
             ? held == "bow" && !menu.Pad ? world.MouseCell() : Ahead(self)
             : null);
         hud.Covered = menu.IsOpen || self.Conversation is not null || seated;

@@ -14,10 +14,10 @@ The title screen offers:
 | **Start** | Names a new campaign, has you make your character for it and begins |
 | **Load** | Lists every campaign, the latest first |
 | **Join** | Joins a friend's game at the address you type |
-| **Settings** | **Let friends join**, **Music**, **Sounds** and the **AI storyteller** (`Off`, `Claude`, `Codex` or `Local`, with its model and server), all remembered on this computer |
+| **Settings** | **Let friends join**, **Music**, **Sounds**, **Tile marker** and the **AI storyteller** (`Off`, `Claude`, `Codex` or `Local`, with its model and server), all remembered on this computer |
 | **Quit** | Closes the game |
 
-A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen has the music and sound switches too.
+A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen has the music, sound and tile marker switches too. The tile marker outlines the tile a held tool (hoe, watering can, axe, pickaxe, net, bow, seeds and the like) would act on; it is hidden until switched on, and remembered on this computer.
 
 You begin on day 1 of spring with a tent, 500g, a hoe, watering can, axe, pickaxe, sword and fishing rod, 15 parsnip seeds and 3 bread. A first-days routine:
 

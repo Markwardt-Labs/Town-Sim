@@ -272,6 +272,8 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheTileMarkerIsOnlyForWhatIsUsedOnATile()
     {
+        screen.Marker = true;
+
         bool Marked()
             => screen.All<Sprite2D>().Any(sprite => sprite.Visible && sprite.ZIndex == 1 && sprite.Texture == screens.Art.Get("cursor"));
 
@@ -305,6 +307,27 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Tick();
         Marked().ShouldBeTrue("it is out again");
         Frame().ToString().ShouldBe("SlotSelected");
+    }
+
+    /// <summary>The tile marker is hidden until it is switched on, and hidden again when switched off.</summary>
+    [Test]
+    public void TheTileMarkerIsHiddenUnlessSwitchedOn()
+    {
+        bool Marked()
+            => screen.All<Sprite2D>().Any(sprite => sprite.Visible && sprite.ZIndex == 1 && sprite.Texture == screens.Art.Get("cursor"));
+
+        game.Hold(player, "hoe");
+        Tick();
+        screen.Marker.ShouldBeFalse();
+        Marked().ShouldBeFalse();
+
+        screen.Marker = true;
+        Tick();
+        Marked().ShouldBeTrue();
+
+        screen.Marker = false;
+        Tick();
+        Marked().ShouldBeFalse();
     }
 
     /// <summary>The sprint key hurries a walk, and says nothing while standing still.</summary>
@@ -956,6 +979,8 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Tick();
 
         screen.Words().ShouldContain("E: Greet the meadow slime");
+
+        screen.Marker = true;
 
         foreach (string jar in (string[])["slime_jar", "jar_green"])
         {

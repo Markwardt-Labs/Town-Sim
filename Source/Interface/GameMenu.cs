@@ -64,6 +64,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     /// <summary>Gets or sets what is told when either is switched on the pause page.</summary>
     public Action<bool, bool>? Heard { get; set; }
 
+    /// <summary>Gets or sets whether the tile a held tool would act on is outlined, as the pause page shows it.</summary>
+    public bool Marker { get; set; }
+
+    /// <summary>Gets or sets what is told when the tile marker is switched on the pause page.</summary>
+    public Action<bool>? MarkerChanged { get; set; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -2839,6 +2845,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         effects.Toggled += on => Switch((Hearing.Music, on));
         sound.AddChild(tunes);
         sound.AddChild(effects);
+        CheckBox marker = new() { Text = "Tile marker", ButtonPressed = Marker, FocusMode = FocusModeEnum.None };
+        marker.Toggled += on =>
+        {
+            Marker = on;
+            MarkerChanged?.Invoke(on);
+        };
+        sound.AddChild(marker);
         page.AddChild(sound);
         page.AddChild(services.Ui.Button("Resume", Close));
         page.AddChild(services.Ui.Button("Change appearance", () => Open(MenuPage.Wardrobe)));

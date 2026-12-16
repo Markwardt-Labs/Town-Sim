@@ -175,8 +175,9 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         Settings first = settings.Load();
         first.Key.ShouldNotBeEmpty();
         (first with { Key = "" }).ShouldBe(new Settings());
+        first.TileMarker.ShouldBeFalse();
         settings.Load().Key.ShouldBe(first.Key);
-        Settings chosen = new() { Key = "mine", Open = false, Music = false, Address = "10.0.0.2", Ai = new AiSettings { Provider = AiProvider.Local } };
+        Settings chosen = new() { Key = "mine", Open = false, Music = false, TileMarker = true, Address = "10.0.0.2", Ai = new AiSettings { Provider = AiProvider.Local } };
 
         settings.Save(chosen);
         settings.Load().ShouldBe(chosen);
