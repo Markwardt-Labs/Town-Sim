@@ -3094,7 +3094,7 @@ static partial class Art
         return Grounded(c);
     }
 
-    private static Canvas MarketStall()
+    private static Canvas MarketStall(bool teal = false)
     {
         Canvas c = New(48, 48);
         Part(c, l => l.Rect(4, 6, 2, 41, Copper.Mid).Rect(4, 6, 1, 41, Copper.Light).Rect(42, 6, 2, 41, Copper.Mid).Rect(43, 6, 1, 41, Copper.Dark));
@@ -3122,7 +3122,9 @@ static partial class Art
             }
         });
         Part(c, l => l.Box(2, 34, 44, 4, PaleWood));
-        Ramp[] goods = [new("a8342c", "e0503c", "f8906c"), new("b86c20", "f09c2c", "fcd060"), new("386c30", "58a038", "98d050"), new("603c80", "9058b8", "c490dc")];
+        Ramp[] goods = teal
+            ? [new("603c80", "9058b8", "c490dc"), new("386c30", "58a038", "98d050"), new("b86c20", "f09c2c", "fcd060"), new("a8342c", "e0503c", "f8906c")]
+            : [new("a8342c", "e0503c", "f8906c"), new("b86c20", "f09c2c", "fcd060"), new("386c30", "58a038", "98d050"), new("603c80", "9058b8", "c490dc")];
         for (int i = 0; i < 4; i++)
         {
             int x = 8 + (i * 10);
@@ -3138,13 +3140,13 @@ static partial class Art
             for (int x = 1; x < 47; x++)
             {
                 bool red = (x - 1) / 6 % 2 == 0;
-                Rgba top = red ? "c8443c" : "f4e8cc";
+                Rgba top = red ? teal ? "2c8c9c" : "c8443c" : "f4e8cc";
                 int inset = Math.Max(0, 4 - Math.Min(x - 1, 46 - x));
                 l.Rect(x, 1 + inset, 1, 8 - inset, top);
-                l.Px(x, 1 + inset, red ? "ee7a60" : "fffdf0");
-                l.Px(x, 8, red ? "8e2c38" : "c8b8a0");
+                l.Px(x, 1 + inset, red ? teal ? "68c8cc" : "ee7a60" : "fffdf0");
+                l.Px(x, 8, red ? teal ? "1c5c6c" : "8e2c38" : "c8b8a0");
                 int phase = (x - 1) % 6;
-                l.Rect(x, 9, 1, phase is 0 or 5 ? 1 : phase is 1 or 4 ? 2 : 3, red ? "a83440" : "dccca8");
+                l.Rect(x, 9, 1, phase is 0 or 5 ? 1 : phase is 1 or 4 ? 2 : 3, red ? teal ? "1c6474" : "a83440" : "dccca8");
             }
         });
         Cog(c, 24, 6, 5.5f, 9, 0, Brass);
@@ -3225,6 +3227,7 @@ static partial class Art
         Add("well", Well());
         Add("quest_board", QuestBoard());
         Add("market_stall", MarketStall());
+        Add("market_stall_b", MarketStall(true));
         Add("bridge_broken", BrokenBridge());
     }
 }
@@ -42850,6 +42853,7 @@ static partial class Art
         // The sparks that rise about a lit shrine are left as they are.
         Add("shrine_lit_snowcap", Settled(Sprite("shrine_lit"), Sprite("shrine"), Sprite("shrine_snowcap")));
         Building("market_stall", 0.6f);
+        Building("market_stall_b", 0.6f);
         Building("caravan", 0.75f);
         Building("arena_gate", depth: 3);
         Building("vault_gate", 0.4f, depth: 3);

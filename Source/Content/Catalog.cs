@@ -1784,7 +1784,12 @@ internal sealed class Catalog : ICatalog
             new() { Title = "Put up a tent", Text = "Read the message board: it lists who could join you. Bring materials to build a tent for one of them.", Counter = "tents", Target = 1 },
             new() { Title = "Recruit a neighbor", Text = "Once a tent stands, hand over the supplies listed on the board to recruit its villager. They move in the next day.", Counter = "recruited", Target = 1 },
             new() { Title = "Welcome three neighbors", Text = "Keep recruiting from the board, and keep your neighbors fed.", Counter = "residents", Target = 3 },
-            new() { Title = "Build a thriving settlement", Text = "Recruit from every tier of the board as new names appear, and raise your neighbors' homes.", Counter = "residents", Target = 8 },
+            new() { Title = "Build a thriving settlement", Text = "Recruit from every tier of the board as new names appear.", Counter = "residents", Target = 8 },
+            new() { Title = "Better homes", Text = "Open the Build tab and raise a neighbor's tent into a cottage.", Counter = "upgrades", Target = 1 },
+            new() { Title = "Feed the town", Text = "Give your neighbors 30 meals from the board: anything they like, or love, warms them to you.", Counter = "fed", Target = 30 },
+            new() { Title = "Raise the tavern", Text = "Build the well, then bring materials to the tavern's plot: it is where the town gathers of an evening.", Counter = "built_tavern", Target = 1 },
+            new() { Title = "Welcome twelve neighbors", Text = "Keep recruiting: the board lists new names as the valley opens up.", Counter = "residents", Target = 12 },
+            new() { Title = "A home for everyone", Text = "Every villager in the valley living here.", Counter = "residents", Target = 20 },
         ];
 
         Upgrades =

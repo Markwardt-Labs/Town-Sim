@@ -229,6 +229,50 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("Rowan has eaten today.");
     }
 
+    /// <summary>The missions go on past the first neighbors, following the town as it grows: homes, meals, the tavern and every villager.</summary>
+    [Test]
+    public void TheLaterMissionsFollowTheTown()
+    {
+        IReadOnlyList<MissionInfo> missions = game.Services.Catalog.Missions;
+        int better = missions.ToList().FindIndex(mission => mission.Counter == "upgrades");
+        better.ShouldBeGreaterThan(8);
+        missions[^1].Counter.ShouldBe("residents");
+        missions[^1].Target.ShouldBe(game.Services.Catalog.Villagers.Count);
+
+        game.World.Mission = better;
+        game.Services.Settlement.Advance(game.Context);
+        game.World.Mission.ShouldBe(better, "no home has been improved yet");
+
+        game.Arrive("rowan");
+        game.Upgrade("rowan");
+        game.Send(player, CommandKind.Build, text: "upgrade_rowan");
+        game.World.Total("upgrades").ShouldBe(1);
+        game.Services.Settlement.Advance(game.Context);
+        game.World.Mission.ShouldBe(better + 1);
+    }
+
+    /// <summary>A neighbor fed something they like or love is warmer to the farmer for it, and a favourite is chosen over the cheapest meal.</summary>
+    [Test]
+    public void AFavouriteMealWarmsANeighbor()
+    {
+        game.Arrive("rowan");
+        game.State.Villagers["rowan"].FedDay = 0;
+        player.Visiting = "board";
+        player.Inventory.Remove("bread", player.Inventory.CountOf("bread"));
+        player.Inventory.Add(game.Services.Catalog.Items["carrot"], 1);
+        int points = player.Relationship("rowan").Points;
+        game.Send(player, CommandKind.Feed, text: "rowan");
+        player.Relationship("rowan").Points.ShouldBe(points, "a meal that is not a favourite only feeds");
+
+        game.State.Villagers["rowan"].FedDay = 0;
+        player.Inventory.Add(game.Services.Catalog.Items["bread"], 1);
+        player.Inventory.Add(game.Services.Catalog.Items["carrot"], 1);
+        game.Send(player, CommandKind.Feed, text: "rowan");
+        player.Relationship("rowan").Points.ShouldBe(points + 6);
+        game.Messages.ShouldContain(message => message.Contains("liked the bread"));
+        player.Inventory.CountOf("carrot").ShouldBe(1, "the liked dish went first");
+    }
+
     /// <summary>A better home asks for finer meals and widens what the villager sells.</summary>
     [Test]
     public void AnUpgradedHomeBringsMoreAndAsksMore()

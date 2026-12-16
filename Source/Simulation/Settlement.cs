@@ -266,10 +266,14 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
 
         int worth = Meal(context, villager);
+        VillagerInfo taste = context.Catalog.Villager(villager)!;
+
+        // A favourite will do in place of the cheapest meal, unless it would cost a great deal more than the meal is worth.
         string? meal = player.Inventory.OfType<ItemStack>()
             .Select(stack => context.Catalog.Items[stack.Item])
             .Where(item => item.IsEdible && item.Kind != ItemKind.Brew && item.Price >= worth)
-            .OrderBy(item => item.Price)
+            .OrderByDescending(item => item.Price <= Math.Max(worth * 3, 60) ? taste.Loved.Contains(item.Id) ? 2 : taste.Liked.Contains(item.Id) ? 1 : 0 : 0)
+            .ThenBy(item => item.Price)
             .Select(item => item.Id)
             .FirstOrDefault();
 
@@ -284,7 +288,16 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         state.Neglect = 0;
         context.State.World.Count("fed");
         context.Sound("eat", player.Map, player.X, player.Y);
-        context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} enjoyed the {context.Catalog.Items[meal].Name.ToLowerInvariant()}.");
+
+        if (taste.Loved.Contains(meal) || taste.Liked.Contains(meal))
+        {
+            Relationship bond = player.Relationship(villager);
+            bond.Points = Math.Clamp(bond.Points + (taste.Loved.Contains(meal) ? 15 : 6), 0, 2500);
+            context.Toast(player.Id, $"{taste.Name} {(taste.Loved.Contains(meal) ? "loved" : "liked")} the {context.Catalog.Items[meal].Name.ToLowerInvariant()}!");
+            return;
+        }
+
+        context.Toast(player.Id, $"{taste.Name} enjoyed the {context.Catalog.Items[meal].Name.ToLowerInvariant()}.");
     }
 
     /// <inheritdoc />
@@ -588,6 +601,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             string villager = plot[8..];
             VillagerState home = context.State.Villagers[villager];
             home.HomeTier++;
+            world.Count("upgrades");
             Raise(context, map, generator.House("house_" + villager, "house_" + villager, home.HomeTier, generator.DoorOf(villager)));
             Vacate(context, map, villager);
             context.Sound("build", map.Id, player.X, player.Y);
@@ -631,7 +645,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             case "market":
                 foreach (int column in (int[])[35, 38])
                 {
-                    Raise(context, map, new BuildingState { Id = "market" + column, Sprite = "market_stall", X = map.Origin("settlement").X + column, Y = map.Origin("settlement").Y + 28, Width = 3, Height = 2 });
+                    Raise(context, map, new BuildingState { Id = "market" + column, Sprite = column == 35 ? "market_stall" : "market_stall_b", X = map.Origin("settlement").X + column, Y = map.Origin("settlement").Y + 28, Width = 3, Height = 2 });
                 }
 
                 break;
