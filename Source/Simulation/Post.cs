@@ -1,15 +1,25 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Presents sent to neighbors from the mailbox, without walking round to hand them over.</summary>
+/// <summary>What the courier carries: presents sent to neighbors, and notes and goods sent to other farmers, all arriving the next morning.</summary>
 internal interface IPost
 {
+    /// <summary>Gets the identifier of the villager who carries the post.</summary>
+    string Courier { get; }
+
     /// <summary>Sends what the player holds to a neighbor, who has it the next morning.</summary>
     /// <param name="context">The game.</param>
-    /// <param name="player">The player, at the mailbox.</param>
+    /// <param name="player">The player, with the courier.</param>
     /// <param name="villager">The neighbor it is addressed to.</param>
     void Send(ISimContext context, PlayerState player, string villager);
 
-    /// <summary>Delivers everything sent the day before, once the day has turned, each with a letter of thanks.</summary>
+    /// <summary>Sends a note to another farmer, with the whole stack the player holds if any, which reaches them the next morning.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player, with the courier.</param>
+    /// <param name="recipient">The identifier of the farmer it is addressed to.</param>
+    /// <param name="note">What they write.</param>
+    void SendCargo(ISimContext context, PlayerState player, string recipient, string note);
+
+    /// <summary>Delivers everything sent the day before, once the day has turned: a letter of thanks for each present, and the goods and notes for each farmer.</summary>
     /// <param name="context">The game.</param>
     void Deliver(ISimContext context);
 }
@@ -17,6 +27,12 @@ internal interface IPost
 /// <inheritdoc />
 internal sealed class Post(ISocial social) : IPost
 {
+    /// <summary>Gets the most a farmer may have in the courier's bag at once.</summary>
+    private readonly int bagful = 8;
+
+    /// <inheritdoc />
+    public string Courier { get; } = "pell";
+
     /// <inheritdoc />
     public void Send(ISimContext context, PlayerState player, string villager)
     {
@@ -55,24 +71,86 @@ internal sealed class Post(ISocial social) : IPost
     }
 
     /// <inheritdoc />
+    public void SendCargo(ISimContext context, PlayerState player, string recipient, string note)
+    {
+        WorldFacts world = context.State.World;
+
+        if (recipient == player.Id || !context.State.Players.TryGetValue(recipient, out PlayerState? farmer))
+        {
+            return;
+        }
+
+        string words = note.Trim();
+        ItemStack? pack = player.Held is null ? null : player.Inventory[player.Selected];
+
+        if (pack is null && words.Length == 0)
+        {
+            context.Toast(player.Id, "Write a note or hold something to send.");
+            return;
+        }
+
+        if (world.Parcels.Count(parcel => parcel.Player == player.Id && parcel.Recipient is not null) >= bagful)
+        {
+            context.Toast(player.Id, "The courier's bag is full of yours for now.");
+            return;
+        }
+
+        if (pack is not null && world.Money < context.Catalog.Freight)
+        {
+            context.Toast(player.Id, $"The courier charges {context.Catalog.Freight}g to carry goods.");
+            return;
+        }
+
+        string? item = pack?.Item;
+        int count = pack?.Count ?? 0;
+
+        if (pack is not null)
+        {
+            world.Money -= context.Catalog.Freight;
+            player.Inventory.Remove(pack.Item, count);
+            player.Do(PlayerAct.Gifting, 0.6f, pack.Item);
+            context.Sound("gift", player.Map, player.X, player.Y);
+            context.Effect("parcel", player.Map, player.X, player.Y - 1.4f);
+        }
+
+        world.Parcels.Add(new ParcelState { Player = player.Id, Recipient = recipient, Item = item, Count = Math.Max(count, 1), Note = words });
+        world.Count("parcels");
+        context.Toast(player.Id, item is null
+            ? $"Your note goes to {farmer.Name} with the morning post."
+            : $"Your {context.Catalog.Items[item].Name.ToLowerInvariant()}{(count > 1 ? $" x{count}" : "")} goes to {farmer.Name} with the morning post.");
+    }
+
+    /// <inheritdoc />
     public void Deliver(ISimContext context)
     {
         WorldFacts world = context.State.World;
 
         foreach (ParcelState parcel in world.Parcels)
         {
-            if (context.Catalog.Villager(parcel.Villager) is not { } info || !context.State.Players.TryGetValue(parcel.Player, out PlayerState? sender))
+            if (!context.State.Players.TryGetValue(parcel.Player, out PlayerState? sender))
             {
                 continue;
             }
 
-            string name = context.Catalog.Items[parcel.Item].Name.ToLowerInvariant();
-            int appeal = social.Appeal(context, parcel.Villager, parcel.Item);
+            if (parcel.Recipient is not null)
+            {
+                string text = parcel.Note.Length > 0 ? parcel.Note : "A parcel from me, carried by the courier.";
+                world.Letters.Add(new Letter { Id = world.NextId++, From = sender.Name, To = parcel.Recipient, Day = world.Day, Text = text, Gift = parcel.Item, Count = parcel.Count });
+                continue;
+            }
+
+            if (parcel.Villager is not { } neighbor || parcel.Item is not { } present || context.Catalog.Villager(neighbor) is not { } info)
+            {
+                continue;
+            }
+
+            string name = context.Catalog.Items[present].Name.ToLowerInvariant();
+            int appeal = social.Appeal(context, neighbor, present);
 
             // A present by post means half what one put into their hands does.
             int worth = appeal / 2 * (info.BornOn(world) ? 3 : 1);
-            social.Befriend(sender, parcel.Villager, worth);
-            context.State.Villagers[parcel.Villager].Remember($"Day {world.Day}: {sender.Name} sent you {name} by post.");
+            social.Befriend(sender, neighbor, worth);
+            context.State.Villagers[neighbor].Remember($"Day {world.Day}: {sender.Name} sent you {name} by post.");
 
             string thanks = appeal switch
             {

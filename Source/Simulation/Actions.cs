@@ -464,9 +464,6 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Scenery when found.Item == "prize_chest":
                 arena.Claim(context, player);
                 break;
-            case ObjectKind.Scenery when found.Item == "mailbox":
-                Open(context, player, SimEventKind.OpenMail, target);
-                break;
             case ObjectKind.Tree:
                 if (!Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target))
                 {

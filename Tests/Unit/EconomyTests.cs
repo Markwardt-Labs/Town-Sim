@@ -188,12 +188,12 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
         game.World.Letters.ShouldAllBe(letter => letter.Read);
     }
 
-    /// <summary>Boards, mailboxes and fires open their menus.</summary>
+    /// <summary>Boards and fires open their menus.</summary>
     [Test]
     public void FurnitureOpensMenus()
     {
         foreach ((Cell stand, Cell target, SimEventKind kind) in (ReadOnlySpan<(Cell, Cell, SimEventKind)>)
-            [(TestAt.Of("settlement", 35, 22), TestAt.Of("settlement", 35, 21), SimEventKind.OpenBoard), (TestAt.Of("settlement", 18, 17), TestAt.Of("settlement", 18, 16), SimEventKind.OpenMail), (TestAt.Of("settlement", 25, 19), TestAt.Of("settlement", 25, 18), SimEventKind.OpenCrafting)])
+            [(TestAt.Of("settlement", 35, 22), TestAt.Of("settlement", 35, 21), SimEventKind.OpenBoard), (TestAt.Of("settlement", 25, 19), TestAt.Of("settlement", 25, 18), SimEventKind.OpenCrafting)])
         {
             game.Context.Events.Clear();
             game.Stand(player, stand);

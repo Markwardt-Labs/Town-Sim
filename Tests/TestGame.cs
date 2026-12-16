@@ -10,6 +10,10 @@ internal sealed class TestGame
     {
         Services = new TestServices();
         GameState state = Services.Simulations.NewWorld(seed);
+        // The courier is here from the first morning, which most rules do not care about, so tests start without them and call Arrive("pell") when they do.
+        state.Villagers["pell"].Arrived = false;
+        state.World.Letters.RemoveAll(letter => letter.From == "Pell");
+        state.MapOf("settlement")!.Buildings.RemoveAll(building => building.Id == "house_pell");
         Context = new SimContext(state, Services.Catalog, new Random(seed));
         Services.Villagers.Plan(Context);
         Simulation = new Simulation(Context, Services.Movement, Services.Actions, Services.Combat, Services.Fishing, Services.Settlement,
@@ -135,7 +139,7 @@ internal sealed class TestGame
             CommandKind.Expedition => "samira",
             CommandKind.Errand => text,
             CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder => "board",
-            CommandKind.ReadMail => "mail",
+            CommandKind.ReadMail => "pell",
             CommandKind.Steer or CommandKind.Ascend => "airship",
             _ => player.Visiting,
         };

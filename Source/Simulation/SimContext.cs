@@ -47,7 +47,7 @@ internal interface ISimContext
     /// <param name="text">The message.</param>
     void Toast(string? player, string text);
 
-    /// <summary>Opens a shop, the request board or the mailbox for a player, who may then use it.</summary>
+    /// <summary>Opens a shop or the request board for a player, who may then use it.</summary>
     /// <param name="player">The player.</param>
     /// <param name="screen">What is to be opened, naming the keeper of a shop in its text.</param>
     void Show(PlayerState player, SimEvent screen);
@@ -146,7 +146,6 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
         {
             SimEventKind.OpenShop => screen.Text,
             SimEventKind.OpenBoard => "board",
-            SimEventKind.OpenMail => "mail",
             SimEventKind.OpenVoyage => "airship",
             _ => player.Visiting,
         };

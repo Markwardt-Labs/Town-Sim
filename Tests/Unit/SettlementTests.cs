@@ -173,7 +173,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
                 && first.X < second.X + second.Width && second.X < first.X + first.Width && first.Y < second.Y + second.Height && second.Y < first.Y + first.Height)
             .Select(second => (first.Id, second.Id)))];
         overlaps.ShouldBeEmpty();
-        game.Farm.Objects.Values.ShouldContain(found => found.Item == "mailbox");
+        game.Farm.Objects.Values.ShouldNotContain(found => found.Item == "mailbox");
         game.Farm.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Board);
 
         foreach ((string place, Cell cell) in game.Farm.Places.Where(pair => pair.Key.StartsWith("settlement:", StringComparison.Ordinal)))
@@ -379,7 +379,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
 
     private void BuildEverything()
     {
-        game.Arrive("rowan", "marigold", "bram", "sable", "finn", "elowen", "juniper", "cassius", "hazel", "tamsin", "wren", "orrin", "samira", "ione", "lark", "odile", "teasel", "halvard", "yarrow");
+        game.Arrive("rowan", "marigold", "bram", "sable", "finn", "elowen", "juniper", "cassius", "hazel", "tamsin", "wren", "orrin", "samira", "ione", "lark", "odile", "teasel", "halvard", "yarrow", "pell");
 
         foreach (VillagerState villager in game.State.Villagers.Values)
         {

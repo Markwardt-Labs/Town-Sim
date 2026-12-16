@@ -109,10 +109,11 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         state.Maps.Keys.ShouldBe(["overworld", "isles", "seacave", "reef", "arena", "tavern_room", "home"], true);
         state.Maps["overworld"].AreaIds.ShouldBe(["settlement", "forest", "river", "ruins", "coast", "highlands", "marsh", "dunes", "frostpeak", "headland", "hollow"], true);
         state.Maps["isles"].AreaIds.ShouldBe(["isle", "volcano"], true);
-        state.Villagers.Count.ShouldBe(19);
+        state.Villagers.Count.ShouldBe(20);
         state.World.Seed.ShouldBe(3);
         state.World.Money.ShouldBe(500);
-        state.World.Letters.ShouldHaveSingleItem();
+        state.World.Letters.Count.ShouldBe(2);
+        state.Villagers["pell"].Arrived.ShouldBeTrue();
         state.Enemies.ShouldContain(enemy => enemy.Kind == "golem");
         state.Enemies.ShouldNotContain(enemy => state.AreaOf(enemy) == "settlement");
 

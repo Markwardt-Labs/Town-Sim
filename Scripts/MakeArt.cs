@@ -2927,23 +2927,6 @@ static partial class Art
         return c.Outline();
     }
 
-    private static Canvas Mailbox(bool flag = true)
-    {
-        Canvas c = New(16, 24);
-        Part(c, l => l.Rect(7, 13, 3, 10, Wood.Mid).Rect(7, 13, 1, 10, Wood.Light).Rect(5, 22, 7, 1, Wood.Dark));
-        Part(c, l =>
-        {
-            l.Rect(2, 7, 12, 8, "4878b0").Rect(3, 5, 10, 2, "6ca0d4").Rect(2, 7, 12, 1, Brass.Light).Rect(2, 13, 12, 1, Brass.Mid).Rect(2, 14, 12, 1, Brass.Dark).Rect(12, 8, 1, 5, Brass.Mid).Px(5, 5, Brass.Light).Px(10, 5, Brass.Light);
-            l.Rect(3, 8, 5, 6, "345888").Rect(4, 9, 3, 2, "f4ecdc");
-        });
-        Cog(c, 8.5f, 17, 3, 7, 0, Brass);
-        // Raised it stands over the box; lowered it lies along its side.
-        Part(c, l => l.Rect(13, flag ? 2 : 8, 1, flag ? 7 : 1, "c8443c").Rect(flag ? 10 : 13, flag ? 2 : 9, flag ? 4 : 2, flag ? 3 : 4, "e05c48"));
-        Part(c, l => l.Rect(4, 9, 5, 3, "f4ecdc").Rect(5, 10, 3, 1, "5a4a3c").Rect(11, 11, 2, 2, Gold.Mid));
-        Part(c, l => l.Rect(4, 20, 3, 2, "4c9c3e").Rect(10, 19, 3, 3, "4c9c3e").Px(5, 19, "ee6a80").Px(11, 18, "fcd030").Px(12, 20, "f6f0de"), 0.6f);
-        return Grounded(c, 2, 2, 70);
-    }
-
     private static Canvas Bench()
     {
         Canvas c = New(32, 16);
@@ -3185,7 +3168,6 @@ static partial class Art
         Add("torch_2", Torch(2));
         Add("bed", Bed());
         Add("shelf", Shelf());
-        Add("mailbox", Mailbox());
         Add("bench", Bench());
         Add("fireplace", Fireplace());
         Add("fireplace_1", Fireplace(1));
@@ -4128,7 +4110,7 @@ static partial class Art
         ("player", "d86438"), ("rowan", "8c5a38"), ("marigold", "e8b030"), ("bram", "62606e"), ("sable", "3e6e44"),
         ("finn", "3c78b4"), ("elowen", "5ca894"), ("juniper", "c0405c"), ("cassius", "5c4c9c"),
         ("hazel", "8a8a38"), ("tamsin", "944a8c"),
-        ("wren", "a8483c"), ("orrin", "54787c"), ("samira", "227478"), ("ione", "3c3c88"), ("lark", "b83c7c"), ("odile", "749c2c"), ("teasel", "c0743c"), ("halvard", "3c6ca0"), ("yarrow", "3c8c84"),
+        ("wren", "a8483c"), ("orrin", "54787c"), ("samira", "227478"), ("ione", "3c3c88"), ("lark", "b83c7c"), ("odile", "749c2c"), ("teasel", "c0743c"), ("halvard", "3c6ca0"), ("yarrow", "3c8c84"), ("pell", "4c6c9c"),
     ];
 
     // Houses whose full roof would cover much of a neighbour behind them or of the crops above.
@@ -5113,6 +5095,7 @@ static partial class Art
         new("teasel", "f6d0b0", "3858b0", "4a2c1a", "6c44b0", "3c3648", "3c3648", 7),
         new("halvard", "e0a678", "e8e8f4", "3c6ca8", "3a4aa4", "4c6234", "3c3648", 2),
         new("yarrow", "f6d0b0", "ecc45e", "3c6c3c", "40bcd0", "34907a", "d0a468", 8) { Woman = true },
+        new("pell", "b07048", "7e4824", "6c8cb8", "3478d0", "3c3648", "5e381e", 6),
         // Travellers who stop for supper at the tavern.
         new("pedlar", "e0a678", "cc9034", "4a2c1a", "94582c", "4c6234", "5e381e", 8),
         new("pilgrim", "f6d0b0", "3c2216", "3c6ca8", "8c8796", "4c6234", "3c3648", 14) { Woman = true },
@@ -13900,6 +13883,13 @@ static partial class Art
             Worn(linen, 3, flopTop),
             Worn(linen, 3, [.. Side(flopTop[..4]), Rb(0, 15, 4, 2), Rw(1, "MMMMMMMMMMMMMM"), Rw(3, "DDDDDDDDDDD")]),
             Worn(linen, 3, flopTop));
+
+        Dictionary<char, Rgba> postal = Tones("3c5c8c", "e8d878", "f0c438");
+        string[] courierTop = [Rw(7, "LL"), Rb(4, 8, 3, 2), Rb(2, 12, 4, 2), Rb(2, 12, 3, 3), Rw(3, "bbbbbbbbbb"), Rw(2, "MMMMMMMMMMMM"), Rw(3, "DDDDDDDDDD")];
+        Hat("courier_cap",
+            Worn(postal, 2, courierTop, c => c.Px(7, 5, "f0c438").Px(8, 5, "f0c438").Px(7, 6, "fce678")),
+            Worn(postal, 2, [Rw(8, "LL"), .. Side(courierTop.Skip(1).ToArray())], c => c.Px(6, 6, "f0c438").Px(6, 7, "fce678")),
+            Worn(postal, 2, courierTop));
 
         Dictionary<char, Rgba> plum = Tones("6c5c8c", "e8d878", "f0c438");
         string[] beret = [Rw(7, "LL"), Rb(4, 8, 3, 2), Rb(2, 12, 4, 2), Rb(2, 12, 3, 3), Rb(2, 12, 2, 3), Rw(3, "abababababab"), Rw(3, "bcbcbcbcbc")];
@@ -24435,6 +24425,12 @@ static partial class Art
 
         Add("wooden_bucket_look2", apples);
 
+        Drawn("keepsake_pell", c =>
+        {
+            Part(c, l => l.Ellipse(8, 8, 3.4f, 3.8f, "e0b84c").Rect(7, 3, 2, 3, "c89838").Rect(6, 12, 4, 2, "c89838"), 0.65f);
+            c.Ellipse(8, 8, 2.2f, 2.6f, "f6dc78").Px(7, 7, "fff4c8").Px(8, 9, "a47c28").Line(8, 3, 8, 1, "8a8a98").Px(8, 1, "d0d0dc");
+        });
+
         Drawn("keepsake_yarrow", c =>
         {
             Part(c, l => l.Ellipse(8, 6, 4.4f, 3.4f, "c89850").Rect(7, 8, 3, 7, "a2683a"), 0.65f);
@@ -25781,6 +25777,7 @@ static partial class Art
             ("teasel", ["wwwwwwwwwwwwww", ".nnn.nnn.nnn..", ".rRr.bBb.gGg..", ".rRr.bBb.gGg..", ".nnn.nnn.nnn..", "wwwwwwwwwwwwww", ".d..........d."]),
             ("halvard", ["....rrrrr.....", "..rrcccccrr...", "..rc.....cr...", ".cc.......cc..", "..rc.....cr...", "..rrcccccrr...", "....rrrrr....."]),
             ("yarrow", [".iiiiiiiiiiii.", "..cccc..BBBB..", "..cccc..BBBB..", "..rrrr..cccc..", "..cccc..BBBB..", "..cccc..BBBB..", "..c.c....B.B.."]),
+            ("pell", [".wwwwwwwwwwww.", ".wcccc.bbbb.w.", ".wcrrc.bBBb.w.", ".wcrrc.bBBb.w.", ".wcccc.bbbb.w.", ".wwwwwwwwwwww.", "..d........d.."]),
         })
         {
             Canvas hung = New(16, 16);
@@ -32167,7 +32164,7 @@ static partial class Art
         [
             ("tree_pine", -62, 160, 0), ("tree_oak", -36, 168, 0), ("tree_pine", -8, 148, 0), ("tree_pine", 14, 156, 0), ("tree_oak", 112, 152, 0), ("tree_pine", 138, 146, 0),
             ("tree_pine", 312, 146, 0), ("tree_oak", 456, 152, 0), ("tree_pine", 486, 144, 0), ("tree_oak", 508, 166, 0), ("tree_pine", 540, 158, 0),
-            ("house_player_1", 34, 172, 0), ("mailbox", 108, 176, 0), ("bush", 6, 180, 0), ("bush_berry", 134, 166, 0), ("bush", 312, 170, 0),
+            ("house_player_1", 34, 172, 0), ("bush", 6, 180, 0), ("bush_berry", 134, 166, 0), ("bush", 312, 170, 0),
             ("well", 146, 174, 0), ("scarecrow", 138, 230, 0), ("animal_chicken", 100, 184, 16), ("animal_chicken", 120, 180, 16),
             ("animal_cow", 436, 204, 24), ("animal_sheep", 424, 224, 24), ("animal_duck", 402, 232, 16), ("pet_cat", 178, 186, 16),
             ("tree_oak", -44, 254, 0), ("tree_oak", -14, 282, 0), ("tree_pine", -76, 262, 0), ("tree_oak", 454, 268, 0), ("tree_pine", 492, 246, 0), ("tree_oak", 514, 280, 0),
@@ -34693,7 +34690,7 @@ static partial class Art
 }
 
 // What moves and what is not all alike: the views out of a room's windows, the flames of its sconces, more cuts of the
-// floors that looked stamped, the mailbox with its flag down, and effects of several pictures (<name>_1 and so on).
+// floors that looked stamped, and effects of several pictures (<name>_1 and so on).
 static partial class Art
 {
     private static void Polish()
@@ -34702,7 +34699,6 @@ static partial class Art
         SconceFlames();
         StrewnAbout();
         BarrowSlabs();
-        LoweredFlag();
         BurstFrames();
         SandAndPathCuts();
         LeaningPalms();
@@ -34902,11 +34898,6 @@ static partial class Art
     }
 
     // The flag stands only while there is something to read.
-    private static void LoweredFlag()
-    {
-        Add("mailbox_empty", Mailbox(flag: false));
-    }
-
     private static void BurstFrames()
     {
         // A blow opens into a ring of spikes and flies apart.
@@ -42777,8 +42768,6 @@ static partial class Art
         Top("lantern_post", 14, 2, "1", "2");
         Top("aether_lamp", 16);
         Top("aether_lamp_lit", 16);
-        Top("mailbox", 10);
-        Top("mailbox_empty", 10);
 
         foreach (string look in (string[])["", "_look1", "_look2", "_look3"])
         {

@@ -33,7 +33,7 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
         foreach (string[] set in (string[][])[
             ["fx_hit", "fx_hit_1", "fx_hit_2"], ["fx_slash", "fx_slash_1", "fx_slash_2"], ["fx_blast", "fx_blast_1", "fx_blast_2"],
             ["fx_poof", "fx_poof_1", "fx_poof_2", "fx_poof_3"], ["fx_levelup", "fx_levelup_1", "fx_levelup_2", "fx_levelup_3"],
-            ["decor_sconce", "decor_sconce_1", "decor_sconce_2"], ["mailbox", "mailbox_empty"],
+            ["decor_sconce", "decor_sconce_1", "decor_sconce_2"],
             ["window_morning", "window_evening", "window_evening_1", "window_rain", "window_rain_1", "window_snow", "window_snow_1"],
             ["decor_straw_0", "decor_straw_1", "decor_straw_2", "decor_straw_3", "decor_straw_4", "decor_straw_5"],
             ["barrow_floor0", "barrow_floor1", "barrow_floor2", "barrow_floor3", "barrow_floor4", "barrow_floor5"],

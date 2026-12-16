@@ -24,9 +24,6 @@ internal enum SimEventKind
     /// <summary>Open the request board.</summary>
     OpenBoard,
 
-    /// <summary>Open the mailbox.</summary>
-    OpenMail,
-
     /// <summary>Open the chest at (X, Y).</summary>
     OpenChest,
 

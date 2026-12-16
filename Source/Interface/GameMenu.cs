@@ -266,7 +266,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Visible = true;
         scroll.ScrollVertical = 0;
 
-        if (page == MenuPage.Mail)
+        if (page == MenuPage.Post)
         {
             send(new PlayerCommand { Kind = CommandKind.ReadMail });
         }
@@ -404,6 +404,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MenuPage.Pause => "Paused",
             MenuPage.Chest => state.Maps[self.Map].ObjectAt(chest)?.Item switch { "farm_stand" => "Farm stand", "harvest_golem" => "Golem", _ => "Chest" },
             MenuPage.Errand => services.Catalog.Villager(villager)!.Name + "'s errand",
+            MenuPage.Post => services.Catalog.Villager(villager)!.Name + "'s post",
             _ => Page.ToString(),
         };
 
@@ -439,8 +440,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Board:
                 Board(page, state, self);
                 break;
-            case MenuPage.Mail:
-                Mail(page, state, self);
+            case MenuPage.Post:
+                Post(page, state, self);
                 break;
             case MenuPage.Shrine:
                 Offerings(page, state, self);
@@ -606,10 +607,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             now.Append('|').Append(self.Map).Append('|').AppendJoin(',', state.Waystones());
         }
 
-        // Who can be sent a present turns on what is held and who has had one.
-        if (Page == MenuPage.Mail)
+        // Who can be sent a present turns on what is held and who has had one, and who a note can be sent to on who is about.
+        if (Page == MenuPage.Post)
         {
             now.Append('|').Append(self.Held).Append('|').AppendJoin(',', self.Relationships.Select(bond => $"{bond.Key}{bond.Value.GiftedToday}{bond.Value.GiftsThisWeek}"));
+            now.Append('|').Append(self.Held is null ? 0 : self.Inventory[self.Selected]?.Count).Append('|').AppendJoin(',', state.Players.Keys);
         }
 
         // The wagons are loaded from everyone's packs, and Tamsin's wind-ups built from them, so what the others carry matters here.
@@ -2685,9 +2687,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
-    private void Mail(VBoxContainer page, GameState state, PlayerState self)
+    private void Post(VBoxContainer page, GameState state, PlayerState self)
     {
-        // A letter that drops in while the box is open is read there and then, so that its gift is handed over.
+        // A letter that drops in while the page is open is read there and then, so that its gift is handed over.
         int latest = state.World.Letters.Where(letter => letter.To is null || letter.To == self.Id).Select(letter => letter.Id).DefaultIfEmpty(0).Max();
 
         if (newest >= 0 && latest > newest)
@@ -2697,10 +2699,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         newest = latest;
         Posting(page, state, self);
+        Cargo(page, state, self);
 
         if (!state.World.Letters.Any(letter => letter.To is null || letter.To == self.Id))
         {
-            Note(page, "The mailbox is empty.", 8);
+            Note(page, "There is no post for you.", 8);
         }
 
         foreach (Letter letter in Enumerable.Reverse(state.World.Letters).Where(letter => letter.To is null || letter.To == self.Id))
@@ -2709,7 +2712,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             page.AddChild(paper);
             HBoxContainer row = services.Ui.Row(6);
             paper.AddChild(row);
-            Texture2D picture = services.Art.Get(letter.Gift is null ? "mailbox" : "item_" + letter.Gift);
+            Texture2D picture = services.Art.Get(letter.Gift is null ? "fx_parcel" : "item_" + letter.Gift);
             row.AddChild(services.Ui.Picture(picture, Vector2.One * Fit(picture)));
             VBoxContainer body = services.Ui.Column(1);
             body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -2718,6 +2721,37 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Label words = services.Ui.Text(letter.Text + (letter.Gift is null ? "" : $"  [Enclosed: {services.Catalog.Items[letter.Gift].Name}{(letter.Count > 1 ? $" x{letter.Count}" : "")}]"), 7);
             words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             body.AddChild(words);
+        }
+    }
+
+    // A note, and whatever is held, can be sent to another farmer, who has it in the morning.
+    private void Cargo(VBoxContainer page, GameState state, PlayerState self)
+    {
+        List<PlayerState> farmers = [.. state.Players.Values.Where(other => other.Id != self.Id)];
+
+        if (farmers.Count == 0)
+        {
+            return;
+        }
+
+        ItemStack? pack = self.Held is null ? null : self.Inventory[self.Selected];
+        Note(page, pack is null ? "Write to another farmer. Hold something as you open the post to send it with the note." : $"Write to another farmer, and send your {services.Catalog.Items[pack.Item].Name.ToLowerInvariant()}{(pack.Count > 1 ? $" x{pack.Count}" : "")} with it ({services.Catalog.Freight}g). It arrives in the morning.", 8, services.Ui.Heading);
+        LineEdit words = new LineEdit { Text = draft ?? "", MaxLength = 200, PlaceholderText = "What should it say?" }.ShutMenuOnBack();
+        words.TextChanged += text => draft = text;
+        page.AddChild(words);
+        GridContainer addresses = new() { Columns = 4 };
+        page.AddChild(addresses);
+
+        foreach (PlayerState farmer in farmers)
+        {
+            Button address = services.Ui.Button(farmer.Name, () =>
+            {
+                send(new PlayerCommand { Kind = CommandKind.SendCargo, Target = farmer.Id, Text = words.Text });
+                draft = null;
+                words.Text = "";
+            });
+            address.Disabled = pack is not null && state.World.Money < services.Catalog.Freight;
+            addresses.AddChild(address);
         }
     }
 
@@ -2733,7 +2767,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (self.Held is not { } item || !services.Catalog.Items[item].CanPost)
         {
-            Note(page, "Hold a present as you open the mailbox to send it to a neighbor.", 7);
+            Note(page, "Hold a present as you open the post to send it to a neighbor.", 7);
             return;
         }
 

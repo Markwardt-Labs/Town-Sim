@@ -1,7 +1,7 @@
 #if DEBUG
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of what moves and changes about a room, the mailbox, the monsters and the bursts of effects.</summary>
+/// <summary>Tests of what moves and changes about a room, the monsters and the bursts of effects.</summary>
 internal sealed class PolishTests(Node testScene) : TestClass(testScene)
 {
     private ScreenServices screens = null!;
@@ -78,22 +78,6 @@ internal sealed class PolishTests(Node testScene) : TestClass(testScene)
         }
 
         shown.Count.ShouldBeGreaterThan(1);
-    }
-
-    /// <summary>The flag of the mailbox is up only while there is a letter for this player to read.</summary>
-    [Test]
-    public void TheMailboxFlagStandsForUnreadMail()
-    {
-        game.Stand(game.Player, TestAt.Of("settlement", 18, 18));
-        game.World.Letters.Clear();
-        game.World.Letters.Add(new Letter { Id = 900, From = "a neighbor", Text = "Hello.", To = "somebody else" });
-
-        Show(DayPhase.Morning, Weather.Sunny);
-        (Seen("mailbox"), Seen("mailbox_empty")).ShouldBe((0, 1));
-
-        game.World.Letters.Add(new Letter { Id = 901, From = "a neighbor", Text = "Hello." });
-        Show(DayPhase.Morning, Weather.Sunny);
-        (Seen("mailbox"), Seen("mailbox_empty")).ShouldBe((1, 0));
     }
 
     /// <summary>A blow opens and flies apart, and a fallen monster goes up in a puff.</summary>

@@ -166,6 +166,7 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
                 MenuPage.Cauldron => [("", TestAt.Of("settlement", 33, 24))],
                 MenuPage.Travel => [("", TestAt.Of("settlement", 34, 24))],
                 MenuPage.Errand => [("rowan", default)],
+                MenuPage.Post => [("pell", default)],
                 _ => [("", default)],
             };
 

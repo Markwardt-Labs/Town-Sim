@@ -15,6 +15,9 @@ internal interface ICatalog
     /// <summary>Gets what it costs to send a present by post.</summary>
     int Postage { get; }
 
+    /// <summary>Gets what the courier charges to carry a pack of goods to another farmer.</summary>
+    int Freight { get; }
+
     /// <summary>Gets the items that are drunk rather than eaten.</summary>
     IReadOnlySet<string> Drinks { get; }
 
@@ -1893,6 +1896,7 @@ internal sealed class Catalog : ICatalog
         Add("pennant", "Pennant", ItemKind.Placeable, 20);
         Add("dress_form", "Dress Form", ItemKind.Placeable, 60);
         Add("tailor_cap", "Tailor's Cap", ItemKind.Hat);
+        Add("courier_cap", "Courier's Cap", ItemKind.Hat);
         Add("sun_hat", "Linen Sun Hat", ItemKind.Hat);
         Add("knit_cap", "Woolly Cap", ItemKind.Hat);
         Add("flat_cap", "Tweed Flat Cap", ItemKind.Hat);
@@ -1960,6 +1964,7 @@ internal sealed class Catalog : ICatalog
             new() { Villager = "teasel", Title = "Six Dresses for a Wedding", Hat = "tailor_cap", Ask = "A wedding party has ordered six dresses, and I am out of thread, cloth and any good sense. Cloth to cut, linen to line it and a few poppies to make the ribbon blush?", Thanks = "Oh, that will hang beautifully. Here, my second cap. A tailor should never go out with a bare head and an uneven hem.", Needs = Cost(("cloth", 2), ("linen_bolt", 6), ("poppy", 3)) },
             new() { Villager = "halvard", Title = "Wicks and Brass", Hat = "keeper_cap", Ask = "The old lamp wants new wicks and a good deal of polish. Copper bars for the fittings, fiber for the wicks and sea salt to scour the glass. Would you see to it?", Thanks = "Look at that glass. You could shave in it. Here, my second cap. It has been through a few storms and kept its shape.", Needs = Cost(("copper_bar", 2), ("fiber", 20), ("sea_salt", 3)) },
             new() { Villager = "yarrow", Title = "A Boiler and Clean Linen", Hat = "bath_towel", Ask = "The boiler eats wood by the cartload and the linen cupboard is bare as a bone. Wood for the fire, fiber to weave new towels and a few mineral salts for the water. Could you?", Thanks = "Hot water and clean linen: the whole of my trade, and you have just handed it to me. Take this towel. Everyone should own one good towel.", Needs = Cost(("wood", 40), ("fiber", 20), ("mineral_salts", 3)) },
+            new() { Villager = "pell", Title = "A Satchel That Keeps the Rain Out", Hat = "courier_cap", Ask = "My satchel has been rained on for six winters and the letters inside have started to run. Linen to line it, fiber to stitch it and a copper buckle to hold the flap down against any weather. Could you?", Thanks = "Dry letters! Do you know how rare that is on a bad day? Take this cap. It has carried a hundred thousand letters, and I would like it to see a hundred thousand more.", Needs = Cost(("linen_bolt", 2), ("fiber", 20), ("copper_bar", 1)) },
         ];
         Orders =
         [
@@ -2105,6 +2110,9 @@ internal sealed class Catalog : ICatalog
     public int Postage { get; } = 25;
 
     /// <inheritdoc />
+    public int Freight { get; } = 20;
+
+    /// <inheritdoc />
     public IReadOnlyList<string> Wreaths { get; } = ["blossom_wreath", "sunflower_wreath", "rosehip_wreath", "holly_wreath"];
 
     /// <inheritdoc />
@@ -2210,6 +2218,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "ione", Knack = CompanionKnack.Study, Help = "Ione teaches you to notice, and what you practice sticks better.", Joins = "Out in the open air? Well. For you.", Leaves = "The first stars are mine." },
         new() { Villager = "lark", Knack = CompanionKnack.Lull, Help = "Lark hums as you walk, and a monster that comes close nods off.", Joins = "A walking song, then!", Leaves = "The next verse is waiting for me." },
         new() { Villager = "odile", Knack = CompanionKnack.Distill, Help = "Odile tops up whatever you drink, so a brew taken along the way lasts until the day ends.", Joins = "A field trial! Wait, my spare flasks.", Leaves = "I left something on a low flame. Probably." },
+        new() { Villager = "pell", Knack = CompanionKnack.Forage, Help = "Pell knows every verge of the valley, and gathers wild things from the road into your pack.", Joins = "A walk with no parcels in it. How strange.", Leaves = "The post will not sort itself." },
         new() { Villager = "teasel", Knack = CompanionKnack.Forage, Help = "Teasel has an eye for anything that might take a dye, and gathers wild things into your pack.", Joins = "Out of doors? In these shoes? ...Give me a moment to change them.", Leaves = "My thread is tangled. It is always tangled." },
         new() { Villager = "halvard", Knack = CompanionKnack.Lantern, Help = "Halvard walks with his lantern lit: monsters hurt you a fifth less in the evening and underground.", Joins = "Let me fetch the lantern. Somewhere it is always wanted.", Leaves = "Tonight's lamp will not trim itself." },
         new() { Villager = "yarrow", Knack = CompanionKnack.Kettle, Help = "Yarrow carries a kettle of barley tea and pours you a cup when you are worn out or hurt: up to twice a day.", Joins = "Fresh air! Let me fill the flask first.", Leaves = "The boiler will not stoke itself. Mind how you go." },
@@ -2396,6 +2405,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "teasel", Name = "silver thimble", Thanks = "My thimble! I have been pushing needles with a chess piece. A bishop, as it happens. Thank you." },
         new() { Villager = "halvard", Name = "brass lamp key", Thanks = "The lamp key! Thirty years it never left my pocket, and the one week it did... Thank you. Truly." },
         new() { Villager = "yarrow", Name = "wooden bath ladle", Thanks = "My ladle! Twenty years of steam have polished it and not one other ladle will do. You have no idea how my shoulders have missed it. Thank you." },
+        new() { Villager = "pell", Name = "brass postal whistle", Thanks = "My whistle! Every dog on the route knows it, and I was beginning to be bitten by strangers. Thank you." },
     ];
 
     /// <inheritdoc />
@@ -2420,6 +2430,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "teasel", Kind = ChoreKind.Fetch, Deed = "hemmed a handkerchief and counted every stitch aloud", Finds = ["linen_bolt"], Count = 2 },
         new() { Villager = "halvard", Kind = ChoreKind.Fetch, Deed = "combed the tideline at first light", Finds = ["sea_salt", "limpet", "samphire"], Count = 2 },
         new() { Villager = "yarrow", Kind = ChoreKind.Fetch, Deed = "skimmed the pools and swept the stones dry", Finds = ["mineral_salts", "yuzu", "steam_fern"], Count = 2 },
+        new() { Villager = "pell", Kind = ChoreKind.Fetch, Deed = "walked the post round before breakfast and came back with what the road had dropped", Finds = ["shell", "sea_glass"], Count = 1 },
     ];
 
     /// <inheritdoc />
@@ -2526,6 +2537,7 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "teasel", Title = "Offcuts from the bench", Words = "Do not tell the linen I called them offcuts. It is very sensitive and I need it on my side.", Kind = KindnessKind.Gift, Item = "linen_bolt", Count = 6 },
         new() { Villager = "halvard", Title = "A lamp trimmed for you", Words = "I have set the wick and the oil for you. It will burn tonight whether you are there to see it or not. Mind the dark on the way home.", Kind = KindnessKind.Beacon },
         new() { Villager = "yarrow", Title = "A bath drawn for you", Words = "Do not argue. I have run the water and warmed the towel, so you may as well be glowing. Sit a minute, then go back out there.", Kind = KindnessKind.Towel },
+        new() { Villager = "pell", Title = "A quick run", Words = "Left your errands on the doorstep and ran the rest myself. The day is a little longer now, isn't it?", Kind = KindnessKind.Hurry },
     ];
 
     /// <inheritdoc />
@@ -2583,7 +2595,7 @@ internal sealed class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<ViewInfo> Views { get; } =
     [
-        new() { Id = "settlement", Name = "The Farm", Short = "Farm", Hint = "Set an easel up at home, out among the fields.", Admirers = ["marigold", "hazel"] },
+        new() { Id = "settlement", Name = "The Farm", Short = "Farm", Hint = "Set an easel up at home, out among the fields.", Admirers = ["marigold", "hazel", "pell"] },
         new() { Id = "forest", Name = "The Deep Woods", Short = "Woodland", Hint = "Somewhere the trees close in to the west.", Admirers = ["elowen", "rowan"] },
         new() { Id = "river", Name = "The River Bend", Short = "River", Hint = "Follow the water south of the farm.", Admirers = ["finn", "lark"] },
         new() { Id = "ruins", Name = "The Old Stones", Short = "Ruins", Hint = "Where somebody built long ago.", Admirers = ["cassius"] },
@@ -3166,6 +3178,26 @@ internal sealed class Catalog : ICatalog
             WarmReply = "...There is. There is exactly that. A tub at home gets you clean. It does not make you stop. Thank you for saying so. I had started to think it was only me.",
             Plain = "So you came here where nobody has pipes.",
             PlainReply = "Where nobody has pipes, and the water is hot and free and the sky is on top. Aye. I mean to keep it that way, if I can manage it.",
+        },
+        new()
+        {
+            Villager = "pell",
+            Hearts = 2,
+            Line = "I can tell you the whole valley by its doorsteps. Rowan's has sawdust, Marigold's has a snail, and yours has a very good mat. A person is mostly the state of their threshold.",
+            Warm = "What does mine say about me?",
+            WarmReply = "That you wipe your feet and then forget to shut the door. A hopeful sort. I mean that kindly, and I never say it about the ones with the brass knockers.",
+            Plain = "Do you ever read the letters?",
+            PlainReply = "Never. I just notice which ones are heavy, and which ones are light, and which ones the recipient holds a moment before opening. That is plenty.",
+        },
+        new()
+        {
+            Villager = "pell",
+            Hearts = 7,
+            Line = "When the tubes came, the city sent a clerk to take my satchel. He said the post would be faster. It was. Nobody has written a longer letter since, and nobody has been handed one, either.",
+            Warm = "Here, a letter still arrives in a person's hand.",
+            WarmReply = "...It does. Warm from the walk, a bit creased, with a crumb of my lunch on it. I would not trade that for any tube. Thank you for saying it as plain as that.",
+            Plain = "Did you miss it, the old route?",
+            PlainReply = "Every morning. Then I come round the corner by your fence, and somebody waves, and I think I have a route after all.",
         },
     ];
 
@@ -4071,6 +4103,48 @@ internal sealed class Catalog : ICatalog
                 BirthDay = 12,
                 Presents = [new("onsen_egg", 6), new("mineral_salts", 8), new("bath_tub", 1)],
                 PostThanks = "your parcel waited on a warm towel until I had a quiet moment. It was worth sitting down for. Come and soak whenever you like.",
+            },
+            new()
+            {
+                Id = "pell", Name = "Pell", Role = "Courier",
+                Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 6, HairColor = 3, Eyes = 5, Outfit = 4, OutfitColor = 12, OutfitColor2 = 0, OutfitColor3 = 3 },
+                WinterHat = "knit_cap",
+                Cunning = 50,
+                Personality = "Brisk, cheerful and always a little out of breath, remembers every address and nobody's birthday but their own, talks in tidy postscripts, privately reads the postcards and pretends not to.",
+                Backstory = "Carried the post between three cities until the pneumatic tubes were laid and the couriers were let go. Heard that a valley with no tubes and no road still needs someone to carry what matters, and walked in with a satchel on the first morning.",
+                Story = "I carried the post between three cities until the tubes were laid. A valley with no tubes still needs someone to carry what matters, so I walked in with my satchel.",
+                Offers = "Every letter that comes to you, presents posted to neighbors and cargo sent to other farmers with the morning post.",
+                ArrivalHint = "Pell is here from the first morning.",
+                Loved = ["coffee_cup", "lemonade", "apricot_turnover"], Liked = ["green_tea", "honey", "cherry", "apple", "pear", "carrot", "salad", "tulip", "daffodil", "poppy"], Disliked = ["slime_gel", "old_boot", "tin_can"],
+                Room = new() { Wall = "wall_plaster", Floor = "floor_walnut", Rug = "plum" },
+                Furniture = ["barrel", "bookshelf", "potted_fern", "brass_lamp", "armchair", "wooden_bucket"],
+                Lines = ["Letters first, then lunch. Lunch has never once complained.", "If it has an address, I will find it. If it hasn't, I will find that too.", "Mind the step. I have delivered to your step, and it is loose.", "A parcel in the morning, a reply by evening. That is the whole of civilization, really.", "Hand me what you want sent and tell me who it is for. I will do the rest."],
+                Bloom = "poppy",
+                SeasonLines =
+                [
+                    new(Season.Spring, "Spring post is all seeds and apologies. Light, mostly."),
+                    new(Season.Summer, "Summer is postcards. Everyone has been somewhere, and wants me to know."),
+                    new(Season.Fall, "Fall post is heavy. Everyone is putting something by."),
+                    new(Season.Winter, "Winter letters are thick and slow. I carry them next to my chest, for the warmth."),
+                ],
+                Routine =
+                [
+                    new(DayPhase.Morning, "post", "sorting the morning post"),
+                    new(DayPhase.Afternoon, "plaza", "calling out names on the plaza"),
+                    new(DayPhase.Afternoon, "market", "checking the market for parcels"),
+                    new(DayPhase.Evening, "post", "stamping the last of the day's letters"),
+                    new(DayPhase.Evening, "home", "mending the satchel"),
+                ],
+                Greetings =
+                [
+                    new(DayPhase.Morning, "Morning! The post is sorted and the day is fresh. Anything for me to carry?"),
+                    new(DayPhase.Afternoon, "Afternoon. I am between doorsteps, so you have my whole attention for a minute."),
+                    new(DayPhase.Evening, "Evening. The last bag is stamped. If you have something to send, you caught me just in time."),
+                ],
+                BirthSeason = Season.Spring,
+                BirthDay = 4,
+                Presents = [new("coffee_cup", 3), new("lemonade", 4), new("flat_cap", 1)],
+                PostThanks = "your parcel found me before I could find it, which has never happened. I shall not say how long I stood there holding it.",
             },
         ];
 }

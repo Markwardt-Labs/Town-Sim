@@ -100,6 +100,7 @@ internal interface ISimulation
             state.World.Letters.Add(new Letter { Id = state.World.NextId++, From = "the land office", Day = 1, Text = "The valley of Fernhollow is yours to settle. There is a tent, a field and a little money. The Aurel built in brass here long ago, and it is said their works still tick at night. Clear some wood, plant what you can, and others may follow." });
             state.World.Record("The settlement of Fernhollow was founded with a single tent.");
             SimContext context = new(state, catalog, new Random(seed));
+            settlement.Welcome(context, "pell");
             combat.Scatter(context, "slime", context.State.MapOf("forest")!, 6, "forest");
             combat.Scatter(context, "boar", context.State.MapOf("forest")!, 3, "forest");
             combat.Scatter(context, "wisp", context.State.MapOf("ruins")!, 6, "ruins");
@@ -658,6 +659,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.SendParcel:
                 post.Send(context, actor, command.Text);
                 break;
+            case CommandKind.SendCargo:
+                post.SendCargo(context, actor, command.Target, Clip(command.Text, 200));
+                break;
             case CommandKind.Christen:
                 string given = Clip(command.Text, 16);
                 ranch.Christen(context, actor, command.Number, given);
@@ -805,7 +809,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Expedition => actor.Visiting == "samira",
             CommandKind.Errand => actor.Visiting == command.Text,
             CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder => actor.Visiting == "board",
-            CommandKind.ReadMail or CommandKind.SendParcel => actor.Visiting == "mail",
+            CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo => actor.Visiting == post.Courier,
             CommandKind.Steer or CommandKind.Ascend => actor.Visiting == "airship",
             _ => true,
         };

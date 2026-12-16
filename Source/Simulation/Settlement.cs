@@ -73,13 +73,14 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         return villager switch
         {
+            "pell" => world.Day <= 1,
             "rowan" => world.Total("wood") >= 20,
             "marigold" => world.Total("harvest") >= 4,
             "bram" => Here("rowan") && world.Total("stone") >= 40,
             "sable" => world.Cleared.Contains("log"),
             "finn" => world.Cleared.Contains("bridge"),
             "elowen" => world.Cleared.Contains("log") && world.Total("forage") >= 8,
-            "juniper" => context.State.Villagers.Values.Count(other => other.Arrived) >= 4 && world.Projects.Contains("well"),
+            "juniper" => context.State.Villagers.Values.Count(other => other.Arrived && other.Id != "pell") >= 4 && world.Projects.Contains("well"),
             "cassius" => world.Total("depth") >= 5,
             "hazel" => Here("marigold") && world.Total("harvest") >= 12,
             "tamsin" => Here("bram") && world.Total("bars") >= 3,
@@ -519,7 +520,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 // The treeline around the map is its wall, and stays whole.
                 bool border = column <= left || row <= top || column >= left + across - 1 || row >= top + down - 1;
 
-                if (!border && map.ObjectAt(cell) is { Kind: not (ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item is not ("mailbox" or "aether_lamp")
+                if (!border && map.ObjectAt(cell) is { Kind: not (ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item is not "aether_lamp"
                     && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Treasure) || building.Covers(cell) || (cell == front && map.IsBlocked(cell))))
                 {
                     map.Objects.Remove(map.Index(cell));

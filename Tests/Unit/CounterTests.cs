@@ -96,9 +96,9 @@ internal sealed class CounterTests(Node testScene) : TestClass(testScene)
         Refused(game.Sleep);
     }
 
-    /// <summary>The counter, the merchant's cart, the board and the mailbox each open what they are.</summary>
+    /// <summary>The counter, the merchant's cart, and the board each open what they are.</summary>
     [Test]
-    public void CartsBoardsAndMailboxesStillServe()
+    public void CartsAndBoardsStillServe()
     {
         game.World.Wares.Add(new ShopItem { Item = "bread", Price = 10 });
         game.Context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "merchant" });

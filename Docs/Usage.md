@@ -23,7 +23,7 @@ You begin on day 1 of spring with a tent, 500g, a hoe, watering can, axe, pickax
 
 1. Chop trees until you have gathered 20 wood.
 2. Till grass or dirt with the hoe, plant the parsnips and water them every day (rain does it for you).
-3. Read the mailbox beside your home. The goals at the top of the journal (J) say what to do next.
+3. Talk to Pell, the courier, who sorts the post beside your home, and choose **Letters and parcels** to read your letters. The goals at the top of the journal (J) say what to do next.
 4. Sleep in your bed to end the day.
 
 The game saves when a day ends and when you leave through **Save and quit to the main menu** or close the window. Closing it any other way loses the current day. If a save cannot be written (a full disk, a folder without write access), the game says so and carries on.
@@ -758,7 +758,7 @@ Elowen teaches how to make homing charms (two from 8 fiber, 4 sap and 1 copper b
 
 Wear a hat from the pack and take it off there. It is worn alongside a ring, and everyone sees it. Hats cannot be sold or given as gifts.
 
-- Villagers' errands give 19, and running all of them adds the valley crown.
+- Villagers' errands give 20, and running all of them adds the valley crown.
 - Teasel also teaches earmuffs (1 cloth, 1 wool) and a nightcap (2 bolts of linen, 5 fiber), and Elowen a sprout cap (20 fiber, 2 wild mint), all sewn at a workbench. The traveling merchant sometimes has a beret.
 - Felling a cave wyrm gives a horned helm to everyone on its floor who has none.
 - The Barrow King leaves a barrow crown the same way.
@@ -803,13 +803,14 @@ Villagers live by the parts of the day. Each has a place or two for the morning,
 
 | Villager | Birthday | Moves in when | Brings |
 | --- | --- | --- | --- |
+| Pell, courier | Spring 4 | Already here on the first morning | Your letters and what comes with them, presents posted to neighbors, and notes and goods sent to other farmers |
 | Rowan, carpenter | Fall 6 | 20 wood has been chopped | Building projects, the broken bridge and the fallen log, bench and bird bath recipes, wood, stone, fences and furniture |
 | Marigold, seed merchant | Spring 8 | 4 crops have been harvested | Buys everything you sell, seeds, saplings, fertilizer, birdseed, bouquets, the bug net, potted ferns, the greenhouse, recipes for compost bins, flower pots, flower beds, sprinklers, scarecrows and the farm stand |
 | Bram, blacksmith | Winter 3 | Rowan lives here and 40 stone has been mined | Tool upgrades, gem settings, furnace, bar, bomb, ring and lamp post recipes, the rockslide and the icefall, coal, ore, the gold pan, torches, bombs and the war hammer |
 | Sable, warden | Fall 21 | The forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, the warden's arena, no more slimes at night |
 | Finn, fisher | Summer 5 | The broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway and the sailboat |
 | Elowen, herbalist | Spring 22 | The forest is open and 8 wild things have been foraged | Potion, mushroom log and linen boot recipes, potions, the sunken boardwalk, sometimes double forage |
-| Juniper, innkeeper | Summer 19 | Four villagers live here and the well is built | Meal (caviar toast among them) and garden gnome recipes, hot meals, party hats, lantern pendants, easels, blank canvases, pianos and marshmallows, shop at the tavern door and the evening supper service |
+| Juniper, innkeeper | Summer 19 | Four villagers besides Pell live here and the well is built | Meal (caviar toast among them) and garden gnome recipes, hot meals, party hats, lantern pendants, easels, blank canvases, pianos and marshmallows, shop at the tavern door and the evening supper service |
 | Cassius, scholar | Winter 24 | Floor 5 of the mine has been reached | The thorn ward, the barrow door, scarab ring and khopesh, the collection, crops sometimes gaining an extra day of growth, lantern pendants, globes |
 | Hazel, rancher | Spring 17 | Marigold lives here and 12 crops have been harvested | Coop and barn, the stable, animals, hay and hay bales, omelet and cheesecake |
 | Tamsin, tinker | Summer 26 | Bram lives here and 3 metal bars have been smelted | Machines, copper bars, coal, grandfather clocks |
@@ -1128,7 +1129,7 @@ Once anyone has moved in, a merchant sets up a cart on the plaza on the 5th and 
 
 The board by the plaza holds up to four notices, one per villager. A notice stays posted until it is fulfilled or someone presses **Take down** on it, which costs nothing, and a new one only goes up when there is room. Up to three of them ask for items at once, and only for what the settlement could come by as things stand: a crop in season or already growing, a fish from water you can reach, a find from an area that is open, a dish or good whose recipe and machine you have. Deliver the items a request asks for, or defeat the monsters of a bounty (anyone's kills count) and claim it there. Both pay money and friendship. Sable posts bounties, and with the AI on others may too.
 
-Opening the mailbox hands you the presents in new letters. Only about the 20 latest letters are kept, but never at the cost of an unread present.
+Each morning, anyone with an unread letter is told that Pell has post for them. Reading your letters at Pell hands you the presents in them. Only about the 20 latest letters are kept, but never at the cost of an unread present.
 
 With Cassius here, his shop takes gems and relics for the settlement's collection, one of each of the 19, five of which are curios that only come out of the Undervault, or home from it aboard the airship. Every third piece earns a reward, and completing it earns 5000g.
 
@@ -1238,7 +1239,9 @@ To marry:
 1. At 8 hearts, give a **bouquet** (Marigold sells them) to start courting.
 2. At 10 hearts, with at least a cabin, give a **lantern pendant** (sold by Juniper and Cassius).
 
-**By post.** Open your mailbox holding a present to send it to any neighbor for 25g. It arrives the next morning with a letter of thanks, in their own words if they love it. A posted present counts half what one handed over does (three times that if it arrives on their birthday) and uses up the day's gift and one of the week's two. A bouquet or a lantern pendant must be given in person.
+**By post.** Talk to Pell, the courier, holding a present, choose **Letters and parcels** and send it to any neighbor for 25g. It arrives the next morning with a letter of thanks, in their own words if they love it. A posted present counts half what one handed over does (three times that if it arrives on their birthday) and uses up the day's gift and one of the week's two. A bouquet or a lantern pendant must be given in person.
+
+**Cargo and notes.** The same page lets you write a note of up to 200 letters to another farmer of the campaign, online or not, and send it with whatever stack you hold, whole, for 20g (a note alone is free). It reaches them in their letters the next morning, from you, and the goods are handed over when they read it, or dropped at their feet if their pack is full. Eight sendings of yours can be in the courier's bag at once.
 
 Any villager can be courted. A villager courts only one player, and a player marries only one villager. A spouse starts and ends the day in your home, and each marriage waters up to 8 thirsty plants every morning.
 
@@ -1274,7 +1277,7 @@ Those who first settled the valley left 12 pages behind, found in order: sometim
 
 ## Playing together
 
-The host runs and saves the game, and up to 7 friends join (8 players in all). A campaign holds up to 64 characters. Progress, money, the home, projects, pets, shrine boons, the field guide, the notes from bottles, the wardens' tallies and the mailbox are shared. Each player has their own inventory, energy, health, skills, friendships and errands.
+The host runs and saves the game, and up to 7 friends join (8 players in all). A campaign holds up to 64 characters. Progress, money, the home, projects, pets, shrine boons, the field guide, the notes from bottles, the wardens' tallies and the letters are shared. Each player has their own inventory, energy, health, skills, friendships and errands.
 
 Wave (F1) beside a friend who is waving too and you **high five**: the first of each day gives each of you 10 energy.
 

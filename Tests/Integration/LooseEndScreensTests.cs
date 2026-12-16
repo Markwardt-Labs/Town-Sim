@@ -61,12 +61,12 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
         menu.Words().ShouldContain("Needs a campfire or fireplace nearby.");
     }
 
-    /// <summary>A letter that drops in while the box is open is read there and then.</summary>
+    /// <summary>A letter that drops in while the post is open is read there and then.</summary>
     [Test]
-    public void ALetterArrivingWhileTheBoxIsOpenIsRead()
+    public void ALetterArrivingWhileThePostIsOpenIsRead()
     {
         game.World.Letters.Add(new Letter { Id = 3, From = "Marigold", Text = "First.", Day = 1 });
-        menu.Open(MenuPage.Mail);
+        menu.Open(MenuPage.Post, "pell");
         Refresh();
         Refresh();
         sent.Count.ShouldBe(1);
@@ -77,6 +77,33 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
 
         sent.Count.ShouldBe(2);
         sent.ShouldAllBe(command => command.Kind == CommandKind.ReadMail);
+    }
+
+    /// <summary>With another farmer about, the post offers to send them a note and what is held, at the fare, and a farmer alone is offered nothing of the sort.</summary>
+    [Test]
+    public void TheCourierOffersToSendAFarmerGoods()
+    {
+        game.Arrive("pell");
+        menu.Open(MenuPage.Post, "pell");
+        Refresh();
+        menu.Words().ShouldNotContain("Write to another farmer", Case.Insensitive);
+
+        PlayerState friend = game.Simulation.Join("Bo");
+        game.Hold(player, "iron_bar", 3);
+        game.World.Money = 500;
+        sent.Clear();
+        menu.Open(MenuPage.Post, "pell");
+        Refresh();
+
+        menu.Words().ShouldContain($"send your iron bar x3 with it ({screens.Catalog.Freight}g)");
+        menu.Buttons("Bo").ShouldHaveSingleItem().EmitSignal(BaseButton.SignalName.Pressed);
+
+        sent.ShouldContain(command => command.Kind == CommandKind.SendCargo && command.Target == friend.Id);
+
+        game.World.Money = 0;
+        Refresh();
+        Refresh();
+        menu.Buttons("Bo").ShouldHaveSingleItem().Disabled.ShouldBeTrue();
     }
 
     /// <summary>A building that waits on another says which.</summary>

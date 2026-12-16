@@ -122,7 +122,7 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
             game.World.Letters.Add(new Letter { Id = 100 + number, From = "Marigold", Text = "The beans are coming up nicely this year, and the hens are laying.", Day = 1 });
         }
 
-        screen!.Menu.Open(MenuPage.Mail);
+        screen!.Menu.Open(MenuPage.Post, "pell");
         await Press(Key.Down);
         await TestScene.Frames(3);
         ScrollContainer scroll = screen.Menu.All<ScrollContainer>().Single();

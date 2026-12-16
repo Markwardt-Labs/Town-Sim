@@ -269,6 +269,13 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 Deed("Trade runs", () => Expedition?.Invoke(talk.Villager));
             }
 
+            // The courier carries the post, so letters are read and parcels sent through them.
+            if (talk.Villager == "pell")
+            {
+                int unread = state.World.Letters.Count(letter => !letter.Read && (letter.To is null || letter.To == self.Id));
+                Deed(unread > 0 ? $"Letters and parcels ({unread} new)" : "Letters and parcels", () => Post?.Invoke(talk.Villager));
+            }
+
             // Whoever teaches songs is a good one to play them beside.
             if (services.Catalog.Songs.Any(song => song.Teacher == talk.Villager && self.Songs.Contains(song.Id)))
             {
@@ -322,6 +329,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
     /// <summary>Gets or sets what opens the trade runs.</summary>
     public Action<string>? Expedition { get; set; }
+
+    /// <summary>Gets or sets what opens the courier's post.</summary>
+    public Action<string>? Post { get; set; }
 
     /// <summary>Gets or sets what opens the songs learned.</summary>
     public Action? Songs { get; set; }

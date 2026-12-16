@@ -62,7 +62,7 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
                         CommandKind.Expedition => "samira",
                         CommandKind.Errand => command.Text,
                         CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder => "board",
-                        CommandKind.ReadMail => "mail",
+                        CommandKind.ReadMail => "pell",
                         _ => asking.Visiting,
                     };
                 }
@@ -161,7 +161,7 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
         }
 
         string[] items = [.. game.Services.Catalog.Items.Keys];
-        Random random = new(5);
+        Random random = new(6);
 
         foreach (PlayerState player in game.State.Players.Values)
         {

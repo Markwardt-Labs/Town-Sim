@@ -100,6 +100,12 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         post.Deliver(context);
         orders.NewDay(context);
         expeditions.NewDay(context);
+
+        foreach (PlayerState player in context.Active.Where(player => world.Letters.Any(letter => !letter.Read && (letter.To is null || letter.To == player.Id))))
+        {
+            context.Toast(player.Id, $"{context.Catalog.Villager(post.Courier)!.Name} has post for you.");
+        }
+
         world.StandBuyers.Clear();
         world.StandVisit = 0;
 

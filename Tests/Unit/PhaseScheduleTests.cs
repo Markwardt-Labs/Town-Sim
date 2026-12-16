@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of villagers living by the phases of the day.</summary>
 internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
 {
-    private readonly string[] places = ["home", "work", "plaza", "pond", "farm", "tavern", "well", "market", "board", "forest_edge", "mine_entrance", "river_path", "ruins_gate", "ranch", "player_home"];
+    private readonly string[] places = ["home", "work", "plaza", "pond", "farm", "tavern", "well", "market", "board", "forest_edge", "mine_entrance", "river_path", "ruins_gate", "ranch", "player_home", "post"];
 
     private TestGame game = null!;
 

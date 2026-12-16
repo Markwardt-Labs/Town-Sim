@@ -121,6 +121,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
             menu.Open(MenuPage.Songs);
         };
+        dialogue.Post = villager =>
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
+            menu.Open(MenuPage.Post, villager);
+        };
         dialogue.Expedition = villager =>
         {
             session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
@@ -1045,7 +1050,6 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3 } => self.Held is { } hat && services.Catalog.Items[hat].Kind == ItemKind.Hat ? "Give it the hat" : "",
             { Kind: ObjectKind.Placed, Item: "scarecrow", Text: { } lent } => $"Take back the {services.Catalog.Items[lent].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "scarecrow" } => self.Held is { } spare && services.Catalog.Items[spare].Kind == ItemKind.Hat ? "Give it the hat" : "Change its look",
-            { Kind: ObjectKind.Scenery, Item: "mailbox" } => "Read mail",
             { Kind: ObjectKind.Scenery } old when old.Item.StartsWith("relic_", StringComparison.Ordinal) => state.World.Studies.Contains(old.Item["relic_".Length..]) ? "Already sketched" : "Sketch the old machine",
             { Item: "game_table" } => state.Matches.FirstOrDefault(match => match.Map == map.Id && match.Table == cell) switch
             {
@@ -1173,9 +1177,6 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenBuild:
                 menu.Open(MenuPage.Build);
-                break;
-            case SimEventKind.OpenMail:
-                menu.Open(MenuPage.Mail);
                 break;
             case SimEventKind.OpenChest:
                 menu.Open(MenuPage.Chest, "", new Cell((int)happened.X, (int)happened.Y));

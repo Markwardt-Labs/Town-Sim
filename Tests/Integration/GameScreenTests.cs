@@ -463,7 +463,6 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         game.Hold(player, null);
         Prompt(new Cell(2, 4), "E: Sleep", new Cell(2, 3), "home");
         Prompt(TestAt.Of("settlement", 35, 22), "E: Read requests", TestAt.Of("settlement", 35, 21));
-        Prompt(TestAt.Of("settlement", 18, 17), "E: Read mail", TestAt.Of("settlement", 18, 16));
 
         Cell door = game.Farm.Buildings.Single(building => building.Id == "home").Door;
         Prompt(new Cell(door.X, door.Y + 1), "E: Enter", door);
@@ -595,9 +594,6 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldContain("Marigold's wares");
         Happen(new SimEvent { Kind = SimEventKind.OpenBoard });
         screen.Menu.Page.ShouldBe(MenuPage.Board);
-        Happen(new SimEvent { Kind = SimEventKind.OpenMail });
-        screen.Menu.Page.ShouldBe(MenuPage.Mail);
-        session.Sent.ShouldContain(command => command.Kind == CommandKind.ReadMail);
         MapState home = game.State.Maps["home"];
         (int index, _) = home.Objects.First(pair => pair.Value.Contents is not null);
         game.Stand(player, new Cell(3, 4), "home");

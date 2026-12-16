@@ -57,7 +57,7 @@ internal enum CommandKind
     /// <summary>Fill the request with the identifier in Number.</summary>
     Fulfill,
 
-    /// <summary>Mark the mail as read and take what came with it.</summary>
+    /// <summary>Take what came by post, and mark the letters as read. Heeded from whoever is with the courier.</summary>
     ReadMail,
 
     /// <summary>Take slot Number of the chest at (X, Y).</summary>
@@ -173,6 +173,9 @@ internal enum CommandKind
 
     /// <summary>Send what is held by post to the villager named in the text.</summary>
     SendParcel,
+
+    /// <summary>Send the farmer whose identifier is the target a note in the text, and the stack held if any.</summary>
+    SendCargo,
 
     /// <summary>Name the pet or farm animal whose identifier is the number: the text, or the next name of the host's own when it is empty. Heeded from whoever is at its keeper's counter.</summary>
     Christen,

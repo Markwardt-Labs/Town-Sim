@@ -236,6 +236,7 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
     [Test]
     public void FestivalsGatherTheNeighbors()
     {
+        game.State.Villagers["pell"].Arrived = false;
         actions.Festival(game.Context, "Fair", "Come").ShouldStartWith("A festival needs");
         game.Arrive("finn");
         game.State.Phase = DayPhase.Evening;

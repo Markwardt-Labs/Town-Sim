@@ -680,7 +680,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         needle.Step(state, self, map, delta);
         Lids(map, delta);
         DrawSeats();
-        RaiseFlag(state, playerId);
         FadeCrowns(self, delta);
         FadeBuildings(map, self, delta);
         Hover(state, self, delta);
@@ -2603,20 +2602,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             if (outside is { } scene)
             {
                 node.Texture = art.Get(Capped(scene.Frames[(int)((clock * scene.Pace) + (column * 0.7f)) % scene.Frames.Length]));
-            }
-        }
-    }
-
-    // The flag of the mailbox is up only while this player has something to read in it.
-    private void RaiseFlag(GameState state, string playerId)
-    {
-        bool waiting = state.World.Letters.Any(letter => !letter.Read && (letter.To is null || letter.To == playerId));
-
-        foreach ((string sprite, Sprite2D node) in objects.Values)
-        {
-            if (sprite == "mailbox")
-            {
-                node.Texture = art.Get(Capped(waiting ? "mailbox" : "mailbox_empty"));
             }
         }
     }

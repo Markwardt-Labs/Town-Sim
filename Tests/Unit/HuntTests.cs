@@ -30,7 +30,7 @@ internal sealed class HuntTests(Node testScene) : TestClass(testScene)
         letter.Text.ShouldContain("seen off 40 times over");
         letter.Day.ShouldBe(game.World.Day);
         game.World.Hunted.ShouldBe(["slime"]);
-        game.Messages.Count(message => message == "The wardens have sent something. Check the mailbox.").ShouldBe(1);
+        game.Messages.Count(message => message == "The wardens have sent something. Ask the courier for it.").ShouldBe(1);
         game.World.Money.ShouldBe(money);
     }
 

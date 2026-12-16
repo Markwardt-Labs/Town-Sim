@@ -27,8 +27,8 @@ internal enum MenuPage
     /// <summary>The request board.</summary>
     Board,
 
-    /// <summary>The mailbox.</summary>
-    Mail,
+    /// <summary>The courier's post.</summary>
+    Post,
 
     /// <summary>A chest.</summary>
     Chest,

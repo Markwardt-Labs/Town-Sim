@@ -93,7 +93,7 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
     [Test]
     public void TheWorldIsDescribed()
     {
-        game.Arrive("rowan");
+        game.Arrive("rowan", "pell");
         player.Relationship("rowan").Points = 500;
         player.Relationship("finn").Points = 500;
         game.World.Cleared.Add("log");

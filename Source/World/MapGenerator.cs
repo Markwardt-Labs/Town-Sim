@@ -187,6 +187,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         ["teasel"] = new(9, 45),
         ["halvard"] = new(58, 9),
         ["yarrow"] = new(4, 9),
+        ["pell"] = new(28, 16),
     };
 
     /// <inheritdoc />
@@ -229,7 +230,6 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
 
         map.Buildings.Add(House("home", "house_player", 0, doors["player"]));
 
-        Put(map, new Cell(18, 16), ObjectKind.Scenery, "mailbox");
         Put(map, new Cell(35, 21), ObjectKind.Board, "quest_board");
         Put(map, new Cell(25, 18), ObjectKind.Placed, "campfire");
 
@@ -240,6 +240,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         }
 
         map.Places["home"] = new Cell(22, 17);
+        map.Places["post"] = new Cell(18, 17);
         map.Places["plaza"] = new Cell(32, 25);
         map.Places["board"] = new Cell(35, 22);
         map.Places["well"] = new Cell(28, 28);

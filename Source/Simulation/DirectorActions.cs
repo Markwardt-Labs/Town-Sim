@@ -25,7 +25,7 @@ internal interface IDirectorActions
     /// <returns>What happened.</returns>
     string Announce(ISimContext context, string text);
 
-    /// <summary>Puts a letter in the mailbox.</summary>
+    /// <summary>Has the courier bring a letter.</summary>
     /// <param name="context">The game.</param>
     /// <param name="from">The writer.</param>
     /// <param name="text">The words.</param>
@@ -220,7 +220,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         bool allowed = gift is { Length: > 0 } && Giftable(context, gift);
         context.State.World.LettersToday++;
         context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = Words(from, 30, "A neighbor"), Text = Lines(text, 500), Gift = allowed ? gift : null, Day = context.State.World.Day });
-        context.Toast(null, "You have mail.");
+        context.Toast(null, "A letter has come. Ask the courier for it.");
         return gift is { Length: > 0 } && !allowed ? "Sent without the gift, which is too valuable or unknown." : "Sent.";
     }
 
