@@ -34,6 +34,18 @@ internal sealed class TablePanelTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames(5);
     }
 
+    /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
+    [CleanupAll]
+    public void Release()
+    {
+        screens = null!;
+        screen = null!;
+        session = null!;
+        game = null!;
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+    }
+
     /// <summary>Removes the screen.</summary>
     /// <returns>A task for its removal.</returns>
     [Cleanup]
