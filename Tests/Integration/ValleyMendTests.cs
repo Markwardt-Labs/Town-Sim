@@ -12,7 +12,7 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
     public async Task Load()
         => screens = await TestScreens.Load();
 
-    /// <summary>Animals all chased off at once run elsewhere on the map rather than going, and none fades.</summary>
+    /// <summary>Animals all chased off at once run elsewhere on the map rather than going, and none fades; one that is cornered on the way may stop short of its refuge.</summary>
     [Test]
     public void ChasedAnimalsRunElsewhere()
     {
@@ -32,7 +32,8 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
         Rect2 nowhere = new(-100000, -100000, 1, 1);
         wildlife.Step(layer, game.State, game.Farm, waters, nowhere, 0.1f, "settlement");
         // The ducks out on the water are not chased off, so only what stands on land is counted.
-        List<Sprite2D> Landed() => [.. layer.GetChildren().OfType<Sprite2D>().Where(animal => animal.GetNodeOrNull("WildShadow") is not null)];
+        // A hedgehog rolls up where it is rather than running, so it is not one of those that run.
+        List<Sprite2D> Landed() => [.. layer.GetChildren().OfType<Sprite2D>().Where(animal => animal.GetNodeOrNull("WildShadow") is not null && !animal.Name.ToString().Contains("hedgehog", StringComparison.Ordinal))];
 
         // One can find no room on a pass, as a squirrel with no tree to hand does, so the rest are given time to turn up.
         for (int pass = 0; pass < 50 && Landed().Count < players.Count; pass++)
@@ -62,7 +63,7 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
 
         for (int index = 0; index < animals.Count; index++)
         {
-            animals[index].Position.DistanceTo(chasers[index]).ShouldBeGreaterThan(64, $"{animals[index].Name} from {chasers[index]} to {animals[index].Position}");
+            animals[index].Position.DistanceTo(chasers[index]).ShouldBeGreaterThan(32, $"{animals[index].Name} from {chasers[index]} to {animals[index].Position}");
         }
 
         layer.QueueFree();

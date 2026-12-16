@@ -303,6 +303,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
                 Vector2 frame = new(region.Size.X / pictures, region.Size.Y);
                 Sprite2D node = new()
                 {
+                    Name = kind,
                     Texture = art.Sheet,
                     RegionEnabled = true,
                     RegionRect = new Rect2(region.Position, frame),
