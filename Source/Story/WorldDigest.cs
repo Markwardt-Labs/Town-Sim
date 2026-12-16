@@ -74,6 +74,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
                 id = villager.Id,
                 role = context.Catalog.Villager(villager.Id)!.Role,
                 mood = villager.Mood,
+                cravingToday = settlement.Craving(context, villager.Id) is { } craving ? context.Catalog.Items[craving].Name : null,
                 now = villager.Following is null ? Stop(villager, state.Phase) : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",
                 later = Ahead(villager, state.Phase),
                 daysHere = world.Day - villager.ArrivalDay,
