@@ -6,6 +6,32 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     private readonly CharacterPainter painter = new();
     private readonly Appearance appearance = new();
 
+    /// <summary>Hair that hangs to the shoulders ends on the same row in front, in profile and behind, and the back and sides of anything shorter are never shorter than what hangs in front.</summary>
+    [Test]
+    public void HairHangsAsLongInEveryView()
+    {
+        int Lowest(IReadOnlyList<string> rows)
+            => rows.Select((row, at) => (row, at)).Where(pair => pair.row.Any(letter => letter != '.')).Select(pair => pair.at).DefaultIfEmpty(-1).Max();
+
+        foreach (HairArt style in new HairBook().Styles.Skip(1))
+        {
+            int front = Lowest(style.Front);
+            int side = Lowest(style.Side);
+            int back = Lowest(style.Back);
+
+            if (front >= 10)
+            {
+                side.ShouldBe(front);
+                back.ShouldBe(front);
+            }
+            else
+            {
+                side.ShouldBeGreaterThanOrEqualTo(front);
+                back.ShouldBeGreaterThanOrEqualTo(front);
+            }
+        }
+    }
+
     /// <summary>The catalog has every animation with the frame count, rate and looping it was specified with.</summary>
     [Test]
     public void CatalogMatchesTheSpecification()
