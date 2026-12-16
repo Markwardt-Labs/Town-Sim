@@ -339,6 +339,9 @@ internal static class MapStateExtensions
             "seacave" => "in the sea cave",
             "hollow" => "in the Steaming Hollow",
             "skyholm" => "on Skyholm",
+            _ when map.Id.IsMine => "in the mine",
+            _ when map.Id.IsBarrow => "in the Sunken Barrow",
+            _ when map.Id.IsVault => "in the Undervault",
             _ => $"in the {map.Id}",
         };
 

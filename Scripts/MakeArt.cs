@@ -18535,13 +18535,13 @@ static partial class Art
     }
 
     // A shard held in a glass lantern on a tall iron foot.
-    private static Canvas StarLamp()
+    private static Canvas StarLamp(string roof = "34347c", string glass = "a8dcfc", string star = "fce678")
     {
         Canvas c = New(16, 32);
-        c.Ellipse(8, 11, 7.5f, 9, Rgba.Hex("fce678", 50));
+        c.Ellipse(8, 11, 7.5f, 9, Rgba.Hex(star, 50));
         Part(c, l => l.Rect(7, 17, 2, 12, Iron.Mid).Rect(7, 17, 1, 12, Iron.Light).Rect(4, 29, 8, 2, Iron.Mid).Rect(4, 29, 8, 1, Iron.Light), 0.65f);
-        Part(c, l => l.Poly("34347c", (8, 2), (13, 7), (3, 7)).Rect(4, 7, 8, 10, "a8dcfc").Rect(3, 16, 10, 2, Gold.Mid).Rect(4, 7, 8, 1, Gold.Light), 0.65f);
-        c.Poly("fce678", (8, 8), (9, 11), (11, 12), (9, 13), (8, 15), (7, 13), (5, 12), (7, 11)).Rect(7, 11, 2, 2, "fffbe0");
+        Part(c, l => l.Poly(roof, (8, 2), (13, 7), (3, 7)).Rect(4, 7, 8, 10, glass).Rect(3, 16, 10, 2, Gold.Mid).Rect(4, 7, 8, 1, Gold.Light), 0.65f);
+        c.Poly(star, (8, 8), (9, 11), (11, 12), (9, 13), (8, 15), (7, 13), (5, 12), (7, 11)).Rect(7, 11, 2, 2, "fffbe0");
         c.Rect(4, 8, 1, 8, Gold.Dark).Rect(11, 8, 1, 8, Gold.Dark);
         return c;
     }
@@ -18582,6 +18582,9 @@ static partial class Art
         });
 
         Add("star_lamp", StarLamp());
+        Add("star_lamp_look1", StarLamp("7c2c54", "fcc8dc", "ff9cc0"));
+        Add("star_lamp_look2", StarLamp("2c5c44", "b4f0c8", "b4fc78"));
+        Add("star_lamp_look3", StarLamp("7c4c1c", "fce4a0", "fff0a0"));
         Drawn("star_lamp", c =>
         {
             Part(c, l => l.Poly("34347c", (8, 0), (13, 4), (3, 4)).Rect(4, 4, 8, 8, "a8dcfc").Rect(3, 11, 10, 2, Gold.Mid).Rect(7, 13, 2, 2, Iron.Mid).Rect(4, 14, 8, 2, Iron.Mid), 0.65f);
@@ -23746,11 +23749,19 @@ static partial class Art
             }
         });
 
-        Canvas lamp = New(16, 24);
-        Part(lamp, l => l.Rect(7, 8, 2, 14, Iron.Mid).Rect(4, 21, 8, 2, Iron.Dark), 0.65f);
-        Part(lamp, l => l.Rect(4, 2, 8, 8, "35546c").Rect(5, 3, 6, 6, "fcc848").Rect(6, 4, 4, 4, "fff4b0").Rect(3, 1, 10, 2, "a22c34").Rect(7, 0, 2, 1, Iron.Light), 0.65f);
-        lamp.Rect(7, 3, 2, 6, "35546c");
-        Add("harbor_lamp", lamp);
+        Canvas HarborLamp(string frame, string flame, string glow, string roof)
+        {
+            Canvas lamp = New(16, 24);
+            Part(lamp, l => l.Rect(7, 8, 2, 14, Iron.Mid).Rect(4, 21, 8, 2, Iron.Dark), 0.65f);
+            Part(lamp, l => l.Rect(4, 2, 8, 8, frame).Rect(5, 3, 6, 6, flame).Rect(6, 4, 4, 4, glow).Rect(3, 1, 10, 2, roof).Rect(7, 0, 2, 1, Iron.Light), 0.65f);
+            lamp.Rect(7, 3, 2, 6, frame);
+            return lamp;
+        }
+
+        Add("harbor_lamp", HarborLamp("35546c", "fcc848", "fff4b0", "a22c34"));
+        Add("harbor_lamp_look1", HarborLamp("2c6c4c", "fcc848", "fff4b0", "e8d8a0"));
+        Add("harbor_lamp_look2", HarborLamp("5c3c2c", "fcb040", "ffe8a0", "3c5c8c"));
+        Add("harbor_lamp_look3", HarborLamp("3c3c4c", "a8e4fc", "e8fcff", "d8dce4"));
         Drawn("harbor_lamp", c =>
         {
             Part(c, l => l.Rect(7, 8, 2, 6, Iron.Mid).Rect(4, 14, 8, 1, Iron.Dark), 0.65f);

@@ -101,4 +101,13 @@ internal sealed class AreasTests(Node testScene) : TestClass(testScene)
 
         game.State.Waystones().ShouldBe([("far", new Cell(3, 4)), ("far", new Cell(2, 9)), ("settlement", new Cell(20, 20))]);
     }
+
+    /// <summary>News of something lying underground names the place, not the floor.</summary>
+    [Test]
+    public void UndergroundFloorsAreNamedByTheirPlace()
+    {
+        new MapState { Id = "mine12" }.Whereabouts.ShouldBe("in the mine");
+        new MapState { Id = "barrow3" }.Whereabouts.ShouldBe("in the Sunken Barrow");
+        new MapState { Id = "vault2" }.Whereabouts.ShouldBe("in the Undervault");
+    }
 }
