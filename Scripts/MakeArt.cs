@@ -4919,7 +4919,7 @@ static partial class Art
     // The farmers' own home in the other colours it can be painted, each with the tin it comes in as its picture.
     private static void HousePaints()
     {
-        string[] paints = ["d86438", "3c6cb4", "58884c", "8c5494", "d8a428"];
+        string[] paints = ["d86438", "3c6cb4", "58884c", "8c5494", "d8a428", "d8708c", "389c94", "58586c"];
 
         for (int paint = 0; paint < paints.Length; paint++)
         {

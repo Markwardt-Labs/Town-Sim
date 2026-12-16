@@ -833,7 +833,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private HBoxContainer Entry(VBoxContainer page, string icon, string text)
     {
         Texture2D picture = services.Art.Get(icon);
-        return Hinted(Entry(page, picture, text, Fit(picture)), icon);
+        return Hinted(Entry(page, picture, text, Fit(picture)), icon, text);
     }
 
     // Pixel art stays even only at a whole number of times its size, or a whole fraction of it.
@@ -843,10 +843,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         return side <= 10 ? side * 2 : side <= 28 ? side : side / ((side + 23) / 24);
     }
 
-    // A row that shows an item tells of it when pointed at.
-    private HBoxContainer Hinted(HBoxContainer row, string icon)
+    // A row that shows an item tells of it when pointed at, unless the icon only stands for something else, such as a festival or a hidden entry.
+    private HBoxContainer Hinted(HBoxContainer row, string icon, string text)
     {
-        if (icon.StartsWith("item_", StringComparison.Ordinal) && services.Catalog.Items.ContainsKey(icon["item_".Length..]))
+        if (icon.StartsWith("item_", StringComparison.Ordinal) && services.Catalog.Items.TryGetValue(icon["item_".Length..], out ItemInfo? shown) && text.Contains(shown.Name, StringComparison.OrdinalIgnoreCase))
         {
             ((Control)row.GetParent()).TooltipText = services.Catalog.Describe(icon["item_".Length..]);
         }
@@ -885,7 +885,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         HBoxContainer cost = services.Ui.Price(price, affordable ? null : services.Ui.Bad);
         cost.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(cost);
-        return Hinted(row, icon);
+        return Hinted(row, icon, text);
     }
 
     private string Costs(IReadOnlyDictionary<string, int> costs, int gold = 0)

@@ -681,7 +681,7 @@ Digging disturbed ground or hauling up a sunken chest sometimes brings up a trea
 
 ## Packs and chests
 
-While you are at home, the pack page has **Change floor** and **Change walls**, which step through eight floors and eight walls, tent included (where the first floor is the bare earth), at no cost. **Change paint** does the same for the outside: the roof (or the tent's canvas) as built, harbor blue, moss green, plum or sunflower gold. The choices are shared by everyone and stay as the home grows.
+While you are at home, the pack page has **Change floor** and **Change walls**, which step through eight floors and eight walls, tent included (where the first floor is the bare earth), at no cost. **Change paint** does the same for the outside: the roof (or the tent's canvas) as built, harbor blue, moss green, plum, sunflower gold, rose, lagoon teal or charcoal. The choices are shared by everyone and stay as the home grows.
 
 **Sort pack** on the pack page joins like stacks and orders everything below the hotbar, which stays as you left it. A chest, a golem's basket or a farm stand has **Add to stacks**, which puts in whatever you carry that it already holds some of, and a button to sort what is in it.
 

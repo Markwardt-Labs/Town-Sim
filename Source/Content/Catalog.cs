@@ -2506,6 +2506,9 @@ internal sealed class Catalog : ICatalog
         new() { Id = "paint_2", Name = "Moss green" },
         new() { Id = "paint_3", Name = "Plum" },
         new() { Id = "paint_4", Name = "Sunflower gold" },
+        new() { Id = "paint_5", Name = "Rose" },
+        new() { Id = "paint_6", Name = "Lagoon teal" },
+        new() { Id = "paint_7", Name = "Charcoal" },
     ];
 
     /// <inheritdoc />
