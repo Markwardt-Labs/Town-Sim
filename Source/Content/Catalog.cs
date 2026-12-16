@@ -892,6 +892,9 @@ internal sealed class Catalog : ICatalog
         Add("flounder_fillets", "Flounder Fillets", ItemKind.Food, 400, 120, 50, BuffKind.Angler);
         Add("glazed_eel", "Glazed Eel", ItemKind.Food, 480, 140, 60, BuffKind.Might);
         Add("octopus_salad", "Octopus Salad", ItemKind.Food, 620, 160, 70, BuffKind.Angler);
+        Add("glowcap_soup", "Glowcap Soup", ItemKind.Food, 560, 150, 65, BuffKind.Miner);
+        Add("glowcap_risotto", "Glowcap Risotto", ItemKind.Food, 700, 170, 75, BuffKind.Miner);
+        Add("myrtle_posset", "Myrtle Posset", ItemKind.Food, 540, 130, 60, BuffKind.Speed);
         Add("saffron_buns", "Saffron Buns", ItemKind.Food, 360, 130, 55, BuffKind.Miner);
         Add("stuffed_artichoke", "Stuffed Artichoke", ItemKind.Food, 450, 150, 70, BuffKind.Might);
 
@@ -1401,6 +1404,9 @@ internal sealed class Catalog : ICatalog
             new() { Output = "flounder_fillets", Ingredients = Cost(("flounder", 1), ("flour", 1), ("lemon", 1)), Teacher = "finn" },
             new() { Output = "glazed_eel", Ingredients = Cost(("eel", 1), ("honey", 1), ("rice", 1)), Teacher = "hazel" },
             new() { Output = "octopus_salad", Ingredients = Cost(("octopus", 1), ("lettuce", 1), ("lemon", 1)), Teacher = "hazel" },
+            new() { Output = "glowcap_soup", Ingredients = Cost(("glowcap", 2), ("milk", 1)), Teacher = "marigold" },
+            new() { Output = "glowcap_risotto", Ingredients = Cost(("glowcap", 1), ("rice", 1), ("cheese", 1)), Teacher = "hazel" },
+            new() { Output = "myrtle_posset", Ingredients = Cost(("bog_myrtle", 2), ("milk", 1), ("honey", 1)), Teacher = "marigold" },
             new() { Output = "saffron_buns", Count = 2, Ingredients = Cost(("saffron", 1), ("flour", 2), ("egg", 1)), Teacher = "juniper" },
             new() { Output = "stuffed_artichoke", Ingredients = Cost(("artichoke", 2), ("bread", 1), ("cheese", 1)), Teacher = "hazel" },
             new() { Output = "lettuce_wrap", Ingredients = Cost(("lettuce", 2), ("egg", 1)), Teacher = "juniper" },
