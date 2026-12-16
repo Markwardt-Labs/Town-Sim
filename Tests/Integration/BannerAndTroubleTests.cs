@@ -101,7 +101,7 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
-    /// <summary>The corner shows nothing but a picture of the part of the day, which changes with it and is put away under a menu page.</summary>
+    /// <summary>The corner shows nothing but a picture of the part of the day (the moon at evening), which changes with it and is put away under a menu page.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task TheCornerShowsOnlyTheTimeOfDay()
@@ -117,7 +117,7 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
             game.State.Phase = phase;
             hud.Refresh(game.State, game.Player, "");
             hud._Process(0.05);
-            dial.Texture.ShouldBe(screens.Art.Get(phase.Icon));
+            dial.Texture.ShouldBe(screens.Art.Get(game.State.Dial));
         }
 
         await TestScene.Frames();
