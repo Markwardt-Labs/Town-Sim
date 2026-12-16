@@ -107,7 +107,7 @@ internal sealed class AstronomerTests(Node testScene) : TestClass(testScene)
         }
 
         game.World.Money.ShouldBe(3000 - 450 - 900 - 1200 - 90);
-        catalog.Recipes.Where(recipe => recipe.Teacher == "ione").Select(recipe => recipe.Output).ShouldBe(["star_lamp", "star_ring", "sundial", "kite", "whale_vane"], ignoreOrder: true);
+        catalog.Recipes.Where(recipe => recipe.Teacher == "ione").Select(recipe => recipe.Output).ShouldBe(["star_lamp", "star_ring", "sundial", "moon_dial", "kite", "whale_vane"], ignoreOrder: true);
     }
 
     /// <summary>Their errand is paid with a stargazer's hat.</summary>
