@@ -227,6 +227,42 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
+    /// <summary>The draws button steps through both, masculine and feminine, and Randomize then draws only those bodies, unless the body is locked.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task RandomizeCanBeHeldToOneBody()
+    {
+        CharacterCreator creator = await Open();
+        creator.Editor.Bodies.ShouldBe(BodyPool.Both);
+        creator.Buttons("Draws: Both").ShouldHaveSingleItem();
+
+        creator.Press("Draws: Both");
+        creator.Editor.Bodies.ShouldBe(BodyPool.Masculine);
+        creator.Buttons("Draws: Masculine").ShouldHaveSingleItem();
+
+        for (int press = 0; press < 30; press++)
+        {
+            creator.Press("Randomize");
+            creator.Editor.Look.Body.ShouldBe(BodyType.Masculine);
+        }
+
+        creator.Press("Draws: Masculine");
+        creator.Editor.Bodies.ShouldBe(BodyPool.Feminine);
+
+        for (int press = 0; press < 30; press++)
+        {
+            creator.Press("Randomize");
+            creator.Editor.Look.Body.ShouldBe(BodyType.Feminine);
+        }
+
+        creator.Editor.Toggle(AppearancePart.Body);
+        creator.Press("Randomize");
+        creator.Editor.Look.Body.ShouldBe(BodyType.Feminine);
+        creator.Press("Draws: Feminine");
+        creator.Editor.Bodies.ShouldBe(BodyPool.Both);
+        await Close(creator);
+    }
+
     /// <summary>Randomize draws every part of the look again, never with no eyebrows or one joined across, and Back leaves without one.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

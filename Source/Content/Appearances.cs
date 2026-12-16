@@ -84,8 +84,9 @@ internal static class Appearances
     /// <param name="random">The chance.</param>
     /// <param name="look">The look to change.</param>
     /// <param name="kept">The parts left as they are.</param>
+    /// <param name="bodies">Which body types may be drawn, unless the body is kept.</param>
     /// <returns>The changed look.</returns>
-    public static Appearance Reroll(Random random, Appearance look, AppearancePart kept = AppearancePart.None)
+    public static Appearance Reroll(Random random, Appearance look, AppearancePart kept = AppearancePart.None, BodyPool bodies = BodyPool.Both)
     {
         bool Drawn(AppearancePart part)
             => !kept.HasFlag(part);
@@ -123,7 +124,7 @@ internal static class Appearances
 
         return look with
         {
-            Body = Drawn(AppearancePart.Body) ? (BodyType)Any(Wardrobe.Bodies.Count) : look.Body,
+            Body = !Drawn(AppearancePart.Body) ? look.Body : bodies switch { BodyPool.Masculine => BodyType.Masculine, BodyPool.Feminine => BodyType.Feminine, _ => (BodyType)Any(Wardrobe.Bodies.Count) },
             Skin = skin,
             Hair = hair,
             HairVariant = hairVariant,

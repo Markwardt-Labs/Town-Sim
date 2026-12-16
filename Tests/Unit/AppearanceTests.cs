@@ -173,6 +173,20 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearances.Reroll(random, all, everything).ShouldBe(all);
     }
 
+    /// <summary>Drawing a look again can be held to one body type or left open, and a locked body is kept whatever is allowed.</summary>
+    [Test]
+    public void RerollingFollowsTheBodiesAllowed()
+    {
+        Random random = new(3);
+        Appearance first = Appearances.Starting;
+        List<Appearance> both = [.. Enumerable.Range(0, 100).Select(_ => Appearances.Reroll(random, first))];
+
+        both.Select(look => look.Body).Distinct().Count().ShouldBe(2);
+        Enumerable.Range(0, 100).Select(_ => Appearances.Reroll(random, first, AppearancePart.None, BodyPool.Masculine)).ShouldAllBe(look => look.Body == BodyType.Masculine);
+        Enumerable.Range(0, 100).Select(_ => Appearances.Reroll(random, first, AppearancePart.None, BodyPool.Feminine)).ShouldAllBe(look => look.Body == BodyType.Feminine);
+        Enumerable.Range(0, 20).Select(_ => Appearances.Reroll(random, first, AppearancePart.Body, BodyPool.Feminine)).ShouldAllBe(look => look.Body == first.Body);
+    }
+
     /// <summary>Drawing a look again with nothing locked changes every part of it, but never with two of the outfit's colours alike.</summary>
     [Test]
     public void RerollingChangesEverything()

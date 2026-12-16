@@ -14,6 +14,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     private readonly int remembered = 32;
     private CharacterPreview preview = null!;
     private Button undo = null!;
+    private Button bodies = null!;
     private LineEdit? name;
 
     /// <summary>Gets or sets what is done with the look when it is accepted.</summary>
@@ -27,6 +28,9 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
 
     /// <summary>Gets the parts that randomizing leaves as they are.</summary>
     public AppearancePart Locked { get; private set; }
+
+    /// <summary>Gets which body types randomizing may draw.</summary>
+    public BodyPool Bodies { get; private set; }
 
     /// <summary>Gets which tab of choices is showing, from 0.</summary>
     public int Showing { get; private set; }
@@ -174,7 +178,14 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
 
     /// <summary>Draws again by chance every part of the look that is not locked.</summary>
     public void Randomize()
-        => Update(Appearances.Reroll(Random.Shared, Look, Locked));
+        => Update(Appearances.Reroll(Random.Shared, Look, Locked, Bodies));
+
+    /// <summary>Steps randomizing to the next set of body types it may draw: both, masculine only, feminine only.</summary>
+    public void CycleBodies()
+    {
+        Bodies = (BodyPool)(((int)Bodies + 1) % Enum.GetValues<BodyPool>().Length);
+        Refresh();
+    }
 
     /// <summary>Locks a part so that randomizing keeps it, or unlocks it.</summary>
     /// <param name="part">The part.</param>
@@ -268,7 +279,10 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         undo.Name = "Undo";
         undo.TooltipText = "Go back to the look before the last change";
         chance.AddChild(undo);
-
+        bodies = ui.Button("", CycleBodies);
+        bodies.Name = "RandomBodies";
+        bodies.TooltipText = "Which body types Randomize draws";
+        side.AddChild(bodies);
 
         side.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
         HBoxContainer actions = ui.Row(2);
@@ -293,6 +307,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     {
         preview.Look = Look;
         undo.Disabled = history.Count == 0;
+        bodies.Text = $"Draws: {Bodies}";
 
         foreach (Action refresher in refreshers)
         {
