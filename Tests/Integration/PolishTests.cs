@@ -120,19 +120,25 @@ internal sealed class PolishTests(Node testScene) : TestClass(testScene)
         plots.ShouldBeGreaterThan(1);
 
         Show(DayPhase.Morning, Weather.Sunny);
-        Seen("plot_sign").ShouldBe(plots);
+        Seen("plot_sign").ShouldBe(0, "no sign stands until construction is started");
+
+        string[] offered = [.. screens.Settlement.Plots(game.Context).Where(plot => plot.Group == "Buildings").Select(plot => plot.Id)];
+        game.World.Sites[offered[0]] = new SiteState();
+        game.World.Sites[offered[1]] = new SiteState();
+        world.Refresh(game.State, game.Player.Id, 1, 0.6f);
+        Seen("plot_sign").ShouldBe(2);
         Seen("plot_sign_1").ShouldBe(0);
 
-        game.World.Sites["well"] = new SiteState { Delivered = { ["stone"] = 5 } };
+        game.World.Sites[offered[0]] = new SiteState { Delivered = { ["stone"] = 5 } };
         world.Refresh(game.State, game.Player.Id, 1, 0.6f);
-        Seen("plot_sign").ShouldBe(plots - 1);
+        Seen("plot_sign").ShouldBe(1);
         Seen("plot_sign_1").ShouldBe(1);
 
         game.World.Day = 91;
         game.World.Season.ShouldBe(Season.Winter);
         world.Refresh(game.State, game.Player.Id, 1, 0.6f);
         Seen("plot_sign").ShouldBe(0);
-        Seen("plot_sign_snowcap").ShouldBe(plots - 1);
+        Seen("plot_sign_snowcap").ShouldBe(1);
         Seen("plot_sign_1_snowcap").ShouldBe(1);
 
         game.World.Day = 1;
@@ -150,12 +156,13 @@ internal sealed class PolishTests(Node testScene) : TestClass(testScene)
         game.Arrive("rowan");
         game.World.Projects.Add("board");
         game.World.Totals["wood"] = 20;
-        Show(DayPhase.Morning, Weather.Sunny);
         IReadOnlyList<PlotInfo> plots = screens.Settlement.Plots(game.Context);
+        game.Services.Settlement.Begin(game.Context, "upgrade_rowan");
+        game.Services.Settlement.Begin(game.Context, plots.First(plot => plot.Group == "Tents").Id);
+        Show(DayPhase.Morning, Weather.Sunny);
 
-        Seen("plot_sign_home").ShouldBe(plots.Count(plot => plot.Group == "Homes"));
-        Seen("plot_sign_home").ShouldBeGreaterThan(0);
-        Seen("plot_sign_tent").ShouldBe(plots.Count(plot => plot.Group == "Tents"));
+        Seen("plot_sign_home").ShouldBe(1);
+        Seen("plot_sign_tent").ShouldBe(1);
     }
 
     /// <summary>A neighbor who is hungry or unhappy carries a bubble that says so, a favourite meal gives a heart, and the bubble goes once they are fed.</summary>

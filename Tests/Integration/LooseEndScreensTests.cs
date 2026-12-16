@@ -127,7 +127,8 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
     {
         ProjectInfo later = screens.Catalog.Projects.First(project => project.Requires is not null);
         ProjectInfo earlier = screens.Catalog.Projects.Single(project => project.Id == later.Requires);
-        menu.Open(MenuPage.Build);
+        game.Arrive("rowan");
+        menu.Open(MenuPage.Shop, "rowan");
         Refresh();
         menu.Words().ShouldNotContain(later.Name);
 

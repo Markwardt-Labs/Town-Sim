@@ -417,6 +417,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MenuPage.Sign => "Signpost",
             MenuPage.Painting => "Painting",
             MenuPage.Cauldron => "Cauldron",
+            MenuPage.Workshop => "Workshop",
+            MenuPage.Site => services.Settlement.Plots(new SimContext(state, services.Catalog, Random.Shared)).FirstOrDefault(known => known.Id == villager)?.Name ?? "Construction",
             MenuPage.Craft => villager switch { "workbench" => "Workbench", "furnace" => "Furnace", "campfire" => "Campfire", _ => "Craft" },
             MenuPage.Pause => "Paused",
             MenuPage.Chest => state.Maps[self.Map].ObjectAt(chest)?.Item switch { "farm_stand" => "Farm stand", "harvest_golem" => "Golem", _ => "Chest" },
@@ -426,7 +428,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         };
 
         // The pack and its neighbors stay open to whoever is down, but the host hears none of their buttons.
-        if (self.Activity == PlayerActivity.Downed && Page is MenuPage.Pack or MenuPage.Self or MenuPage.Craft or MenuPage.Build)
+        if (self.Activity == PlayerActivity.Downed && Page is MenuPage.Pack or MenuPage.Self or MenuPage.Craft)
         {
             Note(page, "You are knocked down: nothing here can be done until you are back on your feet.", 8, services.Ui.Bad);
         }
@@ -448,8 +450,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Calendar:
                 Calendar(page, state);
                 break;
-            case MenuPage.Build:
-                Build(page, state, self);
+            case MenuPage.Workshop:
+                GreatWorks(page, state, self);
+                break;
+            case MenuPage.Site:
+                Site(page, state, self);
                 break;
             case MenuPage.Map:
                 Map(page, state, self);
@@ -636,13 +641,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         // The wagons are loaded from everyone's packs, and Tamsin's wind-ups built from them, so what the others carry matters here.
-        if (Page is MenuPage.Expedition or MenuPage.Build || (Page == MenuPage.Shop && villager == "tamsin"))
+        if (Page is MenuPage.Expedition or MenuPage.Site or MenuPage.Workshop || (Page == MenuPage.Shop && villager is "tamsin" or "rowan"))
         {
             now.Append('|').AppendJoin(',', state.Players.Values.Where(player => player.Connected).SelectMany(player => player.Inventory).Select(slot => slot is null ? "" : slot.Item + slot.Count));
         }
 
-        // Sketches, works and the airship's course all change what these two pages offer.
-        if (Page is MenuPage.Build or MenuPage.Voyage)
+        // Sketches, works, rides and the airship's course all change what these pages offer.
+        if (Page is MenuPage.Workshop or MenuPage.Voyage or MenuPage.Self)
         {
             now.Append('|').Append(world.Studies.Count).Append('|').Append(world.Works.Count).Append(world.Underway).Append(world.Voyage).Append(world.Total("airship_day")).Append('|').Append(world.Vehicles.Count).Append(self.Ride).Append(world.Liveries.Count).Append('|').AppendJoin(',', self.Paints.Select(paint => paint.Key + paint.Value));
         }
@@ -656,9 +661,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
         now.Append('|').AppendJoin(',', world.Letters.Select(letter => letter.Id));
 
-        // Who has asked to join follows the totals that unlock them, which nothing else on these pages shows.
-        if (Page is MenuPage.Build or MenuPage.Board)
+        // Who has asked to join follows the totals that unlock them, which nothing else on these pages shows, and what has been started or brought to a site is on the board, the carpenter's page and the sign.
+        if (Page is MenuPage.Site or MenuPage.Board || (Page == MenuPage.Shop && villager == "rowan"))
         {
+            now.Append('|').Append(world.Sites.Count).Append(':').Append(world.Sites.Values.Sum(site => site.Gold + site.Delivered.Values.Sum()));
             SimContext asking = new(state, services.Catalog, Random.Shared);
             now.Append('|').AppendJoin(',', services.Catalog.Recruits.Where(recruit => services.Settlement.IsEligible(asking, recruit.Villager)).Select(recruit => recruit.Villager));
         }
@@ -696,21 +702,19 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             MenuPage.Self => "heart",
             MenuPage.Journal => "icon_book",
             MenuPage.Calendar => "icon_festival",
-            MenuPage.Build => "item_wood",
             _ => "item_treasure_map",
         };
 
-    // The tabs come with the first steps: building once there are tools, and the calendar and map once a neighbor has come.
+    // The calendar and map tabs come once a neighbor has come.
     private bool Unlocked(MenuPage page)
         => page switch
         {
-            MenuPage.Build => revealed >= 4,
             MenuPage.Calendar or MenuPage.Map => revealed >= 7,
             _ => true,
         };
 
     private MenuPage[] Tabbed()
-        => [MenuPage.Pack, MenuPage.Self, MenuPage.Journal, MenuPage.Calendar, MenuPage.Build, MenuPage.Map];
+        => [MenuPage.Pack, MenuPage.Self, MenuPage.Journal, MenuPage.Calendar, MenuPage.Map];
 
     private void Map(VBoxContainer page, GameState state, PlayerState self)
     {
@@ -1147,6 +1151,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             HBoxContainer outfit = Entry(page, tinted is null ? "item_linen_bolt" : "item_" + tinted.Item, tinted is null ? "Your clothes are as they came." : $"Your outfit is dyed {tinted.Name.ToLowerInvariant()}.");
             outfit.AddChild(services.Ui.Button("Change outfit", () => send(new PlayerCommand { Kind = CommandKind.Outfit, Text = next ?? "" })));
         }
+
+        Rides(page, state, self);
 
         if (self.Practice.Values.Any(practiced => practiced > 0))
         {
@@ -2240,41 +2246,53 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
-    private void Build(VBoxContainer page, GameState state, PlayerState self)
+    // The screen of a construction sign: what is still to bring to the plot, and bringing it.
+    private void Site(VBoxContainer page, GameState state, PlayerState self)
     {
         SimContext reading = new(state, services.Catalog, Random.Shared);
-        // Once the workshop stands its work leads the page, and until then it waits below what must be built first.
-        bool tinkering = state.World.Projects.Contains("workshop");
 
-        if (tinkering)
+        if (services.Settlement.Plots(reading).FirstOrDefault(known => known.Id == villager && known.Started) is not { } plot)
         {
-            GreatWorks(page, state, self);
+            Close();
+            return;
         }
 
-        foreach (IGrouping<string, PlotInfo> group in services.Settlement.Plots(reading).Where(plot => plot.Group != "Tents").GroupBy(plot => plot.Group))
-        {
-            Note(page, group.Key, 8, services.Ui.Heading);
+        string delivered = plot.Stocked ? $"\nBrought: {Costs(plot.Delivered, plot.Paid)}" : "";
+        HBoxContainer row = Entry(page, services.Art.Get(PlotPicture(state, plot)), $"{plot.Description}\nStill needs: {Costs(plot.Remaining, plot.RemainingGold)}{delivered}", 36);
+        Button bring = services.Ui.Button("Bring", () => send(new PlayerCommand { Kind = CommandKind.Build, Text = plot.Id }));
+        bring.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        bring.Disabled = !(plot.RemainingGold > 0 && state.World.Money > 0) && !plot.Remaining.Any(need => state.Players.Values.Where(player => player.Connected).Sum(player => player.Inventory.CountOf(need.Key)) > 0);
+        row.AddChild(bring);
+    }
 
-            foreach (PlotInfo plot in group)
-            {
-                string picture = plot.Id.StartsWith("home_", StringComparison.Ordinal) ? "house_player_" + plot.Id["home_".Length..] : plot.Id == "market" ? "market_stall" : plot.Id.StartsWith("upgrade_", StringComparison.Ordinal) ? $"house_{plot.Id["upgrade_".Length..]}_{state.Villagers[plot.Id["upgrade_".Length..]].HomeTier + 1}" : plot.Id.StartsWith("tent_", StringComparison.Ordinal) ? "item_wood" : plot.Id == "board" ? "quest_board" : plot.Id;
-                string delivered = plot.Delivered.Count > 0 || plot.Paid > 0 ? $"\nBrought: {Costs(plot.Delivered, plot.Paid)}" : "";
-                HBoxContainer row = Entry(page, services.Art.Get(picture), $"{plot.Name}: {plot.Description}\nStill needs: {Costs(plot.Remaining, plot.RemainingGold)}{delivered}", 36);
-                Button bring = services.Ui.Button("Bring", () => send(new PlayerCommand { Kind = CommandKind.Build, Text = plot.Id }));
-                bring.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-                bring.Disabled = !(plot.RemainingGold > 0 && state.World.Money > 0) && !plot.Remaining.Any(need => state.Players.Values.Where(player => player.Connected).Sum(player => player.Inventory.CountOf(need.Key)) > 0);
-                row.AddChild(bring);
-            }
+    private string PlotPicture(GameState state, PlotInfo plot)
+        => plot.Id.StartsWith("home_", StringComparison.Ordinal) ? "house_player_" + plot.Id["home_".Length..]
+            : plot.Id == "market" ? "market_stall"
+            : plot.Id.StartsWith("upgrade_", StringComparison.Ordinal) ? $"house_{plot.Id["upgrade_".Length..]}_{state.Villagers[plot.Id["upgrade_".Length..]].HomeTier + 1}"
+            : plot.Id.StartsWith("tent_", StringComparison.Ordinal) ? "item_wood"
+            : plot.Id == "board" ? "quest_board"
+            : plot.Id;
+
+    // The carpenter starts the buildings of the settlement and the player's home, whose signs go up once he has.
+    private void Construction(VBoxContainer page, GameState state)
+    {
+        SimContext reading = new(state, services.Catalog, Random.Shared);
+        List<PlotInfo> plots = [.. services.Settlement.Plots(reading).Where(plot => plot.Group == "Buildings" && plot.Id != "board")];
+
+        if (plots.Count == 0)
+        {
+            return;
         }
 
-        if (state.World.Projects.Contains("stable") && state.World.Vehicles.Count == 0)
-        {
-            Paints(page, self, state, "horse", "Your horse's coat:");
-        }
+        Note(page, "Construction", 8, services.Ui.Heading);
 
-        if (!tinkering && state.World.Cleared.Contains("vaultdoor"))
+        foreach (PlotInfo plot in plots)
         {
-            GreatWorks(page, state, self);
+            HBoxContainer row = Entry(page, services.Art.Get(PlotPicture(state, plot)), $"{plot.Name}: {plot.Description}\n{(plot.Started ? "Still needs" : "Needs")}: {Costs(plot.Remaining, plot.RemainingGold)}", 36);
+            Button start = services.Ui.Button(plot.Started ? "Started" : "Start", () => send(new PlayerCommand { Kind = CommandKind.Begin, Text = plot.Id }));
+            start.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            start.Disabled = plot.Started;
+            row.AddChild(start);
         }
     }
 
@@ -2303,18 +2321,50 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             }
         }
 
-        Garage(page, state, self);
+        Commissions(page, state);
     }
 
-    // The steam vehicles, each built once its great work stands, and which of them this farmer gets on.
-    private void Garage(VBoxContainer page, GameState state, PlayerState self)
+    // The steam vehicles not yet built, each built once its great work stands.
+    private void Commissions(VBoxContainer page, GameState state)
     {
         Note(page, "Steam vehicles", 8, services.Ui.Heading);
 
-        string[] owned = [.. state.World.Projects.Contains("stable") ? ["horse"] : (string[])[], .. services.Catalog.Vehicles.Select(vehicle => vehicle.Id).Where(state.World.Vehicles.Contains)];
-        string chosen = owned.Contains(self.Ride) ? self.Ride : owned.FirstOrDefault() ?? "";
+        foreach (VehicleInfo vehicle in services.Catalog.Vehicles.Where(known => !state.World.Vehicles.Contains(known.Id)))
+        {
+            string? refusal = vehicle.Refusal(state, services.Catalog);
+            string terms = $"\n{Costs(vehicle.Materials, vehicle.Gold)}; {services.Catalog.Villager(vehicle.Villager)!.Name}, {vehicle.Days} {(vehicle.Days == 1 ? "night" : "nights")}";
+            HBoxContainer row = Entry(page, services.Art.Get(vehicle.Icon), $"{vehicle.Name}: {vehicle.Boon}{terms}{(refusal is null ? "" : "\n" + refusal)}", 36);
 
-        if (state.World.Vehicles.Count > 0 && state.World.Projects.Contains("stable"))
+            if (refusal is null)
+            {
+                Button start = services.Ui.Button("Build", () => send(new PlayerCommand { Kind = CommandKind.Commission, Text = vehicle.Id }));
+                start.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                start.Disabled = Unaffordable(state, vehicle.Materials, vehicle.Gold);
+                row.AddChild(start);
+            }
+        }
+    }
+
+    // The horse and the steam vehicles that stand ready, and which of them this farmer gets on.
+    private void Rides(VBoxContainer page, GameState state, PlayerState self)
+    {
+        string[] owned = [.. state.World.Projects.Contains("stable") ? ["horse"] : (string[])[], .. services.Catalog.Vehicles.Select(vehicle => vehicle.Id).Where(state.World.Vehicles.Contains)];
+
+        if (owned.Length == 0)
+        {
+            return;
+        }
+
+        Note(page, "Rides", 8, services.Ui.Heading);
+        string chosen = owned.Contains(self.Ride) ? self.Ride : owned[0];
+
+        if (state.World.Vehicles.Count == 0)
+        {
+            Paints(page, self, state, "horse", "Your horse's coat:");
+            return;
+        }
+
+        if (state.World.Projects.Contains("stable"))
         {
             // One horse, side on, out of the sheet of all the ways it faces.
             AtlasTexture horse = new() { Atlas = services.Art.Sheet, Region = new Rect2(services.Art.Region("horse".Painted(self.PaintOf("horse"))).Position + new Vector2(0, 32), new Vector2(32, 32)) };
@@ -2322,25 +2372,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             Paints(page, self, state, "horse", "Coat:");
         }
 
-        foreach (VehicleInfo vehicle in services.Catalog.Vehicles)
+        foreach (VehicleInfo vehicle in services.Catalog.Vehicles.Where(known => state.World.Vehicles.Contains(known.Id)))
         {
-            bool built = state.World.Vehicles.Contains(vehicle.Id);
-            string? refusal = vehicle.Refusal(state, services.Catalog);
-            string terms = built ? "" : $"\n{Costs(vehicle.Materials, vehicle.Gold)}; {services.Catalog.Villager(vehicle.Villager)!.Name}, {vehicle.Days} {(vehicle.Days == 1 ? "night" : "nights")}";
-            HBoxContainer row = Entry(page, services.Art.Get(vehicle.Icon.Painted(self.PaintOf(vehicle.Id))), $"{vehicle.Name}: {vehicle.Boon}{terms}{(refusal is null ? "" : "\n" + refusal)}", 36);
-
-            if (built)
-            {
-                Ride(row, chosen, vehicle.Id);
-                Paints(page, self, state, vehicle.Id, "Paint:");
-            }
-            else if (refusal is null)
-            {
-                Button start = services.Ui.Button("Build", () => send(new PlayerCommand { Kind = CommandKind.Commission, Text = vehicle.Id }));
-                start.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-                start.Disabled = Unaffordable(state, vehicle.Materials, vehicle.Gold);
-                row.AddChild(start);
-            }
+            HBoxContainer row = Entry(page, services.Art.Get(vehicle.Icon.Painted(self.PaintOf(vehicle.Id))), $"{vehicle.Name}: {vehicle.Boon}", 36);
+            Ride(row, chosen, vehicle.Id);
+            Paints(page, self, state, vehicle.Id, "Paint:");
         }
     }
 
@@ -2448,6 +2484,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             }
 
             Settings(page, state, self);
+        }
+
+        if (villager == "rowan")
+        {
+            Construction(page, state);
         }
 
         if (villager == "tamsin" && state.World.Projects.Contains("workshop"))
@@ -2619,16 +2660,16 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 string? refusal = services.Settlement.Refusal(reading, self, recruit.Villager);
                 bool coming = state.World.Recruits.Contains(recruit.Villager);
                 PlotInfo? plot = services.Settlement.Plots(reading).FirstOrDefault(known => known.Id == "tent_" + recruit.Villager);
-                string tentWords = tent ? "Tent: up." : plot is null ? $"Tent: {Costs(recruit.Tent, recruit.TentGold)}." : $"Tent still needs: {Costs(plot.Remaining, plot.RemainingGold)}.{(plot.Started ? $" Brought: {Costs(plot.Delivered, plot.Paid)}." : "")}";
+                string tentWords = tent ? "Tent: up." : plot is null ? $"Tent: {Costs(recruit.Tent, recruit.TentGold)}." : $"Tent {(plot.Started ? "still needs" : "needs")}: {Costs(plot.Remaining, plot.RemainingGold)}.{(plot.Stocked ? $" Brought: {Costs(plot.Delivered, plot.Paid)}." : "")}";
                 string wants = coming ? "Moving in tomorrow." : $"{tentWords} Supplies: {Costs(recruit.Supplies)}.";
                 HBoxContainer row = Entry(page, "portrait_" + recruit.Villager, $"{info.Name} the {info.Role}: {info.Offers}\n{wants}");
                 Button join = tent || coming
                     ? services.Ui.Button("Recruit", () => send(new PlayerCommand { Kind = CommandKind.Recruit, Text = recruit.Villager }))
-                    : services.Ui.Button("Build tent", () => send(new PlayerCommand { Kind = CommandKind.Build, Text = "tent_" + recruit.Villager }));
+                    : services.Ui.Button("Build tent", () => send(new PlayerCommand { Kind = CommandKind.Begin, Text = "tent_" + recruit.Villager }));
                 join.SizeFlagsVertical = SizeFlags.ShrinkCenter;
                 join.Disabled = tent || coming
                     ? refusal is not null
-                    : plot is null || (!(plot.RemainingGold > 0 && state.World.Money > 0) && !plot.Remaining.Any(need => state.Players.Values.Where(player => player.Connected).Sum(player => player.Inventory.CountOf(need.Key)) > 0));
+                    : plot is null || plot.Started;
                 row.AddChild(join);
             }
         }
@@ -2659,7 +2700,21 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             feed.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             feed.Disabled = (neighbor.FedDay >= state.World.Day && neighbor.Neglect == 0) || !self.Inventory.Any(slot => slot is not null && services.Catalog.Items[slot.Item] is { IsEdible: true, Kind: not ItemKind.Brew } food && food.Price >= worth);
             row.AddChild(feed);
+
+            if (services.Settlement.Plots(reading).FirstOrDefault(known => known.Id == "upgrade_" + info.Id) is { } upgrade)
+            {
+                Entry(page, services.Art.Get(PlotPicture(state, upgrade)), $"{upgrade.Name}: {(upgrade.Started ? "still needs" : "needs")} {Costs(upgrade.Remaining, upgrade.RemainingGold)}", 36)
+                    .AddChild(RaiseButton(upgrade));
+            }
         }
+    }
+
+    private Button RaiseButton(PlotInfo upgrade)
+    {
+        Button raise = services.Ui.Button("Build", () => send(new PlayerCommand { Kind = CommandKind.Begin, Text = upgrade.Id }));
+        raise.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        raise.Disabled = upgrade.Started;
+        return raise;
     }
 
     private void Requests(VBoxContainer page, GameState state, PlayerState self)

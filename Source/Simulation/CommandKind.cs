@@ -36,7 +36,7 @@ internal enum CommandKind
     /// <summary>Upgrade the tool in the slot in Number.</summary>
     Upgrade,
 
-    /// <summary>Bring materials toward the plot in Text: a project, a tent or a better home.</summary>
+    /// <summary>Bring materials toward the started plot in Text, from its construction sign: a project, a tent or a better home.</summary>
     Build,
 
     /// <summary>Answer the villager with Text.</summary>
@@ -203,4 +203,7 @@ internal enum CommandKind
 
     /// <summary>Give the villager in Text a meal, at the message board.</summary>
     Feed,
+
+    /// <summary>Start construction of the plot in Text, which puts its sign up: a tent or a villager's home at the message board, any other building at the carpenter.</summary>
+    Begin,
 }

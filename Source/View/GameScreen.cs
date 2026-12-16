@@ -42,7 +42,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private bool swinging;
     private bool ended;
     private CharacterCreator? creator;
-    private readonly (string Action, MenuPage Page)[] keyed = [("inventory", MenuPage.Pack), ("character", MenuPage.Self), ("build_menu", MenuPage.Build), ("journal", MenuPage.Journal), ("calendar", MenuPage.Calendar), ("map", MenuPage.Map), ("songs", MenuPage.Songs)];
+    private readonly (string Action, MenuPage Page)[] keyed = [("inventory", MenuPage.Pack), ("character", MenuPage.Self), ("journal", MenuPage.Journal), ("calendar", MenuPage.Calendar), ("map", MenuPage.Map), ("songs", MenuPage.Songs)];
 
     /// <summary>Gets or sets what returns to the main menu, with why when something went wrong.</summary>
     public Action<string>? Left { get; set; }
@@ -1167,8 +1167,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             case SimEventKind.OpenVoyage:
                 menu.Open(MenuPage.Voyage);
                 break;
-            case SimEventKind.OpenBuild:
-                menu.Open(MenuPage.Build);
+            case SimEventKind.OpenWorkshop:
+                menu.Open(MenuPage.Workshop);
+                break;
+            case SimEventKind.OpenSite:
+                menu.Open(MenuPage.Site, happened.Text);
                 break;
             case SimEventKind.OpenChest:
                 menu.Open(MenuPage.Chest, "", new Cell((int)happened.X, (int)happened.Y));

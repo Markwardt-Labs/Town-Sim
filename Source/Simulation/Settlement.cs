@@ -69,12 +69,25 @@ internal interface ISettlement
     /// <returns>The count, which completes the step at its target.</returns>
     int Progress(ISimContext context, MissionInfo mission);
 
-    /// <summary>Lists the plots the players can bring materials to now.</summary>
+    /// <summary>Lists the plots that can be built now, started or not.</summary>
     /// <param name="context">The game.</param>
     /// <returns>The plots, in the order they are shown.</returns>
     IReadOnlyList<PlotInfo> Plots(ISimContext context);
 
-    /// <summary>Brings what a player and those on hand carry toward a plot, finishing the building when it is all there.</summary>
+    /// <summary>Starts construction of a plot, which puts its sign up. Nothing is paid for it.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="plot">The plot.</param>
+    void Begin(ISimContext context, string plot);
+
+    /// <summary>Opens the screen of the construction sign on a tile, if one stands there.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who looked.</param>
+    /// <param name="map">The map the player is on.</param>
+    /// <param name="target">The tile.</param>
+    /// <returns>True when a sign stands there.</returns>
+    bool Sign(ISimContext context, PlayerState player, MapState map, Cell target);
+
+    /// <summary>Brings what a player and those on hand carry toward a started plot, finishing the building when it is all there.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who asked.</param>
     /// <param name="plot">The plot.</param>
@@ -463,9 +476,30 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     }
 
     /// <inheritdoc />
+    public void Begin(ISimContext context, string plot)
+    {
+        if (Plot(context, plot) is { Started: false })
+        {
+            context.State.World.Sites[plot] = new SiteState();
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Sign(ISimContext context, PlayerState player, MapState map, Cell target)
+    {
+        if (map != context.State.MapOf("settlement") || Plots(context).FirstOrDefault(known => known.Started && known.Site == target) is not { } plot)
+        {
+            return false;
+        }
+
+        context.Show(player, new SimEvent { Kind = SimEventKind.OpenSite, Player = player.Id, Map = player.Map, X = target.X, Y = target.Y, Text = plot.Id });
+        return true;
+    }
+
+    /// <inheritdoc />
     public void Contribute(ISimContext context, PlayerState player, string plot)
     {
-        if (Plot(context, plot) is not { } open)
+        if (Plot(context, plot) is not { Started: true } open)
         {
             return;
         }
@@ -534,6 +568,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         SiteState? site = world.Sites.GetValueOrDefault(id);
         IReadOnlyDictionary<string, int> delivered = site?.Delivered ?? new Dictionary<string, int>();
         int paid = site?.Gold ?? 0;
+        bool started = site is not null || id == "board";
 
         if (id.StartsWith("tent_", StringComparison.Ordinal))
         {
@@ -541,7 +576,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
             return context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit && world.Projects.Contains("board") && recruit.Tier <= BoardTier(context) && IsEligible(context, villager)
                 && !context.State.Villagers[villager].Arrived && !HasHouse(context, villager)
-                    ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent, Gold = recruit.TentGold, Delivered = delivered, Paid = paid, Site = Beside(generator.DoorOf(villager), -1) }
+                    ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent, Gold = recruit.TentGold, Delivered = delivered, Paid = paid, Started = started, Site = Beside(generator.DoorOf(villager), -1) }
                     : null;
         }
 
@@ -560,6 +595,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                     Gold = upgrade.Gold,
                     Delivered = delivered,
                     Paid = paid,
+                    Started = started,
                     Site = Beside(generator.DoorOf(villager), 2),
                 }
                 : null;
@@ -587,6 +623,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             Gold = project.Gold,
             Delivered = delivered,
             Paid = paid,
+            Started = started,
             Site = project.Site is { } footprint ? new Cell(context.State.MapOf("settlement")!.Origin("settlement").X + footprint.X, context.State.MapOf("settlement")!.Origin("settlement").Y + footprint.Y + footprint.Height) : Beside(generator.DoorOf("player"), 2),
         };
     }

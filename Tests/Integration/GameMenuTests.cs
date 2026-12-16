@@ -101,7 +101,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
             (MenuPage.Pack, "", "Pack"),
             (MenuPage.Craft, "", "Craft"),
             (MenuPage.Journal, "", "Mission"),
-            (MenuPage.Build, "", "Build"),
+            (MenuPage.Workshop, "", "Great works"),
             (MenuPage.Shop, "rowan", "Rowan's wares"),
             (MenuPage.Shop, "marigold", "Marigold's wares"),
             (MenuPage.Shop, "bram", "Tool upgrades"),
@@ -329,7 +329,8 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
         menu.Press("Make");
 
-        menu.Open(MenuPage.Build);
+        game.World.Sites["well"] = new SiteState();
+        menu.Open(MenuPage.Site, "well");
         Refresh();
         menu.Buttons("Bring").Last().EmitSignal(BaseButton.SignalName.Pressed);
 
@@ -409,15 +410,20 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldNotContain("calls two days a week");
     }
 
-    /// <summary>Only what can be built now is offered, each with what it still needs.</summary>
+    /// <summary>The carpenter offers only what can be built now, each with what it needs, and starting one puts its sign up.</summary>
     [Test]
     public void BuildingOffersOnlyWhatIsAvailable()
     {
-        menu.Open(MenuPage.Build);
+        menu.Open(MenuPage.Shop, "rowan");
         Refresh();
 
         menu.Words().ShouldContain("Village Well");
-        menu.Words().ShouldContain("Still needs: Stone x60, Wood x20, 600g");
+        menu.Words().ShouldContain("Needs: Stone x60, Wood x20, 600g");
+        menu.Buttons("Start").ShouldNotBeEmpty();
+        game.World.Sites.ShouldBeEmpty();
+
+        menu.Buttons("Start").First().EmitSignal(BaseButton.SignalName.Pressed);
+        sent.Last().Kind.ShouldBe(CommandKind.Begin);
         menu.Words().ShouldNotContain("Barn");
         menu.Words().ShouldNotContain("Manor");
     }
@@ -690,8 +696,6 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.World.Mission = 0;
         menu.Open(MenuPage.Pack);
         Refresh();
-        menu.Open(MenuPage.Build);
-        menu.Page.ShouldBe(MenuPage.Pack);
         menu.Open(MenuPage.Map);
         menu.Page.ShouldBe(MenuPage.Pack);
 
@@ -700,15 +704,11 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldContain("Gather wood (0/20)");
         menu.Words().ShouldContain("Swing your axe at the trees");
 
-        game.World.Mission = 2;
-        Refresh();
-        menu.Open(MenuPage.Build);
-        menu.Page.ShouldBe(MenuPage.Journal);
+        menu.FindChild(nameof(MenuPage.Workshop), true, false).ShouldBeNull("building has no tab");
+        menu.FindChild("Build", true, false).ShouldBeNull("building has no tab");
 
         game.World.Mission = 7;
         Refresh();
-        menu.Open(MenuPage.Build);
-        menu.Page.ShouldBe(MenuPage.Build);
         menu.Open(MenuPage.Map);
         menu.Page.ShouldBe(MenuPage.Map);
     }
@@ -777,7 +777,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         menu.Words().ShouldContain("Sable the Warden");
-        menu.Words().ShouldContain("Tent still needs: Wood x20");
+        menu.Words().ShouldContain("Tent needs: Wood x20");
         menu.Words().ShouldNotContain("Juniper the Innkeeper", Case.Sensitive, "later tiers are not listed yet");
         menu.Words().ShouldContain("Someone is waiting for word of you.");
         menu.Buttons("Build tent").ShouldNotBeEmpty();

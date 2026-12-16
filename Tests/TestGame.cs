@@ -59,6 +59,7 @@ internal sealed class TestGame
             Player.Inventory.Add(Services.Catalog.Items[item], count);
         }
 
+        Services.Settlement.Begin(Context, plot.Id);
         Services.Settlement.Contribute(Context, Player, plot.Id);
     }
 
@@ -169,7 +170,7 @@ internal sealed class TestGame
     }
 
     /// <summary>Asks the game for something, as from the screen that asks it, which the player is taken to have open.</summary>
-    /// <param name="player">Who asks.</param>
+    /// <param name="player">Who asks. A build is begun first.</param>
     /// <param name="kind">What.</param>
     /// <param name="cell">The tile, if any.</param>
     /// <param name="number">The number.</param>
@@ -178,8 +179,16 @@ internal sealed class TestGame
     /// <param name="target">Whom it concerns.</param>
     public void Send(PlayerState player, CommandKind kind, Cell cell = default, int number = 0, int other = 0, string text = "", string target = "")
     {
+        // Bringing materials is done at a sign that has been put up, so it is put up first.
+        if (kind == CommandKind.Build)
+        {
+            Send(player, CommandKind.Begin, text: text);
+        }
+
         player.Visiting = kind switch
         {
+            CommandKind.Build => "site",
+            CommandKind.Begin => text.StartsWith("tent_", StringComparison.Ordinal) || text.StartsWith("upgrade_", StringComparison.Ordinal) ? "board" : "rowan",
             CommandKind.Buy => target,
             CommandKind.Sell => "marigold",
             CommandKind.Upgrade or CommandKind.Enchant => "bram",

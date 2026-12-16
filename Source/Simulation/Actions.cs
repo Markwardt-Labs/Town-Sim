@@ -371,6 +371,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        if (settlement.Sign(context, player, map, target))
+        {
+            return;
+        }
+
         if (map.BuildingAt(target) is not null)
         {
             Enter(context, player, target);
@@ -1060,7 +1065,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
         else if (building.Id == "workshop")
         {
-            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenBuild, Player = player.Id });
+            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenWorkshop, Player = player.Id });
         }
         else if (building.Id == "work_airship")
         {

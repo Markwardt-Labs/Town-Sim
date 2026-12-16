@@ -229,6 +229,7 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
             case 2:
                 ProjectInfo project = catalog.Projects[random.Next(catalog.Projects.Count)];
                 game.World.Projects.Remove(project.Id);
+                game.World.Sites[project.Id] = new SiteState();
                 return command with { Kind = CommandKind.Build, Text = project.Id };
             case 3:
                 return command with { Kind = CommandKind.Sell };

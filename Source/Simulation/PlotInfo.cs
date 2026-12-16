@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>A place in the settlement where something is built by bringing materials to it, and how far along it is.</summary>
+/// <summary>A place in the settlement where something is built by bringing materials to its sign once construction has been started, and how far along it is.</summary>
 internal sealed record PlotInfo
 {
     /// <summary>Gets the identifier: a project, "tent_" and a villager, or "upgrade_" and a villager.</summary>
@@ -30,8 +30,11 @@ internal sealed record PlotInfo
     /// <summary>Gets the tile of the map where its sign stands.</summary>
     public required Cell Site { get; init; }
 
+    /// <summary>Gets a value indicating whether construction has been started, which is what puts its sign up.</summary>
+    public bool Started { get; init; }
+
     /// <summary>Gets a value indicating whether anything has been brought to it yet.</summary>
-    public bool Started => Paid > 0 || Delivered.Values.Any(count => count > 0);
+    public bool Stocked => Paid > 0 || Delivered.Values.Any(count => count > 0);
 
     /// <summary>Gets what is still to bring.</summary>
     public IReadOnlyDictionary<string, int> Remaining => Materials.Where(cost => cost.Value > Delivered.GetValueOrDefault(cost.Key)).ToDictionary(cost => cost.Key, cost => cost.Value - Delivered.GetValueOrDefault(cost.Key));

@@ -63,8 +63,11 @@ internal enum SimEventKind
     /// <summary>Look closely at a hung painting: Text is which picture it is.</summary>
     OpenPainting,
 
-    /// <summary>Open the building projects and great works.</summary>
-    OpenBuild,
+    /// <summary>Open the workshop's great works and vehicles.</summary>
+    OpenWorkshop,
+
+    /// <summary>Open the construction sign of the plot in Text.</summary>
+    OpenSite,
 
     /// <summary>Opens the airship's chart for the player.</summary>
     OpenVoyage,

@@ -18,9 +18,6 @@ internal enum MenuPage
     /// <summary>The festivals and birthdays ahead.</summary>
     Calendar,
 
-    /// <summary>Shared building projects.</summary>
-    Build,
-
     /// <summary>A picture of the area.</summary>
     Map,
 
@@ -71,4 +68,9 @@ internal enum MenuPage
 
     /// <summary>The airship's chart, where her course is set.</summary>
     Voyage,
+    /// <summary>The workshop's great works and vehicles.</summary>
+    Workshop,
+
+    /// <summary>A construction sign, where materials are brought.</summary>
+    Site,
 }

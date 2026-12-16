@@ -82,13 +82,8 @@ internal sealed class GamepadScreensTests(Node testScene) : TestClass(testScene)
         await Show();
         game.Arrive([.. screens.Catalog.Villagers.Select(info => info.Id)]);
 
-        foreach (ProjectInfo project in screens.Catalog.Projects.Take(5))
-        {
-            game.World.Projects.Add(project.Id);
-        }
-
-        await Pad(JoyButton.Back);
-        screen!.Menu.Page.ShouldBe(MenuPage.Build);
+        await Pad(JoyButton.Y);
+        screen!.Menu.Page.ShouldBe(MenuPage.Pack);
         await Pad(JoyButton.DpadDown);
         await Pad(JoyButton.DpadDown);
 

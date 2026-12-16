@@ -120,6 +120,7 @@ internal sealed class BuilderRescueTests(Node testScene) : TestClass(testScene)
             player.Inventory.Add(game.Services.Catalog.Items[item], count);
         }
 
+        game.Services.Settlement.Begin(game.Context, project);
         game.Services.Settlement.Contribute(game.Context, player, project);
         game.World.Projects.ShouldContain(project);
     }

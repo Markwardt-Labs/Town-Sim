@@ -188,6 +188,9 @@ internal sealed class SoakWorld : IDisposable
         foreach (ProjectInfo project in Catalog.Projects)
         {
             Supply(builder, project.Materials);
+            builder.Visiting = "rowan";
+            simulation.Apply(builder.Id, new PlayerCommand { Kind = CommandKind.Begin, Text = project.Id });
+            builder.Visiting = "site";
             simulation.Apply(builder.Id, new PlayerCommand { Kind = CommandKind.Build, Text = project.Id });
         }
 
@@ -348,6 +351,8 @@ internal sealed class SoakWorld : IDisposable
             CommandKind.Errand => command.Text,
             CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder => "board",
             CommandKind.ReadMail => "mail",
+            CommandKind.Build => "site",
+            CommandKind.Begin => command.Text.StartsWith("tent_", StringComparison.Ordinal) || command.Text.StartsWith("upgrade_", StringComparison.Ordinal) ? "board" : "rowan",
             _ => player.Visiting,
         };
         return command;
@@ -997,7 +1002,7 @@ internal sealed class SoakWorld : IDisposable
             case CommandKind.HideAndSeek:
                 text = Any(Catalog.Hiders).Villager;
                 break;
-            case CommandKind.Build:
+            case CommandKind.Build or CommandKind.Begin:
                 text = Any(Catalog.Projects).Id;
                 break;
             case CommandKind.BuyAnimal:

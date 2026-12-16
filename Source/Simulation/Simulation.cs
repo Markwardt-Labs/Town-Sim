@@ -559,6 +559,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Upgrade:
                 economy.Upgrade(context, actor, command.Number);
                 break;
+            case CommandKind.Begin:
+                settlement.Begin(context, command.Text);
+                break;
             case CommandKind.Build:
                 settlement.Contribute(context, actor, command.Text);
                 break;
@@ -814,7 +817,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Supper => actor.Visiting == "juniper",
             CommandKind.Expedition => actor.Visiting == "samira",
             CommandKind.Errand => actor.Visiting == command.Text,
-            CommandKind.Build => !command.Text.StartsWith("tent_", StringComparison.Ordinal) || actor.Visiting == "board",
+            CommandKind.Build => actor.Visiting == "site",
+            CommandKind.Begin => actor.Visiting == (command.Text.StartsWith("tent_", StringComparison.Ordinal) || command.Text.StartsWith("upgrade_", StringComparison.Ordinal) ? "board" : "rowan"),
             CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder or CommandKind.Recruit or CommandKind.Feed => actor.Visiting == "board",
             CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo => actor.Visiting == post.Courier,
             CommandKind.Steer or CommandKind.Ascend => actor.Visiting == "airship",

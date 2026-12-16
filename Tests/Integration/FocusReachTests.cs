@@ -160,11 +160,12 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
         {
             (string Subject, Cell Cell)[] subjects = page switch
             {
-                MenuPage.Shop => [("bram", default), ("juniper", default), ("hazel", default), ("wren", default), ("cassius", default), ("merchant", default), ("caravan", default)],
+                MenuPage.Shop => [("rowan", default), ("bram", default), ("juniper", default), ("hazel", default), ("wren", default), ("cassius", default), ("merchant", default), ("caravan", default)],
                 MenuPage.Chest => [("", TestAt.Of("settlement", 30, 24)), ("", TestAt.Of("settlement", 31, 24))],
                 MenuPage.Sign => [("", TestAt.Of("settlement", 32, 24))],
                 MenuPage.Cauldron => [("", TestAt.Of("settlement", 33, 24))],
                 MenuPage.Travel => [("", TestAt.Of("settlement", 34, 24))],
+                MenuPage.Site => [("upgrade_rowan", default)],
                 MenuPage.Errand => [("rowan", default)],
                 MenuPage.Post => [("pell", default)],
                 _ => [("", default)],
@@ -260,6 +261,7 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
     {
         game.Arrive([.. screens.Catalog.Villagers.Select(info => info.Id)]);
         WorldFacts world = game.World;
+        world.Sites["upgrade_rowan"] = new SiteState { Delivered = { ["wood"] = 5 } };
         world.Money = 999999;
         world.Tier = 3;
         world.HomeTier = 2;

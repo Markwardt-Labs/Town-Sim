@@ -96,6 +96,34 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         Eligible("nobody-id-that-is-not-listed", false);
     }
 
+    /// <summary>A sign goes up only when construction is started, by the carpenter for a building and at the board for a villager's home, and its screen opens when it is looked at.</summary>
+    [Test]
+    public void SignsGoUpWhenConstructionStarts()
+    {
+        ISettlement settlement = game.Services.Settlement;
+        game.World.Projects.Remove("well");
+        game.Arrive("rowan");
+        List<PlotInfo> before = [.. settlement.Plots(game.Context)];
+        before.ShouldNotContain(plot => plot.Started && plot.Id != "board" && plot.Id != "tent_pell", "no sign stands before it is asked for");
+        PlotInfo well = before.Single(plot => plot.Id == "well");
+        well.Started.ShouldBeFalse();
+
+        game.Send(player, CommandKind.Begin, text: "well");
+
+        game.World.Sites.ShouldContainKey("well");
+        game.World.Sites["well"].Delivered.ShouldBeEmpty("starting costs nothing");
+        PlotInfo started = settlement.Plots(game.Context).Single(plot => plot.Id == "well");
+        started.Started.ShouldBeTrue();
+        started.Stocked.ShouldBeFalse();
+
+        game.Stand(player, new Cell(started.Site.X, started.Site.Y + 1));
+        game.Context.Events.Clear();
+        game.Send(player, CommandKind.Interact, started.Site);
+
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.OpenSite && happened.Text == "well");
+        player.Visiting.ShouldBe("site");
+    }
+
     /// <summary>A tent is put up plot by plot, then the supplies recruit its villager, who moves in the next day.</summary>
     [Test]
     public void AVillagerIsRecruitedIntoTheirTent()
@@ -105,10 +133,15 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         settlement.Refusal(game.Context, player, "pell").ShouldBe("Their tent has not been put up.");
 
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 4);
-        game.Send(player, CommandKind.Build, text: "tent_pell");
-        player.Inventory.CountOf("wood").ShouldBe(4, "a tent is only put up from the message board");
+        player.Visiting = "rowan";
+        game.Simulation.Apply(player.Id, new PlayerCommand { Kind = CommandKind.Begin, Text = "tent_pell" });
+        settlement.Plots(game.Context).Single(plot => plot.Id == "tent_pell").Started.ShouldBeFalse("a tent is only started from the message board");
+        player.Visiting = "site";
+        game.Simulation.Apply(player.Id, new PlayerCommand { Kind = CommandKind.Build, Text = "tent_pell" });
+        player.Inventory.CountOf("wood").ShouldBe(4, "nothing is brought to a sign that is not up");
 
-        player.Visiting = "board";
+        game.Send(player, CommandKind.Begin, text: "tent_pell");
+        settlement.Plots(game.Context).Single(plot => plot.Id == "tent_pell").Started.ShouldBeTrue();
         game.Send(player, CommandKind.Build, text: "tent_pell");
         game.Messages.ShouldContain("Tent for Pell still needs wood x6, fiber x5.");
         game.Farm.Buildings.ShouldNotContain(building => building.Id == "house_pell");
