@@ -43,6 +43,7 @@ internal sealed class HairBook
                 "....dmmmmmmd....",
                 "....dmmmmmmd....",
                 "....dddddddd....",
+                ".....dddddd.....",
             ],
         },
 
@@ -69,7 +70,9 @@ internal sealed class HairBook
                 "...mmmmm........",
                 "...mmmmd........",
                 "...dmmd.........",
-                "....dd..........",
+                "....ddd.........",
+                ".....dd.........",
+                "......d.........",
             ],
             Back =
             [
@@ -83,7 +86,7 @@ internal sealed class HairBook
                 "...dmmmmmmmdd...",
                 "...mmmmmmmmdd...",
                 "....dmdmmdmd....",
-                ".....d....d.....",
+                ".....dddddd.....",
             ],
         },
 
@@ -110,7 +113,9 @@ internal sealed class HairBook
                 "...mmmmm........",
                 "...mmmmd........",
                 "...dmmd.........",
-                "....dd..........",
+                "....ddd.........",
+                ".....dd.........",
+                "......d.........",
             ],
             OtherSide =
             [
@@ -122,7 +127,9 @@ internal sealed class HairBook
                 "...mmmmm........",
                 "...mmmmd........",
                 "...dmmd.........",
-                "....dd..........",
+                "....ddd.........",
+                ".....dd.........",
+                "......d.........",
             ],
             Back =
             [
@@ -136,7 +143,7 @@ internal sealed class HairBook
                 "...dmmmmmmmdd...",
                 "...mmmmmmmmdd...",
                 "....dmdmmdmd....",
-                ".....d....d.....",
+                ".....dddddd.....",
             ],
         },
 
@@ -163,7 +170,9 @@ internal sealed class HairBook
                 "...dmmdm........",
                 "...mdmmd........",
                 "...ddmd.........",
-                "....d.d.........",
+                "....ddd.........",
+                ".....dd.........",
+                "......d.........",
             ],
             Back =
             [
@@ -177,7 +186,7 @@ internal sealed class HairBook
                 "...dmdmmmdmdd...",
                 "...mmdmmdmmdd...",
                 "....dmdmddmd....",
-                ".....d..d..d....",
+                ".....ddddddd....",
             ],
         },
 
@@ -203,7 +212,9 @@ internal sealed class HairBook
                 "...mmmmd........",
                 "...dmmd.........",
                 "...dmmd.........",
-                "....dd..........",
+                "....ddd.........",
+                ".....dd.........",
+                "......d.........",
             ],
             Back =
             [
@@ -217,7 +228,7 @@ internal sealed class HairBook
                 "....mmmmmmmd....",
                 "....dmmmmmmd....",
                 "....mdmdmdmd....",
-                ".....d.d.d......",
+                ".....dddddd.....",
             ],
         },
 
@@ -243,6 +254,9 @@ internal sealed class HairBook
                 "...mmdmm........",
                 "...dmmd.........",
                 "...ddd..........",
+                "....ddd.........",
+                ".....dd.........",
+                "......d.........",
             ],
             Back =
             [
@@ -256,7 +270,7 @@ internal sealed class HairBook
                 "...dmmmdmmddd...",
                 "...dmmmdmmddd...",
                 "....ddmdmddd....",
-                ".....d.d.d......",
+                ".....dddddd.....",
             ],
         },
 
@@ -285,6 +299,8 @@ internal sealed class HairBook
                 "...mmmmd........",
                 "...mmmmd........",
                 "...dddd.........",
+                ".....dd.........",
+                "......d.........",
             ],
             Back =
             [
@@ -298,6 +314,7 @@ internal sealed class HairBook
                 "...mmmmmmmmdd...",
                 "...mmmmmmmmdd...",
                 "...dddddddddd...",
+                ".....dddddd.....",
             ],
         },
 
@@ -328,7 +345,8 @@ internal sealed class HairBook
                 "...Lmmmm........",
                 "...mmmmd........",
                 "...mmmmd........",
-                "...d.d.d........",
+                "...d.ddd........",
+                "......d.........",
             ],
             Back =
             [
@@ -342,7 +360,7 @@ internal sealed class HairBook
                 "...mmdmmmmmdd...",
                 "...mdmmdmmdmd...",
                 "...dmmdmmdmmd...",
-                "....dmd.dd.md...",
+                "....dmdddddmd...",
                 "....d..d...d....",
             ],
         },
@@ -418,7 +436,9 @@ internal sealed class HairBook
                 "...mmmmm.md.....",
                 "...mmmd.........",
                 "...dmd..........",
-                "....d...........",
+                "....ddd.........",
+                ".....dd.........",
+                "......d.........",
             ],
             OtherSide =
             [
@@ -430,7 +450,9 @@ internal sealed class HairBook
                 "...mmmmm........",
                 "...mmmd.........",
                 "...dmd..........",
-                "....d...........",
+                "....ddd.........",
+                ".....dd.........",
+                "......d.........",
             ],
             Back =
             [
@@ -443,7 +465,8 @@ internal sealed class HairBook
                 "...dmmmmmmmdd...",
                 "...mmmmmmmmdd...",
                 "....dmdmmdmd....",
-                ".....d....d.....",
+                "....dddddddd....",
+                ".....dddddd.....",
             ],
         },
 
@@ -619,9 +642,9 @@ internal sealed class HairBook
                 "...Lmmmmm.md....",
                 ".LLmmmd.........",
                 ".Lmdmmd.........",
-                ".Lmmd...........",
-                "...Ld...........",
-                "...Ld...........",
+                ".Lmmddd.........",
+                "...Lddd.........",
+                "...Ld.d.........",
                 "...md...........",
                 "...dd...........",
             ],
@@ -675,7 +698,7 @@ internal sealed class HairBook
                 "...dLmmd........",
                 "....Lmd.........",
                 "....Lmd.........",
-                "....md..........",
+                "....mdd.........",
             ],
             Back =
             [
@@ -689,7 +712,7 @@ internal sealed class HairBook
                 ".Lmmdmmmdmmdmmd.",
                 ".Lmddmmmdmmmddd.",
                 "...Ldmmmdmmmdd..",
-                "...Ld.dddd.dd...",
+                "...Lddddddddd...",
                 "...Ld......dd...",
                 "...dd......dd...",
             ],
@@ -719,7 +742,9 @@ internal sealed class HairBook
                 "...mmmmd.md.....",
                 "...dmmd.........",
                 "...dmmd.........",
-                "....dd..........",
+                "....ddd.........",
+                ".....dd.........",
+                "......d.........",
             ],
             Back =
             [
@@ -733,6 +758,7 @@ internal sealed class HairBook
                 "...mmmLmmmmdd...",
                 "....dmLmmmmd....",
                 "....dddddddd....",
+                ".....dddddd.....",
             ],
         },
 
@@ -786,7 +812,9 @@ internal sealed class HairBook
                 "...mmmmm........",
                 "...mmmd.........",
                 "...dmd..........",
-                "....d...........",
+                "....ddd.........",
+                ".....dd.........",
+                "......d.........",
             ],
             Back =
             [
@@ -800,7 +828,7 @@ internal sealed class HairBook
                 "...dmmmmmddmd...",
                 "...mmmmmmLhmd...",
                 "....dmdmdLmmd...",
-                ".........dLmm...",
+                ".....dddddLmm...",
                 "..........Lmmd..",
                 "...........dL...",
             ],
@@ -832,8 +860,9 @@ internal sealed class HairBook
                 "...LmLmdm.m.....",
                 "...mmmdm........",
                 "...LmLd.........",
-                "...ddd..........",
-                "....d...........",
+                "...dddd.........",
+                "....ddd.........",
+                "......d.........",
             ],
             Back =
             [
@@ -879,7 +908,8 @@ internal sealed class HairBook
                 ".Lmmmmmmd.......",
                 ".Lmmmmmd........",
                 ".dmmmmd.........",
-                "..dddd..........",
+                "..ddddd.........",
+                "......d.........",
             ],
             Back =
             [
@@ -961,7 +991,9 @@ internal sealed class HairBook
                 "...mmmmd.md.....",
                 "...dmmd.........",
                 "...dmmd.........",
-                "....dd..........",
+                "....ddd.........",
+                ".....dd.........",
+                "......d.........",
             ],
             Back =
             [
@@ -975,6 +1007,7 @@ internal sealed class HairBook
                 "...dmmmdmmmdd...",
                 "...mmmmmmmmdd...",
                 "....dmdmmdmd....",
+                ".....dddddd.....",
             ],
         },
 
@@ -1004,7 +1037,8 @@ internal sealed class HairBook
                 "...Lmmmd....d...",
                 "...Lmmmd........",
                 "...ddmd.........",
-                "....dd..........",
+                "....ddd.........",
+                "......d.........",
             ],
             Back =
             [
@@ -1018,6 +1052,7 @@ internal sealed class HairBook
                 "...mmmmmmmmmd...",
                 "...dmmmmmmmdd...",
                 "....ddddddddd...",
+                ".....dddddd.....",
             ],
         },
 
