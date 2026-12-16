@@ -237,6 +237,8 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         IReadOnlyList<MissionInfo> missions = game.Services.Catalog.Missions;
         int better = missions.ToList().FindIndex(mission => mission.Counter == "upgrades");
         better.ShouldBeGreaterThan(8);
+        missions.Select(mission => mission.Counter).ShouldContain("built_market");
+        missions.First(mission => mission.Counter == "upgrades" && mission.Target == 5).ShouldNotBeNull();
         missions[^1].Counter.ShouldBe("residents");
         missions[^1].Target.ShouldBe(game.Services.Catalog.Villagers.Count);
 

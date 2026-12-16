@@ -1803,6 +1803,8 @@ internal sealed class Catalog : ICatalog
             new() { Title = "Feed the town", Text = "Give your neighbors 30 meals from the board: anything they like, or love, warms them to you.", Counter = "fed", Target = 30 },
             new() { Title = "Raise the tavern", Text = "Build the well, then bring materials to the tavern's plot: it is where the town gathers of an evening.", Counter = "built_tavern", Target = 1 },
             new() { Title = "Welcome twelve neighbors", Text = "Keep recruiting: the board lists new names as the valley opens up.", Counter = "residents", Target = 12 },
+            new() { Title = "Open the market", Text = "With the tavern standing, bring gold and materials to the market square's plot: its stalls raise what everything sells for.", Counter = "built_market", Target = 1 },
+            new() { Title = "Five finer homes", Text = "Raise five neighbors' homes above a tent from the Build tab.", Counter = "upgrades", Target = 5 },
             new() { Title = "A home for everyone", Text = "Every villager in the valley living here.", Counter = "residents", Target = 20 },
         ];
 
