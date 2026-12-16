@@ -517,7 +517,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 // The treeline around the map is its wall, and stays whole.
                 bool border = column <= 0 || row <= 0 || column >= map.Width - 1 || row >= map.Height - 1;
 
-                if (!border && map.ObjectAt(cell) is { Kind: not (ObjectKind.ShippingBin or ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item is not ("mailbox" or "aether_lamp")
+                if (!border && map.ObjectAt(cell) is { Kind: not (ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item is not ("mailbox" or "aether_lamp")
                     && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Treasure) || building.Covers(cell) || (cell == front && map.IsBlocked(cell))))
                 {
                     map.Objects.Remove(map.Index(cell));

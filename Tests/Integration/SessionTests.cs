@@ -311,10 +311,10 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     [Test]
     public void MoneyIsShared()
     {
-        Stand("bo", new Cell(26, 17));
+        game.Arrive("marigold");
         host.State.Players["bo"].Inventory[11] = new ItemStack { Item = "wood", Count = 10 };
-        client.Send(new PlayerCommand { Kind = CommandKind.Select, Number = 11 });
-        client.Send(new PlayerCommand { Kind = CommandKind.Interact, X = 26, Y = 16 });
+        host.State.Players["bo"].Visiting = "marigold";
+        client.Send(new PlayerCommand { Kind = CommandKind.Sell, Number = 11, Other = 10 });
         Pump(5);
         host.State.World.Money.ShouldBe(520);
         client.State!.World.Money.ShouldBe(520);

@@ -168,7 +168,6 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
             .Select(second => (first.Id, second.Id)))];
         overlaps.ShouldBeEmpty();
         game.Farm.Objects.Values.ShouldContain(found => found.Item == "mailbox");
-        game.Farm.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.ShippingBin);
         game.Farm.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Board);
 
         foreach ((string place, Cell cell) in game.Farm.Places)

@@ -955,7 +955,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             {
                 HBoxContainer worth = services.Ui.Row(3);
                 worth.AddChild(services.Ui.Text("sells for", 7));
-                // The same sum the shop, the bin and the supper pay, with whatever raises it.
+                // The same sum the merchant and the supper pay, with whatever raises it.
                 worth.AddChild(services.Ui.Price(services.Economy.ValueOf(new SimContext(state, services.Catalog, Random.Shared), self, info.Id)));
                 text.AddChild(worth);
             }
@@ -1096,7 +1096,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         sort.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
 
         page.AddChild(sort);
-        Note(page, "Sell things by holding them at the shipping bin beside your home, or in a villager's shop.");
+        Note(page, "Sell things to Marigold, the seed merchant, in her shop.");
     }
 
     // The home is everyone's, so what is chosen here shows to all.
@@ -2388,6 +2388,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         else if (villager == "cassius")
         {
             Collection(page, state, self);
+        }
+
+        if (villager != "marigold")
+        {
+            return;
         }
 
         Note(page, "Sell from your pack", 8, services.Ui.Heading);

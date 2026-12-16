@@ -113,7 +113,7 @@ internal sealed class TestGame
         player.Visiting = kind switch
         {
             CommandKind.Buy => target,
-            CommandKind.Sell => "merchant",
+            CommandKind.Sell => "marigold",
             CommandKind.Upgrade or CommandKind.Enchant => "bram",
             CommandKind.BuyAnimal => "hazel",
             CommandKind.AdoptPet => text == "cogowl" ? "tamsin" : "wren",

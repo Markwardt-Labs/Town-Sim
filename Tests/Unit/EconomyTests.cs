@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of crafting, buying, selling, shipping, upgrades and requests.</summary>
+/// <summary>Tests of crafting, buying, selling, upgrades and requests.</summary>
 internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
 {
     private TestGame game = null!;
@@ -109,24 +109,23 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
         player.Inventory[0].ShouldNotBeNull();
     }
 
-    /// <summary>The shipping bin buys the whole held stack.</summary>
+    /// <summary>Only Marigold buys what is carried, and nobody else will take a sale.</summary>
     [Test]
-    public void TheShippingBinBuysWhatIsHeld()
+    public void OnlyTheMerchantBuys()
     {
-        Cell bin = new(26, 16);
-        game.Stand(player, new Cell(26, 17));
+        game.Arrive("marigold", "bram");
         game.Hold(player, "wood", 10);
+        int slot = player.Selected;
+        int money = game.World.Money;
 
-        game.Send(player, CommandKind.Interact, bin);
-        game.World.Money.ShouldBe(520);
-        player.Held.ShouldBeNull();
+        player.Visiting = "bram";
+        game.Simulation.Apply(player.Id, new PlayerCommand { Kind = CommandKind.Sell, Number = slot, Other = 10 });
+        game.World.Money.ShouldBe(money);
+        player.Inventory.CountOf("wood").ShouldBe(10);
 
-        game.Send(player, CommandKind.Interact, bin);
-        game.Messages.ShouldContain("Hold something you want to sell.");
-
-        game.Hold(player, "hoe");
-        game.Send(player, CommandKind.Interact, bin);
-        player.Held.ShouldBe("hoe");
+        game.Send(player, CommandKind.Sell, number: slot, other: 10);
+        game.World.Money.ShouldBeGreaterThan(money);
+        player.Inventory.CountOf("wood").ShouldBe(0);
     }
 
     /// <summary>The blacksmith turns a tool into a better one for bars and money.</summary>

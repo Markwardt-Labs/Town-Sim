@@ -103,13 +103,6 @@ internal sealed class HatTests(Node testScene) : TestClass(testScene)
 
         game.World.Money.ShouldBe(money);
         player.Inventory[11]!.Item.ShouldBe("straw_hat");
-
-        Cell bin = game.Farm.CellAt(game.Farm.Objects.First(pair => pair.Value.Kind == ObjectKind.ShippingBin).Key);
-        game.Stand(player, new Cell(bin.X, bin.Y + 1));
-        game.Send(player, CommandKind.Interact, bin);
-
-        player.Inventory[11]!.Item.ShouldBe("straw_hat");
-        game.Messages.ShouldContain("Nobody will buy that.");
     }
 
     /// <summary>Juniper sells a party hat, and the merchant's calendar knows the two it carries.</summary>

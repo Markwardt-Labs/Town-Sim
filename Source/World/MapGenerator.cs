@@ -211,7 +211,6 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
 
         map.Buildings.Add(House("home", "house_player", 0, DoorOf("player")));
 
-        Put(map, new Cell(26, 16), ObjectKind.ShippingBin, "shipping_bin");
         Put(map, new Cell(18, 16), ObjectKind.Scenery, "mailbox");
         Put(map, new Cell(35, 21), ObjectKind.Board, "quest_board");
         Put(map, new Cell(25, 18), ObjectKind.Placed, "campfire");

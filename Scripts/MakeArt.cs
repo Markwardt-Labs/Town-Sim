@@ -2578,33 +2578,6 @@ static partial class Art
         return c;
     }
 
-    // The bin with its lid swung up, heaped with what has been put by.
-    private static Canvas OpenShippingBin()
-    {
-        Canvas c = ShippingBin();
-
-        for (int y = 0; y < 7; y++)
-        {
-            for (int x = 0; x < c.W; x++)
-            {
-                c.Clear(x, y);
-            }
-        }
-
-        Part(c, l =>
-        {
-            l.Poly(PaleWood.Mid, (4, 1), (28, 1), (29, 3), (3, 3)).Rect(4, 1, 24, 1, PaleWood.Light).Rect(3, 3, 26, 1, Wood.Dark);
-            l.Rect(6, 1, 1, 3, Brass.Mid).Rect(25, 1, 1, 3, Brass.Mid);
-            l.Rect(2, 4, 28, 3, "2c1a28").Rect(2, 4, 1, 3, Wood.Mid).Rect(29, 4, 1, 3, Wood.Dark);
-
-            foreach ((int x, string color, string light) in (ReadOnlySpan<(int, string, string)>)[(5, "e8702c", "ffb860"), (9, "58a838", "a0dc60"), (14, "d83c4c", "ff8c94"), (19, "f4c430", "ffe878"), (23, "8c4ca8", "c488dc")])
-            {
-                l.Rect(x, 5, 4, 2, color).Rect(x + 1, 4, 2, 1, color).Px(x + 1, 5, light);
-            }
-        }, 0.8f);
-        return c;
-    }
-
     private static Canvas Sprinkler()
     {
         Canvas c = New(16, 16);
@@ -2971,40 +2944,6 @@ static partial class Art
         return Grounded(c, 2, 2, 70);
     }
 
-    private static Canvas ShippingBin()
-    {
-        Canvas c = New(32, 16);
-        c.Poly(PaleWood.Mid, (3, 2), (29, 2), (31, 7), (1, 7)).Rect(3, 2, 26, 1, PaleWood.Light);
-        c.Box(2, 7, 28, 8, Wood);
-        c.Rect(2, 7, 28, 1, "4a2c28").Rect(2, 11, 28, 1, Wood.Dark);
-        foreach (int x in new[] { 8, 12, 20, 24 })
-        {
-            c.Rect(x, 8, 1, 7, Wood.Dark).Rect(x + 1, 8, 1, 7, Wood.Light);
-        }
-
-        foreach (int x in new[] { 6, 25 })
-        {
-            c.Rect(x, 2, 1, 13, Brass.Mid).Px(x, 3, Brass.Light).Px(x, 9, Brass.Light).Px(x, 13, Brass.Light).Px(x + 1, 8, Brass.Dark);
-        }
-
-        c.Line(9, 3, 8, 6, PaleWood.Dark).Line(15, 3, 15, 6, PaleWood.Dark).Line(21, 3, 22, 6, PaleWood.Dark);
-        c.Rect(12, 3, 8, 2, "2c1a28").Rect(12, 5, 8, 1, PaleWood.Light);
-        foreach (int x in new[] { 3, 28 })
-        {
-            c.Rect(x, 9, 1, 3, Brass.Light).Rect(x + 1, 9, 1, 1, Brass.Mid).Rect(x + 1, 11, 1, 1, Brass.Mid);
-        }
-
-        foreach (int x in (int[])[2, 28])
-        {
-            c.Rect(x, 13, 2, 2, Brass.Mid).Px(x, 13, Brass.Light);
-        }
-
-        Gear(c, 16, 10.5f, 4.6f, 8, 0, Brass, false);
-        c.Rect(13, 8, 6, 5, Gold.Mid).Rect(13, 8, 6, 1, Gold.Light).Rect(13, 12, 6, 1, Gold.Dark);
-        c.Rect(16, 9, 1, 2, "4a2c28").Px(15, 10, "4a2c28").Px(17, 10, "4a2c28").Px(16, 11, "4a2c28");
-        return Grounded(c.Outline(), 2, 2, 70);
-    }
-
     private static Canvas Bench()
     {
         Canvas c = New(32, 16);
@@ -3219,7 +3158,6 @@ static partial class Art
 
         Add("chest", Chest());
         Add("chest_open", OpenChest());
-        Add("shipping_bin_open", OpenShippingBin());
         Add("sprinkler", Sprinkler());
         Add("clockwork_sprinkler", ClockworkSprinkler());
         Add("steam_fountain", SteamFountain());
@@ -3248,7 +3186,6 @@ static partial class Art
         Add("bed", Bed());
         Add("shelf", Shelf());
         Add("mailbox", Mailbox());
-        Add("shipping_bin", ShippingBin());
         Add("bench", Bench());
         Add("fireplace", Fireplace());
         Add("fireplace_1", Fireplace(1));
@@ -42856,21 +42793,6 @@ static partial class Art
                 Blanket(c, 3, 7, 4, 2);
             });
         }
-
-        Ground("shipping_bin", c =>
-        {
-            Canvas open = Copy(c);
-            Blanket(c, 1, 2, 30, 4);
-
-            // The slot is kept swept.
-            for (int y = 3; y < 5; y++)
-            {
-                for (int x = 12; x < 20; x++)
-                {
-                    Put(c, x, y, open.Get(x, y));
-                }
-            }
-        });
 
         // A bird comes and goes on the signpost, and what it stands on keeps its snow.
         Ground("signpost", c => Dust(c, 0, 0, c.W, 20));

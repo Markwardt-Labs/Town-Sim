@@ -144,9 +144,9 @@ internal sealed class MasteryTests(Node testScene) : TestClass(testScene)
         Blast("demolitionist").ShouldBe((false, true));
     }
 
-    /// <summary>The gemologist and the fishmonger get more at the shop and at the shipping bin alike.</summary>
+    /// <summary>The gemologist and the fishmonger get more when they sell to the merchant.</summary>
     [Test]
-    public void PremiumsApplyWhereverGoodsAreSold()
+    public void PremiumsApplyWhenGoodsAreSold()
     {
         foreach ((string perk, string item, int extra) in (ReadOnlySpan<(string, string, int)>)[("gemologist", "ruby", 20), ("gemologist", "ancient_coin", 20), ("fishmonger", "carp", 25), ("gemologist", "carp", 0), ("fishmonger", "ruby", 0), ("fishmonger", "wood", 0)])
         {
@@ -159,13 +159,7 @@ internal sealed class MasteryTests(Node testScene) : TestClass(testScene)
             player.Inventory[20] = new ItemStack { Item = item, Count = 3 };
             int money = game.World.Money;
             game.Send(player, CommandKind.Sell, number: 20, other: 3);
-            (game.World.Money - money).ShouldBe(price * 3, $"shop: {perk} {item}");
-
-            game.Stand(player, new Cell(26, 17));
-            game.Hold(player, item, 3);
-            money = game.World.Money;
-            game.Send(player, CommandKind.Interact, new Cell(26, 16));
-            (game.World.Money - money).ShouldBe(price * 3, $"bin: {perk} {item}");
+            (game.World.Money - money).ShouldBe(price * 3, $"{perk} {item}");
         }
     }
 

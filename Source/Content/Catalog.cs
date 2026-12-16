@@ -3745,7 +3745,7 @@ internal sealed class Catalog : ICatalog
                 [
                     new(Season.Spring, "Spring roads are all mud. Wagons hate mud. I hate wagons in mud."),
                     new(Season.Summer, "This you call summer? Adorable."),
-                    new(Season.Fall, "Fall is when every market pays properly. Ship now."),
+                    new(Season.Fall, "Fall is when every market pays properly. Sell now."),
                     new(Season.Winter, "Cold nights I knew from the desert. Cold days are just rude."),
                 ],
                 Routine =

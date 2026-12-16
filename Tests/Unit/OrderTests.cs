@@ -16,7 +16,7 @@ internal sealed class OrderTests(Node testScene) : TestClass(testScene)
         friend = game.State.Players.Values.Last();
     }
 
-    /// <summary>Every order names a villager, an item and a project that exist, and pays more than shipping would.</summary>
+    /// <summary>Every order names a villager, an item and a project that exist, and pays more than selling would.</summary>
     [Test]
     public void OrdersHangTogether()
     {

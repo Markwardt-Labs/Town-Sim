@@ -439,23 +439,6 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 player.Moving = false;
                 context.Toast(null, $"{player.Name} is ready to sleep.");
                 break;
-            case ObjectKind.ShippingBin:
-                if (player.Held is not null && context.Catalog.Items[player.Held].Kind != ItemKind.Tool)
-                {
-                    Ship(context, player);
-
-                    // The lid goes up for what was taken in, and stays shut for what was refused.
-                    if (player.Held is null)
-                    {
-                        context.Effect("lid", map.Id, target.X, target.Y);
-                    }
-                }
-                else
-                {
-                    context.Toast(player.Id, "Hold something you want to sell.");
-                }
-
-                break;
             case ObjectKind.Board:
                 Open(context, player, SimEventKind.OpenBoard, target);
                 break;
@@ -1446,25 +1429,6 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         context.Touch(map, target);
-    }
-
-    private void Ship(ISimContext context, PlayerState player)
-    {
-        ItemStack stack = player.Inventory[player.Selected]!;
-        int price = context.Catalog.Items[stack.Item].IsAward ? 0 : context.Catalog.Items[stack.Item].Price;
-
-        if (price <= 0)
-        {
-            context.Toast(player.Id, "Nobody will buy that.");
-            return;
-        }
-
-        int total = context.State.World.SaleOf(price) * (100 + player.Premium(context.Catalog.Items[stack.Item].Kind) + context.State.World.CallPremium(context.Catalog, stack.Item)) / 100 * stack.Count;
-        context.State.World.Money += total;
-        context.State.World.Count("sold", stack.Count);
-        context.Toast(null, $"{player.Name} shipped {context.Catalog.Items[stack.Item].Name} x{stack.Count} for {total}g.");
-        context.Sound("coin", player.Map, player.X, player.Y);
-        player.Inventory[player.Selected] = null;
     }
 
     private void Loot(ISimContext context, PlayerState player, MapState map, Cell target)

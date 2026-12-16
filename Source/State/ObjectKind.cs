@@ -39,9 +39,6 @@ internal enum ObjectKind
     /// <summary>The way down to the next floor of the mine or the barrow.</summary>
     LadderDown,
 
-    /// <summary>The bin that buys what is dropped in.</summary>
-    ShippingBin,
-
     /// <summary>The board with the neighbors' requests.</summary>
     Board,
 

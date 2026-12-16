@@ -53,7 +53,7 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
                     asking.Visiting = command.Kind switch
                     {
                         CommandKind.Buy => command.Target,
-                        CommandKind.Sell => "merchant",
+                        CommandKind.Sell => "marigold",
                         CommandKind.Upgrade or CommandKind.Enchant => "bram",
                         CommandKind.BuyAnimal => "hazel",
                         CommandKind.AdoptPet => "wren",

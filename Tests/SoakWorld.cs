@@ -339,7 +339,7 @@ internal sealed class SoakWorld : IDisposable
         player.Visiting = command.Kind switch
         {
             CommandKind.Buy => command.Target,
-            CommandKind.Sell => random.Next(2) == 0 ? "merchant" : "caravan",
+            CommandKind.Sell => "marigold",
             CommandKind.Upgrade or CommandKind.Enchant => "bram",
             CommandKind.BuyAnimal => "hazel",
             CommandKind.AdoptPet => "wren",
@@ -757,7 +757,7 @@ internal sealed class SoakWorld : IDisposable
     private void Tend(PlayerState player)
     {
         MapState map = State.Maps[random.Next(4) == 0 ? player.Map : "settlement"];
-        List<int> placed = [.. map.Objects.Where(pair => pair.Value.Kind is ObjectKind.Placed or ObjectKind.Scenery or ObjectKind.Figure or ObjectKind.ShippingBin or ObjectKind.Board or ObjectKind.Bed or ObjectKind.Treasure or ObjectKind.DigSpot or ObjectKind.LadderDown or ObjectKind.Keepsake or ObjectKind.Trap or ObjectKind.FruitTree).Select(pair => pair.Key).Order()];
+        List<int> placed = [.. map.Objects.Where(pair => pair.Value.Kind is ObjectKind.Placed or ObjectKind.Scenery or ObjectKind.Figure or ObjectKind.Board or ObjectKind.Bed or ObjectKind.Treasure or ObjectKind.DigSpot or ObjectKind.LadderDown or ObjectKind.Keepsake or ObjectKind.Trap or ObjectKind.FruitTree).Select(pair => pair.Key).Order()];
 
         if (placed.Count == 0)
         {

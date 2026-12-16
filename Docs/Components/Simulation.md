@@ -222,7 +222,7 @@ At most one keepsake is missing at a time, recorded on `WorldFacts` with where i
 
 ## Farm stand
 
-The stand is a placed object whose contents open like a chest. `FarmStand` sends at most one buyer when the afternoon begins and one when the evening begins (`WorldFacts.StandVisit`), tracked with the day's buyers on `WorldFacts` so that saving and loading cannot bring them round again. Because it pays above the shipping price, `Offer` caps what it pays at the cheapest way of getting the item for money (villagers' shops, the caravan stall or the merchant's cart), directly or by processing and cooking such goods, up to three steps deep; without that, buying and reselling would make money.
+The stand is a placed object whose contents open like a chest. `FarmStand` sends at most one buyer when the afternoon begins and one when the evening begins (`WorldFacts.StandVisit`), tracked with the day's buyers on `WorldFacts` so that saving and loading cannot bring them round again. Because it pays above the selling price, `Offer` caps what it pays at the cheapest way of getting the item for money (villagers' shops, the caravan stall or the merchant's cart), directly or by processing and cooking such goods, up to three steps deep; without that, buying and reselling would make money.
 
 ## Timed runs
 
@@ -328,7 +328,7 @@ Players share the purse, so what would otherwise pay out again for no work is li
 
 `Supper` runs the tavern's evening from `GameState.Supper`, so a service saved or joined part way carries on as it was. The board of fare is drawn once a day from its own seeded chance and kept to dishes whose makings the settlement can come by (`IProvisions.Obtainable` follows recipes and machines a few steps, and does not count a crop resting out of its season), falling back on crops that could be sown only when fewer than two qualify. Opening the service calls Juniper home from any outing (`ICompanions.Recall`), and seated villagers do not shop at the farm stand. Seated villagers are held out of `VillagerLife` (`SupperState.Holds`) and out of reach of talk until they leave. Rewards go straight into a pack or wait for a later dish: nothing given once is dropped in a room that is shut when the service ends. Crowd size follows the players in the room at each step, never those merely connected, and with nobody in the room the service holds still. Nothing is timed against the players: diners wait as long as it takes, and `SupperState.Missed` counts those sent home unfed when the service is closed early or given a dish they dislike, which is what the flawless night depends on.
 
-Money is bounded three ways: the day of the last service is saved, so reloading or rejoining cannot bring a second; a dish pays no more than shipping would, and where it can be had for money (`FarmStand.Cost`) pay and tip together stop at that price; and tips share one nightly jar.
+Money is bounded three ways: the day of the last service is saved, so reloading or rejoining cannot bring a second; a dish pays no more than selling it would, and where it can be had for money (`FarmStand.Cost`) pay and tip together stop at that price; and tips share one nightly jar.
 
 ## Shared costs
 

@@ -272,6 +272,10 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Shop, "rowan");
         Refresh();
         menu.Press("Buy");
+        menu.Buttons("1").ShouldBeEmpty("only the merchant buys");
+
+        menu.Open(MenuPage.Shop, "marigold");
+        Refresh();
         menu.Press("1");
         menu.Press("All");
 
@@ -596,7 +600,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     public async Task AGamepadKeepsItsPlace()
     {
         menu.Pad = true;
-        menu.Open(MenuPage.Shop, "rowan");
+        menu.Open(MenuPage.Shop, "marigold");
         Refresh();
         await TestScene.Frames();
         Button all = menu.Buttons("All")[0];

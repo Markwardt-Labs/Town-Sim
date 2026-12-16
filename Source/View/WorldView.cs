@@ -117,7 +117,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly List<PointLight2D> lamps = [];
     private readonly List<PointLight2D> carried = [];
     private readonly List<(Sprite2D Node, Texture2D[] Frames, float Pace)> stirring = [];
-    // Chests and the bin standing open for a moment, by the tile, with the seconds left.
+    // Chests standing open for a moment, by the tile, with the seconds left.
     private readonly Dictionary<Cell, float> lids = [];
     private readonly float lidHeld = 1.4f;
     private readonly List<Sprite2D> windows = [];
@@ -1819,7 +1819,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             string[] parts = shown.Sprite.Split('|');
             // A dyed chest is drawn from its pale picture, open as well as shut.
             bool dyed = parts.Skip(1).Any(part => part.StartsWith("dye:", StringComparison.Ordinal)) && art.Has(parts[0] + "_plain");
-            string open = parts[0] switch { "chest" => dyed ? "chest_open_plain" : "chest_open", "shipping_bin" => "shipping_bin_open", _ => "" };
+            string open = parts[0] switch { "chest" => dyed ? "chest_open_plain" : "chest_open", _ => "" };
 
             if (open.Length == 0 || left <= 0)
             {

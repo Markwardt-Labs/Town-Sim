@@ -790,7 +790,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         => command.Kind switch
         {
             CommandKind.Buy => actor.Visiting == command.Target,
-            CommandKind.Sell => actor.Visiting is { } at && (at is "merchant" or "caravan" || context.Catalog.Villager(at) is { Stock.Count: > 0 }),
+            CommandKind.Sell => actor.Visiting == "marigold",
             CommandKind.Upgrade or CommandKind.Enchant => actor.Visiting == "bram",
             CommandKind.BuyAnimal => actor.Visiting == "hazel",
             CommandKind.AdoptPet => actor.Visiting == (context.Catalog.Pets.FirstOrDefault(pet => pet.Kind == command.Text)?.Builder ?? "wren"),

@@ -298,7 +298,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EverythingElseExists()
     {
-        Have(["cursor", "shadow", "bobber", "heart", "fx_slash", "fx_hit", "fx_leaf", "fx_chip", "fx_steam", "mailbox", "quest_board", "shipping_bin", "campfire", "bed", "shelf", "table", "chair", "fireplace", "barrel", "flower_pot", "crate"]);
+        Have(["cursor", "shadow", "bobber", "heart", "fx_slash", "fx_hit", "fx_leaf", "fx_chip", "fx_steam", "mailbox", "quest_board", "campfire", "bed", "shelf", "table", "chair", "fireplace", "barrel", "flower_pot", "crate"]);
 
         using Godot.FileAccess file = Godot.FileAccess.Open("res://Assets/Atlas.json", Godot.FileAccess.ModeFlags.Read);
         Rect2 sheet = new(Vector2.Zero, art.Sheet.GetSize());

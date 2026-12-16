@@ -35,9 +35,9 @@ internal sealed class MarketCallTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>The crop called for sells for half as much again, out of the bin as at the counter.</summary>
+    /// <summary>The crop called for sells for half as much again at Marigold's counter.</summary>
     [Test]
-    public void TheCalledPriceIsPaidInTheBin()
+    public void TheCalledPriceIsPaidAtTheCounter()
     {
         ICatalog catalog = game.Services.Catalog;
         game.World.Projects.Add("market");
@@ -47,11 +47,10 @@ internal sealed class MarketCallTests(Node testScene) : TestClass(testScene)
 
         game.Services.Economy.ValueOf(game.Context, player, called).ShouldBe(price * 150 / 100);
 
-        Cell bin = game.Farm.CellAt(game.Farm.Objects.First(pair => pair.Value.Kind == ObjectKind.ShippingBin).Key);
-        game.Stand(player, new Cell(bin.X, bin.Y + 1));
+        game.Arrive("marigold");
         game.Hold(player, called, 2);
         int money = game.World.Money;
-        game.Send(player, CommandKind.Interact, bin);
+        game.Send(player, CommandKind.Sell, number: player.Selected, other: 2);
 
         (game.World.Money - money).ShouldBe(price * 150 / 100 * 2);
     }

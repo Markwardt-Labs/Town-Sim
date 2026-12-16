@@ -460,7 +460,6 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     public void PromptsSayWhatCanBeDone()
     {
         game.Hold(player, null);
-        Prompt(new Cell(26, 17), "E: Hold something to sell", new Cell(26, 16));
         Prompt(new Cell(2, 4), "E: Sleep", new Cell(2, 3), "home");
         Prompt(new Cell(35, 22), "E: Read requests", new Cell(35, 21));
         Prompt(new Cell(18, 17), "E: Read mail", new Cell(18, 16));
