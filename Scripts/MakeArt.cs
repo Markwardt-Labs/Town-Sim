@@ -17846,6 +17846,23 @@ static partial class Art
         return c;
     }
 
+    // Overlapping fish scales, each row stepped half a scale along and laid from the bottom up so each shows its lower rim, wrapping so the tile repeats.
+    private static Canvas Scallops()
+    {
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "2c5460");
+        for (int row = 4; row >= -1; row--)
+        {
+            int cy = (row * 4) + 3;
+            for (int cx = (row & 1) == 0 ? 0 : 4; cx < 20; cx += 8)
+            {
+                c.Ellipse(cx, cy, 4.3f, 4.3f, "2c5460").Ellipse(cx, cy - 0.8f, 3.7f, 3.7f, "5c9ca0").Ellipse(cx, cy - 1.8f, 2.6f, 2.2f, "74b4b4");
+                c.Px(cx - 1, cy - 3, "a8dcd8").Px(cx, cy - 3, "a8dcd8");
+            }
+        }
+
+        return c;
+    }
+
     private static Canvas Lattice()
     {
         Canvas c = New(16, 16).Rect(0, 0, 16, 16, "efe4c8");
@@ -17993,6 +18010,8 @@ static partial class Art
         Add("floor_slate", Flagstones());
         Add("floor_marble", FloorTiles("floor_marble", "f0ecf0", "c4d0cc", "a4a0b0"));
         Add("floor_delft", FloorTiles("floor_delft", "f0f0f4", "4c78b4", "8cacd0"));
+        Add("floor_sandstone", FloorTiles("floor_sandstone", "e8d09c", "d4b57c", "a8885c"));
+        Add("floor_jade", FloorTiles("floor_jade", "6cac88", "4c8c6c", "2c6048"));
         Add("wall_plaster", Plaster());
         Add("wall_stripes", Stripes());
         Add("wall_roses", Roses());
@@ -18000,6 +18019,8 @@ static partial class Art
         Add("wall_brick", Bricks());
         Add("wall_sage", Stripes("8cb48c"));
         Add("wall_lattice", Lattice());
+        Add("wall_scallop", Scallops());
+        Add("wall_buttercup", Stripes("ecc860"));
     }
 }
 

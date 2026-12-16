@@ -2493,6 +2493,8 @@ internal sealed class Catalog : ICatalog
         new() { Id = "floor_slate", Name = "Slate flagstones" },
         new() { Id = "floor_marble", Name = "Marble squares" },
         new() { Id = "floor_delft", Name = "Blue delft tiles" },
+        new() { Id = "floor_sandstone", Name = "Sandstone squares" },
+        new() { Id = "floor_jade", Name = "Jade tiles" },
     ];
 
     /// <inheritdoc />
@@ -2506,6 +2508,8 @@ internal sealed class Catalog : ICatalog
         new() { Id = "wall_brick", Name = "Red brick" },
         new() { Id = "wall_sage", Name = "Sage stripes" },
         new() { Id = "wall_lattice", Name = "Cream lattice" },
+        new() { Id = "wall_scallop", Name = "Teal scales" },
+        new() { Id = "wall_buttercup", Name = "Buttercup stripes" },
     ];
 
     /// <inheritdoc />
