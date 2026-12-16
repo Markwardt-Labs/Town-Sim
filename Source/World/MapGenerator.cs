@@ -254,7 +254,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         map.Places["ranch"] = new Cell(53, 42);
 
         // The workshop and the great works built from it, each with the rows below it that a tree's crown would reach up from.
-        (int Left, int Top, int Right, int Bottom)[] works = [(56, 17, 62, 24), (33, 4, 37, 9), (41, 33, 46, 39), (45, 35, 49, 41), (2, 42, 5, 46), (41, 24, 45, 30), (58, 28, 61, 34)];
+        (int Left, int Top, int Right, int Bottom)[] works = [(56, 17, 62, 24), (33, 4, 37, 9), (41, 33, 46, 39), (45, 35, 49, 41), (2, 42, 5, 46), (41, 24, 45, 30), (58, 28, 61, 34), (34, 28, 37, 34)];
 
         // Clear ground is kept for the farm, the paths, every house plot and the shared projects.
         bool Reserved(Cell cell)
