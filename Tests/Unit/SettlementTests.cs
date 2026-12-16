@@ -6,6 +6,12 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
     private TestGame game = null!;
     private PlayerState player = null!;
 
+    private IEnumerable<BuildingState> Village
+        => game.Farm.Buildings.Where(building => game.Farm.AreaAt(new Cell(building.X, building.Y)) == "settlement");
+
+    private IEnumerable<KeyValuePair<int, MapObject>> Standing
+        => game.Farm.Objects.Where(pair => game.Farm.AreaAt(game.Farm.CellAt(pair.Key)) == "settlement");
+
     /// <summary>Starts a world.</summary>
     [Setup]
     public void Setup()
@@ -100,13 +106,13 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ObstaclesAreClearedTogether()
     {
-        Cell bridge = new(31, 46);
-        game.Stand(player, new Cell(31, 45));
+        Cell bridge = TestAt.Of("settlement", 31, 46);
+        game.Stand(player, TestAt.Of("settlement", 31, 45));
         game.Send(player, CommandKind.Interact, bridge);
         game.Messages.ShouldContain(message => message.Contains("You will need a carpenter"));
 
         game.Arrive("rowan");
-        game.State.Villagers["rowan"].Map = "forest";
+        game.State.Villagers["rowan"].Map = "overworld";
         game.Send(player, CommandKind.Interact, bridge);
         game.Messages.ShouldContain("Rowan needs wood x50, stone x15.");
 
@@ -152,8 +158,8 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Build, text: "castle");
         game.World.Money.ShouldBe(money);
         game.World.HomeTier.ShouldBe(3);
-        game.Farm.Buildings.Select(building => building.Id).ShouldBe(["home", "well", "tavern", "market35", "market38"], true);
-        game.Farm.Buildings.Single(building => building.Id == "home").Sprite.ShouldBe("house_player_3");
+        Village.Select(building => building.Id).ShouldBe(["home", "well", "tavern", "market35", "market38"], true);
+        Village.Single(building => building.Id == "home").Sprite.ShouldBe("house_player_3");
     }
 
     /// <summary>No two buildings share ground however far the town grows, and nothing it needs is built over.</summary>
@@ -170,7 +176,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Farm.Objects.Values.ShouldContain(found => found.Item == "mailbox");
         game.Farm.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Board);
 
-        foreach ((string place, Cell cell) in game.Farm.Places)
+        foreach ((string place, Cell cell) in game.Farm.Places.Where(pair => pair.Key.StartsWith("settlement:", StringComparison.Ordinal)))
         {
             game.Farm.BuildingAt(cell).ShouldBeNull(place);
         }
@@ -183,8 +189,8 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Arrive("tamsin");
         game.World.Tier = 4;
         game.World.Day += 3;
-        game.Farm.Objects[game.Farm.Index(new Cell(30, 10))] = new MapObject { Kind = ObjectKind.Scenery, Item = "aether_lamp" };
-        game.Farm.Objects[game.Farm.Index(new Cell(30, 6))] = new MapObject { Kind = ObjectKind.Scenery, Item = "aether_lamp" };
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 30, 10))] = new MapObject { Kind = ObjectKind.Scenery, Item = "aether_lamp" };
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 30, 6))] = new MapObject { Kind = ObjectKind.Scenery, Item = "aether_lamp" };
 
         game.Services.Settlement.Grow(game.Context);
 
@@ -278,8 +284,8 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
 
         game.State.Villagers["rowan"].HomeTier.ShouldBe(1);
         game.State.Maps.ShouldNotContainKey("house_rowan");
-        player.Map.ShouldBe("settlement");
-        game.Farm.Objects.Values.Single(found => found.Item == "chest").Contents!.CountOf("coal").ShouldBe(6);
+        game.State.AreaOf(player).ShouldBe("settlement");
+        Standing.Select(pair => pair.Value).Single(found => found.Item == "chest").Contents!.CountOf("coal").ShouldBe(6);
         Should.NotThrow(() => game.Run(1));
         game.Services.Actions.Map(game.Context, "house_rowan").Width.ShouldBe(12);
     }
@@ -298,7 +304,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Sleep();
 
         game.Farm.BuildingAt(site).ShouldNotBeNull();
-        (int index, MapObject chest) = game.Farm.Objects.Single(pair => pair.Value.Item == "chest");
+        (int index, MapObject chest) = Standing.Single(pair => pair.Value.Item == "chest");
         game.Farm.BuildingAt(game.Farm.CellAt(index)).ShouldBeNull();
         chest.Contents!.CountOf("coal").ShouldBe(2);
     }
@@ -334,7 +340,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
 
         game.State.Maps.ContainsKey("house_rowan").ShouldBeFalse();
         DropState drop = game.State.Drops.Single(found => found.Item == "wood");
-        drop.Map.ShouldBe("settlement");
+        game.State.AreaOf(drop).ShouldBe("settlement");
         drop.Count.ShouldBe(3);
         game.Farm.IsBlocked(new Cell((int)drop.X, (int)drop.Y)).ShouldBeFalse();
     }
@@ -360,9 +366,9 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Player.Inventory[20] = new ItemStack { Item = "wood", Count = 999 };
         game.Player.Inventory[21] = new ItemStack { Item = "stone", Count = 999 };
         MapState farm = game.Farm;
-        farm.Objects[farm.Index(new Cell(52, 40))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = 2 };
-        farm.Objects[farm.Index(new Cell(55, 44))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = 1 };
-        farm.Objects[farm.Index(new Cell(57, 44))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1 };
+        farm.Objects[farm.Index(TestAt.Of("settlement", 52, 40))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = 2 };
+        farm.Objects[farm.Index(TestAt.Of("settlement", 55, 44))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = 1 };
+        farm.Objects[farm.Index(TestAt.Of("settlement", 57, 44))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1 };
         game.State.Drops.Clear();
 
         game.Send(game.Player, CommandKind.Build, text: "coop");

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the gold tools.</summary>
 internal sealed class GoldToolTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -109,7 +109,7 @@ internal sealed class GoldToolTests(Node testScene) : TestClass(testScene)
         TestGame fresh = new();
         PlayerState angler = fresh.Player;
         fresh.Hold(angler, rod);
-        angler.Map = "river";
+        angler.Map = "overworld";
         angler.Activity = PlayerActivity.Casting;
         angler.ActivitySeconds = 0;
         fresh.Services.Fishing.Update(fresh.Context, angler, 0.1f);

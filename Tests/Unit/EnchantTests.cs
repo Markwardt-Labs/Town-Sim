@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of gems set into tools.</summary>
 internal sealed class EnchantTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell field = new(14, 34);
+    private readonly Cell field = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -157,7 +157,7 @@ internal sealed class EnchantTests(Node testScene) : TestClass(testScene)
     private EnemyState Slime(int health)
     {
         game.State.Enemies.Clear();
-        EnemyState slime = new() { Id = 7000, Kind = "slime", Map = "settlement", X = player.X + 1, Y = player.Y, Health = health };
+        EnemyState slime = new() { Id = 7000, Kind = "slime", Map = game.Farm.Id, X = player.X + 1, Y = player.Y, Health = health };
         game.State.Enemies.Add(slime);
         return slime;
     }

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the game table on screen: the prompt, the frame, and what the keys send.</summary>
 internal sealed class TablePanelTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell table = new(30, 30);
+    private readonly Cell table = TestAt.Of("settlement", 30, 30);
     private ScreenServices screens = null!;
     private TestGame game = null!;
     private FakeSession session = null!;

@@ -27,7 +27,7 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
             reached.ShouldContain(new Cell(caravan.Door.X, caravan.Door.Y + 1), $"seed {seed}");
             reached.ShouldContain(new Cell(38, 28), $"seed {seed}");
             reached.ShouldContain(cell => Beside(cell).Any(next => dunes.GroundAt(next) == Ground.Water), $"seed {seed}");
-            dunes.Warps.ShouldAllBe(warp => warp.Map == "coast" && reached.Contains(warp.From), $"seed {seed}");
+            dunes.Warps.ShouldAllBe(warp => warp.Map == "overworld" && reached.Contains(warp.From), $"seed {seed}");
         }
     }
 
@@ -35,11 +35,11 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheDunesAreLaidOut()
     {
-        MapState dunes = game.State.Maps["dunes"];
-        Cell[] cells = [.. Enumerable.Range(0, dunes.Width * dunes.Height).Select(dunes.CellAt)];
-        List<MapObject> found = [.. dunes.Objects.Values];
+        MapState dunes = game.State.MapOf("dunes")!;
+        Cell[] cells = [.. new Zone(dunes, "dunes").Cells];
+        List<MapObject> found = [.. cells.Select(dunes.ObjectAt).OfType<MapObject>()];
 
-        (dunes.Width, dunes.Height).ShouldBe((44, 34));
+        game.Services.Catalog.Regions.Where(region => region.Area == "dunes").Select(region => (region.Width, region.Height)).ShouldBe([(44, 34)]);
         cells.ShouldContain(cell => dunes.GroundAt(cell) == Ground.Dune);
         cells.ShouldContain(cell => dunes.GroundAt(cell) == Ground.Water);
 
@@ -57,11 +57,11 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ClearingTheRoadOpensTheDunes()
     {
-        MapState coast = game.State.Maps["coast"];
-        Cell sand = new(6, 30);
+        MapState coast = game.State.MapOf("coast")!;
+        Cell sand = TestAt.Of("coast", 6, 30);
         coast.ObjectAt(sand)!.Item.ShouldBe("dunegate");
-        coast.ObjectAt(new Cell(7, 30))!.Item.ShouldBe("dunegate");
-        game.Stand(player, new Cell(6, 29), "coast");
+        coast.ObjectAt(TestAt.Of("coast", 7, 30))!.Item.ShouldBe("dunegate");
+        game.Stand(player, TestAt.Of("coast", 6, 29), "coast");
 
         game.Send(player, CommandKind.Interact, sand);
         game.Messages.ShouldContain(message => message.Contains("You will need"));
@@ -78,15 +78,10 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("iron_bar").ShouldBe(0);
         coast.ObjectAt(sand).ShouldBeNull();
 
-        game.State.Enemies.Clear();
-        game.Walk(player, 0, 1);
-        game.Run(0.8f);
-        player.Map.ShouldBe("dunes");
-        game.Walk(player, 0, 0);
-        game.State.Enemies.Clear();
-        game.Walk(player, 0, -1);
-        game.Run(1.2f);
-        player.Map.ShouldBe("coast");
+        Follow(coast, "dunes");
+        game.State.AreaOf(player).ShouldBe("dunes");
+        Follow(coast, "coast");
+        game.State.AreaOf(player).ShouldBe("coast");
     }
 
     /// <summary>The stall opens at its door and sells for money once the road is open, with nobody to mind it.</summary>
@@ -98,7 +93,7 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("sunfruit_seeds").ShouldBe(0);
 
         game.World.Cleared.Add("dunegate");
-        BuildingState caravan = game.State.Maps["dunes"].Buildings.Single(building => building.Id == "caravan");
+        BuildingState caravan = game.State.MapOf("dunes")!.Buildings.Single(building => building.Id == "caravan");
         game.State.Enemies.Clear();
         game.Stand(player, new Cell(caravan.Door.X, caravan.Door.Y + 1), "dunes");
         game.Send(player, CommandKind.Interact, caravan.Door);
@@ -185,72 +180,69 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheDunesRestockOvernight()
     {
-        MapState dunes = game.State.Maps["dunes"];
-        dunes.Objects.Clear();
+        MapState dunes = game.State.MapOf("dunes")!;
+        Cell[] cells = [.. new Zone(dunes, "dunes").Cells];
+
+        foreach (Cell cell in cells)
+        {
+            dunes.Objects.Remove(dunes.Index(cell));
+        }
 
         game.Services.Days.Advance(game.Context);
 
-        List<MapObject> forage = [.. dunes.Objects.Values.Where(found => found.Kind == ObjectKind.Forage)];
+        List<MapObject> here = [.. cells.Select(dunes.ObjectAt).OfType<MapObject>()];
+        List<MapObject> forage = [.. here.Where(found => found.Kind == ObjectKind.Forage)];
         forage.Count.ShouldBe(4);
         forage.ShouldAllBe(found => found.Item == "cactus_fruit" || found.Item == "desert_rose");
-        dunes.Objects.Values.Count(found => found.Kind == ObjectKind.Ore).ShouldBe(2);
-        dunes.Objects.Values.Count(found => found.Kind == ObjectKind.DigSpot).ShouldBe(2);
+        here.Count(found => found.Kind == ObjectKind.Ore).ShouldBe(2);
+        here.Count(found => found.Kind == ObjectKind.DigSpot).ShouldBe(2);
     }
 
-    /// <summary>A save from before the dunes gains them and the road, keeping what players had there.</summary>
-    [Test]
-    public void AnOldSaveGetsTheDunes()
+    private void Follow(MapState map, string area)
     {
-        GameState state = Old();
-        MapState coast = state.Maps["coast"];
-        MapObject chest = new() { Kind = ObjectKind.Placed, Item = "chest", Contents = [new ItemStack { Item = "coal", Count = 7 }] };
-        MapObject pot = new() { Kind = ObjectKind.Placed, Item = "crab_pot" };
-        SoilState soil = new() { Crop = "parsnip", Days = 1 };
-        coast.Objects[coast.Index(new Cell(6, 19))] = chest;
-        coast.Objects[coast.Index(new Cell(7, 22))] = pot;
-        coast.Soil[coast.Index(new Cell(7, 18))] = soil;
+        Cell start = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y));
+        Dictionary<Cell, Cell> came = [];
+        Queue<Cell> open = new([start]);
+        Cell? goal = null;
 
-        game.Services.Upgrade.Apply(state);
-
-        state.Maps.ShouldContainKey("dunes");
-        coast.Warps.Where(warp => warp.Map == "dunes").Select(warp => warp.From).ShouldBe([new Cell(6, 31), new Cell(7, 31)]);
-        coast.ObjectAt(new Cell(6, 30))!.Item.ShouldBe("dunegate");
-        coast.ObjectAt(new Cell(7, 30))!.Item.ShouldBe("dunegate");
-
-        Cell kept = coast.CellAt(coast.Objects.Single(pair => ReferenceEquals(pair.Value, chest)).Key);
-        kept.X.ShouldNotBeInRange(6, 7);
-        Cell moved = coast.CellAt(coast.Objects.Single(pair => ReferenceEquals(pair.Value, pot)).Key);
-        coast.GroundAt(moved).ShouldBe(Ground.Water);
-        moved.X.ShouldNotBeInRange(6, 7);
-        coast.Soil.Single(pair => ReferenceEquals(pair.Value, soil)).Key.ShouldNotBe(coast.Index(new Cell(7, 18)));
-
-        string once = game.Services.Json.Write(state);
-        game.Services.Upgrade.Apply(state);
-        game.Services.Json.Write(state).ShouldBe(once);
-    }
-
-    private GameState Old()
-    {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        state.Maps.Remove("dunes");
-        state.Enemies.RemoveAll(enemy => enemy.Map == "dunes");
-        MapState coast = state.Maps["coast"];
-        coast.Warps.RemoveAll(warp => warp.Map == "dunes");
-
-        foreach (Cell cell in from y in Enumerable.Range(17, 15) from x in Enumerable.Range(6, 2) select new Cell(x, y))
+        while (goal is null && open.TryDequeue(out Cell at))
         {
-            coast.SetGround(cell, cell.Y >= 22 ? Ground.Water : Ground.Grass);
-            coast.Objects.Remove(coast.Index(cell));
+            foreach (Cell next in (Cell[])[new(at.X + 1, at.Y), new(at.X - 1, at.Y), new(at.X, at.Y + 1), new(at.X, at.Y - 1)])
+            {
+                if (map.Contains(next) && !map.IsBlocked(next) && next != start && came.TryAdd(next, at))
+                {
+                    open.Enqueue(next);
+                    goal ??= map.AreaAt(next) == area ? next : null;
+                }
+            }
         }
 
-        return state;
+        goal.ShouldNotBeNull();
+        List<Cell> route = [];
+
+        for (Cell step = goal.Value; step != start; step = came[step])
+        {
+            route.Insert(0, step);
+        }
+
+        foreach (Cell cell in route)
+        {
+            for (int tick = 0; tick < 40 && Math.Abs(player.X - cell.X - 0.5f) + Math.Abs(player.Y - cell.Y - 0.6f) > 0.3f; tick++)
+            {
+                game.State.Enemies.Clear();
+                game.Walk(player, cell.X + 0.5f - player.X, cell.Y + 0.6f - player.Y);
+                game.Run(0.1f);
+            }
+        }
+
+        game.Walk(player, 0, 0);
     }
 
     private void Buy(string item)
         => game.Send(player, CommandKind.Buy, text: item, target: "caravan");
 
     private int Count(string kind)
-        => game.State.Enemies.Count(enemy => enemy.Map == "dunes" && enemy.Kind == kind);
+        => game.State.Enemies.Count(enemy => game.State.AreaOf(enemy) == "dunes" && enemy.Kind == kind);
 
     private IEnumerable<Cell> Beside(Cell at)
         => [new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)];

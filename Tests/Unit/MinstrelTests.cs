@@ -26,33 +26,13 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
         game.Services.Settlement.IsEligible(game.Context, "lark").ShouldBeFalse();
     }
 
-    /// <summary>A save from before the minstrel gains them, their places and a cleared plot to camp on.</summary>
-    [Test]
-    public void AnOlderSaveGainsThem()
-    {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        MapState farm = state.Maps["settlement"];
-        Cell door = game.Services.Generator.DoorOf("lark");
-        state.Villagers.Remove("lark");
-        farm.Places.Remove("door_lark");
-        farm.Places.Remove("work_lark");
-        farm.Objects[farm.Index(door)] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
-
-        game.Services.Upgrade.Apply(state);
-
-        state.Villagers["lark"].Arrived.ShouldBeFalse();
-        farm.Places.ShouldContainKey("door_lark");
-        farm.Places.ShouldContainKey("work_lark");
-        farm.ObjectAt(door).ShouldBeNull();
-    }
-
     /// <summary>Whatever the seed, the house stands clear of the others and can be walked to once wild growth is cleared.</summary>
     [Test]
     public void TheHouseCanAlwaysBeReached()
     {
         IMapGenerator generator = game.Services.Generator;
         Pathfinder pathfinder = new();
-        BuildingState theirs = generator.House("house_lark", "house_lark", 3, generator.DoorOf("lark"));
+        BuildingState theirs = generator.House("house_lark", "house_lark", 3, Local(generator.DoorOf("lark")));
 
         for (int seed = 0; seed < 100; seed++)
         {
@@ -65,7 +45,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
 
             foreach (VillagerInfo info in game.Services.Catalog.Villagers)
             {
-                map.Buildings.Add(generator.House("house_" + info.Id, "house_" + info.Id, 3, generator.DoorOf(info.Id)));
+                map.Buildings.Add(generator.House("house_" + info.Id, "house_" + info.Id, 3, Local(generator.DoorOf(info.Id))));
             }
 
             foreach (int index in map.Objects.Where(pair => pair.Value.Kind is ObjectKind.Tree or ObjectKind.Rock or ObjectKind.Bush or ObjectKind.Weed).Select(pair => pair.Key).ToList())
@@ -148,14 +128,14 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
     public void TheTuneCarriesHome()
     {
         player.Songs.Add("homeward");
-        game.Stand(player, new Cell(10, 16), "forest");
+        game.Stand(player, TestAt.Of("forest", 10, 16), "forest");
         player.Mounted = true;
 
         Play("homeward");
 
         player.Map.ShouldBe("home");
         player.Mounted.ShouldBeFalse();
-        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Sound && happened.Map == "forest");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Sound && happened.Map == "overworld");
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Sound && happened.Player == player.Id && happened.Text == "song_homeward");
 
         player.Sung.Clear();
@@ -168,16 +148,16 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
     public void TheFurrowSongWatersNearby()
     {
         player.Songs.Add("furrow");
-        game.Clear(game.Farm, new Cell(14, 34), 7);
-        game.Stand(player, new Cell(14, 34));
+        game.Clear(game.Farm, TestAt.Of("settlement", 14, 34), 7);
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
 
         Play("furrow");
         player.Sung.ShouldBeEmpty();
 
         SoilState near = new() { Crop = "parsnip" };
         SoilState far = new() { Crop = "parsnip" };
-        game.Farm.Soil[game.Farm.Index(new Cell(18, 34))] = near;
-        game.Farm.Soil[game.Farm.Index(new Cell(21, 34))] = far;
+        game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 18, 34))] = near;
+        game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 21, 34))] = far;
         Play("furrow");
 
         near.Watered.ShouldBeTrue();
@@ -190,18 +170,18 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
     public void TheLullabyStillsMonsters()
     {
         player.Songs.Add("lullaby");
-        game.Clear(game.Farm, new Cell(14, 34), 8);
-        game.Stand(player, new Cell(14, 34));
+        game.Clear(game.Farm, TestAt.Of("settlement", 14, 34), 8);
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
 
         Play("lullaby");
         player.Sung.ShouldBeEmpty();
 
-        game.Services.Combat.Spawn(game.Context, "slime", game.Farm, new Cell(17, 34));
-        game.Services.Combat.Spawn(game.Context, "golem", game.Farm, new Cell(11, 34));
-        game.Services.Combat.Spawn(game.Context, "slime", game.Farm, new Cell(25, 34));
+        game.Services.Combat.Spawn(game.Context, "slime", game.Farm, TestAt.Of("settlement", 17, 34));
+        game.Services.Combat.Spawn(game.Context, "golem", game.Farm, TestAt.Of("settlement", 11, 34));
+        game.Services.Combat.Spawn(game.Context, "slime", game.Farm, TestAt.Of("settlement", 25, 34));
         Play("lullaby");
 
-        List<EnemyState> sung = [.. game.State.Enemies.Where(enemy => enemy.Map == "settlement")];
+        List<EnemyState> sung = [.. game.State.Enemies.Where(enemy => game.State.AreaOf(enemy) == "settlement")];
         sung.Select(enemy => enemy.Dozing).ShouldBe([8, 3, 0]);
         float at = sung[0].X;
 
@@ -225,7 +205,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
         player.Sung.ShouldBeEmpty();
 
         AnimalState hen = new() { Id = 1, Kind = "chicken", Name = "Hen" };
-        PetState dog = new() { Id = 2, Kind = "dog", Name = "Dog", Map = "settlement" };
+        PetState dog = new() { Id = 2, Kind = "dog", Name = "Dog", Map = game.Farm.Id };
         game.State.Animals.Add(hen);
         game.State.Pets.Add(dog);
         Play("herding");
@@ -238,7 +218,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
         Play("herding");
         player.Sung.ShouldBeEmpty();
 
-        game.Stand(player, new Cell(10, 16), "forest");
+        game.Stand(player, TestAt.Of("forest", 10, 16), "forest");
         hen.Petted = false;
         Play("herding");
         hen.Petted.ShouldBeFalse();
@@ -335,13 +315,13 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
     public void TheyHumMonstersToSleepAsACompanion()
     {
         game.Meet(player, "lark");
-        game.Clear(game.Farm, new Cell(29, 26), 6);
+        game.Clear(game.Farm, TestAt.Of("settlement", 29, 26), 6);
         game.State.Villagers["lark"].Following = player.Id;
-        game.Services.Combat.Spawn(game.Context, "slime", game.Farm, new Cell(31, 26));
+        game.Services.Combat.Spawn(game.Context, "slime", game.Farm, TestAt.Of("settlement", 31, 26));
 
         game.Services.Companions.Update(game.Context, 0.1f);
 
-        game.State.Enemies.Single(enemy => enemy.Map == "settlement").Dozing.ShouldBe(2.5f);
+        game.State.Enemies.Single(enemy => game.State.AreaOf(enemy) == "settlement").Dozing.ShouldBe(2.5f);
     }
 
     /// <summary>Nothing the minstrel sells or teaches can be turned over for money.</summary>
@@ -362,6 +342,9 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
 
         catalog.Recipes.Where(recipe => recipe.Teacher == "lark").Select(recipe => recipe.Output).ShouldBe(["hand_drum", "wind_chime"], ignoreOrder: true);
     }
+
+    private Cell Local(Cell cell)
+        => game.Farm.Local("settlement", cell) is var (x, y) ? new Cell(x, y) : cell;
 
     private void Talk(Cell cell)
     {

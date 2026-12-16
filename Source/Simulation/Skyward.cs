@@ -27,7 +27,7 @@ internal sealed class Skyward : ISkyward
     /// <inheritdoc />
     public bool Lift(ISimContext context, PlayerState player)
     {
-        if (!context.State.World.Works.Contains("airship") || player.Map != "settlement" || player.Activity != PlayerActivity.Idle)
+        if (!context.State.World.Works.Contains("airship") || context.State.AreaOf(player) != "settlement" || player.Activity != PlayerActivity.Idle)
         {
             return false;
         }

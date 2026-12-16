@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of flowers stood in vases, the named arrangements and the looks of garden ornaments.</summary>
 internal sealed class FloristTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -306,7 +306,7 @@ internal sealed class FloristTests(Node testScene) : TestClass(testScene)
     private void Beside(string villager)
     {
         VillagerState state = game.State.Villagers[villager];
-        state.Map = "settlement";
+        state.Map = "overworld";
         state.X = spot.X + 2.5f;
         state.Y = spot.Y + 0.6f;
     }

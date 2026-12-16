@@ -44,7 +44,7 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, MapState map, Cell target, string item, bool near)
     {
-        if (map.IsIndoors || map.Id == "volcano")
+        if (map.IsIndoors || map.AreaAt(target) == "volcano")
         {
             context.Toast(player.Id, item == "kite" ? "A kite wants open sky." : item == "firework" ? "Not indoors, nor underground." : "Lanterns are floated outdoors, on still water.");
             return;
@@ -169,7 +169,7 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
         context.Effect($"firework_{colours[context.Random.Next(colours.Length)]}", map.Id, target.X + 0.5f, target.Y + 0.5f);
         context.Sound("rocket", map.Id, target.X, target.Y);
 
-        if (world.Holiday != festival || world.FestivalOpened || map.Id != "settlement" || context.State.Phase != DayPhase.Evening)
+        if (world.Holiday != festival || world.FestivalOpened || map.AreaAt(target) != "settlement" || context.State.Phase != DayPhase.Evening)
         {
             return;
         }
@@ -233,8 +233,8 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
     private void Show(ISimContext context)
     {
         WorldFacts world = context.State.World;
-        MapState farm = context.State.Maps["settlement"];
-        Cell plaza = farm.Places["plaza"];
+        MapState farm = context.State.MapOf("settlement")!;
+        Cell plaza = farm.PlaceOf("settlement", "plaza");
         world.FestivalOpened = true;
         world.Count("firework_shows");
 

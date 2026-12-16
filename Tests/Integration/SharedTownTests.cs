@@ -43,13 +43,13 @@ internal sealed class SharedTownTests(Node testScene) : TestClass(testScene)
         ClientSession client = Join("bo-key");
         PlayerState bo = game.State.Players["bo"];
         game.World.Projects.Add("stable");
-        game.Stand(bo, new Cell(20, 25));
+        game.Stand(bo, TestAt.Of("settlement", 20, 25));
         bo.Inventory[20] = new ItemStack { Item = "emerald_ring", Count = 1 };
         Pump();
 
         client.Send(new PlayerCommand { Kind = CommandKind.Equip, Number = 20 });
         client.Send(new PlayerCommand { Kind = CommandKind.Mount });
-        game.State.Bombs.Add(new BombState { Id = 950, Map = "settlement", X = 3, Y = 3, Fuse = 60, Owner = "bo" });
+        game.State.Bombs.Add(new BombState { Id = 950, Map = "overworld", X = TestAt.Of("settlement", 3, 3).X, Y = TestAt.Of("settlement", 3, 3).Y, Fuse = 60, Owner = "bo" });
         Pump();
 
         client.State!.Players["bo"].Mounted.ShouldBeTrue();
@@ -97,7 +97,7 @@ internal sealed class SharedTownTests(Node testScene) : TestClass(testScene)
         Pump();
 
         client.State!.Maps.ShouldNotContainKey("house_rowan");
-        client.State!.Waystones().ShouldHaveSingleItem().Map.ShouldBe("settlement");
+        client.State!.Waystones().ShouldHaveSingleItem().Map.ShouldBe("overworld");
     }
 
     private ClientSession Join(string key)

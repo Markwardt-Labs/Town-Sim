@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Picnics on a blanket.</summary>
 internal sealed class PicnicTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
     private MapObject blanket = null!;
@@ -16,7 +16,7 @@ internal sealed class PicnicTests(Node testScene) : TestClass(testScene)
         player = game.Player;
         game.Clear(game.Farm, spot);
         game.Stand(player, new Cell(spot.X - 1, spot.Y));
-        game.Stand(Other, new Cell(40, 34));
+        game.Stand(Other, TestAt.Of("settlement", 40, 34));
         blanket = new MapObject { Kind = ObjectKind.Placed, Item = "picnic_blanket", Health = 1 };
         game.Farm.Objects[game.Farm.Index(spot)] = blanket;
         player.Energy = 10;
@@ -136,7 +136,7 @@ internal sealed class PicnicTests(Node testScene) : TestClass(testScene)
         {
             player.Activity = activity;
 
-            game.Services.Actions.Travel(game.Context, player, "forest", null);
+            game.Services.Actions.Travel(game.Context, player, "home", null);
 
             player.Activity.ShouldBe(PlayerActivity.Idle);
         }

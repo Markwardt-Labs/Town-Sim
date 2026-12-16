@@ -37,8 +37,8 @@ internal sealed class HandlingTests(Node testScene) : TestClass(testScene)
     public void WhatTakesASlotIsNotMadeTwiceOver()
     {
         RecipeInfo hat = game.Services.Catalog.Recipes.First(recipe => game.Services.Catalog.Items[recipe.Output].Kind == ItemKind.Hat && recipe.Teacher is null && recipe.Renown == 0);
-        game.Stand(player, new Cell(10, 30));
-        game.Farm.Objects[game.Farm.Index(new Cell(11, 30))] = new MapObject { Kind = ObjectKind.Placed, Item = "workbench", Health = 1 };
+        game.Stand(player, TestAt.Of("settlement", 10, 30));
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 11, 30))] = new MapObject { Kind = ObjectKind.Placed, Item = "workbench", Health = 1 };
 
         foreach ((string part, int count) in hat.Ingredients)
         {

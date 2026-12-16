@@ -172,7 +172,7 @@ internal sealed class SoakWorld : IDisposable
             villager.Arrived = true;
             villager.ArrivalDay = 1;
             villager.EligibleDay = 1;
-            villager.Map = "settlement";
+            villager.Map = "overworld";
             villager.X = door.X + 0.5f;
             villager.Y = door.Y + 1.6f;
         }
@@ -202,18 +202,18 @@ internal sealed class SoakWorld : IDisposable
             simulation.Apply(builder.Id, Asked(builder, new PlayerCommand { Kind = CommandKind.AdoptPet, Text = pet.Kind }));
         }
 
-        MapState farm = State.Maps["settlement"];
+        MapState farm = State.MapOf("settlement")!;
         int column = 10;
         int row = 15;
 
         // A second chest at the end, since the ground under one of them may not take it.
         foreach (ItemInfo item in Catalog.Items.Values.Where(item => item.Kind is ItemKind.Placeable or ItemKind.Sapling).Append(Catalog.Items["chest"]))
         {
-            Cell cell = new(column, row);
+            Cell cell = farm.At("settlement", column, row);
             farm.Objects.Remove(farm.Index(cell));
             farm.Soil.Remove(farm.Index(cell));
             Context.Touch(farm, cell);
-            Stand(builder, "settlement", new Cell(column, row + 1));
+            Stand(builder, farm.Id, new Cell(cell.X, cell.Y + 1));
             Hold(builder, item.Id, 1);
             simulation.Apply(builder.Id, new PlayerCommand { Kind = CommandKind.Use, X = cell.X, Y = cell.Y });
             Run(0.5f);
@@ -268,7 +268,7 @@ internal sealed class SoakWorld : IDisposable
 
         Supply(player, recipe.Ingredients);
         string station = recipe.Output.EndsWith("_bar", StringComparison.Ordinal) ? "furnace" : Catalog.Items[recipe.Output].Kind == ItemKind.Food ? "campfire" : "workbench";
-        MapState farm = State.Maps["settlement"];
+        MapState farm = State.MapOf("settlement")!;
 
         if (farm.Objects.Where(pair => pair.Value.Item == station).Select(pair => pair.Key).ToList() is { Count: > 0 } found)
         {
@@ -282,7 +282,7 @@ internal sealed class SoakWorld : IDisposable
     // Goes to a chest on purpose, to put something away and take something out.
     private void Store(PlayerState player)
     {
-        MapState farm = State.Maps["settlement"];
+        MapState farm = State.MapOf("settlement")!;
         List<int> chests = [.. farm.Objects.Where(pair => pair.Value.Contents is not null || pair.Value.Item == "chest").Select(pair => pair.Key).Order()];
 
         if (chests.Count == 0)
@@ -489,7 +489,7 @@ internal sealed class SoakWorld : IDisposable
             6 => services.Director.Festival(Context, words, words),
             7 => services.Director.Welcome(Context, villager.Id),
             8 => services.Director.Say(Context, villager.Id, words),
-            _ => services.Director.SetSchedule(Context, villager.Id, [new ScheduleEntry { Phase = (DayPhase)random.Next(3), Place = Any<string>([.. State.Maps["settlement"].Places.Keys.Order()]), Activity = words }]),
+            _ => services.Director.SetSchedule(Context, villager.Id, [new ScheduleEntry { Phase = (DayPhase)random.Next(3), Place = Any<string>([.. State.MapOf("settlement")!.Places.Keys.Where(key => key.StartsWith("settlement:", StringComparison.Ordinal)).Select(key => key["settlement:".Length..]).Order()]), Activity = words }]),
         };
         Stepped(open);
         Check(false);
@@ -630,8 +630,8 @@ internal sealed class SoakWorld : IDisposable
 
     private void Farm(PlayerState player)
     {
-        MapState map = services.Actions.Map(Context, random.Next(6) == 0 ? "greenhouse" : "settlement");
-        Cell plot = map.Id == "greenhouse" ? new(random.Next(2, 9), random.Next(3, 7)) : new(random.Next(14, 20), random.Next(34, 37));
+        MapState map = random.Next(6) == 0 ? services.Actions.Map(Context, "greenhouse") : State.MapOf("settlement")!;
+        Cell plot = map.Id == "greenhouse" ? new(random.Next(2, 9), random.Next(3, 7)) : map.At("settlement", random.Next(14, 20), random.Next(34, 37));
 
         if (!Beside(player, map, plot))
         {
@@ -700,9 +700,9 @@ internal sealed class SoakWorld : IDisposable
 
     private void Fish(PlayerState player)
     {
-        string map = Any<string>(["settlement", "river", "coast", "forest", "marsh", "isle"]);
-        MapState water = State.Maps[map];
-        List<Cell> banks = [.. Enumerable.Range(0, water.Width * water.Height).Select(water.CellAt).Where(cell => water.GroundAt(cell) == Ground.Water)];
+        string area = Any<string>(["settlement", "river", "coast", "forest", "marsh", "isle"]);
+        MapState water = State.MapOf(area)!;
+        List<Cell> banks = [.. water.CellsOf(area).Where(cell => water.GroundAt(cell) == Ground.Water)];
 
         if (banks.Count == 0 || !Beside(player, water, Any(banks)))
         {
@@ -756,7 +756,7 @@ internal sealed class SoakWorld : IDisposable
     // Puts things into the machines, stands, chests and feeders about, and takes what they made.
     private void Tend(PlayerState player)
     {
-        MapState map = State.Maps[random.Next(4) == 0 ? player.Map : "settlement"];
+        MapState map = random.Next(4) == 0 ? State.Maps[player.Map] : State.MapOf("settlement")!;
         List<int> placed = [.. map.Objects.Where(pair => pair.Value.Kind is ObjectKind.Placed or ObjectKind.Scenery or ObjectKind.Figure or ObjectKind.Board or ObjectKind.Bed or ObjectKind.Treasure or ObjectKind.DigSpot or ObjectKind.LadderDown or ObjectKind.Keepsake or ObjectKind.Trap or ObjectKind.FruitTree).Select(pair => pair.Key).Order()];
 
         if (placed.Count == 0)
@@ -822,7 +822,7 @@ internal sealed class SoakWorld : IDisposable
 
     private void Wander(PlayerState player)
     {
-        string[] maps = [.. State.Maps.Keys, "mine", "barrow", $"mine{random.Next(1, 25)}", $"barrow{random.Next(1, 11)}", "coop", "barn", "greenhouse", "settlement", "settlement", "settlement", "settlement", "settlement", "home"];
+        string[] maps = [.. State.Maps.Keys, "mine", "barrow", $"mine{random.Next(1, 25)}", $"barrow{random.Next(1, 11)}", "coop", "barn", "greenhouse", "overworld", "overworld", "overworld", "overworld", "overworld", "home"];
         string map = Any(maps);
         last = $"{player.Id} goes to {map}";
         MapState target = services.Actions.Map(Context, map is "mine" ? "mine1" : map is "barrow" ? "barrow1" : map);
@@ -983,7 +983,7 @@ internal sealed class SoakWorld : IDisposable
                 (target, text) = random.Next(4) == 0 ? (random.Next(2) == 0 ? "merchant" : "caravan", State.World.Wares.Count > 0 ? Any(State.World.Wares).Item : text) : (seller.Id, Any(seller.Stock).Item);
                 break;
             case CommandKind.Waystone:
-                text = State.Waystones().Select(stone => stone.Map).DefaultIfEmpty("settlement").ElementAt(0);
+                text = State.Waystones().Select(stone => stone.Map).DefaultIfEmpty("overworld").ElementAt(0);
                 break;
             case CommandKind.Errand or CommandKind.Kindness or CommandKind.Companion or CommandKind.Challenge or CommandKind.ReturnKeepsake:
                 text = Any(Catalog.Villagers).Id;

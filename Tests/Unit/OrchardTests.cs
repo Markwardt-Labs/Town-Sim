@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of planting, growing, picking and felling fruit trees.</summary>
 internal sealed class OrchardTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -53,7 +53,7 @@ internal sealed class OrchardTests(Node testScene) : TestClass(testScene)
         game.Farm.ObjectAt(new Cell(spot.X, spot.Y + 1)).ShouldBeNull("the first tree is in the way");
 
         game.Stand(player, new Cell(2, 4), "home");
-        Use(new Cell(3, 4));
+        Use(TestAt.Of("settlement", 3, 4));
         game.State.Maps["home"].ObjectAt(new Cell(3, 4)).ShouldBeNull("only the settlement has orchards");
     }
 
@@ -168,7 +168,7 @@ internal sealed class OrchardTests(Node testScene) : TestClass(testScene)
     {
         TestGame felling = new();
         PlayerState farmer = felling.Player;
-        Cell spot = new(14, 34);
+        Cell spot = TestAt.Of("settlement", 14, 34);
         felling.Clear(felling.Farm, spot);
         felling.Stand(farmer, new Cell(spot.X - 1, spot.Y));
         felling.Farm.Objects[felling.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.FruitTree, Item = "cherry", Age = 99, Fruit = 3, Health = 1 };

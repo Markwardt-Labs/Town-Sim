@@ -313,7 +313,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
     // The eggs lie about the square and the paths and fields around it, wherever there is room.
     private void Hide(ISimContext context)
     {
-        MapState farm = context.State.Maps["settlement"];
+        MapState farm = context.State.MapOf("settlement")!;
         List<Cell> open = [.. Around(farm, 13, 10).Where(cell => farm.GroundAt(cell) is Ground.Grass or Ground.Path or Ground.Dirt && farm.SoilAt(cell) is null)];
 
         for (int count = 0; count < 30 && open.Count > 0; count++)
@@ -329,7 +329,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
     private void Clear(ISimContext context)
     {
-        MapState farm = context.State.Maps["settlement"];
+        MapState farm = context.State.MapOf("settlement")!;
 
         foreach (int index in farm.Objects.Where(pair => pair.Value.Item == "painted_egg" && pair.Value.Kind == ObjectKind.Forage).Select(pair => pair.Key).ToList())
         {
@@ -340,7 +340,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
     private void Loose(ISimContext context)
     {
-        MapState farm = context.State.Maps["settlement"];
+        MapState farm = context.State.MapOf("settlement")!;
         List<Cell> open = [.. Around(farm, 12, 9).Where(cell => !context.Active.Any(player => player.Map == farm.Id && MathF.Abs(player.X - cell.X) + MathF.Abs(player.Y - cell.Y) < 4))];
 
         for (int count = 8 + (3 * context.Active.Count()); count > 0 && open.Count > 0; count--)
@@ -355,7 +355,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
     private IEnumerable<Cell> Around(MapState farm, int across, int down)
     {
-        Cell plaza = farm.Places["plaza"];
+        Cell plaza = farm.PlaceOf("settlement", "plaza");
 
         for (int y = plaza.Y - down; y <= plaza.Y + down; y++)
         {

@@ -163,7 +163,7 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
         world.Underway = "";
         world.Works.Add(work.Id);
         world.Count("great_works");
-        MapState map = context.State.Maps["settlement"];
+        MapState map = context.State.MapOf("settlement")!;
 
         switch (work.Id)
         {
@@ -171,22 +171,22 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
                 Light(context, map);
                 break;
             case "drill":
-                settlement.Erect(context, map, Structure(work, 34, 3, 3, 2));
+                settlement.Erect(context, map, Structure(map, work, 34, 3, 3, 2));
                 break;
             case "foundry":
-                settlement.Erect(context, map, Structure(work, 42, 34, 4, 2));
+                settlement.Erect(context, map, Structure(map, work, 42, 34, 4, 2));
                 break;
             case "pump":
-                settlement.Erect(context, map, Structure(work, 46, 35, 3, 2));
+                settlement.Erect(context, map, Structure(map, work, 46, 35, 3, 2));
                 break;
             case "boiler":
-                settlement.Erect(context, map, Structure(work, 2, 43, 3, 2));
+                settlement.Erect(context, map, Structure(map, work, 2, 43, 3, 2));
                 break;
             case "tower":
-                settlement.Erect(context, map, Structure(work, 42, 25, 3, 2));
+                settlement.Erect(context, map, Structure(map, work, 42, 25, 3, 2));
                 break;
             case "airship":
-                settlement.Erect(context, map, Structure(work, 59, 29, 2, 2));
+                settlement.Erect(context, map, Structure(map, work, 59, 29, 2, 2));
                 // She is home the morning she is finished, and every seventh after.
                 world.Count("airship_day", world.Day - world.Total("airship_day"));
                 break;
@@ -199,7 +199,7 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
 
         Mail(context, work.Villager, work.Thanks, work.Id == "airship" ? "aviator_cap" : null);
         context.State.Villagers[work.Villager].Remember($"Day {world.Day}: I finished building {work.Mention} for {world.Name}, from the old makers' designs.");
-        context.Sound("build", map.Id, context.State.Maps[map.Id].Places["plaza"].X, context.State.Maps[map.Id].Places["plaza"].Y);
+        context.Sound("build", map.Id, map.PlaceOf("settlement", "plaza").X, map.PlaceOf("settlement", "plaza").Y);
         context.Announce($"{char.ToUpperInvariant(work.Mention[0])}{work.Mention[1..]}: {(work.Id == "lamps" ? "they are lit!" : "it is built!")}");
 
         if (context.Catalog.Works.All(known => world.Works.Contains(known.Id)))
@@ -211,8 +211,10 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
     // A lamp goes up wherever its place beside a road is still clear; nothing anyone set there is taken away.
     private void Light(ISimContext context, MapState map)
     {
-        foreach (Cell cell in lamps)
+        foreach (Cell lamp in lamps)
         {
+            Cell cell = map.At("settlement", lamp.X, lamp.Y);
+
             if (map.ObjectAt(cell) is null or { Kind: ObjectKind.Weed or ObjectKind.Tree or ObjectKind.Rock or ObjectKind.Stump or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Forage }
                 && map.BuildingAt(cell) is null && map.SoilAt(cell) is null && !context.State.IsDoorway(map, cell))
             {
@@ -258,8 +260,8 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
         context.Announce($"The Skylark is home with {money}g in her hold!");
     }
 
-    private BuildingState Structure(WorkInfo work, int x, int y, int width, int height)
-        => new() { Id = "work_" + work.Id, Sprite = work.Sprite, X = x, Y = y, Width = width, Height = height };
+    private BuildingState Structure(MapState map, WorkInfo work, int x, int y, int width, int height)
+        => new() { Id = "work_" + work.Id, Sprite = work.Sprite, X = map.Origin("settlement").X + x, Y = map.Origin("settlement").Y + y, Width = width, Height = height };
 
     private void Mail(ISimContext context, string villager, string text, string? gift, int count = 1)
         => context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = context.Catalog.Villager(villager)!.Name, Text = text, Gift = gift, Count = count, Day = context.State.World.Day });

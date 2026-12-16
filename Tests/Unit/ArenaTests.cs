@@ -29,12 +29,12 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
     {
         game = new TestGame();
         player = game.Player;
-        Cell door = game.State.Maps["forest"].Buildings.Single(building => building.Id == "arena_gate").Door;
-        game.Clear(game.State.Maps["forest"], new Cell(door.X, door.Y + 2), 1);
+        Cell door = game.State.MapOf("forest")!.Buildings.Single(building => building.Id == "arena_gate").Door;
+        game.Clear(game.State.MapOf("forest")!, new Cell(door.X, door.Y + 2), 1);
         game.Stand(player, new Cell(door.X, door.Y + 1), "forest");
 
         game.Send(player, CommandKind.Interact, door);
-        player.Map.ShouldBe("forest");
+        game.State.AreaOf(player).ShouldBe("forest");
 
         game.Arrive("sable");
         game.Send(player, CommandKind.Interact, door);
@@ -49,8 +49,8 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         game.State.Pets.Add(dog);
         game.Run(1);
 
-        dog.Map.ShouldBe("forest");
-        Cell door = game.State.Maps["forest"].Buildings.Single(building => building.Id == "arena_gate").Door;
+        game.State.AreaOf(dog).ShouldBe("forest");
+        Cell door = game.State.MapOf("forest")!.Buildings.Single(building => building.Id == "arena_gate").Door;
         dog.Y.ShouldBeGreaterThan(door.Y);
     }
 
@@ -62,7 +62,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         game.Walk(player, 0, 1);
         game.Run(1);
 
-        player.Map.ShouldBe("forest");
+        game.State.AreaOf(player).ShouldBe("forest");
     }
 
     /// <summary>The gong brings the first wave after a moment, and does nothing more while it is fought.</summary>
@@ -157,7 +157,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         Bout.Pot.ShouldBe(0);
         Foes.ShouldBeEmpty();
         game.World.Money.ShouldBe(500);
-        player.Map.ShouldBe("forest");
+        game.State.AreaOf(player).ShouldBe("forest");
         player.Activity.ShouldBe(PlayerActivity.Idle);
         player.Health.ShouldBe(player.MaxHealth / 2);
     }
@@ -183,7 +183,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         Knock(bo);
         Pass(26);
         bo.Activity.ShouldBe(PlayerActivity.Idle);
-        bo.Map.ShouldBe("forest");
+        game.State.AreaOf(bo).ShouldBe("forest");
         Bout.Running.ShouldBeTrue();
         game.World.Money.ShouldBe(500);
     }
@@ -195,7 +195,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         Ring();
         Fight();
         Win();
-        game.Stand(player, new Cell(3, 3), "forest");
+        game.Stand(player, game.At("forest", 3, 3), "forest");
         game.Run(0.2f);
         game.World.Money.ShouldBe(540);
         Bout.Running.ShouldBeFalse();
@@ -206,7 +206,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         Win();
         Ring();
         Pass(1.2f);
-        game.Stand(player, new Cell(3, 3), "forest");
+        game.Stand(player, game.At("forest", 3, 3), "forest");
         game.Run(0.2f);
         game.World.Money.ShouldBe(540);
         Bout.Running.ShouldBeFalse();
@@ -223,10 +223,10 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
 
         Bout.Running.ShouldBeFalse();
         Foes.ShouldBeEmpty();
-        player.Map.ShouldBe("forest");
+        game.State.AreaOf(player).ShouldBe("forest");
         game.World.Money.ShouldBe(500);
 
-        game.Simulation.Join("Ada").Map.ShouldBe("forest");
+        game.State.AreaOf(game.Simulation.Join("Ada")).ShouldBe("forest");
     }
 
     /// <summary>The day's end pays what was won and clears the sand.</summary>
@@ -294,7 +294,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         GameState between = Reload();
         between.World.Money.ShouldBe(540);
         between.Arena.Running.ShouldBeFalse();
-        between.Players["ada"].Map.ShouldBe("forest");
+        between.AreaOf(between.Players["ada"]).ShouldBe("forest");
 
         Ring();
         Pass(1.2f);
@@ -302,7 +302,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         during.World.Money.ShouldBe(500);
         during.Arena.Running.ShouldBeFalse();
         during.Enemies.ShouldNotContain(enemy => enemy.Map == "arena");
-        during.Players["ada"].Map.ShouldBe("forest");
+        during.AreaOf(during.Players["ada"]).ShouldBe("forest");
     }
 
     /// <summary>Sable's purse runs out for the day, whoever asks and however the game is reloaded, and fills again overnight.</summary>
@@ -460,31 +460,6 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         player.Energy.ShouldBe(energy);
     }
 
-    /// <summary>A save from before the arena gains it, with whatever stood where the gate rises set aside.</summary>
-    [Test]
-    public void OlderSavesGainTheGate()
-    {
-        game = new TestGame();
-        MapState forest = game.State.Maps["forest"];
-        forest.Buildings.RemoveAll(building => building.Id == "arena_gate");
-        game.State.Maps.Remove("arena");
-        Cell taken = new(41, 16);
-        MapObject chestPlaced = new() { Kind = ObjectKind.Placed, Item = "chest" };
-        forest.Objects[forest.Index(taken)] = chestPlaced;
-        game.Stand(game.Player, new Cell(40, 16), "forest");
-
-        game.Services.Upgrade.Apply(game.State);
-        game.Services.Upgrade.Apply(game.State);
-
-        game.State.Maps.ShouldContainKey("arena");
-        forest.Buildings.Count(building => building.Id == "arena_gate").ShouldBe(1);
-        forest.Objects.Values.ShouldContain(chestPlaced);
-        forest.BuildingAt(taken).ShouldNotBeNull();
-        forest.ObjectAt(taken).ShouldBeNull();
-        forest.IsBlocked(new Cell(41, 18)).ShouldBeFalse();
-        game.Services.Movement.Fits(forest, game.Player.X, game.Player.Y).ShouldBeTrue();
-    }
-
     /// <summary>Losing the pot on purpose does not buy more combat practice than the day's purse is worth.</summary>
     [Test]
     public void LostPotsEarnNoEndlessPractice()
@@ -547,7 +522,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
 
         for (int count = 0; count < 80; count++)
         {
-            game.Context.Drop("stone", 1, "settlement", 20, 20);
+            game.Context.Drop("stone", 1, "overworld", game.At("settlement", 20, 20).X, game.At("settlement", 20, 20).Y);
         }
 
         EndDay();
@@ -555,11 +530,11 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         game.State.Drops.ShouldContain(drop => drop.Item == "champion_standard");
 
         // Nor is any other award, though it lies under a heap of newer things.
-        game.Context.Drop("racing_trophy", 1, "settlement", bo.X, bo.Y);
+        game.Context.Drop("racing_trophy", 1, "arena", bo.X, bo.Y);
 
         for (int spare = 0; spare < 61; spare++)
         {
-            game.Context.Drop("wood", 1, "settlement", bo.X, bo.Y);
+            game.Context.Drop("wood", 1, "arena", bo.X, bo.Y);
         }
 
         game.Services.Days.Advance(game.Context);

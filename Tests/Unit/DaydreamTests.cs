@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of what is made out in the sky from a seat.</summary>
 internal sealed class DaydreamTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell seat = new(40, 36);
+    private readonly Cell seat = TestAt.Of("settlement", 40, 36);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -86,11 +86,11 @@ internal sealed class DaydreamTests(Node testScene) : TestClass(testScene)
 
         player.Dreamt = 0;
         game.World.Daydreams.Clear();
-        game.Clear(home, new Cell(6, 6), 1);
-        home.Objects[home.Index(new Cell(6, 6))] = new MapObject { Kind = ObjectKind.Placed, Item = "armchair", Health = 1 };
+        game.Clear(home, TestAt.Of("settlement", 6, 6), 1);
+        home.Objects[home.Index(TestAt.Of("settlement", 6, 6))] = new MapObject { Kind = ObjectKind.Placed, Item = "armchair", Health = 1 };
         game.Stand(player, new Cell(5, 6), "home");
         player.Activity = PlayerActivity.Sitting;
-        player.Seat = new Cell(6, 6);
+        player.Seat = TestAt.Of("settlement", 6, 6);
         player.ActivitySeconds = 0;
         game.Services.Seating.Update(game.Context, player, 1);
         game.World.Daydreams.ShouldBeEmpty();

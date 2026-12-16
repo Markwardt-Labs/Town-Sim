@@ -15,7 +15,7 @@ internal sealed class SeekerNeedleTests(Node testScene) : TestClass(testScene)
     public void TheNeedleFindsTheNearest()
     {
         TestGame game = new();
-        Cell field = new(20, 30);
+        Cell field = TestAt.Of("settlement", 20, 30);
         game.Clear(game.Farm, field, 8);
         game.Stand(game.Player, field);
 
@@ -34,7 +34,7 @@ internal sealed class SeekerNeedleTests(Node testScene) : TestClass(testScene)
         needle.Sought.ShouldBeNull("nothing lies hidden");
 
         game.Farm.Objects[game.Farm.Index(new Cell(field.X + 6, field.Y))] = new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 };
-        game.Player.Treasure = new TreasureState { Map = "settlement", X = field.X - 3, Y = field.Y };
+        game.Player.Treasure = new TreasureState { Map = game.Farm.Id, X = field.X - 3, Y = field.Y };
         needle.Step(game.State, game.Player, game.Farm, 0.1f);
 
         needle.Sought.ShouldBe(new Vector2(((field.X - 3) * 16) + 8, (field.Y * 16) + 8));

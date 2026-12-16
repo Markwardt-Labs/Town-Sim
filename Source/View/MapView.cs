@@ -117,7 +117,7 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
         }
 
         // The lamp shows on the map once it is lit for the night.
-        if (map.Id == "headland" && state.World.BeaconLit && map.Buildings.FirstOrDefault(tower => tower.Id == "lighthouse") is { } lighthouse)
+        if (state.World.BeaconLit && map.Buildings.FirstOrDefault(tower => tower.Id == "lighthouse") is { } lighthouse)
         {
             DrawCircle(At(lighthouse.X + (lighthouse.Width / 2f), lighthouse.Y + 0.6f), 3.5f, new Color(1, 0.9f, 0.4f));
         }
@@ -139,7 +139,7 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
             DrawCircle(At(animal.X, animal.Y), 1.5f, new Color(0.95f, 0.95f, 0.9f));
         }
 
-        if (map.Id == "settlement")
+        if (map.Has("settlement"))
         {
             foreach (SlimeState slime in state.Slimes)
             {
@@ -240,7 +240,13 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
         foreach (IGrouping<string, Warp> way in map.Warps.Where(warp => warp.Map != map.Id).GroupBy(warp => warp.Map))
         {
             Cell from = way.First().From;
-            string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key.IsVault ? "Undervault" : way.Key == "settlement" ? state.World.Name : way.Key == "isle" ? "Gull Isle" : way.Key == "headland" ? "Gannet Head" : way.Key == "seacave" ? "Sea cave" : way.Key == "hollow" ? "Steaming Hollow" : char.ToUpperInvariant(way.Key[0]) + way.Key[1..];
+            string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key.IsVault ? "Undervault" : way.Key == "seacave" ? "Sea cave" : "";
+
+            if (name.Length == 0)
+            {
+                continue;
+            }
+
             Vector2 spot = Point(map, from.X + 0.5f, from.Y + 0.5f);
             float width = font.GetStringSize(name, HorizontalAlignment.Left, -1, size).X;
             float ascent = font.GetAscent(size);

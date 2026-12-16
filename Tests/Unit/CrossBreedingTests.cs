@@ -3,9 +3,9 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of flowers that bloom side by side and bring up rarer ones.</summary>
 internal sealed class CrossBreedingTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell tulip = new(14, 34);
-    private readonly Cell poppy = new(15, 34);
-    private readonly Cell nursery = new(14, 35);
+    private readonly Cell tulip = TestAt.Of("settlement", 14, 34);
+    private readonly Cell poppy = TestAt.Of("settlement", 15, 34);
+    private readonly Cell nursery = TestAt.Of("settlement", 14, 35);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -81,7 +81,7 @@ internal sealed class CrossBreedingTests(Node testScene) : TestClass(testScene)
     {
         Pair(game.Farm);
 
-        foreach (Cell cell in (Cell[])[new(13, 34), new(16, 34), new(15, 35), new(14, 33), new(15, 33)])
+        foreach (Cell cell in (Cell[])[TestAt.Of("settlement", 13, 34), TestAt.Of("settlement", 16, 34), TestAt.Of("settlement", 15, 35), TestAt.Of("settlement", 14, 33), TestAt.Of("settlement", 15, 33)])
         {
             game.Farm.Soil[game.Farm.Index(cell)] = new SoilState();
         }

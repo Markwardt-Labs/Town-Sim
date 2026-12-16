@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of skipping stones and the other small touches that came with it.</summary>
 internal sealed class SkippingTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell water = new(38, 41);
+    private readonly Cell water = TestAt.Of("settlement", 38, 41);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -13,8 +13,8 @@ internal sealed class SkippingTests(Node testScene) : TestClass(testScene)
     {
         game = new TestGame();
         player = game.Player;
-        game.Clear(game.Farm, new Cell(36, 41), 1);
-        game.Stand(player, new Cell(37, 41));
+        game.Clear(game.Farm, TestAt.Of("settlement", 36, 41), 1);
+        game.Stand(player, TestAt.Of("settlement", 37, 41));
         player.Facing = Direction.Right;
         game.Hold(player, "stone", 3);
     }
@@ -59,7 +59,7 @@ internal sealed class SkippingTests(Node testScene) : TestClass(testScene)
     [Test]
     public void StonesAreNotThrownOnLand()
     {
-        game.Use(player, new Cell(36, 41));
+        game.Use(player, TestAt.Of("settlement", 36, 41));
 
         player.Inventory.CountOf("stone").ShouldBe(3);
     }
@@ -68,7 +68,7 @@ internal sealed class SkippingTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ADyeUsedOnAChestColoursIt()
     {
-        Cell spot = new(36, 41);
+        Cell spot = TestAt.Of("settlement", 36, 41);
         game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "chest" };
         game.Hold(player, game.Services.Catalog.Dyes[0].Item);
 
@@ -82,7 +82,7 @@ internal sealed class SkippingTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ASpentPlantCanBePulledUp()
     {
-        Cell spot = new(36, 41);
+        Cell spot = TestAt.Of("settlement", 36, 41);
         SoilState soil = new() { Crop = "zucchini", Days = 1 };
         game.Farm.Soil[game.Farm.Index(spot)] = soil;
         game.Hold(player, "pickaxe");

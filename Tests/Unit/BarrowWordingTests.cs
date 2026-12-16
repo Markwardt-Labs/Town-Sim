@@ -66,11 +66,11 @@ internal sealed class BarrowWordingTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheTeaBushNamesItsSeasons()
     {
-        Cell cell = new(14, 33);
-        game.Clear(game.Farm, new Cell(14, 34));
+        Cell cell = TestAt.Of("settlement", 14, 33);
+        game.Clear(game.Farm, TestAt.Of("settlement", 14, 34));
         MapObject bush = new() { Kind = ObjectKind.FruitTree, Item = "tea", Age = 10 };
         game.Farm.Objects[game.Farm.Index(cell)] = bush;
-        game.Stand(player, new Cell(14, 34));
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
 
         game.Send(player, CommandKind.Interact, cell);
 

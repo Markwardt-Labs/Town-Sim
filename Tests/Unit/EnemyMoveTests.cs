@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the charges, pounces, spitting, slams and calling of monsters.</summary>
 internal sealed class EnemyMoveTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell lair = new(40, 36);
+    private readonly Cell lair = TestAt.Of("settlement", 40, 36);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -204,7 +204,7 @@ internal sealed class EnemyMoveTests(Node testScene) : TestClass(testScene)
     }
 
     private int Swarms()
-        => game.State.Enemies.Count(enemy => enemy.Kind == "scarab_swarm" && enemy.Map == "settlement");
+        => game.State.Enemies.Count(enemy => enemy.Kind == "scarab_swarm" && game.State.AreaOf(enemy) == "settlement");
 
     /// <summary>Every kind that spits says what, and nothing else does.</summary>
     [Test]

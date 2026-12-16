@@ -3,8 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the cooking skill and its perks.</summary>
 internal sealed class CookingTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell here = new(14, 34);
-    private readonly Cell fire = new(15, 34);
+    private readonly Cell here = TestAt.Of("settlement", 14, 34);
+    private readonly Cell fire = TestAt.Of("settlement", 15, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 

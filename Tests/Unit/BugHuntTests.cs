@@ -51,7 +51,7 @@ internal sealed class BugHuntTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ForageLandsOnTheBeach()
     {
-        MapState coast = game.Services.Actions.Map(game.Context, "coast");
+        MapState coast = game.State.MapOf("coast")!;
         game.World.Cleared.UnionWith(game.Services.Catalog.Obstacles.Select(obstacle => obstacle.Id));
 
         for (int wave = 0; wave < 5; wave++)
@@ -59,6 +59,6 @@ internal sealed class BugHuntTests(Node testScene) : TestClass(testScene)
             game.Services.Director.Encounter(game.Context, "forage", "coast", 5, "");
         }
 
-        coast.Objects.Where(pair => pair.Value.Kind == ObjectKind.Forage).ShouldContain(pair => coast.GroundAt(coast.CellAt(pair.Key)) == Ground.Sand);
+        coast.Objects.Where(pair => pair.Value.Kind == ObjectKind.Forage).ShouldContain(pair => coast.AreaAt(coast.CellAt(pair.Key)) == "coast" && coast.GroundAt(coast.CellAt(pair.Key)) == Ground.Sand);
     }
 }

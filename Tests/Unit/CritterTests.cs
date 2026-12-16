@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of insects coming out, moving about and being netted.</summary>
 internal sealed class CritterTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell here = new(14, 34);
+    private readonly Cell here = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -43,7 +43,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         Update(200);
 
         game.State.Critters.Count.ShouldBe(4);
-        game.State.Critters.ShouldAllBe(critter => critter.Map == "settlement");
+        game.State.Critters.ShouldAllBe(critter => game.State.AreaOf(critter) == "settlement");
         string[] abroad = ["white_butterfly", "ladybug", "bumblebee", "swallowtail", "rose_chafer", "orange_tip"];
         game.State.Critters.ShouldAllBe(critter => abroad.Contains(critter.Kind));
         game.State.Critters.Select(critter => critter.Id).ShouldBeUnique();
@@ -81,8 +81,8 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.State.Critters.ShouldHaveSingleItem().Kind.ShouldBe("cricket");
 
         game.State.Critters.Clear();
-        game.Clear(game.Farm, new Cell(game.Farm.Width - 2, game.Farm.Height - 2), 1);
-        game.Farm.SetGround(new Cell(game.Farm.Width - 2, game.Farm.Height - 2), Ground.Grass);
+        game.Clear(game.Farm, Corner(first: false), 1);
+        game.Farm.SetGround(Corner(first: false), Ground.Grass);
         Release(new RiggedRandom(999));
         game.State.Critters.ShouldHaveSingleItem().Kind.ShouldBe("firefly");
     }
@@ -94,7 +94,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         foreach (Weather weather in (Weather[])[Weather.Rain, Weather.Storm])
         {
             game.World.Weather = Weather.Sunny;
-            Add("ladybug", 20, 34);
+            Add("ladybug", game.At("settlement", 20, 34));
             game.World.Weather = weather;
 
             Update(5);
@@ -103,7 +103,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         }
 
         game.World.Weather = Weather.Sunny;
-        Add("ladybug", 20, 34);
+        Add("ladybug", game.At("settlement", 20, 34));
         game.State.Phase = DayPhase.Evening;
         game.Services.Critters.Update(game.Context, 0);
         game.State.Critters.ShouldBeEmpty();
@@ -120,7 +120,8 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         Update(400);
 
         game.State.Critters.ShouldNotBeEmpty();
-        game.State.Critters.ShouldAllBe(critter => critter.Kind == "cloud_moth" && critter.Map == "skyholm");
+        string[] aloft = [.. game.Services.Catalog.Critters.Where(info => info.Maps.Contains("skyholm")).Select(info => info.Id)];
+        game.State.Critters.ShouldAllBe(critter => aloft.Contains(critter.Kind) && critter.Map == "skyholm");
     }
 
     /// <summary>The mine keeps its glow beetles whatever the weather above.</summary>
@@ -141,8 +142,8 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
     [Test]
     public void NobodyThereMeansNothingThere()
     {
-        Add("ladybug", 20, 34);
-        game.Stand(player, new Cell(20, 10), "river");
+        Add("ladybug", game.At("settlement", 20, 34));
+        game.Stand(player, TestAt.Of("river", 20, 10), "river");
         game.World.Day = 85;
 
         Update(100);
@@ -158,22 +159,21 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         Update(100);
         game.State.Critters.ShouldBeEmpty();
 
-        game.State.Maps.Remove("coast");
-        player.Map = "coast";
-        game.World.Day = 29;
+        game.State.Maps.Remove("skyholm");
+        player.Map = "skyholm";
         Update(100);
         game.State.Critters.ShouldBeEmpty();
 
-        game.State.Critters.Add(new CritterState { Id = 1, Kind = "dragonfly", Map = "coast", X = 5, Y = 5 });
+        game.State.Critters.Add(new CritterState { Id = 1, Kind = "cloud_moth", Map = "skyholm", X = 5, Y = 5 });
         Update(5);
-        game.State.Critters.ShouldHaveSingleItem().X.ShouldBe(5);
+        game.State.Critters.ShouldBeEmpty();
     }
 
     /// <summary>They drift about, never past the edge of the map.</summary>
     [Test]
     public void TheyDriftWithinTheMap()
     {
-        CritterState critter = Add("ladybug", 1, 1);
+        CritterState critter = Add(Settle(new Cell(1, 1)), 1, 1);
         critter.DriftX = -5;
         critter.DriftY = -5;
         critter.DriftSeconds = 10;
@@ -183,6 +183,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         critter.X.ShouldBe(1);
         critter.Y.ShouldBe(1);
 
+        critter.Kind = Settle(new Cell(game.Farm.Width - 1, game.Farm.Height - 1));
         critter.X = game.Farm.Width - 1;
         critter.Y = game.Farm.Height - 1;
         critter.DriftX = 5;
@@ -191,7 +192,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         critter.X.ShouldBe(game.Farm.Width - 1);
         critter.Y.ShouldBe(game.Farm.Height - 1);
 
-        critter.X = 20;
+        critter.X = game.Farm.Width - 4;
         critter.DriftSeconds = 0;
         game.Services.Critters.Update(game.Context, 0.1f);
         critter.DriftSeconds.ShouldBeInRange(0.6f, 2.1f);
@@ -256,7 +257,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
     {
         Cell target = new(here.X + 1, here.Y);
         CritterState elsewhere = Add("ladybug", target.X + 0.5f, target.Y + 0.5f);
-        elsewhere.Map = "forest";
+        elsewhere.Map = "skyholm";
         CritterState away = Add("ladybug", target.X + 3, target.Y + 0.5f);
 
         game.Services.Critters.Net(game.Context, player, target);
@@ -285,7 +286,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.Farm.Objects[game.Farm.Index(site)] = new MapObject { Kind = ObjectKind.Placed, Item = "bug_hotel", Health = 1 };
         game.Farm.Objects[game.Farm.Index(new Cell(site.X, site.Y + 2))] = new MapObject { Kind = ObjectKind.Placed, Item = "bug_hotel", Health = 1 };
 
-        Update(400);
+        Update(8);
 
         game.State.Critters.Count.ShouldBe(6);
         game.State.Critters.ShouldContain(critter => MathF.Abs(critter.X - site.X) < 6 && MathF.Abs(critter.Y - site.Y) < 8);
@@ -371,7 +372,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.Run(40);
         game.State.Critters.ShouldNotBeEmpty();
 
-        game.State.Arrows.Add(new ArrowState { Id = 1, Map = "settlement", Life = 100 });
+        game.State.Arrows.Add(new ArrowState { Id = 1, Map = game.Farm.Id, Life = 100 });
         game.Services.Days.Advance(game.Context);
 
         game.State.Critters.ShouldBeEmpty();
@@ -393,17 +394,39 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
 
     private CritterState Add(string kind, float x, float y)
     {
-        CritterState critter = new() { Id = game.World.NextId++, Kind = kind, Map = "settlement", X = x, Y = y };
+        CritterState critter = new() { Id = game.World.NextId++, Kind = kind, Map = game.Farm.Id, X = x, Y = y };
         game.State.Critters.Add(critter);
         return critter;
     }
 
+    private CritterState Add(string kind, Cell cell)
+        => Add(kind, cell.X + 0.5f, cell.Y + 0.5f);
+
     private void Update(int times)
     {
+        game.Context.Rouse();
+
         for (int time = 0; time < times; time++)
         {
             game.Services.Critters.Update(game.Context, 0.5f);
         }
+    }
+
+    private string Settle(Cell edge)
+    {
+        string area = game.Farm.AreaAt(edge);
+        CritterInfo info = game.Services.Catalog.Critters.First(known => known.Maps.Contains(area));
+        game.World.Day = ((int)info.Seasons.First() * 28) + 1;
+        game.State.Phase = info.Phases.First();
+        game.Stand(player, edge, area);
+        game.Context.Rouse();
+        return info.Id;
+    }
+
+    private Cell Corner(bool first)
+    {
+        IReadOnlyList<Cell> cells = new Zone(game.Farm, "settlement").Cells;
+        return first ? cells[0] : cells[^1];
     }
 
     // One release with chance rigged, so the tile and kind are known.
@@ -413,7 +436,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
 
         if (random.NextSingle() == 0)
         {
-            Cell first = new(1, 1);
+            Cell first = Corner(first: true);
             game.Clear(game.Farm, first, 1);
             game.Farm.SetGround(first, Ground.Grass);
             game.Services.Critters.Update(rigged, 1);

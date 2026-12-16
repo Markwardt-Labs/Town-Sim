@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of loading, waiting on and collecting from machines.</summary>
 internal sealed class MachineTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 

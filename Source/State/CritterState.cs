@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>An insect abroad on a map.</summary>
-internal sealed class CritterState
+internal sealed class CritterState : IPlaced
 {
     /// <summary>Gets or sets the identifier.</summary>
     public int Id { get; set; }

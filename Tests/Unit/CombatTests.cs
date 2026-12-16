@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of fighting, being downed and being helped up.</summary>
 internal sealed class CombatTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell here = new(14, 34);
+    private readonly Cell here = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -129,7 +129,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
 
         player.Activity.ShouldBe(PlayerActivity.Idle);
         player.Health.ShouldBe(50);
-        player.Map.ShouldBe("settlement");
+        game.State.AreaOf(player).ShouldBe("settlement");
         game.World.Money.ShouldBe(500);
     }
 
@@ -138,7 +138,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
     public void TheDownedGoHomeInTime()
     {
         PlayerState friend = game.Simulation.Join("Bo");
-        game.Stand(friend, new Cell(40, 20));
+        game.Stand(friend, TestAt.Of("settlement", 40, 20));
         game.State.Enemies.Clear();
         player.Activity = PlayerActivity.Downed;
         player.ActivitySeconds = 25;
@@ -179,17 +179,17 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         game.World.Day = 2;
         game.State.Phase = DayPhase.Evening;
         game.Run(100);
-        game.State.Enemies.Count(enemy => enemy.Map == "settlement").ShouldBe(2);
+        game.State.Enemies.Count(enemy => game.State.AreaOf(enemy) == "settlement").ShouldBe(2);
 
         game.State.Enemies.Clear();
         game.Run(100);
-        game.State.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
+        game.State.Enemies.ShouldNotContain(enemy => game.State.AreaOf(enemy) == "settlement");
 
         game.State.Enemies.Clear();
         game.Arrive("sable");
         game.World.Day = 3;
         game.Run(60);
-        game.State.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
+        game.State.Enemies.ShouldNotContain(enemy => game.State.AreaOf(enemy) == "settlement");
     }
 
     /// <summary>Saving and loading does not let an evening's slimes call again, nor start the wait for them over.</summary>
@@ -214,7 +214,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
             again.Step(1);
         }
 
-        loaded.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
+        loaded.Enemies.ShouldNotContain(enemy => game.State.AreaOf(enemy) == "settlement");
     }
 
     /// <summary>The morning and afternoon, and any festival day, are free of slimes.</summary>
@@ -227,13 +227,13 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         {
             game.State.Phase = phase;
             game.Run(60);
-            game.State.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
+            game.State.Enemies.ShouldNotContain(enemy => game.State.AreaOf(enemy) == "settlement");
         }
 
         game.State.Phase = DayPhase.Evening;
         game.World.Festival = "Harvest Fair";
         game.Run(60);
-        game.State.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
+        game.State.Enemies.ShouldNotContain(enemy => game.State.AreaOf(enemy) == "settlement");
     }
 
     private EnemyState Spawn(string kind, Cell cell)

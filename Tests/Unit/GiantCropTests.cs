@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of crops that grow into one another.</summary>
 internal sealed class GiantCropTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell corner = new(14, 34);
+    private readonly Cell corner = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -41,7 +41,7 @@ internal sealed class GiantCropTests(Node testScene) : TestClass(testScene)
                 game.Farm.IsBlocked(cell).ShouldBeTrue();
             }
 
-            game.Context.ChangedMaps.ShouldContain("settlement");
+            game.Context.ChangedMaps.ShouldContain(game.Farm.Id);
         }
 
         game.Messages.ShouldContain("A giant pumpkin has grown on the farm! Fell it with an axe.");
@@ -169,7 +169,7 @@ internal sealed class GiantCropTests(Node testScene) : TestClass(testScene)
         List<DropState> drops = [.. game.State.Drops.Where(drop => drop.Item == "pumpkin")];
         int count = drops.Sum(drop => drop.Count);
         count.ShouldBeInRange(15, 21);
-        drops.ShouldAllBe(drop => drop.Count >= 1 && drop.Count <= 3 && drop.Map == "settlement");
+        drops.ShouldAllBe(drop => drop.Count >= 1 && drop.Count <= 3 && game.State.AreaOf(drop) == "settlement");
         drops.ShouldAllBe(drop => MathF.Abs(drop.X - corner.X - 1) <= 2.5f && MathF.Abs(drop.Y - corner.Y - 1) <= 2.5f);
         game.World.Total("harvest").ShouldBe(harvested + count);
         game.World.Total("giant").ShouldBe(1);

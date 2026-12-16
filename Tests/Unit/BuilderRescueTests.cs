@@ -18,8 +18,8 @@ internal sealed class BuilderRescueTests(Node testScene) : TestClass(testScene)
     [Test]
     public void BuildersRescueCrops()
     {
-        Cell ripe = new(27, 26);
-        Cell young = new(28, 27);
+        Cell ripe = TestAt.Of("settlement", 27, 26);
+        Cell young = TestAt.Of("settlement", 28, 27);
         game.Farm.Soil[game.Farm.Index(ripe)] = new SoilState { Crop = "parsnip", Days = game.Services.Catalog.Crops["parsnip"].Days };
         game.Farm.Soil[game.Farm.Index(young)] = new SoilState { Crop = "pumpkin", Days = 1 };
 
@@ -30,7 +30,7 @@ internal sealed class BuilderRescueTests(Node testScene) : TestClass(testScene)
         Dropped("parsnip").ShouldBe(1);
         Dropped("pumpkin_seeds").ShouldBe(1);
         Dropped("pumpkin").ShouldBe(0);
-        game.State.Drops.Where(drop => drop.Item == "parsnip" || drop.Item == "pumpkin_seeds").ShouldAllBe(drop => drop.Map == "settlement" && drop.Y > 28);
+        game.State.Drops.Where(drop => drop.Item == "parsnip" || drop.Item == "pumpkin_seeds").ShouldAllBe(drop => game.State.AreaOf(drop) == "settlement" && drop.Y > 28);
         game.Messages.ShouldContain("The builders dug up what was planted in their way and left it by the door.");
     }
 
@@ -38,7 +38,7 @@ internal sealed class BuilderRescueTests(Node testScene) : TestClass(testScene)
     [Test]
     public void APlantThatHasAlreadyYieldedGivesNoSeedBack()
     {
-        Cell spent = new(28, 27);
+        Cell spent = TestAt.Of("settlement", 28, 27);
         game.Farm.Soil[game.Farm.Index(spent)] = new SoilState { Crop = "pumpkin", Days = 1, Harvested = true };
 
         Build("well");
@@ -52,7 +52,7 @@ internal sealed class BuilderRescueTests(Node testScene) : TestClass(testScene)
     public void AYoungCrossBredFlowerHasNoSeedToGiveBack()
     {
         CropInfo hybrid = game.Services.Catalog.Crops.Values.First(crop => crop.IsHybrid);
-        Cell young = new(28, 27);
+        Cell young = TestAt.Of("settlement", 28, 27);
         game.Farm.Soil[game.Farm.Index(young)] = new SoilState { Crop = hybrid.Id, Days = 1 };
 
         Build("well");
@@ -64,7 +64,7 @@ internal sealed class BuilderRescueTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EmptyBedsAreNotMentioned()
     {
-        game.Farm.Soil[game.Farm.Index(new Cell(27, 26))] = new SoilState();
+        game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 27, 26))] = new SoilState();
 
         Build("well");
 

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of wearing rings and what each does.</summary>
 internal sealed class RingTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -108,13 +108,13 @@ internal sealed class RingTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ATopazSoftensBlows()
     {
-        game.Services.Combat.Blast(game.Context, null, "settlement", player.X, player.Y, 3);
+        game.Services.Combat.Blast(game.Context, null, game.Farm.Id, player.X, player.Y, 3);
         player.Health.ShouldBe(80);
 
         player.Health = 100;
         player.Invulnerable = 0;
         player.Ring = "topaz_ring";
-        game.Services.Combat.Blast(game.Context, null, "settlement", player.X, player.Y, 3);
+        game.Services.Combat.Blast(game.Context, null, game.Farm.Id, player.X, player.Y, 3);
         player.Health.ShouldBe(86);
     }
 
@@ -136,7 +136,7 @@ internal sealed class RingTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AnAmethystReachesFurther()
     {
-        game.Context.Drop("wood", 1, "settlement", player.X + 4, player.Y);
+        game.Context.Drop("wood", 1, game.Farm.Id, player.X + 4, player.Y);
         DropState drop = game.State.Drops[^1];
 
         game.Run(0.2f);
@@ -176,7 +176,7 @@ internal sealed class RingTests(Node testScene) : TestClass(testScene)
     {
         player.Ring = ring;
         game.State.Enemies.Clear();
-        EnemyState enemy = new() { Id = 500, Kind = "golem", Map = "settlement", X = player.X + 0.8f, Y = player.Y, Health = 360 };
+        EnemyState enemy = new() { Id = 500, Kind = "golem", Map = game.Farm.Id, X = player.X + 0.8f, Y = player.Y, Health = 360 };
         game.State.Enemies.Add(enemy);
         game.Hold(player, "sword");
         game.Use(player, new Cell((int)player.X + 1, (int)player.Y));

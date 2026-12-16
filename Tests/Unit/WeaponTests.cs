@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the spear and the war hammer.</summary>
 internal sealed class WeaponTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell here = new(14, 34);
+    private readonly Cell here = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -133,7 +133,7 @@ internal sealed class WeaponTests(Node testScene) : TestClass(testScene)
 
     private EnemyState Golem(float dx, float dy)
     {
-        EnemyState enemy = new() { Id = 500 + game.State.Enemies.Count, Kind = "golem", Map = "settlement", X = player.X + dx, Y = player.Y + dy, Health = 360 };
+        EnemyState enemy = new() { Id = 500 + game.State.Enemies.Count, Kind = "golem", Map = game.Farm.Id, X = player.X + dx, Y = player.Y + dy, Health = 360 };
         game.State.Enemies.Add(enemy);
         return enemy;
     }

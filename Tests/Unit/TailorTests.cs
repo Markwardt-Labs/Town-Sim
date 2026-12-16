@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of Teasel the tailor, the dye vat and loom, dyed decorations, outfit colours and the sewing circle.</summary>
 internal sealed class TailorTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -46,30 +46,15 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>A save from before the tailor gains them and their places.</summary>
-    [Test]
-    public void AnOlderSaveGainsThem()
-    {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        MapState farm = state.Maps["settlement"];
-        state.Villagers.Remove("teasel");
-        farm.Places.Remove("door_teasel");
-        farm.Places.Remove("work_teasel");
-
-        game.Services.Upgrade.Apply(state);
-
-        state.Villagers["teasel"].Arrived.ShouldBeFalse();
-        farm.Places.ShouldContainKey("door_teasel");
-        farm.Places.ShouldContainKey("work_teasel");
-    }
-
     /// <summary>Whatever the seed, the house stands clear of the others and can be walked to once wild growth is cleared.</summary>
     [Test]
     public void TheHouseCanAlwaysBeReached()
     {
         IMapGenerator generator = game.Services.Generator;
         Pathfinder pathfinder = new();
-        BuildingState theirs = generator.House("house_teasel", "house_teasel", 3, generator.DoorOf("teasel"));
+        Cell origin = TestAt.Of("settlement", 0, 0);
+        Cell Local(string owner) => new(generator.DoorOf(owner).X - origin.X, generator.DoorOf(owner).Y - origin.Y);
+        BuildingState theirs = generator.House("house_teasel", "house_teasel", 3, Local("teasel"));
         BuildingState[] projects =
         [
             new() { Id = "well", Sprite = "well", X = 27, Y = 26, Width = 2, Height = 2 },
@@ -92,7 +77,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
 
             foreach (VillagerInfo info in game.Services.Catalog.Villagers)
             {
-                map.Buildings.Add(generator.House("house_" + info.Id, "house_" + info.Id, 3, generator.DoorOf(info.Id)));
+                map.Buildings.Add(generator.House("house_" + info.Id, "house_" + info.Id, 3, Local(info.Id)));
             }
 
             map.Buildings.AddRange(projects);
@@ -230,7 +215,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         game.Farm.ObjectAt(spot)!.Dye.ShouldBe("blue");
         player.Inventory.CountOf("dye_blue").ShouldBe(1);
         game.World.Total("dyed").ShouldBe(1);
-        game.Context.ChangedCells.ShouldContain(("settlement", game.Farm.Index(spot)));
+        game.Context.ChangedCells.ShouldContain((game.Farm.Id, game.Farm.Index(spot)));
 
         Interact();
         player.Inventory.CountOf("dye_blue").ShouldBe(1);
@@ -254,7 +239,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         player.X.ShouldBeGreaterThan(spot.X + 0.4f, "the rug is walked on, not walked around");
 
         GameState copy = JsonSerializer.Deserialize<GameState>(JsonSerializer.Serialize(game.State))!;
-        copy.Maps["settlement"].ObjectAt(spot)!.Dye.ShouldBe("green");
+        copy.MapOf("settlement")!.ObjectAt(spot)!.Dye.ShouldBe("green");
     }
 
     /// <summary>Taking up a dyed decoration returns its dye along with it.</summary>

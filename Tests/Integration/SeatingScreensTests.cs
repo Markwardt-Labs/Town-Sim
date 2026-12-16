@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of how sitting, shaking, floating numbers, the dawn and the day's tally look on screen.</summary>
 internal sealed class SeatingScreensTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell seat = new(30, 30);
+    private readonly Cell seat = TestAt.Of("settlement", 30, 30);
     private ScreenServices screens = null!;
     private TestGame game = null!;
     private FakeSession session = null!;
@@ -180,7 +180,7 @@ internal sealed class SeatingScreensTests(Node testScene) : TestClass(testScene)
     {
         foreach ((string kind, int amount) in ((string, int)[])[("damage", 14), ("harm", 8), ("mend", 25)])
         {
-            session.Pending.Add(new SimEvent { Kind = SimEventKind.Effect, Text = kind, Map = "settlement", X = seat.X, Y = seat.Y, Value = amount });
+            session.Pending.Add(new SimEvent { Kind = SimEventKind.Effect, Text = kind, Map = game.Farm.Id, X = seat.X, Y = seat.Y, Value = amount });
         }
 
         await TestScene.Frames(3);

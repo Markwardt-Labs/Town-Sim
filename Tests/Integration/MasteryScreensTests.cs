@@ -76,7 +76,7 @@ internal sealed class MasteryScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TheBasketIsShownAsTheGolems()
     {
-        Cell post = new(15, 34);
+        Cell post = TestAt.Of("settlement", 15, 34);
         game.Clear(game.Farm, post, 2);
         game.Farm.Objects[game.Farm.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "harvest_golem", Health = 1, Contents = [new ItemStack { Item = "parsnip", Count = 4 }, null] };
 

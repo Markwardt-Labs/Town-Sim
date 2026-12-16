@@ -57,7 +57,7 @@ internal sealed class GreenhouseTests(Node testScene) : TestClass(testScene)
             game.Run(0.1f);
         }
 
-        player.Map.ShouldBe("settlement");
+        game.State.AreaOf(player).ShouldBe("settlement");
         ((int)player.X, (int)player.Y).ShouldBe((building.Door.X, building.Door.Y + 1));
     }
 
@@ -138,8 +138,8 @@ internal sealed class GreenhouseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheYardIsSwept()
     {
-        Cell weed = new(7, 31);
-        Cell chest = new(8, 31);
+        Cell weed = TestAt.Of("settlement", 7, 31);
+        Cell chest = TestAt.Of("settlement", 8, 31);
         game.Farm.Objects[game.Farm.Index(weed)] = new MapObject { Kind = ObjectKind.Weed, Item = "weed" };
         game.Farm.Objects[game.Farm.Index(chest)] = new MapObject { Kind = ObjectKind.Placed, Item = "chest" };
 

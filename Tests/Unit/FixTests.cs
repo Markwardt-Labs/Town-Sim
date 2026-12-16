@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests that old faults stay mended: walking, placing, falling, casting, night visitors and request rewards.</summary>
 internal sealed class FixTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -45,7 +45,7 @@ internal sealed class FixTests(Node testScene) : TestClass(testScene)
     {
         game.Arrive("rowan");
         VillagerState rowan = game.State.Villagers["rowan"];
-        Cell well = game.Farm.Places["well"];
+        Cell well = game.Farm.PlaceOf("settlement", "well");
         List<Cell> grown = [.. from y in Enumerable.Range(well.Y - 1, 3) from x in Enumerable.Range(well.X - 1, 3) select new Cell(x, y)];
 
         foreach (Cell cell in grown)
@@ -65,8 +65,8 @@ internal sealed class FixTests(Node testScene) : TestClass(testScene)
     public void NoTwoGatherOnOneTile()
     {
         game.Arrive([.. game.State.Villagers.Keys]);
-        game.Farm.Buildings.Add(new BuildingState { Id = "market35", Sprite = "market_stall", X = 35, Y = 28, Width = 3, Height = 2 });
-        game.Farm.Buildings.Add(new BuildingState { Id = "market38", Sprite = "market_stall", X = 38, Y = 28, Width = 3, Height = 2 });
+        game.Farm.Buildings.Add(new BuildingState { Id = "market35", Sprite = "market_stall", X = TestAt.Of("settlement", 35, 28).X, Y = TestAt.Of("settlement", 35, 28).Y, Width = 3, Height = 2 });
+        game.Farm.Buildings.Add(new BuildingState { Id = "market38", Sprite = "market_stall", X = TestAt.Of("settlement", 38, 28).X, Y = TestAt.Of("settlement", 38, 28).Y, Width = 3, Height = 2 });
 
         foreach (string place in (string[])["plaza", "market", "pond", "well", "mine_entrance"])
         {
@@ -155,11 +155,11 @@ internal sealed class FixTests(Node testScene) : TestClass(testScene)
 
         game.Run(60);
 
-        game.State.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
+        game.State.Enemies.ShouldNotContain(enemy => game.State.AreaOf(enemy) == "settlement");
 
         player.InMenu = false;
         game.Run(30);
-        game.State.Enemies.ShouldContain(enemy => enemy.Map == "settlement");
+        game.State.Enemies.ShouldContain(enemy => game.State.AreaOf(enemy) == "settlement");
     }
 
     /// <summary>A request never pays more than a shop asks for the same goods.</summary>

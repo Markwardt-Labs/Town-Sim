@@ -112,7 +112,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         state.Map = "settlement";
         state.X = door.X + 0.5f;
         state.Y = door.Y + 1.5f;
-        MapState map = context.State.Maps["settlement"];
+        MapState map = context.State.MapOf("settlement")!;
         Raise(context, map, generator.House("house_" + villager, "house_" + villager, 0, door));
         context.Announce($"{info.Name} the {info.Role.ToLowerInvariant()} has moved to {context.State.World.Name}!");
         Mail(context, info.Name, $"I have pitched my tent. Come and say hello. {info.Offers}");
@@ -186,8 +186,8 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         // The mended boat is left riding beside the landing.
         if (obstacle == "skiff")
         {
-            MapState coast = context.State.Maps["coast"];
-            coast.Objects[coast.Index(new Cell(23, 28))] = new MapObject { Kind = ObjectKind.Scenery, Item = "boat", Health = 1 };
+            MapState coast = context.State.MapOf("coast")!;
+            coast.Objects[coast.Index(coast.At("coast", 23, 28))] = new MapObject { Kind = ObjectKind.Scenery, Item = "boat", Health = 1 };
             context.Touch(coast);
         }
 
@@ -225,7 +225,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
 
         world.Projects.Add(project);
-        MapState map = context.State.Maps["settlement"];
+        MapState map = context.State.MapOf("settlement")!;
 
         switch (project)
         {
@@ -235,38 +235,38 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 Remodel(context);
                 break;
             case "well":
-                Raise(context, map, new BuildingState { Id = "well", Sprite = "well", X = 27, Y = 26, Width = 2, Height = 2 });
+                Raise(context, map, new BuildingState { Id = "well", Sprite = "well", X = map.Origin("settlement").X + 27, Y = map.Origin("settlement").Y + 26, Width = 2, Height = 2 });
                 break;
             case "coop":
-                Raise(context, map, new BuildingState { Id = "coop", Sprite = "coop", X = 51, Y = 39, Width = 4, Height = 3 });
+                Raise(context, map, new BuildingState { Id = "coop", Sprite = "coop", X = map.Origin("settlement").X + 51, Y = map.Origin("settlement").Y + 39, Width = 4, Height = 3 });
                 Sweep(context, map, 50, 42, 13, 5);
                 break;
             case "barn":
-                Raise(context, map, new BuildingState { Id = "barn", Sprite = "barn", X = 56, Y = 39, Width = 5, Height = 3 });
+                Raise(context, map, new BuildingState { Id = "barn", Sprite = "barn", X = map.Origin("settlement").X + 56, Y = map.Origin("settlement").Y + 39, Width = 5, Height = 3 });
                 Sweep(context, map, 50, 42, 13, 5);
                 break;
             case "hutch":
-                Raise(context, map, new BuildingState { Id = "hutch", Sprite = "hutch", X = 34, Y = 31, Width = 5, Height = 3 });
+                Raise(context, map, new BuildingState { Id = "hutch", Sprite = "hutch", X = map.Origin("settlement").X + 34, Y = map.Origin("settlement").Y + 31, Width = 5, Height = 3 });
                 Sweep(context, map, 33, 34, 8, 6);
                 break;
             case "greenhouse":
-                Raise(context, map, new BuildingState { Id = "greenhouse", Sprite = "greenhouse", X = 2, Y = 28, Width = 5, Height = 3 });
+                Raise(context, map, new BuildingState { Id = "greenhouse", Sprite = "greenhouse", X = map.Origin("settlement").X + 2, Y = map.Origin("settlement").Y + 28, Width = 5, Height = 3 });
                 Sweep(context, map, 1, 28, 8, 5);
                 break;
             case "stable":
-                Raise(context, map, new BuildingState { Id = "stable", Sprite = "stable", X = 2, Y = 36, Width = 4, Height = 3 });
+                Raise(context, map, new BuildingState { Id = "stable", Sprite = "stable", X = map.Origin("settlement").X + 2, Y = map.Origin("settlement").Y + 36, Width = 4, Height = 3 });
                 Sweep(context, map, 1, 35, 8, 6);
                 break;
             case "workshop":
-                Raise(context, map, new BuildingState { Id = "workshop", Sprite = "workshop", X = 57, Y = 18, Width = 5, Height = 3 });
+                Raise(context, map, new BuildingState { Id = "workshop", Sprite = "workshop", X = map.Origin("settlement").X + 57, Y = map.Origin("settlement").Y + 18, Width = 5, Height = 3 });
                 break;
             case "tavern":
-                Raise(context, map, new BuildingState { Id = "tavern", Sprite = "tavern", X = 41, Y = 29, Width = 7, Height = 4 });
+                Raise(context, map, new BuildingState { Id = "tavern", Sprite = "tavern", X = map.Origin("settlement").X + 41, Y = map.Origin("settlement").Y + 29, Width = 7, Height = 4 });
                 break;
             case "market":
                 foreach (int column in (int[])[35, 38])
                 {
-                    Raise(context, map, new BuildingState { Id = "market" + column, Sprite = "market_stall", X = column, Y = 28, Width = 3, Height = 2 });
+                    Raise(context, map, new BuildingState { Id = "market" + column, Sprite = "market_stall", X = map.Origin("settlement").X + column, Y = map.Origin("settlement").Y + 28, Width = 3, Height = 2 });
                 }
 
                 break;
@@ -290,7 +290,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             : here >= 4 && world.Projects.Contains("well") ? 3
             : here >= 2 && world.HomeTier >= 1 ? 2
             : 1;
-        MapState map = context.State.Maps["settlement"];
+        MapState map = context.State.MapOf("settlement")!;
 
         if (tier > world.Tier)
         {
@@ -372,7 +372,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     // Clears the wild growth from a yard or a way in, leaving whatever the players put there.
     private void Sweep(ISimContext context, MapState map, int left, int top, int width, int height)
     {
-        foreach (Cell cell in from y in Enumerable.Range(top, height) from x in Enumerable.Range(left, width) select new Cell(x, y))
+        foreach (Cell cell in from y in Enumerable.Range(map.Origin("settlement").Y + top, height) from x in Enumerable.Range(map.Origin("settlement").X + left, width) select new Cell(x, y))
         {
             if (map.ObjectAt(cell) is { Kind: ObjectKind.Tree or ObjectKind.Stump or ObjectKind.Rock or ObjectKind.Weed or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Forage or ObjectKind.DigSpot or ObjectKind.Keepsake or ObjectKind.RainbowEnd or ObjectKind.FairyRing })
             {
@@ -427,7 +427,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     private void Vacate(ISimContext context, MapState outside, string owner)
     {
         string room = "house_" + owner;
-        Cell door = outside.Places["door_" + owner];
+        Cell door = outside.PlaceOf("settlement", "door_" + owner);
 
         foreach (PlayerState player in context.State.Players.Values.Where(player => player.Map == room))
         {
@@ -502,6 +502,8 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         Dictionary<string, int> saved = [];
         Cell front = new(building.Door.X, building.Door.Y + 1);
+        RegionInfo? region = context.Catalog.Region(map.AreaAt(new Cell(building.X, building.Y)));
+        (int left, int top, int across, int down) = region is null ? (0, 0, map.Width, map.Height) : (region.X, region.Y, region.Width, region.Height);
 
         for (int row = building.Y; row <= building.Y + building.Height; row++)
         {
@@ -515,7 +517,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 }
 
                 // The treeline around the map is its wall, and stays whole.
-                bool border = column <= 0 || row <= 0 || column >= map.Width - 1 || row >= map.Height - 1;
+                bool border = column <= left || row <= top || column >= left + across - 1 || row >= top + down - 1;
 
                 if (!border && map.ObjectAt(cell) is { Kind: not (ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item is not ("mailbox" or "aether_lamp")
                     && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Treasure) || building.Covers(cell) || (cell == front && map.IsBlocked(cell))))
@@ -645,8 +647,10 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             _ => [("flower_pot", [new(26, 27), new(38, 27)]), ("torch", [new(6, 23), new(57, 22), new(30, 44), new(33, 4)])],
         };
 
-        foreach ((string item, Cell[] cells) in sets)
+        foreach ((string item, Cell[] local) in sets)
         {
+            Cell[] cells = [.. local.Select(cell => map.At("settlement", cell.X, cell.Y))];
+
             // A snowman is no reason to go without, though its hat is left where it stood.
             foreach (Cell cell in cells.Where(cell => map.ObjectAt(cell) is null or { Kind: ObjectKind.Figure or ObjectKind.RainbowEnd or ObjectKind.FairyRing } && map.BuildingAt(cell) is null && map.SoilAt(cell) is null))
             {

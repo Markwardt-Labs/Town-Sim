@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of watering at the turn of a season, of who shops and when, of a thrifty cook with a full pack and of the worn ruins.</summary>
 internal sealed class SeasonTurnTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(15, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 15, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -79,11 +79,11 @@ internal sealed class SeasonTurnTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheRuinsFloorIsWornAtTheEdges()
     {
-        MapState ruins = game.State.Maps["ruins"];
+        MapState ruins = game.State.MapOf("ruins")!;
 
-        Enumerable.Range(7, 18).Select(y => ruins.GroundAt(new Cell(19, y))).Where(ground => ground != Ground.Path).Distinct().Count().ShouldBeGreaterThan(1);
-        Enumerable.Range(22, 13).Select(x => ruins.GroundAt(new Cell(x, 6))).Distinct().Count().ShouldBeGreaterThan(1);
-        ruins.GroundAt(new Cell(19, 15)).ShouldBe(Ground.Path);
-        ruins.GroundAt(new Cell(20, 15)).ShouldBe(Ground.Stone);
+        Enumerable.Range(7, 18).Select(y => ruins.GroundAt(TestAt.Of("ruins", 19, y))).Where(ground => ground != Ground.Path).Distinct().Count().ShouldBeGreaterThan(1);
+        Enumerable.Range(22, 13).Select(x => ruins.GroundAt(TestAt.Of("ruins", x, 6))).Distinct().Count().ShouldBeGreaterThan(1);
+        ruins.GroundAt(TestAt.Of("ruins", 19, 15)).ShouldBe(Ground.Path);
+        ruins.GroundAt(TestAt.Of("ruins", 20, 15)).ShouldBe(Ground.Stone);
     }
 }

@@ -14,7 +14,7 @@ internal sealed class VillagerPlaceTests(Node testScene) : TestClass(testScene)
         game = new TestGame();
         game.Arrive([.. game.State.Villagers.Keys]);
         game.State.Enemies.Clear();
-        game.Player.Map = "forest";
+        game.Player.Map = "overworld";
     }
 
     /// <summary>Whoever is sent wherever it may be, each villager stands on open ground of their own and never on the way out to another map.</summary>
@@ -60,7 +60,7 @@ internal sealed class VillagerPlaceTests(Node testScene) : TestClass(testScene)
 
         foreach (VillagerState villager in game.State.Villagers.Values)
         {
-            pathfinder.Find(game.Farm, game.Farm.Places["plaza"], new Cell((int)villager.X, (int)villager.Y)).ShouldNotBeEmpty(villager.Id);
+            pathfinder.Find(game.Farm, game.Farm.PlaceOf("settlement", "plaza"), new Cell((int)villager.X, (int)villager.Y)).ShouldNotBeEmpty(villager.Id);
         }
     }
 
@@ -146,9 +146,9 @@ internal sealed class VillagerPlaceTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AFenceAcrossTheWayIsWalkedRound()
     {
-        game.Player.Map = "settlement";
+        game.Player.Map = "overworld";
         VillagerState villager = game.State.Villagers["rowan"];
-        Cell start = new(14, 34);
+        Cell start = TestAt.Of("settlement", 14, 34);
         game.Clear(game.Farm, start);
         (villager.X, villager.Y) = (start.X + 0.5f, start.Y + 0.6f);
         villager.Schedule = [new ScheduleEntry { Phase = DayPhase.Morning, Place = "plaza", Activity = "waiting" }];

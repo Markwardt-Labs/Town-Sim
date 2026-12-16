@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of sitting down, shaking trees, the numbers that blows and meals send up, and the tally of a day.</summary>
 internal sealed class SeatingTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell seat = new(30, 30);
+    private readonly Cell seat = TestAt.Of("settlement", 30, 30);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -61,7 +61,7 @@ internal sealed class SeatingTests(Node testScene) : TestClass(testScene)
 
         Place("bench");
         game.Send(player, CommandKind.Interact, seat);
-        game.Stand(player, new Cell(10, 30));
+        game.Stand(player, TestAt.Of("settlement", 10, 30));
         game.Run(0.2f);
         player.Activity.ShouldBe(PlayerActivity.Idle);
     }

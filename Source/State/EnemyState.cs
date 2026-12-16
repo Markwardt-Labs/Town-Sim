@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>A living enemy.</summary>
-internal sealed class EnemyState
+internal sealed class EnemyState : IPlaced
 {
     /// <summary>The dozing time of one that lies in wait, which no passing of time wears off.</summary>
     public static readonly float Lying = 100000;

@@ -96,7 +96,7 @@ internal sealed class BehindTests(Node testScene) : TestClass(testScene)
         TestGame game = new(7, "Ada", "Bea");
         PlayerState player = game.Player;
         PlayerState friend = game.State.Players.Values.Last();
-        Cell rock = new(40, 36);
+        Cell rock = TestAt.Of("settlement", 40, 36);
         game.World.Day = 85;
         game.Clear(game.Farm, rock, 4);
         game.Farm.Objects[game.Farm.Index(rock)] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 3 };
@@ -108,7 +108,7 @@ internal sealed class BehindTests(Node testScene) : TestClass(testScene)
         game.Walk(player, 0, 0);
 
         player.Y.ShouldBeInRange(rock.Y, rock.Y + 0.25f);
-        EnemyState enemy = new() { Map = "settlement", X = rock.X + 0.5f, Y = rock.Y + 1.6f };
+        EnemyState enemy = new() { Map = game.Farm.Id, X = rock.X + 0.5f, Y = rock.Y + 1.6f };
         game.Services.Combat.Shielded(game.Context, player, enemy).ShouldBeTrue("the rock is between them");
 
         game.Hold(player, "snowball", 2);

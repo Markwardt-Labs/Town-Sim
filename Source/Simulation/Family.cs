@@ -145,9 +145,8 @@ internal sealed class Family : IFamily
 
     private void Water(ISimContext context, ChildState child, ChoreInfo chore)
     {
-        List<(MapState Map, int Index)> dry = [.. context.State.Maps.Values
-            .Where(map => map.Id is "settlement" or "greenhouse")
-            .SelectMany(map => map.Soil.Where(pair => pair.Value.Thirsts(context.Catalog, context.State.World.Season, map.Id == "greenhouse" || context.State.World.Heated)).OrderBy(pair => pair.Key).Select(pair => (map, pair.Key)))
+        List<(MapState Map, int Index)> dry = [.. context.State.FarmSoil()
+            .Where(entry => entry.Map.Soil[entry.Index].Thirsts(context.Catalog, context.State.World.Season, entry.Map.Id == "greenhouse" || context.State.World.Heated))
             .Take(chore.Count)];
 
         foreach ((MapState map, int index) in dry)

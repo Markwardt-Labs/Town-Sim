@@ -20,7 +20,7 @@ internal sealed class ScatteringsTests(Node testScene) : TestClass(testScene)
     {
         game = new TestGame();
         game.World.Day = 60;
-        game.Clear(game.Farm, new Cell(20, 30), 10);
+        game.Clear(game.Farm, TestAt.Of("settlement", 20, 30), 10);
 
         for (int x = 12; x <= 28; x++)
         {
@@ -46,23 +46,23 @@ internal sealed class ScatteringsTests(Node testScene) : TestClass(testScene)
     [Test]
     public void WalkingThroughAHeapScattersIt()
     {
-        piles.Step(layer, game.State, game.Farm).ShouldBeNull();
+        piles.Step(layer, game.State, game.Farm, "settlement").ShouldBeNull();
         Sprite2D heap = Pictures("leaf_pile").First(picture => picture.Position.Y > 27 * 16 && picture.Position.Y < 28 * 16);
 
         game.Player.X = heap.Position.X / 16;
         game.Player.Y = 27.6f;
         game.Player.Moving = false;
-        piles.Step(layer, game.State, game.Farm).ShouldBeNull();
+        piles.Step(layer, game.State, game.Farm, "settlement").ShouldBeNull();
         game.Player.Moving = true;
-        piles.Step(layer, game.State, game.Farm).ShouldNotBeNull();
+        piles.Step(layer, game.State, game.Farm, "settlement").ShouldNotBeNull();
 
         art.Looks("leaf_pile").Select(look => art.Get(look + "_scatter")).ShouldContain(heap.Texture);
         layer.GetChildren().OfType<Effect>().Count().ShouldBeGreaterThan(5);
-        piles.Step(layer, game.State, game.Farm).ShouldBeNull();
+        piles.Step(layer, game.State, game.Farm, "settlement").ShouldBeNull();
 
         game.World.Season.ShouldBe(Season.Fall);
         game.World.Day = 61;
-        piles.Step(layer, game.State, game.Farm);
+        piles.Step(layer, game.State, game.Farm, "settlement");
         Pictures("leaf_pile_scatter").ShouldAllBe(picture => picture.IsQueuedForDeletion());
     }
 
@@ -73,11 +73,11 @@ internal sealed class ScatteringsTests(Node testScene) : TestClass(testScene)
         foreach ((int day, string sprite) in (ReadOnlySpan<(int, string)>)[(1, "dandelions"), (30, "meadow_tuft"), (60, "leaf_pile"), (90, "snow_drift")])
         {
             game.World.Day = day;
-            piles.Step(layer, game.State, game.Farm);
+            piles.Step(layer, game.State, game.Farm, "settlement");
             Pictures(sprite).ShouldNotBeEmpty(sprite);
         }
 
-        piles.Step(layer, game.State, game.Services.Actions.Map(game.Context, "home")).ShouldBeNull();
+        piles.Step(layer, game.State, game.Services.Actions.Map(game.Context, "home"), "home").ShouldBeNull();
 
         Pictures("snow_drift").ShouldAllBe(picture => picture.IsQueuedForDeletion());
     }
@@ -87,16 +87,16 @@ internal sealed class ScatteringsTests(Node testScene) : TestClass(testScene)
     public void HeapsComeWithTheFallAndMakeWay()
     {
         game.World.Day = 10;
-        piles.Step(layer, game.State, game.Farm);
+        piles.Step(layer, game.State, game.Farm, "settlement");
         Pictures("leaf_pile").ShouldBeEmpty();
 
         game.World.Day = 60;
-        piles.Step(layer, game.State, game.Farm);
+        piles.Step(layer, game.State, game.Farm, "settlement");
         Sprite2D heap = Pictures("leaf_pile").First();
         Cell cell = new((int)(heap.Position.X / 16), (int)(heap.Position.Y / 16));
 
         game.Farm.Objects[game.Farm.Index(cell)] = new MapObject { Kind = ObjectKind.Placed, Item = "bench", Health = 1 };
-        piles.Step(layer, game.State, game.Farm);
+        piles.Step(layer, game.State, game.Farm, "settlement");
 
         heap.IsQueuedForDeletion().ShouldBeTrue();
     }

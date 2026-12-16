@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the gem nursery, and of the snow peas, saffron and artichokes.</summary>
 internal sealed class FarmVarietyTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -225,7 +225,7 @@ internal sealed class FarmVarietyTests(Node testScene) : TestClass(testScene)
 
     private void Sow(string crop, string map)
     {
-        MapState field = game.State.Maps[map];
+        MapState field = game.State.MapOf(map)!;
         field.Soil[field.Index(spot)] = new SoilState();
         game.Hold(player, crop + "_seeds");
         game.Use(player, spot);
@@ -236,7 +236,7 @@ internal sealed class FarmVarietyTests(Node testScene) : TestClass(testScene)
     {
         for (int day = 0; day < days; day++)
         {
-            game.State.Maps[map].SoilAt(spot)!.Watered = true;
+            game.State.MapOf(map)!.SoilAt(spot)!.Watered = true;
             game.Services.Days.Advance(game.Context);
         }
 

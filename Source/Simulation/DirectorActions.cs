@@ -457,12 +457,12 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "Enough has happened today.";
         }
 
-        if (map == "skyholm" && !context.State.Maps.ContainsKey(map))
+        if (map == "skyholm" && context.State.MapOf(map) is null)
         {
             return "Nobody has been up to Skyholm yet.";
         }
 
-        if (!context.State.Maps.TryGetValue(map, out MapState? area) || area.IsIndoors && !map.IsUnderground && map != "reef")
+        if (context.State.ZoneOf(map) is not { } zone || zone.Map.IsIndoors && !map.IsUnderground && map != "reef")
         {
             return "Unknown outdoor map. Use settlement, forest, river, ruins, coast, highlands, marsh, dunes, isle, frostpeak, headland, hollow, volcano, reef or skyholm.";
         }
@@ -491,30 +491,30 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         switch (kind)
         {
             case "monsters" when map != "settlement" || (context.State.Phase == DayPhase.Evening && context.State.World.Festival.Length == 0):
-                nowhere = combat.Scatter(context, map.IsBarrow ? "scarab_swarm" : map.IsVault ? "cog_beetle" : map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "frostpeak" ? "frost_wolf" : map == "headland" ? "petrel" : map == "hollow" ? "vapor_wisp" : map == "skyholm" ? "gustling" : map == "reef" ? "jellyfish" : map == "volcano" ? "magma_slime" : map == "forest" && amount > 2 ? "boar" : "slime", area, amount) == 0;
+                nowhere = combat.Scatter(context, map.IsBarrow ? "scarab_swarm" : map.IsVault ? "cog_beetle" : map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "frostpeak" ? "frost_wolf" : map == "headland" ? "petrel" : map == "hollow" ? "vapor_wisp" : map == "skyholm" ? "gustling" : map == "reef" ? "jellyfish" : map == "volcano" ? "magma_slime" : map == "forest" && amount > 2 ? "boar" : "slime", zone.Map, amount, zone.Id) == 0;
                 break;
             case "monsters":
                 return "Monsters only come to the settlement in the evening, and never on a festival day.";
             case "forage" when map.IsUnderground:
                 return "Nothing grows down there. Send treasure, or a meteor's ore.";
             // What lies uncollected would otherwise pile up year on year.
-            case "forage" or "meteor" when area.Objects.Values.Count(found => found.Kind == (kind == "forage" ? ObjectKind.Forage : ObjectKind.Ore)) >= 40:
+            case "forage" or "meteor" when zone.Objects.Count(pair => pair.Value.Kind == (kind == "forage" ? ObjectKind.Forage : ObjectKind.Ore)) >= 40:
                 return "There is already plenty lying about there.";
-            case "treasure" when area.Objects.Values.Any(found => found.Kind == ObjectKind.Treasure && found.Age == 2):
+            case "treasure" when zone.Objects.Any(pair => pair.Value.Kind == ObjectKind.Treasure && pair.Value.Age == 2):
                 return "There is already a chest waiting there to be found.";
             case "treasure":
                 // Its age tells it apart from a floor's own chest, which is only filled again a week after it is opened.
-                nowhere = Place(context, area, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 }) == 0;
+                nowhere = Place(context, zone, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 }) == 0;
                 break;
             case "forage":
                 string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : map == "highlands" ? ["edelweiss", "cloudberry"] : map == "marsh" ? ["cattail", "lotus", "bog_myrtle"] : map == "dunes" ? ["cactus_fruit", "desert_rose"] : map == "isle" ? ["pineapple", "banana"] : map == "frostpeak" ? ["frostberry", "pine_nut"] : map == "headland" ? ["samphire", "sea_thrift", "limpet"] : map == "hollow" ? ["steam_fern", "yuzu", "onsen_cress"] : map == "skyholm" ? ["skyberry", "cloud_cap", "drift_down"] : map == "reef" ? ["sea_urchin", "starfish"] : map == "volcano" ? ["sulfur"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
                 // Nothing turns up out of its season; the heights under snow have their own.
                 string[] ripe = [.. finds.Where(find => find.IsInSeason(context.State.World.Season))];
                 string[] turned = ripe.Length > 0 ? ripe : ["snow_flower", "holly"];
-                nowhere = Place(context, area, amount * 2, () => new MapObject { Kind = ObjectKind.Forage, Item = turned[context.Random.Next(turned.Length)], Health = 1 }) == 0;
+                nowhere = Place(context, zone, amount * 2, () => new MapObject { Kind = ObjectKind.Forage, Item = turned[context.Random.Next(turned.Length)], Health = 1 }) == 0;
                 break;
             case "meteor":
-                nowhere = Place(context, area, amount, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_crystal" : "ore_iron", Health = 4 }) == 0;
+                nowhere = Place(context, zone, amount, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_crystal" : "ore_iron", Health = 4 }) == 0;
                 break;
             default:
                 return "Unknown kind. Use monsters, treasure, forage or meteor.";
@@ -649,20 +649,24 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     private bool Flown(ISimContext context, string item)
         => context.Catalog.Items[item].Kind == ItemKind.Seed && context.Catalog.Voyages.Any(voyage => voyage.Cargo.ContainsKey(item));
 
-    private int Place(ISimContext context, MapState map, int count, Func<MapObject> make)
+    private int Place(ISimContext context, Zone zone, int count, Func<MapObject> make)
     {
+        MapState map = zone.Map;
         int placed = 0;
         // The summit's own chest comes back to its spot, which nothing else may take.
-        Cell? summit = map.Places.TryGetValue("summit", out Cell top) ? top : null;
+        Cell? summit = map.TryPlace(zone.Id, "summit", out Cell top) ? top : null;
 
         for (int attempt = 0; attempt < count * 40 && placed < count; attempt++)
         {
-            Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
+            if (zone.Pick(context.Random, 2) is not { } cell)
+            {
+                break;
+            }
 
             Ground ground = map.GroundAt(cell);
             // A beach is where things wash up on the coast and Gull Isle; elsewhere sand is a bank or a path, left clear.
             bool open = ground is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune or Ground.Sandstone or Ground.Plating or Ground.Snow or Ground.Seabed or Ground.Ash or Ground.Heath or Ground.Shingle or Ground.Tuff
-                || (ground == Ground.Sand && map.Id is "coast" or "isle");
+                || (ground == Ground.Sand && zone.Id is "coast" or "isle");
 
             if (open && !map.BesidePool(cell) && !map.BesideVent(cell) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && cell != summit && !map.IsReserved(cell) && !context.State.IsWayThrough(map, cell)

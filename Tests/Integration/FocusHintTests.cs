@@ -36,8 +36,9 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         List<ItemStack?> contents = [.. Enumerable.Repeat<ItemStack?>(null, 36)];
         contents[0] = new ItemStack { Item = "parsnip_seeds", Count = 3 };
         contents[11] = new ItemStack { Item = "wood", Count = 9 };
-        game.Farm.Objects[game.Farm.Index(new Cell(30, 24))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest", Contents = contents };
-        session.Pending.Add(new SimEvent { Kind = SimEventKind.OpenChest, X = 30, Y = 24 });
+        Cell chest = TestAt.Of("settlement", 30, 24);
+        game.Farm.Objects[game.Farm.Index(chest)] = new MapObject { Kind = ObjectKind.Placed, Item = "chest", Contents = contents };
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.OpenChest, X = chest.X, Y = chest.Y });
         await Pad(JoyButton.LeftStick);
 
         foreach (int at in (int[])[0, 11])
@@ -156,8 +157,8 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         await Show();
         game.Arrive("marigold");
         VillagerState marigold = game.State.Villagers["marigold"];
-        game.Stand(player, new Cell(24, 20));
-        (marigold.Map, marigold.X, marigold.Y) = ("settlement", player.X, player.Y + 1);
+        game.Stand(player, TestAt.Of("settlement", 24, 20));
+        (marigold.Map, marigold.X, marigold.Y) = (game.Farm.Id, player.X, player.Y + 1);
         string line = string.Join(' ', Enumerable.Repeat("The beans are coming up nicely this year.", 4));
         player.Conversation = new Conversation { Villager = "marigold", Line = line, Choices = [line, line, line], Ticket = 2 };
         session.Pending.Add(new SimEvent { Kind = SimEventKind.Chat, Text = "Has anyone seen the watering can?" });
@@ -192,8 +193,8 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         await Show(window);
         game.Arrive("marigold");
         VillagerState marigold = game.State.Villagers["marigold"];
-        game.Stand(player, new Cell(24, 20));
-        (marigold.Map, marigold.X, marigold.Y) = ("settlement", player.X, player.Y + 1);
+        game.Stand(player, TestAt.Of("settlement", 24, 20));
+        (marigold.Map, marigold.X, marigold.Y) = (game.Farm.Id, player.X, player.Y + 1);
         string line = string.Join(' ', Enumerable.Repeat("The beans are coming up nicely this year.", 8));
         player.Conversation = new Conversation { Villager = "marigold", Line = line, Choices = [line, line, line], Ticket = 3 };
         string said = "Bartholomew: " + string.Join(' ', Enumerable.Repeat("wonderful", 12));
@@ -216,13 +217,13 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         await Show();
         game.Arrive("marigold");
         VillagerState marigold = game.State.Villagers["marigold"];
-        game.Stand(player, new Cell(24, 20));
-        (marigold.Map, marigold.X, marigold.Y) = ("settlement", player.X, player.Y - 1);
+        game.Stand(player, TestAt.Of("settlement", 24, 20));
+        (marigold.Map, marigold.X, marigold.Y) = (game.Farm.Id, player.X, player.Y - 1);
         string[] names = ["Clementine", "Buttercup", "Marmalade"];
 
         foreach ((int index, string name) in names.Index())
         {
-            game.State.Animals.Add(new AnimalState { Id = 900 + index, Kind = "chicken", Name = name, X = player.X + (index * 0.2f), Y = player.Y - 1, Map = "settlement" });
+            game.State.Animals.Add(new AnimalState { Id = 900 + index, Kind = "chicken", Name = name, X = player.X + (index * 0.2f), Y = player.Y - 1, Map = game.Farm.Id });
         }
 
         await TestScene.Frames(40);

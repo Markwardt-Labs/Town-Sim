@@ -19,7 +19,7 @@ internal sealed class WireTests(Node testScene) : TestClass(testScene)
         byte[] large = wire.Pack(new NetMessage { PlayerId = "a", State = state });
         large[0].ShouldBe((byte)1);
         large.Length.ShouldBeLessThan(new GameJson().Write(state).Length);
-        wire.Unpack(large, 8_000_000)!.State!.Maps["forest"].Tiles.ShouldBe(state.Maps["forest"].Tiles);
+        wire.Unpack(large, 8_000_000)!.State!.MapOf("forest")!.Tiles.ShouldBe(state.MapOf("forest")!.Tiles);
     }
 
     /// <summary>Garbage, truncation, bombs and oversize are refused without an exception.</summary>

@@ -191,7 +191,7 @@ internal sealed class CombatBalanceTests(Node testScene) : TestClass(testScene)
         {
             TestGame game = new(100 + trial, [.. Enumerable.Range(0, players).Select(index => "P" + index)]);
             MapState map = game.Farm;
-            Cell middle = new(14, 34);
+            Cell middle = TestAt.Of("settlement", 14, 34);
             game.Clear(map, middle, 14);
             Random random = new(1000 + trial);
             List<FightBot> bots = [];
@@ -211,7 +211,7 @@ internal sealed class CombatBalanceTests(Node testScene) : TestClass(testScene)
 
             float time = 0;
 
-            while (time < 180 && game.State.Enemies.Any(enemy => enemy.Map == "settlement") && !bots.All(bot => bot.Player.Activity == PlayerActivity.Downed))
+            while (time < 180 && game.State.Enemies.Any(enemy => game.State.AreaOf(enemy) == "settlement") && !bots.All(bot => bot.Player.Activity == PlayerActivity.Downed))
             {
                 foreach (FightBot bot in bots)
                 {

@@ -24,7 +24,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
     public void Update(ISimContext context, float seconds)
     {
         DayPhase phase = context.State.Phase;
-        bool watched = context.Active.Any(player => player.Map == "settlement");
+        bool watched = context.Live.Contains("settlement");
 
         foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Arrived))
         {
@@ -179,7 +179,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
     // Returns whether they are where they are meant to be.
     private bool Follow(ISimContext context, VillagerState villager, string place, float seconds, bool watched)
     {
-        MapState outside = context.State.Maps["settlement"];
+        MapState outside = context.State.MapOf("settlement")!;
         bool married = villager.Partner is not null && context.State.Players.TryGetValue(villager.Partner, out PlayerState? partner) && partner.Relationship(villager.Id).Status == RelationshipStatus.Married;
         string indoors = place == "home" ? "house_" + villager.Id : place == "player_home" && married ? "home" : "";
 
@@ -188,10 +188,10 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
             return true;
         }
 
-        if (villager.Map != "settlement")
+        if (villager.Map != outside.Id || context.State.AreaOf(villager) != "settlement")
         {
             Cell door = Anchor(outside, "door_" + (villager.Map == "home" ? "player" : villager.Id));
-            villager.Map = "settlement";
+            villager.Map = outside.Id;
             villager.X = door.X + 0.5f;
             villager.Y = door.Y + 0.6f;
             villager.Path = [];
@@ -299,9 +299,15 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
         villager.Journey = 0;
     }
 
-    // A map without the named place sends them to the plaza, or the middle of the map when it has no plaza either.
+    // A map without the named place sends them to the plaza, or the middle of the settlement when it has no plaza either.
     private Cell Anchor(MapState outside, string place)
-        => outside.Places.TryGetValue(place, out Cell known) ? known : outside.Places.TryGetValue("plaza", out Cell plaza) ? plaza : new Cell(outside.Width / 2, outside.Height / 2);
+        => outside.TryPlace("settlement", place, out Cell known) ? known : outside.TryPlace("settlement", "plaza", out Cell plaza) ? plaza : Middle(outside);
+
+    private Cell Middle(MapState outside)
+    {
+        List<Cell> cells = [.. outside.CellsOf("settlement")];
+        return cells.Count == 0 ? new Cell(outside.Width / 2, outside.Height / 2) : new Cell((int)cells.Average(cell => cell.X), (int)cells.Average(cell => cell.Y));
+    }
 
     private Cell Spot(ISimContext context, MapState outside, string villager, string place)
     {

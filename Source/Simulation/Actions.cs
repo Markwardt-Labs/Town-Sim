@@ -579,7 +579,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 Open(context, player, SimEventKind.OpenWaystone, target);
                 break;
             case ObjectKind.Scenery when found.Item == "lift_balloon":
-                Travel(context, player, "settlement", new Cell(59, 31));
+                Travel(context, player, "overworld", context.State.MapOf("settlement")!.At("settlement", 59, 31));
                 break;
             case ObjectKind.Placed when found.Item == "storm_bell":
                 skyward.Ring(context, player);
@@ -786,7 +786,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             };
             context.Toast(player.Id, $"Mine floor {floor}{sight}");
         }
-        else if (map == "volcano")
+        else if (target.AreaAt(arrive) == "volcano")
         {
             context.Toast(player.Id, "Lava bars the way. A watering can will quench it to stone until it flows back overnight.");
         }
@@ -899,7 +899,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
         else if (id == "greenhouse")
         {
-            BuildingState building = context.State.Maps["settlement"].Buildings.First(known => known.Id == id);
+            BuildingState building = context.State.MapOf("settlement")!.Buildings.First(known => known.Id == id);
             made = generator.Greenhouse(new Cell(building.Door.X, building.Door.Y + 1));
         }
         else if (id == "home")
@@ -1250,7 +1250,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         Cell door = generator.DoorOf("player");
         Cell step = new(door.X, door.Y + 1);
 
-        if (player.Map == "settlement" && MathF.Abs(player.X - step.X - 0.5f) < 2 && MathF.Abs(player.Y - step.Y - 0.6f) < 2)
+        if (context.State.AreaOf(player) == "settlement" && MathF.Abs(player.X - step.X - 0.5f) < 2 && MathF.Abs(player.Y - step.Y - 0.6f) < 2)
         {
             context.Toast(player.Id, "You are already on your doorstep.");
             return;
@@ -1258,7 +1258,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         player.Inventory.Remove("homing_charm");
         context.Effect("heart", player.Map, player.X, player.Y - 1f);
-        Travel(context, player, "settlement", step);
+        Travel(context, player, context.State.MapOf("settlement")!.Id, step);
     }
 
     private (int X, int Y) Ahead(PlayerState player)
@@ -1290,7 +1290,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (map.ObjectAt(cell) is { Kind: ObjectKind.Weed } weed)
         {
-            if (!breaking || map.Id is not ("settlement" or "greenhouse"))
+            if (!breaking || map.AreaAt(cell) is not ("settlement" or "greenhouse"))
             {
                 return false;
             }
@@ -1646,7 +1646,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (context.Random.Next(3) == 0)
         {
-            context.Drop(map.Id is "coast" or "isle" ? "kaolin" : "clay", 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
+            context.Drop(map.AreaAt(target) is "coast" or "isle" ? "kaolin" : "clay", 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
         }
 
         return true;
@@ -1655,7 +1655,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     // A better hoe turns a longer furrow, as a better can waters a longer row.
     private void Till(ISimContext context, PlayerState player, MapState map, Cell target, int tier)
     {
-        if (map.Id is not ("settlement" or "greenhouse"))
+        if (map.AreaAt(target) is not ("settlement" or "greenhouse"))
         {
             return;
         }
@@ -1668,7 +1668,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
             if (map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null && map.GroundAt(cell) is Ground.Grass or Ground.Dirt)
             {
-                map.Soil[map.Index(cell)] = new SoilState { Watered = map.Id == "settlement" && context.State.World.Weather is Weather.Rain or Weather.Storm, Fertilized = player.Enchanted("furrow") && context.Random.Next(10) < 3 };
+                map.Soil[map.Index(cell)] = new SoilState { Watered = map.AreaAt(cell) == "settlement" && context.State.World.Weather is Weather.Rain or Weather.Storm, Fertilized = player.Enchanted("furrow") && context.Random.Next(10) < 3 };
                 context.Touch(map, cell);
                 context.Sound("dig", map.Id, cell.X, cell.Y);
             }
@@ -2144,7 +2144,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (map.Id == "volcano")
+        if (map.AreaAt(target) == "volcano")
         {
             context.Toast(player.Id, "The ground here is too hot and restless to build on.");
             return;
@@ -2176,7 +2176,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (item == "farm_stand" && map.Id != "settlement")
+        if (item == "farm_stand" && map.AreaAt(target) != "settlement")
         {
             context.Toast(player.Id, "Neighbors only shop at a stand on the farm.");
             return;

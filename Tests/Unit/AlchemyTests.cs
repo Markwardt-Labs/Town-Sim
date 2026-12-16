@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of Odile the alchemist, the cauldron and what is drunk out of it.</summary>
 internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell pot = new(30, 25);
+    private readonly Cell pot = TestAt.Of("settlement", 30, 25);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -45,36 +45,13 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
         game.Services.Catalog.Recipes.Single(recipe => recipe.Output == "cauldron").Teacher.ShouldBe("odile");
     }
 
-    /// <summary>A save from before the alchemist gains them and their places, keeping what a player put on the plot.</summary>
-    [Test]
-    public void AnOlderSaveGainsThem()
-    {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        MapState farm = state.Maps["settlement"];
-        Cell door = game.Services.Generator.DoorOf("odile");
-        Cell beside = new(door.X - 1, door.Y);
-        state.Villagers.Remove("odile");
-        farm.Places.Remove("door_odile");
-        farm.Places.Remove("work_odile");
-        farm.Objects[farm.Index(door)] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
-        farm.Objects[farm.Index(beside)] = new MapObject { Kind = ObjectKind.Placed, Item = "chest" };
-
-        game.Services.Upgrade.Apply(state);
-
-        state.Villagers["odile"].Arrived.ShouldBeFalse();
-        farm.Places["door_odile"].ShouldBe(new Cell(door.X, door.Y + 1));
-        farm.Places.ShouldContainKey("work_odile");
-        farm.ObjectAt(door).ShouldBeNull();
-        farm.ObjectAt(beside)!.Item.ShouldBe("chest");
-    }
-
     /// <summary>Whatever the seed, the house stands clear of the others and can be walked to once wild growth is cleared.</summary>
     [Test]
     public void TheHouseCanAlwaysBeReached()
     {
         IMapGenerator generator = game.Services.Generator;
         Pathfinder pathfinder = new();
-        BuildingState theirs = generator.House("house_odile", "house_odile", 3, generator.DoorOf("odile"));
+        BuildingState theirs = generator.House("house_odile", "house_odile", 3, Local(generator.DoorOf("odile")));
 
         for (int seed = 0; seed < 100; seed++)
         {
@@ -87,7 +64,7 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
 
             foreach (VillagerInfo info in game.Services.Catalog.Villagers)
             {
-                map.Buildings.Add(generator.House("house_" + info.Id, "house_" + info.Id, 3, generator.DoorOf(info.Id)));
+                map.Buildings.Add(generator.House("house_" + info.Id, "house_" + info.Id, 3, Local(generator.DoorOf(info.Id))));
             }
 
             foreach (int index in map.Objects.Where(pair => pair.Value.Kind is ObjectKind.Tree or ObjectKind.Rock or ObjectKind.Bush or ObjectKind.Weed).Select(pair => pair.Key).ToList())
@@ -313,9 +290,9 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
 
         game.World.Cleared.Add("skiff");
         game.World.Cleared.Add("craterpath");
-        Cell bank = new(13, 10);
+        Cell bank = TestAt.Of("volcano", 13, 10);
         game.Stand(player, bank, "volcano");
-        game.Clear(game.State.Maps["volcano"], bank, 5);
+        game.Clear(game.State.MapOf("volcano")!, bank, 5);
         Drink("coldfire_tonic");
         player.Energy = 50;
         game.Hold(player, "watering_can");
@@ -343,9 +320,9 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
             catalog.Items[brew].Price.ShouldBe(0, brew);
             player.Inventory[20] = new ItemStack { Item = brew, Count = 3 };
             game.Send(player, CommandKind.Sell, number: 20, other: 3);
-            game.Stand(player, new Cell(26, 17));
+            game.Stand(player, TestAt.Of("settlement", 26, 17));
             game.Hold(player, brew);
-            game.Send(player, CommandKind.Interact, new Cell(26, 16));
+            game.Send(player, CommandKind.Interact, TestAt.Of("settlement", 26, 16));
             player.Inventory[20]!.Count.ShouldBe(3, brew);
             player.Held.ShouldBe(brew);
         }
@@ -391,7 +368,13 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
         read.World.Murk.ShouldBe(["bone+shell"]);
         read.Players[player.Id].Brew.ShouldBe(BrewKind.Ogre);
         read.Players[player.Id].BrewUntil.ShouldBe(player.BrewUntil);
-        read.Maps["settlement"].ObjectAt(pot)!.Making.ShouldBe("wellspring_cordial");
+        read.MapOf("settlement")!.ObjectAt(pot)!.Making.ShouldBe("wellspring_cordial");
+    }
+
+    private Cell Local(Cell cell)
+    {
+        RegionInfo region = game.Services.Catalog.Region("settlement")!;
+        return new Cell(cell.X - region.X, cell.Y - region.Y);
     }
 
     private MapObject Pot()
@@ -428,8 +411,8 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
     {
         TestGame trial = new();
         PlayerState angler = trial.Player;
-        trial.Clear(trial.Farm, new Cell(38, 41), 2);
-        trial.Stand(angler, new Cell(35, 41));
+        trial.Clear(trial.Farm, TestAt.Of("settlement", 38, 41), 2);
+        trial.Stand(angler, TestAt.Of("settlement", 35, 41));
         trial.Hold(angler, "rod");
 
         if (brew is not null)
@@ -438,7 +421,7 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
             trial.Send(angler, CommandKind.Eat, number: 19);
         }
 
-        trial.Services.Fishing.Cast(trial.Context, angler, new Cell(38, 41)).ShouldBeTrue();
+        trial.Services.Fishing.Cast(trial.Context, angler, TestAt.Of("settlement", 38, 41)).ShouldBeTrue();
         return angler.ActivitySeconds;
     }
 

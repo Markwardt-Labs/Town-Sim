@@ -165,7 +165,15 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 
         if (message.Map is { } map)
         {
-            State.Maps[map.Id] = map;
+            if (map.Held.Count > 0 && State.Maps.TryGetValue(map.Id, out MapState? have))
+            {
+                have.Merge(map);
+            }
+            else
+            {
+                State.Maps[map.Id] = map;
+            }
+
             MapRevision++;
         }
 
@@ -202,7 +210,21 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 
         if (message.Gone is { } gone)
         {
-            State.Maps.Remove(gone);
+            if (State.Maps.ContainsKey(gone))
+            {
+                State.Maps.Remove(gone);
+            }
+            else
+            {
+                foreach (MapState part in State.Maps.Values.Where(part => part.Has(gone) && part.Held.Contains(gone)).ToList())
+                {
+                    if (!part.Drop(gone))
+                    {
+                        State.Maps.Remove(part.Id);
+                    }
+                }
+            }
+
             MapRevision++;
         }
 

@@ -28,8 +28,9 @@ internal interface ICombat
     /// <param name="kind">The kind.</param>
     /// <param name="map">The map.</param>
     /// <param name="count">How many.</param>
+    /// <param name="area">The area they are to come up in, or null for the whole map.</param>
     /// <returns>How many found a place.</returns>
-    int Scatter(ISimContext context, string kind, MapState map, int count);
+    int Scatter(ISimContext context, string kind, MapState map, int count, string? area = null);
 
     /// <summary>Now and then makes a champion of one of the monsters on a floor.</summary>
     /// <param name="context">The game.</param>
@@ -107,14 +108,15 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     }
 
     /// <inheritdoc />
-    public int Scatter(ISimContext context, string kind, MapState map, int count)
+    public int Scatter(ISimContext context, string kind, MapState map, int count, string? area = null)
     {
         int placed = 0;
         int attempts = count * 40;
+        List<Cell> within = area is null ? [] : [.. map.CellsOf(area)];
 
         for (int attempt = 0; attempt < attempts && placed < count; attempt++)
         {
-            Cell cell = new(context.Random.Next(1, map.Width - 1), context.Random.Next(1, map.Height - 1));
+            Cell cell = area is null ? new Cell(context.Random.Next(1, map.Width - 1), context.Random.Next(1, map.Height - 1)) : within[context.Random.Next(within.Count)];
 
             // Whoever is on the way down counts as much as whoever is there, so nothing comes up by the way in to a mine or the reef.
             bool doorstep = (map.Id.IsUnderground || map.Id is "reef" or "skyholm") && map.Places.TryGetValue("spawn", out Cell way) && Math.Abs(way.X - cell.X) + Math.Abs(way.Y - cell.Y) < 8;
@@ -347,7 +349,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
         foreach (EnemyState enemy in context.State.Enemies)
         {
-            if (!context.State.Maps.TryGetValue(enemy.Map, out MapState? map) || !players.Any(player => player.Map == enemy.Map))
+            if (!context.State.Maps.TryGetValue(enemy.Map, out MapState? map) || !context.IsLive(enemy))
             {
                 continue;
             }

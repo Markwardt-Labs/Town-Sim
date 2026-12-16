@@ -54,18 +54,21 @@ internal sealed class TidePoolTests(Node testScene) : TestClass(testScene)
 
         player.Inventory.CountOf("shell").ShouldBe(1);
         game.World.Total("hermits").ShouldBe(1);
-        game.State.Maps["coast"].ObjectAt(pool)!.Item.ShouldBe("hermit_moved");
+        game.State.MapOf("coast")!.ObjectAt(pool)!.Item.ShouldBe("hermit_moved");
         (player.Inventory.CountOf("pearl") + player.Inventory.CountOf("sea_glass") + player.Inventory.CountOf("coral")).ShouldBe(1);
     }
 
-    private Dictionary<int, MapObject> Pools(string map)
-        => game.State.Maps[map].Objects.Where(pair => pair.Value.Kind == ObjectKind.TidePool).ToDictionary();
+    private Dictionary<int, MapObject> Pools(string area)
+    {
+        MapState map = game.State.MapOf(area)!;
+        return map.Objects.Where(pair => pair.Value.Kind == ObjectKind.TidePool && map.AreaAt(map.CellAt(pair.Key)) == area).ToDictionary();
+    }
 
     // A pool with a given creature in it, with the farmer standing just above.
     private Cell Pool(string creature)
     {
         game.Services.TidePools.NewDay(game.Context);
-        MapState coast = game.State.Maps["coast"];
+        MapState coast = game.State.MapOf("coast")!;
         KeyValuePair<int, MapObject> found = Pools("coast").First();
         found.Value.Item = creature;
         Cell cell = coast.CellAt(found.Key);

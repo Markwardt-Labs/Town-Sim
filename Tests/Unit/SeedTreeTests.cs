@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of acorns and pinecones: dropped by felled trees and sown for new ones.</summary>
 internal sealed class SeedTreeTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -67,7 +67,7 @@ internal sealed class SeedTreeTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("acorn").ShouldBe(2);
 
         game.Stand(player, new Cell(2, 4), "home");
-        Sow("acorn", new Cell(3, 4));
+        Sow("acorn", TestAt.Of("settlement", 3, 4));
         game.State.Maps["home"].ObjectAt(new Cell(3, 4)).ShouldBeNull();
         player.Inventory.CountOf("acorn").ShouldBe(2);
     }

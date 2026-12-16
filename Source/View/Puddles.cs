@@ -11,10 +11,11 @@ internal interface IPuddles
     /// <param name="layer">The node splashes are put in, which sorts them with everything else.</param>
     /// <param name="state">The game.</param>
     /// <param name="map">The map being shown.</param>
+    /// <param name="area">The area of the map the viewer stands in, whose weather and season it shows.</param>
     /// <param name="view">The area seen, in pixels.</param>
     /// <param name="delta">The seconds since the last call.</param>
     /// <returns>Where somebody has just stepped into the water, in pixels, or null when nobody has.</returns>
-    Vector2? Step(Node2D ground, Node2D layer, GameState state, MapState map, Rect2 view, float delta);
+    Vector2? Step(Node2D ground, Node2D layer, GameState state, MapState map, string area, Rect2 view, float delta);
 }
 
 /// <inheritdoc />
@@ -43,12 +44,12 @@ internal sealed class Puddles(IArt art) : IPuddles
     }
 
     /// <inheritdoc />
-    public Vector2? Step(Node2D ground, Node2D layer, GameState state, MapState map, Rect2 view, float delta)
+    public Vector2? Step(Node2D ground, Node2D layer, GameState state, MapState map, string area, Rect2 view, float delta)
     {
-        bool raining = map.Falling(state.World.Weather) is Weather.Rain or Weather.Storm;
+        bool raining = map.Falling(state.World.Weather, area) is Weather.Rain or Weather.Storm;
 
         // The water still stands under the rainbow that follows a wet day.
-        if ((!raining && state.Overhead != SkyEvent.Rainbow) || map.IsIndoors || map.Id is "dunes" or "volcano" or "skyholm" || map.Snowbound(state.World.Season))
+        if ((!raining && state.Overhead != SkyEvent.Rainbow) || map.IsIndoors || area is "dunes" or "volcano" or "skyholm" || map.Snowbound(state.World.Season, area))
         {
             Clear();
             return null;

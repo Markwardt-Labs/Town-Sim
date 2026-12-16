@@ -61,7 +61,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
     // Where they stand and stray: the yard below the two buildings, and the open boards inside each.
     private readonly Dictionary<string, (int Left, int Top, int Width, int Height)> grounds = new()
     {
-        ["settlement"] = (50, 42, 13, 3),
+        ["overworld"] = (50, 42, 13, 3),
         ["coop"] = (2, 4, 8, 4),
         ["barn"] = (2, 4, 12, 5),
     };
@@ -115,7 +115,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
     public bool Tend(ISimContext context, PlayerState player, Cell target)
     {
         // The door is the door, however close an animal is standing to it.
-        if (!grounds.ContainsKey(player.Map) || (player.Map == "settlement" && context.State.Maps["settlement"].Buildings.Any(building => building.Id is "coop" or "barn" && building.Door == target)))
+        if (!grounds.ContainsKey(player.Map) || (player.Map == "overworld" && context.State.MapOf("settlement")!.Buildings.Any(building => building.Id is "coop" or "barn" && building.Door == target)))
         {
             return false;
         }
@@ -329,7 +329,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             return known;
         }
 
-        Cell door = context.State.Maps["settlement"].Buildings.First(raised => raised.Id == building).Door;
+        Cell door = context.State.MapOf("settlement")!.Buildings.First(raised => raised.Id == building).Door;
         MapState made = generator.Shelter(building, new Cell(door.X, door.Y + 1));
         context.State.Maps[building] = made;
         context.Touch(made);
@@ -375,7 +375,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
                 continue;
             }
 
-            (int left, int top, int width, int height) = grounds[animal.Map];
+            (int left, int top, int width, int height) = Yard(context, animal.Map);
             (float x, float y) = movement.Move(context.State.Maps[animal.Map], animal.X, animal.Y, animal.DriftX * seconds, animal.DriftY * seconds);
             x = Math.Clamp(x, left + 0.4f, left + width - 0.4f);
             y = Math.Clamp(y, top + 0.4f, top + height + 0.2f);
@@ -385,21 +385,29 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
         }
     }
 
+    // Where they may stray, which outdoors is laid out in the settlement's own coordinates.
+    private (int Left, int Top, int Width, int Height) Yard(ISimContext context, string place)
+    {
+        (int left, int top, int width, int height) = grounds[place];
+        Cell origin = place == "overworld" ? context.State.MapOf("settlement")!.Origin("settlement") : new Cell(0, 0);
+        return (left + origin.X, top + origin.Y, width, height);
+    }
+
     // Indoors through the evening, foul weather and the whole of winter, provided there is a roof to go under.
     private string Belongs(ISimContext context, AnimalState animal)
     {
         string home = context.Catalog.Animals[animal.Kind].Home;
         bool indoors = context.State.Phase == DayPhase.Evening || context.State.World.Weather != Weather.Sunny || context.State.World.Season == Season.Winter;
 
-        return indoors && context.State.Maps["settlement"].Buildings.Any(raised => raised.Id == home) ? home : "settlement";
+        return indoors && context.State.MapOf("settlement")!.Buildings.Any(raised => raised.Id == home) ? home : "overworld";
     }
 
     // Somewhere free on the ground they belong on.
     private void Settle(ISimContext context, AnimalState animal)
     {
         string place = Belongs(context, animal);
-        MapState map = place == "settlement" ? context.State.Maps[place] : Shelter(context, place);
-        (int left, int top, int width, int height) = grounds[place];
+        MapState map = place == "overworld" ? context.State.Maps[place] : Shelter(context, place);
+        (int left, int top, int width, int height) = Yard(context, place);
         List<Cell> free = [.. from y in Enumerable.Range(top, height) from x in Enumerable.Range(left, width) let cell = new Cell(x, y) where !map.IsBlocked(cell) && !context.State.Animals.Any(other => other != animal && other.Map == place && (int)other.X == x && (int)other.Y == y) select cell];
         Cell spot = free.Count > 0 ? free[context.Random.Next(free.Count)] : new Cell(left, top);
         animal.Map = place;

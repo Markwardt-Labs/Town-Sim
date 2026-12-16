@@ -28,13 +28,13 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
             reached.ShouldContain(headland.Places["lookout"], $"seed {seed}");
             reached.ShouldContain(cell => Math.Abs(cell.X - 39) + Math.Abs(cell.Y - 8) == 1, $"the chest, seed {seed}");
             headland.Warps.ShouldAllBe(warp => reached.Contains(warp.From), $"seed {seed}");
-            headland.Warps.Select(warp => warp.Map).Distinct().Order().ShouldBe(["coast", "seacave"]);
+            headland.Warps.Select(warp => warp.Map).Distinct().Order().ShouldBe(["overworld", "seacave"]);
             headland.Objects.Values.ShouldContain(found => found.Item == "lookout_glass");
             headland.Objects.Values.ShouldContain(found => found.Item == "ore_lodestone");
 
             MapState cave = game.Services.Generator.SeaCave(seed);
             HashSet<Cell> inside = Reach(cave, cave.Places["spawn"]);
-            cave.Warps.ShouldAllBe(warp => warp.Map == "headland" && inside.Contains(warp.From), $"seed {seed}");
+            cave.Warps.ShouldAllBe(warp => warp.Map == "overworld" && inside.Contains(warp.From), $"seed {seed}");
             cave.IsIndoors.ShouldBeTrue();
         }
     }
@@ -43,12 +43,12 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ClearingTheStairOpensTheHeadland()
     {
-        MapState coast = game.State.Maps["coast"];
-        coast.ObjectAt(new Cell(20, 1))!.Item.ShouldBe("seastair");
-        coast.ObjectAt(new Cell(21, 1))!.Item.ShouldBe("seastair");
-        game.Stand(player, new Cell(20, 2), "coast");
+        MapState coast = game.State.MapOf("coast")!;
+        coast.ObjectAt(TestAt.Of("coast", 20, 1))!.Item.ShouldBe("seastair");
+        coast.ObjectAt(TestAt.Of("coast", 21, 1))!.Item.ShouldBe("seastair");
+        game.Stand(player, TestAt.Of("coast", 20, 2), "coast");
 
-        game.Send(player, CommandKind.Interact, new Cell(20, 1));
+        game.Send(player, CommandKind.Interact, TestAt.Of("coast", 20, 1));
         game.Messages.ShouldContain(message => message.Contains("You will need"));
 
         game.Arrive("rowan");
@@ -57,21 +57,16 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 100);
         player.Inventory.Add(game.Services.Catalog.Items["stone"], 120);
         player.Inventory.Add(game.Services.Catalog.Items["iron_bar"], 4);
-        game.Send(player, CommandKind.Interact, new Cell(20, 1));
+        game.Send(player, CommandKind.Interact, TestAt.Of("coast", 20, 1));
 
         game.World.Cleared.ShouldContain("seastair");
         game.World.Money.ShouldBe(0);
-        coast.ObjectAt(new Cell(20, 1)).ShouldBeNull();
+        coast.ObjectAt(TestAt.Of("coast", 20, 1)).ShouldBeNull();
 
-        game.State.Enemies.Clear();
-        game.Walk(player, 0, -1);
-        game.Run(0.8f);
-        player.Map.ShouldBe("headland");
-        game.Walk(player, 0, 0);
-        game.State.Enemies.Clear();
-        game.Walk(player, 0, 1);
-        game.Run(1.5f);
-        player.Map.ShouldBe("coast");
+        Follow(coast, "headland");
+        game.State.AreaOf(player).ShouldBe("headland");
+        Follow(coast, "coast");
+        game.State.AreaOf(player).ShouldBe("coast");
     }
 
     /// <summary>The keeper moves in once the stair is mended, and not before.</summary>
@@ -83,7 +78,7 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
         game.World.Cleared.Add("seastair");
 
         game.Services.Settlement.IsEligible(game.Context, "halvard").ShouldBeTrue();
-        game.Services.Generator.DoorOf("halvard").ShouldBe(new Cell(58, 9));
+        game.Services.Generator.DoorOf("halvard").ShouldBe(TestAt.Of("settlement", 58, 9));
     }
 
     /// <summary>The beacon wants the evening and fuel, burns once a night and takes only what it needs.</summary>
@@ -152,13 +147,13 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
     [Test]
     public void GuidedFishingIsEasier()
     {
-        game.Stand(player, new Cell(35, 41));
-        game.Clear(game.Farm, new Cell(34, 41), 2);
+        game.Stand(player, TestAt.Of("settlement", 35, 41));
+        game.Clear(game.Farm, TestAt.Of("settlement", 34, 41), 2);
         game.Hold(player, "rod");
 
         int Fight()
         {
-            game.Send(player, CommandKind.Use, new Cell(38, 41));
+            game.Send(player, CommandKind.Use, TestAt.Of("settlement", 38, 41));
             game.Context.Events.Clear();
             game.Run(8);
             int value = game.Context.Events.Single(happened => happened.Kind == SimEventKind.FishBite).Value;
@@ -207,7 +202,7 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
         game.Services.Lighthouse.NewDay(game.Context);
 
         DropState crate = game.State.Drops.First(drop => drop.Item != "message_bottle");
-        crate.Map.ShouldBe("coast");
+        game.State.AreaOf(crate).ShouldBe("coast");
         game.Services.Catalog.ShipGifts.ShouldContain(gift => gift.Item == crate.Item && gift.Count == crate.Count);
         game.World.Total("ships").ShouldBe(1);
         game.State.Drops.ShouldContain(drop => drop.Item == "message_bottle");
@@ -257,10 +252,10 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheGlassForetellsTheWeather()
     {
-        game.Stand(player, new Cell(28, 8), "headland");
+        game.Stand(player, TestAt.Of("headland", 28, 8), "headland");
         game.World.Forecast = Weather.Rain;
 
-        game.Send(player, CommandKind.Interact, new Cell(28, 7));
+        game.Send(player, CommandKind.Interact, TestAt.Of("headland", 28, 7));
 
         game.Messages.ShouldContain(message => message.Contains("Through the glass") && message.Contains("rain") && message.Contains("sail"));
     }
@@ -289,7 +284,7 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
 
         game.Context.Accompanied(player, CompanionKnack.Lantern).ShouldBeTrue();
 
-        game.State.Villagers["halvard"].Map = "river";
+        game.State.Villagers["halvard"].Map = "home";
         game.Context.Accompanied(player, CompanionKnack.Lantern).ShouldBeFalse();
     }
 
@@ -324,10 +319,10 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheSeamsGiveTheirStone()
     {
-        MapState headland = game.State.Maps["headland"];
+        MapState headland = game.State.MapOf("headland")!;
         player.Perks.Add("miner");
         player.Enchants["pickaxe"] = "gleam";
-        Cell cell = new(18, 10);
+        Cell cell = TestAt.Of("headland", 18, 10);
 
         game.Services.Quarry.Break(game.Context, player, headland, cell, new MapObject { Kind = ObjectKind.Ore, Item = "ore_lodestone" });
         game.Services.Quarry.Break(game.Context, player, headland, cell, new MapObject { Kind = ObjectKind.Ore, Item = "ore_moonstone" });
@@ -341,9 +336,9 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheNewWorldHoldsThem()
     {
-        game.State.Maps.ShouldContainKey("headland");
+        game.State.MapOf("headland").ShouldNotBeNull();
         game.State.Maps.ShouldContainKey("seacave");
-        game.State.Enemies.Where(enemy => enemy.Map == "headland").Select(enemy => enemy.Kind).Distinct().Order().ShouldBe(["drowned", "petrel"]);
+        game.State.Enemies.Where(enemy => game.State.AreaOf(enemy) == "headland").Select(enemy => enemy.Kind).Distinct().Order().ShouldBe(["drowned", "petrel"]);
         game.State.Enemies.Where(enemy => enemy.Map == "seacave").Select(enemy => enemy.Kind).Distinct().Order().ShouldBe(["drowned", "wrackling"]);
         game.Services.Catalog.Fish.Where(fish => fish.Waters.Contains("headland") && fish.Id != "old_boot").Select(fish => fish.Id).Order().ShouldBe(["blenny", "cod", "conger", "wrasse"]);
     }
@@ -368,7 +363,7 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
     [Test]
     public void HeadlandCatchesAreCounted()
     {
-        MapState headland = game.State.Maps["headland"];
+        MapState headland = game.State.MapOf("headland")!;
         Cell shore = Enumerable.Range(0, headland.Width * headland.Height).Select(headland.CellAt)
             .First(cell => headland.GroundAt(cell) == Ground.Shingle && !headland.IsBlocked(cell) && headland.GroundAt(new Cell(cell.X, cell.Y + 1)) == Ground.Water);
         game.State.Enemies.Clear();
@@ -380,41 +375,6 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.FishDone, number: 1);
 
         game.World.Total("headland_fish").ShouldBeGreaterThanOrEqualTo(1);
-    }
-
-    /// <summary>An old save gains the headland, the cave, the keeper, the trodden way up the coast and the stair that shuts it.</summary>
-    [Test]
-    public void AnOldSaveGainsTheHeadland()
-    {
-        GameState state = Old();
-
-        game.Services.Upgrade.Apply(state);
-
-        state.Maps.ShouldContainKey("headland");
-        state.Maps.ShouldContainKey("seacave");
-        state.Villagers.ShouldContainKey("halvard");
-        state.Villagers["halvard"].Arrived.ShouldBeFalse();
-        MapState coast = state.Maps["coast"];
-        coast.Warps.ShouldContain(warp => warp.Map == "headland");
-        coast.ObjectAt(new Cell(20, 1))!.Item.ShouldBe("seastair");
-        coast.GroundAt(new Cell(20, 8)).ShouldBe(Ground.Path);
-        coast.IsBlocked(new Cell(20, 8)).ShouldBeFalse();
-        state.Maps["settlement"].Places.ShouldContainKey("door_halvard");
-    }
-
-    /// <summary>A save whose stair was already rebuilt keeps it open, and upgrading twice changes nothing.</summary>
-    [Test]
-    public void UpgradingIsSteady()
-    {
-        GameState state = Old();
-        state.World.Cleared.Add("seastair");
-
-        game.Services.Upgrade.Apply(state);
-
-        state.Maps["coast"].ObjectAt(new Cell(20, 1)).ShouldBeNull();
-        string once = game.Services.Json.Write(state);
-        game.Services.Upgrade.Apply(state);
-        game.Services.Json.Write(state).ShouldBe(once);
     }
 
     /// <summary>Which night the beacon was lit is saved and loaded, and the glow follows from it.</summary>
@@ -434,46 +394,60 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
     public void TendingNeedsTheDoor()
     {
         game.State.Phase = DayPhase.Evening;
-        game.Stand(player, new Cell(5, 5), "headland");
+        game.Stand(player, TestAt.Of("headland", 5, 5), "headland");
         player.Inventory.Add(game.Services.Catalog.Items["lamp_oil"], 2);
 
-        game.Send(player, CommandKind.Interact, new Cell(33, 8));
+        game.Send(player, CommandKind.Interact, TestAt.Of("headland", 33, 8));
 
         game.World.BeaconLit.ShouldBeFalse();
     }
 
+    private void Follow(MapState map, string area)
+    {
+        Cell start = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y));
+        Dictionary<Cell, Cell> came = [];
+        Queue<Cell> open = new([start]);
+        Cell? goal = null;
+
+        while (goal is null && open.TryDequeue(out Cell at))
+        {
+            foreach (Cell next in (Cell[])[new(at.X + 1, at.Y), new(at.X - 1, at.Y), new(at.X, at.Y + 1), new(at.X, at.Y - 1)])
+            {
+                if (map.Contains(next) && !map.IsBlocked(next) && next != start && came.TryAdd(next, at))
+                {
+                    open.Enqueue(next);
+                    goal ??= map.AreaAt(next) == area ? next : null;
+                }
+            }
+        }
+
+        goal.ShouldNotBeNull();
+        List<Cell> route = [];
+
+        for (Cell step = goal.Value; step != start; step = came[step])
+        {
+            route.Insert(0, step);
+        }
+
+        foreach (Cell cell in route)
+        {
+            for (int tick = 0; tick < 40 && Math.Abs(player.X - cell.X - 0.5f) + Math.Abs(player.Y - cell.Y - 0.6f) > 0.3f; tick++)
+            {
+                game.State.Enemies.Clear();
+                game.Walk(player, cell.X + 0.5f - player.X, cell.Y + 0.6f - player.Y);
+                game.Run(0.1f);
+            }
+        }
+
+        game.Walk(player, 0, 0);
+    }
+
     private Cell AtTheLighthouse()
     {
-        BuildingState lighthouse = game.State.Maps["headland"].Buildings.Single(building => building.Id == "lighthouse");
+        BuildingState lighthouse = game.State.MapOf("headland")!.Buildings.Single(building => building.Id == "lighthouse");
         game.Stand(player, new Cell(lighthouse.Door.X, lighthouse.Door.Y + 1), "headland");
         game.State.Enemies.Clear();
         return lighthouse.Door;
-    }
-
-    private GameState Old()
-    {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        state.Maps.Remove("headland");
-        state.Maps.Remove("seacave");
-        state.Enemies.RemoveAll(enemy => enemy.Map is "headland" or "seacave");
-        state.Villagers.Remove("halvard");
-        state.Maps["settlement"].Places.Remove("door_halvard");
-        state.Maps["settlement"].Places.Remove("work_halvard");
-        MapState coast = state.Maps["coast"];
-        coast.Warps.RemoveAll(warp => warp.Map == "headland");
-
-        foreach (Cell cell in (Cell[])[new(20, 1), new(21, 1)])
-        {
-            coast.Objects.Remove(coast.Index(cell));
-        }
-
-        for (int y = 0; y <= 14; y++)
-        {
-            coast.SetGround(new Cell(20, y), Ground.Sand);
-            coast.SetGround(new Cell(21, y), Ground.Sand);
-        }
-
-        return state;
     }
 
     private HashSet<Cell> Reach(MapState map, Cell start)

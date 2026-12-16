@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the steam vehicles: how they are built, what each does, the coal they burn and the way of flying.</summary>
 internal sealed class MotorsTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell field = new(20, 30);
+    private readonly Cell field = TestAt.Of("settlement", 20, 30);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -307,17 +307,17 @@ internal sealed class MotorsTests(Node testScene) : TestClass(testScene)
         Own("gyrocopter");
         player.Steam = 30;
         game.Send(player, CommandKind.Mount);
-        (player.X, player.Y) = (31.5f, 2.6f);
+        (player.X, player.Y) = (game.At("settlement", 31, 2).X + 0.5f, game.At("settlement", 31, 2).Y + 0.6f);
         game.Walk(player, 0, -1);
         game.Run(0.5f);
 
-        player.Map.ShouldBe("settlement");
+        game.State.AreaOf(player).ShouldBe("settlement");
         game.Messages.ShouldContain("The way there is still closed.");
 
         game.World.Cleared.Add("rockslide");
-        (player.X, player.Y) = (31.5f, 2.6f);
+        (player.X, player.Y) = (game.At("settlement", 31, 2).X + 0.5f, game.At("settlement", 31, 2).Y + 0.6f);
         game.Run(0.5f);
-        player.Map.ShouldNotBe("settlement");
+        game.State.AreaOf(player).ShouldNotBe("settlement");
     }
 
     private void Own(string vehicle)

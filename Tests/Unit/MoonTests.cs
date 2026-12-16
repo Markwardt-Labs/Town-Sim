@@ -99,7 +99,7 @@ internal sealed class MoonTests(Node testScene) : TestClass(testScene)
     {
         game.Services.Catalog.Recipes.ShouldContain(recipe => recipe.Output == "moon_dial" && recipe.Teacher == "ione");
         game.World.Day = 21;
-        Cell spot = new(20, 30);
+        Cell spot = TestAt.Of("settlement", 20, 30);
         game.Clear(game.Farm, spot);
         game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "moon_dial", Health = 1 };
         game.Stand(player, new Cell(spot.X - 1, spot.Y));
@@ -122,7 +122,7 @@ internal sealed class MoonTests(Node testScene) : TestClass(testScene)
         game.World.Day = 13;
         game.World.CalendarNews.ShouldEndWith("The Blossom Dance is tomorrow.");
 
-        Cell spot = new(20, 30);
+        Cell spot = TestAt.Of("settlement", 20, 30);
         game.Clear(game.Farm, spot);
         game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "grandfather_clock", Health = 1 };
         game.Stand(player, new Cell(spot.X - 1, spot.Y));
@@ -136,7 +136,7 @@ internal sealed class MoonTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ATelescopeReadsTheSkyAndChangesItsLook()
     {
-        Cell spot = new(20, 30);
+        Cell spot = TestAt.Of("settlement", 20, 30);
         game.Clear(game.Farm, spot);
         game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "telescope", Health = 1 };
         game.Stand(player, new Cell(spot.X - 1, spot.Y));

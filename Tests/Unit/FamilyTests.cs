@@ -183,7 +183,7 @@ internal sealed class FamilyTests(Node testScene) : TestClass(testScene)
         game = new TestGame(7, "Ada", "Bo");
         player = game.Player;
         home = Enlarge();
-        ChildState child = new() { Id = 900, Name = "Fern", Player = player.Id, Villager = "rowan", Born = 1, X = 4.5f, Y = 5.6f };
+        ChildState child = new() { Id = 900, Name = "Fern", Player = player.Id, Villager = "rowan", Born = 1, X = TestAt.Of("settlement", 4, 5).X + 0.5f, Y = TestAt.Of("settlement", 4, 5).Y + 0.6f };
         game.World.Children.Add(child);
         game.World.Day = 15;
         PlayerState other = game.State.Players.Values.Last();
@@ -203,7 +203,7 @@ internal sealed class FamilyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AChildIsOutOfReachFromAfar()
     {
-        ChildState child = new() { Id = 1, Name = "Pip", Player = player.Id, Villager = "rowan", Born = 1, X = 3.5f, Y = 3.6f };
+        ChildState child = new() { Id = 1, Name = "Pip", Player = player.Id, Villager = "rowan", Born = 1, X = TestAt.Of("settlement", 3, 3).X + 0.5f, Y = TestAt.Of("settlement", 3, 3).Y + 0.6f };
         game.World.Children.Add(child);
         player.Map = "home";
         player.X = 8.5f;
@@ -222,7 +222,7 @@ internal sealed class FamilyTests(Node testScene) : TestClass(testScene)
 
         game.Stand(player, at, "home");
         game.Services.Family.Play(game.Context, player, new Cell(at.X + 3, at.Y)).ShouldBeFalse();
-        game.Stand(player, new Cell(14, 34));
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
         game.Services.Family.Play(game.Context, player, at).ShouldBeFalse();
         child.Played.ShouldBeEmpty();
     }
@@ -277,7 +277,7 @@ internal sealed class FamilyTests(Node testScene) : TestClass(testScene)
     private MapState Enlarge()
     {
         game.World.HomeTier = 2;
-        return game.State.Maps["home"] = game.Services.Generator.Interior("home", 2, game.Farm.Places["home"]);
+        return game.State.Maps["home"] = game.Services.Generator.Interior("home", 2, game.Farm.PlaceOf("settlement", "home"));
     }
 
     private List<string> Night(int roll)

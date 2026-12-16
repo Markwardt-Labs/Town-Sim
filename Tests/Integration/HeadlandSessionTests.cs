@@ -35,7 +35,7 @@ internal sealed class HeadlandSessionTests(Node testScene) : TestClass(testScene
     [Test]
     public void TheClientSeesTheBeacon()
     {
-        BuildingState lighthouse = host.State.Maps["headland"].Buildings.Single(building => building.Id == "lighthouse");
+        BuildingState lighthouse = host.State.MapOf("headland")!.Buildings.Single(building => building.Id == "lighthouse");
         PlayerState bo = host.State.Players["bo"];
         game.State.Enemies.Clear();
         game.Stand(bo, new Cell(lighthouse.Door.X, lighthouse.Door.Y + 1), "headland");

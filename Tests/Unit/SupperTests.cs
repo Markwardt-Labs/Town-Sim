@@ -10,7 +10,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
 
     private MapState Room => game.State.Maps["tavern_room"];
 
-    private Cell Door => game.Farm.Places["tavern"];
+    private Cell Door => game.Farm.PlaceOf("settlement", "tavern");
 
     /// <summary>Starts a world with the tavern standing, salad on the board and a farmer at its door in the evening.</summary>
     [Setup]
@@ -54,7 +54,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
     public void AGameWithJuniperEndsWithAWord()
     {
         game.State.Phase = DayPhase.Evening;
-        game.State.Matches.Add(new MatchState { Player = player.Id, Map = "settlement", Neighbor = "juniper" });
+        game.State.Matches.Add(new MatchState { Player = player.Id, Map = game.Farm.Id, Neighbor = "juniper" });
         game.Stand(player, Door);
 
         Ring();
@@ -93,7 +93,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
     {
         VillagerState juniper = game.State.Villagers["juniper"];
         juniper.Following = player.Id;
-        juniper.Map = "forest";
+        juniper.Map = "overworld";
         Ring();
 
         Supper.Running.ShouldBeTrue();
@@ -280,7 +280,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         villager.Memories.Last().ShouldContain("Spring Salad");
 
         game.Run(4.5f);
-        villager.Map.ShouldBe("settlement");
+        game.State.AreaOf(villager).ShouldBe("settlement");
         Supper.Dined.ShouldContain(villager.Id);
     }
 
@@ -307,7 +307,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         Supper.Missed.ShouldBe(0);
         game.World.Total("supper_flawless").ShouldBe(1);
         game.World.Achievements.ShouldContain("supper_flawless");
-        game.State.Villagers["juniper"].Map.ShouldBe("settlement");
+        game.State.Villagers["juniper"].Map.ShouldBe(game.Farm.Id);
         game.State.Villagers.Values.ShouldAllBe(villager => villager.Map != "tavern_room");
     }
 
@@ -355,19 +355,19 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
     {
         Open("Ada", "Bo");
         PlayerState friend = game.State.Players.Values.Last();
-        Cell table = new(30, 30);
+        Cell table = TestAt.Of("settlement", 30, 30);
         game.Clear(game.Farm, table);
         game.Farm.Objects[game.Farm.Index(table)] = new MapObject { Kind = ObjectKind.Placed, Item = "game_table", Health = 1 };
         game.Stand(friend, new Cell(table.X - 1, table.Y));
         VillagerState rowan = game.State.Villagers["rowan"];
-        (rowan.Map, rowan.X, rowan.Y) = ("settlement", friend.X, friend.Y + 1);
+        (rowan.Map, rowan.X, rowan.Y) = (game.Farm.Id, friend.X, friend.Y + 1);
         game.Services.Social.Talk(game.Context, friend, "rowan");
         game.Send(friend, CommandKind.Challenge, text: "rowan");
 
         DinerState diner = FirstDiner();
 
         diner.Villager.ShouldBeNull();
-        rowan.Map.ShouldBe("settlement");
+        game.State.AreaOf(rowan).ShouldBe("settlement");
         game.State.Matches.ShouldHaveSingleItem().Neighbor.ShouldBe("rowan");
     }
 
@@ -381,7 +381,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         game.Stand(friend, Door);
 
         game.Send(friend, CommandKind.Interact, door);
-        friend.Map.ShouldBe("settlement");
+        game.State.AreaOf(friend).ShouldBe("settlement");
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.OpenShop && happened.Text == "juniper");
 
         Ring();
@@ -481,17 +481,6 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
 
         Room.ObjectAt(new Cell(10, 11)).ShouldBeNull();
         player.Inventory.CountOf("chest").ShouldBe(1);
-    }
-
-    /// <summary>A save from before the supper gains the dining room.</summary>
-    [Test]
-    public void OlderSavesGetTheRoom()
-    {
-        game.State.Maps.Remove("tavern_room");
-        game.Services.Upgrade.Apply(game.State);
-
-        Room.Places.ShouldContainKey("seat_11");
-        Room.Warps.ShouldAllBe(warp => warp.To == Door);
     }
 
     /// <summary>A larder that was bare in the morning and has since been stocked lets the supper open.</summary>

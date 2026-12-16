@@ -98,7 +98,7 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
             new() { Phase = DayPhase.Morning, Place = "plaza", Activity = "a" },
             new() { Phase = DayPhase.Morning, Place = "pond", Activity = "b" },
         ];
-        Cell plaza = game.Farm.Places["plaza"];
+        Cell plaza = game.Farm.PlaceOf("settlement", "plaza");
         float elapsed = 0;
         int dwell = rowan.Dwell(DayPhase.Morning);
         float switched = 0;
@@ -150,7 +150,7 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         Update(300);
 
         rowan.Turn.ShouldBe(0);
-        MathF.Abs(rowan.Y - game.Farm.Places["plaza"].Y).ShouldBeLessThan(5);
+        MathF.Abs(rowan.Y - game.Farm.PlaceOf("settlement", "plaza").Y).ShouldBeLessThan(5);
     }
 
     /// <summary>A new phase sends them to the first place planned for it, and they reach it in good time, walking the settlement's own paths.</summary>
@@ -180,18 +180,18 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
 
         Update(1);
 
-        new Cell((int)rowan.X, (int)rowan.Y).ShouldNotBe(game.Farm.Places["pond"]);
+        new Cell((int)rowan.X, (int)rowan.Y).ShouldNotBe(game.Farm.PlaceOf("settlement", "pond"));
         rowan.Moving.ShouldBeTrue();
 
         game.State.Phase = DayPhase.Morning;
         Update(60);
-        game.Stand(game.Player, game.Farm.Places["home"], "forest");
+        Leave();
         game.State.Phase = DayPhase.Afternoon;
 
         Update(0.1f);
 
-        MathF.Abs(rowan.X - game.Farm.Places["pond"].X).ShouldBeLessThan(5);
-        MathF.Abs(rowan.Y - game.Farm.Places["pond"].Y).ShouldBeLessThan(5);
+        MathF.Abs(rowan.X - game.Farm.PlaceOf("settlement", "pond").X).ShouldBeLessThan(5);
+        MathF.Abs(rowan.Y - game.Farm.PlaceOf("settlement", "pond").Y).ShouldBeLessThan(5);
         rowan.Moving.ShouldBeFalse();
     }
 
@@ -249,32 +249,33 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
     public void MissingPlacesFallBack()
     {
         VillagerState rowan = game.State.Villagers["rowan"];
-        game.Farm.Places.Remove("pond");
-        game.Farm.Places.Remove("work_rowan");
+        game.Farm.Places.Remove(game.Farm.PlaceKey("settlement", "pond"));
+        game.Farm.Places.Remove(game.Farm.PlaceKey("settlement", "work_rowan"));
         rowan.Schedule = [new() { Phase = DayPhase.Morning, Place = "pond" }];
 
         Update(0.1f);
 
         Cell goal = rowan.Goal;
-        Math.Abs(goal.X - game.Farm.Places["plaza"].X).ShouldBeLessThan(8);
-        Math.Abs(goal.Y - game.Farm.Places["plaza"].Y).ShouldBeLessThan(8);
+        Math.Abs(goal.X - game.Farm.PlaceOf("settlement", "plaza").X).ShouldBeLessThan(8);
+        Math.Abs(goal.Y - game.Farm.PlaceOf("settlement", "plaza").Y).ShouldBeLessThan(8);
 
         rowan.Schedule = [new() { Phase = DayPhase.Morning, Place = "work" }];
         Update(0.1f);
-        rowan.Goal.ShouldBe(game.Farm.Places["plaza"]);
+        rowan.Goal.ShouldBe(game.Farm.PlaceOf("settlement", "plaza"));
 
-        game.Farm.Places.Remove("plaza");
-        game.Farm.Places.Remove("tavern");
+        game.Farm.Places.Remove(game.Farm.PlaceKey("settlement", "plaza"));
+        game.Farm.Places.Remove(game.Farm.PlaceKey("settlement", "tavern"));
         rowan.Schedule = [new() { Phase = DayPhase.Morning, Place = "tavern" }];
         Update(0.1f);
         game.Farm.Contains(rowan.Goal).ShouldBeTrue();
-        Math.Abs(rowan.Goal.X - (game.Farm.Width / 2)).ShouldBeLessThan(8);
+        game.Farm.AreaAt(rowan.Goal).ShouldBe("settlement");
+        Math.Abs(rowan.Goal.X - (game.Farm.Origin("settlement").X + 32)).ShouldBeLessThan(8);
 
-        game.Farm.Places.Remove("door_rowan");
+        game.Farm.Places.Remove(game.Farm.PlaceKey("settlement", "door_rowan"));
         rowan.Map = "house_rowan";
         rowan.Schedule = [new() { Phase = DayPhase.Morning, Place = "plaza" }];
         Update(0.1f);
-        rowan.Map.ShouldBe("settlement");
+        game.State.AreaOf(rowan).ShouldBe("settlement");
     }
 
     /// <summary>A villager walled in is left to wait only a little while before being set down at the spot.</summary>
@@ -292,12 +293,12 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         rowan.Schedule = [new() { Phase = DayPhase.Morning, Place = "plaza" }];
 
         Update(5);
-        MathF.Abs(rowan.Y - game.Farm.Places["plaza"].Y).ShouldBeGreaterThan(3);
+        MathF.Abs(rowan.Y - game.Farm.PlaceOf("settlement", "plaza").Y).ShouldBeGreaterThan(3);
 
         Update(6);
 
-        MathF.Abs(rowan.Y - game.Farm.Places["plaza"].Y).ShouldBeLessThan(5);
-        rowan.Map.ShouldBe("settlement");
+        MathF.Abs(rowan.Y - game.Farm.PlaceOf("settlement", "plaza").Y).ShouldBeLessThan(5);
+        game.State.AreaOf(rowan).ShouldBe("settlement");
     }
 
     /// <summary>The plan, which place they are at and the phase they last set out for are state the clients are sent, and a save from the days of minutes loads as phases.</summary>
@@ -436,7 +437,7 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         game.Send(game.Player, CommandKind.AdoptPet, text: "dog");
         PetState dog = game.State.Pets.Single();
         Cell door = game.Services.Generator.DoorOf("player");
-        Cell farm = game.Farm.Places["farm"];
+        Cell farm = game.Farm.PlaceOf("settlement", "farm");
         float porch = Distance(dog, door.X + 0.5f, door.Y + 0.6f);
 
         game.State.Phase = DayPhase.Afternoon;
@@ -448,7 +449,7 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         Distance(dog, farm.X, farm.Y).ShouldBeLessThan(porch + 12);
 
         game.State.Phase = DayPhase.Evening;
-        game.Stand(game.Player, game.Farm.Places["home"], "forest");
+        Leave();
         Pets(0.1f);
 
         dog.X.ShouldBe(door.X + game.Services.Catalog.Pets.Single(pet => pet.Kind == "dog").PorchX);
@@ -467,7 +468,7 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
     public void ChildrenPlayElsewhereAsTheDayMovesOn()
     {
         game.World.HomeTier = 2;
-        MapState home = game.State.Maps["home"] = game.Services.Generator.Interior("home", 2, game.Farm.Places["home"]);
+        MapState home = game.State.Maps["home"] = game.Services.Generator.Interior("home", 2, game.Farm.PlaceOf("settlement", "home"));
         game.World.Day = 100;
         ChildState baby = new() { Id = 1, Name = "Pip", Player = game.Player.Id, Villager = "rowan", Born = 95 };
         ChildState child = new() { Id = 2, Name = "Fern", Player = game.Player.Id, Villager = "rowan", Born = 10 };
@@ -518,6 +519,14 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         return lines;
     }
 
+    private void Leave()
+    {
+        string far = game.Farm.AreaIds.First(area => area != "settlement" && !game.Farm.BordersOf("settlement").Contains(area));
+        IReadOnlyList<Cell> cells = new Zone(game.Farm, far).Cells;
+        game.Stand(game.Player, cells[cells.Count / 2], far);
+        game.Context.Rouse();
+    }
+
     private void Update(float seconds)
     {
         for (float left = seconds; left > 0.001f; left -= 0.1f)
@@ -539,7 +548,7 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
 
                 foreach (VillagerState villager in game.State.Villagers.Values.Where(villager => !reached.ContainsKey(villager.Id) && villager.Turn == 0))
                 {
-                    if (villager.Map != "settlement" || new Cell((int)villager.X, (int)villager.Y) == villager.Goal)
+                    if (game.State.AreaOf(villager) != "settlement" || new Cell((int)villager.X, (int)villager.Y) == villager.Goal)
                     {
                         reached[villager.Id] = elapsed;
                     }

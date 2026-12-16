@@ -233,12 +233,14 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     public void TheMapMarksPassingSights()
     {
         (player.X, player.Y) = (40, 30);
-        game.Farm.Objects[game.Farm.Index(new Cell(10, 10))] = new MapObject { Kind = ObjectKind.RainbowEnd };
-        game.Farm.Objects[game.Farm.Index(new Cell(20, 10))] = new MapObject { Kind = ObjectKind.FairyRing };
+        Cell rainbow = TestAt.Of("settlement", 10, 10);
+        Cell ring = TestAt.Of("settlement", 20, 10);
+        game.Farm.Objects[game.Farm.Index(rainbow)] = new MapObject { Kind = ObjectKind.RainbowEnd };
+        game.Farm.Objects[game.Farm.Index(ring)] = new MapObject { Kind = ObjectKind.FairyRing };
         MapView view = new(game.State, player, screens) { Size = new Vector2(game.Farm.Width * 3, game.Farm.Height * 3) };
 
-        view._GetTooltip(new Vector2(31.5f, 31.5f)).ShouldBe("Rainbow's end");
-        view._GetTooltip(new Vector2(61.5f, 31.5f)).ShouldBe("Fairy ring");
+        view._GetTooltip(new Vector2((rainbow.X + 0.5f) * 3, (rainbow.Y + 0.5f) * 3)).ShouldBe("Rainbow's end");
+        view._GetTooltip(new Vector2((ring.X + 0.5f) * 3, (ring.Y + 0.5f) * 3)).ShouldBe("Fairy ring");
         view.Free();
     }
 
@@ -453,7 +455,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
             menu.Words().ShouldContain("Map");
         }
 
-        player.Map = "settlement";
+        player.Map = "overworld";
         Refresh();
         MapView before = menu.All<MapView>().Single();
         Refresh();

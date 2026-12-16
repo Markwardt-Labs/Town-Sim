@@ -15,7 +15,7 @@ internal sealed class StandingRoomTests(Node testScene) : TestClass(testScene)
     public void NothingSolidGoesOnAVillagerOrAChild()
     {
         PlayerState player = game.Player;
-        Cell spot = new(14, 34);
+        Cell spot = TestAt.Of("settlement", 14, 34);
         game.Clear(game.Farm, spot);
         game.Arrive("rowan");
         VillagerState rowan = game.State.Villagers["rowan"];
@@ -33,7 +33,7 @@ internal sealed class StandingRoomTests(Node testScene) : TestClass(testScene)
         game.Farm.ObjectAt(spot).ShouldNotBeNull();
 
         MapState home = game.Services.Actions.Map(game.Context, "home");
-        Cell floor = new(4, 4);
+        Cell floor = TestAt.Of("settlement", 4, 4);
         game.World.Children.Add(new ChildState { Id = 1, Name = "Fern", Player = player.Id, Villager = "rowan", Born = 1, X = floor.X + 0.5f, Y = floor.Y + 0.6f });
         game.Stand(player, new Cell(floor.X, floor.Y + 1), "home");
         game.Hold(player, "fence");

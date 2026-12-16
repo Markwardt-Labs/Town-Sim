@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the birds that came to the feeders later.</summary>
 internal sealed class NewBirdTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(40, 36);
+    private readonly Cell spot = TestAt.Of("settlement", 40, 36);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -64,7 +64,7 @@ internal sealed class NewBirdTests(Node testScene) : TestClass(testScene)
     private void Watch(string kind)
     {
         game.State.Birds.Clear();
-        game.State.Birds.Add(new BirdState { Id = 1, Kind = kind, Map = "settlement", X = spot.X, Y = spot.Y, Phase = DayPhase.Morning });
+        game.State.Birds.Add(new BirdState { Id = 1, Kind = kind, Map = game.Farm.Id, X = spot.X, Y = spot.Y, Phase = DayPhase.Morning });
         player.Stowed = true;
         game.Send(player, CommandKind.Interact, spot);
     }

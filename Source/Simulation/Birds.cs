@@ -47,14 +47,14 @@ internal sealed class Birds(ISkills skills) : IBirds
             state.World.BirdVisits = 0;
         }
 
-        foreach (string map in context.Active.Select(player => player.Map).Distinct())
+        foreach (string area in context.Active.Select(state.AreaOf).Distinct())
         {
-            if (state.World.BirdVisits >= visits || context.Random.NextSingle() >= seconds * 0.5f)
+            if (state.World.BirdVisits >= visits || context.Random.NextSingle() >= seconds * 0.5f || state.ZoneOf(area) is not { } zone)
             {
                 continue;
             }
 
-            Visit(context, state.Maps[map]);
+            Visit(context, zone);
         }
     }
 
@@ -94,7 +94,7 @@ internal sealed class Birds(ISkills skills) : IBirds
 
     private void Fill(ISimContext context, PlayerState player, MapState map, Cell target, MapObject feeder, string item)
     {
-        if (!context.Catalog.Birds.Any(bird => bird.Maps.Contains(map.Id)))
+        if (!context.Catalog.Birds.Any(bird => bird.Maps.Contains(map.AreaAt(target))))
         {
             context.Toast(player.Id, "No birds come here.");
             return;
@@ -122,10 +122,11 @@ internal sealed class Birds(ISkills skills) : IBirds
         context.Sound("pick", map.Id, target.X, target.Y);
     }
 
-    private void Visit(ISimContext context, MapState map)
+    private void Visit(ISimContext context, Zone zone)
     {
         GameState state = context.State;
-        List<(Cell Cell, MapObject Feeder)> free = [.. map.Objects
+        MapState map = zone.Map;
+        List<(Cell Cell, MapObject Feeder)> free = [.. zone.Objects
             .Where(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "bird_feeder", Yield: > 0 } && !state.Birds.Any(bird => bird.Map == map.Id && bird.X == map.CellAt(pair.Key).X && bird.Y == map.CellAt(pair.Key).Y))
             .Select(pair => (map.CellAt(pair.Key), pair.Value))];
 
@@ -135,9 +136,9 @@ internal sealed class Birds(ISkills skills) : IBirds
         }
 
         (Cell cell, MapObject feeder) = free[context.Random.Next(free.Count)];
-        bool bath = map.Objects.Any(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "bird_bath" }
+        bool bath = zone.Objects.Any(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "bird_bath" }
             && Math.Abs(map.CellAt(pair.Key).X - cell.X) <= bathReach && Math.Abs(map.CellAt(pair.Key).Y - cell.Y) <= bathReach);
-        List<BirdInfo> coming = [.. context.Catalog.Birds.Where(bird => bird.Seasons.Contains(state.World.Season) && bird.Maps.Contains(map.Id)
+        List<BirdInfo> coming = [.. context.Catalog.Birds.Where(bird => bird.Seasons.Contains(state.World.Season) && bird.Maps.Contains(zone.Id)
             && bird.Phases.Contains(state.Phase) && bird.Diet.Contains(feeder.Text ?? "") && (!bird.Bath || bath))];
 
         if (coming.Count == 0)

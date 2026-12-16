@@ -46,22 +46,35 @@ internal sealed class TestGame
     public PlayerState Player => Context.State.Players.Values.First();
 
     /// <summary>Gets the settlement map.</summary>
-    public MapState Farm => Context.State.Maps["settlement"];
+    public MapState Farm => Context.State.MapOf("settlement")!;
 
     /// <summary>Gets the words of every message so far.</summary>
     public IEnumerable<string> Messages => Context.Events.Where(happened => happened.Kind is SimEventKind.Toast or SimEventKind.Announce).Select(happened => happened.Text);
 
     /// <summary>Puts a character in the middle of a tile.</summary>
     /// <param name="player">The player.</param>
-    /// <param name="cell">The tile.</param>
-    /// <param name="map">The map.</param>
+    /// <param name="cell">The tile on the map.</param>
+    /// <param name="map">The map, or an area of a map with several, whose map it is then.</param>
     public void Stand(PlayerState player, Cell cell, string map = "settlement")
     {
+        if (State.MapOf(map) is { } found)
+        {
+            map = found.Id;
+        }
+
         Services.Actions.Map(Context, map);
         player.Map = map;
         player.X = cell.X + 0.5f;
         player.Y = cell.Y + 0.6f;
     }
+
+    /// <summary>Gets a tile in the coordinates an area was authored in.</summary>
+    /// <param name="area">The area.</param>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns>The tile on its map.</returns>
+    public Cell At(string area, int x, int y)
+        => State.MapOf(area)!.At(area, x, y);
 
     /// <summary>Empties tiles of objects, soil and enemies.</summary>
     /// <param name="map">The map.</param>
@@ -178,7 +191,7 @@ internal sealed class TestGame
             Cell door = Services.Generator.DoorOf(id);
             villager.Arrived = true;
             villager.ArrivalDay = World.Day;
-            villager.Map = "settlement";
+            villager.Map = Farm.Id;
             villager.X = door.X + 0.5f;
             villager.Y = door.Y + 1.6f;
         }
@@ -190,7 +203,7 @@ internal sealed class TestGame
     /// <returns>The tile to interact with.</returns>
     public Cell Meet(PlayerState player, string villager)
     {
-        Cell cell = new(30, 26);
+        Cell cell = At("settlement", 30, 26);
 
         if (!State.Villagers[villager].Arrived)
         {
@@ -198,7 +211,7 @@ internal sealed class TestGame
         }
 
         VillagerState state = State.Villagers[villager];
-        state.Map = "settlement";
+        state.Map = Farm.Id;
         state.X = cell.X + 0.5f;
         state.Y = cell.Y + 0.6f;
         Stand(player, new Cell(cell.X - 1, cell.Y));

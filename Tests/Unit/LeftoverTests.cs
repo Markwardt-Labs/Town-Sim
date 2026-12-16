@@ -57,8 +57,8 @@ internal sealed class LeftoverTests(Node testScene) : TestClass(testScene)
     public void StoredBottlesAreCounted()
     {
         int notes = game.Services.Catalog.Bottles.Count;
-        game.Farm.Objects[game.Farm.Index(new Cell(30, 30))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest", Contents = [new ItemStack { Item = "message_bottle", Count = notes - 2 }] };
-        game.Farm.Objects[game.Farm.Index(new Cell(31, 30))] = new MapObject { Kind = ObjectKind.Placed, Item = "pedestal", Text = "message_bottle" };
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 30, 30))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest", Contents = [new ItemStack { Item = "message_bottle", Count = notes - 2 }] };
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 31, 30))] = new MapObject { Kind = ObjectKind.Placed, Item = "pedestal", Text = "message_bottle" };
         game.Context.Drop("message_bottle", 1, "settlement", 30, 32);
 
         for (int cast = 0; cast < 500; cast++)

@@ -122,9 +122,9 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
     {
         TestGame game = Late();
         PlayerState player = game.Player;
-        game.Stand(player, new Cell(20, 20));
+        game.Stand(player, TestAt.Of("settlement", 20, 20));
         MapState farm = game.Farm;
-        Cell spot = new(21, 20);
+        Cell spot = TestAt.Of("settlement", 21, 20);
         MapObject chest = new() { Kind = ObjectKind.Placed, Item = "chest", Health = 1, Contents = [.. Enumerable.Repeat<ItemStack?>(null, 36)] };
         farm.Objects[farm.Index(spot)] = chest;
         Random random = new(77);

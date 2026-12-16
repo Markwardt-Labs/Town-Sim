@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of small corners of farming, crafting, chests, songs, the board and the household.</summary>
 internal sealed class LooseEndTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(15, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 15, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -137,7 +137,7 @@ internal sealed class LooseEndTests(Node testScene) : TestClass(testScene)
     public void ChildrenKeepClearOfTheGrownUps()
     {
         game.World.HomeTier = 2;
-        MapState home = game.State.Maps["home"] = game.Services.Generator.Interior("home", 2, game.Farm.Places["home"]);
+        MapState home = game.State.Maps["home"] = game.Services.Generator.Interior("home", 2, game.Farm.PlaceOf("settlement", "home"));
         game.Arrive("rowan");
         VillagerState rowan = game.State.Villagers["rowan"];
         rowan.Map = "home";

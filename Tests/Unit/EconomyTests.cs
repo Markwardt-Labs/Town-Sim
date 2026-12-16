@@ -49,10 +49,10 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("copper_bar").ShouldBe(1);
 
         Give("wheat", 2);
-        game.Stand(player, new Cell(14, 34));
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
         game.Send(player, CommandKind.Craft, text: "bread");
         game.Messages.ShouldContain("Stand by a campfire or fireplace to cook.");
-        game.Stand(player, new Cell(25, 19));
+        game.Stand(player, TestAt.Of("settlement", 25, 19));
         game.Send(player, CommandKind.Craft, text: "bread");
         player.Inventory.CountOf("bread").ShouldBe(4);
     }
@@ -193,7 +193,7 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
     public void FurnitureOpensMenus()
     {
         foreach ((Cell stand, Cell target, SimEventKind kind) in (ReadOnlySpan<(Cell, Cell, SimEventKind)>)
-            [(new(35, 22), new(35, 21), SimEventKind.OpenBoard), (new(18, 17), new(18, 16), SimEventKind.OpenMail), (new(25, 19), new(25, 18), SimEventKind.OpenCrafting)])
+            [(TestAt.Of("settlement", 35, 22), TestAt.Of("settlement", 35, 21), SimEventKind.OpenBoard), (TestAt.Of("settlement", 18, 17), TestAt.Of("settlement", 18, 16), SimEventKind.OpenMail), (TestAt.Of("settlement", 25, 19), TestAt.Of("settlement", 25, 18), SimEventKind.OpenCrafting)])
         {
             game.Context.Events.Clear();
             game.Stand(player, stand);

@@ -3,8 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of jarring slimes, keeping them in the hutch and breeding new colours.</summary>
 internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell field = new(14, 34);
-    private readonly Cell pen = new(36, 35);
+    private readonly Cell field = TestAt.Of("settlement", 14, 34);
+    private readonly Cell pen = TestAt.Of("settlement", 36, 35);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -138,9 +138,9 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
     {
         game.Arrive("rowan", "hazel");
         MapState farm = game.Farm;
-        farm.Objects[farm.Index(new Cell(36, 32))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest" };
-        farm.Objects[farm.Index(new Cell(39, 36))] = new MapObject { Kind = ObjectKind.Placed, Item = "torch" };
-        farm.Objects[farm.Index(new Cell(35, 35))] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
+        farm.Objects[farm.Index(TestAt.Of("settlement", 36, 32))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest" };
+        farm.Objects[farm.Index(TestAt.Of("settlement", 39, 36))] = new MapObject { Kind = ObjectKind.Placed, Item = "torch" };
+        farm.Objects[farm.Index(TestAt.Of("settlement", 35, 35))] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
         game.World.Money = 5000;
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 100);
         player.Inventory.Add(game.Services.Catalog.Items["stone"], 80);
@@ -151,9 +151,9 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
         game.World.Projects.ShouldContain("hutch");
         farm.Buildings.ShouldContain(building => building.Id == "hutch");
         game.World.Money.ShouldBe(3500);
-        farm.Objects.Values.Count(found => found.Item == "chest").ShouldBe(1);
-        farm.ObjectAt(new Cell(39, 36))!.Item.ShouldBe("torch");
-        farm.ObjectAt(new Cell(35, 35)).ShouldBeNull();
+        farm.Objects.Count(found => found.Value.Item == "chest" && farm.AreaAt(farm.CellAt(found.Key)) == "settlement").ShouldBe(1);
+        farm.ObjectAt(TestAt.Of("settlement", 39, 36))!.Item.ShouldBe("torch");
+        farm.ObjectAt(TestAt.Of("settlement", 35, 35)).ShouldBeNull();
     }
 
     /// <summary>A slime let in leaves the jar behind, is recorded, eats fiber and then gives its jelly.</summary>
@@ -315,12 +315,13 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
     {
         Build();
         SlimeState slime = Keep("green");
+        Cell origin = game.Farm.Origin("settlement");
 
         for (int step = 0; step < 600; step++)
         {
             game.Services.Hutch.Update(game.Context, 0.1f);
-            slime.X.ShouldBeInRange(33, 41);
-            slime.Y.ShouldBeInRange(34, 38);
+            slime.X.ShouldBeInRange(origin.X + 33, origin.X + 41);
+            slime.Y.ShouldBeInRange(origin.Y + 34, origin.Y + 38);
         }
     }
 
@@ -343,7 +344,7 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
             }
         }
 
-        game.Services.Catalog.Villagers.Select(villager => generator.House("x", "house_" + villager.Id, 3, generator.DoorOf(villager.Id)))
+        game.Services.Catalog.Villagers.Select(villager => generator.House("x", "house_" + villager.Id, 3, Local(generator.DoorOf(villager.Id))))
             .ShouldAllBe(house => !ground.Any(house.Covers));
         hutch.Door.ShouldBe(new Cell(36, 33));
     }
@@ -353,10 +354,10 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
     public void TheDoorFillsTheTrough()
     {
         Build();
-        game.Stand(player, new Cell(36, 34));
+        game.Stand(player, TestAt.Of("settlement", 36, 34));
         game.Hold(player, "fiber", 7);
 
-        game.Send(player, CommandKind.Interact, new Cell(36, 33));
+        game.Send(player, CommandKind.Interact, TestAt.Of("settlement", 36, 33));
 
         game.World.Total("slime_feed").ShouldBe(7);
         player.Inventory.CountOf("fiber").ShouldBe(0);
@@ -368,11 +369,11 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
     {
         Build();
         SlimeState slime = Keep("green");
-        (slime.X, slime.Y) = (36.5f, 34.5f);
-        game.Stand(player, new Cell(36, 34));
+        (slime.X, slime.Y) = (TestAt.Of("settlement", 36, 34).X + 0.5f, TestAt.Of("settlement", 36, 34).Y + 0.5f);
+        game.Stand(player, TestAt.Of("settlement", 36, 34));
         game.Hold(player, "fiber", 4);
 
-        game.Send(player, CommandKind.Interact, new Cell(36, 33));
+        game.Send(player, CommandKind.Interact, TestAt.Of("settlement", 36, 33));
 
         game.World.Total("slime_feed").ShouldBe(4);
     }
@@ -381,7 +382,7 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
     [Test]
     public void NothingSproutsInThePen()
     {
-        List<Cell> ground = [.. from y in Enumerable.Range(34, 6) from x in Enumerable.Range(33, 8) select new Cell(x, y)];
+        List<Cell> ground = [.. from y in Enumerable.Range(34, 6) from x in Enumerable.Range(33, 8) select TestAt.Of("settlement", x, y)];
 
         foreach (Cell cell in ground)
         {
@@ -405,10 +406,14 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
         game.Services.Digest.World(game.Context).ShouldContain("\"hutchSlimes\":[{\"kind\":\"violet slime\"");
     }
 
+    private Cell Local(Cell cell)
+        => game.Farm.Local("settlement", cell) is var (x, y) ? new Cell(x, y) : cell;
+
     private void Build()
     {
         game.World.Projects.Add("hutch");
-        game.Farm.Buildings.Add(new BuildingState { Id = "hutch", Sprite = "hutch", X = 34, Y = 31, Width = 5, Height = 3 });
+        Cell corner = TestAt.Of("settlement", 34, 31);
+        game.Farm.Buildings.Add(new BuildingState { Id = "hutch", Sprite = "hutch", X = corner.X, Y = corner.Y, Width = 5, Height = 3 });
     }
 
     private SlimeState Keep(string colour)

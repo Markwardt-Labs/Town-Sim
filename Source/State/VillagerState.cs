@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>A villager's life in this save.</summary>
-internal sealed class VillagerState
+internal sealed class VillagerState : IPlaced
 {
     /// <summary>Gets or sets the identifier.</summary>
     public string Id { get; set; } = "";

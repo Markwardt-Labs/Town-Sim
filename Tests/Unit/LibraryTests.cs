@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the lost books.</summary>
 internal sealed class LibraryTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell field = new(14, 34);
+    private readonly Cell field = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -123,12 +123,12 @@ internal sealed class LibraryTests(Node testScene) : TestClass(testScene)
         game.World.Books.Add("bestiary");
         player.Health = 100;
         player.Invulnerable = 0;
-        game.Services.Combat.Blast(game.Context, null, "settlement", player.X, player.Y, 2);
+        game.Services.Combat.Blast(game.Context, null, game.Farm.Id, player.X, player.Y, 2);
         player.Health.ShouldBe(80);
 
         player.Health = 100;
         player.Invulnerable = 0;
-        game.State.Enemies.Add(new EnemyState { Id = 900, Kind = "yeti", Map = "settlement", X = player.X, Y = player.Y, Health = 100 });
+        game.State.Enemies.Add(new EnemyState { Id = 900, Kind = "yeti", Map = game.Farm.Id, X = player.X, Y = player.Y, Health = 100 });
         game.Run(0.1f);
 
         player.Health.ShouldBe(100 - (game.Services.Catalog.Enemies["yeti"].Damage * 95 / 100));

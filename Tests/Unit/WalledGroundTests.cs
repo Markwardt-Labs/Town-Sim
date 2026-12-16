@@ -8,7 +8,7 @@ internal sealed class WalledGroundTests(Node testScene) : TestClass(testScene)
     public void NothingIsWalledIn()
     {
         TestServices services = new();
-        MapGenerator generator = new(new Catalog());
+        MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog()));
 
         for (int seed = 1; seed <= 300; seed++)
         {
@@ -23,7 +23,7 @@ internal sealed class WalledGroundTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheSettlementHasNoStrandedScraps()
     {
-        MapGenerator generator = new(new Catalog());
+        MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog()));
 
         for (int seed = 1; seed <= 200; seed++)
         {
@@ -33,26 +33,17 @@ internal sealed class WalledGroundTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>A save with a find walled in by plants has the way to it cleared when it is continued.</summary>
+    /// <summary>The stitched overworld and isles leave nothing open that cannot be walked to from a way in or out, so the gaps between areas hold no stranded ground.</summary>
     [Test]
-    public void OlderSavesAreOpened()
+    public void StitchedMapsHaveNoStrandedGround()
     {
-        TestGame game = new();
-        MapState isle = game.State.Maps["isle"];
-        Cell find = new(14, 22);
-        game.Clear(isle, find, 2);
-        isle.Objects[isle.Index(find)] = new MapObject { Kind = ObjectKind.Forage, Item = "banana", Health = 1 };
+        MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog()));
 
-        foreach (Cell beside in (Cell[])[new(13, 22), new(15, 22), new(14, 21), new(14, 23)])
+        foreach (int seed in (int[])[1, 7, 42])
         {
-            isle.Objects[isle.Index(beside)] = new MapObject { Kind = ObjectKind.Scenery, Item = "banana_plant", Health = 1 };
+            MapState isles = generator.Isles(seed);
+            Walled(isles).ShouldBeEmpty($"isles of seed {seed}");
         }
-
-        Walled(isle).ShouldContain(find);
-        game.Services.Upgrade.Apply(game.State);
-
-        Walled(isle).ShouldBeEmpty();
-        isle.ObjectAt(find)!.Item.ShouldBe("banana");
     }
 
     // Open tiles that cannot be walked to from any way in, with all that a tool or a hand takes away gone.
@@ -60,7 +51,7 @@ internal sealed class WalledGroundTests(Node testScene) : TestClass(testScene)
     {
         bool Open(Cell cell)
             => cell.X >= 0 && cell.Y >= 0 && cell.X < map.Width && cell.Y < map.Height && map.BuildingAt(cell) is null
-                && map.GroundAt(cell) is not (Ground.Water or Ground.Chasm or Ground.Crag)
+                && map.GroundAt(cell) is not (Ground.Water or Ground.Chasm or Ground.Crag or Ground.Void)
                 && map.ObjectAt(cell) is not { Kind: ObjectKind.Scenery, Item: not "desert_bones" };
 
         HashSet<Cell> reached = [.. map.Warps.Select(warp => warp.From)];

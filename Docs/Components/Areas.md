@@ -1,24 +1,44 @@
 # Areas
 
-`Areas` in `Source/Simulation/`, with the streaming in `HostSession` and `ClientSession`: how the maps of the world connect, and which of them a player holds.
+`Areas` in `Source/Simulation/`, `AreaState` and `MapState` in `Source/State/`, `MapStitcher` in `Source/World/`, and the streaming in `HostSession` and `ClientSession`: how the world is divided, how its parts connect, and which of them are loaded.
+
+## Maps and areas
+
+A **map** is a part of the world that is joined to the others only by warps: the overworld, the isles, a mine floor, a house. An **area** is a large section of a map that can be loaded and unloaded on its own. Whether a map has several areas depends on whether it is big enough for that to make sense: the overworld and the isles are cut into areas, while a mine floor, a room or the arena is a single area whose identifier is the map's own. Area identifiers are unique across the world, so most code names an area and finds its map with `GameState.MapOf`.
+
+Areas are never separate maps joined together. A map with several is one `MapState` (one set of tiles, objects and soil) whose `Areas` and `AreaTiles` say which area each tile belongs to, so a tile, a building or a crowd of enemies has no seam at an area's edge, and the border between two areas is wherever the cut fell.
+
+No identifier of an area or a map is ever shown; the world is simply there to walk through, and crossing a border says nothing. Where the game must say roughly where something is (news of a lost thing, a waystone list), `MapState.Whereabouts` gives in-world words for the area.
+
+## Cutting a map into areas
+
+`MapStitcher` builds a multi-area map from separately generated pieces (`MapGenerator`), so each piece still has its own authored layout and local coordinates:
+
+1. Each piece is laid at its place in `Catalog.Regions`, at an irregular offset, with a few tiles of jittered rock between neighbors, filled from the rims of the pieces on either side.
+2. The exits that the pieces pair up are joined by a carved two-wide corridor, so every connection is open ground. Gated passes keep their obstacle objects.
+3. Each tile is then given to an area by a multi-source Dijkstra over the tiles with a noisy cost, seeded at each piece's heart. The borders therefore follow the land rather than a grid: they fall near the middle of the gaps and corridors, and `AreaState.Borders` lists the areas that touch.
+
+Pieces keep their authored coordinates, so code that names a spot in an area's own terms goes through `MapState.At(area, x, y)`, `ICatalog.Spot` or `Zone.Local`, and named places of a multi-area map are keyed `area:name` (`PlaceOf`, `TryPlace`). A system that works on one area at a time (growth, spawning, scatter) uses a `Zone`, which is an area of a map with its tiles and objects.
 
 ## Connections
 
-A map is an area, and areas connect wherever a player can pass from one to another: by a warp (a way out of a map, in either direction, so both maps are next to each other whichever holds the warp), by a door (a building's inside, found from the building's identifier, and so next to the map the building stands on), by a stair (a dungeon floor is next to the floors above and below it) and by the airship's lift (the settlement and Skyholm). `IAreas.Neighbors` answers from the maps that exist, so a floor, a room or a sky isle nobody has entered yet is not there to be next to anything; they are made when first entered. Connections are always mutual, which `AreasTests` checks over a whole world.
+Two areas are connected where a player can pass from one to the other. Connections inside one map are **seamless**: the player walks across the border and nothing happens. Connections between maps are **warps**: a way out of a map (in either direction, so both are next to each other whichever holds the warp), a door (a building's inside, next to the area the building stands in), a stair (a dungeon floor is next to the floors above and below it) and the airship's lift (the settlement and Skyholm). `IAreas.Neighbors` answers from the areas that exist, so a floor, a room or a sky isle nobody has entered yet is not there to be next to anything; they are made when first entered. Connections are mutual, which `AreasTests` checks over a whole world.
 
-An area is loaded for a player when they are on it or it is next to one they are on (`IAreas.Loaded`), and unloaded otherwise. Waystones and similar jumps are not connections: the destination is loaded the moment the player is moved there.
+## Loaded and live
+
+An area is **loaded** for a player when they are in it or it is next to the one they are in (`IAreas.Loaded`), and unloaded otherwise. Waystones and similar jumps are not connections: the destination is loaded the moment the player is moved there. The areas loaded for any active player are **live** (`ISimContext.Live`), and everything that runs every frame works only on live areas: enemies move and fight, insects and birds come, villagers walk where someone can see them. The host keeps every area as plain data. A dormant area has no one watching it, so nothing in it moves; the day turn works on all of them, so crops grow and the world changes there as ever, and what it holds is saved with the rest. A system that needs a player to be somewhere asks about areas (`GameState.AreaOf`, `IsLive`), not maps.
 
 ## Streaming
 
-The host keeps every map, because the day turn, saves and rules such as crops and machines work on all of them, but a joined player's copy of the game holds only the maps loaded for them, and is told only about those:
+A joined player's copy of a map holds only the areas loaded for them (`MapState.Held`); the tiles of the others are void and hold nothing:
 
-- Joining sends the game with only those maps.
-- Each step the host works out what is loaded for each player and sends whole any map newly loaded, before the message that moves the player there, so the map they arrive on is always held. A map no longer loaded is let go with the `Gone` message, after the player messages, so that nobody is still thought to stand on it.
-- Changed maps and tiles go only to those holding the map, and the snapshot of what moves (enemies, drops, insects, birds, balloons, arrows, spit, bombs, shoals and glints) lists only what is on the maps each receiver holds. Players, villagers, farm animals, hutch slimes and pets are always sent, since they are few and the menus list the whole roster wherever the player stands; the world view draws only those on the shown map.
-- A map that comes back is sent whole, as it now stands, so a change made while it was away needs no replaying.
+- Joining sends the game with a slice of each map (`MapState.Slice`).
+- Each step the host works out what is loaded for each player and sends a slice of any area newly loaded, before the message that moves the player there, so what they arrive on is always held. The client folds it in (`MapState.Merge`). An area no longer loaded is let go with the `Gone` message, after the player messages, so nobody is still thought to stand in it; a map with no area left is dropped.
+- Changed maps and tiles go only to those holding the area they are in, and the snapshot of what moves (enemies, drops, insects, birds, balloons, arrows, spit, bombs, shoals and glints) lists only what is in the areas each receiver holds. Players, villagers, farm animals, hutch slimes and pets are always sent, since they are few and the menus list the whole roster wherever the player stands; the world view draws only those on the shown map.
+- An area that comes back is sent as it now stands, so a change made while it was away needs no replaying.
 
-Because the next map is already held, travel needs no waiting and the screen never goes dark between maps: only a new day comes up out of the dark.
+Because the next area is already held, crossing a border or a warp needs no waiting and the screen never goes dark: only a new day comes up out of the dark.
 
 ## What a player does not hold
 
-The client never assumes a map beyond its own exists. What a screen needs from maps that may not be held is kept in the shared facts instead: `WorldFacts.Stones` lists where every waystone stands (the host refreshes it each second), so the waystone list names stones on maps the player does not hold, and `GameState.Waystones` merges the two. The host checks the journey itself against the real maps.
+The client never assumes an area beyond those it holds exists. What a screen needs from places that may not be held is kept in the shared facts instead: `WorldFacts.Stones` lists where every waystone stands (the host refreshes it each second), so the waystone list names stones in areas the player does not hold, and `GameState.Waystones` merges the two. The host checks the journey itself against the real maps.

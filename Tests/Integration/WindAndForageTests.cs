@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of what the wind moves, how forage lies and how a beast's head stays in its picture as it walks.</summary>
 internal sealed class WindAndForageTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(45, 36);
+    private readonly Cell spot = TestAt.Of("settlement", 45, 36);
     private ScreenServices screens = null!;
 
     /// <summary>Loads the art.</summary>
@@ -117,7 +117,12 @@ internal sealed class WindAndForageTests(Node testScene) : TestClass(testScene)
         for (int step = 0; step < 80; step++)
         {
             screen._Process(0.1);
-            seen.UnionWith(names.Where(name => screen.All<Sprite2D>().Any(sprite => sprite.Texture == screens.Art.Get(name))));
+
+            if (step % 2 == 0)
+            {
+                HashSet<Texture2D> drawn = [.. screen.All<Sprite2D>().Select(sprite => sprite.Texture)];
+                seen.UnionWith(names.Where(name => drawn.Contains(screens.Art.Get(name))));
+            }
         }
 
         screen.QueueFree();

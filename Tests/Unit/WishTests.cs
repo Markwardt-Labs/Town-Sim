@@ -14,7 +14,7 @@ internal sealed class WishTests(Node testScene) : TestClass(testScene)
         game = new TestGame();
         player = game.Player;
         game.World.Projects.Add("well");
-        BuildingState building = new() { Id = "well", Sprite = "well", X = 27, Y = 26, Width = 2, Height = 2 };
+        BuildingState building = new() { Id = "well", Sprite = "well", X = TestAt.Of("settlement", 27, 26).X, Y = TestAt.Of("settlement", 27, 26).Y, Width = 2, Height = 2 };
         game.Farm.Buildings.Add(building);
         well = building.Door;
         game.Stand(player, new Cell(well.X, well.Y + 1));

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of grown children helping around the farm.</summary>
 internal sealed class ChoreTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell field = new(14, 34);
+    private readonly Cell field = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 

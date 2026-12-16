@@ -3,6 +3,16 @@ namespace Markwardt.TownSim;
 /// <summary>Builds the areas of the world.</summary>
 internal interface IMapGenerator
 {
+    /// <summary>Builds the overworld: the settlement and the country round it, one map cut into areas.</summary>
+    /// <param name="seed">The world seed.</param>
+    /// <returns>The map.</returns>
+    MapState Overworld(int seed);
+
+    /// <summary>Builds the isles beyond the coast: Gull Isle and the volcano, one map cut into two areas.</summary>
+    /// <param name="seed">The world seed.</param>
+    /// <returns>The map.</returns>
+    MapState Isles(int seed);
+
     /// <summary>Builds the settlement where players start.</summary>
     /// <param name="seed">The world seed.</param>
     /// <returns>The map.</returns>
@@ -153,7 +163,7 @@ internal interface IMapGenerator
 }
 
 /// <inheritdoc />
-internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
+internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IMapGenerator
 {
     private readonly Dictionary<string, Cell> doors = new()
     {
@@ -181,7 +191,7 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
 
     /// <inheritdoc />
     public Cell DoorOf(string owner)
-        => doors[owner];
+        => catalog.Spot("settlement", doors[owner].X, doors[owner].Y);
 
     /// <inheritdoc />
     public BuildingState House(string id, string sprite, int tier, Cell door)
@@ -198,6 +208,14 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
     }
 
     /// <inheritdoc />
+    public MapState Overworld(int seed)
+        => stitcher.Stitch("overworld", [Settlement(seed), Forest(seed), River(seed), Ruins(seed), Coast(seed), Highlands(seed), Marsh(seed), Dunes(seed), Frostpeak(seed), Headland(seed), Hollow(seed)], seed);
+
+    /// <inheritdoc />
+    public MapState Isles(int seed)
+        => stitcher.Stitch("isles", [Isle(seed), Volcano(seed)], seed);
+
+    /// <inheritdoc />
     public MapState Settlement(int seed)
     {
         Random random = new(seed);
@@ -209,7 +227,7 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         Field(map);
         Ways(map);
 
-        map.Buildings.Add(House("home", "house_player", 0, DoorOf("player")));
+        map.Buildings.Add(House("home", "house_player", 0, doors["player"]));
 
         Put(map, new Cell(18, 16), ObjectKind.Scenery, "mailbox");
         Put(map, new Cell(35, 21), ObjectKind.Board, "quest_board");
@@ -597,8 +615,8 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
             Fill(map, column, 18 + (int)MathF.Round(MathF.Sin((column - 38) / 3f)), 1, 2, Ground.Path);
         }
 
-        map.Warps.Add(new Warp { From = new Cell(23, 0), Map = "coast", To = new Cell(20, 26) });
-        map.Warps.Add(new Warp { From = new Cell(24, 0), Map = "coast", To = new Cell(21, 26) });
+        map.Warps.Add(Way(new Cell(23, 0), "coast", new Cell(20, 26)));
+        map.Warps.Add(Way(new Cell(24, 0), "coast", new Cell(21, 26)));
         Put(map, new Cell(21, 3), ObjectKind.Scenery, "boat");
 
         bool Landing(Cell cell) => cell.X is >= 20 and <= 27 && cell.Y <= 10;
@@ -671,8 +689,8 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         Fill(map, 1, 0, 18, 2, Ground.Wall);
         Fill(map, 1, 2, 18, 10, Ground.Floor);
         Fill(map, 9, 12, 2, 1, Ground.Floor);
-        map.Warps.Add(new Warp { From = new Cell(9, 12), Map = "settlement", To = outside });
-        map.Warps.Add(new Warp { From = new Cell(10, 12), Map = "settlement", To = outside });
+        map.Warps.Add(new Warp { From = new Cell(9, 12), Map = catalog.MapOf("settlement"), To = outside });
+        map.Warps.Add(new Warp { From = new Cell(10, 12), Map = catalog.MapOf("settlement"), To = outside });
         map.Places["spawn"] = new Cell(9, 11);
         map.Places["middle"] = new Cell(9, 7);
         map.Places["host"] = new Cell(8, 2);
@@ -720,8 +738,8 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
 
         // The way out runs down through the wall.
         Fill(map, 12, 18, 2, 2, Ground.Sand);
-        map.Warps.Add(new Warp { From = new Cell(12, 19), Map = "forest", To = new Cell(41, 18) });
-        map.Warps.Add(new Warp { From = new Cell(13, 19), Map = "forest", To = new Cell(41, 18) });
+        map.Warps.Add(Way(new Cell(12, 19), "forest", new Cell(41, 18)));
+        map.Warps.Add(Way(new Cell(13, 19), "forest", new Cell(41, 18)));
 
         foreach (Cell pillar in (Cell[])[new(7, 8), new(18, 8), new(7, 13), new(18, 13)])
         {
@@ -850,8 +868,8 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
             map.SetGround(vent, Ground.Vent);
         }
 
-        map.Warps.Add(new Warp { From = new Cell(21, 1), Map = "isle", To = new Cell(3, 20) });
-        map.Warps.Add(new Warp { From = new Cell(22, 1), Map = "isle", To = new Cell(3, 20) });
+        map.Warps.Add(Way(new Cell(21, 1), "isle", new Cell(3, 20)));
+        map.Warps.Add(Way(new Cell(22, 1), "isle", new Cell(3, 20)));
         map.Places["wreck"] = new Cell(38, 22);
         Put(map, map.Places["wreck"], ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(21, 4);
@@ -1113,8 +1131,8 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         Fill(map, 23, 31, 2, 4, Ground.Bridge);
         Fill(map, 23, 21, 2, 10, Ground.Path);
         Fill(map, 17, 24, 15, 2, Ground.Path);
-        map.Warps.Add(new Warp { From = new Cell(23, 34), Map = "settlement", To = new Cell(59, 31) });
-        map.Warps.Add(new Warp { From = new Cell(24, 34), Map = "settlement", To = new Cell(59, 31) });
+        map.Warps.Add(Way(new Cell(23, 34), "settlement", new Cell(59, 31)));
+        map.Warps.Add(Way(new Cell(24, 34), "settlement", new Cell(59, 31)));
 
         // Each updraft sets a traveller down beside the one that blows back.
         Draft(new(17, 24), new(10, 16), new(11, 16), new(18, 24));
@@ -1176,8 +1194,8 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         Fill(map, 14, 18, 3, 5, Ground.Cave);
         Fill(map, 15, 5, 1, 15, Ground.Cave);
         Fill(map, 15, 23, 2, 1, Ground.Cave);
-        map.Warps.Add(new Warp { From = new Cell(15, 23), Map = "settlement", To = new Cell(31, 3) });
-        map.Warps.Add(new Warp { From = new Cell(16, 23), Map = "settlement", To = new Cell(31, 3) });
+        map.Warps.Add(Way(new Cell(15, 23), "settlement", new Cell(31, 3)));
+        map.Warps.Add(Way(new Cell(16, 23), "settlement", new Cell(31, 3)));
 
         bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Cave || (cell.X is >= 13 and <= 17 && cell.Y >= 17);
         // Drawn apart from the layout, so that what sets a floor apart does not move its walls.
@@ -1417,8 +1435,8 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
     private Cell Descend(MapState map, int x, int y)
     {
         Fill(map, x, y, 2, 1, Ground.Plating);
-        map.Warps.Add(new Warp { From = new Cell(x, y), Map = "forest", To = new Cell(40, 9) });
-        map.Warps.Add(new Warp { From = new Cell(x + 1, y), Map = "forest", To = new Cell(40, 9) });
+        map.Warps.Add(Way(new Cell(x, y), "forest", new Cell(40, 9)));
+        map.Warps.Add(Way(new Cell(x + 1, y), "forest", new Cell(40, 9)));
         return map.Places["spawn"] = new Cell(x, y - 2);
     }
 
@@ -1441,7 +1459,7 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         Fill(map, 1, 2, width - 2, height - 3, tier == 0 ? Ground.Dirt : Ground.Floor);
         int door = width / 2;
         map.SetGround(new Cell(door, height - 1), tier == 0 ? Ground.Dirt : Ground.Floor);
-        map.Warps.Add(new Warp { From = new Cell(door, height - 1), Map = "settlement", To = outside });
+        map.Warps.Add(new Warp { From = new Cell(door, height - 1), Map = catalog.MapOf("settlement"), To = outside });
         map.Places["spawn"] = new Cell(door, height - 2);
         map.Places["middle"] = new Cell(door, height / 2);
 
@@ -1485,7 +1503,7 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         Fill(map, 1, 2, 14, 9, Ground.Floor);
         Fill(map, 2, 3, 12, 7, Ground.Dirt);
         map.SetGround(new Cell(8, 11), Ground.Floor);
-        map.Warps.Add(new Warp { From = new Cell(8, 11), Map = "settlement", To = outside });
+        map.Warps.Add(new Warp { From = new Cell(8, 11), Map = catalog.MapOf("settlement"), To = outside });
         map.Places["spawn"] = new Cell(8, 10);
 
         // Pots and casks stand along the boards round the beds, clear of every bed's near side from at least one tile.
@@ -1513,7 +1531,7 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         Fill(map, 1, 2, width - 2, height - 3, Ground.Floor);
         Cell door = new(width / 2, height - 1);
         map.SetGround(door, Ground.Floor);
-        map.Warps.Add(new Warp { From = door, Map = "settlement", To = outside });
+        map.Warps.Add(new Warp { From = door, Map = catalog.MapOf("settlement"), To = outside });
         map.Places["spawn"] = new Cell(door.X, door.Y - 1);
 
         // Fittings stand along the walls, so that the middle is left to the animals.
@@ -1652,8 +1670,8 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
     private Cell Arrive(MapState map, int x, int y)
     {
         Fill(map, x, y, 2, 1, Ground.Sandstone);
-        map.Warps.Add(new Warp { From = new Cell(x, y), Map = "dunes", To = new Cell(35, 6) });
-        map.Warps.Add(new Warp { From = new Cell(x + 1, y), Map = "dunes", To = new Cell(35, 6) });
+        map.Warps.Add(Way(new Cell(x, y), "dunes", new Cell(35, 6)));
+        map.Warps.Add(Way(new Cell(x + 1, y), "dunes", new Cell(35, 6)));
         return map.Places["spawn"] = new Cell(x, y - 2);
     }
 
@@ -2038,13 +2056,17 @@ internal sealed class MapGenerator(ICatalog catalog) : IMapGenerator
         }
     }
 
+    // A way to a place, whose tile is given in the coordinates the place was authored in and set down on the map the place is part of.
+    private Warp Way(Cell from, string area, Cell at)
+        => new() { From = from, Map = catalog.MapOf(area), To = catalog.Spot(area, at.X, at.Y) };
+
     private void Exit(MapState map, Cell[] exits, string target, Cell arrive, Cell[] blocked, string? obstacle)
     {
         for (int index = 0; index < exits.Length; index++)
         {
             map.Objects.Remove(map.Index(exits[index]));
             bool vertical = exits.Length > 1 && exits[0].Y == exits[1].Y;
-            map.Warps.Add(new Warp { From = exits[index], Map = target, To = vertical ? new Cell(arrive.X + index, arrive.Y) : new Cell(arrive.X, arrive.Y + index) });
+            map.Warps.Add(Way(exits[index], target, vertical ? new Cell(arrive.X + index, arrive.Y) : new Cell(arrive.X, arrive.Y + index)));
         }
 
         for (int index = 0; index < blocked.Length; index++)

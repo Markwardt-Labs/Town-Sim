@@ -22,7 +22,7 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         player.Name.ShouldBe("Ada");
         player.Inventory.Take(6).Select(slot => slot!.Item).ShouldBe(["hoe", "watering_can", "axe", "pickaxe", "sword", "rod"]);
         player.Inventory.CountOf("parsnip_seeds").ShouldBe(15);
-        player.Map.ShouldBe("settlement");
+        game.State.AreaOf(player).ShouldBe("settlement");
         game.Services.Movement.Fits(game.Farm, player.X, player.Y).ShouldBeTrue();
     }
 
@@ -50,8 +50,8 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
     [Test]
     public void WalkingMovesThePlayer()
     {
-        game.Clear(game.Farm, new Cell(14, 34), 6);
-        game.Stand(player, new Cell(14, 34));
+        game.Clear(game.Farm, TestAt.Of("settlement", 14, 34), 6);
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
         float x = player.X;
 
         game.Walk(player, 1, 0);
@@ -76,8 +76,8 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
     [Test]
     public void WildHeadingsAreClamped()
     {
-        game.Clear(game.Farm, new Cell(14, 34), 6);
-        game.Stand(player, new Cell(14, 34));
+        game.Clear(game.Farm, TestAt.Of("settlement", 14, 34), 6);
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
         float x = player.X;
 
         game.Walk(player, 1000, float.NaN);
@@ -91,17 +91,17 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheStairAndBalloonLandingsStayClear()
     {
-        game.State.IsDoorway(game.State.Maps["forest"], new Cell(40, 9)).ShouldBeTrue();
-        game.State.IsDoorway(game.State.Maps["settlement"], new Cell(59, 31)).ShouldBeTrue();
+        game.State.IsDoorway(game.State.MapOf("forest")!, TestAt.Of("forest", 40, 9)).ShouldBeTrue();
+        game.State.IsDoorway(game.State.MapOf("settlement")!, TestAt.Of("settlement", 59, 31)).ShouldBeTrue();
     }
 
     /// <summary>Nothing solid is set on the only bridge to the ranch, though a rug may lie on it.</summary>
     [Test]
     public void TheRanchBridgeStaysOpen()
     {
-        Cell bridge = new(51, 37);
+        Cell bridge = TestAt.Of("settlement", 51, 37);
         game.Farm.GroundAt(bridge).ShouldBe(Ground.Bridge);
-        game.Stand(player, new Cell(51, 36));
+        game.Stand(player, TestAt.Of("settlement", 51, 36));
         game.Hold(player, "fence", 2);
 
         game.Use(player, bridge);
@@ -118,7 +118,7 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheNearestOpenTileIsTheNearest()
     {
-        foreach (Cell wanted in (Cell[])[new(0, 0), new(63, 47), new(30, 20), new(31, 3), new(14, 34), new(2, 40)])
+        foreach (Cell wanted in (Cell[])[new(0, 0), TestAt.Of("settlement", 63, 47), TestAt.Of("settlement", 30, 20), TestAt.Of("settlement", 31, 3), TestAt.Of("settlement", 14, 34), TestAt.Of("settlement", 2, 40)])
         {
             Cell found = game.Farm.OpenNear(wanted);
             Cell expected = Enumerable.Range(0, game.Farm.Width * game.Farm.Height).Select(game.Farm.CellAt).Where(cell => !game.Farm.IsBlocked(cell))
@@ -127,22 +127,22 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
             found.ShouldBe(game.Farm.IsBlocked(wanted) ? expected : wanted);
         }
 
-        game.Clear(game.Farm, new Cell(20, 30), 3);
-        Cell middle = new(20, 30);
-        foreach (Cell cell in (Cell[])[new(19, 30), new(21, 30), new(20, 29), new(20, 31)])
+        game.Clear(game.Farm, TestAt.Of("settlement", 20, 30), 3);
+        Cell middle = TestAt.Of("settlement", 20, 30);
+        foreach (Cell cell in (Cell[])[TestAt.Of("settlement", 19, 30), TestAt.Of("settlement", 21, 30), TestAt.Of("settlement", 20, 29), TestAt.Of("settlement", 20, 31)])
         {
             game.Farm.Objects[game.Farm.Index(cell)] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 1 };
         }
 
         game.Farm.Objects[game.Farm.Index(middle)] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 1 };
-        game.Farm.OpenNear(middle).ShouldBe(new Cell(20, 28));
+        game.Farm.OpenNear(middle).ShouldBe(TestAt.Of("settlement", 20, 28));
     }
 
     /// <summary>Walking up into the door of home goes inside, and the doorway leads back out.</summary>
     [Test]
     public void WalkingIntoADoorEntersTheHouse()
     {
-        game.Stand(player, new Cell(22, 17));
+        game.Stand(player, TestAt.Of("settlement", 22, 17));
         game.Walk(player, 0, -1);
         WalkUntil("home");
         player.Map.ShouldBe("home");
@@ -150,7 +150,7 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         game.Walk(player, 0, 1);
         WalkUntil("settlement");
 
-        player.Map.ShouldBe("settlement");
+        game.State.AreaOf(player).ShouldBe("settlement");
         player.Y.ShouldBeGreaterThan(17);
     }
 
@@ -163,7 +163,7 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
             game.Farm.Objects.Remove(index);
         }
 
-        game.Stand(player, new Cell(31, 1));
+        game.Stand(player, TestAt.Of("settlement", 31, 1));
         game.Walk(player, 0, -1);
         game.Run(0.4f);
         player.Map.ShouldBe("mine1");
@@ -275,7 +275,7 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
 
         home.BedAt(new Cell(2, 2)).ShouldBe(new Cell(2, 2));
         home.BedAt(new Cell(2, 3)).ShouldBe(new Cell(2, 2));
-        home.BedAt(new Cell(2, 4)).ShouldBeNull();
+        home.BedAt(TestAt.Of("settlement", 2, 4)).ShouldBeNull();
         game.Services.Movement.Fits(home, 2.5f, 3.6f).ShouldBeFalse();
 
         game.Send(player, CommandKind.Interact, new Cell(2, 3));
@@ -287,7 +287,7 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
     [Test]
     public void SprintingIsQuickerThanWalking()
     {
-        Cell start = new(14, 34);
+        Cell start = TestAt.Of("settlement", 14, 34);
         game.Clear(game.Farm, start, 4);
 
         float Covered(int hurry)
@@ -322,7 +322,7 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
 
         foreach ((Action<PlayerState> put, float gain) in (ReadOnlySpan<(Action<PlayerState>, float)>)[(_ => { }, 2), (who => who.Mounted = true, 0), (who => who.Afloat = true, 0), (who => who.Map = "reef", 0)])
         {
-            PlayerState someone = new() { Id = "x", Map = "settlement" };
+            PlayerState someone = new() { Id = "x", Map = game.Farm.Id };
             put(someone);
             float plain = someone.Speed(minutes);
             someone.Sprinting = true;
@@ -391,8 +391,8 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
     [Test]
     public void DropsAreCollected()
     {
-        game.Context.Drop("wood", 4, "settlement", player.X + 2, player.Y);
-        game.Context.Drop("stone", 1, "forest", player.X, player.Y);
+        game.Context.Drop("wood", 4, game.Farm.Id, player.X + 2, player.Y);
+        game.Context.Drop("stone", 1, "home", player.X, player.Y);
 
         game.Run(1);
 

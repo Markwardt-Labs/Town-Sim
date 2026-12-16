@@ -19,11 +19,11 @@ internal sealed class ReefTests(Node testScene) : TestClass(testScene)
     public void DivingNeedsTheHelmet()
     {
         PlayerState player = game.Player;
-        Cell pier = game.State.Maps["isle"].Places["surface"];
+        Cell pier = game.State.MapOf("isle")!.PlaceOf("isle", "surface");
         game.Stand(player, pier, "isle");
         game.Send(player, CommandKind.Interact, new Cell(pier.X - 1, pier.Y));
 
-        player.Map.ShouldBe("isle");
+        game.State.AreaOf(player).ShouldBe("isle");
         game.State.CanDive.ShouldBeFalse();
 
         Dive(player);
@@ -122,7 +122,7 @@ internal sealed class ReefTests(Node testScene) : TestClass(testScene)
         game.State.Enemies.Clear();
         game.Run(1);
 
-        dog.Map.ShouldBe("isle");
+        game.State.AreaOf(dog).ShouldBe("isle");
     }
 
     /// <summary>The generated reef can be swum from the anchor line to the wreck and every vent.</summary>
@@ -156,50 +156,14 @@ internal sealed class ReefTests(Node testScene) : TestClass(testScene)
         game.State.Enemies.ShouldContain(enemy => enemy.Map == "reef" && enemy.Kind == "jellyfish");
     }
 
-    /// <summary>A save from before the reef gains it, the raft and the pier, once.</summary>
-    [Test]
-    public void AnOldSaveGetsTheReef()
-    {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        state.Maps.Remove("reef");
-        state.Enemies.RemoveAll(enemy => enemy.Map == "reef");
-        MapState isle = state.Maps["isle"];
-        isle.Buildings.RemoveAll(building => building.Id == "dive_raft");
-        isle.Places.Remove("pier");
-        isle.Places.Remove("surface");
-
-        foreach (Cell cell in from y in Enumerable.Range(19, 2) from x in Enumerable.Range(1, 5) select new Cell(x, y))
-        {
-            isle.SetGround(cell, Ground.Water);
-            isle.Objects.Remove(isle.Index(cell));
-        }
-
-        MapObject pot = new() { Kind = ObjectKind.Placed, Item = "crab_pot" };
-        isle.Objects[isle.Index(new Cell(3, 20))] = pot;
-
-        game.Services.Upgrade.Apply(state);
-
-        state.Maps.ShouldContainKey("reef");
-        isle.Buildings.ShouldContain(building => building.Id == "dive_raft");
-        isle.GroundAt(new Cell(3, 20)).ShouldBe(Ground.Bridge);
-        isle.Places.ShouldContainKey("surface");
-        isle.Places.ShouldContainKey("pier");
-        Cell moved = isle.CellAt(isle.Objects.Single(pair => ReferenceEquals(pair.Value, pot)).Key);
-        isle.GroundAt(moved).ShouldBe(Ground.Water);
-
-        string once = game.Services.Json.Write(state);
-        game.Services.Upgrade.Apply(state);
-        game.Services.Json.Write(state).ShouldBe(once);
-    }
-
     /// <summary>The raft is boarded off either row of the pier.</summary>
     [Test]
     public void TheRaftIsBoardedFromEitherRow()
     {
         PlayerState player = game.Player;
         game.Context.Give(player, "diving_helmet", 1);
-        game.Stand(player, new Cell(3, 19), "isle");
-        game.Send(player, CommandKind.Interact, new Cell(2, 19));
+        game.Stand(player, TestAt.Of("isle", 3, 19), "isle");
+        game.Send(player, CommandKind.Interact, TestAt.Of("isle", 2, 19));
 
         player.Map.ShouldBe("reef");
     }
@@ -296,31 +260,11 @@ internal sealed class ReefTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("starfish").ShouldBe(30);
     }
 
-    /// <summary>A keepsake lying where the pier goes in is set down elsewhere, and still looked for where it is.</summary>
-    [Test]
-    public void ThePierMovesALostKeepsake()
-    {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        state.Maps.Remove("reef");
-        MapState isle = state.Maps["isle"];
-        isle.Buildings.RemoveAll(building => building.Id == "dive_raft");
-        Cell lay = new(5, 19);
-        isle.SetGround(lay, Ground.Sand);
-        MapObject keepsake = new() { Kind = ObjectKind.Keepsake, Item = "rowan" };
-        isle.Objects[isle.Index(lay)] = keepsake;
-        (state.World.LostBy, state.World.LostMap, state.World.LostCell) = ("rowan", "isle", isle.Index(lay));
-
-        game.Services.Upgrade.Apply(state);
-
-        isle.ObjectAt(lay).ShouldBeNull();
-        isle.Objects.GetValueOrDefault(state.World.LostCell).ShouldBeSameAs(keepsake);
-    }
-
     // Gives the helmet and steps off the raft.
     private void Dive(PlayerState player)
     {
         game.Context.Give(player, "diving_helmet", 1);
-        Cell pier = game.State.Maps["isle"].Places["surface"];
+        Cell pier = game.State.MapOf("isle")!.PlaceOf("isle", "surface");
         game.Stand(player, pier, "isle");
         game.Send(player, CommandKind.Interact, new Cell(pier.X - 1, pier.Y));
     }

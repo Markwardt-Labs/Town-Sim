@@ -90,9 +90,9 @@ internal sealed class SharedMenuTests(Node testScene) : TestClass(testScene)
     public async Task ATalkOffersAGameOnceTheNeighborIsFree()
     {
         game.Arrive("marigold");
-        host.State.Matches.Add(new MatchState { Player = "ada", Map = "settlement", Neighbor = "marigold" });
-        host.State.Villagers["marigold"].Map = "settlement";
-        host.State.Players["ada"].Map = "settlement";
+        host.State.Matches.Add(new MatchState { Player = "ada", Map = game.Farm.Id, Neighbor = "marigold" });
+        host.State.Villagers["marigold"].Map = "overworld";
+        host.State.Players["ada"].Map = "overworld";
         host.State.Players["ada"].X = host.State.Villagers["marigold"].X;
         host.State.Players["ada"].Y = host.State.Villagers["marigold"].Y;
         host.State.Players["bo"].Conversation = new Conversation { Villager = "marigold", Line = "Seeds today?", Ticket = 2 };

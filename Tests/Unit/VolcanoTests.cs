@@ -3,10 +3,10 @@ namespace Markwardt.TownSim;
 /// <summary>Tests the volcano: getting there, quenching lava, what lives there and what older saves get.</summary>
 internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell bank = new(13, 10);
+    private readonly Cell bank = TestAt.Of("volcano", 13, 10);
     private TestGame game = null!;
 
-    private MapState Mountain => game.State.Maps["volcano"];
+    private MapState Mountain => game.State.MapOf("volcano")!;
 
     private Cell Shore => new(bank.X + 1, bank.Y);
 
@@ -28,12 +28,12 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         game.World.Cleared.Add("skiff");
         game.State.Enemies.Clear();
         PlayerState player = game.Player;
-        MapState isle = game.State.Maps["isle"];
-        Cell barrier = new(42, 18);
+        MapState isle = game.State.MapOf("isle")!;
+        Cell barrier = TestAt.Of("isle", 42, 18);
         isle.IsBlocked(barrier).ShouldBeTrue();
-        isle.IsBlocked(new Cell(42, 19)).ShouldBeTrue();
+        isle.IsBlocked(TestAt.Of("isle", 42, 19)).ShouldBeTrue();
 
-        game.Stand(player, new Cell(41, 18), "isle");
+        game.Stand(player, TestAt.Of("isle", 41, 18), "isle");
         game.Send(player, CommandKind.Interact, barrier);
         isle.IsBlocked(barrier).ShouldBeTrue();
 
@@ -42,19 +42,19 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         game.Context.Give(player, "stone", 100);
         game.Context.Give(player, "iron_bar", 5);
         game.Context.Give(player, "bomb", 6);
-        game.Stand(player, new Cell(41, 18), "isle");
+        game.Stand(player, TestAt.Of("isle", 41, 18), "isle");
         game.Send(player, CommandKind.Interact, barrier);
 
         game.World.Cleared.ShouldContain("craterpath");
         game.World.Money.ShouldBe(0);
         isle.IsBlocked(barrier).ShouldBeFalse();
-        isle.IsBlocked(new Cell(42, 19)).ShouldBeFalse();
+        isle.IsBlocked(TestAt.Of("isle", 42, 19)).ShouldBeFalse();
 
-        game.Stand(player, new Cell(44, 18), "isle");
+        game.Stand(player, TestAt.Of("isle", 44, 18), "isle");
         game.Walk(player, 1, 0);
-        game.Run(1);
+        game.Run(3);
 
-        player.Map.ShouldBe("volcano");
+        game.State.AreaOf(player).ShouldBe("volcano");
     }
 
     /// <summary>The watering can turns lava beside the farmer into stone that can be walked, at the cost of energy.</summary>
@@ -73,7 +73,7 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         Mountain.GroundAt(new Cell(Shore.X + 1, Shore.Y)).ShouldBe(Ground.Lava);
         player.Energy.ShouldBe(energy - 2 - 4);
         game.World.Total("quenched").ShouldBe(1);
-        game.Context.ChangedCells.ShouldContain(("volcano", Mountain.Index(Shore)));
+        game.Context.ChangedCells.ShouldContain((Mountain.Id, Mountain.Index(Shore)));
     }
 
     /// <summary>A better can quenches a longer row, wide enough in gold to cross the river at one pour.</summary>
@@ -89,7 +89,7 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
 
         game.Walk(player, 1, 0);
         game.Run(1);
-        player.X.ShouldBeGreaterThan(16);
+        player.X.ShouldBeGreaterThan(Shore.X + 2);
     }
 
     /// <summary>The opal ring takes the cost out of quenching.</summary>
@@ -169,7 +169,7 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         game.Simulation.Leave("ben");
         Cell apart = new(Shore.X, Shore.Y + 4);
         Mountain.SetGround(apart, Ground.Basalt);
-        game.State.Drops.Add(new DropState { Id = 900, Item = "obsidian", Count = 1, Map = "volcano", X = apart.X + 0.5f, Y = apart.Y + 0.5f });
+        game.State.Drops.Add(new DropState { Id = 900, Item = "obsidian", Count = 1, Map = Mountain.Id, X = apart.X + 0.5f, Y = apart.Y + 0.5f });
 
         game.State.Phase = DayPhase.Evening;
         game.Send(ada, CommandKind.MoveOn, number: 1);
@@ -193,8 +193,8 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
 
         game.Services.Volcano.NewDay(game.Context);
 
-        player.Map.ShouldBe("volcano");
-        new Cell((int)player.X, (int)(player.Y - 0.1f)).ShouldBe(Mountain.Places["spawn"]);
+        game.State.AreaOf(player).ShouldBe("volcano");
+        new Cell((int)player.X, (int)(player.Y - 0.1f)).ShouldBe(Mountain.PlaceOf("volcano", "spawn"));
     }
 
     /// <summary>A save made out on the cooled lava loads as it was left, with nobody stuck.</summary>
@@ -209,8 +209,8 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         ISimulation resumed = game.Services.Simulations.Create(loaded);
         PlayerState again = resumed.Join("Ada");
 
-        MapState mountain = loaded.Maps["volcano"];
-        again.Map.ShouldBe("volcano");
+        MapState mountain = loaded.MapOf("volcano")!;
+        game.State.AreaOf(again).ShouldBe("volcano");
         mountain.GroundAt(new Cell(Shore.X + 1, Shore.Y)).ShouldBe(Ground.Basalt);
         game.Services.Movement.Fits(mountain, again.X, again.Y).ShouldBeTrue();
     }
@@ -292,7 +292,7 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         PlayerState player = game.Player;
         player.Perks.Add("miner");
         player.Enchants["pickaxe"] = "gleam";
-        Cell cell = new(18, 10);
+        Cell cell = TestAt.Of("volcano", 18, 10);
 
         game.Services.Quarry.Break(game.Context, player, Mountain, cell, new MapObject { Kind = ObjectKind.Ore, Item = "ore_obsidian" });
         game.Services.Quarry.Break(game.Context, player, Mountain, cell, new MapObject { Kind = ObjectKind.Ore, Item = "ore_opal" });
@@ -326,17 +326,17 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
     public void SalamandersSwimInLava()
     {
         PlayerState player = game.Player;
-        game.Clear(Mountain, new Cell(16, 10), 6);
+        game.Clear(Mountain, TestAt.Of("volcano", 16, 10), 6);
         game.Stand(player, bank, "volcano");
         player.Invulnerable = 100;
-        Cell over = new(18, 10);
+        Cell over = TestAt.Of("volcano", 18, 10);
         game.Services.Combat.Spawn(game.Context, "salamander", Mountain, over);
         game.Services.Combat.Spawn(game.Context, "magma_slime", Mountain, over);
 
         game.Run(3);
 
-        game.State.Enemies.Single(enemy => enemy.Kind == "salamander").X.ShouldBeLessThan(14);
-        game.State.Enemies.Single(enemy => enemy.Kind == "magma_slime").X.ShouldBeGreaterThan(17);
+        game.State.Enemies.Single(enemy => enemy.Kind == "salamander").X.ShouldBeLessThan(Shore.X);
+        game.State.Enemies.Single(enemy => enemy.Kind == "magma_slime").X.ShouldBeGreaterThan(Shore.X + 3);
     }
 
     /// <summary>What is felled out over the lava leaves its goods where they can be picked up.</summary>
@@ -380,8 +380,8 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheMountainIsRestocked()
     {
-        Cell summit = Mountain.Places["summit"];
-        Mountain.Objects.Clear();
+        Cell summit = Mountain.PlaceOf("volcano", "summit");
+        Wipe();
         game.World.Day = 3;
 
         for (int night = 0; night < 40; night++)
@@ -391,9 +391,9 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         }
 
         Mountain.ObjectAt(summit).ShouldBeNull();
-        Mountain.Objects.Values.Count(found => found.Item == "ore_obsidian").ShouldBe(12);
-        Mountain.Objects.Values.Count(found => found.Item == "sulfur").ShouldBe(10);
-        Mountain.Objects.Values.ShouldContain(found => found.Item == "ore_opal");
+        Things().Select(pair => pair.Value).Count(found => found.Item == "ore_obsidian").ShouldBe(12);
+        Things().Select(pair => pair.Value).Count(found => found.Item == "sulfur").ShouldBe(10);
+        Things().Select(pair => pair.Value).ShouldContain(found => found.Item == "ore_opal");
         game.State.Enemies.Count(enemy => enemy.Kind == "salamander").ShouldBe(3);
 
         game.World.Day = 8;
@@ -412,7 +412,7 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         game.World.Cleared.Add("craterpath");
         game.Services.Director.Encounter(game.Context, "monsters", "volcano", 2, "").ShouldBe("It happened.");
 
-        game.State.Enemies.ShouldContain(enemy => enemy.Map == "volcano" && enemy.Kind == "magma_slime");
+        game.State.Enemies.ShouldContain(enemy => game.State.AreaOf(enemy) == "volcano" && enemy.Kind == "magma_slime");
     }
 
     /// <summary>The mountain has its own tally and milestones.</summary>
@@ -429,61 +429,12 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         game.World.Hunted.ShouldContain("salamander");
     }
 
-    /// <summary>A save from before the volcano gains it and the causeway, once, keeping what was in the way.</summary>
-    [Test]
-    public void AnOldSaveGetsTheVolcano()
-    {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        state.Maps.Remove("volcano");
-        state.Enemies.RemoveAll(enemy => enemy.Map == "volcano");
-        MapState isle = state.Maps["isle"];
-        isle.Warps.RemoveAll(warp => warp.Map == "volcano");
-
-        foreach (Cell cell in from y in Enumerable.Range(18, 2) from x in Enumerable.Range(39, 7) select new Cell(x, y))
-        {
-            isle.SetGround(cell, cell.X < 43 ? Ground.Sand : Ground.Water);
-            isle.Objects.Remove(isle.Index(cell));
-        }
-
-        MapObject chest = new() { Kind = ObjectKind.Placed, Item = "chest", Contents = [new ItemStack { Item = "coal", Count = 7 }] };
-        MapObject pot = new() { Kind = ObjectKind.Placed, Item = "crab_pot" };
-        MapObject keepsake = new() { Kind = ObjectKind.Keepsake, Item = "rowan" };
-        isle.Objects[isle.Index(new Cell(42, 18))] = chest;
-        isle.Objects[isle.Index(new Cell(43, 19))] = pot;
-        isle.Objects[isle.Index(new Cell(40, 19))] = keepsake;
-        (state.World.LostBy, state.World.LostMap, state.World.LostCell) = ("rowan", "isle", isle.Index(new Cell(40, 19)));
-        state.Players["ada"] = new PlayerState { Id = "ada", Name = "Ada", Map = "isle", Treasure = new TreasureState { Map = "isle", X = 42, Y = 19 } };
-
-        game.Services.Upgrade.Apply(state);
-
-        state.Maps.ShouldContainKey("volcano");
-        isle.Warps.Where(warp => warp.Map == "volcano").Select(warp => warp.From).ShouldBe([new Cell(45, 18), new Cell(45, 19)]);
-        isle.ObjectAt(new Cell(42, 18))!.Kind.ShouldBe(ObjectKind.Obstacle);
-        isle.ObjectAt(new Cell(42, 19))!.Kind.ShouldBe(ObjectKind.Obstacle);
-        isle.GroundAt(new Cell(45, 18)).ShouldBe(Ground.Basalt);
-
-        Cell kept = isle.CellAt(isle.Objects.Single(pair => ReferenceEquals(pair.Value, chest)).Key);
-        kept.ShouldNotBe(new Cell(42, 18));
-        isle.GroundAt(kept).ShouldNotBe(Ground.Water);
-        chest.Contents![0]!.Count.ShouldBe(7);
-        Cell moved = isle.CellAt(isle.Objects.Single(pair => ReferenceEquals(pair.Value, pot)).Key);
-        isle.GroundAt(moved).ShouldBe(Ground.Water);
-        isle.Objects.GetValueOrDefault(state.World.LostCell).ShouldBeSameAs(keepsake);
-        TreasureState hunt = state.Players["ada"].Treasure!;
-        isle.GroundAt(new Cell(hunt.X, hunt.Y)).ShouldBe(Ground.Sand);
-        isle.ObjectAt(new Cell(hunt.X, hunt.Y)).ShouldBeNull();
-
-        string once = game.Services.Json.Write(state);
-        game.Services.Upgrade.Apply(state);
-        game.Services.Json.Write(state).ShouldBe(once);
-    }
-
     /// <summary>What the director sends up the mountain lands on its ash, clear of farmers and the summit's chest.</summary>
     [Test]
     public void TheDirectorsGiftsLandOnTheAsh()
     {
-        Cell summit = Mountain.Places["summit"];
-        Mountain.Objects.Clear();
+        Cell summit = Mountain.PlaceOf("volcano", "summit");
+        Wipe();
         PlayerState player = game.Player;
         game.Stand(player, bank, "volcano");
 
@@ -492,41 +443,25 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
             game.Services.Director.Encounter(game.Context, kind, "volcano", 5, "").ShouldBe("It happened.");
         }
 
-        Mountain.Objects.Values.Count(found => found.Kind == ObjectKind.Treasure).ShouldBe(1);
-        Mountain.Objects.Values.Count(found => found.Item == "sulfur").ShouldBe(10);
-        Mountain.Objects.Values.Count(found => found.Kind == ObjectKind.Ore).ShouldBe(5);
-        Mountain.Objects.Keys.ShouldAllBe(index => (Ground)Mountain.Tiles[index] == Ground.Ash && Mountain.CellAt(index) != summit && !player.Stands(Mountain.CellAt(index)));
-    }
-
-    /// <summary>A farmer saved on the beach's east edge, where the boulders now lie, wakes on the near side of them.</summary>
-    [Test]
-    public void AnOldSaveSetsFarmersClearOfTheBoulders()
-    {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        state.Maps.Remove("volcano");
-        MapState isle = state.Maps["isle"];
-        isle.Warps.RemoveAll(warp => warp.Map == "volcano");
-
-        foreach (Cell cell in from y in Enumerable.Range(18, 2) from x in Enumerable.Range(39, 7) select new Cell(x, y))
-        {
-            isle.SetGround(cell, cell.X < 43 ? Ground.Sand : Ground.Water);
-            isle.Objects.Remove(isle.Index(cell));
-        }
-
-        state.Players["ada"] = new PlayerState { Id = "ada", Name = "Ada", Map = "isle", X = 42.7f, Y = 18.6f };
-        state.Players["bo"] = new PlayerState { Id = "bo", Name = "Bo", Map = "isle", X = 42.2f, Y = 19.8f };
-
-        game.Services.Upgrade.Apply(state);
-
-        foreach (PlayerState player in state.Players.Values)
-        {
-            player.X.ShouldBeLessThan(42);
-            game.Services.Movement.Fits(isle, player.X, player.Y).ShouldBeTrue();
-        }
+        Things().Select(pair => pair.Value).Count(found => found.Kind == ObjectKind.Treasure).ShouldBe(1);
+        Things().Select(pair => pair.Value).Count(found => found.Item == "sulfur").ShouldBe(10);
+        Things().Select(pair => pair.Value).Count(found => found.Kind == ObjectKind.Ore).ShouldBe(5);
+        Things().Select(pair => pair.Key).ShouldAllBe(index => (Ground)Mountain.Tiles[index] == Ground.Ash && Mountain.CellAt(index) != summit && !player.Stands(Mountain.CellAt(index)));
     }
 
     private IEnumerable<Cell> Cells()
-        => Enumerable.Range(0, Mountain.Tiles.Length).Select(Mountain.CellAt);
+        => Mountain.CellsOf("volcano");
+
+    private void Wipe()
+    {
+        foreach (int index in Mountain.Objects.Keys.Where(index => Mountain.AreaAt(Mountain.CellAt(index)) == "volcano").ToList())
+        {
+            Mountain.Objects.Remove(index);
+        }
+    }
+
+    private IEnumerable<KeyValuePair<int, MapObject>> Things()
+        => Mountain.Objects.Where(pair => Mountain.AreaAt(Mountain.CellAt(pair.Key)) == "volcano");
 
     // Stands a farmer on the near bank of the lava river with something in hand.
     private PlayerState Ready(string item, PlayerState? who = null)

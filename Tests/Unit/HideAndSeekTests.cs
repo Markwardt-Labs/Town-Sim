@@ -119,7 +119,7 @@ internal sealed class HideAndSeekTests(Node testScene) : TestClass(testScene)
         game.Simulation.Leave("bo");
 
         Seek.Hiders.ShouldBeEmpty();
-        game.State.Villagers["finn"].Map.ShouldBe("settlement");
+        game.State.Villagers["finn"].Map.ShouldBe(game.Farm.Id);
     }
 
     /// <summary>One game a day.</summary>
@@ -174,7 +174,7 @@ internal sealed class HideAndSeekTests(Node testScene) : TestClass(testScene)
 
         game.State.Phase.ShouldBe(DayPhase.Afternoon);
         Seek.Hiders.ShouldBeEmpty();
-        game.State.Villagers["finn"].Map.ShouldBe("settlement");
+        game.State.Villagers["finn"].Map.ShouldBe(game.Farm.Id);
         game.State.Villagers["finn"].Bubble.ShouldBe("The one that got away!");
         game.Messages.ShouldContain(message => message.StartsWith("Hide and seek is over", StringComparison.Ordinal));
 
@@ -209,7 +209,7 @@ internal sealed class HideAndSeekTests(Node testScene) : TestClass(testScene)
 
         game.Run(0.2f);
         Seek.Holds(other.Villager).ShouldBeFalse();
-        game.State.Villagers[other.Villager].Map.ShouldBe("settlement");
+        game.State.Villagers[other.Villager].Map.ShouldBe(game.Farm.Id);
         Seek.Hiders.Count.ShouldBe(1);
 
         game.World.Festival = "Potluck";
@@ -241,7 +241,7 @@ internal sealed class HideAndSeekTests(Node testScene) : TestClass(testScene)
         for (int seed = 1; seed <= 25; seed++)
         {
             TestGame world = new(seed);
-            world.Services.HideAndSeek.Spots(world.Context).ShouldAllBe(spot => spot.Map == "settlement");
+            world.Services.HideAndSeek.Spots(world.Context).ShouldAllBe(spot => spot.Area == "settlement");
 
             foreach (VillagerInfo info in world.Services.Catalog.Villagers)
             {
@@ -263,20 +263,16 @@ internal sealed class HideAndSeekTests(Node testScene) : TestClass(testScene)
                 }
             }
 
-            Cell start = world.Farm.OpenNear(world.Farm.Places["plaza"]);
-            MapState river = world.State.Maps["river"];
-            Warp over = world.Farm.Warps.First(warp => warp.Map == "river");
-            world.Services.Pathfinder.Find(world.Farm, start, over.From).ShouldNotBeEmpty($"seed {seed}");
+            Cell start = world.Farm.OpenNear(world.Farm.PlaceOf("settlement", "plaza"));
             IReadOnlyList<HiderState> spots = world.Services.HideAndSeek.Spots(world.Context);
-            spots.ShouldContain(spot => spot.Map == "river", $"seed {seed}");
-            spots.Count(spot => spot.Map == "settlement").ShouldBeGreaterThan(20, $"seed {seed}");
+            spots.ShouldContain(spot => spot.Area == "river", $"seed {seed}");
+            spots.Count(spot => spot.Area == "settlement").ShouldBeGreaterThan(20, $"seed {seed}");
 
             foreach (HiderState spot in spots)
             {
                 MapState map = world.State.Maps[spot.Map];
                 string where = $"seed {seed}, {spot.Place} on {spot.Map} at {spot.Spot}";
-                Cell from = map == river ? over.To : start;
-                (spot.Spot == from || world.Services.Pathfinder.Find(map, from, spot.Spot).Count > 0).ShouldBeTrue(where);
+                (spot.Spot == start || world.Services.Pathfinder.Find(map, start, spot.Spot).Count > 0).ShouldBeTrue(where);
                 map.IsBlocked(spot.Spot).ShouldBeFalse(where);
                 map.IsBlocked(spot.Cover).ShouldBeTrue(where);
                 map.Warps.ShouldNotContain(warp => warp.From == spot.Spot, where);
@@ -300,7 +296,7 @@ internal sealed class HideAndSeekTests(Node testScene) : TestClass(testScene)
         {
             game.World.Day = day;
             game.State.Phase = DayPhase.Morning;
-            game.Stand(game.Player, new Cell(30, 26));
+            game.Stand(game.Player, TestAt.Of("settlement", 30, 26));
             game.Services.HideAndSeek.Update(game.Context, 0.1f);
 
             if (Seek.Inviter is not { } inviter)
@@ -323,15 +319,16 @@ internal sealed class HideAndSeekTests(Node testScene) : TestClass(testScene)
     [Test]
     public void WarmthGrowsWithNearness()
     {
-        SeekState seek = new() { Hiders = [new HiderState { Map = "settlement", Spot = new Cell(10, 10) }] };
+        Cell origin = TestAt.Of("settlement", 0, 0);
+        SeekState seek = new() { Hiders = [new HiderState { Map = game.Farm.Id, Spot = TestAt.Of("settlement", 10, 10) }] };
 
-        seek.Warmth("settlement", 11, 11).ShouldBe(4);
-        seek.Warmth("settlement", 17, 10).ShouldBe(3);
-        seek.Warmth("settlement", 24, 10).ShouldBe(2);
-        seek.Warmth("settlement", 50, 40).ShouldBe(1);
-        seek.Warmth("river", 11, 11).ShouldBe(0);
+        seek.Warmth(game.Farm.Id, origin.X + 11, origin.Y + 11).ShouldBe(4);
+        seek.Warmth(game.Farm.Id, origin.X + 17, origin.Y + 10).ShouldBe(3);
+        seek.Warmth(game.Farm.Id, origin.X + 24, origin.Y + 10).ShouldBe(2);
+        seek.Warmth(game.Farm.Id, origin.X + 50, origin.Y + 40).ShouldBe(1);
+        seek.Warmth("isles", 11, 11).ShouldBe(0);
         seek.Hiders[0].Found = true;
-        seek.Warmth("settlement", 11, 11).ShouldBe(0);
+        seek.Warmth(game.Farm.Id, origin.X + 11, origin.Y + 11).ShouldBe(0);
     }
 
     /// <summary>The hidden give themselves away with a giggle or a rustle, the more often with a farmer near.</summary>
@@ -356,7 +353,7 @@ internal sealed class HideAndSeekTests(Node testScene) : TestClass(testScene)
     {
         Begin();
         HiderState hider = Seek.Hiders[0];
-        hider.Map.ShouldBe("settlement");
+        hider.Area.ShouldBe("settlement");
         MapState map = game.State.Maps[hider.Map];
         game.Stand(game.Player, new Cell(hider.Spot.X, hider.Spot.Y + 1), hider.Map);
         // A weed may well be growing where they stand.

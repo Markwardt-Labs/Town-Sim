@@ -96,7 +96,7 @@ internal sealed class TradeScreensTests(Node testScene) : TestClass(testScene)
         menu.Press("Sort pack (hotbar stays)");
         sent.ShouldHaveSingleItem().Kind.ShouldBe(CommandKind.Sort);
 
-        Cell post = new(15, 34);
+        Cell post = TestAt.Of("settlement", 15, 34);
         game.Clear(game.Farm, post, 2);
         game.Farm.Objects[game.Farm.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "chest", Contents = [.. Enumerable.Repeat<ItemStack?>(null, 36)] };
         sent.Clear();

@@ -93,9 +93,9 @@ internal sealed class GeodeTests(Node testScene) : TestClass(testScene)
 
     private int Geodes(string id)
     {
-        MapState map = game.Services.Actions.Map(game.Context, id);
+        MapState map = game.State.MapOf(id) ?? game.Services.Actions.Map(game.Context, id);
         game.State.Drops.Clear();
-        Cell cell = new(5, 5);
+        Cell cell = map.At(id, 5, 5);
 
         for (int rock = 0; rock < 200; rock++)
         {

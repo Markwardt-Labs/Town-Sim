@@ -13,7 +13,7 @@ internal sealed class ActTests(Node testScene) : TestClass(testScene)
     {
         game = new TestGame();
         player = game.Player;
-        plot = new Cell(20, 20);
+        plot = TestAt.Of("settlement", 20, 20);
         game.Clear(game.Farm, plot);
         game.Stand(player, new Cell(plot.X - 1, plot.Y));
     }

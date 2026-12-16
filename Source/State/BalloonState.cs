@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>A weather balloon adrift, waiting for somebody to fly into it.</summary>
-internal sealed class BalloonState
+internal sealed class BalloonState : IPlaced
 {
     /// <summary>Gets or sets the identifier.</summary>
     public int Id { get; set; }

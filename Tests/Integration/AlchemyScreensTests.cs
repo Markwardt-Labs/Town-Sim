@@ -22,8 +22,8 @@ internal sealed class AlchemyScreensTests(Node testScene) : TestClass(testScene)
     {
         game = new TestGame();
         player = game.Player;
-        game.Farm.Objects[game.Farm.Index(new Cell(30, 25))] = new MapObject { Kind = ObjectKind.Placed, Item = "cauldron" };
-        game.Stand(player, new Cell(30, 26));
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 30, 25))] = new MapObject { Kind = ObjectKind.Placed, Item = "cauldron" };
+        game.Stand(player, TestAt.Of("settlement", 30, 26));
         session = new() { State = game.State, PlayerId = player.Id, IsHost = true };
         screen = new GameScreen(screens, session, false);
         TestScene.AddChild(screen);
@@ -49,7 +49,8 @@ internal sealed class AlchemyScreensTests(Node testScene) : TestClass(testScene)
         player.Inventory[21] = new ItemStack { Item = "mint_herb", Count = 1 };
         player.Inventory[22] = new ItemStack { Item = "diamond", Count = 1 };
         screen._Process(0.05);
-        screen.Menu.Open(MenuPage.Cauldron, "", new Cell(30, 25));
+        Cell pot = TestAt.Of("settlement", 30, 25);
+        screen.Menu.Open(MenuPage.Cauldron, "", pot);
         screen._Process(0.05);
         await TestScene.Frames();
 
@@ -66,7 +67,7 @@ internal sealed class AlchemyScreensTests(Node testScene) : TestClass(testScene)
         session.Sent.Clear();
         screen.All<Button>().Single(button => button.Text == "Light the fire").EmitSignal(BaseButton.SignalName.Pressed);
 
-        session.Sent.ShouldContain(command => command.Kind == CommandKind.Brew && command.X == 30 && command.Y == 25 && command.Text == "wild_mushroom,mint_herb");
+        session.Sent.ShouldContain(command => command.Kind == CommandKind.Brew && command.X == pot.X && command.Y == pot.Y && command.Text == "wild_mushroom,mint_herb");
         screen.Menu.IsOpen.ShouldBeFalse();
     }
 
@@ -93,7 +94,7 @@ internal sealed class AlchemyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TypingOnASignIsNotInterrupted()
     {
-        Cell post = new(31, 25);
+        Cell post = TestAt.Of("settlement", 31, 25);
         game.Farm.Objects[game.Farm.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "signpost", Text = "Old words" };
         screen._Process(0.05);
         screen.Menu.Open(MenuPage.Sign, "", post);
@@ -120,9 +121,9 @@ internal sealed class AlchemyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task APageForWhatIsGoneCloses()
     {
-        Cell post = new(31, 25);
+        Cell post = TestAt.Of("settlement", 31, 25);
 
-        foreach ((MenuPage page, string item, Cell cell) in ((MenuPage, string, Cell)[])[(MenuPage.Sign, "signpost", post), (MenuPage.Cauldron, "cauldron", new Cell(30, 25))])
+        foreach ((MenuPage page, string item, Cell cell) in ((MenuPage, string, Cell)[])[(MenuPage.Sign, "signpost", post), (MenuPage.Cauldron, "cauldron", TestAt.Of("settlement", 30, 25))])
         {
             game.Farm.Objects[game.Farm.Index(cell)] = new MapObject { Kind = ObjectKind.Placed, Item = item };
             screen._Process(0.05);

@@ -33,33 +33,15 @@ internal sealed class CaravanMasterTests(Node testScene) : TestClass(testScene)
         game.World.Letters.ShouldContain(letter => letter.From == "Samira");
     }
 
-    /// <summary>A save from before her gains her, her places and a cleared plot to camp on.</summary>
-    [Test]
-    public void AnOlderSaveGainsHer()
-    {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        MapState farm = state.Maps["settlement"];
-        Cell door = game.Services.Generator.DoorOf("samira");
-        state.Villagers.Remove("samira");
-        farm.Places.Remove("door_samira");
-        farm.Places.Remove("work_samira");
-        farm.Objects[farm.Index(door)] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
-
-        game.Services.Upgrade.Apply(state);
-
-        state.Villagers["samira"].Arrived.ShouldBeFalse();
-        farm.Places["door_samira"].ShouldBe(new Cell(door.X, door.Y + 1));
-        farm.Places.ShouldContainKey("work_samira");
-        farm.ObjectAt(door).ShouldBeNull();
-    }
-
     /// <summary>Whatever the seed, her house stands clear of the others and can be walked to once wild growth is cleared.</summary>
     [Test]
     public void HerHouseCanAlwaysBeReached()
     {
         IMapGenerator generator = game.Services.Generator;
         Pathfinder pathfinder = new();
-        BuildingState hers = generator.House("house_samira", "house_samira", 3, generator.DoorOf("samira"));
+        Cell origin = TestAt.Of("settlement", 0, 0);
+        Cell Local(string owner) => new(generator.DoorOf(owner).X - origin.X, generator.DoorOf(owner).Y - origin.Y);
+        BuildingState hers = generator.House("house_samira", "house_samira", 3, Local("samira"));
 
         for (int seed = 0; seed < 100; seed++)
         {
@@ -72,7 +54,7 @@ internal sealed class CaravanMasterTests(Node testScene) : TestClass(testScene)
 
             foreach (VillagerInfo info in game.Services.Catalog.Villagers)
             {
-                map.Buildings.Add(generator.House("house_" + info.Id, "house_" + info.Id, 3, generator.DoorOf(info.Id)));
+                map.Buildings.Add(generator.House("house_" + info.Id, "house_" + info.Id, 3, Local(info.Id)));
             }
 
             foreach (int index in map.Objects.Where(pair => pair.Value.Kind is ObjectKind.Tree or ObjectKind.Rock or ObjectKind.Bush or ObjectKind.Weed).Select(pair => pair.Key).ToList())

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the lightning rod, the windcatcher, the great sprinkler and the auto petter.</summary>
 internal sealed class ContraptionTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -61,7 +61,7 @@ internal sealed class ContraptionTests(Node testScene) : TestClass(testScene)
     public void ARodIndoorsIsNeverStruck()
     {
         MapState home = game.Services.Actions.Map(game.Context, "home");
-        MapObject rod = Put(home, new Cell(4, 5), "lightning_rod");
+        MapObject rod = Put(home, TestAt.Of("settlement", 4, 5), "lightning_rod");
         game.World.Weather = Weather.Storm;
 
         NewDay();
@@ -93,7 +93,7 @@ internal sealed class ContraptionTests(Node testScene) : TestClass(testScene)
     public void AWindcatcherIndoorsNeverStarts()
     {
         MapState home = game.Services.Actions.Map(game.Context, "home");
-        MapObject sails = Put(home, new Cell(4, 5), "windcatcher");
+        MapObject sails = Put(home, TestAt.Of("settlement", 4, 5), "windcatcher");
 
         game.Services.Machines.NewDay(game.Context, Weather.Storm);
 
@@ -142,7 +142,7 @@ internal sealed class ContraptionTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AnAutoPetterContentsFedAnimals()
     {
-        AnimalState hen = new() { Id = 1, Kind = "chicken", Name = "Clover", Affection = 20, X = 55, Y = 43 };
+        AnimalState hen = new() { Id = 1, Kind = "chicken", Name = "Clover", Affection = 20, X = TestAt.Of("settlement", 55, 43).X, Y = TestAt.Of("settlement", 55, 43).Y };
         game.State.Animals.Add(hen);
         game.World.Weather = Weather.Sunny;
 

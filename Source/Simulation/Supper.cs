@@ -280,7 +280,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
             return true;
         }
 
-        if (player.Map != "settlement" || context.State.Maps["settlement"].Buildings.FirstOrDefault(building => building.Id == "tavern") is not { } tavern)
+        if (context.State.AreaOf(player) != "settlement" || context.State.MapOf("settlement")!.Buildings.FirstOrDefault(building => building.Id == "tavern") is not { } tavern)
         {
             return false;
         }
@@ -335,8 +335,9 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
             return;
         }
 
-        Cell door = context.State.Maps["settlement"].Places["tavern"];
-        villager.Map = "settlement";
+        MapState outside = context.State.MapOf("settlement")!;
+        Cell door = outside.PlaceOf("settlement", "tavern");
+        villager.Map = outside.Id;
         villager.X = door.X + 0.5f;
         villager.Y = door.Y + 0.6f;
         villager.Path = [];

@@ -20,20 +20,21 @@ internal sealed class LeftBehindTests(Node testScene) : TestClass(testScene)
     {
         game.Arrive("rowan");
         game.World.Money = 100000;
-        game.Stand(player, new Cell(20, 20));
+        game.Stand(player, TestAt.Of("settlement", 20, 20));
 
         foreach ((string item, int count) in game.Services.Catalog.Projects.First(project => project.Id == "well").Materials)
         {
             game.Context.Give(player, item, count);
         }
 
-        Cell spot = new(27, 26);
-        game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 };
+        Cell spot = TestAt.Of("settlement", 27, 26);
+        MapObject hidden = new() { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 };
+        game.Farm.Objects[game.Farm.Index(spot)] = hidden;
 
         game.Send(player, CommandKind.Build, text: "well");
 
         game.World.Projects.ShouldContain("well");
-        KeyValuePair<int, MapObject> chest = game.Farm.Objects.Single(pair => pair.Value.Kind == ObjectKind.Treasure);
+        KeyValuePair<int, MapObject> chest = game.Farm.Objects.Single(pair => ReferenceEquals(pair.Value, hidden));
         chest.Value.Age.ShouldBe(2);
         game.Farm.BuildingAt(game.Farm.CellAt(chest.Key)).ShouldBeNull();
     }
@@ -42,14 +43,14 @@ internal sealed class LeftBehindTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AFelledTreeTakesItsSapWithIt()
     {
-        Cell tapper = new(20, 20);
-        Cell tree = new(21, 20);
+        Cell tapper = TestAt.Of("settlement", 20, 20);
+        Cell tree = TestAt.Of("settlement", 21, 20);
         game.Clear(game.Farm, tapper);
-        game.Stand(player, new Cell(20, 21));
+        game.Stand(player, TestAt.Of("settlement", 20, 21));
         MapObject machine = new() { Kind = ObjectKind.Placed, Item = "tapper", Health = 1, Making = "maple_syrup", Yield = 1 };
         game.Farm.Objects[game.Farm.Index(tapper)] = machine;
         game.Farm.Objects[game.Farm.Index(tree)] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 1 };
-        game.Stand(player, new Cell(21, 21));
+        game.Stand(player, TestAt.Of("settlement", 21, 21));
         game.Hold(player, "axe");
 
         game.Use(player, tree);
@@ -62,11 +63,11 @@ internal sealed class LeftBehindTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ATapperWithNoTreeGivesNothing()
     {
-        Cell tapper = new(20, 20);
+        Cell tapper = TestAt.Of("settlement", 20, 20);
         game.Clear(game.Farm, tapper);
         MapObject machine = new() { Kind = ObjectKind.Placed, Item = "tapper", Health = 1, Making = "maple_syrup", Yield = 1 };
         game.Farm.Objects[game.Farm.Index(tapper)] = machine;
-        game.Stand(player, new Cell(20, 21));
+        game.Stand(player, TestAt.Of("settlement", 20, 21));
         int syrup = player.Inventory.CountOf("maple_syrup");
 
         game.Send(player, CommandKind.Interact, tapper);
@@ -79,12 +80,12 @@ internal sealed class LeftBehindTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ABombMowsTallGrassIntoHay()
     {
-        Cell middle = new(20, 20);
-        Cell grass = new(21, 20);
+        Cell middle = TestAt.Of("settlement", 20, 20);
+        Cell grass = TestAt.Of("settlement", 21, 20);
         game.Clear(game.Farm, middle);
-        game.Stand(player, new Cell(10, 10));
+        game.Stand(player, TestAt.Of("settlement", 10, 10));
         game.Farm.Objects[game.Farm.Index(grass)] = new MapObject { Kind = ObjectKind.Weed, Item = "tall_grass", Health = 1 };
-        game.State.Bombs.Add(new BombState { Map = "settlement", X = middle.X, Y = middle.Y, Fuse = 0.1f, Owner = player.Id });
+        game.State.Bombs.Add(new BombState { Map = game.Farm.Id, X = middle.X, Y = middle.Y, Fuse = 0.1f, Owner = player.Id });
         int mown = game.World.Total("mown");
 
         game.Run(0.3f);
@@ -142,8 +143,8 @@ internal sealed class LeftBehindTests(Node testScene) : TestClass(testScene)
     {
         foreach (int seed in (int[])[19, 45, 49, 68, 69])
         {
-            MapState map = game.Services.Simulations.NewWorld(seed).Maps["hollow"];
-            HashSet<Cell> reached = [map.Places["spawn"]];
+            MapState map = game.Services.Simulations.NewWorld(seed).MapOf("hollow")!;
+            HashSet<Cell> reached = [map.PlaceOf("hollow", "spawn")];
             Queue<Cell> next = new(reached);
 
             while (next.TryDequeue(out Cell cell))
@@ -157,7 +158,7 @@ internal sealed class LeftBehindTests(Node testScene) : TestClass(testScene)
                 }
             }
 
-            foreach (int index in map.Objects.Where(pair => pair.Value.Kind is ObjectKind.Forage or ObjectKind.Ore).Select(pair => pair.Key))
+            foreach (int index in map.Objects.Where(pair => pair.Value.Kind is ObjectKind.Forage or ObjectKind.Ore && map.AreaAt(map.CellAt(pair.Key)) == "hollow").Select(pair => pair.Key))
             {
                 reached.ShouldContain(map.CellAt(index), $"seed {seed}");
             }

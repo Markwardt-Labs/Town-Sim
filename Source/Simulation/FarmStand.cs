@@ -51,7 +51,7 @@ internal sealed class FarmStand(IMerchant merchant) : IFarmStand
             return;
         }
 
-        MapState farm = context.State.Maps["settlement"];
+        MapState farm = context.State.MapOf("settlement")!;
         List<(int Index, MapObject Stand, int Slot)> set = [.. farm.Objects
             .Where(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "farm_stand", Contents: not null })
             .OrderBy(pair => pair.Key)

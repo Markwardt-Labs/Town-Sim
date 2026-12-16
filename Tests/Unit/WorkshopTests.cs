@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the newer machines: the kiln, seed maker, smoker, crab pot and tapper, and taking them up.</summary>
 internal sealed class WorkshopTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 

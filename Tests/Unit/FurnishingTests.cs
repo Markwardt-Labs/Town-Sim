@@ -3,8 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the furniture, of goods sold in bundles and of the new content hanging together.</summary>
 internal sealed class FurnishingTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell here = new(14, 34);
-    private readonly Cell ahead = new(15, 34);
+    private readonly Cell here = TestAt.Of("settlement", 14, 34);
+    private readonly Cell ahead = TestAt.Of("settlement", 15, 34);
     private readonly string[] furniture = ["armchair", "dining_table", "bookshelf", "floor_lamp", "red_rug", "potted_fern", "easel", "grandfather_clock", "piano", "aquarium", "globe", "banner"];
     private TestGame game = null!;
     private PlayerState player = null!;

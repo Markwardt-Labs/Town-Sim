@@ -15,10 +15,10 @@ The host takes up its own character the same way when it continues a campaign, p
 | Message | When | Delivery |
 | --- | --- | --- |
 | The minute and world facts | First of all, when the day or its part changes | Reliable |
-| Whole maps | Marked as changed as a whole, to players holding the map; and a map newly loaded for a player, before anything moves them there | Reliable |
-| Changed tiles, each with its ground, object and soil | Marked, and the map was not sent whole, to players holding the map | Reliable |
+| Slices of maps (the whole of a one-area map) | Marked as changed as a whole, to players holding the areas, with only the areas they hold; and an area newly loaded for a player, before anything moves them there | Reliable |
+| Changed tiles, each with its ground, object and soil | Marked, and the map was not sent whole, to players holding the area the tile is in | Reliable |
 | World facts, players, villagers | Every 0.1s, or at once when a player changes map or with an event other than a sound or effect, and only those that differ from what was last sent | Reliable |
-| A thrown-away map's name | A map marked as changed no longer exists (a neighbor's room outgrown), or one is no longer loaded for the player, after the players who were moved out of it | Reliable |
+| A thrown-away area's name | A map marked as changed no longer exists (a neighbor's room outgrown), or an area is no longer loaded for the player, after the players who were moved out of it | Reliable |
 | Events | Each step, to the players they concern | Reliable |
 | Snapshot of positions, activity, drawn gestures and swings, riding, health, energy, a runner's clock, the trap clock, the minute standing for the part of the day, enemies, fishing spots (shoals), gold glints, farm animals, hutch slimes, pets, insects, birds at feeders, weather balloons, arrows, what monsters spit, lit bombs, drops, table game matches, hide and seek, the arena bout and the supper service | Every 0.05s, each player's of what is on the maps they hold (farm animals, slimes and pets always whole) | Unreliable, ordered |
 

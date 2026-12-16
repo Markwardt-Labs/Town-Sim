@@ -103,7 +103,32 @@ internal static class GameStateExtensions
     extension(GameState state)
     {
         /// <summary>Gets a value indicating whether it holds together as a game: what is read from a file or a host need not.</summary>
-        public bool IsWhole => state.Maps.ContainsKey("settlement") && state.HoldsTogether;
+        public bool IsWhole => state.MapOf("settlement") is not null && state.HoldsTogether;
+
+        /// <summary>Finds the map an area is part of.</summary>
+        /// <param name="area">The identifier of the area, which for a map of one area is the map's own.</param>
+        /// <returns>The map, or null when no such area is held.</returns>
+        public MapState? MapOf(string area)
+            => state.Maps.TryGetValue(area, out MapState? whole) && whole.Areas.Count == 0 ? whole : state.Maps.Values.FirstOrDefault(map => map.Areas.Count > 0 && map.Has(area));
+
+        /// <summary>Finds the area a position is in.</summary>
+        /// <param name="map">The identifier of the map.</param>
+        /// <param name="x">The column position.</param>
+        /// <param name="y">The row position.</param>
+        /// <returns>The identifier of the area; the map's own where the map is not held.</returns>
+        public string AreaAt(string map, float x, float y)
+            => state.Maps.TryGetValue(map, out MapState? found) ? found.AreaAt(x, y) : map;
+
+        /// <summary>Finds every tilled tile of the farm and the greenhouse.</summary>
+        /// <returns>Each with the map it lies on and its tile index, in a steady order.</returns>
+        public IEnumerable<(MapState Map, int Index)> FarmSoil()
+            => state.Maps.Values.SelectMany(map => map.Soil.Keys.Where(index => map.AreaAt(map.CellAt(index)) is "settlement" or "greenhouse").Order().Select(index => (map, index)));
+
+        /// <summary>Finds the area something stands in.</summary>
+        /// <param name="placed">The farmer, beast or the like.</param>
+        /// <returns>The identifier of the area.</returns>
+        public string AreaOf(IPlaced placed)
+            => state.AreaAt(placed.Map, placed.X, placed.Y);
 
         /// <summary>Gets a value indicating whether what it holds fits together, though a joined player's copy has only the maps near them.</summary>
         public bool HoldsTogether => state.World.Day >= 1
@@ -127,7 +152,7 @@ internal static class GameStateExtensions
             bool On(float x, float y) => cell.X >= (int)MathF.Floor(x - 0.3f) && cell.X <= (int)MathF.Floor(x + 0.3f) && cell.Y >= (int)MathF.Floor(y - 0.3f) && cell.Y <= (int)MathF.Floor(y + 0.15f);
             return state.Animals.Any(animal => animal.Map == map.Id && On(animal.X, animal.Y))
                 || state.Pets.Any(pet => pet.Follows is null && pet.Map == map.Id && On(pet.X, pet.Y))
-                || (map.Id == "settlement" && state.Slimes.Any(slime => On(slime.X, slime.Y)));
+                || (map.AreaAt(cell) == "settlement" && state.Slimes.Any(slime => On(slime.X, slime.Y)));
         }
 
         /// <summary>Tells whether a farmer has the wind-up owl at their side, wound for the day.</summary>
@@ -155,9 +180,9 @@ internal static class GameStateExtensions
                 || map.Buildings.Any(building => building.Id == "dive_raft" && cell.X == building.X + building.Width && cell.Y == building.Door.Y)
                 || state.Maps.Values.Any(from => from.Warps.Any(warp => warp.Map == map.Id && warp.To == cell))
                 // Dungeon floors come and go, and the sky isles are only made once visited, so where they let out is named here as well.
-                || (map.Id == "settlement" && (cell == new Cell(31, 3) || cell == new Cell(59, 31)))
-                || (map.Id == "forest" && cell == new Cell(40, 9))
-                || (map.Id == "dunes" && cell == new Cell(35, 6));
+                || (map.AreaAt(cell) == "settlement" && (cell == map.At("settlement", 31, 3) || cell == map.At("settlement", 59, 31)))
+                || (map.AreaAt(cell) == "forest" && cell == map.At("forest", 40, 9))
+                || (map.AreaAt(cell) == "dunes" && cell == map.At("dunes", 35, 6));
 
         /// <summary>Ranks everyone in the latest Anglers' Cup, a player ahead of a neighbor with as many points.</summary>
         /// <returns>Who stands where, best first; a neighbor's points mount by half with each part of the day until the judging.</returns>
@@ -192,7 +217,7 @@ internal static class GameStateExtensions
                 .SelectMany(map => map.Objects
                     .Where(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "waystone" })
                     .Select(pair => (Map: map.Id, Cell: map.CellAt(pair.Key))))
-                .Concat(state.World.Stones.Select(stone => stone.Split('|')).Where(parts => parts.Length == 3 && !state.Maps.ContainsKey(parts[0]) && int.TryParse(parts[1], out _) && int.TryParse(parts[2], out _))
+                .Concat(state.World.Stones.Select(stone => stone.Split('|')).Where(parts => parts.Length == 3 && int.TryParse(parts[1], out int x) && int.TryParse(parts[2], out int y) && (!state.Maps.TryGetValue(parts[0], out MapState? known) || !known.HoldsArea(known.AreaAt(new Cell(x, y)))))
                     .Select(parts => (Map: parts[0], Cell: new Cell(int.Parse(parts[1]), int.Parse(parts[2])))))
                 .OrderBy(stone => stone.Map, StringComparer.Ordinal)
                 .ThenBy(stone => stone.Cell.Y)

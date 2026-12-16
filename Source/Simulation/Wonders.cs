@@ -75,7 +75,7 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
         }
 
         Put(context, found, at, ObjectKind.FairyRing);
-        context.Announce($"A fairy ring has sprung up {found.Whereabouts}.");
+        context.Announce($"A fairy ring has sprung up {found.Whereabouts(found.AreaAt(at))}.");
     }
 
     /// <inheritdoc />
@@ -83,15 +83,15 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
     {
         foreach (MapState map in context.State.Maps.Values)
         {
-            foreach (MapObject sight in map.Objects.Values)
+            foreach ((int index, MapObject sight) in map.Objects)
             {
                 if (sight.Kind == ObjectKind.RainbowEnd)
                 {
-                    context.Toast(player.Id, $"A rainbow has come down {map.Whereabouts}. Something still shimmers at its foot.");
+                    context.Toast(player.Id, $"A rainbow has come down {map.Whereabouts(map.AreaAt(map.CellAt(index)))}. Something still shimmers at its foot.");
                 }
                 else if (sight.Kind == ObjectKind.FairyRing)
                 {
-                    context.Toast(player.Id, $"A fairy ring is up {map.Whereabouts}.");
+                    context.Toast(player.Id, $"A fairy ring is up {map.Whereabouts(map.AreaAt(map.CellAt(index)))}.");
                 }
             }
         }
@@ -111,7 +111,7 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
         Put(context, found, at, ObjectKind.RainbowEnd, hoard);
         context.Effect("rainbow", found.Id, at.X + 0.5f, at.Y);
         context.Sound("rainbow", found.Id, at.X, at.Y);
-        context.Announce($"The rainbow comes down {found.Whereabouts}. Something shimmers at its foot.");
+        context.Announce($"The rainbow comes down {found.Whereabouts(found.AreaAt(at))}. Something shimmers at its foot.");
     }
 
     /// <inheritdoc />
@@ -247,26 +247,30 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
         List<string> open = [.. context.State.World.Cleared
             .Select(id => context.Catalog.Obstacles.FirstOrDefault(obstacle => obstacle.Id == id)?.Area ?? "")
             .Append("settlement")
-            .Where(area => context.State.Maps.TryGetValue(area, out MapState? known) && !known.IsIndoors)
+            .Where(area => context.State.MapOf(area) is { IsIndoors: false })
             .Distinct()
             .Order(StringComparer.Ordinal)];
 
         while (open.Count > 0)
         {
             int pick = context.Random.Next(open.Count);
-            MapState map = context.State.Maps[open[pick]];
+            Zone zone = context.State.ZoneOf(open[pick])!;
+            MapState map = zone.Map;
             open.RemoveAt(pick);
 
-            if (map.Width <= margin * 2 || map.Height <= margin * 2)
+            if (zone.Cells.Count == 0)
             {
                 continue;
             }
 
-            Cell start = map.Places.TryGetValue("spawn", out Cell spawn) ? spawn : map.Places["plaza"];
+            Cell start = map.TryPlace(zone.Id, "spawn", out Cell spawn) ? spawn : map.PlaceOf(zone.Id, "plaza");
 
             for (int attempt = 0; attempt < attempts; attempt++)
             {
-                Cell cell = new(context.Random.Next(margin, map.Width - margin), context.Random.Next(margin, map.Height - margin));
+                if (zone.Pick(context.Random, margin) is not { } cell)
+                {
+                    break;
+                }
 
                 if (suits(map, cell) && pathfinder.Find(map, start, cell).Count > 0)
                 {

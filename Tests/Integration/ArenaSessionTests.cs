@@ -96,7 +96,7 @@ internal sealed class ArenaSessionTests(Node testScene) : TestClass(testScene)
 
         host.State.Arena.Running.ShouldBeFalse();
         host.State.Enemies.ShouldNotContain(enemy => enemy.Map == "arena");
-        bo.Map.ShouldBe("forest");
+        game.State.AreaOf(bo).ShouldBe("forest");
     }
 
     private void Pump(int steps)

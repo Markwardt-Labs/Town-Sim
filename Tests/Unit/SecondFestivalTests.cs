@@ -72,7 +72,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         List<Cell> eggs = Eggs();
         eggs.Count.ShouldBe(30);
         game.World.FestivalOpened.ShouldBeTrue();
-        game.Context.ChangedCells.ShouldContain(("settlement", game.Farm.Index(eggs[0])));
+        game.Context.ChangedCells.ShouldContain((game.Farm.Id, game.Farm.Index(eggs[0])));
         Pick(player, eggs[0]);
         Pick(player, eggs[1]);
         Pick(bo, eggs[2]);
@@ -247,7 +247,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
 
         List<EnemyState> spirits = Spirits();
         spirits.Count.ShouldBe(14);
-        spirits.ShouldAllBe(spirit => spirit.Map == "settlement");
+        spirits.ShouldAllBe(spirit => game.State.AreaOf(spirit) == "settlement");
         game.Services.Combat.Wound(game.Context, player, spirits[0], 1000);
         game.Services.Combat.Wound(game.Context, player, spirits[1], 1000);
         game.Services.Combat.Wound(game.Context, bo, spirits[2], 1000);
@@ -356,7 +356,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         }
 
         MapState farm = game.Farm;
-        game.Services.Combat.Spawn(game.Context, "spirit", farm, new Cell(30, 30));
+        game.Services.Combat.Spawn(game.Context, "spirit", farm, TestAt.Of("settlement", 30, 30));
         game.Services.Combat.Wound(game.Context, player, Spirits()[0], 1000);
         game.World.Derby.ShouldBeEmpty();
     }

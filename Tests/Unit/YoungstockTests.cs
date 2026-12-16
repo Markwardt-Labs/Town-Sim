@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of young farm animals and of champion monsters.</summary>
 internal sealed class YoungstockTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell yard = new(55, 43);
+    private readonly Cell yard = TestAt.Of("settlement", 55, 43);
     private TestGame game = null!;
     private PlayerState player = null!;
 

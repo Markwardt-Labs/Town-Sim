@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of a host and a joined player over a connection held in memory.</summary>
 internal sealed class SessionTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell plot = new(14, 34);
+    private readonly Cell plot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private TempFolder folder = null!;
     private SaveStore saves = null!;
@@ -49,7 +49,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.IsHost.ShouldBeFalse();
         client.Failure.ShouldBeNull();
         client.Status.ShouldBe("Joined a friend's game.");
-        client.State!.Maps.Keys.ShouldBe(new Areas().Loaded(host.State, ["settlement"]), true);
+        Held(client.State!).ShouldBe(new Areas().Loaded(host.State, ["settlement"]), true);
         client.MapRevision.ShouldBeGreaterThan(0);
         host.IsHost.ShouldBeTrue();
         host.Failure.ShouldBeNull();
@@ -59,72 +59,80 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         clientEvents.ShouldContain(happened => happened.Kind == SimEventKind.Toast || happened.Kind == SimEventKind.Announce);
     }
 
-    /// <summary>A joined player holds only the map they stand on and those it leads to, so the rest of the world costs them nothing until they come near.</summary>
+    /// <summary>A joined player holds only the area they stand in and those it leads to, so the rest of the world costs them nothing until they come near.</summary>
     [Test]
-    public void AJoinedPlayerHoldsOnlyTheMapsNearThem()
+    public void AJoinedPlayerHoldsOnlyTheAreasNearThem()
     {
-        host.State.Maps.ShouldContainKey("frostpeak");
-        client.State!.Maps.ShouldContainKey("settlement");
-        client.State.Maps.ShouldNotContainKey("frostpeak");
-        client.State.Maps.Count.ShouldBeLessThan(host.State.Maps.Count);
-        client.State.Maps["settlement"].Tiles.ShouldBe(host.State.Maps["settlement"].Tiles);
+        host.State.MapOf("frostpeak").ShouldNotBeNull();
+        Held(client.State!).ShouldContain("settlement");
+        Held(client.State!).ShouldNotContain("frostpeak");
+        MapState mine = client.State!.Maps["overworld"];
+        MapState theirs = host.State.Maps["overworld"];
+        mine.Held.Count.ShouldBeLessThan(mine.Areas.Count);
+        Cell far = theirs.PlaceOf("frostpeak", "spawn");
+        mine.GroundAt(far).ShouldBe(Ground.Void);
+        mine.GroundAt(plot).ShouldBe(theirs.GroundAt(plot));
+        mine.Objects.Keys.ShouldAllBe(index => mine.HoldsArea(mine.AreaAt(mine.CellAt(index))));
+        mine.SoilAt(plot).ShouldBe(theirs.SoilAt(plot));
         client.State.Maps.Values.All(map => map.IsWhole).ShouldBeTrue();
     }
 
-    /// <summary>Walking to the next map finds it already held, and the maps left behind are let go, so travel needs no wait however far it goes.</summary>
+    /// <summary>Walking to the next area finds it already held, and the areas left behind are let go, so travel needs no wait however far it goes.</summary>
     [Test]
-    public void TravelFindsTheNextMapWaiting()
+    public void TravelFindsTheNextAreaWaiting()
     {
-        string next = host.State.Maps["settlement"].Warps.Select(warp => warp.Map).First(map => map != "settlement" && host.State.Maps.ContainsKey(map));
-        client.State!.Maps.ShouldContainKey(next);
+        string next = host.State.Maps["overworld"].BordersOf("settlement").First(area => host.State.Maps["overworld"].Places.ContainsKey($"{area}:spawn"));
+        Held(client.State!).ShouldContain(next);
 
-        Stand("bo", host.State.Maps[next].Places["spawn"], next);
+        Stand("bo", host.State.Maps["overworld"].PlaceOf(next, "spawn"), next);
 
-        client.State.Players["bo"].Map.ShouldBe(next);
-        client.State.Maps.Keys.ShouldBe(new Areas().Loaded(host.State, [next]), true);
+        host.State.AreaOf(host.State.Players["bo"]).ShouldBe(next);
+        Held(client.State!).ShouldBe(new Areas().Loaded(host.State, [next]), true);
 
-        Stand("bo", host.State.Maps["frostpeak"].Places["spawn"], "frostpeak");
+        Stand("bo", host.State.MapOf("frostpeak")!.PlaceOf("frostpeak", "spawn"), "frostpeak");
 
-        client.State.Players["bo"].Map.ShouldBe("frostpeak");
-        client.State.Maps.ShouldContainKey("frostpeak");
-        client.State.Maps.ShouldNotContainKey("settlement");
-        client.State.Maps.Keys.ShouldBe(new Areas().Loaded(host.State, ["frostpeak"]), true);
+        client.State!.Maps["overworld"].HoldsArea("frostpeak").ShouldBeTrue();
+        Held(client.State!).ShouldNotContain("settlement");
+        Held(client.State!).ShouldBe(new Areas().Loaded(host.State, ["frostpeak"]), true);
     }
 
     /// <summary>What changes on a map nobody near holds is not sent, and the map comes whole, up to date, when its turn comes.</summary>
     [Test]
     public void AMapComesBackAsItNowStands()
     {
-        Stand("bo", host.State.Maps["frostpeak"].Places["spawn"], "frostpeak");
-        client.State!.Maps.ShouldNotContainKey("settlement");
-        host.State.Maps["settlement"].Tiles[host.State.Maps["settlement"].Index(plot)] = (byte)Ground.Water;
-        game.Context.Touch(host.State.Maps["settlement"], plot);
+        Stand("bo", host.State.MapOf("frostpeak")!.PlaceOf("frostpeak", "spawn"), "frostpeak");
+        Held(client.State!).ShouldNotContain("settlement");
+        host.State.MapOf("settlement")!.Tiles[host.State.MapOf("settlement")!.Index(plot)] = (byte)Ground.Water;
+        game.Context.Touch(host.State.MapOf("settlement")!, plot);
         Pump();
 
-        client.State.Maps.ShouldNotContainKey("settlement");
+        Held(client.State!).ShouldNotContain("settlement");
+        client.State!.MapOf("settlement")!.GroundAt(plot).ShouldBe(Ground.Void);
 
         Stand("bo", plot, "settlement");
 
-        client.State.Maps["settlement"].Tiles[client.State.Maps["settlement"].Index(plot)].ShouldBe((byte)Ground.Water);
+        client.State!.MapOf("settlement")!.Tiles[client.State!.MapOf("settlement")!.Index(plot)].ShouldBe((byte)Ground.Water);
     }
 
     /// <summary>The creatures and drops of a map a player does not hold are not sent to them either.</summary>
     [Test]
     public void ThingsOnFarMapsAreNotSent()
     {
-        host.State.Drops.Add(new DropState { Map = "frostpeak", Item = "stone", Count = 1, X = 5, Y = 5 });
-        host.State.Drops.Add(new DropState { Map = "settlement", Item = "stone", Count = 1, X = 5, Y = 5 });
+        Cell far = game.At("frostpeak", 5, 5);
+        Cell near = game.At("settlement", 5, 5);
+        host.State.Drops.Add(new DropState { Map = "overworld", Item = "stone", Count = 1, X = far.X, Y = far.Y });
+        host.State.Drops.Add(new DropState { Map = "overworld", Item = "stone", Count = 1, X = near.X, Y = near.Y });
         Pump();
 
-        client.State!.Drops.ShouldAllBe(drop => drop.Map != "frostpeak");
-        client.State.Drops.ShouldContain(drop => drop.Map == "settlement");
+        client.State!.Drops.ShouldAllBe(drop => game.State.AreaOf(drop) != "frostpeak");
+        client.State.Drops.ShouldContain(drop => game.State.AreaOf(drop) == "settlement");
     }
 
     /// <summary>Farm animals and pets stay on the roster of a player who is far from them, since the menus list them all.</summary>
     [Test]
     public void TheRosterIncludesAnimalsOnFarMaps()
     {
-        host.State.Animals.Add(new AnimalState { Id = 701, Kind = "chicken", Name = "Far", Map = "frostpeak", X = 5, Y = 5 });
+        host.State.Animals.Add(new AnimalState { Id = 701, Kind = "chicken", Name = "Far", Map = "overworld", X = TestAt.Of("frostpeak", 5, 5).X, Y = TestAt.Of("frostpeak", 5, 5).Y });
         Pump();
 
         client.State!.Animals.ShouldContain(animal => animal.Name == "Far");
@@ -148,10 +156,11 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.State.Players["bo"].Facing.ShouldBe(Direction.Right);
         client.State.Players["bo"].Moving.ShouldBeFalse();
 
-        Stand("ada", new Cell(16, 36));
+        Cell lane = TestAt.Of("settlement", 16, 36);
+        Stand("ada", lane);
         host.Send(new PlayerCommand { Kind = CommandKind.Move, X = -1 });
         Pump(5);
-        client.State.Players["ada"].X.ShouldBeLessThan(16.4f);
+        client.State.Players["ada"].X.ShouldBeLessThan(lane.X + 0.4f);
         client.State.Players["ada"].Moving.ShouldBeTrue();
     }
 
@@ -169,7 +178,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         Pump(30);
         client.State.Players["bo"].Sprinting.ShouldBeFalse();
 
-        Stand("ada", new Cell(16, 36));
+        Stand("ada", TestAt.Of("settlement", 16, 36));
         host.Send(new PlayerCommand { Kind = CommandKind.Move, X = -1, Number = 1 });
         Pump(5);
         client.State.Players["ada"].Sprinting.ShouldBeTrue();
@@ -184,23 +193,23 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.Send(new PlayerCommand { Kind = CommandKind.Select, Number = 0 });
         client.Send(new PlayerCommand { Kind = CommandKind.Use, X = plot.X, Y = plot.Y });
         Pump(10);
-        host.State.Maps["settlement"].SoilAt(plot).ShouldNotBeNull();
-        client.State!.Maps["settlement"].SoilAt(plot).ShouldNotBeNull();
+        host.State.MapOf("settlement")!.SoilAt(plot).ShouldNotBeNull();
+        client.State!.MapOf("settlement")!.SoilAt(plot).ShouldNotBeNull();
 
         Stand("ada", new Cell(plot.X - 1, plot.Y + 1));
         host.Send(new PlayerCommand { Kind = CommandKind.Select, Number = 0 });
         host.Send(new PlayerCommand { Kind = CommandKind.Use, X = plot.X, Y = plot.Y + 1 });
         int revision = client.MapRevision;
         Pump(10);
-        client.State.Maps["settlement"].SoilAt(new Cell(plot.X, plot.Y + 1)).ShouldNotBeNull();
+        client.State!.MapOf("settlement")!.SoilAt(new Cell(plot.X, plot.Y + 1)).ShouldNotBeNull();
         client.MapRevision.ShouldBeGreaterThan(revision);
 
-        host.State.Maps["settlement"].Soil.Remove(host.State.Maps["settlement"].Index(plot));
-        host.State.Maps["settlement"].Objects[host.State.Maps["settlement"].Index(plot)] = new MapObject { Kind = ObjectKind.Rock, Item = "rock" };
+        host.State.MapOf("settlement")!.Soil.Remove(host.State.MapOf("settlement")!.Index(plot));
+        host.State.MapOf("settlement")!.Objects[host.State.MapOf("settlement")!.Index(plot)] = new MapObject { Kind = ObjectKind.Rock, Item = "rock" };
         game.Context.Touch(game.Farm, plot);
         Pump();
-        client.State.Maps["settlement"].SoilAt(plot).ShouldBeNull();
-        client.State.Maps["settlement"].ObjectAt(plot)!.Kind.ShouldBe(ObjectKind.Rock);
+        client.State!.MapOf("settlement")!.SoilAt(plot).ShouldBeNull();
+        client.State!.MapOf("settlement")!.ObjectAt(plot)!.Kind.ShouldBe(ObjectKind.Rock);
     }
 
     /// <summary>A new part of the day is told before the maps it altered, over one channel that keeps the order.</summary>
@@ -228,25 +237,25 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     public void TheGolemsPickingTravels()
     {
         Cell post = new(plot.X + 1, plot.Y);
-        MapState farm = host.State.Maps["settlement"];
+        MapState farm = host.State.MapOf("settlement")!;
         farm.Objects[farm.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "harvest_golem", Health = 1 };
         farm.Soil[farm.Index(plot)] = new SoilState { Crop = "parsnip", Days = 30 };
         game.Context.Touch(farm, post);
         game.Context.Touch(farm, plot);
         Stand("bo", new Cell(post.X + 1, post.Y));
-        client.State!.Maps["settlement"].SoilAt(plot)!.Crop.ShouldBe("parsnip");
+        client.State!.MapOf("settlement")!.SoilAt(plot)!.Crop.ShouldBe("parsnip");
 
         game.Services.Farmhands.NewDay(game.Context);
         Pump();
 
-        client.State.Maps["settlement"].SoilAt(plot)!.Crop.ShouldBeNull();
-        client.State.Maps["settlement"].ObjectAt(post)!.Contents!.CountOf("parsnip").ShouldBe(1);
+        client.State!.MapOf("settlement")!.SoilAt(plot)!.Crop.ShouldBeNull();
+        client.State!.MapOf("settlement")!.ObjectAt(post)!.Contents!.CountOf("parsnip").ShouldBe(1);
 
         client.Send(new PlayerCommand { Kind = CommandKind.ChestTake, X = post.X, Y = post.Y });
         Pump(5);
 
         host.State.Players["bo"].Inventory.CountOf("parsnip").ShouldBe(1);
-        client.State.Maps["settlement"].ObjectAt(post)!.Contents!.CountOf("parsnip").ShouldBe(0);
+        client.State!.MapOf("settlement")!.ObjectAt(post)!.Contents!.CountOf("parsnip").ShouldBe(0);
     }
 
     /// <summary>A joined player is shown a new golem's empty basket, and asking for a slot it does not have does the host no harm.</summary>
@@ -254,7 +263,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     public void TheClientOpensAnEmptyBasket()
     {
         Cell post = new(plot.X + 1, plot.Y);
-        MapState farm = host.State.Maps["settlement"];
+        MapState farm = host.State.MapOf("settlement")!;
         farm.Objects[farm.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "harvest_golem", Health = 1 };
         game.Context.Touch(farm, post);
         Stand("bo", new Cell(post.X + 1, post.Y));
@@ -264,7 +273,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         Pump(5);
 
         clientEvents.ShouldContain(happened => happened.Kind == SimEventKind.OpenChest);
-        client.State!.Maps["settlement"].ObjectAt(post)!.Contents!.Count.ShouldBe(12);
+        client.State!.MapOf("settlement")!.ObjectAt(post)!.Contents!.Count.ShouldBe(12);
 
         client.Send(new PlayerCommand { Kind = CommandKind.ChestTake, X = post.X, Y = post.Y, Number = 12 });
         client.Send(new PlayerCommand { Kind = CommandKind.ChestTake, X = post.X, Y = post.Y, Number = 35 });
@@ -293,11 +302,11 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     public void TheClientKeepsASlime()
     {
         host.State.World.Projects.Add("hutch");
-        game.Clear(game.Farm, new Cell(36, 35), 5);
-        Stand("bo", new Cell(35, 35));
+        game.Clear(game.Farm, TestAt.Of("settlement", 36, 35), 5);
+        Stand("bo", TestAt.Of("settlement", 35, 35));
         host.State.Players["bo"].Inventory[11] = new ItemStack { Item = "jar_green", Count = 1 };
         client.Send(new PlayerCommand { Kind = CommandKind.Select, Number = 11 });
-        client.Send(new PlayerCommand { Kind = CommandKind.Use, X = 36, Y = 35 });
+        client.Send(new PlayerCommand { Kind = CommandKind.Use, X = TestAt.Of("settlement", 36, 35).X, Y = TestAt.Of("settlement", 36, 35).Y });
         Pump(10);
 
         host.State.Slimes.Count.ShouldBe(1);
@@ -334,8 +343,8 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     {
         hostEvents.Clear();
         clientEvents.Clear();
-        Stand("bo", new Cell(35, 22));
-        client.Send(new PlayerCommand { Kind = CommandKind.Interact, X = 35, Y = 21 });
+        Stand("bo", TestAt.Of("settlement", 35, 22));
+        client.Send(new PlayerCommand { Kind = CommandKind.Interact, X = TestAt.Of("settlement", 35, 21).X, Y = TestAt.Of("settlement", 35, 21).Y });
         client.Send(new PlayerCommand { Kind = CommandKind.Chat, Text = "hi" });
         Pump(5);
 
@@ -350,7 +359,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     public void TheClientSeesBuildingsAndCreatures()
     {
         game.Context.Drop("wood", 1, "forest", 5, 5);
-        game.State.Enemies.Add(new EnemyState { Id = 4242, Kind = "slime", Map = "river", X = 3, Y = 3, Health = 5 });
+        game.State.Enemies.Add(new EnemyState { Id = 4242, Kind = "slime", Map = "overworld", X = TestAt.Of("river", 3, 3).X, Y = TestAt.Of("river", 3, 3).Y, Health = 5 });
         game.Arrive("rowan");
         host.State.Players["ada"].Inventory.Add(game.Services.Catalog.Items["stone"], 60);
         host.State.Players["ada"].Inventory.Add(game.Services.Catalog.Items["wood"], 20);
@@ -358,10 +367,10 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         host.Send(new PlayerCommand { Kind = CommandKind.Build, Text = "well" });
         Pump(10);
 
-        client.State!.Maps["settlement"].Buildings.ShouldContain(building => building.Id == "well");
-        client.State.World.Projects.ShouldContain("well");
+        client.State!.MapOf("settlement")!.Buildings.ShouldContain(building => building.Id == "well");
+        client.State!.World.Projects.ShouldContain("well");
         client.State.Enemies.ShouldContain(enemy => enemy.Id == 4242);
-        client.State.Drops.ShouldContain(drop => drop.Item == "wood" && drop.Map == "forest");
+        client.State.Drops.ShouldContain(drop => drop.Item == "wood" && game.State.AreaOf(drop) == "forest");
     }
 
     /// <summary>Both sleeping turns the day, which is saved and seen by the client.</summary>
@@ -524,7 +533,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     public void TheClientSeesInvulnerabilityAndAnimals()
     {
         host.State.Players["bo"].Invulnerable = 30;
-        game.State.Animals.Add(new AnimalState { Id = 700, Kind = "chicken", Name = "Clover", X = 55.5f, Y = 43.6f });
+        game.State.Animals.Add(new AnimalState { Id = 700, Kind = "chicken", Name = "Clover", X = TestAt.Of("settlement", 55, 43).X + 0.5f, Y = TestAt.Of("settlement", 55, 43).Y + 0.6f });
 
         Pump();
 
@@ -561,14 +570,14 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     [Test]
     public void InsectsArrowsAndOfferingsTravel()
     {
-        host.State.Critters.Add(new CritterState { Id = 700, Kind = "ladybug", Map = "settlement", X = 20, Y = 34 });
-        host.State.Arrows.Add(new ArrowState { Id = 701, Map = "settlement", X = 20, Y = 34, Life = 100, Owner = "bo" });
+        host.State.Critters.Add(new CritterState { Id = 700, Kind = "ladybug", Map = "overworld", X = TestAt.Of("settlement", 20, 34).X, Y = TestAt.Of("settlement", 20, 34).Y });
+        host.State.Arrows.Add(new ArrowState { Id = 701, Map = "overworld", X = TestAt.Of("settlement", 20, 34).X, Y = TestAt.Of("settlement", 20, 34).Y, Life = 100, Owner = "bo" });
         Pump(4);
 
         client.State!.Critters.ShouldContain(critter => critter.Id == 700 && critter.Kind == "ladybug");
         client.State.Arrows.ShouldContain(arrow => arrow.Id == 701);
 
-        Stand("bo", new Cell(11, 10), "forest");
+        Stand("bo", TestAt.Of("forest", 11, 10), "forest");
         host.State.Players["bo"].Inventory[20] = new ItemStack { Item = "parsnip", Count = 5 };
         client.Send(new PlayerCommand { Kind = CommandKind.Offer, Text = "verdant" });
         Pump(10);
@@ -599,9 +608,9 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ARunnersClockTravelsWithTheirPosition()
     {
-        Cell post = new(32, 24);
-        game.Clear(host.State.Maps["settlement"], post);
-        host.State.Maps["settlement"].Objects[host.State.Maps["settlement"].Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "race_post" };
+        Cell post = TestAt.Of("settlement", 32, 24);
+        game.Clear(host.State.MapOf("settlement")!, post);
+        host.State.MapOf("settlement")!.Objects[host.State.MapOf("settlement")!.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "race_post" };
         Stand("bo", new Cell(post.X - 1, post.Y));
         Pump();
         client.Send(new PlayerCommand { Kind = CommandKind.Interact, X = post.X, Y = post.Y });
@@ -623,8 +632,8 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AJoinedPlayerWritesOnASignpost()
     {
-        Cell post = new(32, 24);
-        MapState farm = host.State.Maps["settlement"];
+        Cell post = TestAt.Of("settlement", 32, 24);
+        MapState farm = host.State.MapOf("settlement")!;
         game.Clear(farm, post);
         farm.Objects[farm.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "signpost" };
         Stand("bo", new Cell(post.X - 1, post.Y));
@@ -634,7 +643,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         Pump();
 
         farm.ObjectAt(post)!.Text.ShouldBe("Back at noon");
-        client.State!.Maps["settlement"].ObjectAt(post)!.Text.ShouldBe("Back at noon");
+        client.State!.MapOf("settlement")!.ObjectAt(post)!.Text.ShouldBe("Back at noon");
     }
 
     private void Join()
@@ -670,7 +679,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
 
         client.State.Phase.ShouldBe(DayPhase.Afternoon);
         client.State.Villagers["rowan"].Stop(client.State.Phase)!.Place.ShouldBe("well");
-        Cell well = host.State.Maps["settlement"].Places["well"];
+        Cell well = host.State.MapOf("settlement")!.PlaceOf("settlement", "well");
         MathF.Abs(rowan.X - well.X).ShouldBeLessThan(5);
         MathF.Abs(client.State.Villagers["rowan"].X - rowan.X).ShouldBeLessThan(0.5f);
         MathF.Abs(client.State.Villagers["rowan"].Y - rowan.Y).ShouldBeLessThan(0.5f);
@@ -684,6 +693,9 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
             clientEvents.AddRange(client.Update(0.1f));
         }
     }
+
+    private HashSet<string> Held(GameState state)
+        => [.. state.Maps.Values.SelectMany(map => map.Areas.Count == 0 ? [map.Id] : map.Held)];
 
     private void Stand(string player, Cell cell, string map = "settlement")
     {

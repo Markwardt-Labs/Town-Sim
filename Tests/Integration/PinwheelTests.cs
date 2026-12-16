@@ -31,8 +31,8 @@ internal sealed class PinwheelTests(Node testScene) : TestClass(testScene)
     {
         TestGame game = new();
         game.State.Phase = DayPhase.Morning;
-        game.Stand(game.Player, new Cell(20, 22));
-        game.Farm.Objects[game.Farm.Index(new Cell(20, 20))] = new MapObject { Kind = ObjectKind.Placed, Item = "pinwheel" };
+        game.Stand(game.Player, TestAt.Of("settlement", 20, 22));
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 20, 20))] = new MapObject { Kind = ObjectKind.Placed, Item = "pinwheel" };
         WorldView world = new(screens.Art, screens.Catalog, screens.Characters);
         TestScene.AddChild(world);
         await TestScene.Frames();

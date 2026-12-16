@@ -252,7 +252,7 @@ internal sealed class Social : ISocial
         VillagerState state = context.State.Villagers[villager];
         WorldFacts world = context.State.World;
 
-        if (info.Umbrella is not null || player.Held != "umbrella" || !context.State.Maps.TryGetValue(state.Map, out MapState? map) || map.Falling(world.Weather) is not (Weather.Rain or Weather.Storm))
+        if (info.Umbrella is not null || player.Held != "umbrella" || !context.State.Maps.TryGetValue(state.Map, out MapState? map) || map.Falling(world.Weather, context.State.AreaOf(state)) is not (Weather.Rain or Weather.Storm))
         {
             return;
         }

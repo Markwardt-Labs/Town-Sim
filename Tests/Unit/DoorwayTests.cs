@@ -18,7 +18,11 @@ internal sealed class DoorwayTests(Node testScene) : TestClass(testScene)
     [Test]
     public void NothingSolidIsPutWhereOneComesThrough()
     {
-        foreach ((string map, Cell cell) in new (string, Cell)[] { ("settlement", new(22, 17)), ("forest", new(45, 20)), ("settlement", new(31, 3)), ("dunes", new(35, 6)) })
+        List<(string Map, Cell Cell)> places = [(game.Farm.Id, TestAt.Of("settlement", 22, 17)), .. game.State.Maps.Values.SelectMany(map => map.Warps).Where(warp => game.State.Maps.ContainsKey(warp.Map)).Select(warp => (warp.Map, warp.To)).Distinct()];
+
+        places.Count.ShouldBeGreaterThan(3);
+
+        foreach ((string map, Cell cell) in places)
         {
             Ready(map, cell, "chest");
 
@@ -28,9 +32,9 @@ internal sealed class DoorwayTests(Node testScene) : TestClass(testScene)
             player.Inventory.CountOf("chest").ShouldBe(1);
         }
 
-        Ready("settlement", new Cell(22, 17), "torch");
-        game.Use(player, new Cell(22, 17));
-        game.Farm.ObjectAt(new Cell(22, 17))!.Item.ShouldBe("torch");
+        Ready(game.Farm.Id, TestAt.Of("settlement", 22, 17), "torch");
+        game.Use(player, TestAt.Of("settlement", 22, 17));
+        game.Farm.ObjectAt(TestAt.Of("settlement", 22, 17))!.Item.ShouldBe("torch");
     }
 
     /// <summary>No tree is planted or sown before a door.</summary>
@@ -44,7 +48,7 @@ internal sealed class DoorwayTests(Node testScene) : TestClass(testScene)
 
         foreach (string item in new[] { "apple_sapling", "acorn" })
         {
-            Ready("settlement", front, item);
+            Ready(game.Farm.Id, front, item);
 
             game.Use(player, front);
 

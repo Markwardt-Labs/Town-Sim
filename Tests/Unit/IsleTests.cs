@@ -25,7 +25,7 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
 
             reached.ShouldContain(new Cell(20, 26), $"seed {seed}");
             reached.ShouldContain(new Cell(21, 26), $"seed {seed}");
-            coast.Warps.Where(warp => warp.Map == "isle").Select(warp => warp.From).ShouldBe([new Cell(20, 28), new Cell(21, 28)]);
+            coast.Warps.Where(warp => warp.Map == "isles").Select(warp => warp.From).ShouldBe([new Cell(20, 28), new Cell(21, 28)]);
             coast.ObjectAt(new Cell(20, 27))!.Item.ShouldBe("skiff");
             coast.ObjectAt(new Cell(21, 27))!.Item.ShouldBe("skiff");
             coast.ObjectAt(new Cell(23, 28)).ShouldBeNull();
@@ -45,7 +45,7 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
             reached.ShouldContain(new Cell(8, 19), $"seed {seed}");
             reached.ShouldContain(new Cell(24, 30), $"seed {seed}");
             // The way on to the volcano is choked until it is cleared.
-            isle.Warps.Where(warp => warp.Map != "volcano").ShouldAllBe(warp => warp.Map == "coast" && reached.Contains(warp.From), $"seed {seed}");
+            isle.Warps.Where(warp => warp.Map != "isles").ShouldAllBe(warp => warp.Map == "overworld" && reached.Contains(warp.From), $"seed {seed}");
         }
     }
 
@@ -53,14 +53,14 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheIslandIsLaidOut()
     {
-        MapState isle = game.State.Maps["isle"];
-        Cell[] cells = [.. Enumerable.Range(0, isle.Width * isle.Height).Select(isle.CellAt)];
-        List<MapObject> found = [.. isle.Objects.Values];
+        MapState isle = game.State.MapOf("isle")!;
+        Cell[] cells = [.. new Zone(isle, "isle").Cells];
+        List<MapObject> found = [.. cells.Select(isle.ObjectAt).OfType<MapObject>()];
 
         cells.ShouldContain(cell => isle.GroundAt(cell) == Ground.Sand);
         cells.ShouldContain(cell => isle.GroundAt(cell) == Ground.Grass);
-        isle.GroundAt(new Cell(31, 24)).ShouldBe(Ground.Water);
-        isle.GroundAt(new Cell(1, 18)).ShouldBe(Ground.Water);
+        isle.GroundAt(TestAt.Of("isle", 31, 24)).ShouldBe(Ground.Water);
+        isle.GroundAt(TestAt.Of("isle", 1, 18)).ShouldBe(Ground.Water);
 
         foreach (string item in (string[])["tree_palm", "banana_plant", "tiki", "rock", "chest", "boat"])
         {
@@ -75,9 +75,9 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
     [Test]
     public void MendingTheSailboatOpensTheIsland()
     {
-        MapState coast = game.State.Maps["coast"];
-        Cell hull = new(20, 27);
-        game.Stand(player, new Cell(20, 26), "coast");
+        MapState coast = game.State.MapOf("coast")!;
+        Cell hull = TestAt.Of("coast", 20, 27);
+        game.Stand(player, TestAt.Of("coast", 20, 26), "coast");
 
         game.Send(player, CommandKind.Interact, hull);
         game.Messages.ShouldContain(message => message.Contains("You will need"));
@@ -93,17 +93,17 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
         game.World.Cleared.ShouldContain("skiff");
         game.World.Money.ShouldBe(0);
         coast.ObjectAt(hull).ShouldBeNull();
-        coast.ObjectAt(new Cell(23, 28))!.Item.ShouldBe("boat");
+        coast.ObjectAt(TestAt.Of("coast", 23, 28))!.Item.ShouldBe("boat");
 
         game.State.Enemies.Clear();
         game.Walk(player, 0, 1);
         game.Run(0.8f);
-        player.Map.ShouldBe("isle");
+        game.State.AreaOf(player).ShouldBe("isle");
         game.Walk(player, 0, 0);
         game.State.Enemies.Clear();
         game.Walk(player, 0, -1);
         game.Run(1.2f);
-        player.Map.ShouldBe("coast");
+        game.State.AreaOf(player).ShouldBe("coast");
     }
 
     /// <summary>The island's fish bite only there, some in every season, and can be raised and smoked.</summary>
@@ -150,22 +150,27 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheIslandRestocksOvernight()
     {
-        MapState isle = game.State.Maps["isle"];
-        isle.Objects.Clear();
+        MapState isle = game.State.MapOf("isle")!;
+        Cell[] cells = [.. new Zone(isle, "isle").Cells];
+
+        foreach (Cell cell in cells)
+        {
+            isle.Objects.Remove(isle.Index(cell));
+        }
 
         game.Services.Days.Advance(game.Context);
 
-        List<MapObject> fruit = [.. isle.Objects.Values.Where(found => found.Item is "pineapple" or "banana")];
+        List<MapObject> fruit = [.. cells.Select(isle.ObjectAt).OfType<MapObject>().Where(found => found.Item is "pineapple" or "banana")];
         fruit.Count.ShouldBe(6);
-        isle.Objects.Values.Count(found => found.Kind == ObjectKind.DigSpot).ShouldBe(3);
+        cells.Select(isle.ObjectAt).OfType<MapObject>().Count(found => found.Kind == ObjectKind.DigSpot).ShouldBe(3);
 
         for (int day = 0; day < 60; day++)
         {
             game.Services.Days.Advance(game.Context);
         }
 
-        isle.Objects.Values.Count(found => found.Item == "black_pearl").ShouldBe(1);
-        isle.Objects.Values.Count(found => found.Kind == ObjectKind.DigSpot).ShouldBe(9);
+        cells.Select(isle.ObjectAt).OfType<MapObject>().Count(found => found.Item == "black_pearl").ShouldBe(1);
+        cells.Select(isle.ObjectAt).OfType<MapObject>().Count(found => found.Kind == ObjectKind.DigSpot).ShouldBe(9);
     }
 
     /// <summary>The island's dishes are taught by villagers and use what grows there, and one gives a boost.</summary>
@@ -185,48 +190,8 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
         catalog.Villagers.SelectMany(villager => villager.Stock).ShouldNotContain(offer => offer.Item == "pineapple" || offer.Item == "banana" || offer.Item == "black_pearl");
     }
 
-    /// <summary>A save from before the island gains it and the sailboat, keeping what players had in the way.</summary>
-    [Test]
-    public void AnOldSaveGetsTheIsland()
-    {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        state.Maps.Remove("isle");
-        state.Enemies.RemoveAll(enemy => enemy.Map == "isle");
-        MapState coast = state.Maps["coast"];
-        coast.Warps.RemoveAll(warp => warp.Map == "isle");
-
-        foreach (Cell cell in from y in Enumerable.Range(27, 2) from x in Enumerable.Range(20, 2) select new Cell(x, y))
-        {
-            coast.SetGround(cell, Ground.Water);
-            coast.Objects.Remove(coast.Index(cell));
-        }
-
-        MapObject chest = new() { Kind = ObjectKind.Placed, Item = "chest", Contents = [new ItemStack { Item = "coal", Count = 7 }] };
-        MapObject pot = new() { Kind = ObjectKind.Placed, Item = "crab_pot" };
-        coast.Objects[coast.Index(new Cell(20, 26))] = chest;
-        coast.Objects[coast.Index(new Cell(21, 27))] = pot;
-
-        game.Services.Upgrade.Apply(state);
-
-        state.Maps.ShouldContainKey("isle");
-        coast.Warps.Where(warp => warp.Map == "isle").Select(warp => warp.From).ShouldBe([new Cell(20, 28), new Cell(21, 28)]);
-        coast.ObjectAt(new Cell(20, 27))!.Item.ShouldBe("skiff");
-        coast.ObjectAt(new Cell(21, 27))!.Item.ShouldBe("skiff");
-        coast.GroundAt(new Cell(21, 28)).ShouldBe(Ground.Bridge);
-
-        Cell kept = coast.CellAt(coast.Objects.Single(pair => ReferenceEquals(pair.Value, chest)).Key);
-        kept.ShouldNotBe(new Cell(20, 26));
-        coast.GroundAt(kept).ShouldNotBe(Ground.Water);
-        Cell moved = coast.CellAt(coast.Objects.Single(pair => ReferenceEquals(pair.Value, pot)).Key);
-        coast.GroundAt(moved).ShouldBe(Ground.Water);
-
-        string once = game.Services.Json.Write(state);
-        game.Services.Upgrade.Apply(state);
-        game.Services.Json.Write(state).ShouldBe(once);
-    }
-
     private int Count()
-        => game.State.Enemies.Count(enemy => enemy.Map == "isle" && enemy.Kind == "monkey");
+        => game.State.Enemies.Count(enemy => game.State.AreaOf(enemy) == "isle" && enemy.Kind == "monkey");
 
     private HashSet<Cell> Reach(MapState map, Cell start)
     {

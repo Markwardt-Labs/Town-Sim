@@ -47,8 +47,8 @@ internal sealed class SoakMirror(TestServices services) : IDisposable
         }
 
         List<(string Where, string What)> found = [];
-        // A friend holds the map they stand on and the ones beside it, and is told only of what is on those.
-        HashSet<string> held = [.. new Areas().Loaded(host!.State, [copy.Players.TryGetValue(client.PlayerId, out PlayerState? self) ? self.Map : "settlement"])];
+        // A friend holds the area they stand in and the ones beside it, and is told only of what is in those.
+        HashSet<string> held = [.. new Areas().Loaded(host!.State, [copy.Players.TryGetValue(client.PlayerId, out PlayerState? self) ? host.State.AreaAt(self.Map, self.X, self.Y) : "settlement"])];
 
         // Taken a piece at a time: reading the whole game back to walk it, after every single deed, would take all day.
         foreach (PropertyInfo member in members)
@@ -58,16 +58,26 @@ internal sealed class SoakMirror(TestServices services) : IDisposable
 
             if (mine is System.Collections.IDictionary ours && other is System.Collections.IDictionary theirs)
             {
-                bool byMap = member.Name is nameof(GameState.Maps) or nameof(GameState.Shoals) or nameof(GameState.Glints);
-
-                foreach (string key in ours.Keys.Cast<string>().Where(key => !byMap || held.Contains(key)).Union(theirs.Keys.Cast<string>()))
+                if (member.Name == nameof(GameState.Maps))
                 {
-                    Hold(ours.Contains(key) && (!byMap || held.Contains(key)) ? ours[key] : null, theirs.Contains(key) ? theirs[key] : null, [member.Name, key], found);
+                    foreach (string key in ours.Keys.Cast<string>().Where(key => host.State.Maps[key].AreaIds.Any(held.Contains)).Union(theirs.Keys.Cast<string>()))
+                    {
+                        Hold(ours.Contains(key) && host.State.Maps[key].AreaIds.Any(held.Contains) ? Piece(host.State.Maps[key], held) : null, theirs.Contains(key) ? Piece((MapState)theirs[key]!, held) : null, [member.Name, key], found);
+                    }
+
+                    continue;
+                }
+
+                bool byArea = member.Name is nameof(GameState.Shoals) or nameof(GameState.Glints);
+
+                foreach (string key in ours.Keys.Cast<string>().Where(key => !byArea || held.Contains(key)).Union(theirs.Keys.Cast<string>()))
+                {
+                    Hold(ours.Contains(key) && (!byArea || held.Contains(key)) ? ours[key] : null, theirs.Contains(key) ? theirs[key] : null, [member.Name, key], found);
                 }
             }
             else if (mine is System.Collections.IList list && list.Cast<object>().FirstOrDefault()?.GetType().GetProperty("Map")?.PropertyType == typeof(string) && member.Name is not (nameof(GameState.Matches) or nameof(GameState.Slimes) or nameof(GameState.Animals) or nameof(GameState.Pets)))
             {
-                List<object> near = [.. list.Cast<object>().Where(item => held.Contains((string)item.GetType().GetProperty("Map")!.GetValue(item)!))];
+                List<object> near = [.. list.Cast<object>().Where(item => Holds(item, held))];
                 Hold(near, other, [member.Name], found);
             }
             else
@@ -82,6 +92,30 @@ internal sealed class SoakMirror(TestServices services) : IDisposable
     /// <inheritdoc />
     public void Dispose()
         => folder.Dispose();
+
+    // What of a map is held, with the order in which areas arrived, and so the order of buildings and ways, left out.
+    private MapState Piece(MapState map, HashSet<string> held)
+    {
+        if (map.Areas.Count == 0)
+        {
+            return map;
+        }
+
+        MapState piece = map.Held.Count == 0 ? map.Slice(map.AreaIds.Where(held.Contains)) : map;
+        piece.Held = [.. map.AreaIds.Where(piece.Held.Contains)];
+        piece.Buildings = [.. piece.Buildings.OrderBy(building => building.Y).ThenBy(building => building.X).ThenBy(building => building.Id, StringComparer.Ordinal)];
+        piece.Warps = [.. piece.Warps.OrderBy(warp => warp.From.Y).ThenBy(warp => warp.From.X)];
+        return piece;
+    }
+
+    private bool Holds(object item, HashSet<string> held)
+    {
+        Type type = item.GetType();
+        string map = (string)type.GetProperty("Map")!.GetValue(item)!;
+        float x = Convert.ToSingle(type.GetProperty("X")!.GetValue(item)) + (type.GetProperty("X")!.PropertyType == typeof(int) ? 0.5f : 0);
+        float y = Convert.ToSingle(type.GetProperty("Y")!.GetValue(item)) + (type.GetProperty("Y")!.PropertyType == typeof(int) ? 0.5f : 0);
+        return host!.State.Maps.TryGetValue(map, out MapState? on) && held.Contains(on.AreaAt(x, y));
+    }
 
     private void Hold(object? mine, object? other, List<string> path, List<(string Where, string What)> found)
     {

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the harvest golem.</summary>
 internal sealed class FarmhandTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell post = new(15, 34);
+    private readonly Cell post = TestAt.Of("settlement", 15, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -73,7 +73,7 @@ internal sealed class FarmhandTests(Node testScene) : TestClass(testScene)
         Soil(new Cell(post.X, post.Y - 3)).Crop.ShouldBe("parsnip");
         Soil(unripe).Crop.ShouldBe("parsnip");
         game.World.Total("harvest").ShouldBe(2);
-        game.Context.ChangedCells.ShouldBe([("settlement", game.Farm.Index(post)), ("settlement", game.Farm.Index(new Cell(post.X - 2, post.Y - 2))), ("settlement", game.Farm.Index(new Cell(post.X + 2, post.Y + 2)))], true);
+        game.Context.ChangedCells.ShouldBe([(game.Farm.Id, game.Farm.Index(post)), (game.Farm.Id, game.Farm.Index(new Cell(post.X - 2, post.Y - 2))), (game.Farm.Id, game.Farm.Index(new Cell(post.X + 2, post.Y + 2)))], true);
         game.Context.ChangedMaps.ShouldBeEmpty("single tiles are marked, not whole maps");
     }
 
@@ -127,7 +127,8 @@ internal sealed class FarmhandTests(Node testScene) : TestClass(testScene)
     public void PicksInTheGreenhouse()
     {
         game.World.Projects.Add("greenhouse");
-        game.Farm.Buildings.Add(new BuildingState { Id = "greenhouse", Sprite = "greenhouse", X = 2, Y = 28, Width = 5, Height = 3 });
+        Cell corner = TestAt.Of("settlement", 2, 28);
+        game.Farm.Buildings.Add(new BuildingState { Id = "greenhouse", Sprite = "greenhouse", X = corner.X, Y = corner.Y, Width = 5, Height = 3 });
         MapState glass = game.Services.Actions.Map(game.Context, "greenhouse");
         Cell stand = new(5, 5);
         Cell crop = new(6, 5);

@@ -27,7 +27,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
     {
         GameState state = context.State;
         WorldFacts world = state.World;
-        MapState farm = state.Maps["settlement"];
+        MapState farm = state.MapOf("settlement")!;
         // Before the day turns, so that the pot counts against today's purse.
         arena.Close(context);
         // Whoever is still hidden has won, and comes out before anyone is sent home.
@@ -105,7 +105,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         foreach (VillagerState villager in state.Villagers.Values)
         {
-            villager.Map = "settlement";
+            villager.Map = farm.Id;
             villager.Path = [];
             villager.Goal = default;
             villager.Bubble = "";
@@ -113,7 +113,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
             if (villager.Arrived)
             {
-                Cell door = farm.Places["door_" + villager.Id];
+                Cell door = farm.PlaceOf("settlement", "door_" + villager.Id);
                 villager.X = door.X + 0.5f;
                 villager.Y = door.Y + 0.6f;
             }
@@ -174,11 +174,11 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         state.Shots.Clear();
         state.Matches.Clear();
         // A full pack leaves things lying: what lay on a floor that is about to be lost is carried up to the doorstep, and only the newest of the rest are kept.
-        Cell doorstep = state.Maps["settlement"].Places["door_player"];
+        Cell doorstep = farm.PlaceOf("settlement", "door_player");
 
         foreach (DropState left in state.Drops.Where(drop => drop.Map.IsUnderground))
         {
-            (left.Map, left.X, left.Y) = ("settlement", doorstep.X + 0.5f, doorstep.Y + 0.5f);
+            (left.Map, left.X, left.Y) = (farm.Id, doorstep.X + 0.5f, doorstep.Y + 0.5f);
         }
 
         HashSet<DropState> stale = [.. state.Drops.Where(drop => context.Catalog.Items[drop.Item] is { Stacks: true, IsAward: false } && drop.Item != "champion_standard").SkipLast(60)];
@@ -400,157 +400,162 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             }
         }
 
-        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "coast" or "marsh" or "isle" or "headland"))
+        foreach (Zone zone in context.State.Zones().Where(zone => zone.Id is "settlement" or "forest" or "river" or "coast" or "marsh" or "isle" or "headland"))
         {
-            Drift(context, map, season);
+            Drift(context, zone, season);
         }
 
-        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "seacave" or "hollow" or "skyholm"))
+        foreach (Zone zone in context.State.Zones().Where(zone => zone.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "seacave" or "hollow" or "skyholm"))
         {
-            if (map.Id == "highlands")
+            MapState map = zone.Map;
+            if (zone.Id == "highlands")
             {
                 string[] alpine = season == Season.Winter ? ["snow_flower", "holly"] : season == Season.Spring ? ["edelweiss", "mint_herb"] : ["edelweiss", "cloudberry", "cloudberry"];
-                Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = alpine[context.Random.Next(alpine.Length)], Health = 1 }, 14);
-                Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 70);
-                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_gold" : "ore_iron", Health = 4 }, 16);
+                Sprout(context, zone, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = alpine[context.Random.Next(alpine.Length)], Health = 1 }, 14);
+                Sprout(context, zone, 3, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 70);
+                Sprout(context, zone, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_gold" : "ore_iron", Health = 4 }, 16);
                 continue;
             }
 
-            if (map.Id == "headland")
+            if (zone.Id == "headland")
             {
                 string[] shore = ["samphire", "sea_thrift", "limpet", "gannet_egg"];
-                Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = shore[context.Random.Next(shore.Length)], Health = 1 }, 14);
-                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 40);
-                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_lodestone", Health = 5 }, 10);
-                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
+                Sprout(context, zone, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = shore[context.Random.Next(shore.Length)], Health = 1 }, 14);
+                Sprout(context, zone, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 40);
+                Sprout(context, zone, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_lodestone", Health = 5 }, 10);
+                Sprout(context, zone, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
                 continue;
             }
 
-            if (map.Id == "skyholm")
+            if (zone.Id == "skyholm")
             {
                 string[] airy = ["skyberry", "cloud_cap", "drift_down", "skyberry"];
-                Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = airy[context.Random.Next(airy.Length)], Health = 1 }, 16);
-                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 10);
-                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_skystone", Health = 6 }, 8);
-                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 2);
+                Sprout(context, zone, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = airy[context.Random.Next(airy.Length)], Health = 1 }, 16);
+                Sprout(context, zone, 1, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 10);
+                Sprout(context, zone, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_skystone", Health = 6 }, 8);
+                Sprout(context, zone, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 2);
                 continue;
             }
 
-            if (map.Id == "hollow")
+            if (zone.Id == "hollow")
             {
                 string[] steamy = ["steam_fern", "yuzu", "steam_fern", "onsen_cress"];
-                Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = steamy[context.Random.Next(steamy.Length)], Health = 1 }, 14);
-                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 30);
-                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_sulphur", Health = 4 }, 8);
-                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_saltcrust", Health = 4 }, 7);
-                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
+                Sprout(context, zone, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = steamy[context.Random.Next(steamy.Length)], Health = 1 }, 14);
+                Sprout(context, zone, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 30);
+                Sprout(context, zone, 1, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_sulphur", Health = 4 }, 8);
+                Sprout(context, zone, 1, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_saltcrust", Health = 4 }, 7);
+                Sprout(context, zone, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
                 continue;
             }
 
-            if (map.Id == "seacave")
+            if (zone.Id == "seacave")
             {
-                Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.Forage, Item = "limpet", Health = 1 }, 10);
-                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 14);
-                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_lodestone", Health = 5 }, 10);
+                Sprout(context, zone, 3, () => new MapObject { Kind = ObjectKind.Forage, Item = "limpet", Health = 1 }, 10);
+                Sprout(context, zone, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 14);
+                Sprout(context, zone, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_lodestone", Health = 5 }, 10);
 
                 // A moonstone is rarer than a lodestone, so a vein of one only forms now and then.
                 if (context.Random.Next(3) == 0)
                 {
-                    Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_moonstone", Health = 8 }, 10);
+                    Sprout(context, zone, 1, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_moonstone", Health = 8 }, 10);
                 }
 
                 continue;
             }
 
-            if (map.Id == "frostpeak")
+            if (zone.Id == "frostpeak")
             {
                 string[] cold = ["frostberry", "pine_nut", "frostberry", "pine_nut", "ice_bloom"];
-                Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = cold[context.Random.Next(cold.Length)], Health = 1 }, 14);
-                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 55);
-                Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_frost", Health = 5 }, 20);
-                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
+                Sprout(context, zone, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = cold[context.Random.Next(cold.Length)], Health = 1 }, 14);
+                Sprout(context, zone, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 55);
+                Sprout(context, zone, 3, () => new MapObject { Kind = ObjectKind.Ore, Item = "ore_frost", Health = 5 }, 20);
+                Sprout(context, zone, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
                 continue;
             }
 
-            if (map.Id == "marsh")
+            if (zone.Id == "marsh")
             {
                 string[] bog = season == Season.Winter ? ["bog_myrtle", "glowcap"] : season == Season.Summer ? ["cattail", "lotus", "bog_myrtle"] : ["cattail", "bog_myrtle", "wild_mushroom"];
-                Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = bog[context.Random.Next(bog.Length)], Health = 1 }, 14);
-                Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.Weed, Item = context.Random.Next(2) == 0 ? "reeds" : "weed", Health = 1 }, 120);
-                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
+                Sprout(context, zone, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = bog[context.Random.Next(bog.Length)], Health = 1 }, 14);
+                Sprout(context, zone, 3, () => new MapObject { Kind = ObjectKind.Weed, Item = context.Random.Next(2) == 0 ? "reeds" : "weed", Health = 1 }, 120);
+                Sprout(context, zone, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
                 continue;
             }
 
-            if (map.Id == "dunes")
+            if (zone.Id == "dunes")
             {
-                Sprout(context, map, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = context.Random.Next(4) == 0 ? "desert_rose" : "cactus_fruit", Health = 1 }, 14);
-                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 50);
-                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_crystal" : "ore_gold", Health = 5 }, 14);
-                Sprout(context, map, 2, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 10);
+                Sprout(context, zone, 4, () => new MapObject { Kind = ObjectKind.Forage, Item = context.Random.Next(4) == 0 ? "desert_rose" : "cactus_fruit", Health = 1 }, 14);
+                Sprout(context, zone, 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 50);
+                Sprout(context, zone, 2, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_crystal" : "ore_gold", Health = 5 }, 14);
+                Sprout(context, zone, 2, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 10);
                 continue;
             }
 
-            if (map.Id == "isle")
+            if (zone.Id == "isle")
             {
-                Sprout(context, map, 6, () => new MapObject { Kind = ObjectKind.Forage, Item = context.Random.Next(2) == 0 ? "pineapple" : "banana", Health = 1 }, 14);
-                Sprout(context, map, 3, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 9);
+                Sprout(context, zone, 6, () => new MapObject { Kind = ObjectKind.Forage, Item = context.Random.Next(2) == 0 ? "pineapple" : "banana", Health = 1 }, 14);
+                Sprout(context, zone, 3, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 9);
 
                 // Now and then the tide leaves something far rarer.
                 if (context.Random.Next(5) == 0 && !map.Objects.Values.Any(found => found.Item == "black_pearl"))
                 {
-                    Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.Forage, Item = "black_pearl", Health = 1 }, 40);
+                    Sprout(context, zone, 1, () => new MapObject { Kind = ObjectKind.Forage, Item = "black_pearl", Health = 1 }, 40);
                 }
 
                 continue;
             }
 
-            if (map.Id == "coast")
+            if (zone.Id == "coast")
             {
                 string[] tide = season == Season.Winter ? ["shell", "coral", "seaweed"] : ["shell", "coral", "seaweed", "coconut"];
-                Sprout(context, map, 5, () => new MapObject { Kind = ObjectKind.Forage, Item = tide[context.Random.Next(tide.Length)], Health = 1 }, 12);
-                Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
+                Sprout(context, zone, 5, () => new MapObject { Kind = ObjectKind.Forage, Item = tide[context.Random.Next(tide.Length)], Health = 1 }, 12);
+                Sprout(context, zone, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 3);
                 continue;
             }
 
-            foreach ((int index, MapObject sapling) in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Sapling).ToList())
+            foreach ((int index, MapObject sapling) in zone.Objects.Where(pair => pair.Value.Kind == ObjectKind.Sapling).ToList())
             {
                 // One with somebody sitting on it waits for another night.
                 if (++sapling.Age >= 4 && !context.Occupied(map, map.CellAt(index)))
                 {
                     sapling.Kind = ObjectKind.Tree;
                     // A sown one grows true to its seed; one that came up by itself is the tree that grows wild there.
-                    sapling.Item = sapling.Yield switch { 1 => "tree_oak", 2 => "tree_pine", _ => context.Catalog.Biomes.TryGetValue(map.Id, out BiomeInfo? biome) ? biome.Tree : "tree_oak" };
+                    sapling.Item = sapling.Yield switch { 1 => "tree_oak", 2 => "tree_pine", _ => context.Catalog.Biomes.TryGetValue(zone.Id, out BiomeInfo? biome) ? biome.Tree : "tree_oak" };
                     sapling.Yield = 0;
                     sapling.Health = 6;
                 }
             }
 
-            bool wild = map.Id != "settlement";
-            Sprout(context, map, wild ? 5 : 3, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Count)], Health = 1 }, 12);
+            bool wild = zone.Id != "settlement";
+            Sprout(context, zone, wild ? 5 : 3, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Count)], Health = 1 }, 12);
             // Grown trees count against the room there is, or the woods would close over everything in a year.
-            Sprout(context, map, Math.Min(wild ? 4 : 1, Math.Max(0, map.Woodland - map.Woods)), () => new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1 }, map.Woodland);
-            Sprout(context, map, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 }, 200);
+            Sprout(context, zone, Math.Min(wild ? 4 : 1, Math.Max(0, map.Woodland(zone.Id) - map.Woods(zone.Id))), () => new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1 }, map.Woodland(zone.Id));
+            Sprout(context, zone, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 }, 200);
 
             if (season != Season.Winter)
             {
-                Meadow(context, map);
+                Meadow(context, zone);
             }
 
-            Sprout(context, map, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 100);
-            Sprout(context, map, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 2);
+            Sprout(context, zone, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 }, 100);
+            Sprout(context, zone, 1, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 }, 2);
         }
     }
 
     // A few things drift on open water each day, too far out to be had without a boat. Sea glass washes about the salt water all year.
-    private void Drift(ISimContext context, MapState map, Season season)
+    private void Drift(ISimContext context, Zone zone, Season season)
     {
-        IReadOnlyList<string> finds = map.Id is "coast" or "isle" or "headland" ? [.. context.Catalog.DriftFinds[(int)season], "sea_glass"] : context.Catalog.DriftFinds[(int)season];
-        int afloat = map.Objects.Count(pair => pair.Value.Kind == ObjectKind.Forage && map.GroundAt(map.CellAt(pair.Key)) == Ground.Water);
+        MapState map = zone.Map;
+        IReadOnlyList<string> finds = zone.Id is "coast" or "isle" or "headland" ? [.. context.Catalog.DriftFinds[(int)season], "sea_glass"] : context.Catalog.DriftFinds[(int)season];
+        int afloat = zone.Objects.Count(pair => pair.Value.Kind == ObjectKind.Forage && map.GroundAt(map.CellAt(pair.Key)) == Ground.Water);
         int wanted = Math.Min(2, 5 - afloat);
 
         for (int attempt = 0; attempt < 200 && wanted > 0; attempt++)
         {
-            Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
+            if (zone.Pick(context.Random, 2) is not { } cell)
+            {
+                break;
+            }
 
             if (map.ObjectAt(cell) is null && OpenWater(map, cell))
             {
@@ -577,19 +582,23 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         return true;
     }
 
-    private void Sprout(ISimContext context, MapState map, int count, Func<MapObject> make, int limit)
+    private void Sprout(ISimContext context, Zone zone, int count, Func<MapObject> make, int limit)
     {
+        MapState map = zone.Map;
         ObjectKind kind = make().Kind;
 
         // Fallen star shards are gone before the day starts, so they take no room, and tall grass is counted by itself.
-        if (map.Objects.Values.Count(found => found.Kind == kind && found.Item is not ("star_shard" or "tall_grass")) >= limit)
+        if (zone.Objects.Count(pair => pair.Value.Kind == kind && pair.Value.Item is not ("star_shard" or "tall_grass")) >= limit)
         {
             return;
         }
 
         for (int attempt = 0; attempt < count * 30 && count > 0; attempt++)
         {
-            Cell cell = new(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2));
+            if (zone.Pick(context.Random, 2) is not { } cell)
+            {
+                break;
+            }
 
             if (Fertile(context, map, cell))
             {
@@ -611,7 +620,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
     {
         Ground ground = map.GroundAt(cell);
 
-        return (ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.Id is "coast" or "isle") || ground is Ground.Mud or Ground.Dune or Ground.Snow or Ground.Heath or Ground.Shingle || (ground == Ground.Brine && map.Id == "seacave") || (ground == Ground.Tuff && !map.BesidePool(cell)))
+        return (ground is Ground.Grass or Ground.Alpine || (ground == Ground.Sand && map.AreaAt(cell) is "coast" or "isle") || ground is Ground.Mud or Ground.Dune or Ground.Snow or Ground.Heath or Ground.Shingle || (ground == Ground.Brine && map.AreaAt(cell) == "seacave") || (ground == Ground.Tuff && !map.BesidePool(cell)))
             && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
             && !context.State.IsWayThrough(map, cell)
             && !context.Occupied(map, cell)
@@ -619,10 +628,11 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
     }
 
     // Tall grass creeps a few tiles a night from what already stands, and a patch mown down to little comes up again elsewhere.
-    private void Meadow(ISimContext context, MapState map)
+    private void Meadow(ISimContext context, Zone zone)
     {
-        int limit = map.Id switch { "settlement" => 60, "forest" => 80, "river" => 40, "ruins" => 30, _ => 0 };
-        List<Cell> tufts = [.. map.Objects.Where(pair => pair.Value.Item == "tall_grass").Select(pair => map.CellAt(pair.Key))];
+        MapState map = zone.Map;
+        int limit = zone.Id switch { "settlement" => 60, "forest" => 80, "river" => 40, "ruins" => 30, _ => 0 };
+        List<Cell> tufts = [.. zone.Objects.Where(pair => pair.Value.Item == "tall_grass").Select(pair => map.CellAt(pair.Key))];
         int count = tufts.Count;
         int spread = 0;
 
@@ -640,7 +650,10 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         for (int attempt = 0; attempt < 40 && count < limit / 2; attempt++)
         {
-            Cell middle = new(context.Random.Next(3, map.Width - 3), context.Random.Next(3, map.Height - 3));
+            if (zone.Pick(context.Random, 3) is not { } middle)
+            {
+                break;
+            }
 
             for (int y = -1; y <= 1; y++)
             {
@@ -669,29 +682,29 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
     private void Populate(ISimContext context)
     {
         Dictionary<string, MapState> maps = context.State.Maps;
-        combat.Scatter(context, "slime", maps["forest"], 6);
-        combat.Scatter(context, "boar", maps["forest"], 3);
-        combat.Scatter(context, "sporeling", maps["forest"], 2);
-        combat.Scatter(context, "slime", maps["river"], 3);
-        combat.Scatter(context, "crab", maps["coast"], 5);
-        combat.Scatter(context, "ghost", maps["ruins"], 2);
-        combat.Scatter(context, "wisp", maps["ruins"], 6);
-        combat.Scatter(context, "skeleton", maps["ruins"], 3);
-        combat.Scatter(context, "ram", maps["highlands"], 5);
-        combat.Scatter(context, "hawk", maps["highlands"], 4);
-        combat.Scatter(context, "toad", maps["marsh"], 5);
-        combat.Scatter(context, "mosquito", maps["marsh"], 4);
-        combat.Scatter(context, "scorpion", maps["dunes"], 5);
-        combat.Scatter(context, "serpent", maps["dunes"], 4);
-        combat.Scatter(context, "monkey", maps["isle"], 6);
-        combat.Scatter(context, "frost_wolf", maps["frostpeak"], 5);
-        combat.Scatter(context, "yeti", maps["frostpeak"], 3);
-        combat.Scatter(context, "petrel", maps["headland"], 4);
-        combat.Scatter(context, "drowned", maps["headland"], 2);
-        combat.Scatter(context, "drowned", maps["seacave"], 3);
-        combat.Scatter(context, "wrackling", maps["seacave"], 4);
-        combat.Scatter(context, "vapor_wisp", maps["hollow"], 4);
-        combat.Scatter(context, "tuskhog", maps["hollow"], 2);
+        combat.Scatter(context, "slime", context.State.MapOf("forest")!, 6, "forest");
+        combat.Scatter(context, "boar", context.State.MapOf("forest")!, 3, "forest");
+        combat.Scatter(context, "sporeling", context.State.MapOf("forest")!, 2, "forest");
+        combat.Scatter(context, "slime", context.State.MapOf("river")!, 3, "river");
+        combat.Scatter(context, "crab", context.State.MapOf("coast")!, 5, "coast");
+        combat.Scatter(context, "ghost", context.State.MapOf("ruins")!, 2, "ruins");
+        combat.Scatter(context, "wisp", context.State.MapOf("ruins")!, 6, "ruins");
+        combat.Scatter(context, "skeleton", context.State.MapOf("ruins")!, 3, "ruins");
+        combat.Scatter(context, "ram", context.State.MapOf("highlands")!, 5, "highlands");
+        combat.Scatter(context, "hawk", context.State.MapOf("highlands")!, 4, "highlands");
+        combat.Scatter(context, "toad", context.State.MapOf("marsh")!, 5, "marsh");
+        combat.Scatter(context, "mosquito", context.State.MapOf("marsh")!, 4, "marsh");
+        combat.Scatter(context, "scorpion", context.State.MapOf("dunes")!, 5, "dunes");
+        combat.Scatter(context, "serpent", context.State.MapOf("dunes")!, 4, "dunes");
+        combat.Scatter(context, "monkey", context.State.MapOf("isle")!, 6, "isle");
+        combat.Scatter(context, "frost_wolf", context.State.MapOf("frostpeak")!, 5, "frostpeak");
+        combat.Scatter(context, "yeti", context.State.MapOf("frostpeak")!, 3, "frostpeak");
+        combat.Scatter(context, "petrel", context.State.MapOf("headland")!, 4, "headland");
+        combat.Scatter(context, "drowned", context.State.MapOf("headland")!, 2, "headland");
+        combat.Scatter(context, "drowned", context.State.MapOf("seacave")!, 3, "seacave");
+        combat.Scatter(context, "wrackling", context.State.MapOf("seacave")!, 4, "seacave");
+        combat.Scatter(context, "vapor_wisp", context.State.MapOf("hollow")!, 4, "hollow");
+        combat.Scatter(context, "tuskhog", context.State.MapOf("hollow")!, 2, "hollow");
 
         // Skyholm is only laid out once someone has been up.
         if (maps.TryGetValue("skyholm", out MapState? sky))
@@ -703,7 +716,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         // The golem returns a week after it falls.
         if (context.State.World.Total("golem_day") == 0 || context.State.World.Day - context.State.World.Total("golem_day") >= 7)
         {
-            combat.Spawn(context, "golem", maps["ruins"], maps["ruins"].Places["boss"]);
+            combat.Spawn(context, "golem", context.State.MapOf("ruins")!, context.State.MapOf("ruins")!.PlaceOf("ruins", "boss"));
         }
     }
 }

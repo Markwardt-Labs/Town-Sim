@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of loosing arrows, what they hit and what stops them.</summary>
 internal sealed class ArcheryTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell here = new(14, 34);
+    private readonly Cell here = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -36,7 +36,7 @@ internal sealed class ArcheryTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Use, new Cell(here.X + 8, here.Y));
 
         ArrowState arrow = game.State.Arrows.ShouldHaveSingleItem();
-        arrow.Map.ShouldBe("settlement");
+        game.State.AreaOf(arrow).ShouldBe("settlement");
         arrow.Owner.ShouldBe(player.Id);
         arrow.Y.ShouldBe(player.Y - 0.3f);
         arrow.DriftX.ShouldBe(13, 0.1f);
@@ -145,12 +145,12 @@ internal sealed class ArcheryTests(Node testScene) : TestClass(testScene)
     {
         EnemyState slime = Spawn("slime", new Cell(here.X + 3, here.Y));
         int health = slime.Health;
-        slime.Map = "forest";
+        slime.Map = "home";
         Loose();
         game.Services.Archery.Update(game.Context, 0.3f);
         slime.Health.ShouldBe(health);
 
-        slime.Map = "settlement";
+        slime.Map = game.Farm.Id;
         game.State.Arrows.Clear();
         Loose();
         game.State.Arrows[0].Owner = "nobody";

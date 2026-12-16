@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of what walls stop, what bombs and placing say when refused, and who is asked to help the fallen.</summary>
 internal sealed class BlowAndBombTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell here = new(20, 34);
+    private readonly Cell here = TestAt.Of("settlement", 20, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 

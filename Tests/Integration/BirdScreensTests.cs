@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of how birds at a feeder show.</summary>
 internal sealed class BirdScreensTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(40, 36);
+    private readonly Cell spot = TestAt.Of("settlement", 40, 36);
     private ScreenServices screens = null!;
 
     /// <summary>Loads the art.</summary>
@@ -23,7 +23,7 @@ internal sealed class BirdScreensTests(Node testScene) : TestClass(testScene)
         game.Stand(game.Player, new Cell(spot.X, spot.Y + 1));
         game.Player.Facing = Direction.Up;
         game.Hold(game.Player, null);
-        game.State.Birds.Add(new BirdState { Id = 1, Kind = "sparrow", Map = "settlement", X = spot.X, Y = spot.Y, Phase = DayPhase.Morning });
+        game.State.Birds.Add(new BirdState { Id = 1, Kind = "sparrow", Map = game.Farm.Id, X = spot.X, Y = spot.Y, Phase = DayPhase.Morning });
         game.World.Birds.Add("robin");
         FakeSession session = new() { State = game.State, PlayerId = game.Player.Id, IsHost = true };
         GameScreen screen = new(screens, session, false);

@@ -35,10 +35,10 @@ internal sealed class VolcanoSessionTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheClientSeesQuenchedLava()
     {
-        Cell bank = new(13, 10);
-        Cell lava = new(14, 10);
+        Cell bank = TestAt.Of("volcano", 13, 10);
+        Cell lava = TestAt.Of("volcano", 14, 10);
         PlayerState bo = host.State.Players["bo"];
-        game.Clear(host.State.Maps["volcano"], bank, 5);
+        game.Clear(host.State.MapOf("volcano")!, bank, 5);
         game.Stand(bo, bank, "volcano");
         game.Hold(bo, "watering_can");
         Pump(4);
@@ -46,8 +46,8 @@ internal sealed class VolcanoSessionTests(Node testScene) : TestClass(testScene)
         client.Send(new PlayerCommand { Kind = CommandKind.Use, X = lava.X, Y = lava.Y });
         Pump(6);
 
-        host.State.Maps["volcano"].GroundAt(lava).ShouldBe(Ground.Basalt);
-        client.State!.Maps["volcano"].GroundAt(lava).ShouldBe(Ground.Basalt);
+        host.State.MapOf("volcano")!.GroundAt(lava).ShouldBe(Ground.Basalt);
+        client.State!.MapOf("volcano")!.GroundAt(lava).ShouldBe(Ground.Basalt);
 
         host.State.Phase = DayPhase.Evening;
 
@@ -58,14 +58,14 @@ internal sealed class VolcanoSessionTests(Node testScene) : TestClass(testScene)
 
         Pump(6);
 
-        host.State.Maps["volcano"].GroundAt(lava).ShouldBe(Ground.Lava);
+        host.State.MapOf("volcano")!.GroundAt(lava).ShouldBe(Ground.Lava);
         client.State!.Players["bo"].Map.ShouldBe("home");
         client.State.Maps.ShouldNotContainKey("volcano");
 
         game.Stand(bo, bank, "volcano");
         Pump(4);
 
-        client.State.Maps["volcano"].GroundAt(lava).ShouldBe(Ground.Lava);
+        client.State.MapOf("volcano")!.GroundAt(lava).ShouldBe(Ground.Lava);
     }
 
     private void Pump(int steps)

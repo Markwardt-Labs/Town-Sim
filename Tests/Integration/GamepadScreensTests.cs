@@ -90,12 +90,13 @@ internal sealed class GamepadScreensTests(Node testScene) : TestClass(testScene)
     public async Task TheCauldronCanBeLit()
     {
         await Show();
-        game.Farm.Objects[game.Farm.Index(new Cell(30, 24))] = new MapObject { Kind = ObjectKind.Placed, Item = "cauldron" };
+        Cell pot = TestAt.Of("settlement", 30, 24);
+        game.Farm.Objects[game.Farm.Index(pot)] = new MapObject { Kind = ObjectKind.Placed, Item = "cauldron" };
         BrewInfo brew = screens.Catalog.Brews[0];
         player.Inventory[20] = new ItemStack { Item = brew.Ingredients[0], Count = 5 };
         player.Inventory[21] = new ItemStack { Item = brew.Ingredients[1], Count = 5 };
         player.Inventory[22] = new ItemStack { Item = screens.Catalog.Brews[1].Ingredients[1], Count = 5 };
-        session.Pending.Add(new SimEvent { Kind = SimEventKind.OpenCauldron, X = 30, Y = 24 });
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.OpenCauldron, X = pot.X, Y = pot.Y });
         await Pad(JoyButton.LeftStick);
 
         await Pad(JoyButton.DpadDown);

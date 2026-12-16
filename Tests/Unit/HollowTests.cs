@@ -27,7 +27,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
             reached.ShouldContain(new Cell(bathhouse.Door.X, bathhouse.Door.Y + 1), $"seed {seed}");
             reached.ShouldContain(cell => Math.Abs(cell.X - 38) + Math.Abs(cell.Y - 19) == 1, $"the chest, seed {seed}");
             hollow.Warps.ShouldAllBe(warp => reached.Contains(warp.From), $"seed {seed}");
-            hollow.Warps.Select(warp => warp.Map).Distinct().ShouldBe(["highlands"]);
+            hollow.Warps.Select(warp => warp.Map).Distinct().ShouldBe(["overworld"]);
             hollow.IsIndoors.ShouldBeFalse();
 
             List<Cell> pools = [.. Enumerable.Range(0, hollow.Width * hollow.Height).Select(hollow.CellAt).Where(cell => hollow.GroundAt(cell) == Ground.Onsen)];
@@ -49,14 +49,14 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         {
             MapState highlands = game.Services.Generator.Highlands(seed);
             HashSet<Cell> reached = Reach(highlands, highlands.Places["spawn"]);
-            Warp toHollow = highlands.Warps.First(warp => warp.Map == "hollow");
+            Warp toHollow = highlands.Warps.First(warp => warp.From == new Cell(43, 20));
 
             highlands.ObjectAt(new Cell(42, 20))!.Item.ShouldBe("hollowfall");
             reached.ShouldContain(new Cell(41, 20), $"seed {seed}");
-            toHollow.To.ShouldBe(new Cell(2, 14));
+            toHollow.To.ShouldBe(TestAt.Of("hollow", 2, 14));
 
             MapState hollow = game.Services.Generator.Hollow(seed);
-            hollow.Warps.First().To.ShouldBe(new Cell(41, 20));
+            hollow.Warps.First().To.ShouldBe(TestAt.Of("highlands", 41, 20));
         }
     }
 
@@ -64,11 +64,11 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ClearingTheRockfallOpensTheHollow()
     {
-        MapState highlands = game.State.Maps["highlands"];
-        highlands.ObjectAt(new Cell(42, 20))!.Item.ShouldBe("hollowfall");
-        game.Stand(player, new Cell(41, 20), "highlands");
+        MapState highlands = game.State.MapOf("highlands")!;
+        highlands.ObjectAt(TestAt.Of("highlands", 42, 20))!.Item.ShouldBe("hollowfall");
+        game.Stand(player, TestAt.Of("highlands", 41, 20), "highlands");
 
-        game.Send(player, CommandKind.Interact, new Cell(42, 20));
+        game.Send(player, CommandKind.Interact, TestAt.Of("highlands", 42, 20));
         game.Messages.ShouldContain(message => message.Contains("You will need"));
 
         game.Arrive("orrin");
@@ -77,21 +77,21 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         player.Inventory.Add(game.Services.Catalog.Items["stone"], 100);
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 40);
         player.Inventory.Add(game.Services.Catalog.Items["iron_bar"], 2);
-        game.Send(player, CommandKind.Interact, new Cell(42, 20));
+        game.Send(player, CommandKind.Interact, TestAt.Of("highlands", 42, 20));
 
         game.World.Cleared.ShouldContain("hollowfall");
         game.World.Money.ShouldBe(0);
-        highlands.ObjectAt(new Cell(42, 20)).ShouldBeNull();
+        highlands.ObjectAt(TestAt.Of("highlands", 42, 20)).ShouldBeNull();
 
         game.State.Enemies.Clear();
         game.Walk(player, 1, 0);
         game.Run(1.5f);
-        player.Map.ShouldBe("hollow");
+        game.State.AreaOf(player).ShouldBe("hollow");
         game.Walk(player, 0, 0);
         game.State.Enemies.Clear();
         game.Walk(player, -1, 0);
         game.Run(4);
-        player.Map.ShouldBe("highlands");
+        game.State.AreaOf(player).ShouldBe("highlands");
     }
 
     /// <summary>The keeper moves in once the rockfall is cleared, and not before.</summary>
@@ -103,7 +103,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         game.World.Cleared.Add("hollowfall");
 
         game.Services.Settlement.IsEligible(game.Context, "yarrow").ShouldBeTrue();
-        game.Services.Generator.DoorOf("yarrow").ShouldBe(new Cell(4, 9));
+        game.Services.Generator.DoorOf("yarrow").ShouldBe(TestAt.Of("settlement", 4, 9));
     }
 
     /// <summary>A soak restores energy and health bit by bit, and the glow comes only at the end.</summary>
@@ -180,7 +180,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Interact, pool);
         player.Activity.ShouldBe(PlayerActivity.Soaking);
 
-        game.State.Enemies.Add(new EnemyState { Id = 901, Kind = "tuskhog", Map = "hollow", X = player.X, Y = player.Y, Health = 100 });
+        game.State.Enemies.Add(new EnemyState { Id = 901, Kind = "tuskhog", Map = "overworld", X = player.X, Y = player.Y, Health = 100 });
         game.Run(0.1f);
 
         player.Activity.ShouldNotBe(PlayerActivity.Soaking);
@@ -191,7 +191,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
     public void AnEnemyNearbyRefusesTheSoak()
     {
         Cell pool = AtThePool();
-        game.State.Enemies.Add(new EnemyState { Id = 901, Kind = "tuskhog", Map = "hollow", X = player.X + 3, Y = player.Y, Health = 100 });
+        game.State.Enemies.Add(new EnemyState { Id = 901, Kind = "tuskhog", Map = "overworld", X = player.X + 3, Y = player.Y, Health = 100 });
 
         game.Send(player, CommandKind.Interact, pool);
 
@@ -207,7 +207,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Interact, pool);
         player.Activity.ShouldBe(PlayerActivity.Soaking);
 
-        game.State.Enemies.Add(new EnemyState { Id = 902, Kind = "tuskhog", Map = "hollow", X = player.X + 4, Y = player.Y, Health = 100 });
+        game.State.Enemies.Add(new EnemyState { Id = 902, Kind = "tuskhog", Map = "overworld", X = player.X + 4, Y = player.Y, Health = 100 });
         game.Services.Bathhouse.Update(game.Context, player, 0.1f);
 
         player.Activity.ShouldBe(PlayerActivity.Idle);
@@ -311,7 +311,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         TestGame crew = new(7, "Ada", "Bo");
         PlayerState first = crew.State.Players.Values.First();
         PlayerState second = crew.State.Players.Values.Last();
-        MapState hollow = crew.State.Maps["hollow"];
+        MapState hollow = crew.State.MapOf("hollow")!;
         Cell pool = Enumerable.Range(0, hollow.Width * hollow.Height).Select(hollow.CellAt).First(cell => hollow.GroundAt(cell) == Ground.Onsen && hollow.GroundAt(new Cell(cell.X, cell.Y - 1)) == Ground.Tuff && hollow.ObjectAt(cell) is null);
         crew.State.Enemies.Clear();
         crew.Stand(first, new Cell(pool.X, pool.Y - 1), "hollow");
@@ -341,7 +341,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
 
         game.Send(player, CommandKind.Use, pool);
 
-        game.State.Maps["hollow"].ObjectAt(pool).ShouldBeNull();
+        game.State.MapOf("hollow")!.ObjectAt(pool).ShouldBeNull();
         player.Inventory.CountOf("wooden_bucket").ShouldBe(1);
     }
 
@@ -349,7 +349,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheBathhouseOpensForItsKeeper()
     {
-        BuildingState bathhouse = game.State.Maps["hollow"].Buildings.Single(building => building.Id == "bathhouse");
+        BuildingState bathhouse = game.State.MapOf("hollow")!.Buildings.Single(building => building.Id == "bathhouse");
         game.Stand(player, new Cell(bathhouse.Door.X, bathhouse.Door.Y + 1), "hollow");
 
         game.Services.Bathhouse.Visit(game.Context, player);
@@ -404,7 +404,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         recipe.Input.ShouldBe("egg");
         game.Services.Catalog.Items["onsen_egg"].Price.ShouldBeGreaterThan(game.Services.Catalog.Items["egg"].Price);
 
-        Cell field = new(30, 26);
+        Cell field = TestAt.Of("hollow", 30, 26);
         game.Clear(game.Farm, field);
         game.Farm.Objects[game.Farm.Index(field)] = new MapObject { Kind = ObjectKind.Placed, Item = "steam_cooker" };
         game.Stand(player, new Cell(field.X - 1, field.Y));
@@ -425,10 +425,10 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheNewWorldHoldsTheHollow()
     {
-        game.State.Maps.ShouldContainKey("hollow");
+        game.State.MapOf("hollow").ShouldNotBeNull();
         game.State.Villagers.ShouldContainKey("yarrow");
         game.State.Villagers["yarrow"].Arrived.ShouldBeFalse();
-        game.State.Enemies.Where(enemy => enemy.Map == "hollow").Select(enemy => enemy.Kind).Distinct().Order().ShouldBe(["tuskhog", "vapor_wisp"]);
+        game.State.Enemies.Where(enemy => game.State.AreaOf(enemy) == "hollow").Select(enemy => enemy.Kind).Distinct().Order().ShouldBe(["tuskhog", "vapor_wisp"]);
         game.Services.Catalog.Fish.Where(fish => fish.Waters.Contains("hollow") && fish.Id != "old_boot").Select(fish => fish.Id).Order().ShouldBe(["copper_koi", "hollow_catfish", "steam_loach"]);
     }
 
@@ -457,40 +457,6 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>An old save gains the hollow, the keeper, the road to it and the rockfall that shuts it.</summary>
-    [Test]
-    public void AnOldSaveGainsTheHollow()
-    {
-        GameState state = Old();
-
-        game.Services.Upgrade.Apply(state);
-
-        state.Maps.ShouldContainKey("hollow");
-        state.Villagers.ShouldContainKey("yarrow");
-        state.Villagers["yarrow"].Arrived.ShouldBeFalse();
-        MapState highlands = state.Maps["highlands"];
-        highlands.Warps.ShouldContain(warp => warp.Map == "hollow");
-        highlands.ObjectAt(new Cell(42, 20))!.Item.ShouldBe("hollowfall");
-        highlands.GroundAt(new Cell(30, 20)).ShouldBe(Ground.Path);
-        highlands.IsBlocked(new Cell(30, 20)).ShouldBeFalse();
-        state.Maps["settlement"].Places.ShouldContainKey("door_yarrow");
-    }
-
-    /// <summary>A save whose rockfall was already cleared keeps it open, and upgrading twice changes nothing.</summary>
-    [Test]
-    public void UpgradingIsSteady()
-    {
-        GameState state = Old();
-        state.World.Cleared.Add("hollowfall");
-
-        game.Services.Upgrade.Apply(state);
-
-        state.Maps["highlands"].ObjectAt(new Cell(42, 20)).ShouldBeNull();
-        string once = game.Services.Json.Write(state);
-        game.Services.Upgrade.Apply(state);
-        game.Services.Json.Write(state).ShouldBe(once);
-    }
-
     /// <summary>What a soak changed on a player survives saving and loading.</summary>
     [Test]
     public void TheGlowSurvivesSaving()
@@ -517,39 +483,12 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
 
     private Cell AtThePool()
     {
-        MapState hollow = game.State.Maps["hollow"];
+        MapState hollow = game.State.MapOf("hollow")!;
         Cell pool = Enumerable.Range(0, hollow.Width * hollow.Height).Select(hollow.CellAt)
             .First(cell => hollow.GroundAt(cell) == Ground.Onsen && hollow.GroundAt(new Cell(cell.X, cell.Y - 1)) == Ground.Tuff && hollow.ObjectAt(cell) is null);
         game.State.Enemies.Clear();
         game.Stand(player, new Cell(pool.X, pool.Y - 1), "hollow");
         return pool;
-    }
-
-    private GameState Old()
-    {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        state.Maps.Remove("hollow");
-        state.Enemies.RemoveAll(enemy => enemy.Map == "hollow");
-        state.Villagers.Remove("yarrow");
-        state.Maps["settlement"].Places.Remove("door_yarrow");
-        state.Maps["settlement"].Places.Remove("work_yarrow");
-        MapState highlands = state.Maps["highlands"];
-        highlands.Warps.RemoveAll(warp => warp.Map == "hollow");
-
-        foreach (Cell cell in (Cell[])[new(42, 20), new(42, 21)])
-        {
-            highlands.Objects.Remove(highlands.Index(cell));
-        }
-
-        for (int y = 20; y <= 21; y++)
-        {
-            for (int x = 23; x <= 43; x++)
-            {
-                highlands.SetGround(new Cell(x, y), Ground.Alpine);
-            }
-        }
-
-        return state;
     }
 
     private HashSet<Cell> Reach(MapState map, Cell start)
@@ -578,7 +517,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         game.Arrive("orrin");
         game.World.Cleared.Add("rockfall");
         game.World.Cleared.Add("hollowfall");
-        MapState hollow = game.State.Maps["hollow"];
+        MapState hollow = game.State.MapOf("hollow")!;
         HashSet<int> before = [.. hollow.Objects.Keys];
 
         game.Services.Director.Encounter(game.Context, "meteor", "hollow", 3, "A star fell!").ShouldBe("It happened.");

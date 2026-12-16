@@ -83,43 +83,43 @@ internal interface ISimulation
             state.World.Count("thinned");
             state.World.Count("crowns_noted");
 
-            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed), generator.Headland(seed), generator.SeaCave(seed), generator.Hollow(seed), generator.Reef(seed), generator.Volcano(seed), generator.Arena()])
+            foreach (MapState map in (MapState[])[generator.Overworld(seed), generator.Isles(seed), generator.SeaCave(seed), generator.Reef(seed), generator.Arena()])
             {
                 state.Maps[map.Id] = map;
             }
 
-            state.Maps["tavern_room"] = generator.TavernRoom(state.Maps["settlement"].Places["tavern"]);
+            state.Maps["tavern_room"] = generator.TavernRoom(state.Maps["overworld"].PlaceOf("settlement", "tavern"));
             Cell door = generator.DoorOf("player");
             state.Maps["home"] = generator.Interior("home", 0, new Cell(door.X, door.Y + 1));
 
             foreach (VillagerInfo info in catalog.Villagers)
             {
-                state.Villagers[info.Id] = new VillagerState { Id = info.Id, Map = "settlement" };
+                state.Villagers[info.Id] = new VillagerState { Id = info.Id, Map = "overworld" };
             }
 
             state.World.Letters.Add(new Letter { Id = state.World.NextId++, From = "the land office", Day = 1, Text = "The valley of Fernhollow is yours to settle. There is a tent, a field and a little money. The Aurel built in brass here long ago, and it is said their works still tick at night. Clear some wood, plant what you can, and others may follow." });
             state.World.Record("The settlement of Fernhollow was founded with a single tent.");
             SimContext context = new(state, catalog, new Random(seed));
-            combat.Scatter(context, "slime", state.Maps["forest"], 6);
-            combat.Scatter(context, "boar", state.Maps["forest"], 3);
-            combat.Scatter(context, "wisp", state.Maps["ruins"], 6);
-            combat.Spawn(context, "golem", state.Maps["ruins"], state.Maps["ruins"].Places["boss"]);
-            combat.Scatter(context, "crab", state.Maps["coast"], 5);
-            combat.Scatter(context, "ram", state.Maps["highlands"], 5);
-            combat.Scatter(context, "hawk", state.Maps["highlands"], 4);
-            combat.Scatter(context, "toad", state.Maps["marsh"], 5);
-            combat.Scatter(context, "mosquito", state.Maps["marsh"], 4);
-            combat.Scatter(context, "scorpion", state.Maps["dunes"], 5);
-            combat.Scatter(context, "serpent", state.Maps["dunes"], 4);
-            combat.Scatter(context, "monkey", state.Maps["isle"], 6);
-            combat.Scatter(context, "frost_wolf", state.Maps["frostpeak"], 5);
-            combat.Scatter(context, "yeti", state.Maps["frostpeak"], 3);
-            combat.Scatter(context, "petrel", state.Maps["headland"], 4);
-            combat.Scatter(context, "drowned", state.Maps["headland"], 2);
-            combat.Scatter(context, "drowned", state.Maps["seacave"], 3);
-            combat.Scatter(context, "wrackling", state.Maps["seacave"], 4);
-            combat.Scatter(context, "vapor_wisp", state.Maps["hollow"], 4);
-            combat.Scatter(context, "tuskhog", state.Maps["hollow"], 2);
+            combat.Scatter(context, "slime", context.State.MapOf("forest")!, 6, "forest");
+            combat.Scatter(context, "boar", context.State.MapOf("forest")!, 3, "forest");
+            combat.Scatter(context, "wisp", context.State.MapOf("ruins")!, 6, "ruins");
+            combat.Spawn(context, "golem", state.MapOf("ruins")!, state.MapOf("ruins")!.PlaceOf("ruins", "boss"));
+            combat.Scatter(context, "crab", context.State.MapOf("coast")!, 5, "coast");
+            combat.Scatter(context, "ram", context.State.MapOf("highlands")!, 5, "highlands");
+            combat.Scatter(context, "hawk", context.State.MapOf("highlands")!, 4, "highlands");
+            combat.Scatter(context, "toad", context.State.MapOf("marsh")!, 5, "marsh");
+            combat.Scatter(context, "mosquito", context.State.MapOf("marsh")!, 4, "marsh");
+            combat.Scatter(context, "scorpion", context.State.MapOf("dunes")!, 5, "dunes");
+            combat.Scatter(context, "serpent", context.State.MapOf("dunes")!, 4, "dunes");
+            combat.Scatter(context, "monkey", context.State.MapOf("isle")!, 6, "isle");
+            combat.Scatter(context, "frost_wolf", context.State.MapOf("frostpeak")!, 5, "frostpeak");
+            combat.Scatter(context, "yeti", context.State.MapOf("frostpeak")!, 3, "frostpeak");
+            combat.Scatter(context, "petrel", context.State.MapOf("headland")!, 4, "headland");
+            combat.Scatter(context, "drowned", context.State.MapOf("headland")!, 2, "headland");
+            combat.Scatter(context, "drowned", context.State.MapOf("seacave")!, 3, "seacave");
+            combat.Scatter(context, "wrackling", context.State.MapOf("seacave")!, 4, "seacave");
+            combat.Scatter(context, "vapor_wisp", context.State.MapOf("hollow")!, 4, "hollow");
+            combat.Scatter(context, "tuskhog", context.State.MapOf("hollow")!, 2, "hollow");
             diving.Populate(context);
             volcano.Populate(context);
             return state;
@@ -234,10 +234,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             }
 
             context.State.Players[id] = player;
-            player.Map = "settlement";
-            MapState farm = context.State.Maps["settlement"];
-            player.X = farm.Places["home"].X + 0.5f + (context.State.Players.Count % 3);
-            player.Y = farm.Places["home"].Y + 1.5f;
+            MapState farm = context.State.MapOf("settlement")!;
+            player.Map = farm.Id;
+            player.X = farm.PlaceOf("settlement", "home").X + 0.5f + (context.State.Players.Count % 3);
+            player.Y = farm.PlaceOf("settlement", "home").Y + 1.5f;
         }
 
         return Resume(id, key);
@@ -703,6 +703,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         {
             return;
         }
+
+        context.Rouse();
 
         // The world only holds still when nobody is out in it: everyone is in a menu or a conversation.
         bool paused = players.All(player => player.InMenu || player.Conversation is not null);
@@ -1238,7 +1240,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 skyward.Ride(context, player, exit);
             }
             // A boat can get round a barrier, so the road onward asks after the way itself.
-            else if (!Barred(map, exit.Map))
+            else if (!Barred(map, context.State.Maps.TryGetValue(exit.Map, out MapState? beyond) ? beyond.AreaAt(exit.To) : exit.Map))
             {
                 actions.Travel(context, player, exit.Map, exit.To);
             }
@@ -1320,10 +1322,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         {
             state.SlimeSeconds = 25;
 
-            if (state.SlimeVisits < 2 && state.Enemies.Count(enemy => enemy.Map == "settlement") < 2 && context.Active.Any(player => player.Map == "settlement"))
+            if (state.SlimeVisits < 2 && state.Enemies.Count(enemy => state.AreaOf(enemy) == "settlement") < 2 && context.Active.Any(player => state.AreaOf(player) == "settlement"))
             {
                 state.SlimeVisits++;
-                combat.Scatter(context, "slime", context.State.Maps["settlement"], 1);
+                combat.Scatter(context, "slime", context.State.MapOf("settlement")!, 1, "settlement");
             }
         }
     }

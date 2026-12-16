@@ -3,9 +3,9 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of travel between waystones and of crafting several at once.</summary>
 internal sealed class WaystoneTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell here = new(14, 34);
-    private readonly Cell near = new(15, 34);
-    private readonly Cell far = new(25, 34);
+    private readonly Cell here = TestAt.Of("settlement", 14, 34);
+    private readonly Cell near = TestAt.Of("settlement", 15, 34);
+    private readonly Cell far = TestAt.Of("settlement", 25, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -30,7 +30,7 @@ internal sealed class WaystoneTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Interact, near);
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.OpenWaystone);
 
-        Go("settlement", far);
+        Go("overworld", far);
 
         player.X.ShouldBe(far.X + 0.5f);
         player.Y.ShouldBe(far.Y + 1.6f);
@@ -40,13 +40,13 @@ internal sealed class WaystoneTests(Node testScene) : TestClass(testScene)
     [Test]
     public void RefusesWhatIsNotAStone()
     {
-        Go("settlement", new Cell(25, 36));
+        Go("overworld", TestAt.Of("settlement", 25, 36));
         Go("nowhere", far);
-        Go("settlement", near);
+        Go("overworld", near);
         player.X.ShouldBe(here.X + 0.5f);
 
         game.Stand(player, new Cell(here.X - 4, here.Y));
-        Go("settlement", far);
+        Go("overworld", far);
         player.X.ShouldBe(here.X - 3.5f);
     }
 
@@ -56,7 +56,7 @@ internal sealed class WaystoneTests(Node testScene) : TestClass(testScene)
     {
         player.Conversation = new Conversation { Villager = "rowan" };
 
-        Go("settlement", far);
+        Go("overworld", far);
 
         player.X.ShouldBe(here.X + 0.5f);
     }
@@ -70,7 +70,7 @@ internal sealed class WaystoneTests(Node testScene) : TestClass(testScene)
             game.Farm.Objects[game.Farm.Index(cell)] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 1 };
         }
 
-        Go("settlement", far);
+        Go("overworld", far);
 
         player.X.ShouldBe(here.X + 0.5f);
         game.Messages.ShouldContain("Something is crowding that stone.");

@@ -27,7 +27,7 @@ internal sealed class InventionsTests(Node testScene) : TestClass(testScene)
                 string where = $"floor {floor}, seed {seed}";
 
                 map.Warps.Count.ShouldBe(2, where);
-                map.Warps.ShouldAllBe(warp => warp.Map == "forest" && reached.Contains(warp.From), where);
+                map.Warps.ShouldAllBe(warp => warp.Map == "overworld" && reached.Contains(warp.From), where);
                 map.Objects.Values.Count(found => found.Kind == ObjectKind.LadderDown).ShouldBe(floor == 10 ? 0 : 1, where);
                 map.Objects.Values.Count(found => found.Item.StartsWith("relic_", StringComparison.Ordinal)).ShouldBe(game.Services.Catalog.Studies.Count(study => study.Floor == floor), where);
 
@@ -107,7 +107,7 @@ internal sealed class InventionsTests(Node testScene) : TestClass(testScene)
         game.World.Underway.ShouldBe("lamps");
         game.World.Money.ShouldBe(0);
         // Somebody has sown a pinecone where a lamp is to stand.
-        game.Farm.Objects[game.Farm.Index(new Cell(30, 6))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = 2 };
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 30, 6))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = 2 };
 
         game.Sleep();
 

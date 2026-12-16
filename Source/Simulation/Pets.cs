@@ -270,7 +270,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             if (pet.Follows is null)
             {
                 // A pet left behind somewhere finds its own way home.
-                if (pet.Map != "settlement")
+                if (context.State.AreaOf(pet) != "settlement")
                 {
                     Home(context, pet);
                 }
@@ -287,15 +287,17 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             // No pet goes diving or into the ring: it waits on the pier or at the gate.
             if (leader.Map == "reef")
             {
-                Cell pier = context.State.Maps["isle"].Places["pier"];
-                (pet.Map, pet.X, pet.Y) = ("isle", pier.X + 1.5f, pier.Y + 1.6f);
+                MapState isles = context.State.MapOf("isle")!;
+                Cell pier = isles.PlaceOf("isle", "pier");
+                (pet.Map, pet.X, pet.Y) = (isles.Id, pier.X + 1.5f, pier.Y + 1.6f);
                 continue;
             }
 
             if (leader.Map == "arena")
             {
-                Cell gate = context.State.Maps["forest"].ArenaGate;
-                (pet.Map, pet.X, pet.Y, pet.Moving) = ("forest", gate.X + 0.5f, gate.Y + 0.6f, false);
+                MapState outdoors = context.State.MapOf("forest")!;
+                Cell gate = outdoors.ArenaGate;
+                (pet.Map, pet.X, pet.Y, pet.Moving) = (outdoors.Id, gate.X + 0.5f, gate.Y + 0.6f, false);
                 continue;
             }
 
@@ -382,8 +384,9 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             {
                 PetInfo info = Info(pet.Kind);
                 string find = info.Presents[context.Random.Next(info.Presents.Count)];
-                Cell door = context.State.Maps["settlement"].Places["home"];
-                context.Drop(find, 1, "settlement", door.X + info.PorchX, door.Y + 0.7f);
+                MapState outdoors = context.State.MapOf("settlement")!;
+                Cell door = outdoors.PlaceOf("settlement", "home");
+                context.Drop(find, 1, outdoors.Id, door.X + info.PorchX, door.Y + 0.7f);
                 context.Toast(null, $"{pet.Name} left something on the doorstep: {context.Catalog.Items[find].Name.ToLowerInvariant()}.");
             }
         }
@@ -400,10 +403,10 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
         }
 
         PetInfo info = Info(pet.Kind);
-        MapState map = context.State.Maps["settlement"];
+        MapState map = context.State.MapOf("settlement")!;
         Cell door = generator.DoorOf("player");
         string haunt = info.Haunts[(int)phase];
-        (float x, float y) = haunt != "home" && map.Places.TryGetValue(haunt, out Cell spot) ? Open(map, spot.X + 0.5f + info.PorchX, spot.Y + 0.6f) : (door.X + info.PorchX, door.Y + info.PorchY);
+        (float x, float y) = haunt != "home" && map.TryPlace("settlement", haunt, out Cell spot) ? Open(map, spot.X + 0.5f + info.PorchX, spot.Y + 0.6f) : (door.X + info.PorchX, door.Y + info.PorchY);
 
         // One that cannot get through stops trying, and nobody is shown a pet walking when no one is there to see.
         if (Distance(pet.X, pet.Y, x, y) < 0.3f || pet.Stalled > 20)
@@ -411,7 +414,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             return;
         }
 
-        if (!context.Active.Any(player => player.Map == "settlement"))
+        if (!context.Live.Contains("settlement"))
         {
             (pet.X, pet.Y) = (x, y);
             return;
@@ -556,7 +559,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
     {
         Cell door = generator.DoorOf("player");
         PetInfo info = Info(pet.Kind);
-        pet.Map = "settlement";
+        pet.Map = "overworld";
         pet.X = door.X + info.PorchX;
         pet.Y = door.Y + info.PorchY;
         pet.Moving = false;

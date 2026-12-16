@@ -38,7 +38,7 @@ internal sealed class NoticeAndSalvageTests(Node testScene) : TestClass(testScen
     {
         foreach (string junk in game.Services.Catalog.Junk)
         {
-            Cell cell = new(30, 30);
+            Cell cell = TestAt.Of("settlement", 30, 30);
             game.Clear(game.Farm, cell);
             game.Stand(player, new Cell(cell.X - 1, cell.Y));
             MapObject machine = new() { Kind = ObjectKind.Placed, Item = "recycling_machine", Health = 1 };
@@ -126,7 +126,7 @@ internal sealed class NoticeAndSalvageTests(Node testScene) : TestClass(testScen
 
         for (int kill = 0; kill < 2; kill++)
         {
-            game.Services.Combat.Spawn(game.Context, "wyrm", mine, new Cell(15, 10));
+            game.Services.Combat.Spawn(game.Context, "wyrm", mine, TestAt.Of("settlement", 15, 10));
             game.Services.Combat.Wound(game.Context, player, game.State.Enemies[^1], 10000);
             player.Inventory.CountOf("horned_helm").ShouldBe(kill == 0 ? 1 : 0);
             player.Inventory.Remove("horned_helm");

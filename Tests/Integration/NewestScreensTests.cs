@@ -83,7 +83,7 @@ internal sealed class NewestScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ThePromptOffersToHandOver()
     {
-        Cell spot = new(14, 34);
+        Cell spot = TestAt.Of("settlement", 14, 34);
         game.Clear(game.Farm, spot);
         game.State.Pets.Clear();
         game.Stand(player, new Cell(spot.X - 1, spot.Y));
@@ -107,7 +107,7 @@ internal sealed class NewestScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ThePromptPutsAChestBeforeACompanion()
     {
-        Cell spot = new(14, 34);
+        Cell spot = TestAt.Of("settlement", 14, 34);
         game.Clear(game.Farm, spot);
         game.State.Pets.Clear();
         game.Stand(player, new Cell(spot.X - 1, spot.Y));
@@ -115,7 +115,7 @@ internal sealed class NewestScreensTests(Node testScene) : TestClass(testScene)
         player.Facing = Direction.Up;
         VillagerState rowan = game.State.Villagers["rowan"];
         rowan.Following = player.Id;
-        rowan.Map = "settlement";
+        rowan.Map = "overworld";
         rowan.X = spot.X + 0.5f;
         rowan.Y = spot.Y + 1.6f;
         Tick();

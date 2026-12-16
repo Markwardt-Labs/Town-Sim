@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the mill and what is baked from what it grinds.</summary>
 internal sealed class MillTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 

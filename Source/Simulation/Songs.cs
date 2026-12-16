@@ -148,7 +148,7 @@ internal sealed class Songs(IActions actions) : ISongs
 
     private string? Herd(ISimContext context, PlayerState player)
     {
-        if (player.Map is not ("settlement" or "coop" or "barn"))
+        if (context.State.AreaOf(player) is not ("settlement" or "coop" or "barn"))
         {
             return "The animals are back on the farm.";
         }

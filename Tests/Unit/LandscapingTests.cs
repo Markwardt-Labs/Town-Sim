@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the paths, hedges and garden pieces.</summary>
 internal sealed class LandscapingTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(40, 36);
+    private readonly Cell spot = TestAt.Of("settlement", 40, 36);
     private readonly string[] added =
     [
         "gravel_path", "plank_path", "brick_path", "mossy_path", "picnic_blanket", "hedge", "flowering_hedge", "topiary", "stone_wall", "iron_fence", "stone_lantern", "garden_arch", "sundial", "string_lights",

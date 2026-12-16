@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the goat, pig and rabbit, the newest crops, machines and recipes.</summary>
 internal sealed class NewProduceTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 

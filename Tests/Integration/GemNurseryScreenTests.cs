@@ -23,11 +23,11 @@ internal sealed class GemNurseryScreenTests(Node testScene) : TestClass(testScen
     {
         TestGame game = new();
         MapState farm = game.Farm;
-        game.Clear(farm, new Cell(56, 44));
-        game.Stand(game.Player, new Cell(56, 46));
-        farm.Objects[farm.Index(new Cell(55, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "gem_nursery" };
-        farm.Objects[farm.Index(new Cell(56, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "gem_nursery", Making = "emerald", Age = 2 };
-        farm.Objects[farm.Index(new Cell(57, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "gem_nursery", Making = "ruby" };
+        game.Clear(farm, TestAt.Of("settlement", 56, 44));
+        game.Stand(game.Player, TestAt.Of("settlement", 56, 46));
+        farm.Objects[farm.Index(TestAt.Of("settlement", 55, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "gem_nursery" };
+        farm.Objects[farm.Index(TestAt.Of("settlement", 56, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "gem_nursery", Making = "emerald", Age = 2 };
+        farm.Objects[farm.Index(TestAt.Of("settlement", 57, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "gem_nursery", Making = "ruby" };
         FakeSession session = new() { State = game.State, PlayerId = game.Player.Id, IsHost = true };
         GameScreen screen = new(screens, session, false);
         TestScene.AddChild(screen);

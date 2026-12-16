@@ -40,19 +40,19 @@ internal sealed class SceneryTests(Node testScene) : TestClass(testScene)
     public void ABoatOnWaterRidesIt()
     {
         MapState farm = game.Farm;
-        Cell sand = new(30, 27);
+        Cell sand = TestAt.Of("settlement", 30, 27);
         game.Clear(farm, sand, 2);
         farm.Objects[farm.Index(sand)] = new MapObject { Kind = ObjectKind.Scenery, Item = "boat", Health = 1 };
         game.Stand(game.Player, new Cell(sand.X - 2, sand.Y));
 
         string[] beached = ["boat", "boat_1", "boat_2"];
         string[] afloat = ["boat_afloat", "boat_afloat_1", "boat_afloat_2", "boat_afloat_3"];
-        Watch(1, beached).Count.ShouldBeGreaterThan(1);
-        afloat.Sum(Seen).ShouldBe(0);
+        Watch(1, beached, sand).Count.ShouldBeGreaterThan(1);
+        afloat.Sum(name => Seen(name, sand)).ShouldBe(0);
 
         farm.SetGround(sand, Ground.Water);
-        Watch(2, afloat).Count.ShouldBeGreaterThan(1);
-        beached.Sum(Seen).ShouldBe(0);
+        Watch(2, afloat, sand).Count.ShouldBeGreaterThan(1);
+        beached.Sum(name => Seen(name, sand)).ShouldBe(0);
     }
 
     /// <summary>The well's bucket, the notice board's papers and a lamp's glow are never quite still.</summary>
@@ -65,13 +65,13 @@ internal sealed class SceneryTests(Node testScene) : TestClass(testScene)
         game.Player.Inventory[1] = new ItemStack { Item = "stone", Count = 500 };
         game.Services.Settlement.Build(game.Context, game.Player, "well");
         game.Farm.Buildings.ShouldContain(building => building.Id == "well");
-        Cell post = new(30, 30);
+        Cell post = TestAt.Of("settlement", 30, 30);
         game.Farm.Objects[game.Farm.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "lamp_post" };
-        game.Stand(game.Player, new Cell(30, 28));
+        game.Stand(game.Player, TestAt.Of("settlement", 30, 28));
 
-        Watch(2, "well", "well_1", "well_2", "well_3").Count.ShouldBeGreaterThan(2);
-        Watch(1, "lamp_post", "lamp_post_1", "lamp_post_2").Count.ShouldBe(3);
-        Watch(2, "quest_board", "quest_board_1", "quest_board_2").Count.ShouldBeGreaterThan(1);
+        Watch(2, ["well", "well_1", "well_2", "well_3"]).Count.ShouldBeGreaterThan(2);
+        Watch(1, ["lamp_post", "lamp_post_1", "lamp_post_2"]).Count.ShouldBe(3);
+        Watch(2, ["quest_board", "quest_board_1", "quest_board_2"]).Count.ShouldBeGreaterThan(1);
     }
 
     /// <summary>Each thing that is struck or picked throws its own bits.</summary>
@@ -79,7 +79,7 @@ internal sealed class SceneryTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task ToolsAndPickingThrowScraps()
     {
-        game.Stand(game.Player, new Cell(18, 18));
+        game.Stand(game.Player, TestAt.Of("settlement", 18, 18));
         world.Refresh(game.State, game.Player.Id, 1, 0.1f);
 
         foreach ((string effect, string piece) in ((string, string)[])[("leaf", "fx_leaf"), ("chip", "fx_chip"), ("splinter", "fx_splinter"), ("cut", "fx_blade"), ("harvest", "fx_clod"), ("pluck", "fx_sparkle"), ("glitter", "fx_sparkle"), ("clods", "fx_clod")])
@@ -95,7 +95,7 @@ internal sealed class SceneryTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task WhatFallsFromATreeGoesWithTheSeason()
     {
-        game.Stand(game.Player, new Cell(18, 18));
+        game.Stand(game.Player, TestAt.Of("settlement", 18, 18));
 
         foreach ((int day, string piece) in ((int, string)[])[(1, "fx_leaf"), (60, "fx_fall_leaf"), (90, "fx_snow")])
         {
@@ -128,14 +128,14 @@ internal sealed class SceneryTests(Node testScene) : TestClass(testScene)
         layer.Free();
     }
 
-    private HashSet<string> Watch(int revision, params string[] frames)
+    private HashSet<string> Watch(int revision, string[] frames, Cell? near = null)
     {
         HashSet<string> shown = [];
 
         for (int step = 0; step < 80; step++)
         {
             world.Refresh(game.State, game.Player.Id, revision, 0.1f);
-            shown.UnionWith(frames.Where(frame => Seen(frame) > 0));
+            shown.UnionWith(frames.Where(frame => Seen(frame, near) > 0));
         }
 
         return shown;
@@ -151,7 +151,7 @@ internal sealed class SceneryTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
-    private int Seen(string name)
-        => world.All<Sprite2D>().Count(sprite => sprite.IsVisibleInTree() && sprite.Texture == screens.Art.Get(name));
+    private int Seen(string name, Cell? near = null)
+        => world.All<Sprite2D>().Count(sprite => sprite.IsVisibleInTree() && sprite.Texture == screens.Art.Get(name) && (near is not { } cell || sprite.Position.DistanceTo(new Vector2((cell.X * 16) + 8, (cell.Y * 16) + 8)) < 48));
 }
 #endif

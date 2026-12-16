@@ -45,6 +45,13 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
     private readonly Cell first = new(33, 34);
     private readonly Cell last = new(40, 37);
 
+    // The pen's corners, which are laid out in the settlement's own coordinates.
+    private (Cell First, Cell Last) Pen(ISimContext context)
+    {
+        MapState farm = context.State.MapOf("settlement")!;
+        return (farm.At("settlement", first.X, first.Y), farm.At("settlement", last.X, last.Y));
+    }
+
     /// <inheritdoc />
     public int Room => 8;
 
@@ -66,14 +73,14 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
             return;
         }
 
-        if (player.Map != "settlement" || !context.State.World.Projects.Contains("hutch")
-            || (!InPen(target) && context.State.Maps["settlement"].BuildingAt(target)?.Id != "hutch"))
+        if (context.State.AreaOf(player) != "settlement" || !context.State.World.Projects.Contains("hutch")
+            || (!InPen(context, target) && context.State.MapOf("settlement")!.BuildingAt(target)?.Id != "hutch"))
         {
             context.Toast(player.Id, context.State.World.Projects.Contains("hutch") ? "Let it go in the pen by the slime hutch." : "A slime needs a hutch to live in.");
             return;
         }
 
-        Release(context, player, InPen(target) ? target : null);
+        Release(context, player, InPen(context, target) ? target : null);
     }
 
     /// <inheritdoc />
@@ -186,7 +193,8 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
             return;
         }
 
-        MapState map = context.State.Maps["settlement"];
+        MapState map = context.State.MapOf("settlement")!;
+        (Cell pen, Cell end) = Pen(context);
 
         foreach (SlimeState slime in context.State.Slimes)
         {
@@ -207,8 +215,8 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
             }
 
             (float x, float y) = movement.Move(map, slime.X, slime.Y, slime.DriftX * seconds, slime.DriftY * seconds);
-            x = Math.Clamp(x, first.X + 0.4f, last.X + 0.6f);
-            y = Math.Clamp(y, first.Y + 0.5f, last.Y + 0.8f);
+            x = Math.Clamp(x, pen.X + 0.4f, end.X + 0.6f);
+            y = Math.Clamp(y, pen.Y + 0.5f, end.Y + 0.8f);
             slime.Moving = x != slime.X || y != slime.Y;
             slime.FacingLeft = slime.DriftX == 0 ? slime.FacingLeft : slime.DriftX < 0;
             (slime.X, slime.Y) = (x, y);
@@ -304,7 +312,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
         Settle(context, slime, spot);
         context.State.Slimes.Add(slime);
         context.Announce($"{info.Name.ToLowerInvariant().OpeningWithArticle} has moved into the hutch.");
-        context.Sound("splash", "settlement", slime.X, slime.Y);
+        context.Sound("splash", context.State.MapOf("settlement")!.Id, slime.X, slime.Y);
         Record(context, info);
     }
 
@@ -372,7 +380,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
     }
 
     private SlimeState? At(ISimContext context, PlayerState player, Cell target)
-        => player.Map != "settlement" ? null : context.State.Slimes
+        => context.State.AreaOf(player) != "settlement" ? null : context.State.Slimes
             .Where(slime => MathF.Abs(slime.X - target.X - 0.5f) < 0.9f && MathF.Abs(slime.Y - target.Y - 0.6f) < 1f
                 && MathF.Abs(slime.X - player.X) < 2.2f && MathF.Abs(slime.Y - player.Y) < 2.2f)
             .OrderBy(slime => MathF.Abs(slime.X - target.X - 0.5f) + MathF.Abs(slime.Y - target.Y - 0.6f))
@@ -382,17 +390,21 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
         => context.Catalog.Slimes.First(slime => slime.Id == colour);
 
     private bool IsDoor(ISimContext context, Cell cell)
-        => context.State.Maps["settlement"].Buildings.Any(building => building.Id == "hutch" && building.Door == cell);
+        => context.State.MapOf("settlement")!.Buildings.Any(building => building.Id == "hutch" && building.Door == cell);
 
-    private bool InPen(Cell cell)
-        => cell.X >= first.X && cell.X <= last.X && cell.Y >= first.Y && cell.Y <= last.Y;
+    private bool InPen(ISimContext context, Cell cell)
+    {
+        (Cell pen, Cell end) = Pen(context);
+        return cell.X >= pen.X && cell.X <= end.X && cell.Y >= pen.Y && cell.Y <= end.Y;
+    }
 
     // Where it was let go if that is free, and otherwise somewhere free in the pen.
     private void Settle(ISimContext context, SlimeState slime, Cell? wanted)
     {
-        MapState map = context.State.Maps["settlement"];
-        List<Cell> free = [.. from y in Enumerable.Range(first.Y, last.Y - first.Y + 1) from x in Enumerable.Range(first.X, last.X - first.X + 1) let cell = new Cell(x, y) where !map.IsBlocked(cell) select cell];
-        Cell spot = wanted is { } chosen && !map.IsBlocked(chosen) ? chosen : free.Count > 0 ? free[context.Random.Next(free.Count)] : first;
+        MapState map = context.State.MapOf("settlement")!;
+        (Cell pen, Cell end) = Pen(context);
+        List<Cell> free = [.. from y in Enumerable.Range(pen.Y, end.Y - pen.Y + 1) from x in Enumerable.Range(pen.X, end.X - pen.X + 1) let cell = new Cell(x, y) where !map.IsBlocked(cell) select cell];
+        Cell spot = wanted is { } chosen && !map.IsBlocked(chosen) ? chosen : free.Count > 0 ? free[context.Random.Next(free.Count)] : pen;
         slime.X = spot.X + 0.5f;
         slime.Y = spot.Y + 0.6f;
         slime.Moving = false;

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of handing what is held to another player.</summary>
 internal sealed class SharingTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState ada = null!;
     private PlayerState bo = null!;

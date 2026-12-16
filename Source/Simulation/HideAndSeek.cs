@@ -39,7 +39,7 @@ internal interface IHideAndSeek
 internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
 {
     private readonly string away = "hiding";
-    private readonly string[] maps = ["settlement", "river"];
+    private readonly string[] areas = ["settlement", "river"];
     private readonly float counting = 8;
     private readonly float lingering = 6;
     private readonly float reach = 2.4f;
@@ -88,7 +88,7 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
             string friend = friends[context.Random.Next(friends.Count)];
             friends.Remove(friend);
             // One in three goes further afield, where there is a way to the river.
-            string map = context.Random.Next(3) == 0 && spots.Any(spot => spot.Map == "river") ? "river" : "settlement";
+            string map = context.Random.Next(3) == 0 && spots.Any(spot => spot.Area == "river") ? "river" : "settlement";
 
             if (Choose(context, friend, map, spots, hiding) is { } hider)
             {
@@ -221,7 +221,7 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
 
             if (seek.Count <= 0)
             {
-                int river = seek.Hiders.Count(hider => hider.Map == "river");
+                int river = seek.Hiders.Count(hider => hider.Area == "river");
                 context.Toast(null, $"Ready or not! Find {(seek.Hiders.Count == 1 ? "one neighbor" : $"{seek.Hiders.Count} neighbors")} {(river == 0 ? "around the farm" : $"around the farm, {river} by the river")}.");
 
                 foreach (PlayerState player in context.Active)
@@ -283,14 +283,16 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
         HashSet<(string Map, Cell Cell)> reached = Reach(context);
         List<HiderState> spots = [];
 
-        foreach (string id in maps)
+        foreach (string id in areas)
         {
-            if (!context.State.Maps.TryGetValue(id, out MapState? map))
+            if (context.State.ZoneOf(id) is not { } zone)
             {
                 continue;
             }
 
-            foreach ((int index, MapObject thing) in map.Objects.OrderBy(pair => pair.Key))
+            MapState map = zone.Map;
+
+            foreach ((int index, MapObject thing) in zone.Objects.OrderBy(pair => pair.Key))
             {
                 if (Kind(thing) is not { } place)
                 {
@@ -301,20 +303,20 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
 
                 if (place == "tree")
                 {
-                    Consider(context, spots, reached, map, place, cover, new Cell(cover.X - 1, cover.Y), -1, null);
-                    Consider(context, spots, reached, map, place, cover, new Cell(cover.X + 1, cover.Y), 1, null);
+                    Consider(context, spots, reached, zone, place, cover, new Cell(cover.X - 1, cover.Y), -1, null);
+                    Consider(context, spots, reached, zone, place, cover, new Cell(cover.X + 1, cover.Y), 1, null);
                 }
                 else
                 {
-                    Consider(context, spots, reached, map, place, cover, new Cell(cover.X, cover.Y - 1), 0, null);
+                    Consider(context, spots, reached, zone, place, cover, new Cell(cover.X, cover.Y - 1), 0, null);
                 }
             }
 
-            foreach (BuildingState building in map.Buildings.Where(IsCover))
+            foreach (BuildingState building in map.Buildings.Where(IsCover).Where(building => zone.Holds(new Cell(building.X, building.Y))))
             {
                 int foot = building.Y + building.Height - 1;
-                Consider(context, spots, reached, map, "building", new Cell(building.X, foot), new Cell(building.X - 1, foot), -1, building.Id);
-                Consider(context, spots, reached, map, "building", new Cell(building.X + building.Width - 1, foot), new Cell(building.X + building.Width, foot), 1, building.Id);
+                Consider(context, spots, reached, zone, "building", new Cell(building.X, foot), new Cell(building.X - 1, foot), -1, building.Id);
+                Consider(context, spots, reached, zone, "building", new Cell(building.X + building.Width - 1, foot), new Cell(building.X + building.Width, foot), 1, building.Id);
             }
         }
 
@@ -338,12 +340,14 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
     private string Hideout(HiderState hider)
         => hider.Building is { } building && (building == "home" || building.StartsWith("house_", StringComparison.Ordinal)) ? "a house" : $"a {hider.Place}";
 
-    private void Consider(ISimContext context, List<HiderState> spots, HashSet<(string Map, Cell Cell)> reached, MapState map, string place, Cell cover, Cell spot, int side, string? building)
+    private void Consider(ISimContext context, List<HiderState> spots, HashSet<(string Map, Cell Cell)> reached, Zone zone, string place, Cell cover, Cell spot, int side, string? building)
     {
+        MapState map = zone.Map;
+
         if (reached.Contains((map.Id, spot)) && map.ObjectAt(spot) is null or { Kind: ObjectKind.Weed or ObjectKind.Forage }
             && map.SoilAt(spot) is not { Crop: not null } && !context.State.IsWayThrough(map, spot) && !Screened(map, cover, side, building))
         {
-            spots.Add(new HiderState { Map = map.Id, Cover = cover, Spot = spot, Side = side, Place = place, Building = building });
+            spots.Add(new HiderState { Map = map.Id, Area = zone.Id, Cover = cover, Spot = spot, Side = side, Place = place, Building = building });
         }
     }
 
@@ -370,30 +374,22 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
             && other.X - 1 <= Math.Max(column, cover.X) + 1 && other.X + other.Width >= Math.Min(column, cover.X) - 1);
     }
 
-    // Every tile a farmer can walk to from the plaza, going on through the ways between the maps played on.
+    // Every tile of the areas played in that a farmer can walk to from the plaza.
     private HashSet<(string Map, Cell Cell)> Reach(ISimContext context)
     {
         HashSet<(string Map, Cell Cell)> reached = [];
 
-        if (!context.State.Maps.TryGetValue("settlement", out MapState? farm))
+        if (context.State.MapOf("settlement") is not { } farm)
         {
             return reached;
         }
 
         Queue<(string Map, Cell Cell)> open = new();
-        Visit("settlement", farm.OpenNear(farm.Places["plaza"]));
+        Visit(farm.Id, farm.OpenNear(farm.PlaceOf("settlement", "plaza")));
 
         while (open.TryDequeue(out (string Map, Cell Cell) at))
         {
             MapState map = context.State.Maps[at.Map];
-
-            foreach (Warp warp in map.Warps)
-            {
-                if (warp.From == at.Cell && maps.Contains(warp.Map) && context.State.Maps.ContainsKey(warp.Map))
-                {
-                    Visit(warp.Map, warp.To);
-                }
-            }
 
             Visit(at.Map, at.Cell with { X = at.Cell.X - 1 });
             Visit(at.Map, at.Cell with { X = at.Cell.X + 1 });
@@ -407,7 +403,7 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
         {
             MapState map = context.State.Maps[id];
 
-            if (map.Contains(cell) && !map.IsBlocked(cell) && reached.Add((id, cell)))
+            if (map.Contains(cell) && areas.Contains(map.AreaAt(cell)) && !map.IsBlocked(cell) && reached.Add((id, cell)))
             {
                 open.Enqueue((id, cell));
             }
@@ -415,17 +411,17 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
     }
 
     // One kind of hiding place at a time is picked first, or nearly every hider would be behind a tree.
-    private HiderState? Choose(ISimContext context, string villager, string map, List<HiderState> spots, List<HiderState> taken)
+    private HiderState? Choose(ISimContext context, string villager, string area, List<HiderState> spots, List<HiderState> taken)
     {
         float Apart(HiderState spot, float x, float y) => MathF.Max(MathF.Abs(spot.Spot.X - x), MathF.Abs(spot.Spot.Y - y));
-        bool Spread(HiderState spot, int hiders) => taken.All(other => other.Map != spot.Map || Apart(spot, other.Spot.X, other.Spot.Y) >= hiders);
+        bool Spread(HiderState spot, int hiders) => taken.All(other => other.Area != spot.Area || Apart(spot, other.Spot.X, other.Spot.Y) >= hiders);
 
-        List<HiderState> open = [.. spots.Where(spot => spot.Map == map && Spread(spot, 8)
+        List<HiderState> open = [.. spots.Where(spot => spot.Area == area && Spread(spot, 8)
             && context.Active.All(player => player.Map != spot.Map || Apart(spot, player.X, player.Y) >= 9))];
 
         if (open.Count == 0)
         {
-            open = [.. spots.Where(spot => spot.Map == map && Spread(spot, 2))];
+            open = [.. spots.Where(spot => spot.Area == area && Spread(spot, 2))];
         }
 
         if (open.Count == 0)
@@ -437,7 +433,7 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
         string kind = kinds[context.Random.Next(kinds.Count)];
         List<HiderState> matching = [.. open.Where(spot => spot.Place == kind)];
         HiderState chosen = matching[context.Random.Next(matching.Count)];
-        return new HiderState { Villager = villager, Map = chosen.Map, Cover = chosen.Cover, Spot = chosen.Spot, Side = chosen.Side, Place = chosen.Place, Building = chosen.Building };
+        return new HiderState { Villager = villager, Map = chosen.Map, Area = chosen.Area, Cover = chosen.Cover, Spot = chosen.Spot, Side = chosen.Side, Place = chosen.Place, Building = chosen.Building };
     }
 
     private bool Stands(ISimContext context, HiderState hider)
@@ -476,9 +472,9 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
             return;
         }
 
-        MapState farm = context.State.Maps["settlement"];
-        Cell spot = hider.Map == "settlement" ? hider.Spot : farm.Places.TryGetValue("door_" + hider.Villager, out Cell door) ? door : farm.Places["plaza"];
-        Place(villager, "settlement", spot);
+        MapState farm = context.State.MapOf("settlement")!;
+        Cell spot = hider.Area == "settlement" ? hider.Spot : farm.TryPlace("settlement", "door_" + hider.Villager, out Cell door) ? door : farm.PlaceOf("settlement", "plaza");
+        Place(villager, farm.Id, spot);
     }
 
     private void Place(VillagerState villager, string map, Cell cell)
@@ -503,9 +499,9 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
         {
             seek.Inviter = null;
             List<HiderInfo> keen = [.. context.Catalog.Hiders.Where(info => state.Villagers.TryGetValue(info.Villager, out VillagerState? villager)
-                && villager.Map == "settlement" && state.FreeToHide(villager) && !Talking(context, info.Villager))];
+                && state.AreaOf(villager) == "settlement" && state.FreeToHide(villager) && !Talking(context, info.Villager))];
 
-            if (state.SeekRefusal is not null || keen.Count == 0 || context.Active.All(player => player.Map != "settlement"))
+            if (state.SeekRefusal is not null || keen.Count == 0 || context.Active.All(player => state.AreaOf(player) != "settlement"))
             {
                 return;
             }

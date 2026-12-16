@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of Acorns and Berries: sitting down, taking turns, winning, leaving and the computer's play.</summary>
 internal sealed class TabletopTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell table = new(30, 30);
+    private readonly Cell table = TestAt.Of("settlement", 30, 30);
     private TestGame game = null!;
     private PlayerState ada = null!;
     private PlayerState bea = null!;
@@ -198,19 +198,10 @@ internal sealed class TabletopTests(Node testScene) : TestClass(testScene)
         game.Services.Tabletop.Choose(match, side, 1, random).ShouldBe(-1);
     }
 
-    /// <summary>A dining room saved before there was a game table is given one.</summary>
+    /// <summary>The dining room has a game table in its corner.</summary>
     [Test]
-    public void AnOlderDiningRoomGainsATable()
-    {
-        MapState dining = game.State.Maps["tavern_room"];
-        Cell corner = new(17, 7);
-        dining.ObjectAt(corner)!.Item.ShouldBe("game_table");
-        dining.Objects.Remove(dining.Index(corner));
-
-        game.Services.Upgrade.Apply(game.State);
-
-        dining.ObjectAt(corner)!.Item.ShouldBe("game_table");
-    }
+    public void TheDiningRoomHasATable()
+        => game.State.Maps["tavern_room"].ObjectAt(new Cell(17, 7))!.Item.ShouldBe("game_table");
 
     /// <summary>A neighbor in a game stays for it, whatever another farmer asks of them.</summary>
     [Test]

@@ -84,7 +84,7 @@ internal sealed class PolishTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheMailboxFlagStandsForUnreadMail()
     {
-        game.Stand(game.Player, new Cell(18, 18));
+        game.Stand(game.Player, TestAt.Of("settlement", 18, 18));
         game.World.Letters.Clear();
         game.World.Letters.Add(new Letter { Id = 900, From = "a neighbor", Text = "Hello.", To = "somebody else" });
 

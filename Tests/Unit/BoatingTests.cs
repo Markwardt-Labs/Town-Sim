@@ -3,8 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the rowboat and what drifts within its reach.</summary>
 internal sealed class BoatingTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell water = new(38, 41);
-    private readonly Cell bank = new(35, 41);
+    private readonly Cell water = TestAt.Of("settlement", 38, 41);
+    private readonly Cell bank = TestAt.Of("settlement", 35, 41);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -49,9 +49,9 @@ internal sealed class BoatingTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheBoatKeepsToWaterAndItsRowerToTheBoat()
     {
-        game.Clear(game.Farm, new Cell(20, 20), 4);
-        game.Stand(player, new Cell(20, 20));
-        game.Use(player, new Cell(21, 20));
+        game.Clear(game.Farm, TestAt.Of("settlement", 20, 20), 4);
+        game.Stand(player, TestAt.Of("settlement", 20, 20));
+        game.Use(player, TestAt.Of("settlement", 21, 20));
         player.Afloat.ShouldBeFalse();
         game.Messages.ShouldContain("There is no water here to launch a boat on.");
 
@@ -77,7 +77,7 @@ internal sealed class BoatingTests(Node testScene) : TestClass(testScene)
 
         game.Use(player, water);
         player.Afloat.ShouldBeTrue();
-        game.Services.Actions.Travel(game.Context, player, "forest", new Cell(3, 3));
+        game.Services.Actions.Travel(game.Context, player, "home", null);
         player.Afloat.ShouldBeFalse();
     }
 
@@ -87,7 +87,7 @@ internal sealed class BoatingTests(Node testScene) : TestClass(testScene)
     {
         game.Use(player, water);
         player.Health = 1;
-        game.State.Enemies.Add(new EnemyState { Id = 900, Kind = "slime", Map = "settlement", X = player.X, Y = player.Y, Health = 99 });
+        game.State.Enemies.Add(new EnemyState { Id = 900, Kind = "slime", Map = game.Farm.Id, X = player.X, Y = player.Y, Health = 99 });
         game.Simulation.Step(0.1f);
 
         player.Activity.ShouldBe(PlayerActivity.Downed);
@@ -152,9 +152,10 @@ internal sealed class BoatingTests(Node testScene) : TestClass(testScene)
 
         int found = 0;
 
-        foreach (MapState map in game.State.Maps.Values.Where(map => !map.IsIndoors))
+        foreach (Zone zone in game.State.Zones().Where(zone => !zone.Map.IsIndoors))
         {
-            List<Cell> adrift = [.. map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Forage && map.GroundAt(map.CellAt(pair.Key)) == Ground.Water).Select(pair => map.CellAt(pair.Key))];
+            MapState map = zone.Map;
+            List<Cell> adrift = [.. zone.Cells.Where(cell => map.ObjectAt(cell) is { Kind: ObjectKind.Forage } && map.GroundAt(cell) == Ground.Water)];
             adrift.Count.ShouldBeLessThanOrEqualTo(5);
             found += adrift.Count;
 
@@ -188,26 +189,22 @@ internal sealed class BoatingTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheBoatDoesNotCarryAnyonePastAClosedWay()
     {
-        foreach ((string from, string to, string obstacle) in new[] { ("river", "coast", "causeway"), ("coast", "isle", "skiff"), ("coast", "dunes", "dunegate"), ("isle", "volcano", "craterpath") })
-        {
-            MapState map = game.State.Maps[from];
-            Warp way = map.Warps.First(warp => warp.Map == to);
-            game.Stand(player, way.From, from);
-            game.Walk(player, 0.01f, 0);
-            game.Run(0.1f);
-            game.Run(0.1f);
-            game.Walk(player, 0, 0);
-            player.Map.ShouldBe(from);
-            game.Messages.ShouldContain("The way there is still closed.");
-            game.Context.Events.Clear();
+        MapState map = game.State.MapOf("coast")!;
+        Warp way = map.Warps.First(warp => warp.Map == "isles");
+        game.Stand(player, way.From, "coast");
+        game.Walk(player, 0.01f, 0);
+        game.Run(0.1f);
+        game.Run(0.1f);
+        game.Walk(player, 0, 0);
+        player.Map.ShouldBe(map.Id);
+        game.Messages.ShouldContain("The way there is still closed.");
+        game.Context.Events.Clear();
 
-            game.World.Cleared.Add(obstacle);
-            game.Walk(player, 0.01f, 0);
-            game.Run(0.1f);
-            game.Walk(player, 0, 0);
-            player.Map.ShouldBe(to);
-        }
-
+        game.World.Cleared.Add("skiff");
+        game.Walk(player, 0.01f, 0);
+        game.Run(0.1f);
+        game.Walk(player, 0, 0);
+        player.Map.ShouldBe("isles");
     }
 
     private Cell Under()

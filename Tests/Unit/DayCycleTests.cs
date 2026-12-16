@@ -18,14 +18,14 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AGrandfatherClockStrikesTheHours()
     {
-        Cell spot = new(20, 30);
+        Cell spot = TestAt.Of("settlement", 20, 30);
         game.Clear(game.Farm, spot);
         game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "grandfather_clock", Health = 1 };
 
         game.Services.Days.NextPhase(game.Context);
 
         SimEvent strike = game.Context.Events.Single(happened => happened.Kind == SimEventKind.Sound && happened.Text == "bell");
-        (strike.Map, strike.X, strike.Y).ShouldBe(("settlement", 20.5f, 30.5f));
+        (strike.Map, strike.X, strike.Y).ShouldBe((game.Farm.Id, spot.X + 0.5f, spot.Y + 0.5f));
 
         game.Context.Events.Clear();
         game.Sleep();
@@ -115,7 +115,7 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
 
         game.Services.Actions.Map(game.Context, "mine1");
         game.Context.Drop("wood", 1, "forest", 5, 5);
-        game.State.Enemies.Add(new EnemyState { Id = 9999, Kind = "slime", Map = "settlement" });
+        game.State.Enemies.Add(new EnemyState { Id = 9999, Kind = "slime", Map = game.Farm.Id });
 
         game.Sleep();
 
@@ -127,28 +127,32 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
         game.State.Maps.Keys.ShouldNotContain("mine1");
         game.State.Drops.ShouldAllBe(drop => !drop.Map.StartsWith("mine", StringComparison.Ordinal), "what lay in the mines is carried up, not left in a floor that is lost");
         game.State.Enemies.ShouldNotContain(enemy => enemy.Id == 9999);
-        game.State.Enemies.ShouldContain(enemy => enemy.Map == "forest");
+        game.State.Enemies.ShouldContain(enemy => game.State.AreaOf(enemy) == "forest");
     }
 
     /// <summary>Saplings become trees and wild things sprout, though never on the farm.</summary>
     [Test]
     public void TheWildGrowsBack()
     {
-        MapState forest = game.State.Maps["forest"];
-        forest.Objects.Clear();
-        forest.Objects[forest.Index(new Cell(5, 5))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling" };
-        List<int> farmPlot = [.. game.Farm.Objects.Keys.Where(index => game.Farm.CellAt(index) is { X: >= 7 and <= 38, Y: >= 13 and <= 43 })];
+        MapState forest = game.State.MapOf("forest")!;
+        foreach (int index in Woods(forest).Select(pair => pair.Key).ToList())
+        {
+            forest.Objects.Remove(index);
+        }
+
+        forest.Objects[forest.Index(TestAt.Of("forest", 5, 5))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling" };
+        List<int> farmPlot = [.. game.Farm.Objects.Keys.Where(Plot)];
 
         for (int day = 0; day < 4; day++)
         {
             game.Sleep();
         }
 
-        forest.ObjectAt(new Cell(5, 5))!.Kind.ShouldBe(ObjectKind.Tree);
-        forest.ObjectAt(new Cell(5, 5))!.Item.ShouldBe("tree_pine", "one that came up by itself is the tree of the pinewood");
-        forest.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Forage);
-        forest.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Rock);
-        game.Farm.Objects.Keys.Where(index => game.Farm.CellAt(index) is { X: >= 7 and <= 38, Y: >= 13 and <= 43 })
+        forest.ObjectAt(TestAt.Of("forest", 5, 5))!.Kind.ShouldBe(ObjectKind.Tree);
+        forest.ObjectAt(TestAt.Of("forest", 5, 5))!.Item.ShouldBe("tree_pine", "one that came up by itself is the tree of the pinewood");
+        Woods(forest).ShouldContain(pair => pair.Value.Kind == ObjectKind.Forage);
+        Woods(forest).ShouldContain(pair => pair.Value.Kind == ObjectKind.Rock);
+        game.Farm.Objects.Keys.Where(Plot)
             .Except(farmPlot).Count(index => game.Farm.Objects[index].Kind != ObjectKind.Placed).ShouldBe(0);
     }
 
@@ -173,9 +177,18 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
         game.Sleep();
 
         VillagerState rowan = game.State.Villagers["rowan"];
-        rowan.Map.ShouldBe("settlement");
+        game.State.AreaOf(rowan).ShouldBe("settlement");
         rowan.Mood.ShouldBe("content");
         rowan.Y.ShouldBeGreaterThan(game.Services.Generator.DoorOf("rowan").Y);
         rowan.Schedule.Select(entry => entry.Phase).Distinct().ShouldBe([DayPhase.Morning, DayPhase.Afternoon, DayPhase.Evening]);
     }
+
+    private bool Plot(int index)
+    {
+        Cell origin = game.Farm.Origin("settlement");
+        return game.Farm.AreaAt(game.Farm.CellAt(index)) == "settlement" && game.Farm.CellAt(index) is { } cell && cell.X - origin.X is >= 7 and <= 38 && cell.Y - origin.Y is >= 13 and <= 43;
+    }
+
+    private IEnumerable<KeyValuePair<int, MapObject>> Woods(MapState forest)
+        => forest.Objects.Where(pair => forest.AreaAt(forest.CellAt(pair.Key)) == "forest");
 }

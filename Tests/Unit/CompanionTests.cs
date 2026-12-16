@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of villagers coming out with a farmer for the day.</summary>
 internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell field = new(14, 34);
+    private readonly Cell field = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -64,7 +64,7 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
     {
         Join("rowan");
         VillagerState rowan = game.State.Villagers["rowan"];
-        game.Stand(player, new Cell(10, 30));
+        game.Stand(player, TestAt.Of("settlement", 10, 30));
         game.Run(0.2f);
         MathF.Abs(rowan.X - player.X).ShouldBeLessThan(3);
         MathF.Abs(rowan.Y - player.Y).ShouldBeLessThan(3);
@@ -80,11 +80,11 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
     {
         Join("rowan");
         VillagerState rowan = game.State.Villagers["rowan"];
-        game.Clear(game.Farm, new Cell(16, 34), 8);
+        game.Clear(game.Farm, TestAt.Of("settlement", 16, 34), 8);
 
         float Followed(bool sprinting)
         {
-            game.Stand(player, new Cell(20, 34));
+            game.Stand(player, TestAt.Of("settlement", 20, 34));
             (player.Sprinting, player.Moving, player.Facing) = (sprinting, true, Direction.Right);
             (rowan.Map, rowan.X, rowan.Y) = (player.Map, player.X - 5, player.Y);
             float from = rowan.X;
@@ -103,14 +103,14 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
     {
         Join("rowan");
         VillagerState rowan = game.State.Villagers["rowan"];
-        game.Stand(player, new Cell(10, 30), "coast");
+        game.Stand(player, TestAt.Of("coast", 10, 30), "coast");
         player.Afloat = true;
-        MapState coast = game.State.Maps["coast"];
+        MapState coast = game.State.MapOf("coast")!;
 
         for (int step = 0; step < 20; step++)
         {
             game.Run(0.1f);
-            rowan.Map.ShouldBe("coast");
+            game.State.AreaOf(rowan).ShouldBe("coast");
             coast.GroundAt(new Cell((int)MathF.Floor(rowan.X), (int)MathF.Floor(rowan.Y))).ShouldNotBe(Ground.Water);
         }
 
@@ -230,7 +230,7 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         Join("sable");
         game.Clear(game.Farm, field);
         game.Stand(player, field);
-        EnemyState slime = new() { Id = 9001, Kind = "slime", Map = "settlement", X = player.X + 2, Y = player.Y, Health = 100 };
+        EnemyState slime = new() { Id = 9001, Kind = "slime", Map = game.Farm.Id, X = player.X + 2, Y = player.Y, Health = 100 };
         game.State.Enemies.Add(slime);
         game.Run(0.5f);
 
@@ -245,7 +245,7 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         game.Clear(game.Farm, field);
         game.Stand(player, field);
         game.Farm.Objects[game.Farm.Index(new Cell(field.X + 1, field.Y))] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 };
-        EnemyState slime = new() { Id = 9001, Kind = "slime", Map = "settlement", X = player.X + 2, Y = player.Y, Health = 100, Dozing = 30 };
+        EnemyState slime = new() { Id = 9001, Kind = "slime", Map = game.Farm.Id, X = player.X + 2, Y = player.Y, Health = 100, Dozing = 30 };
         game.State.Enemies.Add(slime);
         game.Run(0.5f);
 
@@ -397,7 +397,7 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         player.Practice[SkillKind.Mining].ShouldBe(10);
 
         game.Context.Accompanied(player, CompanionKnack.Study).ShouldBeTrue();
-        game.State.Villagers["cassius"].Map = "river";
+        game.State.Villagers["cassius"].Map = "home";
         game.Context.Accompanied(player, CompanionKnack.Study).ShouldBeFalse();
     }
 
@@ -417,7 +417,7 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         game.Clear(game.Farm, field);
         game.Stand(player, new Cell(field.X - 1, field.Y));
         VillagerState rowan = game.State.Villagers["rowan"];
-        rowan.Map = "settlement";
+        rowan.Map = "overworld";
         rowan.X = field.X + 0.5f;
         rowan.Y = field.Y + 0.6f;
         game.Hold(player, "fence");
@@ -472,7 +472,7 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         game.Clear(game.Farm, field);
         game.Stand(player, new Cell(field.X - 1, field.Y));
         VillagerState friend = game.State.Villagers[villager];
-        friend.Map = "settlement";
+        friend.Map = "overworld";
         friend.X = field.X + 0.5f;
         friend.Y = field.Y + 0.6f;
         return field;

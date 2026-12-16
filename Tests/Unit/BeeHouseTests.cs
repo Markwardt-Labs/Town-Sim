@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of bee houses next to flowers and fruit trees.</summary>
 internal sealed class BeeHouseTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell hive = new(14, 34);
+    private readonly Cell hive = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
 
     /// <summary>Sets a bee house in a clear patch of the farm.</summary>

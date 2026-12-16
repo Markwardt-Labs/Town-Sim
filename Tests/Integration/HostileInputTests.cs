@@ -24,9 +24,9 @@ internal sealed class HostileInputTests(Node testScene) : TestClass(testScene)
         string whole = services.Json.Write(new NetMessage { PlayerId = "ada", State = game.State });
         (string Message, bool Told)[] cases =
         [
-            ("""{"Cells":[{"Map":"settlement","Index":-1,"Ground":"Grass"}]}""", true),
-            ("""{"Cells":[{"Map":"settlement","Index":99999999,"Ground":"Grass"}]}""", true),
-            ("""{"Map":{"Id":"settlement","Width":9,"Height":9}}""", true),
+            ("""{"Cells":[{"Map":"overworld","Index":-1,"Ground":"Grass"}]}""", true),
+            ("""{"Cells":[{"Map":"overworld","Index":99999999,"Ground":"Grass"}]}""", true),
+            ("""{"Map":{"Id":"overworld","Width":9,"Height":9}}""", true),
             ("""{"Player":{"Id":"ada","Inventory":[]}}""", true),
             ("""{"State":{},"PlayerId":"ada"}""", true),
             ("""{"Cells":[null]}""", false),
@@ -77,12 +77,12 @@ internal sealed class HostileInputTests(Node testScene) : TestClass(testScene)
             root => root["Players"]!["ada"]!["Hat"] = "moonbeam",
             root => root["Villagers"]!["bram"] = null,
             root => root["Villagers"]!["nobody"] = new JsonObject { ["Id"] = "nobody", ["Map"] = "settlement" },
-            root => root["Maps"]!["forest"] = null,
-            root => root["Maps"]!["settlement"] = new JsonObject(),
-            root => root["Maps"]!["settlement"]!["Tiles"] = "AAAA",
-            root => root["Maps"]!["settlement"]!["Width"] = -5,
-            root => root["Maps"]!["settlement"]!["Places"] = null,
-            root => root["Maps"]!["settlement"]!["Objects"]!["-3"] = new JsonObject { ["Kind"] = "Rock" },
+            root => root["Maps"]!["arena"] = null,
+            root => root["Maps"]!["overworld"] = new JsonObject(),
+            root => root["Maps"]!["overworld"]!["Tiles"] = "AAAA",
+            root => root["Maps"]!["overworld"]!["Width"] = -5,
+            root => root["Maps"]!["overworld"]!["Places"] = null,
+            root => root["Maps"]!["overworld"]!["Objects"]!["-3"] = new JsonObject { ["Kind"] = "Rock" },
             root => root["Enemies"] = new JsonArray((JsonNode?)null),
             root => root["Arena"] = null,
             root => root["World"]!["Day"] = -100,
@@ -126,7 +126,7 @@ internal sealed class HostileInputTests(Node testScene) : TestClass(testScene)
     {
         TestGame game = new(7, "Ada", "Bo");
         game.World.Projects.Add("stable");
-        game.Stand(game.Player, new Cell(20, 20));
+        game.Stand(game.Player, TestAt.Of("settlement", 20, 20));
 
         for (int press = 0; press < 500; press++)
         {

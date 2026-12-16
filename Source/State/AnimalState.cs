@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>One farm animal.</summary>
-internal sealed class AnimalState
+internal sealed class AnimalState : IPlaced
 {
     /// <summary>Gets or sets the identifier.</summary>
     public int Id { get; set; }
@@ -19,7 +19,7 @@ internal sealed class AnimalState
     public float Y { get; set; }
 
     /// <summary>Gets or sets where it is: out in the yard on the settlement, or inside its coop or barn.</summary>
-    public string Map { get; set; } = "settlement";
+    public string Map { get; set; } = "overworld";
 
     /// <summary>Gets or sets whether it faces left.</summary>
     public bool FacingLeft { get; set; }

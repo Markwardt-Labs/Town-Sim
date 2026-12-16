@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of panning the shallows, and of notices that ask only for what can be had.</summary>
 internal sealed class PanningTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell water = new(38, 41);
+    private readonly Cell water = TestAt.Of("settlement", 38, 41);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -13,8 +13,8 @@ internal sealed class PanningTests(Node testScene) : TestClass(testScene)
     {
         game = new TestGame();
         player = game.Player;
-        game.Clear(game.Farm, new Cell(36, 41), 1);
-        game.Stand(player, new Cell(37, 41));
+        game.Clear(game.Farm, TestAt.Of("settlement", 36, 41), 1);
+        game.Stand(player, TestAt.Of("settlement", 37, 41));
         player.Facing = Direction.Right;
         game.Hold(player, "gold_pan");
         // Stirred first, so that the part of the day passing does not sweep the glint away.
@@ -146,7 +146,7 @@ internal sealed class PanningTests(Node testScene) : TestClass(testScene)
     public void WorkSpotsMadeSolidAreSteppedRound()
     {
         game.Arrive("rowan");
-        Cell work = game.Farm.Places["work_rowan"];
+        Cell work = game.Farm.PlaceOf("settlement", "work_rowan");
         game.Farm.Objects[game.Farm.Index(work)] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 1 };
 
         game.Services.Villagers.Plan(game.Context);

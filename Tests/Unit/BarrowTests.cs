@@ -27,7 +27,7 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
                 string where = $"floor {floor}, seed {seed}";
 
                 map.Warps.Count.ShouldBe(2, where);
-                map.Warps.ShouldAllBe(warp => warp.Map == "dunes" && reached.Contains(warp.From), where);
+                map.Warps.ShouldAllBe(warp => warp.Map == "overworld" && reached.Contains(warp.From), where);
                 int stairs = map.Objects.Values.Count(found => found.Kind == ObjectKind.LadderDown);
                 stairs.ShouldBe(floor == 10 ? 0 : 1, where);
 
@@ -71,10 +71,10 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
     public void TheScholarOpensTheWay()
     {
         game.World.Cleared.Add("dunegate");
-        game.Stand(player, new Cell(35, 7), "dunes");
+        game.Stand(player, TestAt.Of("dunes", 35, 7), "dunes");
         game.State.Enemies.Clear();
 
-        game.Send(player, CommandKind.Interact, new Cell(35, 6));
+        game.Send(player, CommandKind.Interact, TestAt.Of("dunes", 35, 6));
         game.Messages.ShouldContain(message => message.Contains("You will need"));
         game.Services.Settlement.Goals(game.Context).ShouldNotContain(goal => goal.Contains("barrow door"));
 
@@ -87,11 +87,11 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
             player.Inventory.Add(game.Services.Catalog.Items[item], count);
         }
 
-        game.Send(player, CommandKind.Interact, new Cell(35, 6));
+        game.Send(player, CommandKind.Interact, TestAt.Of("dunes", 35, 6));
 
         game.World.Cleared.ShouldContain("barrowdoor");
         game.World.Money.ShouldBe(0);
-        game.State.Maps["dunes"].ObjectAt(new Cell(34, 6)).ShouldBeNull();
+        game.State.MapOf("dunes")!.ObjectAt(TestAt.Of("dunes", 34, 6)).ShouldBeNull();
 
         game.Walk(player, 0, -1);
         game.Run(0.6f);
@@ -101,8 +101,8 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
         game.Walk(player, 0, 1);
         game.State.Enemies.Clear();
         game.Run(0.8f);
-        player.Map.ShouldBe("dunes");
-        ((int)player.X).ShouldBe(35);
+        game.State.AreaOf(player).ShouldBe("dunes");
+        ((int)player.X).ShouldBe(TestAt.Of("dunes", 35, 7).X);
     }
 
     /// <summary>The stair leads down, and from the fifth floor reached the door leads straight there.</summary>
@@ -139,7 +139,7 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
 
         game.State.Maps.ShouldNotContainKey("barrow3");
         game.Context.ChangedMaps.ShouldContain("barrow3");
-        game.State.Drops.Single(drop => drop.Item == "khopesh").Map.ShouldBe("settlement");
+        game.State.AreaOf(game.State.Drops.Single(drop => drop.Item == "khopesh")).ShouldBe("settlement");
         Layout(game.Services.Actions.Map(game.Context, "barrow3")).ShouldNotBe(layout);
         game.State.Enemies.ShouldContain(enemy => enemy.Map == "barrow3" && enemy.Kind != "barrow_king");
     }
@@ -215,7 +215,7 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
     {
         MapState map = game.Services.Actions.Map(game.Context, "barrow1");
         game.State.Enemies.Clear();
-        Cell urn = new(10, 10);
+        Cell urn = new Cell(10, 10);
         map.SetGround(urn, Ground.Sandstone);
         map.SetGround(new Cell(9, 10), Ground.Sandstone);
         map.SetGround(new Cell(9, 11), Ground.Sandstone);
@@ -350,36 +350,6 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
         game.Services.Director.Prey(game.Context).ShouldNotContain("urn_spirit");
         game.World.Count("barrow_depth", 4);
         game.Services.Director.Prey(game.Context).ShouldContain("urn_spirit");
-    }
-
-    /// <summary>An older save gets the doorway, moving aside what players put where it stands, and only once.</summary>
-    [Test]
-    public void AnOlderSaveGetsTheDoorway()
-    {
-        MapState dunes = game.State.Maps["dunes"];
-        dunes.Buildings.RemoveAll(building => building.Id == "barrow");
-
-        foreach (int index in dunes.Objects.Where(pair => pair.Value.Item == "barrowdoor").Select(pair => pair.Key).ToList())
-        {
-            dunes.Objects.Remove(index);
-        }
-
-        dunes.SetGround(new Cell(35, 7), Ground.Dune);
-        dunes.Objects[dunes.Index(new Cell(35, 4))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest", Health = 1 };
-        player.Treasure = new TreasureState { Map = "dunes", X = 34, Y = 4 };
-
-        game.Services.Upgrade.Apply(game.State);
-
-        dunes.Buildings.Count(building => building.Id == "barrow").ShouldBe(1);
-        dunes.ObjectAt(new Cell(35, 6))!.Item.ShouldBe("barrowdoor");
-        dunes.GroundAt(new Cell(35, 7)).ShouldBe(Ground.Path);
-        dunes.Objects.Values.Count(found => found.Item == "chest" && found.Kind == ObjectKind.Placed).ShouldBe(1);
-        dunes.BuildingAt(new Cell(player.Treasure!.X, player.Treasure.Y)).ShouldBeNull();
-        Reach(dunes, dunes.Places["spawn"]).ShouldContain(new Cell(35, 7));
-
-        string once = game.Services.Json.Write(game.State);
-        game.Services.Upgrade.Apply(game.State);
-        game.Services.Json.Write(game.State).ShouldBe(once);
     }
 
     /// <summary>Walls stop arrows, and the storyteller can leave things on the flagstones.</summary>

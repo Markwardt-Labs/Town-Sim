@@ -107,7 +107,8 @@ internal sealed class LegendaryFishTests(Node testScene) : TestClass(testScene)
     private bool Bites(string water, int day, string fish)
     {
         game.World.Day = day;
-        MapState map = game.State.Maps[water];
+        MapState map = game.State.MapOf(water)!;
+        game.Stand(player, new Zone(map, water).Cells[0], water);
 
         // Every roll in turn, so that each fish biting there comes up.
         return Enumerable.Range(0, 400).Any(roll =>

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of tilling, planting, watering, growth and harvest through player commands.</summary>
 internal sealed class FarmingTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell plot = new(14, 34);
+    private readonly Cell plot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -283,7 +283,7 @@ internal sealed class FarmingTests(Node testScene) : TestClass(testScene)
     {
         TestGame pulling = new();
         PlayerState farmer = pulling.Player;
-        Cell plot = new(14, 34);
+        Cell plot = TestAt.Of("settlement", 14, 34);
         pulling.Clear(pulling.Farm, plot);
         pulling.Stand(farmer, new Cell(plot.X - 1, plot.Y));
         pulling.Farm.Soil[pulling.Farm.Index(plot)] = new SoilState { Crop = "parsnip", Days = 1, Fertilized = true };

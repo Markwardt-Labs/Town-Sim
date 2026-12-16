@@ -81,7 +81,7 @@ internal sealed class Sky(IWonders wonders) : ISky
         // Some of what fell is still lying about for those who slept through it.
         for (int left = 0; starlit && left < leftByDawn; left++)
         {
-            Fall(context, context.State.Maps["settlement"], null);
+            Fall(context, context.State.MapOf("settlement")!, null, "settlement");
         }
 
         if (world.Sky == SkyEvent.Fog)
@@ -221,7 +221,7 @@ internal sealed class Sky(IWonders wonders) : ISky
             {
                 MapState map = state.Maps[player.Map];
 
-                if (Fall(context, map, player) is { } landed)
+                if (Fall(context, map, player, null) is { } landed)
                 {
                     context.Effect("starfall", map.Id, landed.X + 0.5f, landed.Y + 0.5f);
                     context.Sound("starfall", map.Id, landed.X, landed.Y);
@@ -239,9 +239,9 @@ internal sealed class Sky(IWonders wonders) : ISky
         for (int star = 0; star < fallen; star++)
         {
             PlayerState? watcher = outside.Count > 0 ? outside[context.Random.Next(outside.Count)] : null;
-            MapState map = state.Maps[watcher?.Map ?? "settlement"];
+            MapState map = watcher is null ? state.MapOf("settlement")! : state.Maps[watcher.Map];
 
-            if (Fall(context, map, watcher) is { } landed)
+            if (Fall(context, map, watcher, "settlement") is { } landed)
             {
                 context.Effect("starfall", map.Id, landed.X + 0.5f, landed.Y + 0.5f);
                 context.Sound("starfall", map.Id, landed.X, landed.Y);
@@ -265,7 +265,7 @@ internal sealed class Sky(IWonders wonders) : ISky
     private bool IsShard(MapObject found)
         => found.Kind == ObjectKind.Forage && found.Item == shard;
 
-    private Cell? Fall(ISimContext context, MapState map, PlayerState? watcher)
+    private Cell? Fall(ISimContext context, MapState map, PlayerState? watcher, string? area)
     {
         if (map.Objects.Values.Count(IsShard) >= mostLying)
         {
@@ -274,11 +274,11 @@ internal sealed class Sky(IWonders wonders) : ISky
 
         for (int attempt = 0; attempt < 60; attempt++)
         {
-            Cell cell = watcher is null
-                ? new Cell(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2))
+            Cell? picked = watcher is null
+                ? (area is null ? new Cell(context.Random.Next(2, map.Width - 2), context.Random.Next(2, map.Height - 2)) : context.State.ZoneOf(area)?.Pick(context.Random, 2))
                 : new Cell((int)watcher.X + context.Random.Next(-7, 8), (int)watcher.Y + context.Random.Next(-5, 6));
 
-            if (!map.Contains(cell) || map.IsBlocked(cell) || map.ObjectAt(cell) is not null || map.SoilAt(cell) is not null || map.BuildingAt(cell) is not null || context.State.IsWayThrough(map, cell))
+            if (picked is not { } cell || !map.Contains(cell) || map.IsBlocked(cell) || map.ObjectAt(cell) is not null || map.SoilAt(cell) is not null || map.BuildingAt(cell) is not null || context.State.IsWayThrough(map, cell))
             {
                 continue;
             }

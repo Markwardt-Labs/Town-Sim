@@ -76,8 +76,8 @@ internal sealed class HideAndSeekScreenTests(Node testScene) : TestClass(testSce
             screen.Words().ShouldContain("No peeking...");
 
             game.State.Seek.Count = 0;
-            session.Pending.Add(new SimEvent { Kind = SimEventKind.Effect, Text = "hide_giggle", Map = "settlement", X = spot.Cover.X, Y = spot.Cover.Y });
-            session.Pending.Add(new SimEvent { Kind = SimEventKind.Effect, Text = "hide_rustle", Map = "settlement", X = spot.Cover.X, Y = spot.Cover.Y });
+            session.Pending.Add(new SimEvent { Kind = SimEventKind.Effect, Text = "hide_giggle", Map = "overworld", X = spot.Cover.X, Y = spot.Cover.Y });
+            session.Pending.Add(new SimEvent { Kind = SimEventKind.Effect, Text = "hide_rustle", Map = "overworld", X = spot.Cover.X, Y = spot.Cover.Y });
             await TestScene.Frames(3);
 
             Rect2 seen = view.Peeking["finn"];
@@ -93,7 +93,7 @@ internal sealed class HideAndSeekScreenTests(Node testScene) : TestClass(testSce
             view.Peeking.ShouldBeEmpty();
         }
 
-        session.Pending.Add(new SimEvent { Kind = SimEventKind.Effect, Text = "found", Map = "settlement", X = game.Player.X, Y = game.Player.Y });
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.Effect, Text = "found", Map = "overworld", X = game.Player.X, Y = game.Player.Y });
         await TestScene.Frames();
     }
 

@@ -33,7 +33,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         game.World.Cleared.Add("log");
         game.World.Requests.Add(new RequestState { Id = 5, Villager = "rowan", Item = "wood", Count = 2 });
         player.Relationship("rowan").Points = 700;
-        game.Farm.Soil[game.Farm.Index(new Cell(14, 34))] = new SoilState { Crop = "parsnip", Days = 2, Watered = true };
+        game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 14, 34))] = new SoilState { Crop = "parsnip", Days = 2, Watered = true };
         game.State.Maps["home"].Objects.Values.Single(found => found.Contents is not null).Contents![3] = new ItemStack { Item = "coal", Count = 7 };
         game.Services.Actions.Map(game.Context, "mine2");
         game.Services.Actions.Map(game.Context, "house_rowan");
@@ -43,8 +43,8 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         GameState loaded = saves.Load("one")!;
 
         json.Write(loaded).ShouldBe(json.Write(game.State));
-        loaded.Maps["settlement"].Soil.Values.ShouldHaveSingleItem().Crop.ShouldBe("parsnip");
-        loaded.Maps["settlement"].Places["plaza"].ShouldBe(new Cell(32, 25));
+        loaded.MapOf("settlement")!.Soil.Values.ShouldHaveSingleItem().Crop.ShouldBe("parsnip");
+        loaded.MapOf("settlement")!.PlaceOf("settlement", "plaza").ShouldBe(TestAt.Of("settlement", 32, 25));
         loaded.Players["ada"].Relationship("rowan").Hearts.ShouldBe(2);
         Directory.GetFiles(Path.Combine(folder.Root, "saves")).ShouldHaveSingleItem().ShouldEndWith("one.json");
 
@@ -59,7 +59,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
     public void GolemsAndMasteriesSurviveARoundTrip()
     {
         TestGame game = new();
-        Cell post = new(15, 34);
+        Cell post = TestAt.Of("settlement", 15, 34);
         game.Farm.Objects[game.Farm.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "harvest_golem", Health = 1, Contents = [new ItemStack { Item = "parsnip", Count = 4 }, null] };
         game.Player.Perks.Add("grower");
         game.Player.Perks.Add("seedsaver");
@@ -69,7 +69,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         GameState loaded = saves.Load("golem")!;
 
         json.Write(loaded).ShouldBe(json.Write(game.State));
-        MapObject golem = loaded.Maps["settlement"].ObjectAt(post)!;
+        MapObject golem = loaded.MapOf("settlement")!.ObjectAt(post)!;
         golem.Item.ShouldBe("harvest_golem");
         golem.Contents!.Count.ShouldBe(2);
         golem.Contents.CountOf("parsnip").ShouldBe(4);
@@ -106,13 +106,15 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
 
         GameState state = services.Simulations.NewWorld(3);
 
-        state.Maps.Keys.ShouldBe(["settlement", "forest", "river", "ruins", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak", "headland", "seacave", "hollow", "reef", "volcano", "arena", "tavern_room", "home"], true);
+        state.Maps.Keys.ShouldBe(["overworld", "isles", "seacave", "reef", "arena", "tavern_room", "home"], true);
+        state.Maps["overworld"].AreaIds.ShouldBe(["settlement", "forest", "river", "ruins", "coast", "highlands", "marsh", "dunes", "frostpeak", "headland", "hollow"], true);
+        state.Maps["isles"].AreaIds.ShouldBe(["isle", "volcano"], true);
         state.Villagers.Count.ShouldBe(19);
         state.World.Seed.ShouldBe(3);
         state.World.Money.ShouldBe(500);
         state.World.Letters.ShouldHaveSingleItem();
         state.Enemies.ShouldContain(enemy => enemy.Kind == "golem");
-        state.Enemies.ShouldNotContain(enemy => enemy.Map == "settlement");
+        state.Enemies.ShouldNotContain(enemy => state.AreaOf(enemy) == "settlement");
 
         ISimulation simulation = services.Simulations.Create(state);
         simulation.Context.State.ShouldBeSameAs(state);

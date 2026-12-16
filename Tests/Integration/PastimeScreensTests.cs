@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of how snow play shows.</summary>
 internal sealed class PastimeScreensTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(40, 36);
+    private readonly Cell spot = TestAt.Of("settlement", 40, 36);
     private ScreenServices screens = null!;
 
     /// <summary>Loads the art.</summary>

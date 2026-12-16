@@ -3,8 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of sunpetals and of the lemon, olive and tea.</summary>
 internal sealed class SunpetalTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell here = new(14, 34);
-    private readonly Cell ahead = new(15, 34);
+    private readonly Cell here = TestAt.Of("settlement", 14, 34);
+    private readonly Cell ahead = TestAt.Of("settlement", 15, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -68,7 +68,7 @@ internal sealed class SunpetalTests(Node testScene) : TestClass(testScene)
     public void BushesAndTreesKeepTheirSeasons()
     {
         MapObject bush = Planted("tea");
-        MapObject lemon = Planted("lemon", new Cell(18, 34));
+        MapObject lemon = Planted("lemon", TestAt.Of("settlement", 18, 34));
 
         game.Services.Orchard.NewDay(game.Context);
         bush.Fruit.ShouldBe(1);

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the play with snow and sand.</summary>
 internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell field = new(40, 36);
+    private readonly Cell field = TestAt.Of("settlement", 40, 36);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -196,8 +196,8 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
     public void ASandcastleLastsADay()
     {
         game.World.Day = 30;
-        MapState coast = game.Services.Actions.Map(game.Context, "coast");
-        Cell sand = Enumerable.Range(0, coast.Width * coast.Height).Select(coast.CellAt)
+        MapState coast = game.State.MapOf("coast")!;
+        Cell sand = new Zone(coast, "coast").Cells
             .First(cell => coast.SandLies(cell, Season.Summer) && coast.ObjectAt(cell) is null && coast.BuildingAt(cell) is null && coast.SoilAt(cell) is null && coast.ObjectAt(new Cell(cell.X - 1, cell.Y)) is null
                 && coast.SandLies(new Cell(cell.X - 1, cell.Y), Season.Summer) && !coast.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) < 4));
         game.Stand(player, new Cell(sand.X - 1, sand.Y), "coast");
@@ -244,7 +244,7 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
     {
         game.Arrive("rowan");
         VillagerState rowan = game.State.Villagers["rowan"];
-        rowan.Map = "settlement";
+        rowan.Map = "overworld";
         (rowan.X, rowan.Y) = (field.X + 1.5f, field.Y + 0.6f);
         Give(player, "snowball", 2);
         Select(player, "snowball");
@@ -298,7 +298,7 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
     public void APetInASnowmanIsStillReached()
     {
         Cast(player);
-        PetState pet = new() { Id = 900, Kind = "cat", Name = "Tib", Map = "settlement", X = field.X + 0.5f, Y = field.Y + 0.6f };
+        PetState pet = new() { Id = 900, Kind = "cat", Name = "Tib", Map = game.Farm.Id, X = field.X + 0.5f, Y = field.Y + 0.6f };
         game.State.Pets.Add(pet);
         game.Hold(player, null);
 
@@ -311,10 +311,10 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
     [Test]
     public void SnowmenMakeWay()
     {
-        Cell pitch = new(27, 18);
-        Cell torch = new(30, 20);
+        Cell pitch = TestAt.Of("settlement", 27, 18);
+        Cell torch = TestAt.Of("settlement", 30, 20);
 
-        foreach (Cell corner in (Cell[])[pitch, new(23, 19), new(34, 18)])
+        foreach (Cell corner in (Cell[])[pitch, TestAt.Of("settlement", 23, 19), TestAt.Of("settlement", 34, 18)])
         {
             for (int y = corner.Y; y < corner.Y + 3; y++)
             {
@@ -491,6 +491,12 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
 
         for (int stone = 0; stone < 60; stone++)
         {
+            if (cairn.Look == game.Services.Catalog.CairnHeight)
+            {
+                player.Inventory.Add(game.Services.Catalog.Items["stone"], cairn.Look);
+                cairn.Look = 0;
+            }
+
             int before = cairn.Look;
             game.Use(player, field);
             game.Run(0.6f);

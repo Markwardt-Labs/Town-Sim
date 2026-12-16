@@ -77,7 +77,7 @@ internal sealed class BannerAndTroubleTests(Node testScene) : TestClass(testScen
         TestScene.AddChild(screen);
         screen.SetProcess(false);
         await TestScene.Frames();
-        player.Dash = new DashState { Course = "none", Map = "settlement", Flags = [new Cell(20, 30), new Cell(30, 30)], Mounted = false, Gold = 12 };
+        player.Dash = new DashState { Course = "none", Map = "overworld", Flags = [TestAt.Of("settlement", 20, 30), TestAt.Of("settlement", 30, 30)], Mounted = false, Gold = 12 };
         session.Pending.Add(new SimEvent { Kind = SimEventKind.Announce, Text = "The Anglers' Cup is on today: land the best catch today!" });
         screen._Process(0.05);
         await TestScene.Frames(5);

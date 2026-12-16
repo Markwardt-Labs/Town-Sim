@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of clay, the potter's wheel, the kiln's tiles and glazing.</summary>
 internal sealed class PotteryTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -55,8 +55,8 @@ internal sealed class PotteryTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheSeaGivesKaolin()
     {
-        MapState coast = game.State.Maps["coast"];
-        Cell shore = Enumerable.Range(0, coast.Width * coast.Height).Select(coast.CellAt).First(cell => coast.GroundAt(cell) == Ground.Sand && coast.ObjectAt(cell) == null && coast.GroundAt(new Cell(cell.X, cell.Y + 1)) == Ground.Water);
+        MapState coast = game.State.MapOf("coast")!;
+        Cell shore = coast.CellsOf("coast").First(cell => coast.GroundAt(cell) == Ground.Sand && coast.ObjectAt(cell) == null && coast.GroundAt(new Cell(cell.X, cell.Y + 1)) == Ground.Water);
         game.Stand(player, new Cell(shore.X, shore.Y - 1), "coast");
         game.Hold(player, "hoe");
 

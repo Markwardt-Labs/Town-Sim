@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the four-leaf clover in the tall grass.</summary>
 internal sealed class CloverTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell tuft = new(14, 34);
+    private readonly Cell tuft = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
 
     /// <summary>Clears a patch of the farm to grow tufts on.</summary>

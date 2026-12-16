@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>One area: its ground and everything on it.</summary>
+/// <summary>One map, a part of the world that is not joined to the others except by warps: its ground and everything on it, cut into areas where it is big enough.</summary>
 internal sealed class MapState
 {
     /// <summary>Gets or sets the identifier.</summary>
@@ -32,6 +32,100 @@ internal sealed class MapState
 
     /// <summary>Gets or sets the named places villagers and events use.</summary>
     public Dictionary<string, Cell> Places { get; set; } = [];
+
+    /// <summary>Gets or sets the areas the map is cut into, none where the whole map is one area named like the map.</summary>
+    public List<AreaState> Areas { get; set; } = [];
+
+    /// <summary>Gets or sets which area each tile belongs to, as an index into the areas; empty where there are none.</summary>
+    public byte[] AreaTiles { get; set; } = [];
+
+    /// <summary>Gets or sets the areas a joined player holds; empty where the whole map is held, as the host does.</summary>
+    public List<string> Held { get; set; } = [];
+
+    /// <summary>Gets the identifiers of the areas.</summary>
+    [JsonIgnore]
+    public IEnumerable<string> AreaIds => Areas.Count == 0 ? [Id] : Areas.Select(area => area.Id);
+
+    /// <summary>Gets the area a tile belongs to.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The identifier of the area, or an empty one for a tile off the map.</returns>
+    public string AreaAt(Cell cell)
+        => Areas.Count == 0 ? Id : Contains(cell) && AreaTiles.Length == Tiles.Length && AreaTiles[Index(cell)] is byte at && at < Areas.Count ? Areas[at].Id : "";
+
+    /// <summary>Gets the area a position belongs to.</summary>
+    /// <param name="x">The column position.</param>
+    /// <param name="y">The row position.</param>
+    /// <returns>The identifier of the area.</returns>
+    public string AreaAt(float x, float y)
+        => AreaAt(new Cell((int)MathF.Floor(x), (int)MathF.Floor(y)));
+
+    /// <summary>Tells whether an area is part of the map.</summary>
+    /// <param name="area">The identifier.</param>
+    /// <returns>True when it is.</returns>
+    public bool Has(string area)
+        => Areas.Count == 0 ? area == Id : Areas.Any(found => found.Id == area);
+
+    /// <summary>Tells whether an area is held, which is always so on the host.</summary>
+    /// <param name="area">The identifier.</param>
+    /// <returns>True when its tiles are here.</returns>
+    public bool HoldsArea(string area)
+        => Held.Count == 0 || Held.Contains(area);
+
+    /// <summary>Gets the areas that touch an area.</summary>
+    /// <param name="area">The identifier.</param>
+    /// <returns>The identifiers of its neighbors in the same map.</returns>
+    public IReadOnlyList<string> BordersOf(string area)
+        => Areas.FirstOrDefault(found => found.Id == area)?.Borders ?? [];
+
+    /// <summary>Gets the tile that the coordinates of an area are counted from.</summary>
+    /// <param name="area">The identifier.</param>
+    /// <returns>The tile; the map's own corner when it has no areas.</returns>
+    public Cell Origin(string area)
+        => Areas.FirstOrDefault(found => found.Id == area)?.Origin ?? new Cell(0, 0);
+
+    /// <summary>Gets the tile at coordinates counted from the corner of an area.</summary>
+    /// <param name="area">The identifier.</param>
+    /// <param name="x">The column within the area's layout.</param>
+    /// <param name="y">The row within the area's layout.</param>
+    /// <returns>The tile on the map.</returns>
+    public Cell At(string area, int x, int y)
+        => new(Origin(area).X + x, Origin(area).Y + y);
+
+    /// <summary>Gets the tiles of an area.</summary>
+    /// <param name="area">The identifier.</param>
+    /// <returns>The tiles, row by row.</returns>
+    public IEnumerable<Cell> CellsOf(string area)
+    {
+        if (Areas.Count == 0)
+        {
+            return area == Id ? Enumerable.Range(0, Width * Height).Select(CellAt) : [];
+        }
+
+        int at = Areas.FindIndex(found => found.Id == area);
+        return at < 0 ? [] : Enumerable.Range(0, AreaTiles.Length).Where(index => AreaTiles[index] == at).Select(CellAt);
+    }
+
+    /// <summary>Gets where a named place is.</summary>
+    /// <param name="area">The area it belongs to.</param>
+    /// <param name="name">The name.</param>
+    /// <returns>The key it is kept under.</returns>
+    public string PlaceKey(string area, string name)
+        => Areas.Count == 0 ? name : $"{area}:{name}";
+
+    /// <summary>Gets the tile of a named place.</summary>
+    /// <param name="area">The area it belongs to.</param>
+    /// <param name="name">The name.</param>
+    /// <returns>The tile; a missing place is an error.</returns>
+    public Cell PlaceOf(string area, string name)
+        => Places[PlaceKey(area, name)];
+
+    /// <summary>Looks for the tile of a named place.</summary>
+    /// <param name="area">The area it belongs to.</param>
+    /// <param name="name">The name.</param>
+    /// <param name="cell">The tile, when found.</param>
+    /// <returns>True when there is such a place.</returns>
+    public bool TryPlace(string area, string name, out Cell cell)
+        => Places.TryGetValue(PlaceKey(area, name), out cell);
 
     /// <summary>Gets a value indicating whether it is under a roof, a hill or the sea.</summary>
     [JsonIgnore]
@@ -174,10 +268,11 @@ internal sealed class MapState
 
     /// <summary>Tells what comes down on the map: nothing under a roof, only snow on the peak, and never snow in the warm south.</summary>
     /// <param name="weather">The day's weather.</param>
+    /// <param name="area">The area.</param>
     /// <returns>The weather as it is felt there.</returns>
-    public Weather Falling(Weather weather)
-        => IsIndoors || Id == "skyholm" || (Id is "dunes" or "isle" or "volcano" && weather == Weather.Snow) ? Weather.Sunny
-            : Id == "frostpeak" && weather is Weather.Rain or Weather.Storm ? Weather.Snow
+    public Weather Falling(Weather weather, string area)
+        => IsIndoors || Id == "skyholm" || (area is "dunes" or "isle" or "volcano" && weather == Weather.Snow) ? Weather.Sunny
+            : area == "frostpeak" && weather is Weather.Rain or Weather.Storm ? Weather.Snow
             : weather;
 
     /// <summary>Tells whether snow lies on a tile, to be gathered and built with.</summary>
@@ -185,7 +280,7 @@ internal sealed class MapState
     /// <param name="season">The season.</param>
     /// <returns>Whether the ground there is under snow.</returns>
     public bool SnowLies(Cell cell, Season season)
-        => !IsIndoors && Id is not ("dunes" or "isle" or "skyholm") && GroundAt(cell) switch
+        => !IsIndoors && AreaAt(cell) is not ("dunes" or "isle" or "skyholm") && GroundAt(cell) switch
         {
             Ground.Snow => true,
             Ground.Grass or Ground.Alpine => season == Season.Winter,
@@ -197,13 +292,14 @@ internal sealed class MapState
     /// <param name="season">The season.</param>
     /// <returns>Whether a castle can be heaped there.</returns>
     public bool SandLies(Cell cell, Season season)
-        => !IsIndoors && GroundAt(cell) == Ground.Sand && (season != Season.Winter || Id == "isle");
+        => !IsIndoors && GroundAt(cell) == Ground.Sand && (season != Season.Winter || AreaAt(cell) == "isle");
 
     /// <summary>Gets whether snow lies on the map: always on the peak, and everywhere else out of doors in winter but the warm south.</summary>
     /// <param name="season">The season.</param>
+    /// <param name="area">The area.</param>
     /// <returns>Whether the ground is under snow.</returns>
-    public bool Snowbound(Season season)
-        => !IsIndoors && (Id == "frostpeak" || (season == Season.Winter && Id is not ("dunes" or "isle" or "skyholm")));
+    public bool Snowbound(Season season, string area)
+        => !IsIndoors && (area == "frostpeak" || (season == Season.Winter && area is not ("dunes" or "isle" or "skyholm")));
 
     /// <summary>Gets whether one standing on a tile is in or beside a hot spring.</summary>
     /// <param name="cell">The tile stood on.</param>
@@ -269,13 +365,17 @@ internal sealed class MapState
             _ => true,
         };
 
-    /// <summary>Gets how many trees a map has room for before it stops seeding itself, or 0 where none come up.</summary>
-    [JsonIgnore]
-    public int Woodland => Id switch { "settlement" => 200, "forest" => 340, "river" => 100, "ruins" => 90, _ => 0 };
+    /// <summary>Gets how many trees an area has room for before it stops seeding itself, or 0 where none come up.</summary>
+    /// <param name="area">The area.</param>
+    /// <returns>The number of trees.</returns>
+    public int Woodland(string area)
+        => area switch { "settlement" => 200, "forest" => 340, "river" => 100, "ruins" => 90, _ => 0 };
 
-    /// <summary>Gets how many trees and saplings stand on the map.</summary>
-    [JsonIgnore]
-    public int Woods => Objects.Values.Count(found => found.Kind is ObjectKind.Tree or ObjectKind.Sapling);
+    /// <summary>Gets how many trees and saplings stand in an area.</summary>
+    /// <param name="area">The area.</param>
+    /// <returns>The number of them.</returns>
+    public int Woods(string area)
+        => Objects.Count(pair => pair.Value.Kind is ObjectKind.Tree or ObjectKind.Sapling && AreaAt(CellAt(pair.Key)) == area);
 }
 
 /// <summary>Questions asked of a map by its identifier.</summary>
@@ -308,17 +408,152 @@ internal static class MapStateExtensions
         public bool IsWhole => map.Width > 0 && map.Height > 0 && map.Tiles.LongLength == (long)map.Width * map.Height
             && map.Objects.Keys.Concat(map.Soil.Keys).All(map.Holds);
 
+        /// <summary>Copies the map with only some of its areas filled in, which is how a joined player is given the parts near them; the rest is void.</summary>
+        /// <param name="areas">The identifiers of the areas to keep.</param>
+        /// <returns>The copy, whose held areas are the ones kept.</returns>
+        public MapState Slice(IEnumerable<string> areas)
+        {
+            HashSet<int> kept = [.. areas.Select(area => map.Areas.FindIndex(found => found.Id == area)).Where(at => at >= 0)];
+            bool Keeps(int index) => index >= 0 && index < map.AreaTiles.Length && kept.Contains(map.AreaTiles[index]);
+            bool KeepsCell(Cell cell) => map.Contains(cell) && Keeps(map.Index(cell));
+            MapState slice = new()
+            {
+                Id = map.Id,
+                Theme = map.Theme,
+                Width = map.Width,
+                Height = map.Height,
+                Tiles = new byte[map.Tiles.Length],
+                Areas = map.Areas,
+                AreaTiles = map.AreaTiles,
+                Places = map.Places,
+                Held = [.. kept.Order().Select(at => map.Areas[at].Id)],
+                Objects = map.Objects.Where(pair => Keeps(pair.Key)).ToDictionary(),
+                Soil = map.Soil.Where(pair => Keeps(pair.Key)).ToDictionary(),
+                Buildings = [.. map.Buildings.Where(building => KeepsCell(new Cell(building.X, building.Y)))],
+                Warps = [.. map.Warps.Where(warp => KeepsCell(warp.From))],
+            };
+
+            Array.Fill(slice.Tiles, (byte)Ground.Void);
+
+            for (int index = 0; index < map.Tiles.Length; index++)
+            {
+                if (Keeps(index))
+                {
+                    slice.Tiles[index] = map.Tiles[index];
+                }
+            }
+
+            return slice;
+        }
+
+        /// <summary>Folds the areas of a slice into this map, replacing whatever was held of them.</summary>
+        /// <param name="slice">What the host sent.</param>
+        public void Merge(MapState slice)
+        {
+            HashSet<int> kept = [.. slice.Held.Select(area => slice.Areas.FindIndex(found => found.Id == area)).Where(at => at >= 0)];
+            bool Keeps(int index) => index >= 0 && index < slice.AreaTiles.Length && kept.Contains(slice.AreaTiles[index]);
+            bool KeepsCell(Cell cell) => map.Contains(cell) && Keeps(map.Index(cell));
+
+            if (map.Tiles.Length != slice.Tiles.Length)
+            {
+                return;
+            }
+
+            map.Areas = slice.Areas;
+            map.AreaTiles = slice.AreaTiles;
+            map.Places = slice.Places;
+
+            for (int index = 0; index < slice.Tiles.Length; index++)
+            {
+                if (Keeps(index))
+                {
+                    map.Tiles[index] = slice.Tiles[index];
+                }
+            }
+
+            foreach (int index in map.Objects.Keys.Where(Keeps).ToList())
+            {
+                map.Objects.Remove(index);
+            }
+
+            foreach (int index in map.Soil.Keys.Where(Keeps).ToList())
+            {
+                map.Soil.Remove(index);
+            }
+
+            map.Buildings.RemoveAll(building => KeepsCell(new Cell(building.X, building.Y)));
+            map.Warps.RemoveAll(warp => KeepsCell(warp.From));
+
+            foreach (KeyValuePair<int, MapObject> pair in slice.Objects)
+            {
+                map.Objects[pair.Key] = pair.Value;
+            }
+
+            foreach (KeyValuePair<int, SoilState> pair in slice.Soil)
+            {
+                map.Soil[pair.Key] = pair.Value;
+            }
+
+            map.Buildings.AddRange(slice.Buildings);
+            map.Warps.AddRange(slice.Warps);
+
+            if (map.Held.Count > 0)
+            {
+                map.Held = [.. map.Held.Union(slice.Held)];
+            }
+        }
+
+        /// <summary>Lets go of an area that has been left behind, leaving its tiles void.</summary>
+        /// <param name="area">The identifier of the area.</param>
+        /// <returns>True when some other area of the map is still held.</returns>
+        public bool Drop(string area)
+        {
+            int at = map.Areas.FindIndex(found => found.Id == area);
+            bool Keeps(int index) => index >= 0 && index < map.AreaTiles.Length && map.AreaTiles[index] == at;
+            bool KeepsCell(Cell cell) => map.Contains(cell) && Keeps(map.Index(cell));
+
+            for (int index = 0; index < map.Tiles.Length; index++)
+            {
+                if (Keeps(index))
+                {
+                    map.Tiles[index] = (byte)Ground.Void;
+                }
+            }
+
+            foreach (int index in map.Objects.Keys.Where(Keeps).ToList())
+            {
+                map.Objects.Remove(index);
+            }
+
+            foreach (int index in map.Soil.Keys.Where(Keeps).ToList())
+            {
+                map.Soil.Remove(index);
+            }
+
+            map.Buildings.RemoveAll(building => KeepsCell(new Cell(building.X, building.Y)));
+            map.Warps.RemoveAll(warp => KeepsCell(warp.From));
+            map.Held.Remove(area);
+            return map.Held.Count > 0;
+        }
+
         /// <summary>Tells whether a cell is on the settlement's farm plot, the paths and yards or the house plots, which nothing may be dropped or sprout on.</summary>
         /// <param name="cell">The cell.</param>
         /// <returns>True when it is reserved; always false off the settlement.</returns>
         public bool IsReserved(Cell cell)
-            => map.Id == "settlement" && ((cell.X is >= 7 and <= 38 && cell.Y is >= 13 and <= 43) || (cell.X is >= 49 and <= 62 && cell.Y is >= 38 and <= 46)
-                || (cell.X is >= 1 and <= 8 && cell.Y is >= 28 and <= 33) || (cell.X is >= 1 and <= 8 && cell.Y is >= 35 and <= 40) || (cell.X is >= 33 and <= 40 && cell.Y is >= 31 and <= 39));
+            => map.AreaAt(cell) == "settlement" && map.Local("settlement", cell) is var (x, y) && ((x is >= 7 and <= 38 && y is >= 13 and <= 43) || (x is >= 49 and <= 62 && y is >= 38 and <= 46)
+                || (x is >= 1 and <= 8 && y is >= 28 and <= 33) || (x is >= 1 and <= 8 && y is >= 35 and <= 40) || (x is >= 33 and <= 40 && y is >= 31 and <= 39));
+
+        /// <summary>Gets a tile in the coordinates its area was authored in.</summary>
+        /// <param name="area">The identifier of the area.</param>
+        /// <param name="cell">The tile on the map.</param>
+        /// <returns>The column and row counted from the area's corner.</returns>
+        public (int X, int Y) Local(string area, Cell cell)
+            => (cell.X - map.Origin(area).X, cell.Y - map.Origin(area).Y);
 
         /// <summary>Gets the cell outside the warden's arena gate: where a player is set down when carried out, and where friends and pets wait.</summary>
         public Cell ArenaGate => map.Buildings.FirstOrDefault(building => building.Id == "arena_gate") is { } found
             ? new Cell(found.Door.X, found.Door.Y + 1)
-            : map.Places["spawn"];
+            : map.PlaceOf("forest", "spawn");
 
         /// <summary>Tells whether an index is that of one of its tiles.</summary>
         /// <param name="index">The index.</param>
@@ -326,24 +561,27 @@ internal static class MapStateExtensions
         public bool Holds(int index)
             => index >= 0 && index < map.Tiles.Length;
 
-        /// <summary>Gets the words for where it is, as news of something lying there puts it.</summary>
-        public string Whereabouts => map.Id switch
-        {
-            "settlement" => "around the farm",
-            "isle" => "on Gull Isle",
-            "coast" => "on the coast",
-            "river" => "by the river",
-            "frostpeak" => "on Frostpeak",
-            "volcano" => "on the volcano",
-            "headland" => "on Gannet Head",
-            "seacave" => "in the sea cave",
-            "hollow" => "in the Steaming Hollow",
-            "skyholm" => "on Skyholm",
-            _ when map.Id.IsMine => "in the mine",
-            _ when map.Id.IsBarrow => "in the Sunken Barrow",
-            _ when map.Id.IsVault => "in the Undervault",
-            _ => $"in the {map.Id}",
-        };
+        /// <summary>Gets the words for where an area is, as news of something lying there puts it.</summary>
+        /// <param name="area">The identifier of the area.</param>
+        /// <returns>The words.</returns>
+        public string Whereabouts(string area)
+            => area switch
+            {
+                "settlement" => "around the farm",
+                "isle" => "on Gull Isle",
+                "coast" => "on the coast",
+                "river" => "by the river",
+                "frostpeak" => "on Frostpeak",
+                "volcano" => "on the volcano",
+                "headland" => "on Gannet Head",
+                "seacave" => "in the sea cave",
+                "hollow" => "in the Steaming Hollow",
+                "skyholm" => "on Skyholm",
+                _ when area.IsMine => "in the mine",
+                _ when area.IsBarrow => "in the Sunken Barrow",
+                _ when area.IsVault => "in the Undervault",
+                _ => $"in the {area}",
+            };
 
         /// <summary>Gets whether something solid stands on a tile that stops an arrow or a blow: a wall of rock or wood, a building, a tree, a stone or the like. Water, lava and drops do not.</summary>
         /// <param name="cell">The tile.</param>

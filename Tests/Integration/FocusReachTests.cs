@@ -91,7 +91,7 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
         }
 
         GameScreen post = await Show();
-        post.Menu.Open(MenuPage.Sign, "", new Cell(32, 24));
+        post.Menu.Open(MenuPage.Sign, "", TestAt.Of("settlement", 32, 24));
         await TestScene.Frames(4);
         Press(JoyButton.DpadDown);
         await TestScene.Frames(2);
@@ -161,10 +161,10 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
             (string Subject, Cell Cell)[] subjects = page switch
             {
                 MenuPage.Shop => [("bram", default), ("juniper", default), ("hazel", default), ("wren", default), ("cassius", default), ("merchant", default), ("caravan", default)],
-                MenuPage.Chest => [("", new Cell(30, 24)), ("", new Cell(31, 24))],
-                MenuPage.Sign => [("", new Cell(32, 24))],
-                MenuPage.Cauldron => [("", new Cell(33, 24))],
-                MenuPage.Travel => [("", new Cell(34, 24))],
+                MenuPage.Chest => [("", TestAt.Of("settlement", 30, 24)), ("", TestAt.Of("settlement", 31, 24))],
+                MenuPage.Sign => [("", TestAt.Of("settlement", 32, 24))],
+                MenuPage.Cauldron => [("", TestAt.Of("settlement", 33, 24))],
+                MenuPage.Travel => [("", TestAt.Of("settlement", 34, 24))],
                 MenuPage.Errand => [("rowan", default)],
                 _ => [("", default)],
             };
@@ -308,7 +308,7 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
             player.Relationships[info.Id] = new Relationship { Points = 1500 };
         }
 
-        (Cell Cell, string Item)[] placed = [(new(30, 24), "chest"), (new(31, 24), "harvest_golem"), (new(32, 24), "signpost"), (new(33, 24), "cauldron"), (new(34, 24), "waystone"), (new(35, 24), "waystone")];
+        (Cell Cell, string Item)[] placed = [(TestAt.Of("settlement", 30, 24), "chest"), (TestAt.Of("settlement", 31, 24), "harvest_golem"), (TestAt.Of("settlement", 32, 24), "signpost"), (TestAt.Of("settlement", 33, 24), "cauldron"), (TestAt.Of("settlement", 34, 24), "waystone"), (TestAt.Of("settlement", 35, 24), "waystone")];
 
         foreach ((Cell cell, string item) in placed)
         {

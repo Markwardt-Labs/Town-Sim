@@ -3,9 +3,11 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of buying, petting, collecting from, feeding and watching farm animals.</summary>
 internal sealed class RanchTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell yard = new(55, 43);
+    private readonly Cell yard = TestAt.Of("settlement", 55, 43);
     private TestGame game = null!;
     private PlayerState player = null!;
+
+    private Cell Origin => game.Farm.Origin("settlement");
 
     /// <summary>Stands a player in a clear animal yard.</summary>
     [Setup]
@@ -92,7 +94,7 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(100_000 - (3 * 400) - (3 * 700));
         game.State.Animals.Select(animal => animal.Name).Distinct().Count().ShouldBe(6);
         game.State.Animals.Select(animal => animal.Id).Distinct().Count().ShouldBe(6);
-        game.State.Animals.ShouldAllBe(animal => animal.X >= 50 && animal.X < 63 && animal.Y >= 42 && animal.Y < 45);
+        game.State.Animals.ShouldAllBe(animal => animal.X >= Origin.X + 50 && animal.X < Origin.X + 63 && animal.Y >= Origin.Y + 42 && animal.Y < Origin.Y + 45);
 
         Buy("cow");
         game.Messages.ShouldContain("A cow needs a barn to live in.");
@@ -129,7 +131,7 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         game.Services.Ranch.Tend(game.Context, player, new Cell(yard.X + 3, yard.Y)).ShouldBeFalse();
         game.Stand(player, new Cell(yard.X - 4, yard.Y));
         game.Services.Ranch.Tend(game.Context, player, yard).ShouldBeFalse();
-        game.Stand(player, yard, "forest");
+        game.Stand(player, TestAt.Of("forest", 20, 20), "forest");
         game.Services.Ranch.Tend(game.Context, player, yard).ShouldBeFalse();
     }
 
@@ -185,7 +187,7 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         game.World.Total("hay").ShouldBe(12);
         player.Inventory.CountOf("hay").ShouldBe(0);
         game.Messages.ShouldContain("The coop holds 12 hay for rainy days.");
-        player.Map.ShouldBe("settlement");
+        game.State.AreaOf(player).ShouldBe("settlement");
 
         game.Hold(player, null);
         game.Send(player, CommandKind.Interact, coop.Door);
@@ -216,7 +218,7 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
 
             (game.State.Phase, game.World.Weather, game.World.Day) = (DayPhase.Morning, Weather.Sunny, 1);
             game.Run(0.2f);
-            game.State.Animals.ShouldAllBe(animal => animal.Map == "settlement");
+            game.State.Animals.ShouldAllBe(animal => game.State.AreaOf(animal) == "settlement");
         }
     }
 
@@ -312,8 +314,8 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
             game.Services.Ranch.Update(game.Context, 0.1f);
             moved |= hen.Moving;
             left |= hen.FacingLeft;
-            hen.X.ShouldBeInRange(50.4f, 62.6f);
-            hen.Y.ShouldBeInRange(42.4f, 45.2f);
+            hen.X.ShouldBeInRange(Origin.X + 50.4f, Origin.X + 62.6f);
+            hen.Y.ShouldBeInRange(Origin.Y + 42.4f, Origin.Y + 45.2f);
 
             if (hen.Moving && hen.X < before)
             {
@@ -352,7 +354,7 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
 
     private BuildingState Raise(string id, int x, int width)
     {
-        BuildingState raised = new() { Id = id, Sprite = id, X = x, Y = 39, Width = width, Height = 3 };
+        BuildingState raised = new() { Id = id, Sprite = id, X = Origin.X + x, Y = Origin.Y + 39, Width = width, Height = 3 };
         game.Farm.Buildings.Add(raised);
         return raised;
     }

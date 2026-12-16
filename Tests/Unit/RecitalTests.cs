@@ -2,9 +2,9 @@ namespace Markwardt.TownSim;
 
 internal sealed class RecitalTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell harp = new(30, 30);
-    private readonly Cell piano = new(32, 30);
-    private readonly Cell drum = new(31, 32);
+    private readonly Cell harp = TestAt.Of("settlement", 30, 30);
+    private readonly Cell piano = TestAt.Of("settlement", 32, 30);
+    private readonly Cell drum = TestAt.Of("settlement", 31, 32);
 
     [Test]
     public void PlayingAnInstrumentSoundsItAndOccupiesThePlayer()
@@ -55,7 +55,7 @@ internal sealed class RecitalTests(Node testScene) : TestClass(testScene)
         game.State.Sounding.ShouldHaveSingleItem();
 
         SimContext other = new(game.Services.Simulations.NewWorld(9), game.Services.Catalog, new Random(9));
-        game.Services.Recital.Play(other, game.Player, other.State.Maps["settlement"], harp, new MapObject { Kind = ObjectKind.Placed, Item = "harp" });
+        game.Services.Recital.Play(other, game.Player, other.State.MapOf("settlement")!, harp, new MapObject { Kind = ObjectKind.Placed, Item = "harp" });
 
         other.Events.ShouldContain(happened => happened.Kind == SimEventKind.Sound && happened.Text == "tune_harp");
         game.Services.Json.Read<GameState>(game.Services.Json.Write(game.State)).Sounding.ShouldBeEmpty();

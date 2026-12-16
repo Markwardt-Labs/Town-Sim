@@ -40,11 +40,11 @@ internal sealed class Hoards : IHoards
         }
 
         // Only places that can be walked to hold anything worth the reading. The reef counts only once a farmer can dive to it.
-        List<MapState> open = [.. places
+        List<Zone> open = [.. places
             .Concat(context.State.CanDive ? ["reef"] : [])
-            .Where(id => context.State.Maps.ContainsKey(id)
+            .Where(id => context.State.MapOf(id) is not null
                 && !context.Catalog.Obstacles.Any(obstacle => obstacle.Area == id && !context.State.World.Cleared.Contains(obstacle.Id)))
-            .Select(id => context.State.Maps[id])];
+            .Select(id => context.State.ZoneOf(id)!)];
 
         if (open.Count == 0)
         {
@@ -52,8 +52,9 @@ internal sealed class Hoards : IHoards
             return;
         }
 
-        MapState map = open[context.Random.Next(open.Count)];
-        List<Cell> spots = Spots(context, map);
+        Zone zone = open[context.Random.Next(open.Count)];
+        MapState map = zone.Map;
+        List<Cell> spots = Spots(context, zone);
 
         if (spots.Count == 0 || !player.Inventory.Remove("treasure_map"))
         {
@@ -62,7 +63,7 @@ internal sealed class Hoards : IHoards
 
         Cell spot = spots[context.Random.Next(spots.Count)];
         player.Treasure = new TreasureState { Map = map.Id, X = spot.X, Y = spot.Y };
-        string where = map.Id switch { "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", "headland" => "on Gannet Head", "hollow" => "in the Steaming Hollow", _ => $"in the {map.Id}" };
+        string where = zone.Id switch { "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", "headland" => "on Gannet Head", "hollow" => "in the Steaming Hollow", _ => $"in the {zone.Id}" };
         context.Toast(player.Id, $"An X {where}. Open the map (M, or the right stick) there and bring a hoe.");
         context.Sound("pick", player.Map, player.X, player.Y);
     }
@@ -96,11 +97,13 @@ internal sealed class Hoards : IHoards
         => context.Active.FirstOrDefault(other => other.Treasure is { } hunt && hunt.Map == map.Id && hunt.X == target.X && hunt.Y == target.Y);
 
     // Open ground that can be walked to from a way in, trees and rocks being no more than a delay.
-    private List<Cell> Spots(ISimContext context, MapState map)
+    private List<Cell> Spots(ISimContext context, Zone zone)
     {
-        // No way on any map leads down to the reef, so it is walked from where one lands.
-        Queue<Cell> frontier = new(context.State.Maps.Values.SelectMany(from => from.Warps).Where(warp => warp.Map == map.Id).Select(warp => warp.To)
-            .Concat(map.Id == "reef" ? [map.Places["spawn"]] : []));
+        MapState map = zone.Map;
+
+        // No way on any map leads down to the reef, so it is walked from where one lands; elsewhere it is walked from where one comes in.
+        Queue<Cell> frontier = new(context.State.Maps.Values.SelectMany(from => from.Warps).Where(warp => warp.Map == map.Id && zone.Holds(warp.To)).Select(warp => warp.To)
+            .Concat(map.TryPlace(zone.Id, "spawn", out Cell landing) ? [landing] : []));
         HashSet<Cell> seen = [.. frontier];
         List<Cell> spots = [];
 
@@ -115,7 +118,7 @@ internal sealed class Hoards : IHoards
 
             foreach (Cell next in (ReadOnlySpan<Cell>)[new(cell.X + 1, cell.Y), new(cell.X - 1, cell.Y), new(cell.X, cell.Y + 1), new(cell.X, cell.Y - 1)])
             {
-                if (next.X >= 0 && next.Y >= 0 && next.X < map.Width && next.Y < map.Height && seen.Add(next)
+                if (zone.Holds(next) && seen.Add(next)
                     && map.GroundAt(next) is not (Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.Chasm or Ground.Crag or Ground.Lava)
                     && map.BuildingAt(next) is null
                     && map.ObjectAt(next) is not { Kind: ObjectKind.Scenery or ObjectKind.Obstacle })

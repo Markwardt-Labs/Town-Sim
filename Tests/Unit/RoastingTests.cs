@@ -2,7 +2,7 @@ namespace Markwardt.TownSim;
 
 internal sealed class RoastingTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell fire = new(30, 30);
+    private readonly Cell fire = TestAt.Of("settlement", 30, 30);
 
     [Test]
     public void WhatIsHeldToTheFireComesOffToasted()

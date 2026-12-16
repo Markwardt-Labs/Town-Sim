@@ -153,7 +153,7 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
         await TestScene.Frames();
         int before = screen.All<Sprite2D>().Count(sprite => sprite is not Effect);
 
-        game.State.Shoals[player.Map] = new ShoalState { X = (int)player.X, Y = (int)player.Y, Left = 3 };
+        game.State.Shoals[game.State.AreaOf(player)] = new ShoalState { X = (int)player.X, Y = (int)player.Y, Left = 3 };
         screen._Process(0.05);
         await TestScene.Frames();
         screen.All<Sprite2D>().Count(sprite => sprite is not Effect).ShouldBe(before + 1);

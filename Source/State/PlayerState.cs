@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>One player's character, which is kept with the save also while they are away.</summary>
-internal sealed class PlayerState
+internal sealed class PlayerState : IPlaced
 {
     private Appearance? appearance;
 

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of mulch and bone meal.</summary>
 internal sealed class SoilCareTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
     private SoilState soil = null!;
@@ -140,7 +140,7 @@ internal sealed class SoilCareTests(Node testScene) : TestClass(testScene)
 
         GameState read = game.Services.Json.Read<GameState>(game.Services.Json.Write(game.State));
 
-        SoilState kept = read.Maps["settlement"].SoilAt(spot)!;
+        SoilState kept = read.MapOf("settlement")!.SoilAt(spot)!;
         kept.Mulched.ShouldBeTrue();
         kept.Fed.ShouldBeTrue();
     }

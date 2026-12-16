@@ -39,20 +39,20 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
     public void FootstepsRaiseDust()
     {
         PlayerState player = game.Player;
-        game.Stand(player, new Cell(20, 20));
+        game.Stand(player, TestAt.Of("settlement", 20, 20));
         player.Moving = true;
 
         for (int x = 20; x < 30; x++)
         {
-            game.Farm.SetGround(new Cell(x, 20), Ground.Dirt);
-            game.Farm.SetGround(new Cell(x, 22), Ground.Grass);
+            game.Farm.SetGround(TestAt.Of("settlement", x, 20), Ground.Dirt);
+            game.Farm.SetGround(TestAt.Of("settlement", x, 22), Ground.Grass);
         }
 
         Walk(player, 20, 20, 10);
         Effects("fx_mote").ShouldBeGreaterThan(2);
 
         layer.GetChildren().ToList().ForEach(child => child.Free());
-        game.Stand(player, new Cell(20, 22));
+        game.Stand(player, TestAt.Of("settlement", 20, 22));
         Walk(player, 20, 22, 10);
         layer.GetChildCount().ShouldBe(0);
     }
@@ -62,12 +62,12 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
     public void SnowKeepsFootprints()
     {
         PlayerState player = game.Player;
-        game.Stand(player, new Cell(20, 22));
+        game.Stand(player, TestAt.Of("settlement", 20, 22));
         player.Moving = true;
 
         for (int x = 20; x < 30; x++)
         {
-            game.Farm.SetGround(new Cell(x, 22), Ground.Grass);
+            game.Farm.SetGround(TestAt.Of("settlement", x, 22), Ground.Grass);
         }
 
         Walk(player, 20, 22, 10);
@@ -89,12 +89,12 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
     public void WadingMakesRipples()
     {
         PlayerState player = game.Player;
-        game.Stand(player, new Cell(20, 20));
+        game.Stand(player, TestAt.Of("settlement", 20, 20));
         player.Moving = false;
 
         for (int x = 20; x < 30; x++)
         {
-            game.Farm.SetGround(new Cell(x, 20), Ground.Onsen);
+            game.Farm.SetGround(TestAt.Of("settlement", x, 20), Ground.Onsen);
         }
 
         Walk(player, 20, 20, 10);
@@ -109,7 +109,7 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
     public void SwingsMakeAMark()
     {
         PlayerState player = game.Player;
-        game.Stand(player, new Cell(20, 20));
+        game.Stand(player, TestAt.Of("settlement", 20, 20));
         game.Hold(player, "watering_can");
         ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         layer.GetChildCount().ShouldBe(0);
@@ -129,23 +129,23 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
     public void SowingRaisesDirt()
     {
         PlayerState player = game.Player;
-        game.Stand(player, new Cell(20, 20));
-        game.Farm.Soil[game.Farm.Index(new Cell(30, 30))] = new SoilState { Crop = "parsnip" };
-        game.Farm.Soil[game.Farm.Index(new Cell(31, 30))] = new SoilState();
+        game.Stand(player, TestAt.Of("settlement", 20, 20));
+        game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 30, 30))] = new SoilState { Crop = "parsnip" };
+        game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 31, 30))] = new SoilState();
         ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         Effects("fx_mote").ShouldBe(0);
 
-        game.Farm.Soil[game.Farm.Index(new Cell(31, 30))].Crop = "corn";
+        game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 31, 30))].Crop = "corn";
         ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         Effects("fx_mote").ShouldBe(2);
 
         ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         Effects("fx_mote").ShouldBe(2);
 
-        game.Farm.Soil[game.Farm.Index(new Cell(31, 30))].Crop = null;
-        game.Farm.Soil.Remove(game.Farm.Index(new Cell(30, 30)));
+        game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 31, 30))].Crop = null;
+        game.Farm.Soil.Remove(game.Farm.Index(TestAt.Of("settlement", 30, 30)));
         ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
-        game.Farm.Soil[game.Farm.Index(new Cell(30, 30))] = new SoilState { Crop = "kale" };
+        game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 30, 30))] = new SoilState { Crop = "kale" };
         ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         Effects("fx_mote").ShouldBe(4);
     }
@@ -239,10 +239,12 @@ internal sealed class AmbienceTests(Node testScene) : TestClass(testScene)
 
     private void Walk(PlayerState player, float x, float y, int strides)
     {
+        Cell origin = TestAt.Of("settlement", (int)x, (int)y);
+
         for (int stride = 0; stride < strides; stride++)
         {
-            player.X = x + 0.5f + (stride * 0.5f);
-            player.Y = y + 0.6f;
+            player.X = origin.X + 0.5f + (stride * 0.5f);
+            player.Y = origin.Y + 0.6f;
             ambience.Step(layer, game.State, game.Farm, waters, player.Id, view, 0.1f);
         }
     }

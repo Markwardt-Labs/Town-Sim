@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>An animal that lives with the players.</summary>
-internal sealed class PetState
+internal sealed class PetState : IPlaced
 {
     /// <summary>Gets or sets the identifier.</summary>
     public int Id { get; set; }
@@ -13,7 +13,7 @@ internal sealed class PetState
     public string Name { get; set; } = "";
 
     /// <summary>Gets or sets the map it is on.</summary>
-    public string Map { get; set; } = "settlement";
+    public string Map { get; set; } = "overworld";
 
     /// <summary>Gets or sets the position in tiles.</summary>
     public float X { get; set; }

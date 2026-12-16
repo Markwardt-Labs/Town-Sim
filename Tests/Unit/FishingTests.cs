@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of casting, bites and landing.</summary>
 internal sealed class FishingTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell water = new(38, 41);
+    private readonly Cell water = TestAt.Of("settlement", 38, 41);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -14,8 +14,8 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
         game = new TestGame();
         player = game.Player;
         game.Farm.GroundAt(water).ShouldBe(Ground.Water);
-        game.Clear(game.Farm, new Cell(34, 41), 2);
-        game.Stand(player, new Cell(35, 41));
+        game.Clear(game.Farm, TestAt.Of("settlement", 34, 41), 2);
+        game.Stand(player, TestAt.Of("settlement", 35, 41));
         game.Hold(player, "rod");
     }
 
@@ -25,7 +25,7 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
     {
         Cast();
         player.Activity.ShouldBe(PlayerActivity.Casting);
-        player.Bobber.Y.ShouldBe(41);
+        player.Bobber.Y.ShouldBe(water.Y);
 
         SimEvent bite = Bite();
         player.Activity.ShouldBe(PlayerActivity.Reeling);
@@ -172,7 +172,7 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
     {
         player.Inventory.Add(game.Services.Catalog.Items["bait"], 1);
         TestGame without = new();
-        without.Stand(without.Player, new Cell(35, 41));
+        without.Stand(without.Player, TestAt.Of("settlement", 35, 41));
         without.Hold(without.Player, "rod");
         without.Send(without.Player, CommandKind.Use, water);
 
@@ -191,7 +191,7 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
         int Difficulty(string rod, bool finn)
         {
             TestGame other = new();
-            other.Stand(other.Player, new Cell(35, 41));
+            other.Stand(other.Player, TestAt.Of("settlement", 35, 41));
 
             if (finn)
             {
@@ -214,8 +214,8 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ThereIsNoFishingOnLand()
     {
-        game.Stand(player, new Cell(14, 34));
-        game.Send(player, CommandKind.Use, new Cell(15, 34));
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
+        game.Send(player, CommandKind.Use, TestAt.Of("settlement", 15, 34));
 
         player.Activity.ShouldBe(PlayerActivity.Idle);
     }

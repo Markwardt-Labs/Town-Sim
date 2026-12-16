@@ -67,7 +67,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         screen.All<ActorSprite>().Count().ShouldBe(actors + 1);
         screen.Words().ShouldContain("Fern");
 
-        game.Stand(player, new Cell(14, 34));
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
         await Settle();
         screen.Words().ShouldNotContain("Fern");
     }
@@ -103,7 +103,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
     [Test]
     public void TheWardrobeIsOfferedAnywhere()
     {
-        game.Stand(player, new Cell(14, 34));
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
         menu.Open(MenuPage.Pack);
         Refresh();
         menu.Press("Change appearance");
@@ -183,9 +183,9 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
     [Test]
     public async Task NeighboursJoinADance()
     {
-        game.Stand(player, new Cell(14, 34));
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
         VillagerState rowan = game.State.Villagers["rowan"];
-        (rowan.Arrived, rowan.Map, rowan.X, rowan.Y) = (true, "settlement", player.X + 1.5f, player.Y);
+        (rowan.Arrived, rowan.Map, rowan.X, rowan.Y) = (true, game.Farm.Id, player.X + 1.5f, player.Y);
         await Settle();
         session.Pending.Add(new SimEvent { Kind = SimEventKind.Emote, Text = player.Id, Value = 4 });
         Tick();
@@ -204,7 +204,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
     [Test]
     public async Task AGestureShowsForAMoment()
     {
-        game.Stand(player, new Cell(14, 34));
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
         await Settle();
         ActorSprite farmer = screen.All<ActorSprite>().Single(actor => actor.Position.DistanceTo(new Vector2(player.X * 16, (player.Y * 16) + 2)) < 1);
         int parts = Parts(farmer);

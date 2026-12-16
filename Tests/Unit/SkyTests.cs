@@ -136,7 +136,7 @@ internal sealed class SkyTests(Node testScene) : TestClass(testScene)
         game.Services.Sky.Update(game.Context);
         player.Energy.ShouldBe(50);
 
-        game.Stand(player, new Cell(40, 36));
+        game.Stand(player, TestAt.Of("settlement", 40, 36));
         game.Services.Sky.Update(game.Context);
         game.Services.Sky.Update(game.Context);
 
@@ -191,7 +191,7 @@ internal sealed class SkyTests(Node testScene) : TestClass(testScene)
 
         game.Send(player, CommandKind.EndTalk);
         game.State.Villagers["ione"].Arrived = false;
-        Cell spot = new(20, 30);
+        Cell spot = TestAt.Of("settlement", 20, 30);
         game.Clear(game.Farm, spot);
         game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "telescope", Health = 1 };
         game.Stand(player, new Cell(spot.X - 1, spot.Y));
@@ -261,8 +261,8 @@ internal sealed class SkyTests(Node testScene) : TestClass(testScene)
     {
         game.World.Sky = sky;
         SimContext context = new(game.State, game.Services.Catalog, new Random(3));
-        MapState river = game.State.Maps["river"];
-        player.Map = "river";
+        MapState river = game.State.MapOf("river")!;
+        player.Map = "overworld";
         Cell water = Enumerable.Range(0, river.Width * river.Height).Select(river.CellAt).First(cell => river.GroundAt(cell) == Ground.Water);
         game.Services.Fishing.Cast(context, player, water).ShouldBeTrue();
         return player.ActivitySeconds;

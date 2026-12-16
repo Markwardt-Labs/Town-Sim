@@ -21,10 +21,10 @@ internal sealed class WeatherDressTests(Node testScene) : TestClass(testScene)
     [Test]
     public void WhatFallsDependsOnTheMap()
     {
-        new MapState { Id = "settlement", Width = 1, Height = 1 }.Falling(Weather.Rain).ShouldBe(Weather.Rain);
-        new MapState { Id = "home", Width = 1, Height = 1 }.Falling(Weather.Storm).ShouldBe(Weather.Sunny);
-        new MapState { Id = "frostpeak", Width = 1, Height = 1 }.Falling(Weather.Storm).ShouldBe(Weather.Snow);
-        new MapState { Id = "dunes", Width = 1, Height = 1 }.Falling(Weather.Snow).ShouldBe(Weather.Sunny);
+        new MapState { Id = "settlement", Width = 1, Height = 1 }.Falling(Weather.Rain, "settlement").ShouldBe(Weather.Rain);
+        new MapState { Id = "home", Width = 1, Height = 1 }.Falling(Weather.Storm, "home").ShouldBe(Weather.Sunny);
+        new MapState { Id = "frostpeak", Width = 1, Height = 1 }.Falling(Weather.Storm, "frostpeak").ShouldBe(Weather.Snow);
+        new MapState { Id = "dunes", Width = 1, Height = 1 }.Falling(Weather.Snow, "dunes").ShouldBe(Weather.Sunny);
     }
 
     /// <summary>The first cover of a day warms a villager who goes without, and later ones that day add nothing.</summary>

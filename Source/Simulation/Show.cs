@@ -93,7 +93,7 @@ internal sealed class Show : IShow
     }
 
     private IEnumerable<string> Entries(ISimContext context)
-        => context.State.Maps["settlement"].Objects.Values
+        => context.State.MapOf("settlement")!.Objects.Values
             .Where(found => found is { Kind: ObjectKind.Placed, Item: "pedestal", Text: not null })
             .Select(found => found.Text!)
             .Distinct();

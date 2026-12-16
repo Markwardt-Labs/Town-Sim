@@ -28,7 +28,7 @@ internal sealed class VillagerLifeTests(Node testScene) : TestClass(testScene)
         (MathF.Abs(rowan.X - x) + MathF.Abs(rowan.Y - y)).ShouldBeGreaterThan(0.1f);
         Update(600);
 
-        Cell plaza = game.Farm.Places["plaza"];
+        Cell plaza = game.Farm.PlaceOf("settlement", "plaza");
         MathF.Abs(rowan.X - plaza.X).ShouldBeLessThan(5);
         MathF.Abs(rowan.Y - plaza.Y).ShouldBeLessThan(3);
         rowan.Moving.ShouldBeFalse();
@@ -47,7 +47,7 @@ internal sealed class VillagerLifeTests(Node testScene) : TestClass(testScene)
 
         Plan("work");
         Update(0.1f);
-        rowan.Map.ShouldBe("settlement");
+        game.State.AreaOf(rowan).ShouldBe("settlement");
     }
 
     /// <summary>With no way through they turn up rather than being stranded.</summary>
@@ -63,11 +63,11 @@ internal sealed class VillagerLifeTests(Node testScene) : TestClass(testScene)
 
         Plan("plaza");
         Update(0.1f);
-        MathF.Abs(rowan.Y - game.Farm.Places["plaza"].Y).ShouldBeGreaterThan(3);
+        MathF.Abs(rowan.Y - game.Farm.PlaceOf("settlement", "plaza").Y).ShouldBeGreaterThan(3);
 
         Update(10);
 
-        MathF.Abs(rowan.Y - game.Farm.Places["plaza"].Y).ShouldBeLessThan(3);
+        MathF.Abs(rowan.Y - game.Farm.PlaceOf("settlement", "plaza").Y).ShouldBeLessThan(3);
     }
 
     /// <summary>A villager in a talk stands still, and speech bubbles fade.</summary>
@@ -146,7 +146,7 @@ internal sealed class VillagerLifeTests(Node testScene) : TestClass(testScene)
         Update(20);
         rowan.Bubble.ShouldBe("Morning!");
 
-        game.Stand(game.Player, new Cell(30, 26));
+        game.Stand(game.Player, TestAt.Of("settlement", 30, 26));
         Update(20);
         rowan.Bubble.ShouldBeEmpty();
     }

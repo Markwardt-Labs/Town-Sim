@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of practice, levels and what levels are worth.</summary>
 internal sealed class SkillTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell plot = new(14, 34);
+    private readonly Cell plot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -164,7 +164,7 @@ internal sealed class SkillTests(Node testScene) : TestClass(testScene)
         other.Player.Practice[SkillKind.Fishing] = practice;
         other.Player.Buff = buff;
         other.Player.BuffUntil = 1000;
-        other.Stand(other.Player, new Cell(35, 41));
+        other.Stand(other.Player, TestAt.Of("settlement", 35, 41));
         other.Player.Activity = PlayerActivity.Casting;
         other.Player.ActivitySeconds = 0.01f;
         other.Services.Fishing.Update(other.Context, other.Player, 0.1f);

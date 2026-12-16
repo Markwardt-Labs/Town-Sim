@@ -149,7 +149,7 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
     /// <inheritdoc />
     public void CarryOut(ISimContext context, PlayerState player)
     {
-        MapState forest = context.State.Maps["forest"];
+        MapState forest = context.State.MapOf("forest")!;
         Cell gate = forest.ArenaGate;
 
         if (player.Activity == PlayerActivity.Downed)

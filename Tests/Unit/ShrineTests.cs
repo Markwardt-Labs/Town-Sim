@@ -3,8 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of making offerings at the forest shrine and of the boons they win.</summary>
 internal sealed class ShrineTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell door = new(11, 9);
-    private readonly Cell foot = new(11, 10);
+    private readonly Cell door = TestAt.Of("forest", 11, 9);
+    private readonly Cell foot = TestAt.Of("forest", 11, 10);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -88,7 +88,7 @@ internal sealed class ShrineTests(Node testScene) : TestClass(testScene)
         game.World.Boons.Add("verdant");
         Offer("verdant");
         game.World.Boons.Clear();
-        game.Stand(player, new Cell(20, 20));
+        game.Stand(player, TestAt.Of("forest", 20, 20));
         Offer("verdant");
 
         player.Inventory.CountOf("parsnip").ShouldBe(5);
@@ -148,8 +148,8 @@ internal sealed class ShrineTests(Node testScene) : TestClass(testScene)
 
         game.World.Boons.Count.ShouldBe(6);
         game.World.Money.ShouldBe(money + 10000);
-        game.State.Maps["forest"].Buildings.Single(building => building.Id == "shrine").Sprite.ShouldBe("shrine_lit");
-        game.Context.ChangedMaps.ShouldContain("forest");
+        game.State.MapOf("forest")!.Buildings.Single(building => building.Id == "shrine").Sprite.ShouldBe("shrine_lit");
+        game.Context.ChangedMaps.ShouldContain(game.State.MapOf("forest")!.Id);
         player.MaxEnergy.ShouldBe(250);
         player.MaxHealth.ShouldBe(130);
         game.Services.Achievements.Check(game.Context);
@@ -182,7 +182,7 @@ internal sealed class ShrineTests(Node testScene) : TestClass(testScene)
     private int Grown(bool blessed, int roll)
     {
         TestGame night = new();
-        Cell plot = new(14, 34);
+        Cell plot = TestAt.Of("forest", 14, 34);
         night.Clear(night.Farm, plot);
         SoilState soil = new() { Crop = "parsnip", Watered = true };
         night.Farm.Soil[night.Farm.Index(plot)] = soil;

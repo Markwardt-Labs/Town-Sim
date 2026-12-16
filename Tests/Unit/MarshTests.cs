@@ -18,27 +18,26 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheMarshIsLaidOut()
     {
-        MapState marsh = game.State.Maps["marsh"];
-        Cell[] cells = [.. Enumerable.Range(0, marsh.Width * marsh.Height).Select(marsh.CellAt)];
+        MapState marsh = game.State.MapOf("marsh")!;
+        Cell[] cells = [.. marsh.CellsOf("marsh")];
 
         cells.ShouldContain(cell => marsh.GroundAt(cell) == Ground.Mud);
         cells.ShouldContain(cell => marsh.GroundAt(cell) == Ground.Water);
-        marsh.Warps.ShouldNotBeEmpty();
-        marsh.Warps.ShouldAllBe(warp => warp.Map == "forest");
-        marsh.IsBlocked(marsh.Places["spawn"]).ShouldBeFalse();
-        marsh.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Treasure);
-        marsh.Objects.Values.Where(found => found.Kind == ObjectKind.Forage).ShouldAllBe(found => found.Item == "cattail" || found.Item == "lotus" || found.Item == "bog_myrtle");
+        marsh.BordersOf("marsh").ShouldContain("forest");
+        marsh.IsBlocked(marsh.PlaceOf("marsh", "spawn")).ShouldBeFalse();
+        Things().Select(pair => pair.Value).ShouldContain(found => found.Kind == ObjectKind.Treasure);
+        Things().Select(pair => pair.Value).Where(found => found.Kind == ObjectKind.Forage).ShouldAllBe(found => found.Item == "cattail" || found.Item == "lotus" || found.Item == "bog_myrtle");
     }
 
     /// <summary>The boardwalk is mended with the herbalist's help, and the way south leads there and back.</summary>
     [Test]
     public void TheBoardwalkOpensTheMarsh()
     {
-        MapState forest = game.State.Maps["forest"];
-        Cell planks = new(34, 38);
+        MapState forest = game.State.MapOf("forest")!;
+        Cell planks = TestAt.Of("forest", 34, 38);
         forest.ObjectAt(planks)!.Item.ShouldBe("boardwalk");
-        forest.ObjectAt(new Cell(35, 38))!.Item.ShouldBe("boardwalk");
-        game.Stand(player, new Cell(34, 37), "forest");
+        forest.ObjectAt(TestAt.Of("forest", 35, 38))!.Item.ShouldBe("boardwalk");
+        game.Stand(player, TestAt.Of("forest", 34, 37), "forest");
 
         game.Send(player, CommandKind.Interact, planks);
         game.Messages.ShouldContain(message => message.Contains("You will need"));
@@ -57,38 +56,34 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("wood").ShouldBe(0);
         player.Inventory.CountOf("fiber").ShouldBe(0);
         forest.ObjectAt(planks).ShouldBeNull();
-        forest.ObjectAt(new Cell(35, 38)).ShouldBeNull();
+        forest.ObjectAt(TestAt.Of("forest", 35, 38)).ShouldBeNull();
 
         game.State.Enemies.Clear();
-        game.Walk(player, 0, 1);
-        game.Run(0.8f);
-        player.Map.ShouldBe("marsh");
+        WalkInto("marsh", 1);
         game.Walk(player, 0, 0);
         game.State.Enemies.Clear();
-        game.Walk(player, 0, -1);
-        game.Run(1.2f);
-        player.Map.ShouldBe("forest");
+        WalkInto("forest", -1);
     }
 
     /// <summary>Marsh plants, weeds and dig spots come up overnight on open mud and grass, within their limits.</summary>
     [Test]
     public void TheMarshSproutsOvernight()
     {
-        MapState marsh = game.State.Maps["marsh"];
+        MapState marsh = game.State.MapOf("marsh")!;
 
         foreach ((int day, string[] expected) in (ReadOnlySpan<(int, string[])>)[(1, ["cattail", "bog_myrtle", "wild_mushroom"]), (29, ["cattail", "lotus", "bog_myrtle"]), (85, ["bog_myrtle", "glowcap"])])
         {
-            marsh.Objects.Clear();
+            Wipe();
             game.World.Day = day;
             game.Services.Days.Advance(game.Context);
 
             // What drifts on the open water comes by its own rule, and is left out here.
-            List<MapObject> forage = [.. Ashore(marsh).Where(found => found.Kind == ObjectKind.Forage)];
+            List<MapObject> forage = [.. Ashore().Where(found => found.Kind == ObjectKind.Forage)];
             forage.Count.ShouldBe(4);
             forage.ShouldAllBe(found => expected.Contains(found.Item));
-            marsh.Objects.Values.Count(found => found.Kind == ObjectKind.Weed).ShouldBe(3);
-            marsh.Objects.Values.Count(found => found.Kind == ObjectKind.DigSpot).ShouldBe(1);
-            marsh.Objects.Keys.Where(index => marsh.GroundAt(marsh.CellAt(index)) != Ground.Water).ShouldAllBe(index => marsh.GroundAt(marsh.CellAt(index)) == Ground.Mud || marsh.GroundAt(marsh.CellAt(index)) == Ground.Grass);
+            Things().Count(pair => pair.Value.Kind == ObjectKind.Weed).ShouldBe(3);
+            Things().Count(pair => pair.Value.Kind == ObjectKind.DigSpot).ShouldBe(1);
+            Things().Select(pair => pair.Key).Where(index => marsh.GroundAt(marsh.CellAt(index)) != Ground.Water).ShouldAllBe(index => marsh.GroundAt(marsh.CellAt(index)) == Ground.Mud || marsh.GroundAt(marsh.CellAt(index)) == Ground.Grass);
         }
 
         for (int night = 0; night < 30; night++)
@@ -96,8 +91,8 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
             game.Services.Days.Advance(game.Context);
         }
 
-        Ashore(marsh).Count(found => found.Kind == ObjectKind.Forage).ShouldBeLessThanOrEqualTo(17);
-        marsh.Objects.Values.Count(found => found.Kind == ObjectKind.DigSpot).ShouldBeLessThanOrEqualTo(3);
+        Ashore().Count(found => found.Kind == ObjectKind.Forage).ShouldBeLessThanOrEqualTo(17);
+        Things().Count(pair => pair.Value.Kind == ObjectKind.DigSpot).ShouldBeLessThanOrEqualTo(3);
     }
 
     /// <summary>Toads and mosquitoes roam there from the start and again each morning.</summary>
@@ -118,29 +113,30 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
     [Test]
     public void OnlyTheMosquitoCrossesWater()
     {
-        MapState marsh = game.State.Maps["marsh"];
+        MapState marsh = game.State.MapOf("marsh")!;
 
         for (int y = 3; y <= 9; y++)
         {
             for (int x = 3; x <= 12; x++)
             {
-                marsh.Objects.Remove(marsh.Index(new Cell(x, y)));
-                marsh.SetGround(new Cell(x, y), x is 7 or 8 ? Ground.Water : Ground.Mud);
+                Cell cell = TestAt.Of("marsh", x, y);
+                marsh.Objects.Remove(marsh.Index(cell));
+                marsh.SetGround(cell, x is 7 or 8 ? Ground.Water : Ground.Mud);
             }
         }
 
         game.State.Enemies.Clear();
-        game.Stand(player, new Cell(10, 6), "marsh");
-        EnemyState toad = Foe("toad", new Cell(5, 5));
-        EnemyState mosquito = Foe("mosquito", new Cell(5, 7));
+        game.Stand(player, TestAt.Of("marsh", 10, 6), "marsh");
+        EnemyState toad = Foe("toad", TestAt.Of("marsh", 5, 5));
+        EnemyState mosquito = Foe("mosquito", TestAt.Of("marsh", 5, 7));
 
         for (int step = 0; step < 15; step++)
         {
             game.Services.Combat.Update(game.Context, 0.1f);
         }
 
-        toad.X.ShouldBeLessThan(7.5f);
-        mosquito.X.ShouldBeGreaterThan(8f);
+        toad.X.ShouldBeLessThan(TestAt.Of("marsh", 0, 0).X + 7.5f);
+        mosquito.X.ShouldBeGreaterThan(TestAt.Of("marsh", 0, 0).X + 8f);
     }
 
     /// <summary>The storyteller can make nothing happen in the marsh while it is cut off.</summary>
@@ -159,18 +155,17 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheStorytellerActsInAnOpenMarsh()
     {
-        MapState marsh = game.State.Maps["marsh"];
         game.World.Cleared.Add("boardwalk");
         game.NewsDay();
-        marsh.Objects.Clear();
+        Wipe();
         int toads = Count("toad");
 
         Encounter("monsters").ShouldBe("It happened.");
         Encounter("forage").ShouldBe("It happened.");
 
         Count("toad").ShouldBe(toads + 2);
-        marsh.Objects.Count.ShouldBe(4);
-        marsh.Objects.Values.ShouldAllBe(found => found.Item == "cattail" || found.Item == "lotus" || found.Item == "bog_myrtle");
+        Things().Count().ShouldBe(4);
+        Things().Select(pair => pair.Value).ShouldAllBe(found => found.Item == "cattail" || found.Item == "lotus" || found.Item == "bog_myrtle");
         game.Arrive("rowan");
         game.Services.Director.PostBounty(game.Context, "rowan", "mosquito", 2, "x").ShouldBe("Posted.");
     }
@@ -194,11 +189,11 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
     }
 
     private int Count(string kind)
-        => game.State.Enemies.Count(enemy => enemy.Map == "marsh" && enemy.Kind == kind);
+        => game.State.Enemies.Count(enemy => game.State.AreaOf(enemy) == "marsh" && enemy.Kind == kind);
 
     private EnemyState Foe(string kind, Cell cell)
     {
-        EnemyState enemy = new() { Id = game.World.NextId++, Kind = kind, Map = "marsh", X = cell.X + 0.5f, Y = cell.Y + 0.6f, Health = 50 };
+        EnemyState enemy = new() { Id = game.World.NextId++, Kind = kind, Map = game.State.MapOf("marsh")!.Id, X = cell.X + 0.5f, Y = cell.Y + 0.6f, Health = 50 };
         game.State.Enemies.Add(enemy);
         return enemy;
     }
@@ -206,6 +201,37 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
     private string Encounter(string kind)
         => game.Services.Director.Encounter(game.Context, kind, "marsh", 2, "");
 
-    private IEnumerable<MapObject> Ashore(MapState map)
-        => map.Objects.Where(pair => map.GroundAt(map.CellAt(pair.Key)) != Ground.Water).Select(pair => pair.Value);
+    private void WalkInto(string area, int down)
+    {
+        game.Walk(player, 0, down);
+
+        for (int step = 0; step < 40 && game.State.AreaOf(player) != area; step++)
+        {
+            game.Run(0.1f);
+        }
+
+        game.State.AreaOf(player).ShouldBe(area);
+    }
+
+    private IEnumerable<KeyValuePair<int, MapObject>> Things()
+    {
+        MapState map = game.State.MapOf("marsh")!;
+        return map.Objects.Where(pair => map.AreaAt(map.CellAt(pair.Key)) == "marsh");
+    }
+
+    private void Wipe()
+    {
+        MapState map = game.State.MapOf("marsh")!;
+
+        foreach (int index in Things().Select(pair => pair.Key).ToList())
+        {
+            map.Objects.Remove(index);
+        }
+    }
+
+    private IEnumerable<MapObject> Ashore()
+    {
+        MapState map = game.State.MapOf("marsh")!;
+        return Things().Where(pair => map.GroundAt(map.CellAt(pair.Key)) != Ground.Water).Select(pair => pair.Value);
+    }
 }

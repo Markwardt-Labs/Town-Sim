@@ -59,7 +59,8 @@ internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
 
         world.LostBy = loser;
         world.LostFound = false;
-        context.Announce($"{context.Catalog.Villager(loser)!.Name} has lost their {Thing(context, loser)} somewhere {context.State.Maps[world.LostMap].Whereabouts}.");
+        MapState lost = context.State.Maps[world.LostMap];
+        context.Announce($"{context.Catalog.Villager(loser)!.Name} has lost their {Thing(context, loser)} somewhere {lost.Whereabouts(lost.AreaAt(lost.CellAt(world.LostCell)))}.");
     }
 
     /// <inheritdoc />
@@ -119,15 +120,19 @@ internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
     {
         List<string> open = [.. context.State.World.Cleared
             .Select(id => context.Catalog.Obstacles.First(obstacle => obstacle.Id == id).Area)
-            .Where(area => !area.IsUnderground && context.State.Maps.ContainsKey(area))
+            .Where(area => !area.IsUnderground && context.State.MapOf(area) is not null)
             .Append("settlement")
             .Order(StringComparer.Ordinal)];
-        MapState map = context.State.Maps[open[context.Random.Next(open.Count)]];
-        Cell start = map.Places.TryGetValue("spawn", out Cell spawn) ? spawn : map.Places["plaza"];
+        Zone zone = context.State.ZoneOf(open[context.Random.Next(open.Count)])!;
+        MapState map = zone.Map;
+        Cell start = map.TryPlace(zone.Id, "spawn", out Cell spawn) ? spawn : map.PlaceOf(zone.Id, "plaza");
 
         for (int attempt = 0; attempt < 60; attempt++)
         {
-            Cell cell = new(context.Random.Next(1, map.Width - 1), context.Random.Next(1, map.Height - 1));
+            if (zone.Pick(context.Random, 1) is not { } cell)
+            {
+                break;
+            }
 
             if (map.IsBlocked(cell) || map.GroundAt(cell) is Ground.Ice or Ground.Spring or Ground.Basalt or Ground.Onsen || map.ObjectAt(cell) is not null || map.BuildingAt(cell) is not null
                 || map.SoilAt(cell) is not null || pathfinder.Find(map, start, cell).Count == 0)

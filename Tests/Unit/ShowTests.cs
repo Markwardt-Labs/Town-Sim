@@ -124,29 +124,6 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
         game.World.Letters.ShouldContain(letter => letter.Gift == "show_rosette" && !letter.Read);
     }
 
-    /// <summary>A crown stored after saves were looked over leaves others still able to earn theirs.</summary>
-    [Test]
-    public void StoredCrownsAreNotedOnlyOnce()
-    {
-        foreach (ErrandInfo errand in game.Services.Catalog.Errands.Where(errand => errand.Villager != "odile"))
-        {
-            player.Errands.Add(errand.Villager);
-        }
-
-        MapObject chest = new() { Kind = ObjectKind.Placed, Item = "chest", Contents = [new ItemStack { Item = "crown", Count = 1 }] };
-        game.Farm.Objects[game.Farm.Index(new Cell(24, 32))] = chest;
-
-        game.Services.Upgrade.Apply(game.State);
-
-        player.Crowned.ShouldBeFalse();
-
-        // A save from before anything was noted is still looked over.
-        game.World.Count("crowns_noted", -1);
-        game.Services.Upgrade.Apply(game.State);
-
-        player.Crowned.ShouldBeTrue();
-    }
-
     /// <summary>Nothing is judged on other days or with nothing on show.</summary>
     [Test]
     public void ThereIsNoShowWithoutEntries()

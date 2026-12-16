@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the chest that bites.</summary>
 internal sealed class MimicTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell lair = new(40, 36);
+    private readonly Cell lair = TestAt.Of("settlement", 40, 36);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -64,7 +64,7 @@ internal sealed class MimicTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ADogLeavesItBe()
     {
-        game.State.Pets.Add(new PetState { Id = 700, Kind = "dog", Name = "Biscuit", Map = "settlement", X = player.X, Y = player.Y, Follows = player.Id, Affection = 100 });
+        game.State.Pets.Add(new PetState { Id = 700, Kind = "dog", Name = "Biscuit", Map = "overworld", X = player.X, Y = player.Y, Follows = player.Id, Affection = 100 });
         game.Stand(player, new Cell(lair.X - 3, lair.Y));
 
         game.Run(5);

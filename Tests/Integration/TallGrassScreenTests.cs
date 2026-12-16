@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of how tall grass shows and rustles.</summary>
 internal sealed class TallGrassScreenTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(45, 36);
+    private readonly Cell spot = TestAt.Of("settlement", 45, 36);
     private ScreenServices screens = null!;
 
     /// <summary>Loads the art.</summary>
@@ -26,7 +26,7 @@ internal sealed class TallGrassScreenTests(Node testScene) : TestClass(testScene
         TestScene.AddChild(screen);
         screen._Process(0.05);
         await TestScene.Frames();
-        Sprite2D tuft = screen.All<Sprite2D>().First(sprite => screens.Art.IsLookOf(sprite.Texture, "tall_grass"));
+        Sprite2D tuft = screen.All<Sprite2D>().Where(sprite => screens.Art.IsLookOf(sprite.Texture, "tall_grass")).MinBy(sprite => sprite.Position.DistanceTo(new Vector2((spot.X * 16) + 8, (spot.Y * 16) + 16)))!;
 
         game.Player.X = spot.X + 0.5f;
         float most = 0;

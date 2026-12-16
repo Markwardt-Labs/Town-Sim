@@ -4,8 +4,9 @@ namespace Markwardt.TownSim;
 internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
 {
     private static readonly int[] seeds = [1, 7, 42, 1234, 99999];
-    private readonly MapGenerator generator = new(new Catalog());
+    private readonly MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog()));
     private readonly Pathfinder pathfinder = new();
+    private readonly Catalog catalog = new();
 
     /// <summary>The same seed always makes the same world, and another seed another.</summary>
     [Test]
@@ -30,7 +31,7 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
             MapState map = generator.Settlement(seed);
             Cell home = map.Places["home"];
             HashSet<Cell> before = Reach(map, home);
-            map.Warps.Select(warp => warp.Map).Distinct().Count().ShouldBe(4);
+            map.Warps.Select(Destination).Distinct().Count().ShouldBe(4);
             map.Warps.ShouldAllBe(warp => !before.Contains(warp.From));
 
             foreach (int index in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Obstacle).Select(pair => pair.Key).ToList())
@@ -169,7 +170,7 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
                 HashSet<Cell> reached = Reach(map, map.Places["spawn"]);
                 map.Warps.ShouldNotBeEmpty();
                 // The ways to the coast and the highlands are shut until cleared; every other way out is open.
-                map.Warps.Where(warp => warp.Map is not ("coast" or "highlands" or "marsh" or "dunes" or "isle" or "frostpeak" or "volcano" or "headland" or "hollow")).ShouldAllBe(warp => reached.Contains(warp.From), $"{map.Id} seed {seed}");
+                map.Warps.Where(warp => Destination(warp) is not ("coast" or "highlands" or "marsh" or "dunes" or "isle" or "frostpeak" or "volcano" or "headland" or "hollow")).ShouldAllBe(warp => reached.Contains(warp.From), $"{map.Id} seed {seed}");
             }
 
             MapState marsh = generator.Marsh(seed);
@@ -187,7 +188,7 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
     {
         foreach (int seed in seeds)
         {
-            Dictionary<string, MapState> maps = new MapState[] { generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Isle(seed), generator.Frostpeak(seed), generator.Reef(seed), generator.Volcano(seed), generator.Headland(seed), generator.SeaCave(seed), generator.Hollow(seed) }.ToDictionary(map => map.Id);
+            Dictionary<string, MapState> maps = new MapState[] { generator.Overworld(seed), generator.Isles(seed), generator.Reef(seed), generator.SeaCave(seed) }.ToDictionary(map => map.Id);
 
             foreach (Warp warp in maps.Values.SelectMany(map => map.Warps).Where(warp => maps.ContainsKey(warp.Map)))
             {
@@ -300,4 +301,7 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
 
         return seen;
     }
+
+    private string Destination(Warp warp)
+        => catalog.Regions.FirstOrDefault(region => warp.To.X >= region.X && warp.To.X < region.X + region.Width && warp.To.Y >= region.Y && warp.To.Y < region.Y + region.Height && region.Map == warp.Map)?.Area ?? warp.Map;
 }

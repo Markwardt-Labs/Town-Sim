@@ -18,8 +18,8 @@ internal sealed class SkyUpkeepTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ATelescopeReadsAQuietSky()
     {
-        Cell stand = new(14, 34);
-        Cell spot = new(15, 34);
+        Cell stand = TestAt.Of("settlement", 14, 34);
+        Cell spot = TestAt.Of("settlement", 15, 34);
         game.Clear(game.Farm, stand, 3);
         game.Stand(player, stand);
         game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "telescope", Health = 1 };

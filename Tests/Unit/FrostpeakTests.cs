@@ -26,7 +26,7 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
             reached.ShouldContain(new Cell(32, 21), $"seed {seed}");
             reached.ShouldContain(new Cell(39, 6), $"seed {seed}");
             reached.ShouldContain(new Cell(5, 11), $"seed {seed}");
-            peak.Warps.ShouldAllBe(warp => warp.Map == "highlands" && reached.Contains(warp.From), $"seed {seed}");
+            peak.Warps.ShouldAllBe(warp => warp.Map == "overworld" && reached.Contains(warp.From), $"seed {seed}");
 
             MapState highlands = game.Services.Generator.Highlands(seed);
             highlands.ObjectAt(new Cell(21, 1))!.Item.ShouldBe("icefall");
@@ -39,8 +39,8 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheSmithThawsTheIcefall()
     {
-        MapState highlands = game.State.Maps["highlands"];
-        Cell ice = new(21, 1);
+        MapState highlands = game.State.MapOf("highlands")!;
+        Cell ice = TestAt.Of("highlands", 21, 1);
         game.Arrive("bram");
         game.Services.Settlement.Goals(game.Context).ShouldNotContain(goal => goal.Contains("frozen icefall"));
         game.World.Cleared.Add("rockfall");
@@ -50,7 +50,7 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
         Carry("coal", 40);
         Carry("wood", 80);
         Carry("gold_bar", 2);
-        game.Stand(player, new Cell(21, 2), "highlands");
+        game.Stand(player, TestAt.Of("highlands", 21, 2), "highlands");
         game.Send(player, CommandKind.Interact, ice);
 
         game.World.Cleared.ShouldContain("icefall");
@@ -59,13 +59,13 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
 
         game.State.Enemies.Clear();
         game.Walk(player, 0, -1);
-        game.Run(0.8f);
-        player.Map.ShouldBe("frostpeak");
+        WalkUntil("frostpeak");
+        game.State.AreaOf(player).ShouldBe("frostpeak");
         game.Walk(player, 0, 0);
         game.State.Enemies.Clear();
         game.Walk(player, 0, 1);
-        game.Run(1.2f);
-        player.Map.ShouldBe("highlands");
+        WalkUntil("highlands");
+        game.State.AreaOf(player).ShouldBe("highlands");
     }
 
     /// <summary>The hot spring mends a farmer in or beside it a little at a time, and nobody farther off.</summary>
@@ -73,20 +73,20 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
     public void TheHotSpringMendsSlowly()
     {
         game.State.Enemies.Clear();
-        Weary(new Cell(32, 21));
+        Weary(TestAt.Of("frostpeak", 32, 21));
         game.Run(2);
         player.Energy.ShouldBe(10);
         game.Run(4.5f);
         player.Energy.ShouldBe(22);
         player.Health.ShouldBe(26);
 
-        game.State.Maps["frostpeak"].GroundAt(new Cell(27, 21)).ShouldNotBe(Ground.Spring);
-        game.State.Maps["frostpeak"].GroundAt(new Cell(28, 21)).ShouldBe(Ground.Spring);
-        Weary(new Cell(27, 21));
+        game.State.MapOf("frostpeak")!.GroundAt(TestAt.Of("frostpeak", 27, 21)).ShouldNotBe(Ground.Spring);
+        game.State.MapOf("frostpeak")!.GroundAt(TestAt.Of("frostpeak", 28, 21)).ShouldBe(Ground.Spring);
+        Weary(TestAt.Of("frostpeak", 27, 21));
         game.Run(3.5f);
         player.Energy.ShouldBe(16);
 
-        Weary(new Cell(21, 21));
+        Weary(TestAt.Of("frostpeak", 21, 21));
         game.Run(7);
         player.Energy.ShouldBe(10);
         player.Health.ShouldBe(20);
@@ -97,7 +97,7 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
     public void TheHotSpringWaitsForTheClock()
     {
         game.State.Enemies.Clear();
-        Weary(new Cell(32, 21));
+        Weary(TestAt.Of("frostpeak", 32, 21));
         game.Send(player, CommandKind.Menu, number: 1);
         game.Run(10);
 
@@ -128,11 +128,11 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
     public void TheIceCanBeFished()
     {
         game.State.Enemies.Clear();
-        game.Stand(player, new Cell(5, 11), "frostpeak");
+        game.Stand(player, TestAt.Of("frostpeak", 5, 11), "frostpeak");
         player.Facing = Direction.Right;
         game.Hold(player, "rod");
 
-        game.Use(player, new Cell(6, 11));
+        game.Use(player, TestAt.Of("frostpeak", 6, 11));
 
         player.Activity.ShouldBe(PlayerActivity.Casting);
     }
@@ -141,11 +141,11 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
     [Test]
     public void FrostiteIsMined()
     {
-        MapState peak = game.State.Maps["frostpeak"];
-        Cell vein = new(21, 20);
+        MapState peak = game.State.MapOf("frostpeak")!;
+        Cell vein = TestAt.Of("frostpeak", 21, 20);
         peak.Objects[peak.Index(vein)] = new MapObject { Kind = ObjectKind.Ore, Item = "ore_frost", Health = 1 };
         game.State.Enemies.Clear();
-        game.Stand(player, new Cell(21, 21), "frostpeak");
+        game.Stand(player, TestAt.Of("frostpeak", 21, 21), "frostpeak");
         game.Hold(player, "pickaxe");
 
         game.Use(player, vein);
@@ -190,22 +190,26 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ThePeakRestocksOvernight()
     {
-        MapState peak = game.State.Maps["frostpeak"];
-        peak.Objects.Clear();
+        MapState peak = game.State.MapOf("frostpeak")!;
+
+        foreach (int index in Here(peak).Select(pair => pair.Key).ToList())
+        {
+            peak.Objects.Remove(index);
+        }
 
         game.Services.Days.Advance(game.Context);
 
-        peak.Objects.Values.Count(found => found.Item is "frostberry" or "pine_nut" or "ice_bloom").ShouldBe(4);
-        peak.Objects.Values.Count(found => found.Item == "ore_frost").ShouldBe(3);
-        peak.Objects.Keys.ShouldAllBe(index => peak.GroundAt(peak.CellAt(index)) == Ground.Snow);
+        Here(peak).Count(pair => pair.Value.Item is "frostberry" or "pine_nut" or "ice_bloom").ShouldBe(4);
+        Here(peak).Count(pair => pair.Value.Item == "ore_frost").ShouldBe(3);
+        Here(peak).ShouldAllBe(pair => peak.GroundAt(peak.CellAt(pair.Key)) == Ground.Snow);
 
         for (int day = 0; day < 40; day++)
         {
             game.Services.Days.Advance(game.Context);
         }
 
-        peak.Objects.Values.Count(found => found.Kind == ObjectKind.Ore).ShouldBeLessThanOrEqualTo(22);
-        peak.Objects.Values.Count(found => found.Kind == ObjectKind.DigSpot).ShouldBe(3);
+        Here(peak).Count(pair => pair.Value.Kind == ObjectKind.Ore).ShouldBeLessThanOrEqualTo(22);
+        Here(peak).Count(pair => pair.Value.Kind == ObjectKind.DigSpot).ShouldBe(3);
     }
 
     /// <summary>Nothing from the peak is sold in a shop, and what is made of it is taught.</summary>
@@ -222,47 +226,22 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
         catalog.Achievements.ShouldContain(goal => goal.Total == "slain_yeti");
     }
 
-    /// <summary>A save from before the peak gains it and the icefall, keeping what players had in the way.</summary>
-    [Test]
-    public void AnOldSaveGetsThePeak()
+    private IEnumerable<KeyValuePair<int, MapObject>> Here(MapState peak)
+        => peak.Objects.Where(pair => peak.AreaAt(peak.CellAt(pair.Key)) == "frostpeak");
+
+    private void WalkUntil(string area)
     {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        state.Maps.Remove("frostpeak");
-        state.Enemies.RemoveAll(enemy => enemy.Map == "frostpeak");
-        MapState highlands = state.Maps["highlands"];
-        highlands.Warps.RemoveAll(warp => warp.Map == "frostpeak");
-
-        foreach (Cell cell in from y in Enumerable.Range(0, 10) from x in Enumerable.Range(21, 2) select new Cell(x, y))
+        for (int step = 0; step < 100 && game.State.AreaOf(player) != area; step++)
         {
-            highlands.SetGround(cell, Ground.Alpine);
-            highlands.Objects.Remove(highlands.Index(cell));
+            game.Run(0.1f);
         }
-
-        MapObject chest = new() { Kind = ObjectKind.Placed, Item = "chest", Contents = [new ItemStack { Item = "coal", Count = 7 }] };
-        highlands.Objects[highlands.Index(new Cell(21, 1))] = chest;
-        PlayerState hunter = new() { Id = "bo", Name = "Bo", Treasure = new TreasureState { Map = "highlands", X = 22, Y = 1 } };
-        state.Players[hunter.Id] = hunter;
-
-        game.Services.Upgrade.Apply(state);
-
-        state.Maps.ShouldContainKey("frostpeak");
-        highlands.Warps.Where(warp => warp.Map == "frostpeak").Select(warp => warp.From).ShouldBe([new Cell(21, 0), new Cell(22, 0)]);
-        highlands.ObjectAt(new Cell(21, 1))!.Item.ShouldBe("icefall");
-        Cell moved = highlands.CellAt(highlands.Objects.Single(pair => ReferenceEquals(pair.Value, chest)).Key);
-        (moved.X is 21 or 22 && moved.Y <= 9).ShouldBeFalse();
-        chest.Contents!.CountOf("coal").ShouldBe(7);
-        (hunter.Treasure!.X is 21 or 22 && hunter.Treasure.Y <= 9).ShouldBeFalse();
-
-        string once = game.Services.Json.Write(state);
-        game.Services.Upgrade.Apply(state);
-        game.Services.Json.Write(state).ShouldBe(once);
     }
 
     private void Carry(string item, int count)
         => player.Inventory.Add(game.Services.Catalog.Items[item], count);
 
     private int Count(string kind)
-        => game.State.Enemies.Count(enemy => enemy.Map == "frostpeak" && enemy.Kind == kind);
+        => game.State.Enemies.Count(enemy => game.State.AreaOf(enemy) == "frostpeak" && enemy.Kind == kind);
 
     private void Weary(Cell cell)
     {

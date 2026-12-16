@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of meals that linger, fertilizer, dig spots and gems.</summary>
 internal sealed class ProvisionTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -155,7 +155,7 @@ internal sealed class ProvisionTests(Node testScene) : TestClass(testScene)
 
     private HashSet<string> Break(string id, int rocks)
     {
-        MapState map = game.Services.Actions.Map(game.Context, id);
+        MapState map = id == "settlement" ? game.Farm : game.Services.Actions.Map(game.Context, id);
         Cell rock = id == "settlement" ? spot : new Cell(15, 12);
         map.Objects.Clear();
         game.State.Enemies.Clear();

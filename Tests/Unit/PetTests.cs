@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the pets.</summary>
 internal sealed class PetTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell field = new(14, 34);
+    private readonly Cell field = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -51,7 +51,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
 
         game.State.Pets.Select(pet => (pet.Kind, pet.Name)).ShouldBe([("cat", "Soot"), ("dog", "Bracken")]);
         game.State.Pets.Select(pet => pet.Id).Distinct().Count().ShouldBe(2);
-        game.State.Pets.ShouldAllBe(pet => pet.Map == "settlement" && pet.Follows == null);
+        game.State.Pets.ShouldAllBe(pet => game.State.AreaOf(pet) == "settlement" && pet.Follows == null);
         game.Messages.ShouldContain("Bracken the dog has come to live on the farm.");
     }
 
@@ -99,14 +99,14 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         Adopt("dog");
         PetState dog = game.State.Pets.Single();
         dog.Follows = player.Id;
-        game.Stand(player, new Cell(10, 30), "coast");
+        game.Stand(player, TestAt.Of("coast", 10, 30), "coast");
         player.Afloat = true;
-        MapState coast = game.State.Maps["coast"];
+        MapState coast = game.State.MapOf("coast")!;
 
         for (int step = 0; step < 20; step++)
         {
             game.Run(0.1f);
-            dog.Map.ShouldBe("coast");
+            game.State.AreaOf(dog).ShouldBe("coast");
             coast.GroundAt(new Cell((int)MathF.Floor(dog.X), (int)MathF.Floor(dog.Y))).ShouldNotBe(Ground.Water);
         }
     }
@@ -118,17 +118,17 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         Adopt("dog");
         PetState dog = game.State.Pets.Single();
         dog.Follows = player.Id;
-        game.Stand(player, new Cell(46, 31), "coast");
+        game.Stand(player, TestAt.Of("coast", 46, 31), "coast");
         player.Afloat = true;
         game.State.Enemies.Clear();
-        MapState coast = game.State.Maps["coast"];
+        MapState coast = game.State.MapOf("coast")!;
         game.Run(3);
 
         for (int step = 0; step < 20; step++)
         {
             game.Run(0.1f);
             dog.Moving.ShouldBeFalse();
-            dog.Map.ShouldBe("coast");
+            game.State.AreaOf(dog).ShouldBe("coast");
             coast.GroundAt(new Cell((int)MathF.Floor(dog.X), (int)MathF.Floor(dog.Y))).ShouldNotBe(Ground.Water);
         }
     }
@@ -141,7 +141,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         PetState rabbit = game.State.Pets.Single();
         rabbit.Follows = player.Id;
         rabbit.Affection = 100;
-        game.Stand(player, new Cell(46, 31), "coast");
+        game.Stand(player, TestAt.Of("coast", 46, 31), "coast");
         player.Afloat = true;
         player.Moving = true;
 
@@ -213,7 +213,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         game.Services.Pets.Tend(game.Context, player, cell).ShouldBeFalse();
 
         dog = Beside("cat");
-        dog.Map = "forest";
+        dog.Map = "home";
         Tend(dog).ShouldBeFalse();
         dog.Petted.ShouldBeFalse();
     }
@@ -267,10 +267,10 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         PetState dog = Beside("dog");
         dog.Follows = player.Id;
 
-        game.Services.Actions.Travel(game.Context, player, "forest", null);
+        game.Services.Actions.Travel(game.Context, player, "mine1", null);
         Step(0.1f);
 
-        dog.Map.ShouldBe("forest");
+        dog.Map.ShouldBe("mine1");
         MathF.Abs(dog.X - player.X).ShouldBeLessThan(2);
         MathF.Abs(dog.Y - player.Y).ShouldBeLessThan(2);
 
@@ -299,7 +299,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         PetState dog = Beside("dog");
         game.Simulation.Join("Bo");
         dog.Follows = player.Id;
-        game.Services.Actions.Travel(game.Context, player, "forest", null);
+        game.Services.Actions.Travel(game.Context, player, "mine1", null);
         Step(0.1f);
 
         game.Simulation.Leave(player.Id);
@@ -391,7 +391,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         string[] dogFinds = ["geode", "ancient_coin", "bone", "clay_idol", "wild_mushroom"];
         string[] catFinds = ["sardine", "carp", "perch", "shell", "mint_herb"];
         game.State.Drops.Count.ShouldBeInRange(10, 80);
-        game.State.Drops.ShouldAllBe(drop => drop.Map == "settlement" && drop.Count == 1 && (dogFinds.Contains(drop.Item) || catFinds.Contains(drop.Item)));
+        game.State.Drops.ShouldAllBe(drop => game.State.AreaOf(drop) == "settlement" && drop.Count == 1 && (dogFinds.Contains(drop.Item) || catFinds.Contains(drop.Item)));
         game.State.Drops.ShouldContain(drop => dogFinds.Contains(drop.Item));
         game.State.Drops.ShouldContain(drop => catFinds.Contains(drop.Item));
         game.State.Drops.ShouldAllBe(drop => game.Services.Catalog.Items.ContainsKey(drop.Item));
@@ -443,7 +443,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
 
         game.Clear(game.Farm, field, 8);
         game.Stand(player, field);
-        game.Context.Drop("wood", 1, "settlement", player.X + 5, player.Y);
+        game.Context.Drop("wood", 1, game.Farm.Id, player.X + 5, player.Y);
         DropState drop = game.State.Drops.Last();
         game.Run(0.2f);
         drop.X.ShouldBeLessThan(player.X + 5);
@@ -459,7 +459,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         PetState rabbit = Beside("rabbit");
         rabbit.Follows = player.Id;
         rabbit.Affection = 60;
-        player.Map = "settlement";
+        player.Map = "overworld";
         player.Moving = true;
 
         for (int step = 0; step < 100; step++)
@@ -480,7 +480,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         game.Meet(player, "rowan");
         PetState parrot = Beside("parrot");
         game.Meet(player, "rowan");
-        parrot.Map = "settlement";
+        parrot.Map = "overworld";
         parrot.Follows = player.Id;
         parrot.Affection = 60;
         parrot.X = player.X;
@@ -509,7 +509,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
     private int Difficulty()
     {
         game.Context.Events.Clear();
-        player.Map = "coast";
+        player.Map = "overworld";
         player.Activity = PlayerActivity.Casting;
         player.ActivitySeconds = 0;
         Fishing fishing = new(game.Services.Skills, game.Services.Festivals, game.Services.Pages, game.Services.Bottles, game.Services.Library, game.Services.Shoals);
@@ -610,7 +610,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
     private void AtHome(PetState pet)
     {
         Cell door = game.Services.Generator.DoorOf("player");
-        pet.Map.ShouldBe("settlement");
+        game.State.AreaOf(pet).ShouldBe("settlement");
         pet.X.ShouldBe(door.X + (pet.Kind == "dog" ? -0.5f : 1.5f));
         pet.Y.ShouldBe(door.Y + 1.6f);
     }

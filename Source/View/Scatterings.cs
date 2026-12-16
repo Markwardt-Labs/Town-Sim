@@ -10,8 +10,9 @@ internal interface IScatterings
     /// <param name="layer">The node the pictures are put in, which sorts them with everything else.</param>
     /// <param name="state">The game.</param>
     /// <param name="map">The map being shown.</param>
+    /// <param name="area">The area of the map the viewer stands in, whose weather and season it shows.</param>
     /// <returns>Where something has just flown apart, in pixels, or null when nothing has.</returns>
-    Vector2? Step(Node2D layer, GameState state, MapState map);
+    Vector2? Step(Node2D layer, GameState state, MapState map, string area);
 }
 
 /// <inheritdoc />
@@ -40,9 +41,9 @@ internal sealed class Scatterings(IArt art) : IScatterings
     }
 
     /// <inheritdoc />
-    public Vector2? Step(Node2D layer, GameState state, MapState map)
+    public Vector2? Step(Node2D layer, GameState state, MapState map, string area)
     {
-        if (Kind(state.World.Season, map) is not { } kind)
+        if (Kind(state.World.Season, map, area) is not { } kind)
         {
             Clear();
             return null;
@@ -87,11 +88,11 @@ internal sealed class Scatterings(IArt art) : IScatterings
     }
 
     // The kind is also the name of its picture, and of the one left behind with "_scatter" after it.
-    private string? Kind(Season season, MapState map)
+    private string? Kind(Season season, MapState map, string area)
         => map.IsIndoors ? null
             // It is always spring above the clouds.
             : map.Id == "skyholm" ? "dandelions"
-            : map.Snowbound(season) ? "snow_drift"
+            : map.Snowbound(season, area) ? "snow_drift"
             : season switch { Season.Spring => "dandelions", Season.Summer => "meadow_tuft", Season.Fall => "leaf_pile", _ => null };
 
     private bool Lies(MapState map, Cell cell)

@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>An item lying on the ground.</summary>
-internal sealed class DropState
+internal sealed class DropState : IPlaced
 {
     /// <summary>Gets or sets the identifier.</summary>
     public int Id { get; set; }

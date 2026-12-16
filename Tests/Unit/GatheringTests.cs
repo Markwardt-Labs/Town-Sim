@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of chopping, mining, foraging and placing through player commands.</summary>
 internal sealed class GatheringTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -128,7 +128,7 @@ internal sealed class GatheringTests(Node testScene) : TestClass(testScene)
         game.World.Total("forage").ShouldBe(1);
 
         game.Arrive("elowen");
-        game.State.Villagers["elowen"].Map = "forest";
+        game.State.Villagers["elowen"].Map = "overworld";
 
         for (int pick = 0; pick < 30; pick++)
         {

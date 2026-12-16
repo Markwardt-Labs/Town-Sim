@@ -32,7 +32,7 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         game.Walk(ada, 0, -1);
         game.Run(2);
 
-        ada.Map.ShouldBe("settlement");
+        game.State.AreaOf(ada).ShouldBe("settlement");
         game.Messages.Count(message => message == "Rowan's door is shut for the night.").ShouldBe(1);
 
         game.Walk(ada, 0, -1);
@@ -82,9 +82,11 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
     {
         game.Services.Actions.Map(game.Context, "mine1");
 
+        Cell wood = game.At("forest", 5, 5);
+
         for (int number = 0; number < 70; number++)
         {
-            game.Context.Drop("wood", 1, "forest", 5, 5);
+            game.Context.Drop("wood", 1, game.Farm.Id, wood.X, wood.Y);
         }
 
         game.Context.Drop("stone", 1, "mine1", 5, 5);
@@ -93,9 +95,9 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         game.Sleep();
 
         game.State.Drops.Count.ShouldBe(60);
-        game.State.Drops.Count(drop => drop.Map == "forest").ShouldBe(59);
+        game.State.Drops.Count(drop => game.State.AreaOf(drop) == "forest").ShouldBe(59);
         game.State.Drops[^1].Id.ShouldBe(newest);
-        game.State.Drops[^1].Map.ShouldBe("settlement", "what lay in the mine is carried out");
+        game.State.AreaOf(game.State.Drops[^1]).ShouldBe("settlement", "what lay in the mine is carried out");
     }
 
     /// <summary>Only three answers a day move a friendship, however often a talk is begun anew.</summary>
@@ -130,7 +132,7 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
     [Test]
     public void BuildingReplantsFruitTrees()
     {
-        MapState farm = game.State.Maps["settlement"];
+        MapState farm = game.State.MapOf("settlement")!;
         Cell door = game.Services.Generator.DoorOf("rowan");
         farm.Objects[farm.Index(door)] = new MapObject { Kind = ObjectKind.FruitTree, Item = "apple", Health = 6, Age = 9 };
         game.World.Count("wood", 20);
@@ -170,22 +172,5 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         game.Run(1);
 
         ada.Map.ShouldBe("home");
-    }
-
-    /// <summary>A torch left where the causeway now lies cannot stand in for the obstacle.</summary>
-    [Test]
-    public void AnOldSaveCannotWalkPastTheCauseway()
-    {
-        MapState river = game.State.Maps["river"];
-        river.Warps.RemoveAll(warp => warp.Map == "coast");
-        river.Objects[river.Index(new Cell(46, 10))] = new MapObject { Kind = ObjectKind.Placed, Item = "torch", Health = 1 };
-        river.Objects.Remove(river.Index(new Cell(46, 11)));
-        game.State.Maps.Remove("coast");
-
-        game.Services.Upgrade.Apply(game.State);
-
-        river.ObjectAt(new Cell(46, 10))!.Kind.ShouldBe(ObjectKind.Obstacle);
-        river.ObjectAt(new Cell(46, 11))!.Kind.ShouldBe(ObjectKind.Obstacle);
-        river.Objects.Values.ShouldContain(found => found.Item == "torch");
     }
 }

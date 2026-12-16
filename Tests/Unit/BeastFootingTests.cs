@@ -9,10 +9,10 @@ internal sealed class BeastFootingTests(Node testScene) : TestClass(testScene)
     {
         TestGame game = new();
         PlayerState player = game.Player;
-        Cell cell = new(20, 20);
+        Cell cell = TestAt.Of("settlement", 20, 20);
         game.Clear(game.Farm, cell);
-        game.Stand(player, new Cell(19, 20));
-        PetState pet = new() { Id = 900, Kind = "cat", Map = "settlement", X = 21.1f, Y = 20.6f };
+        game.Stand(player, TestAt.Of("settlement", 19, 20));
+        PetState pet = new() { Id = 900, Kind = "cat", Map = game.Farm.Id, X = cell.X + 1.1f, Y = cell.Y + 0.6f };
         game.State.Pets.Add(pet);
 
         foreach (string item in (string[])["chest", "cherry_sapling"])
@@ -23,10 +23,10 @@ internal sealed class BeastFootingTests(Node testScene) : TestClass(testScene)
         }
 
         game.State.Pets.Clear();
-        game.State.Animals.Add(new AnimalState { Id = 901, Kind = "chicken", X = 20.5f, Y = 20.6f });
+        game.State.Animals.Add(new AnimalState { Id = 901, Kind = "chicken", X = cell.X + 0.5f, Y = cell.Y + 0.6f });
         game.State.HasBeastOn(game.Farm, cell).ShouldBeTrue();
         game.State.Animals.Clear();
-        game.State.Slimes.Add(new SlimeState { Id = 902, X = 20.5f, Y = 20.6f });
+        game.State.Slimes.Add(new SlimeState { Id = 902, X = cell.X + 0.5f, Y = cell.Y + 0.6f });
         game.State.HasBeastOn(game.Farm, cell).ShouldBeTrue();
         game.State.Slimes.Clear();
         pet.Follows = player.Id;
@@ -43,10 +43,9 @@ internal sealed class BeastFootingTests(Node testScene) : TestClass(testScene)
         TestGame game = new();
         MapState farm = game.Farm;
 
-        for (int index = 0; index < farm.Width * farm.Height; index++)
+        foreach (Cell cell in new Zone(farm, "settlement").Cells)
         {
-            Cell cell = farm.CellAt(index);
-            game.State.Animals.Add(new AnimalState { Id = 1000 + index, Kind = "chicken", X = cell.X + 0.5f, Y = cell.Y + 0.6f });
+            game.State.Animals.Add(new AnimalState { Id = 1000 + farm.Index(cell), Kind = "chicken", X = cell.X + 0.5f, Y = cell.Y + 0.6f });
         }
 
         foreach (string kind in (string[])["meteor", "treasure", "forage"])
@@ -63,7 +62,8 @@ internal sealed class BeastFootingTests(Node testScene) : TestClass(testScene)
     public void NoTreeGrowsUpUnderABeast()
     {
         TestGame game = new();
-        PetState pet = new() { Id = 900, Kind = "cat", Name = "Soot", Map = "settlement", X = 21.5f, Y = 20.6f };
+        Cell start = TestAt.Of("settlement", 21, 20);
+        PetState pet = new() { Id = 900, Kind = "cat", Name = "Soot", Map = game.Farm.Id, X = start.X + 0.5f, Y = start.Y + 0.6f };
         game.State.Pets.Add(pet);
 
         // The first night sends the pet to where it sleeps out, which is where it will be every night after.

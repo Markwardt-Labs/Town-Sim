@@ -3,8 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of what the screen offers around the rowboat.</summary>
 internal sealed class BoatScreensTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell water = new(38, 41);
-    private readonly Cell bank = new(35, 41);
+    private readonly Cell water = TestAt.Of("settlement", 38, 41);
+    private readonly Cell bank = TestAt.Of("settlement", 35, 41);
     private ScreenServices screens = null!;
 
     /// <summary>Loads the art.</summary>

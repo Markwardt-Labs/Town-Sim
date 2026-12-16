@@ -61,21 +61,22 @@ internal sealed class Shoals(ISkills skills) : IShoals
         state.Glints.Clear();
 
         // In a fixed order, so that the same dice stir the same waters.
-        foreach (MapState map in state.Maps.Values.Where(map => !map.Id.IsUnderground).OrderBy(map => map.Id, StringComparer.Ordinal))
+        foreach (Zone zone in state.Zones().Where(zone => !zone.Map.Id.IsUnderground).OrderBy(zone => zone.Id, StringComparer.Ordinal))
         {
-            List<Cell> shore = Seen(map, Shore(map));
+            MapState map = zone.Map;
+            List<Cell> shore = Seen(map, Shore(zone));
 
             if (shore.Count > 0 && context.Random.Next(100) < chance)
             {
                 Cell at = shore[context.Random.Next(shore.Count)];
-                state.Shoals[map.Id] = new ShoalState { X = at.X, Y = at.Y, Left = fish };
+                state.Shoals[zone.Id] = new ShoalState { X = at.X, Y = at.Y, Left = fish };
             }
 
             // A roofed pool holds no river gravel.
             if (shore.Count > 0 && !map.IsIndoors && context.Random.Next(100) < gleam)
             {
                 Cell at = shore[context.Random.Next(shore.Count)];
-                state.Glints[map.Id] = new ShoalState { X = at.X, Y = at.Y, Left = washes };
+                state.Glints[zone.Id] = new ShoalState { X = at.X, Y = at.Y, Left = washes };
             }
         }
     }
@@ -83,7 +84,7 @@ internal sealed class Shoals(ISkills skills) : IShoals
     /// <inheritdoc />
     public void Pan(ISimContext context, PlayerState player, MapState map, Cell water)
     {
-        if (map.GroundAt(water) != Ground.Water || !context.State.Glints.TryGetValue(map.Id, out ShoalState? glint) || Math.Abs(glint.X - water.X) > 1 || Math.Abs(glint.Y - water.Y) > 1)
+        if (map.GroundAt(water) != Ground.Water || !context.State.Glints.TryGetValue(map.AreaAt(water), out ShoalState? glint) || Math.Abs(glint.X - water.X) > 1 || Math.Abs(glint.Y - water.Y) > 1)
         {
             context.Toast(player.Id, "Nothing glints there. Look for a sparkle in the shallows.");
             return;
@@ -120,29 +121,34 @@ internal sealed class Shoals(ISkills skills) : IShoals
 
         if (--glint.Left <= 0)
         {
-            context.State.Glints.Remove(map.Id);
+            context.State.Glints.Remove(map.AreaAt(water));
         }
     }
 
     /// <inheritdoc />
     public bool Stirring(ISimContext context, string map, Cell water)
-        => context.State.Shoals.TryGetValue(map, out ShoalState? shoal) && Math.Abs(shoal.X - water.X) <= 1 && Math.Abs(shoal.Y - water.Y) <= 1;
+        => context.State.Shoals.TryGetValue(Area(context, map, water), out ShoalState? shoal) && Math.Abs(shoal.X - water.X) <= 1 && Math.Abs(shoal.Y - water.Y) <= 1;
 
     /// <inheritdoc />
     public void Take(ISimContext context, string map, Cell water)
     {
-        if (Stirring(context, map, water) && --context.State.Shoals[map].Left <= 0)
+        if (Stirring(context, map, water) && --context.State.Shoals[Area(context, map, water)].Left <= 0)
         {
-            context.State.Shoals.Remove(map);
+            context.State.Shoals.Remove(Area(context, map, water));
         }
     }
 
+    private string Area(ISimContext context, string map, Cell water)
+        => context.State.Maps.TryGetValue(map, out MapState? found) ? found.AreaAt(water) : map;
+
     // Water with ground to stand on beside it, so that a patch can always be reached with a cast.
-    private List<Cell> Shore(MapState map)
-        => [.. Enumerable.Range(0, map.Width * map.Height)
-            .Select(map.CellAt)
+    private List<Cell> Shore(Zone zone)
+    {
+        MapState map = zone.Map;
+        return [.. zone.Cells
             .Where(cell => map.GroundAt(cell) == Ground.Water && ((Cell[])[new(cell.X - 1, cell.Y), new(cell.X + 1, cell.Y), new(cell.X, cell.Y - 1), new(cell.X, cell.Y + 1)])
                 .Any(beside => beside.X >= 0 && beside.Y >= 0 && beside.X < map.Width && beside.Y < map.Height && !map.IsBlocked(beside)))];
+    }
 
     // A crown hangs over the water north of its trunk, where a ripple or a sparkle would go unseen.
     private List<Cell> Seen(MapState map, List<Cell> shore)

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of how villagers and farmers dress for the weather on screen.</summary>
 internal sealed class WeatherDressScreensTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(30, 30);
+    private readonly Cell spot = TestAt.Of("settlement", 30, 30);
     private ScreenServices screens = null!;
     private TestGame game = null!;
     private FakeSession session = null!;

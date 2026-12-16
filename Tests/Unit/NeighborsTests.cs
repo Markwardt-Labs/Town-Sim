@@ -71,7 +71,7 @@ internal sealed class NeighborsTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("Marigold finds nothing that wants doing today.");
 
         SoilState soil = new();
-        game.Farm.Soil[game.Farm.Index(new Cell(14, 34))] = soil;
+        game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 14, 34))] = soil;
         Ask("marigold");
 
         soil.Watered.ShouldBeTrue();
@@ -124,7 +124,7 @@ internal sealed class NeighborsTests(Node testScene) : TestClass(testScene)
         player.Kindnesses.ShouldBeEmpty();
 
         MapObject keg = new() { Kind = ObjectKind.Placed, Item = "keg", Making = "ale", Age = 2 };
-        game.Farm.Objects[game.Farm.Index(new Cell(14, 34))] = keg;
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 14, 34))] = keg;
         Ask("tamsin");
         keg.Age.ShouldBe(1);
 

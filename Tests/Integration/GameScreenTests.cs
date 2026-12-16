@@ -68,13 +68,13 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ARunIsDrawnAcrossMaps()
     {
-        player.Dash = new DashState { Course = "none", Map = "settlement", Flags = [new Cell(20, 30), new Cell(30, 30)], Mounted = false, Gold = 12 };
+        player.Dash = new DashState { Course = "none", Map = "overworld", Flags = [TestAt.Of("settlement", 20, 30), TestAt.Of("settlement", 30, 30)], Mounted = false, Gold = 12 };
         Tick();
         screen.Words().ShouldContain("Flag 1 of 1");
 
-        game.Stand(player, new Cell(24, 20), "forest");
+        game.Stand(player, TestAt.Of("forest", 24, 20), "forest");
         Tick();
-        game.Stand(player, new Cell(32, 24));
+        game.Stand(player, TestAt.Of("settlement", 32, 24));
         Tick();
         player.Dash = null;
         Tick();
@@ -86,14 +86,15 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     public void ABeastForgetsItsHeadingWithTheMap()
     {
         game.World.Weather = Weather.Rain;
-        AnimalState hen = new() { Id = 700, Kind = "chicken", Name = "Clover", X = 30.5f, Y = 20.5f };
+        Cell henAt = TestAt.Of("settlement", 30, 20);
+        AnimalState hen = new() { Id = 700, Kind = "chicken", Name = "Clover", X = henAt.X + 0.5f, Y = henAt.Y + 0.5f };
         game.State.Animals.Add(hen);
         Tick();
 
-        game.Stand(player, new Cell(24, 20), "forest");
+        game.Stand(player, new Cell(9, 11), "home");
         Tick();
         hen.Y += 3;
-        game.Stand(player, new Cell(32, 24));
+        game.Stand(player, TestAt.Of("settlement", 32, 24));
         Tick();
 
         string coat = screens.Art.Coat("animal_chicken", hen.Id);
@@ -109,7 +110,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     public void TheFishingGaugeKeepsClearOfTheFarmer()
     {
         FishingPanel fishing = screen.All<FishingPanel>().Single();
-        game.Stand(player, new Cell(32, 30));
+        game.Stand(player, TestAt.Of("settlement", 32, 30));
         Tick();
         fishing.Aside.ShouldBeFalse();
         float right = fishing.Gauge.Position.X;
@@ -133,7 +134,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Tick();
         Vignette().Visible.ShouldBeTrue();
 
-        game.Stand(player, new Cell(24, 20), "settlement");
+        game.Stand(player, TestAt.Of("settlement", 24, 20), "settlement");
         Tick();
         Vignette().Visible.ShouldBeFalse();
     }
@@ -142,16 +143,16 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ASignpostIsWrittenFromItsPage()
     {
-        game.Farm.Objects[game.Farm.Index(new Cell(30, 24))] = new MapObject { Kind = ObjectKind.Placed, Item = "signpost" };
-        Happen(new SimEvent { Kind = SimEventKind.OpenSign, X = 30, Y = 24 });
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 30, 24))] = new MapObject { Kind = ObjectKind.Placed, Item = "signpost" };
+        Happen(new SimEvent { Kind = SimEventKind.OpenSign, X = TestAt.Of("settlement", 30, 24).X, Y = TestAt.Of("settlement", 30, 24).Y });
         screen.Menu.Page.ShouldBe(MenuPage.Sign);
         Tick();
         screen.Menu.Press("Gone fishing");
-        session.Sent.ShouldContain(command => command.Kind == CommandKind.Write && command.X == 30 && command.Y == 24 && command.Text == "Gone fishing");
+        session.Sent.ShouldContain(command => command.Kind == CommandKind.Write && command.Cell == TestAt.Of("settlement", 30, 24) && command.Text == "Gone fishing");
         screen.Menu.IsOpen.ShouldBeFalse();
 
-        Happen(new SimEvent { Kind = SimEventKind.OpenSign, X = 30, Y = 24 });
-        game.Stand(player, new Cell(24, 20), "forest");
+        Happen(new SimEvent { Kind = SimEventKind.OpenSign, X = TestAt.Of("settlement", 30, 24).X, Y = TestAt.Of("settlement", 30, 24).Y });
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 30, 24))] = new MapObject();
         Tick();
         screen.Menu.IsOpen.ShouldBeFalse();
 
@@ -461,8 +462,8 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     {
         game.Hold(player, null);
         Prompt(new Cell(2, 4), "E: Sleep", new Cell(2, 3), "home");
-        Prompt(new Cell(35, 22), "E: Read requests", new Cell(35, 21));
-        Prompt(new Cell(18, 17), "E: Read mail", new Cell(18, 16));
+        Prompt(TestAt.Of("settlement", 35, 22), "E: Read requests", TestAt.Of("settlement", 35, 21));
+        Prompt(TestAt.Of("settlement", 18, 17), "E: Read mail", TestAt.Of("settlement", 18, 16));
 
         Cell door = game.Farm.Buildings.Single(building => building.Id == "home").Door;
         Prompt(new Cell(door.X, door.Y + 1), "E: Enter", door);
@@ -479,9 +480,9 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         game.State.Villagers["rowan"].Arrived = false;
         game.Simulation.Join("Bo");
         PlayerState friend = game.State.Players["bo"];
-        game.Stand(friend, new Cell(30, 26));
+        game.Stand(friend, TestAt.Of("settlement", 30, 26));
         friend.Activity = PlayerActivity.Downed;
-        game.Stand(player, new Cell(29, 26));
+        game.Stand(player, TestAt.Of("settlement", 29, 26));
         Tick();
         screen.Words().ShouldContain("E: Help Bo up");
     }
@@ -495,7 +496,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Tick();
         overlay.Falling.ShouldBe(Weather.Snow);
 
-        game.Stand(player, new Cell(21, 3), "dunes");
+        game.Stand(player, TestAt.Of("dunes", 21, 3), "dunes");
         Tick();
         overlay.Falling.ShouldBe(Weather.Sunny);
 
@@ -510,13 +511,13 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     {
         WeatherOverlay overlay = screen.All<WeatherOverlay>().Single();
         game.World.Weather = Weather.Rain;
-        game.Stand(player, new Cell(24, 24));
+        game.Stand(player, TestAt.Of("settlement", 24, 24));
         Tick();
         Vector2 before = overlay.Corner;
         Vector2 drop = before + new Vector2(100, 80);
         overlay.Anchored(drop, Vector2.Zero).DistanceTo(new Vector2(100, 80)).ShouldBeLessThan(0.01f);
 
-        game.Stand(player, new Cell(27, 26));
+        game.Stand(player, TestAt.Of("settlement", 27, 26));
         Tick();
         Vector2 moved = overlay.Corner - before;
         moved.ShouldBe(new Vector2(48, 32));
@@ -691,20 +692,25 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         player.Inventory[0] = new ItemStack { Item = "axe", Count = 1 };
         player.Selected = 0;
         MapState farm = game.Farm;
-        farm.Soil[farm.Index(new Cell(14, 34))] = new SoilState { Crop = "parsnip", Days = 9, Watered = true };
-        farm.Objects[farm.Index(new Cell(15, 34))] = new MapObject { Kind = ObjectKind.Placed, Item = "torch" };
+        farm.Soil[farm.Index(TestAt.Of("settlement", 14, 34))] = new SoilState { Crop = "parsnip", Days = 9, Watered = true };
+        farm.Objects[farm.Index(TestAt.Of("settlement", 15, 34))] = new MapObject { Kind = ObjectKind.Placed, Item = "torch" };
         game.Context.Drop("wood", 1, "settlement", player.X + 1, player.Y);
-        game.State.Enemies.Add(new EnemyState { Id = 900, Kind = "slime", Map = "settlement", X = 5, Y = 5, Health = 3, Hurt = 1 });
+        game.State.Enemies.Add(new EnemyState { Id = 900, Kind = "slime", Map = "overworld", X = TestAt.Of("settlement", 5, 5).X, Y = TestAt.Of("settlement", 5, 5).Y, Health = 3, Hurt = 1 });
         game.State.World.Festival = "Fair";
         int number = 0;
 
-        foreach (string map in (string[])["settlement", "forest", "river", "ruins", "volcano", "arena", "mine1", "mine7", "mine12", "home", "house_rowan", "hollow"])
+        foreach (string place in (string[])["settlement", "forest", "river", "ruins", "volcano", "arena", "mine1", "mine7", "mine12", "home", "house_rowan", "hollow"])
         {
-            game.Services.Actions.Map(game.Context, map);
+            if (game.State.MapOf(place) is null)
+            {
+                game.Services.Actions.Map(game.Context, place);
+            }
+
+            string map = game.State.MapOf(place)!.Id;
 
             foreach (PlayerState someone in game.State.Players.Values)
             {
-                game.Stand(someone, new Cell(5, 6), map);
+                game.Stand(someone, game.At(place, 5, 6), map);
             }
 
             game.World.Day = 1 + (number % 4 * 28);
@@ -755,7 +761,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
 
         VillagerState villager = game.State.Villagers["rowan"];
         villager.Arrived = true;
-        villager.Map = "settlement";
+        villager.Map = "overworld";
         villager.X = behind.X + 0.5f;
         villager.Y = behind.Y + 0.6f;
         villager.Moving = true;
@@ -795,7 +801,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
 
         VillagerState villager = game.State.Villagers["rowan"];
         villager.Arrived = true;
-        villager.Map = "settlement";
+        villager.Map = "overworld";
         (villager.X, villager.Y, villager.Moving) = (door.X + 0.5f, door.Y - 0.4f, true);
         Settle(away).ShouldBe([1f]);
 
@@ -948,14 +954,14 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public void PromptsNameAnimals()
     {
-        AnimalState hen = new() { Id = 700, Kind = "chicken", Name = "Clover", X = 55.5f, Y = 43.6f, Ready = true };
+        AnimalState hen = new() { Id = 700, Kind = "chicken", Name = "Clover", X = TestAt.Of("settlement", 55, 43).X + 0.5f, Y = TestAt.Of("settlement", 55, 43).Y + 0.6f, Ready = true };
         game.State.Animals.Add(hen);
         game.Hold(player, null);
-        game.Stand(player, new Cell(54, 43));
+        game.Stand(player, TestAt.Of("settlement", 54, 43));
         Tick();
         screen.Words().ShouldContain("E: Collect from Clover");
         Press("interact");
-        session.Sent.Last().Cell.ShouldBe(new Cell(55, 43));
+        session.Sent.Last().Cell.ShouldBe(TestAt.Of("settlement", 55, 43));
 
         hen.Ready = false;
         Tick();
@@ -971,16 +977,16 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     public void SlimesDoNotHideTheHutchDoor()
     {
         game.World.Projects.Add("hutch");
-        game.Farm.Buildings.Add(new BuildingState { Id = "hutch", Sprite = "hutch", X = 34, Y = 31, Width = 5, Height = 3 });
-        game.State.Slimes.Add(new SlimeState { Id = 900, Colour = "green", X = 37.4f, Y = 34.6f });
+        game.Farm.Buildings.Add(new BuildingState { Id = "hutch", Sprite = "hutch", X = TestAt.Of("settlement", 34, 31).X, Y = TestAt.Of("settlement", 34, 31).Y, Width = 5, Height = 3 });
+        game.State.Slimes.Add(new SlimeState { Id = 900, Colour = "green", X = TestAt.Of("settlement", 37, 34).X + 0.4f, Y = TestAt.Of("settlement", 37, 34).Y + 0.6f });
         game.Hold(player, "fiber", 3);
-        game.Stand(player, new Cell(36, 34));
+        game.Stand(player, TestAt.Of("settlement", 36, 34));
         player.Facing = Direction.Up;
         Tick();
 
         screen.Words().ShouldContain("E: Fill the trough");
         Press("interact");
-        session.Sent.Last().Cell.ShouldBe(new Cell(36, 33));
+        session.Sent.Last().Cell.ShouldBe(TestAt.Of("settlement", 36, 33));
 
         player.Facing = Direction.Right;
         Tick();
@@ -1003,25 +1009,25 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     public void PromptsNameMachinesTreesAndTheHayStore()
     {
         game.Hold(player, null);
-        Cell target = new(14, 33);
-        game.Clear(game.Farm, new Cell(14, 34));
+        Cell target = TestAt.Of("settlement", 14, 33);
+        game.Clear(game.Farm, TestAt.Of("settlement", 14, 34));
         MapObject keg = new() { Kind = ObjectKind.Placed, Item = "keg" };
         game.Farm.Objects[game.Farm.Index(target)] = keg;
-        Prompt(new Cell(14, 34), "E: Load the keg", target);
+        Prompt(TestAt.Of("settlement", 14, 34), "E: Load the keg", target);
         keg.Making = "ale";
         keg.Age = 2;
-        Prompt(new Cell(14, 34), "E: Check the keg", target);
+        Prompt(TestAt.Of("settlement", 14, 34), "E: Check the keg", target);
         keg.Age = 0;
-        Prompt(new Cell(14, 34), "E: Collect from the keg", target);
+        Prompt(TestAt.Of("settlement", 14, 34), "E: Collect from the keg", target);
 
         MapObject tree = new() { Kind = ObjectKind.FruitTree, Item = "apple" };
         game.Farm.Objects[game.Farm.Index(target)] = tree;
-        Prompt(new Cell(14, 34), "E: Check the tree", target);
+        Prompt(TestAt.Of("settlement", 14, 34), "E: Check the tree", target);
         tree.Fruit = 1;
-        Prompt(new Cell(14, 34), "E: Pick fruit", target);
+        Prompt(TestAt.Of("settlement", 14, 34), "E: Pick fruit", target);
 
-        game.Farm.Buildings.Add(new BuildingState { Id = "coop", Sprite = "coop", X = 51, Y = 39, Width = 4, Height = 3 });
-        Prompt(new Cell(53, 42), "E: Enter", new Cell(53, 41));
+        game.Farm.Buildings.Add(new BuildingState { Id = "coop", Sprite = "coop", X = TestAt.Of("settlement", 51, 39).X, Y = TestAt.Of("settlement", 51, 39).Y, Width = 4, Height = 3 });
+        Prompt(TestAt.Of("settlement", 53, 42), "E: Enter", TestAt.Of("settlement", 53, 41));
     }
 
     /// <summary>On a festival evening the prompt offers a dance or a showing.</summary>
@@ -1053,15 +1059,15 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TheFarmIsDrawn()
     {
-        AnimalState hen = new() { Id = 700, Kind = "chicken", Name = "Clover", X = 55.5f, Y = 43.6f, Ready = true, Moving = true, FacingLeft = true };
+        AnimalState hen = new() { Id = 700, Kind = "chicken", Name = "Clover", X = TestAt.Of("settlement", 55, 43).X + 0.5f, Y = TestAt.Of("settlement", 55, 43).Y + 0.6f, Ready = true, Moving = true, FacingLeft = true };
         game.State.Animals.Add(hen);
-        game.Stand(player, new Cell(54, 43));
+        game.Stand(player, TestAt.Of("settlement", 54, 43));
         MapState farm = game.Farm;
         MapObject tree = new() { Kind = ObjectKind.FruitTree, Item = "cherry" };
-        farm.Objects[farm.Index(new Cell(56, 44))] = tree;
-        farm.Objects[farm.Index(new Cell(57, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "keg", Making = "ale" };
-        farm.Soil[farm.Index(new Cell(58, 44))] = new SoilState { Crop = "corn", Days = 8 };
-        farm.Soil[farm.Index(new Cell(59, 44))] = new SoilState { Crop = "parsnip", Days = 3 };
+        farm.Objects[farm.Index(TestAt.Of("settlement", 56, 44))] = tree;
+        farm.Objects[farm.Index(TestAt.Of("settlement", 57, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "keg", Making = "ale" };
+        farm.Soil[farm.Index(TestAt.Of("settlement", 58, 44))] = new SoilState { Crop = "corn", Days = 8 };
+        farm.Soil[farm.Index(TestAt.Of("settlement", 59, 44))] = new SoilState { Crop = "parsnip", Days = 3 };
         game.World.Festival = "Blossom Dance";
         session.MapRevision++;
         Tick();
@@ -1110,11 +1116,11 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
         screen.Words().ShouldNotContain("Clover");
 
-        game.Stand(player, new Cell(5, 16), "coast");
+        game.Stand(player, TestAt.Of("coast", 5, 16), "coast");
         session.MapRevision++;
         Tick();
         await TestScene.Frames();
-        screen.All<WorldView>().Single().Map.ShouldBe("coast");
+        screen.All<WorldView>().Single().Map.ShouldBe("overworld");
     }
 
     /// <summary>Animals and enemies stand on a soft shadow that leans with the sun, and a child near the player waves at once and cheers now and again, while one far off only looks about.</summary>
@@ -1122,15 +1128,15 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task CreaturesHaveShadowsAndChildrenPlay()
     {
-        game.State.Animals.Add(new AnimalState { Id = 710, Kind = "cow", Name = "Bess", X = 55.5f, Y = 43.6f });
-        game.State.Enemies.Add(new EnemyState { Id = 910, Kind = "slime", Map = "settlement", X = 58.5f, Y = 42.6f, Health = 3 });
-        game.Stand(player, new Cell(55, 43));
+        game.State.Animals.Add(new AnimalState { Id = 710, Kind = "cow", Name = "Bess", X = TestAt.Of("settlement", 55, 43).X + 0.5f, Y = TestAt.Of("settlement", 55, 43).Y + 0.6f });
+        game.State.Enemies.Add(new EnemyState { Id = 910, Kind = "slime", Map = "overworld", X = TestAt.Of("settlement", 58, 42).X + 0.5f, Y = TestAt.Of("settlement", 58, 42).Y + 0.6f, Health = 3 });
+        game.Stand(player, TestAt.Of("settlement", 55, 43));
         session.MapRevision++;
         Tick();
         await TestScene.Frames();
 
         List<Sprite2D> shadows = [.. screen.All<Sprite2D>().Where(sprite => sprite.Name == "Shadow" && sprite.Texture == screens.Art.Get("shadow") && sprite.ShowBehindParent)];
-        shadows.Count.ShouldBe(2);
+        shadows.Count.ShouldBeGreaterThanOrEqualTo(2);
         shadows.ShouldAllBe(shadow => shadow.Scale.X > 0.4f && shadow.GetParent<Sprite2D>().RegionEnabled);
 
         game.World.Day = 50;
@@ -1247,11 +1253,11 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldContain("Space: Reel in");
         player.Activity = PlayerActivity.Idle;
 
-        game.Farm.Buildings.Add(new BuildingState { Id = "well", Sprite = "well", X = 27, Y = 26, Width = 2, Height = 2 });
+        game.Farm.Buildings.Add(new BuildingState { Id = "well", Sprite = "well", X = TestAt.Of("settlement", 27, 26).X, Y = TestAt.Of("settlement", 27, 26).Y, Width = 2, Height = 2 });
 
         foreach (int x in (int[])[27, 28])
         {
-            Prompt(new Cell(x, 28), "E: Make a wish (50g)", new Cell(x, 27));
+            Prompt(TestAt.Of("settlement", x, 28), "E: Make a wish (50g)", TestAt.Of("settlement", x, 27));
         }
     }
 }

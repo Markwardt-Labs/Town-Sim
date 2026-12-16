@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of painting at the easel: what is caught, what it costs, where pictures hang and who cares.</summary>
 internal sealed class PaintingTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell easel = new(30, 30);
+    private readonly Cell easel = TestAt.Of("settlement", 30, 30);
 
     /// <summary>A finished picture uses up a canvas and shows the view as the season has it.</summary>
     [Test]
@@ -165,17 +165,22 @@ internal sealed class PaintingTests(Node testScene) : TestClass(testScene)
         foreach (ViewInfo view in new TestServices().Catalog.Views)
         {
             TestGame game = Set();
-            game.Farm.Buildings.Add(new BuildingState { Id = "greenhouse", Sprite = "greenhouse", X = 2, Y = 28, Width = 5, Height = 3 });
-            game.Services.Actions.Map(game.Context, view.Id);
-            MapState map = game.State.Maps[view.Id];
-            game.State.Enemies.RemoveAll(enemy => enemy.Map == view.Id);
+            game.Farm.Buildings.Add(new BuildingState { Id = "greenhouse", Sprite = "greenhouse", X = game.At("settlement", 2, 28).X, Y = game.At("settlement", 2, 28).Y, Width = 5, Height = 3 });
+
+            if (game.State.MapOf(view.Id) is null)
+            {
+                game.Services.Actions.Map(game.Context, view.Id);
+            }
+
+            MapState map = game.State.MapOf(view.Id)!;
+            game.State.Enemies.RemoveAll(enemy => enemy.Map == map.Id);
             bool placed = false;
 
-            foreach (Cell target in Enumerable.Range(1, map.Height - 2).SelectMany(y => Enumerable.Range(2, map.Width - 3).Select(x => new Cell(x, y))))
+            foreach (Cell target in map.CellsOf(view.Id).Where(cell => cell.X >= 2 && cell.X < map.Width - 1 && cell.Y >= 1 && cell.Y < map.Height - 1))
             {
                 Cell stood = target with { X = target.X - 1 };
 
-                if (map.IsBlocked(target) || map.IsBlocked(stood))
+                if (map.IsBlocked(target) || map.IsBlocked(stood) || map.AreaAt(target) != view.Id || map.AreaAt(stood) != view.Id)
                 {
                     continue;
                 }
@@ -254,7 +259,7 @@ internal sealed class PaintingTests(Node testScene) : TestClass(testScene)
     {
         TestGame game = Set();
         game.Hold(game.Player, "painting_forest_fall");
-        game.Use(game.Player, new Cell(29, 30));
+        game.Use(game.Player, TestAt.Of("settlement", 29, 30));
 
         game.Messages.ShouldContain("A painting would not last out of doors. Hang it indoors.");
         game.Player.Held.ShouldBe("painting_forest_fall");

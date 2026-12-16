@@ -38,7 +38,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
     /// <inheritdoc />
     public void Plant(ISimContext context, PlayerState player, MapState map, Cell target, string sapling)
     {
-        if (map.Id != "settlement" || map.GroundAt(target) is not (Ground.Grass or Ground.Dirt) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null || map.BuildingAt(target) is not null || context.Occupied(map, target))
+        if (map.AreaAt(target) != "settlement" || map.GroundAt(target) is not (Ground.Grass or Ground.Dirt) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null || map.BuildingAt(target) is not null || context.Occupied(map, target))
         {
             return;
         }
@@ -70,7 +70,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
     /// <inheritdoc />
     public void Sow(ISimContext context, PlayerState player, MapState map, Cell target, string seed)
     {
-        if (map.Id != "settlement" || map.GroundAt(target) is not (Ground.Grass or Ground.Dirt) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null || map.BuildingAt(target) is not null || context.Occupied(map, target))
+        if (map.AreaAt(target) != "settlement" || map.GroundAt(target) is not (Ground.Grass or Ground.Dirt) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null || map.BuildingAt(target) is not null || context.Occupied(map, target))
         {
             return;
         }

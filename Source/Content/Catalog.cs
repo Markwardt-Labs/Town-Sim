@@ -27,6 +27,9 @@ internal interface ICatalog
     /// <summary>Gets every villager, in the order they are expected to arrive.</summary>
     IReadOnlyList<VillagerInfo> Villagers { get; }
 
+    /// <summary>Gets where each place of the outdoors lies in the map it is part of.</summary>
+    IReadOnlyList<RegionInfo> Regions { get; }
+
     /// <summary>Gets every fish.</summary>
     IReadOnlyList<FishInfo> Fish { get; }
 
@@ -238,6 +241,23 @@ internal interface ICatalog
     /// <param name="id">The identifier.</param>
     /// <returns>The villager, or null.</returns>
     VillagerInfo? Villager(string id);
+
+    /// <summary>Finds where a place was laid out.</summary>
+    /// <param name="area">The identifier of the area.</param>
+    /// <returns>The region, or null for an area that fills a map of its own.</returns>
+    RegionInfo? Region(string area);
+
+    /// <summary>Gets a tile of a place, given in the coordinates the place was authored in.</summary>
+    /// <param name="area">The identifier of the area.</param>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns>The tile on the map the area is part of; the same tile for an area that fills a map.</returns>
+    Cell Spot(string area, int x, int y);
+
+    /// <summary>Gets the identifier of the map an area is part of.</summary>
+    /// <param name="area">The identifier of the area.</param>
+    /// <returns>The map; the area's own identifier for one that fills a map.</returns>
+    string MapOf(string area);
 }
 
 /// <inheritdoc />
@@ -2406,6 +2426,24 @@ internal sealed class Catalog : ICatalog
     public IReadOnlyDictionary<string, int> Fuels { get; } = new Dictionary<string, int> { ["lamp_oil"] = 1, ["coal"] = 2, ["sap"] = 10 };
 
     /// <inheritdoc />
+    public IReadOnlyList<RegionInfo> Regions { get; } =
+    [
+        new() { Map = "overworld", Area = "settlement", X = 58, Y = 82, Width = 64, Height = 48 },
+        new() { Map = "overworld", Area = "forest", X = 2, Y = 86, Width = 48, Height = 40 },
+        new() { Map = "overworld", Area = "ruins", X = 130, Y = 90, Width = 40, Height = 32 },
+        new() { Map = "overworld", Area = "river", X = 66, Y = 138, Width = 48, Height = 32 },
+        new() { Map = "overworld", Area = "coast", X = 122, Y = 133, Width = 48, Height = 32 },
+        new() { Map = "overworld", Area = "highlands", X = 5, Y = 44, Width = 44, Height = 34 },
+        new() { Map = "overworld", Area = "frostpeak", X = 5, Y = 2, Width = 44, Height = 34 },
+        new() { Map = "overworld", Area = "hollow", X = 57, Y = 42, Width = 42, Height = 32 },
+        new() { Map = "overworld", Area = "marsh", X = 15, Y = 134, Width = 44, Height = 34 },
+        new() { Map = "overworld", Area = "dunes", X = 107, Y = 176, Width = 44, Height = 34 },
+        new() { Map = "overworld", Area = "headland", X = 178, Y = 92, Width = 48, Height = 36 },
+        new() { Map = "isles", Area = "isle", X = 2, Y = 2, Width = 46, Height = 36 },
+        new() { Map = "isles", Area = "volcano", X = 56, Y = 4, Width = 44, Height = 34 },
+    ];
+
+    /// <inheritdoc />
     public IReadOnlyDictionary<string, BiomeInfo> Biomes { get; } = new Dictionary<string, BiomeInfo>
     {
         ["settlement"] = new() { Name = "Oak woodland", Tree = "tree_oak" },
@@ -3196,6 +3234,18 @@ internal sealed class Catalog : ICatalog
         new() { Item = "arrow", Price = 40, Count = 10 },
         new() { Item = "bone_meal", Price = 70 },
     ];
+
+    /// <inheritdoc />
+    public RegionInfo? Region(string area)
+        => Regions.FirstOrDefault(region => region.Area == area);
+
+    /// <inheritdoc />
+    public Cell Spot(string area, int x, int y)
+        => Region(area) is { } region ? new Cell(region.X + x, region.Y + y) : new Cell(x, y);
+
+    /// <inheritdoc />
+    public string MapOf(string area)
+        => Region(area)?.Map ?? area;
 
     /// <inheritdoc />
     public VillagerInfo? Villager(string id)

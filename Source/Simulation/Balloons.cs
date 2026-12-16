@@ -41,16 +41,18 @@ internal sealed class Balloons : IBalloons
         // Only over places the farmers can get to, or there would be no flying into one.
         HashSet<string> open = [.. state.World.Cleared.Select(cleared => context.Catalog.Obstacles.FirstOrDefault(obstacle => obstacle.Id == cleared)?.Area ?? ""), "settlement"];
 
-        foreach (string id in skies.Where(id => open.Contains(id) && state.Maps.ContainsKey(id)).OrderBy(_ => context.Random.Next()).Take(aloft))
+        foreach (string id in skies.Where(id => open.Contains(id) && state.MapOf(id) is not null).OrderBy(_ => context.Random.Next()).Take(aloft))
         {
-            MapState map = state.Maps[id];
+            MapState map = state.MapOf(id)!;
+            RegionInfo? region = context.Catalog.Region(id);
+            (int left, int top, int width, int height) = region is null ? (0, 0, map.Width, map.Height) : (region.X, region.Y, region.Width, region.Height);
             int roll = context.Random.Next(100);
             state.Balloons.Add(new BalloonState
             {
                 Id = state.World.NextId++,
-                Map = id,
-                X = margin + (context.Random.NextSingle() * (map.Width - (margin * 2))),
-                Y = margin + (context.Random.NextSingle() * (map.Height - (margin * 2))),
+                Map = map.Id,
+                X = left + margin + (context.Random.NextSingle() * (width - (margin * 2))),
+                Y = top + margin + (context.Random.NextSingle() * (height - (margin * 2))),
                 Colour = roll < goldChance ? "gold" : roll % 2 == 0 ? "red" : "blue",
             });
             over.Add(id == "settlement" ? "the settlement" : $"the {id}");
@@ -73,10 +75,13 @@ internal sealed class Balloons : IBalloons
 
             balloon.X += drift * (state.World.Wind == Wind.Gale ? 2 : 1) * seconds;
 
-            // One that leaves by the east comes over again from the west.
-            if (balloon.X > map.Width - margin)
+            // One that leaves by the east of the country it floats over comes over again from the west.
+            string over = state.AreaOf(balloon);
+            RegionInfo? region = context.Catalog.Region(over);
+
+            if (balloon.X > (region is null ? map.Width : region.X + region.Width) - margin)
             {
-                balloon.X = margin;
+                balloon.X = (region?.X ?? 0) + margin;
             }
 
             if (context.Active.FirstOrDefault(player => player.Flying && !player.InMenu && player.Conversation is null && player.Map == balloon.Map && player.Activity == PlayerActivity.Idle

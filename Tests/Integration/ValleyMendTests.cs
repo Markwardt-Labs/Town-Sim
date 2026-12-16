@@ -30,14 +30,14 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
         Wildlife wildlife = new(screens.Art);
         game.State.Minutes = 12 * 60;
         Rect2 nowhere = new(-100000, -100000, 1, 1);
-        wildlife.Step(layer, game.State, game.Farm, waters, nowhere, 0.1f);
+        wildlife.Step(layer, game.State, game.Farm, waters, nowhere, 0.1f, "settlement");
         // The ducks out on the water are not chased off, so only what stands on land is counted.
         List<Sprite2D> Landed() => [.. layer.GetChildren().OfType<Sprite2D>().Where(animal => animal.GetNodeOrNull("WildShadow") is not null)];
 
         // One can find no room on a pass, as a squirrel with no tree to hand does, so the rest are given time to turn up.
         for (int pass = 0; pass < 50 && Landed().Count < players.Count; pass++)
         {
-            wildlife.Step(layer, game.State, game.Farm, waters, nowhere, 6);
+            wildlife.Step(layer, game.State, game.Farm, waters, nowhere, 6, "settlement");
         }
 
         List<Sprite2D> animals = Landed();
@@ -45,7 +45,7 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
 
         for (int index = 0; index < animals.Count; index++)
         {
-            players[index].Map = "settlement";
+            players[index].Map = "overworld";
             players[index].X = animals[index].Position.X / 16;
             players[index].Y = animals[index].Position.Y / 16;
         }
@@ -54,7 +54,7 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
 
         for (int step = 0; step < 100; step++)
         {
-            wildlife.Step(layer, game.State, game.Farm, waters, nowhere, 0.1f);
+            wildlife.Step(layer, game.State, game.Farm, waters, nowhere, 0.1f, "settlement");
             animals.ShouldAllBe(animal => animal.Modulate.A == 1);
         }
 
@@ -75,10 +75,10 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
     {
         TestGame game = new();
         PlayerState player = game.Player;
-        game.Clear(game.Farm, new Cell(10, 30));
-        game.Stand(player, new Cell(10, 30));
+        game.Clear(game.Farm, TestAt.Of("settlement", 10, 30));
+        game.Stand(player, TestAt.Of("settlement", 10, 30));
         player.Facing = Direction.Right;
-        game.Farm.Objects[game.Farm.Index(new Cell(11, 30))] = new MapObject { Kind = ObjectKind.Placed, Item = "bee_house", Health = 1 };
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 11, 30))] = new MapObject { Kind = ObjectKind.Placed, Item = "bee_house", Health = 1 };
         FakeSession session = new() { State = game.State, PlayerId = player.Id, IsHost = true };
         GameScreen screen = new(screens, session, false);
         TestScene.AddChild(screen);

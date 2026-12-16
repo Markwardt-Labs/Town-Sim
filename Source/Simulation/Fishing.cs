@@ -141,7 +141,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
 
         // The bait goes with the bite, so a cast reeled back in costs nothing.
         player.Inventory.Remove("bait");
-        FishInfo fish = Choose(context, player.Map);
+        FishInfo fish = Choose(context, context.State.AreaOf(player));
         player.Hooked = fish.Id;
         player.Activity = PlayerActivity.Reeling;
         player.ActivitySeconds = reelSeconds;
@@ -204,12 +204,12 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         {
             context.State.World.Count("fish", pair ? 2 : 1);
 
-            if (player.Map == "headland")
+            if (context.State.AreaOf(player) == "headland")
             {
                 context.State.World.Count("headland_fish", pair ? 2 : 1);
             }
 
-            if (player.Map == "hollow")
+            if (context.State.AreaOf(player) == "hollow")
             {
                 context.State.World.Count("hollow_fish", pair ? 2 : 1);
             }

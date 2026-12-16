@@ -9,6 +9,9 @@ internal sealed class HiderState
     /// <summary>Gets or sets the map they hide on.</summary>
     public string Map { get; set; } = "";
 
+    /// <summary>Gets or sets the area they hide in.</summary>
+    public string Area { get; set; } = "";
+
     /// <summary>Gets or sets the tile of what they hide behind.</summary>
     public Cell Cover { get; set; }
 

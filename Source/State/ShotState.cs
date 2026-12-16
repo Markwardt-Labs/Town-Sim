@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>Something an enemy has spat, in flight.</summary>
-internal sealed class ShotState
+internal sealed class ShotState : IPlaced
 {
     /// <summary>Gets or sets the identifier.</summary>
     public int Id { get; set; }

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of tall grass: how it is cut and how it comes back.</summary>
 internal sealed class TallGrassTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(45, 36);
+    private readonly Cell spot = TestAt.Of("settlement", 45, 36);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -59,8 +59,8 @@ internal sealed class TallGrassTests(Node testScene) : TestClass(testScene)
     {
         TestGame fresh = new();
 
-        fresh.Farm.Objects.Values.Count(found => found.Item == "tall_grass").ShouldBeGreaterThan(5);
-        fresh.Services.Actions.Map(fresh.Context, "forest").Objects.Values.Count(found => found.Item == "tall_grass").ShouldBeGreaterThan(20);
+        Tufts(fresh.Farm, "settlement").ShouldBeGreaterThan(5);
+        Tufts(fresh.Farm, "forest").ShouldBeGreaterThan(20);
     }
 
     /// <summary>It creeps overnight in the warm months, up to a limit, and not at all in winter.</summary>
@@ -82,14 +82,14 @@ internal sealed class TallGrassTests(Node testScene) : TestClass(testScene)
 
         Tufts().ShouldBeGreaterThan(before);
         Tufts().ShouldBeLessThanOrEqualTo(60 + 9);
-        game.Farm.Objects.Where(pair => pair.Value.Item == "tall_grass").ShouldAllBe(pair => game.Farm.GroundAt(game.Farm.CellAt(pair.Key)) == Ground.Grass);
+        game.Farm.Objects.Where(pair => pair.Value.Item == "tall_grass" && game.Farm.AreaAt(game.Farm.CellAt(pair.Key)) == "settlement").ShouldAllBe(pair => game.Farm.GroundAt(game.Farm.CellAt(pair.Key)) == Ground.Grass);
     }
 
     /// <summary>A farm mown bare, or one from an older save, gets new patches in a night.</summary>
     [Test]
     public void AMownFarmGrowsBack()
     {
-        foreach (int index in game.Farm.Objects.Where(pair => pair.Value.Item == "tall_grass").Select(pair => pair.Key).ToList())
+        foreach (int index in game.Farm.Objects.Where(pair => pair.Value.Item == "tall_grass" && game.Farm.AreaAt(game.Farm.CellAt(pair.Key)) == "settlement").Select(pair => pair.Key).ToList())
         {
             game.Farm.Objects.Remove(index);
         }
@@ -107,7 +107,10 @@ internal sealed class TallGrassTests(Node testScene) : TestClass(testScene)
         => Enumerable.Range(-1, 3).Count(x => game.Farm.ObjectAt(new Cell(spot.X + x, spot.Y)) is { Item: "tall_grass" });
 
     private int Tufts()
-        => game.Farm.Objects.Values.Count(found => found.Item == "tall_grass");
+        => Tufts(game.Farm, "settlement");
+
+    private int Tufts(MapState map, string area)
+        => map.Objects.Count(pair => pair.Value.Item == "tall_grass" && map.AreaAt(map.CellAt(pair.Key)) == area);
 
     private int Hay()
         => player.Inventory.CountOf("hay") + game.State.Drops.Where(drop => drop.Item == "hay").Sum(drop => drop.Count);

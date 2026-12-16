@@ -23,11 +23,12 @@ internal sealed class KeepsakeTests(Node testScene) : TestClass(testScene)
         Lose();
 
         game.World.LostBy.ShouldBe("rowan");
-        game.World.LostMap.ShouldBe("settlement");
+        game.World.LostMap.ShouldBe(game.Farm.Id);
         Cell cell = game.Farm.CellAt(game.World.LostCell);
+        game.Farm.AreaAt(cell).ShouldBe("settlement");
         game.Farm.ObjectAt(cell)!.Kind.ShouldBe(ObjectKind.Keepsake);
         game.Farm.IsBlocked(cell).ShouldBeFalse();
-        game.Services.Pathfinder.Find(game.Farm, game.Farm.Places["plaza"], cell).ShouldNotBeEmpty();
+        game.Services.Pathfinder.Find(game.Farm, game.Farm.PlaceOf("settlement", "plaza"), cell).ShouldNotBeEmpty();
         game.Messages.ShouldContain("Rowan has lost their carpenter's pencil somewhere around the farm.");
     }
 

@@ -14,20 +14,16 @@ internal sealed class WayInTests(Node testScene) : TestClass(testScene)
     [Test]
     public void NothingSproutsWhereOneArrives()
     {
-        (string Map, Cell Cell)[] arrivals = [("ruins", new Cell(3, 17)), ("forest", new Cell(45, 21)), ("river", new Cell(45, 10))];
-
-        foreach ((string map, Cell cell) in arrivals)
-        {
-            Pave(game.State.Maps[map], cell);
-        }
+        Cell[] arrivals = [TestAt.Of("settlement", 31, 3), TestAt.Of("settlement", 59, 31), TestAt.Of("forest", 40, 9), TestAt.Of("dunes", 35, 6)];
+        Pave(game.Farm, arrivals);
 
         for (int day = 0; day < 120; day++)
         {
             game.Services.Days.Advance(game.Context);
 
-            foreach ((string map, Cell cell) in arrivals)
+            foreach (Cell cell in arrivals)
             {
-                game.State.Maps[map].ObjectAt(cell).ShouldBeNull($"{map}, day {day}");
+                game.Farm.ObjectAt(cell).ShouldBeNull($"{cell}, day {day}");
             }
         }
     }
@@ -37,21 +33,17 @@ internal sealed class WayInTests(Node testScene) : TestClass(testScene)
     public void TheStorytellerLeavesWaysClear()
     {
         game.World.Cleared.Add("bramble");
-        MapState ruins = game.State.Maps["ruins"];
-        Cell arrival = new(3, 17);
-        Pave(ruins, arrival);
-
-        // The tile below the greenhouse door, where one comes out of it.
-        Cell doorstep = new(4, 31);
-        game.Farm.Buildings.Add(new BuildingState { Id = "greenhouse", Sprite = "greenhouse", X = 2, Y = 28, Width = 5, Height = 3 });
-        Pave(game.Farm, doorstep);
+        Cell arrival = TestAt.Of("forest", 40, 9);
+        Cell doorstep = TestAt.Of("settlement", 4, 31);
+        game.Farm.Buildings.Add(new BuildingState { Id = "greenhouse", Sprite = "greenhouse", X = TestAt.Of("settlement", 2, 28).X, Y = TestAt.Of("settlement", 2, 28).Y, Width = 5, Height = 3 });
+        Pave(game.Farm, arrival, doorstep);
 
         for (int call = 0; call < 200; call++)
         {
             game.NewsDay();
-            game.Services.Director.Encounter(game.Context, "meteor", "ruins", 5, "");
+            game.Services.Director.Encounter(game.Context, "meteor", "forest", 5, "");
             game.Services.Director.Encounter(game.Context, "treasure", "settlement", 1, "");
-            ruins.ObjectAt(arrival).ShouldBeNull();
+            game.Farm.ObjectAt(arrival).ShouldBeNull();
             game.Farm.ObjectAt(doorstep).ShouldBeNull();
         }
     }
@@ -70,11 +62,15 @@ internal sealed class WayInTests(Node testScene) : TestClass(testScene)
     }
 
     // Leaves one tile of grass on a map, so that whatever comes up has nowhere else to go.
-    private void Pave(MapState map, Cell spared)
+    private void Pave(MapState map, params Cell[] spared)
     {
         map.Objects.Clear();
         map.Soil.Clear();
         Array.Fill(map.Tiles, (byte)Ground.Path);
-        map.SetGround(spared, Ground.Grass);
+
+        foreach (Cell cell in spared)
+        {
+            map.SetGround(cell, Ground.Grass);
+        }
     }
 }

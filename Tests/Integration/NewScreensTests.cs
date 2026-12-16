@@ -146,7 +146,7 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
         screen.SetProcess(false);
         await TestScene.Frames();
         game.World.Projects.Add("stable");
-        game.Stand(player, new Cell(20, 44));
+        game.Stand(player, TestAt.Of("settlement", 20, 44));
         screen._Process(0.05);
         int waiting = Sheets(screen);
 
@@ -156,7 +156,7 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
         Sheets(screen).ShouldBe(waiting, "the horse left the stable and went under the rider");
 
         player.Mounted = false;
-        game.State.Bombs.Add(new BombState { Id = 800, Map = "settlement", X = 21, Y = 44, Fuse = 5, Owner = player.Id });
+        game.State.Bombs.Add(new BombState { Id = 800, Map = game.Farm.Id, X = 21, Y = 44, Fuse = 5, Owner = player.Id });
         screen._Process(0.05);
         await TestScene.Frames();
         Sheets(screen).ShouldBe(waiting + 1);

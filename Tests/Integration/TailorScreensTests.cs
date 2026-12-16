@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of how dyes, outfits and the sewing circle show on the pack page, in a talk and in the world.</summary>
 internal sealed class TailorScreensTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(40, 36);
+    private readonly Cell spot = TestAt.Of("settlement", 40, 36);
     private readonly List<PlayerCommand> sent = [];
     private ScreenServices screens = null!;
 

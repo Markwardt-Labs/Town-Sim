@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the birds at feeders.</summary>
 internal sealed class BirdTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(40, 36);
+    private readonly Cell spot = TestAt.Of("settlement", 40, 36);
     private TestGame game = null!;
     private PlayerState player = null!;
 

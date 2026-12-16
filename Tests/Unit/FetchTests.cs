@@ -13,9 +13,9 @@ internal sealed class FetchTests(Node testScene) : TestClass(testScene)
     {
         game = new TestGame();
         player = game.Player;
-        game.Stand(player, game.Farm.Places["plaza"]);
+        game.Stand(player, game.Farm.PlaceOf("settlement", "plaza"));
         player.Facing = Direction.Right;
-        dog = new PetState { Id = 700, Kind = "dog", Name = "Biscuit", Map = "settlement", X = player.X - 1, Y = player.Y, Follows = player.Id, Affection = 20 };
+        dog = new PetState { Id = 700, Kind = "dog", Name = "Biscuit", Map = game.Farm.Id, X = player.X - 1, Y = player.Y, Follows = player.Id, Affection = 20 };
         game.State.Pets.Add(dog);
         game.Hold(player, "toy_ball");
     }
@@ -83,11 +83,11 @@ internal sealed class FetchTests(Node testScene) : TestClass(testScene)
     public void WalkingOffEndsTheGame()
     {
         Throw();
-        game.Stand(player, new Cell(10, 16), "forest");
+        game.Stand(player, new Cell(3, 3), "home");
         game.Run(0.2f);
 
         dog.Fetching.ShouldBeNull();
-        dog.Map.ShouldBe("forest");
+        game.State.AreaOf(dog).ShouldBe("home");
     }
 
     private void Throw()

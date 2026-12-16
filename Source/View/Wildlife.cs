@@ -16,7 +16,8 @@ internal interface IWildlife
     /// <param name="waters">Where that map's open water is, which ducks and fish keep to.</param>
     /// <param name="view">The part of the map on the screen, in the layer's pixels.</param>
     /// <param name="delta">The seconds since the last call.</param>
-    void Step(Node2D layer, GameState state, MapState map, IWaters waters, Rect2 view, float delta);
+    /// <param name="area">The area the player stands in, which decides what lives there; the map's own when it has one area.</param>
+    void Step(Node2D layer, GameState state, MapState map, IWaters waters, Rect2 view, float delta, string? area = null);
 }
 
 /// <inheritdoc />
@@ -71,6 +72,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
 
     private readonly List<Creature> creatures = [];
     private readonly Random random = new();
+    private Zone? zone;
     private float wait;
     private float leap = 3;
     private bool stocked;
@@ -92,13 +94,14 @@ internal sealed class Wildlife(IArt art) : IWildlife
     }
 
     /// <inheritdoc />
-    public void Step(Node2D layer, GameState state, MapState map, IWaters waters, Rect2 view, float delta)
+    public void Step(Node2D layer, GameState state, MapState map, IWaters waters, Rect2 view, float delta, string? area = null)
     {
+        area ??= map.Id;
         List<Vector2> people = [.. state.Players.Values.Where(player => player.Connected && player.Map == map.Id).Select(player => new Vector2(player.X * 16, player.Y * 16))];
         List<(Vector2 At, string Item)> offered = [.. state.Players.Values.Where(player => player.Connected && player.Map == map.Id && player.Held is not null).Select(player => (new Vector2(player.X * 16, player.Y * 16), player.Held!))];
         List<Vector2> bread = [.. offered.Where(held => held.Item == "bread").Select(held => held.At)];
         List<Vector2> crayfish = [.. offered.Where(held => held.Item == "crayfish").Select(held => held.At)];
-        string[] kinds = homes.TryGetValue(map.Id, out string[]? found) ? [.. found.Where(kind => IsOut(kind, state, map.Id == "volcano")).Select(kind => Dressed(kind, state, map.Id))] : [];
+        string[] kinds = homes.TryGetValue(area, out string[]? found) ? [.. found.Where(kind => IsOut(kind, state, area == "volcano")).Select(kind => Dressed(kind, state, area))] : [];
         wait -= delta;
         Leap(layer, state, map, waters, people, delta);
 
@@ -119,7 +122,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
 
                     if (welcome.Length > 0)
                     {
-                        Arrive(layer, map, waters, welcome[random.Next(welcome.Length)], people, stocked ? view : null);
+                        Arrive(layer, map, area, waters, welcome[random.Next(welcome.Length)], people, stocked ? view : null);
                     }
                 }
             }
@@ -282,11 +285,13 @@ internal sealed class Wildlife(IArt art) : IWildlife
         => new((int)MathF.Floor(feet.X / 16), (int)MathF.Floor((feet.Y - 4) / 16));
 
     // A map first seen is stocked all over, as it comes into view with them; one that comes later comes where it is not seen.
-    private void Arrive(Node2D layer, MapState map, IWaters waters, string kind, List<Vector2> people, Rect2? hidden)
+    private void Arrive(Node2D layer, MapState map, string area, IWaters waters, string kind, List<Vector2> people, Rect2? hidden)
     {
-        for (int attempt = 0; attempt < 30; attempt++)
+        Zone place = zone is { } known && known.Map == map && known.Id == area ? known : zone = new Zone(map, area);
+
+        for (int attempt = 0; attempt < 30 && place.Cells.Count > 0; attempt++)
         {
-            Cell cell = new(random.Next(map.Width), random.Next(map.Height));
+            Cell cell = place.Cells[random.Next(place.Cells.Count)];
             Vector2 feet = Feet(cell);
 
             if ((Paddles(kind) ? Swimmable(map, waters, feet) && Deep(map, feet + new Vector2(16, 0)) && Deep(map, feet - new Vector2(16, 0)) : Open(map, cell) && Suits(map, kind, cell)) && people.All(person => person.DistanceTo(feet) > 80)

@@ -44,8 +44,8 @@ internal sealed class AtWorkTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AMachineMovesOnlyWhileItWorks()
     {
-        Cell cell = new(20, 20);
-        game.Stand(game.Player, new Cell(20, 22));
+        Cell cell = TestAt.Of("settlement", 20, 20);
+        game.Stand(game.Player, TestAt.Of("settlement", 20, 22));
         MapObject keg = new() { Kind = ObjectKind.Placed, Item = "keg" };
         game.Farm.Objects[game.Farm.Index(cell)] = keg;
 
@@ -63,8 +63,8 @@ internal sealed class AtWorkTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AFountainAlwaysRuns()
     {
-        game.Stand(game.Player, new Cell(20, 22));
-        game.Farm.Objects[game.Farm.Index(new Cell(20, 20))] = new MapObject { Kind = ObjectKind.Placed, Item = "fountain" };
+        game.Stand(game.Player, TestAt.Of("settlement", 20, 22));
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 20, 20))] = new MapObject { Kind = ObjectKind.Placed, Item = "fountain" };
 
         Seen("fountain", 30).Order().ShouldBe(["fountain_work0", "fountain_work1", "fountain_work2"]);
     }
@@ -75,21 +75,21 @@ internal sealed class AtWorkTests(Node testScene) : TestClass(testScene)
     {
         Sparkles sparkles = new(screens.Art);
         Waters open = new(_ => 16);
-        Cell pool = new(20, 20);
+        Cell pool = TestAt.Of("settlement", 20, 20);
         Rect2 view = new(pool.X * 16, pool.Y * 16, 16, 16);
         game.Farm.SetGround(pool, Ground.Water);
 
-        sparkles.Step(layer, game.State, game.Farm, open, view, 1);
+        sparkles.Step(layer, game.State, game.Farm, "settlement", open, view, 1);
         layer.GetChildCount().ShouldBe(1);
 
         game.World.Weather = Weather.Rain;
-        sparkles.Step(layer, game.State, game.Farm, open, view, 1);
+        sparkles.Step(layer, game.State, game.Farm, "settlement", open, view, 1);
         game.World.Weather = Weather.Sunny;
         game.State.Phase = DayPhase.Evening;
-        sparkles.Step(layer, game.State, game.Farm, open, view, 1);
+        sparkles.Step(layer, game.State, game.Farm, "settlement", open, view, 1);
         game.State.Phase = DayPhase.Morning;
         game.Farm.SetGround(pool, Ground.Grass);
-        sparkles.Step(layer, game.State, game.Farm, open, view, 1);
+        sparkles.Step(layer, game.State, game.Farm, "settlement", open, view, 1);
         layer.GetChildCount().ShouldBe(1);
     }
 
@@ -99,17 +99,17 @@ internal sealed class AtWorkTests(Node testScene) : TestClass(testScene)
     {
         Sparkles sparkles = new(screens.Art);
         Waters open = new(_ => 16);
-        Cell pool = new(20, 20);
+        Cell pool = TestAt.Of("settlement", 20, 20);
         Rect2 view = new(pool.X * 16, pool.Y * 16, 16, 16);
         game.Farm.SetGround(pool, Ground.Water);
         game.State.Phase = DayPhase.Evening;
         game.World.Day = 19;
 
-        sparkles.Step(layer, game.State, game.Farm, open, view, 1);
+        sparkles.Step(layer, game.State, game.Farm, "settlement", open, view, 1);
         layer.GetChildCount().ShouldBe(0);
 
         game.World.Day = 20;
-        sparkles.Step(layer, game.State, game.Farm, open, view, 1);
+        sparkles.Step(layer, game.State, game.Farm, "settlement", open, view, 1);
 
         layer.GetChildCount().ShouldBe(1);
         layer.GetChild<Effect>(0).Modulate.B.ShouldBeGreaterThan(layer.GetChild<Effect>(0).Modulate.R);
@@ -121,12 +121,12 @@ internal sealed class AtWorkTests(Node testScene) : TestClass(testScene)
     {
         Sparkles sparkles = new(screens.Art);
         Waters none = new(_ => 0);
-        Cell pool = new(20, 20);
+        Cell pool = TestAt.Of("settlement", 20, 20);
         Rect2 view = new(pool.X * 16, pool.Y * 16, 16, 16);
         game.State.Phase = DayPhase.Evening;
         game.Farm.SetGround(pool, Ground.Lava);
 
-        sparkles.Step(layer, game.State, game.Farm, none, view, 1);
+        sparkles.Step(layer, game.State, game.Farm, "settlement", none, view, 1);
         layer.GetChildCount().ShouldBe(0);
 
         foreach (Cell side in (Cell[])[new(pool.X - 1, pool.Y), new(pool.X + 1, pool.Y), new(pool.X, pool.Y - 1), new(pool.X, pool.Y + 1)])
@@ -134,7 +134,7 @@ internal sealed class AtWorkTests(Node testScene) : TestClass(testScene)
             game.Farm.SetGround(side, Ground.Lava);
         }
 
-        sparkles.Step(layer, game.State, game.Farm, none, view, 1);
+        sparkles.Step(layer, game.State, game.Farm, "settlement", none, view, 1);
         layer.GetChildCount().ShouldBe(1);
         layer.GetChild<Effect>(0).Frames.Count.ShouldBe(4);
     }

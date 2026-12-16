@@ -262,7 +262,7 @@ internal sealed class Ambience(IArt art) : IAmbience
             left = !left;
             Ground ground = map.GroundAt(new Cell((int)MathF.Floor(tiles.X), (int)MathF.Floor(tiles.Y)));
             Tread(layer, waters, feet, facing, ground);
-            Print(layer, feet, facing, left, ground, map.Snowbound(season), ride);
+            Print(layer, feet, facing, left, ground, map.Snowbound(season, map.AreaAt(tiles.X, tiles.Y)), ride);
 
             // The heavy machines raise a cloud of their own where the ground is loose.
             if (ride is "tractor" or "strider" && left && ground is Ground.Dirt or Ground.Path or Ground.Sand or Ground.Dune)

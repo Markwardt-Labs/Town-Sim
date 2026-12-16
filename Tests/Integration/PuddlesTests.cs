@@ -107,7 +107,7 @@ internal sealed class PuddlesTests(Node testScene) : TestClass(testScene)
     }
 
     private Vector2? Step(MapState map)
-        => puddles.Step(ground, layer, game.State, map, everywhere, 0.2f);
+        => puddles.Step(ground, layer, game.State, map, map.Has("settlement") ? "settlement" : map.Id, everywhere, 0.2f);
 
     private void Stand(int x, int y)
         => (game.Player.X, game.Player.Y) = (x + 0.5f, y + 0.6f);

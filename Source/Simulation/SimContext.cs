@@ -27,6 +27,12 @@ internal interface ISimContext
     /// <summary>Gets the players being played now.</summary>
     IEnumerable<PlayerState> Active { get; }
 
+    /// <summary>Gets the areas that are live: those a player is in and those touching them, where everything moves, and outside which the world is only kept as data.</summary>
+    IReadOnlySet<string> Live { get; }
+
+    /// <summary>Works out again which areas are live, from where the players are now.</summary>
+    void Rouse();
+
     /// <summary>Marks a tile as changed.</summary>
     /// <param name="map">The map.</param>
     /// <param name="cell">The tile.</param>
@@ -90,6 +96,10 @@ internal interface ISimContext
 /// <inheritdoc />
 internal sealed class SimContext(GameState state, ICatalog catalog, Random random) : ISimContext
 {
+    private readonly IAreas areas = new Areas();
+
+    private IReadOnlySet<string>? live;
+
     /// <inheritdoc />
     public GameState State { get; } = state;
 
@@ -113,6 +123,13 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
 
     /// <inheritdoc />
     public IEnumerable<PlayerState> Active => State.Players.Values.Where(player => player.Connected);
+
+    /// <inheritdoc />
+    public IReadOnlySet<string> Live => live ??= areas.Loaded(State, Active.Select(State.AreaOf));
+
+    /// <inheritdoc />
+    public void Rouse()
+        => live = null;
 
     /// <inheritdoc />
     public void Touch(MapState map, Cell cell)
@@ -188,6 +205,20 @@ internal static class SimContextExtensions
 {
     extension(ISimContext context)
     {
+        /// <summary>Tells whether something stands where the world is live.</summary>
+        /// <param name="placed">The farmer, beast or the like.</param>
+        /// <returns>True when its area is live.</returns>
+        public bool IsLive(IPlaced placed)
+            => context.Live.Contains(context.State.AreaOf(placed));
+
+        /// <summary>Tells whether a position is where the world is live.</summary>
+        /// <param name="map">The identifier of the map.</param>
+        /// <param name="x">The column position.</param>
+        /// <param name="y">The row position.</param>
+        /// <returns>True when its area is live.</returns>
+        public bool IsLive(string map, float x, float y)
+            => context.Live.Contains(context.State.AreaAt(map, x, y));
+
         /// <summary>Tells whether anyone living is on a tile: a farmer, a neighbor, an animal, a slime or a pet.</summary>
         /// <param name="map">The map.</param>
         /// <param name="cell">The tile.</param>

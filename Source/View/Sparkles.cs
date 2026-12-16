@@ -7,10 +7,11 @@ internal interface ISparkles
     /// <param name="layer">The node the sparkles are put in, which lies over the water.</param>
     /// <param name="state">The game.</param>
     /// <param name="map">The map being shown.</param>
+    /// <param name="area">The area of the map the viewer stands in, whose weather and season it shows.</param>
     /// <param name="waters">Where that map's open water is.</param>
     /// <param name="view">The area seen, in pixels.</param>
     /// <param name="delta">The seconds since the last call.</param>
-    void Step(Node2D layer, GameState state, MapState map, IWaters waters, Rect2 view, float delta);
+    void Step(Node2D layer, GameState state, MapState map, string area, IWaters waters, Rect2 view, float delta);
 }
 
 /// <inheritdoc />
@@ -26,7 +27,7 @@ internal sealed class Sparkles(IArt art) : ISparkles
     private float bubbleWait;
 
     /// <inheritdoc />
-    public void Step(Node2D layer, GameState state, MapState map, IWaters waters, Rect2 view, float delta)
+    public void Step(Node2D layer, GameState state, MapState map, string area, IWaters waters, Rect2 view, float delta)
     {
         Bubble(layer, map, view, delta);
         wait -= delta;
@@ -40,7 +41,7 @@ internal sealed class Sparkles(IArt art) : ISparkles
 
         bool moonlit = state.Phase == DayPhase.Evening && state.World.Moon == MoonPhase.Full;
 
-        if (map.IsIndoors || map.Falling(state.World.Weather) != Weather.Sunny || (state.Phase == DayPhase.Evening && !moonlit))
+        if (map.IsIndoors || map.Falling(state.World.Weather, area) != Weather.Sunny || (state.Phase == DayPhase.Evening && !moonlit))
         {
             return;
         }

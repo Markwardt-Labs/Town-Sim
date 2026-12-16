@@ -26,9 +26,9 @@ internal sealed class WonderTests(Node testScene) : TestClass(testScene)
 
         (MapState map, Cell cell) = Sights(ObjectKind.RainbowEnd).ShouldHaveSingleItem();
 
-        map.Id.ShouldBe("settlement");
+        map.AreaAt(cell).ShouldBe("settlement");
         map.IsBlocked(cell).ShouldBeFalse();
-        game.Services.Pathfinder.Find(map, map.Places["plaza"], cell).ShouldNotBeEmpty();
+        game.Services.Pathfinder.Find(map, map.PlaceOf("settlement", "plaza"), cell).ShouldNotBeEmpty();
         game.Messages.ShouldContain("The rainbow comes down around the farm. Something shimmers at its foot.");
     }
 
@@ -43,9 +43,10 @@ internal sealed class WonderTests(Node testScene) : TestClass(testScene)
         {
             game.Services.Wonders.Arch(game.Context);
             (MapState map, Cell cell) = Sights(ObjectKind.RainbowEnd).ShouldHaveSingleItem();
-            Cell start = map.Places.TryGetValue("spawn", out Cell spawn) ? spawn : map.Places["plaza"];
-            game.Services.Pathfinder.Find(map, start, cell).ShouldNotBeEmpty(map.Id);
-            seen.Add(map.Id);
+            string area = map.AreaAt(cell);
+            Cell start = map.TryPlace(area, "spawn", out Cell spawn) ? spawn : map.PlaceOf(area, "plaza");
+            game.Services.Pathfinder.Find(map, start, cell).ShouldNotBeEmpty(area);
+            seen.Add(area);
             game.Services.Wonders.Fade(game.Context);
         }
 
@@ -249,7 +250,7 @@ internal sealed class WonderTests(Node testScene) : TestClass(testScene)
 
     private Cell Ring()
     {
-        Cell cell = new(30, 26);
+        Cell cell = TestAt.Of("settlement", 30, 26);
         game.Clear(game.Farm, cell);
         game.Farm.Objects[game.Farm.Index(cell)] = new MapObject { Kind = ObjectKind.FairyRing, Health = 1 };
         return cell;

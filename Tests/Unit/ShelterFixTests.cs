@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Regression tests for what reaches farm animals once they have gone indoors.</summary>
 internal sealed class ShelterFixTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell yard = new(55, 43);
+    private readonly Cell yard = TestAt.Of("settlement", 55, 43);
     private TestGame game = null!;
     private PlayerState player = null!;
 

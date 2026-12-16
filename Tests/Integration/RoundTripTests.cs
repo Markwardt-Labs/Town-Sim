@@ -96,45 +96,12 @@ internal sealed class RoundTripTests(Node testScene) : TestClass(testScene)
     {
         GameState state = Full();
         state.Players.Clear();
-        state.Players["ada"] = new PlayerState { Id = "ada", Name = "Ada", Map = "settlement", Connected = true };
+        state.Players["ada"] = new PlayerState { Id = "ada", Name = "Ada", Map = "overworld", Connected = true };
         NetMessage message = new() { State = state, PlayerId = "bo" };
 
         GameState seen = services.Wire.Unpack(services.Wire.Pack(message), 64 * 1024 * 1024)!.State!;
 
         services.Json.Fingerprint(seen).ShouldBe(services.Json.Fingerprint(state));
-    }
-
-    /// <summary>A save made before the newest additions is brought up to a world that can be played on.</summary>
-    [Test]
-    public void AnOldSaveIsBroughtUp()
-    {
-        TestGame game = new(11, "Ada", "Bo");
-        GameState state = game.State;
-        string[] added = ["arena", "tavern_room", "headland", "seacave", "reef", "volcano", "frostpeak", "isle", "dunes", "marsh", "highlands", "coast"];
-
-        foreach (string map in added)
-        {
-            state.Maps.Remove(map);
-        }
-
-        state.Villagers.Remove("ione");
-        GameState old = services.Json.Read<GameState>(services.Json.Write(state));
-
-        ISimulation simulation = services.Simulations.Create(old);
-
-        foreach (string map in added)
-        {
-            old.Maps.ShouldContainKey(map);
-        }
-
-        old.Villagers.Count.ShouldBe(services.Catalog.Villagers.Count);
-
-        for (int step = 0; step < 20; step++)
-        {
-            simulation.Step(0.1f);
-        }
-
-        old.Players.Values.ShouldAllBe(player => float.IsFinite(player.X) && float.IsFinite(player.Y));
     }
 
     private GameState Full()

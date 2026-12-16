@@ -3,8 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of choosing a skill's perk and of what each one does.</summary>
 internal sealed class PerkTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell here = new(14, 34);
-    private readonly Cell ahead = new(15, 34);
+    private readonly Cell here = TestAt.Of("settlement", 14, 34);
+    private readonly Cell ahead = TestAt.Of("settlement", 15, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -258,7 +258,7 @@ internal sealed class PerkTests(Node testScene) : TestClass(testScene)
     {
         (TestGame rigged, SimContext context) = Rigged(patient ? "patient" : null, 1);
 
-        rigged.Services.Fishing.Cast(context, rigged.Player, new Cell(38, 41));
+        rigged.Services.Fishing.Cast(context, rigged.Player, TestAt.Of("settlement", 38, 41));
 
         return rigged.Player.ActivitySeconds;
     }
@@ -273,7 +273,7 @@ internal sealed class PerkTests(Node testScene) : TestClass(testScene)
         }
 
         rigged.World.Day = 29;
-        rigged.Services.Fishing.Cast(context, rigged.Player, new Cell(38, 41));
+        rigged.Services.Fishing.Cast(context, rigged.Player, TestAt.Of("settlement", 38, 41));
 
         for (int step = 0; step < 400 && !context.Events.Any(happened => happened.Kind == SimEventKind.FishBite); step++)
         {

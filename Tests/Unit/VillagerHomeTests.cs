@@ -64,24 +64,6 @@ internal sealed class VillagerHomeTests(Node testScene) : TestClass(testScene)
         room.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Scenery && found.Item == "furnace");
     }
 
-    /// <summary>A home saved before homes were furnished is furnished once, around whoever stands in it.</summary>
-    [Test]
-    public void AnOlderHomeIsFurnishedOnceAroundWhoeverIsIn()
-    {
-        game.Arrive("bram");
-        MapState room = game.State.Maps["house_bram"] = game.Services.Generator.Interior("house_bram", 0, new Cell(5, 5));
-        Cell taken = new(room.Width - 2, 2);
-        game.Stand(game.Player, taken, room.Id);
-
-        game.Services.Upgrade.Apply(game.State);
-        int furnished = room.Objects.Count;
-        game.Services.Upgrade.Apply(game.State);
-
-        room.Objects.Values.ShouldContain(found => found.Item == "furnace");
-        room.ObjectAt(taken).ShouldBeNull();
-        room.Objects.Count.ShouldBe(furnished);
-    }
-
     /// <summary>A tent has a mat in the middle of it, where a house has a rug of its own.</summary>
     [Test]
     public void ATentHasAMat()

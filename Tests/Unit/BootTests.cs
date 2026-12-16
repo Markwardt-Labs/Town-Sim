@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of wearing boots and what each pair does.</summary>
 internal sealed class BootTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -140,7 +140,7 @@ internal sealed class BootTests(Node testScene) : TestClass(testScene)
     private int Blasted(string? boots, string? ring)
     {
         Dress(boots, ring);
-        game.Services.Combat.Blast(game.Context, null, "settlement", player.X, player.Y, 3);
+        game.Services.Combat.Blast(game.Context, null, game.Farm.Id, player.X, player.Y, 3);
         return 100 - player.Health;
     }
 
@@ -148,7 +148,7 @@ internal sealed class BootTests(Node testScene) : TestClass(testScene)
     {
         Dress(boots, null);
         // Still resting from a slam, so that what lands is its ordinary blow.
-        game.State.Enemies.Add(new EnemyState { Id = 500, Kind = "golem", Map = "settlement", X = player.X + 0.3f, Y = player.Y, Health = 360, Rest = 5 });
+        game.State.Enemies.Add(new EnemyState { Id = 500, Kind = "golem", Map = game.Farm.Id, X = player.X + 0.3f, Y = player.Y, Health = 360, Rest = 5 });
         game.Services.Combat.Update(game.Context, 0.05f);
         game.State.Enemies.Clear();
         return 100 - player.Health;

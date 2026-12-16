@@ -64,8 +64,8 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
         game.Arrive("sable");
         game.Services.Director.PostBounty(game.Context, "sable", "slime", 2, "Slimes!");
         RequestState bounty = game.World.Requests[0];
-        game.Clear(game.Farm, new Cell(14, 34));
-        game.Stand(player, new Cell(13, 34));
+        game.Clear(game.Farm, TestAt.Of("settlement", 14, 34));
+        game.Stand(player, TestAt.Of("settlement", 13, 34));
         player.Facing = Direction.Right;
 
         game.Send(player, CommandKind.Fulfill, number: bounty.Id);
@@ -141,12 +141,12 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheCausewayOpensTheCoast()
     {
-        MapState river = game.State.Maps["river"];
-        river.IsBlocked(new Cell(46, 10)).ShouldBeTrue();
-        river.IsBlocked(new Cell(46, 11)).ShouldBeTrue();
-        game.Stand(player, new Cell(45, 10), "river");
+        MapState river = game.State.MapOf("river")!;
+        river.IsBlocked(TestAt.Of("river", 46, 10)).ShouldBeTrue();
+        river.IsBlocked(TestAt.Of("river", 46, 11)).ShouldBeTrue();
+        game.Stand(player, TestAt.Of("river", 45, 10), "river");
 
-        game.Send(player, CommandKind.Interact, new Cell(46, 10));
+        game.Send(player, CommandKind.Interact, TestAt.Of("river", 46, 10));
         game.Messages.ShouldContain("Washed-out Causeway. You will need a fisher for this.");
         game.Services.Director.Encounter(game.Context, "forage", "coast", 1, "x").ShouldBe("The coast is still cut off.");
 
@@ -156,23 +156,28 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
         player.Inventory[20] = new ItemStack { Item = "wood", Count = 60 };
         player.Inventory[21] = new ItemStack { Item = "stone", Count = 30 };
         player.Inventory[22] = new ItemStack { Item = "copper_bar", Count = 2 };
-        game.Send(player, CommandKind.Interact, new Cell(46, 10));
+        game.Send(player, CommandKind.Interact, TestAt.Of("river", 46, 10));
 
         game.World.Cleared.ShouldContain("causeway");
         game.World.Money.ShouldBe(700);
-        river.IsBlocked(new Cell(46, 10)).ShouldBeFalse();
-        river.IsBlocked(new Cell(46, 11)).ShouldBeFalse();
+        river.IsBlocked(TestAt.Of("river", 46, 10)).ShouldBeFalse();
+        river.IsBlocked(TestAt.Of("river", 46, 11)).ShouldBeFalse();
         game.Services.Director.Encounter(game.Context, "forage", "coast", 1, "x").ShouldBe("It happened.");
 
         game.State.Enemies.Clear();
         game.Walk(player, 1, 0);
-        game.Run(1);
-        game.Walk(player, 0, 0);
-        player.Map.ShouldBe("coast");
 
-        game.State.Maps["coast"].GroundAt(new Cell(10, 22)).ShouldBe(Ground.Water);
+        for (int step = 0; step < 100 && game.State.AreaOf(player) != "coast"; step++)
+        {
+            game.Run(0.1f);
+        }
+
+        game.Walk(player, 0, 0);
+        game.State.AreaOf(player).ShouldBe("coast");
+
+        game.State.MapOf("coast")!.GroundAt(TestAt.Of("coast", 10, 22)).ShouldBe(Ground.Water);
         game.State.Enemies.Clear();
-        game.Stand(player, new Cell(10, 21), "coast");
+        game.Stand(player, TestAt.Of("coast", 10, 21), "coast");
         player.Activity = PlayerActivity.Casting;
         player.ActivitySeconds = 0;
         game.Services.Fishing.Update(game.Context, player, 0.1f);
@@ -195,15 +200,15 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Build, text: "barn");
         game.Messages.ShouldContain("Build the coop first.");
 
-        game.Farm.Objects[game.Farm.Index(new Cell(52, 43))] = new MapObject { Kind = ObjectKind.Rock, Item = "rock" };
-        game.Farm.Objects[game.Farm.Index(new Cell(60, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest" };
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 52, 43))] = new MapObject { Kind = ObjectKind.Rock, Item = "rock" };
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 60, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest" };
         game.Send(player, CommandKind.Build, text: "coop");
         game.Send(player, CommandKind.Build, text: "barn");
 
         game.Farm.Buildings.ShouldContain(building => building.Id == "coop");
         game.Farm.Buildings.ShouldContain(building => building.Id == "barn");
-        game.Farm.ObjectAt(new Cell(52, 43)).ShouldBeNull();
-        game.Farm.ObjectAt(new Cell(60, 44))!.Item.ShouldBe("chest");
+        game.Farm.ObjectAt(TestAt.Of("settlement", 52, 43)).ShouldBeNull();
+        game.Farm.ObjectAt(TestAt.Of("settlement", 60, 44))!.Item.ShouldBe("chest");
     }
 
     /// <summary>The rancher comes after the seed merchant and harvests, the tinker after the smith and bars.</summary>
@@ -253,7 +258,7 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
     private void Fell(string kind)
     {
         game.State.Enemies.Clear();
-        game.Services.Combat.Spawn(game.Context, kind, game.Farm, new Cell(14, 34));
+        game.Services.Combat.Spawn(game.Context, kind, game.Farm, TestAt.Of("settlement", 14, 34));
         EnemyState enemy = game.State.Enemies[0];
         enemy.X = player.X + 1;
         enemy.Y = player.Y;

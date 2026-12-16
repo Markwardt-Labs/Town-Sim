@@ -25,7 +25,7 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
             actions.Encounter(game.Context, "meteor", "settlement", 5, "");
         }
 
-        game.Farm.Objects.Values.Count(found => found.Kind == ObjectKind.Ore).ShouldBeInRange(40, 44);
+        game.State.ZoneOf("settlement")!.Objects.Count(pair => pair.Value.Kind == ObjectKind.Ore).ShouldBeInRange(40, 44);
         game.NewsDay();
         actions.Encounter(game.Context, "meteor", "settlement", 5, "").ShouldBe("There is already plenty lying about there.");
     }
@@ -213,9 +213,9 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         Count("boar", "forest").ShouldBe(boars + 5);
         game.Messages.ShouldContain("Boars!");
 
-        int treasures = game.State.Maps["forest"].Objects.Values.Count(found => found.Kind == ObjectKind.Treasure);
+        int treasures = game.State.MapOf("forest")!.Objects.Values.Count(found => found.Kind == ObjectKind.Treasure);
         actions.Encounter(game.Context, "treasure", "forest", 5, "").ShouldBe("It happened.");
-        game.State.Maps["forest"].Objects.Values.Count(found => found.Kind == ObjectKind.Treasure).ShouldBe(treasures + 1);
+        game.State.MapOf("forest")!.Objects.Values.Count(found => found.Kind == ObjectKind.Treasure).ShouldBe(treasures + 1);
 
         actions.Encounter(game.Context, "forage", "river", 2, "").ShouldBe("It happened.");
         actions.Encounter(game.Context, "meteor", "river", 2, "").ShouldBe("Enough has happened today.");
@@ -336,8 +336,8 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         gay.Services.Director.Festival(gay.Context, "Pie Day", "Again.").ShouldStartWith("Declared");
     }
 
-    private int Count(string kind, string map)
-        => game.State.Enemies.Count(enemy => enemy.Kind == kind && enemy.Map == map);
+    private int Count(string kind, string area)
+        => game.State.Enemies.Count(enemy => enemy.Kind == kind && game.State.AreaOf(enemy) == area);
 
     private ScheduleEntry Entry(DayPhase phase, string place, string activity = "doing")
         => new() { Phase = phase, Place = place, Activity = activity };

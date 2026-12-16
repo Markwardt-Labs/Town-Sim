@@ -32,7 +32,7 @@ internal sealed class LidTests(Node testScene) : TestClass(testScene)
     public void ATreasureChestIsSeenToOpen()
     {
         PlayerState player = game.Player;
-        Cell chest = new(30, 30);
+        Cell chest = TestAt.Of("settlement", 30, 30);
         game.Clear(game.Farm, chest);
         game.Farm.Objects[game.Farm.Index(chest)] = new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 };
         game.Stand(player, new Cell(chest.X, chest.Y + 1));

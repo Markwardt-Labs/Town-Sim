@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests that the ground is drawn again only when something it shows has changed.</summary>
 internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell field = new(40, 36);
+    private readonly Cell field = TestAt.Of("settlement", 40, 36);
     private ScreenServices screens = null!;
     private TestGame game = null!;
     private GroundLayer layer = null!;
@@ -293,7 +293,7 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TheSeaCaveMouthIsSetIntoTheCliff()
     {
-        MapState headland = game.Services.Generator.Headland(3);
+        MapState headland = game.State.MapOf("headland")!;
         Cell mouth = headland.Warps.First(warp => warp.Map == "seacave").From;
         headland.GroundAt(mouth).ShouldBe(Ground.Brine);
         layer.Show(headland, Season.Spring, (0, 0));
@@ -302,8 +302,10 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         screens.Art.Region("sea_cave_mouth").Size.ShouldBe(new Vector2(48, 32));
         await TestScene.Frames(2);
 
-        layer.Show(game.Farm, Season.Spring, (0, 0));
-        layer.Surface(mouth).ShouldNotBeNull();
+        MapState piece = game.Services.Generator.Headland(3);
+        Cell inPiece = piece.Warps.First(warp => warp.Map == "seacave").From;
+        layer.Show(piece, Season.Spring, (0, 0));
+        layer.Surface(inPiece).ShouldNotBeNull();
     }
 
     /// <summary>A patch of higher ground turns an outer corner where it alone of the four tiles meeting is higher, and the others are of one kind with no loose paving among them.</summary>

@@ -81,7 +81,7 @@ internal sealed class CounterTests(Node testScene) : TestClass(testScene)
         game.Arrive("juniper");
 
         Refused(() => Ask(CommandKind.Menu, number: 0));
-        Refused(() => game.Services.Actions.Travel(game.Context, player, "forest", null));
+        Refused(() => game.Services.Actions.Travel(game.Context, player, "home", null));
         Refused(() =>
         {
             player.Activity = PlayerActivity.Downed;

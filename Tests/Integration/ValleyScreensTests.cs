@@ -140,7 +140,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheShrineIsOfferedOnScreen()
     {
-        game.Stand(player, new Cell(11, 10), "forest");
+        game.Stand(player, TestAt.Of("forest", 11, 10), "forest");
         player.Facing = Direction.Up;
         game.Hold(player, null);
         Tick();
@@ -159,16 +159,18 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TheBowAimsAtTheMouse()
     {
-        game.Stand(player, new Cell(14, 34));
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
         player.Facing = Direction.Right;
         game.Hold(player, "bow");
         await Settle();
         WorldView view = screen.All<WorldView>().Single();
-        view.Mouse = () => new Vector2((30 * 16) + 8, (20 * 16) + 8);
+        Cell target = TestAt.Of("settlement", 30, 20);
+        view.Mouse = () => new Vector2((target.X * 16) + 8, (target.Y * 16) + 8);
         Cell pointed = view.MouseCell();
-        pointed.ShouldBe(new Cell(30, 20));
-        Cell ahead = new(15, 34);
-        (MathF.Abs(pointed.X - 14) + MathF.Abs(pointed.Y - 34)).ShouldBeGreaterThan(3, "the mouse is off in a corner");
+        pointed.ShouldBe(target);
+        Cell start = TestAt.Of("settlement", 14, 34);
+        Cell ahead = TestAt.Of("settlement", 15, 34);
+        (MathF.Abs(pointed.X - start.X) + MathF.Abs(pointed.Y - start.Y)).ShouldBeGreaterThan(3, "the mouse is off in a corner");
 
         Click(true);
         session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(pointed);
@@ -219,17 +221,17 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task InsectsAndArrowsAreDrawn()
     {
-        game.Stand(player, new Cell(14, 34));
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
         await Settle();
         int sprites = Sprites();
         int lights = screen.All<PointLight2D>().Count();
 
-        CritterState firefly = new() { Id = 500, Kind = "firefly", Map = "settlement", X = 15, Y = 34, DriftX = -1 };
+        CritterState firefly = new() { Id = 500, Kind = "firefly", Map = "overworld", X = Spot(15, 34).X, Y = Spot(15, 34).Y, DriftX = -1 };
         game.State.Critters.Add(firefly);
-        game.State.Critters.Add(new CritterState { Id = 501, Kind = "ladybug", Map = "settlement", X = 16, Y = 34 });
-        game.State.Critters.Add(new CritterState { Id = 502, Kind = "ladybug", Map = "forest", X = 16, Y = 34 });
-        game.State.Arrows.Add(new ArrowState { Id = 503, Map = "settlement", X = 15, Y = 33, DriftX = 0, DriftY = 13 });
-        game.State.Arrows.Add(new ArrowState { Id = 504, Map = "forest", X = 15, Y = 33 });
+        game.State.Critters.Add(new CritterState { Id = 501, Kind = "ladybug", Map = "overworld", X = Spot(16, 34).X, Y = Spot(16, 34).Y });
+        game.State.Critters.Add(new CritterState { Id = 502, Kind = "ladybug", Map = "home", X = 16, Y = 34 });
+        game.State.Arrows.Add(new ArrowState { Id = 503, Map = "overworld", X = Spot(15, 33).X, Y = Spot(15, 33).Y, DriftX = 0, DriftY = 13 });
+        game.State.Arrows.Add(new ArrowState { Id = 504, Map = "home", X = 15, Y = 33 });
         game.State.Phase = DayPhase.Evening;
         await Settle();
 
@@ -237,7 +239,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         screen.All<PointLight2D>().Count().ShouldBe(lights + 1);
         PointLight2D glow = screen.All<PointLight2D>().Single(light => light.TextureScale < 0.5f);
         Sprite2D fly = glow.GetParent<Sprite2D>();
-        Vector2 perch = new(240, 544);
+        Vector2 perch = Spot(15, 34) * 16;
         fly.Position.DistanceTo(perch).ShouldBeGreaterThan(48, "the map was already in sight, so it flies in");
         float gap = fly.Position.DistanceTo(perch);
         Tick();
@@ -254,14 +256,14 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         glow.Energy.ShouldBeGreaterThan(0);
         glow.GetParent<Sprite2D>().FlipH.ShouldBeTrue();
         Sprite2D arrow = screen.All<Sprite2D>().Single(sprite => MathF.Abs(sprite.Rotation - (MathF.PI / 2)) < 0.001f);
-        arrow.Position.ShouldBe(new Vector2(240, 528));
+        arrow.Position.ShouldBe(Spot(15, 33) * 16);
 
-        firefly.X = 17;
+        firefly.X = Spot(17, 34).X;
         float before = glow.GetParent<Sprite2D>().Position.X;
-        game.State.Arrows[0].Y = 34;
+        game.State.Arrows[0].Y = Spot(15, 34).Y;
         Tick();
         glow.GetParent<Sprite2D>().Position.X.ShouldBeGreaterThan(before);
-        arrow.Position.ShouldBe(new Vector2(240, 544));
+        arrow.Position.ShouldBe(Spot(15, 34) * 16);
 
         game.State.Critters.Clear();
         game.State.Arrows.Clear();
@@ -283,11 +285,11 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task ANettedInsectGoesAtOnce()
     {
-        game.Stand(player, new Cell(14, 34));
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
         player.Inventory[0] = new ItemStack { Item = "net", Count = 1 };
         player.Selected = 0;
         player.Stowed = false;
-        game.State.Critters.Add(new CritterState { Id = 600, Kind = "ladybug", Map = "settlement", X = 15.5f, Y = 34.5f });
+        game.State.Critters.Add(new CritterState { Id = 600, Kind = "ladybug", Map = "overworld", X = Spot(15.5f, 34.5f).X, Y = Spot(15.5f, 34.5f).Y });
         await Settle();
         int sprites = Sprites();
 
@@ -306,7 +308,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task BeastsTurnTheWayTheyWalk()
     {
-        AnimalState cow = new() { Id = 900, Kind = "cow", Name = "Clover", X = 16, Y = 34, FacingLeft = true };
+        AnimalState cow = new() { Id = 900, Kind = "cow", Name = "Clover", X = Spot(16, 34).X, Y = Spot(16, 34).Y, FacingLeft = true };
         game.State.Animals.Add(cow);
         await Settle();
 
@@ -332,7 +334,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task StandingBeastsBlinkAndStir()
     {
-        AnimalState cow = new() { Id = 900, Kind = "cow", Name = "Clover", X = 16, Y = 34 };
+        AnimalState cow = new() { Id = 900, Kind = "cow", Name = "Clover", X = Spot(16, 34).X, Y = Spot(16, 34).Y };
         game.State.Animals.Add(cow);
         // In rain nothing grazes, which would hide the standing picture.
         game.World.Weather = Weather.Rain;
@@ -368,8 +370,9 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task MonstersTurnToFaceTheirWay()
     {
-        EnemyState boar = new() { Id = 910, Kind = "boar", Map = "settlement", X = 16, Y = 34, Health = 10 };
-        EnemyState shark = new() { Id = 920, Kind = "shark", Map = "settlement", X = 22, Y = 34, Health = 10 };
+        EnemyState boar = new() { Id = 910, Kind = "boar", Map = "overworld", X = Spot(16, 34).X, Y = Spot(16, 34).Y, Health = 10 };
+        EnemyState shark = new() { Id = 920, Kind = "shark", Map = "overworld", X = Spot(22, 34).X, Y = Spot(22, 34).Y, Health = 10 };
+        game.State.Enemies.Clear();
         game.State.Enemies.AddRange([boar, shark]);
         await Settle();
 
@@ -403,8 +406,8 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     public async Task BeastsGrazeByDayAndDozeAtEvening()
     {
         // Each feeds in its own time, so of a small flock some have their heads down whenever one looks.
-        game.State.Animals.AddRange(Enumerable.Range(0, 7).Select(index => new AnimalState { Id = 900 + index, Kind = "sheep", Name = "Bramble", X = 12 + index, Y = 34 }));
-        PetState dog = new() { Id = 950, Kind = "dog", Name = "Biscuit", X = 20, Y = 34 };
+        game.State.Animals.AddRange(Enumerable.Range(0, 7).Select(index => new AnimalState { Id = 900 + index, Kind = "sheep", Name = "Bramble", X = Spot(12 + index, 34).X, Y = Spot(12 + index, 34).Y }));
+        PetState dog = new() { Id = 950, Kind = "dog", Name = "Biscuit", X = Spot(20, 34).X, Y = Spot(20, 34).Y };
         game.State.Pets.Add(dog);
         game.World.Weather = Weather.Sunny;
         game.State.Phase = DayPhase.Morning;
@@ -434,7 +437,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task DoorstepsFollowTheSeasonAndRestingPetsSit()
     {
-        game.Stand(player, new Cell(20, 34));
+        game.Stand(player, TestAt.Of("settlement", 20, 34));
         BuildingState home = game.Farm.Buildings.Single(building => building.Id == "home");
         (home.Sprite, home.Width, home.Height) = ("house_player_1", 4, 3);
         game.State.Pets.Add(new PetState { Id = 950, Kind = "dog", Name = "Biscuit", X = player.X + 1, Y = player.Y, Follows = player.Id });
@@ -467,13 +470,22 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TheFootOfAMapIsKeptClear()
     {
-        game.Stand(player, new Cell(20, 20));
+        game.Stand(player, TestAt.Of("settlement", 20, 20));
         await Settle();
         Hud hud = screen.All<Hud>().Single();
         hud.Raised.ShouldBeFalse();
-        screen.All<Sprite2D>().ShouldNotContain(sprite => sprite.Position.Y == (game.Farm.Height * 16) - 3 && sprite.Position.X == (20 * 16) + 8);
+        int column = TestAt.Of("settlement", 20, 0).X;
 
-        game.Stand(player, new Cell(20, game.Farm.Height - 2));
+        foreach (int x in Enumerable.Range(column - 8, 17))
+        {
+            game.Farm.Objects[game.Farm.Index(new Cell(x, game.Farm.Height - 1))] = new MapObject { Kind = ObjectKind.Scenery, Item = "tree_oak", Health = 1 };
+        }
+
+        session.MapRevision++;
+        await Settle();
+        screen.All<Sprite2D>().ShouldNotContain(sprite => sprite.Position.Y == (game.Farm.Height * 16) - 3 && sprite.Position.X == (column * 16) + 8);
+
+        game.Stand(player, new Cell(column, game.Farm.Height - 2));
 
         for (int beat = 0; beat < 20 && !hud.Raised; beat++)
         {
@@ -496,7 +508,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TheHeadOfAMapShowsCrownsAndNotTrunks()
     {
-        game.Stand(player, new Cell(20, 4));
+        game.Stand(player, TestAt.Of("settlement", 20, 4));
         await Settle();
 
         List<Sprite2D> crowns = screen.All<Sprite2D>().Where(sprite => sprite.Texture is AtlasTexture && sprite.Position.Y <= 25).ToList();
@@ -511,18 +523,20 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     public async Task AWallOfWoodsShowsSeparateCrowns()
     {
         MapState farm = game.Farm;
-        game.Clear(farm, new Cell(20, 27), 7);
-        game.Stand(player, new Cell(24, 28));
+        game.Clear(farm, TestAt.Of("settlement", 20, 27), 7);
+        game.Stand(player, TestAt.Of("settlement", 24, 28));
+
+        Cell wall = TestAt.Of("settlement", 20, 0);
 
         foreach (int y in Enumerable.Range(22, 9))
         {
-            farm.Objects[farm.Index(new Cell(20, y))] = new MapObject { Kind = ObjectKind.Scenery, Item = "tree_oak", Health = 1 };
+            farm.Objects[farm.Index(new Cell(wall.X, wall.Y + y))] = new MapObject { Kind = ObjectKind.Scenery, Item = "tree_oak", Health = 1 };
         }
 
         session.MapRevision++;
         await Settle();
 
-        int[] drawn = [.. Enumerable.Range(22, 9).Where(y => screen.All<Sprite2D>().Any(sprite => sprite.Position == new Vector2((20 * 16) + 8, ((y + 1) * 16) - 3)))];
+        int[] drawn = [.. Enumerable.Range(22, 9).Where(y => screen.All<Sprite2D>().Any(sprite => sprite.Position == new Vector2((wall.X * 16) + 8, ((wall.Y + y + 1) * 16) - 3)))];
         drawn.ShouldBe([24, 27, 30]);
     }
 
@@ -532,17 +546,17 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     public async Task CrownsHangBackFromAWayOut()
     {
         MapState farm = game.Farm;
-        game.Stand(player, new Cell(10, 6));
-        game.Clear(farm, new Cell(10, 1), 1);
-        farm.Warps.Add(new Warp { From = new Cell(10, 0), Map = "forest", To = new Cell(20, 20) });
-        farm.Objects[farm.Index(new Cell(9, 0))] = new MapObject { Kind = ObjectKind.Scenery, Item = "tree_oak", Health = 1 };
-        farm.Objects[farm.Index(new Cell(11, 0))] = new MapObject { Kind = ObjectKind.Scenery, Item = "tree_oak", Health = 1 };
+        game.Stand(player, new Cell(30, 6));
+        game.Clear(farm, new Cell(30, 1), 1);
+        farm.Warps.Add(new Warp { From = new Cell(30, 0), Map = "isles", To = new Cell(20, 20) });
+        farm.Objects[farm.Index(new Cell(29, 0))] = new MapObject { Kind = ObjectKind.Scenery, Item = "tree_oak", Health = 1 };
+        farm.Objects[farm.Index(new Cell(31, 0))] = new MapObject { Kind = ObjectKind.Scenery, Item = "tree_oak", Health = 1 };
         session.MapRevision++;
         await Settle();
 
         List<Sprite2D> crowns = [.. screen.All<Sprite2D>().Where(sprite => sprite.Texture is AtlasTexture && sprite.Position.Y <= 25)];
-        crowns.ShouldContain(sprite => sprite.Position.X == (9 * 16) + 8 - 16);
-        crowns.ShouldContain(sprite => sprite.Position.X == (11 * 16) + 8 + 16);
+        crowns.ShouldContain(sprite => sprite.Position.X == (29 * 16) + 8 - 16);
+        crowns.ShouldContain(sprite => sprite.Position.X == (31 * 16) + 8 + 16);
     }
 
     /// <summary>The forest walling a map turns with the year, as the trees within it do.</summary>
@@ -550,7 +564,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task TheBorderForestFollowsTheSeasons()
     {
-        game.Stand(player, new Cell(20, 4));
+        game.Stand(player, TestAt.Of("settlement", 20, 4));
 
         foreach ((int day, string tree) in (ValueTuple<int, string>[])[(3, "tree_oak"), (87, "tree_oak_winter")])
         {
@@ -568,12 +582,12 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     public async Task AWoodIsDrawnInSeveralLooksOfOneTree()
     {
         MapState farm = game.Farm;
-        game.Clear(farm, new Cell(24, 28), 6);
-        game.Stand(player, new Cell(24, 32));
+        game.Clear(farm, TestAt.Of("settlement", 24, 28), 6);
+        game.Stand(player, TestAt.Of("settlement", 24, 32));
 
         foreach (int x in Enumerable.Range(19, 11))
         {
-            farm.Objects[farm.Index(new Cell(x, 26 + (x % 2 * 3)))] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
+            farm.Objects[farm.Index(TestAt.Of("settlement", x, 26 + (x % 2 * 3)))] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
         }
 
         foreach ((int day, string look) in (ValueTuple<int, string>[])[(3, "tree_oak"), (87, "tree_oak_winter")])
@@ -612,20 +626,23 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public async Task FurnitureIsDrawn()
     {
-        game.Stand(player, new Cell(14, 34));
-        game.Clear(game.Farm, new Cell(17, 34), 1);
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
+        game.Clear(game.Farm, TestAt.Of("settlement", 17, 34), 1);
         await Settle();
         int sprites = Sprites();
         int lights = screen.All<PointLight2D>().Count();
 
-        game.Farm.Objects[game.Farm.Index(new Cell(16, 34))] = new MapObject { Kind = ObjectKind.Placed, Item = "red_rug" };
-        game.Farm.Objects[game.Farm.Index(new Cell(17, 34))] = new MapObject { Kind = ObjectKind.Placed, Item = "floor_lamp" };
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 16, 34))] = new MapObject { Kind = ObjectKind.Placed, Item = "red_rug" };
+        game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 17, 34))] = new MapObject { Kind = ObjectKind.Placed, Item = "floor_lamp" };
         session.MapRevision++;
         await Settle();
 
         Sprites().ShouldBe(sprites + 1, "the rug is part of the ground");
         screen.All<PointLight2D>().Count().ShouldBe(lights + 1);
     }
+
+    private Vector2 Spot(float x, float y)
+        => new(game.Farm.Origin("settlement").X + x, game.Farm.Origin("settlement").Y + y);
 
     private void Refresh()
         => menu.Refresh(game.State, player, "A test status.");

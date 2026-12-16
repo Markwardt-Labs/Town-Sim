@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of Lantern Night: the festival itself, paper lanterns, fireworks and the evening show, and kites.</summary>
 internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(40, 36);
+    private readonly Cell spot = TestAt.Of("settlement", 40, 36);
     private TestGame game = null!;
     private PlayerState player = null!;
     private Cell rowan;
@@ -235,7 +235,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain(message => message.StartsWith("The sky over the plaza blooms", StringComparison.Ordinal));
         List<SimEvent> bursts = [.. game.Context.Events.Where(happened => happened.Kind == SimEventKind.Effect && happened.Text.StartsWith("firework_", StringComparison.Ordinal) && happened.Value > 0)];
         bursts.Count.ShouldBeGreaterThanOrEqualTo(11);
-        bursts.ShouldAllBe(happened => happened.Map == "settlement");
+        bursts.ShouldAllBe(happened => happened.Map == "overworld");
 
         Launch();
         game.World.Total("firework_shows").ShouldBe(1);
@@ -384,7 +384,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         VillagerState neighbor = game.State.Villagers["rowan"];
         neighbor.X = player.X + 2;
         neighbor.Y = player.Y;
-        neighbor.Map = "settlement";
+        neighbor.Map = "overworld";
         game.Use(player, spot);
 
         player.Flown.ShouldBe(game.World.Day);
@@ -413,7 +413,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         BreezyDay();
         foreach (VillagerState villager in game.State.Villagers.Values)
         {
-            villager.Map = "forest";
+            villager.Map = "overworld";
         }
 
         game.Use(player, spot);

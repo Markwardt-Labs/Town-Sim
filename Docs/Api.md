@@ -34,7 +34,7 @@ Commands are requests, not changes. The simulation ignores one that its rules do
 
 ## Simulation
 
-`ISimulation.IFactory` makes a new world from a seed and runs a world from its state, first adding whatever an older save lacks. The host calls `Join` (with a name and a machine's secret) or `Own` and `Resume` (to take up the character a machine already has) and `Leave` for characters, `Apply` for commands and `Step` for time. Afterwards, `Context` holds what happened since last asked (events, talks awaiting an answer, changed tiles and maps), and `DayEnded` says that the day turned over.
+`ISimulation.IFactory` makes a new world from a seed and runs a world from its state. The host calls `Join` (with a name and a machine's secret) or `Own` and `Resume` (to take up the character a machine already has) and `Leave` for characters, `Apply` for commands and `Step` for time. Afterwards, `Context` holds what happened since last asked (events, talks awaiting an answer, changed tiles and maps), and `DayEnded` says that the day turned over.
 
 ## Director tools
 
@@ -59,4 +59,4 @@ Talking is separate: the AI is asked for a `DialogueReply` (a line, up to three 
 
 ## Saves
 
-A save is the `GameState` as JSON in `user://saves/<name>.json`. Older saves are upgraded when loaded. A file that cannot be parsed, does not hold together as a game (a null where something belongs, a map or pack of the wrong size) or names an item or villager there is no such thing as is reported as unreadable and left as it is; the save before the latest is kept beside it as `<name>.json.bak`, which stands in when the latest cannot be read. Settings are in `user://settings.json`, with the machine's secret, which is made on first run. Saves and settings are written to a temporary file, flushed to disk and moved into place; settings that cannot be written are only logged as a warning, a setting edited to null reads as left out (and an AI provider that is none as off), and a settings file that cannot be parsed is renamed to `settings.json.damaged`, not overwritten.
+A save is the `GameState` as JSON in `user://saves/<name>.json`. A file that cannot be parsed, does not hold together as a game (a null where something belongs, a map or pack of the wrong size) or names an item or villager there is no such thing as is reported as unreadable and left as it is; the save before the latest is kept beside it as `<name>.json.bak`, which stands in when the latest cannot be read. Settings are in `user://settings.json`, with the machine's secret, which is made on first run. Saves and settings are written to a temporary file, flushed to disk and moved into place; settings that cannot be written are only logged as a warning, a setting edited to null reads as left out (and an AI provider that is none as off), and a settings file that cannot be parsed is renamed to `settings.json.damaged`, not overwritten.

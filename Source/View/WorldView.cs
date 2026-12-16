@@ -143,6 +143,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private Waters waters = null!;
     private Texture2D glow = null!;
     private string shownMap = "";
+    private string watching = "";
     private int shownRevision = -1;
     private int shownWidth;
     private Season shownSeason;
@@ -645,6 +646,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         clock += delta;
+        watching = state.AreaOf(self);
 
         // A home that has been enlarged numbers its tiles anew, so nothing drawn by number can be kept.
         if (self.Map != shownMap || map.Width != shownWidth)
@@ -709,22 +711,22 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawSpreads(state, map);
         PlayOn(map, delta);
         DrawOrders(state, map, self);
-        wildlife.Step(wild, state, map, waters, view, delta);
+        wildlife.Step(wild, state, map, waters, view, delta, watching);
         breeze.Step(delta, state.World.Wind, state.World.Weather, view);
         ambience.Step(sorted, state, map, waters, playerId, view, delta);
-        sparkles.Step(water, state, map, waters, view, delta);
+        sparkles.Step(water, state, map, watching, waters, view, delta);
 
-        if (scatterings.Step(sorted, state, map) is { } kicked && view.HasPoint(kicked))
+        if (scatterings.Step(sorted, state, map, watching) is { } kicked && view.HasPoint(kicked))
         {
             Sounded?.Invoke("rustle");
         }
 
-        if (puddles.Step(water, sorted, state, map, view, delta) is { } splashed && view.HasPoint(splashed))
+        if (puddles.Step(water, sorted, state, map, watching, view, delta) is { } splashed && view.HasPoint(splashed))
         {
             Sounded?.Invoke("splash");
         }
 
-        shadows.Step(view, shadows.Light(state.Phase, map.Falling(state.World.Weather), map), shadows.Slanting(state.Phase, map), delta);
+        shadows.Step(view, shadows.Light(state.Phase, map.Falling(state.World.Weather, watching), map), shadows.Slanting(state.Phase, map), delta);
 
         foreach (ActorSprite actor in actors.Values)
         {
@@ -824,7 +826,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         mistSeconds -= delta;
 
-        if (map.Id != "hollow" || mistSeconds > 0)
+        if (watching != "hollow" || mistSeconds > 0)
         {
             return;
         }
@@ -835,7 +837,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             Cell cell = new(Random.Shared.Next(map.Width), Random.Shared.Next(map.Height));
 
-            if (map.GroundAt(cell) == Ground.Onsen)
+            if (map.GroundAt(cell) == Ground.Onsen && map.AreaAt(cell) == "hollow")
             {
                 Spark("steam", cell.X + 0.5f, cell.Y + 0.5f);
                 return;
@@ -1006,7 +1008,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private void Rebuild(MapState map, Season season, Wind wind)
     {
         // Where no snow lies in winter, and under a roof, what is in leaf stays green.
-        foliage = map.Snowbound(season) ? Season.Winter : season == Season.Winter || map.IsIndoors || map.Id == "skyholm" ? Season.Summer : season;
+        foliage = map.Snowbound(season, watching) ? Season.Winter : season == Season.Winter || map.IsIndoors || map.Id == "skyholm" ? Season.Summer : season;
         // It is always spring above the clouds.
         if (ground.Show(map, map.Id == "skyholm" ? Season.Spring : season, (shownDecor.Floor, shownDecor.Wall)))
         {
@@ -1080,11 +1082,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // Tall grass turns with the year where the year turns, and lies as straw under snow.
             if (name == "tall_grass")
             {
-                name = map.Snowbound(season) ? "tall_grass_winter" : season switch { Season.Summer => "tall_grass_summer", Season.Fall => "tall_grass_fall", _ => name };
+                name = map.Snowbound(season, map.AreaAt(cell)) ? "tall_grass_winter" : season switch { Season.Summer => "tall_grass_summer", Season.Fall => "tall_grass_fall", _ => name };
             }
 
             // Snow lies on the low green things as it does on the trees.
-            if (map.Snowbound(season))
+            if (map.Snowbound(season, map.AreaAt(cell)))
             {
                 name = name switch { "weed" => "weed_snow", "reeds" => "reeds_snow", "bush" or "bush_berry" => "bush_snow", "sapling" or "fruit_sapling" => name + "_snow", _ => name };
             }
@@ -1177,8 +1179,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         // Snow coming or going changes how everything out of doors looks, though nothing on the map has changed.
-        bool recapped = capped != map.Snowbound(season);
-        capped = map.Snowbound(season);
+        bool recapped = capped != map.Snowbound(season, watching);
+        capped = map.Snowbound(season, watching);
 
         foreach (int index in objects.Keys.Where(index => recapped || !wanted.TryGetValue(index, out (string Sprite, Vector2 Feet) now) || now.Sprite != objects[index].Sprite).ToList())
         {
@@ -1965,8 +1967,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         beds.Clear();
         MapState ground = state.Maps[shownMap];
-        Weather falling = ground.Falling(state.World.Weather);
-        bool snowbound = ground.Snowbound(state.World.Season);
+        Weather falling = ground.Falling(state.World.Weather, watching);
+        bool snowbound = ground.Snowbound(state.World.Season, watching);
         bool sunbaked = !ground.IsIndoors && !snowbound && state.World.Season == Season.Summer && falling == Weather.Sunny;
         int order = -1;
 
@@ -2135,8 +2137,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             return;
         }
 
-        bool snowbound = map.Snowbound(state.World.Season);
-        bool sunbaked = !map.IsIndoors && !snowbound && state.World.Season == Season.Summer && map.Falling(state.World.Weather) == Weather.Sunny;
+        bool snowbound = map.Snowbound(state.World.Season, watching);
+        bool sunbaked = !map.IsIndoors && !snowbound && state.World.Season == Season.Summer && map.Falling(state.World.Weather, watching) == Weather.Sunny;
 
         peeks.Step(sorted, state, shownMap,
             hider => hider.Building is { } building ? buildings.GetValueOrDefault(building)
@@ -2822,9 +2824,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             .Select(pet => (pet.Id, art.Coat("pet_" + pet.Kind, pet.Id), pet.Name, pet.X, pet.Y, pet.FacingLeft, pet.Moving, pet.Follows is null, false, pet.Munching > 0));
 
         // Only those out in the yard graze; inside, they stand about on the boards.
-        shown = shown.Concat(state.Animals.Where(animal => animal.Map == shownMap).Select(animal => (animal.Id, art.Beast(animal, state.World.Day), animal.Name, animal.X, animal.Y, animal.FacingLeft, animal.Moving, true, animal.Map == "settlement", animal.Munching > 0)));
+        shown = shown.Concat(state.Animals.Where(animal => animal.Map == shownMap).Select(animal => (animal.Id, art.Beast(animal, state.World.Day), animal.Name, animal.X, animal.Y, animal.FacingLeft, animal.Moving, true, animal.Map == "overworld", animal.Munching > 0)));
 
-        if (shownMap == "settlement")
+        if (Home(state) is not null)
         {
             shown = shown.Concat(state.Slimes.Select(slime => (slime.Id, "slime_" + slime.Colour, "", slime.X, slime.Y, slime.FacingLeft, slime.Moving, false, false, false)));
         }
@@ -3066,10 +3068,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         return way;
     }
 
+    // Where the settlement's own coordinates begin, when the settlement is on the map shown.
+    private Cell? Home(GameState state)
+        => state.Maps.TryGetValue(shownMap, out MapState? map) && map.Has("settlement") && map.HoldsArea("settlement") ? map.Origin("settlement") : null;
+
     // What is set out on the plaza for a festival; it is only for show, so nobody bumps into it.
     private void DrawDecorations(GameState state)
     {
-        bool festive = shownMap == "settlement" && state.World.Festival.Length > 0;
+        Cell? home = Home(state);
+        bool festive = home is not null && state.World.Festival.Length > 0;
 
         if (festive && decorations.Count == 0)
         {
@@ -3082,7 +3089,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             foreach ((string name, float x, float y) in pieces)
             {
-                Sprite2D node = Standing(name, new Vector2(x * 16, y * 16));
+                Sprite2D node = Standing(name, new Vector2((x + home!.Value.X) * 16, (y + home.Value.Y) * 16));
                 decorations.Add(node);
 
                 if (Stirring(name, "") is { } motion)
@@ -3116,25 +3123,26 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // Low posts mark out where the slimes are kept, without standing in anyone's way.
     private void DrawPen(GameState state)
     {
-        if (shownMap != "settlement" || !state.World.Projects.Contains("hutch") || penPosts.Count > 0)
+        if (Home(state) is not { } home || !state.World.Projects.Contains("hutch") || penPosts.Count > 0)
         {
             return;
         }
 
         foreach ((float x, float y) in (ReadOnlySpan<(float, float)>)[(33, 34.4f), (35, 34.4f), (38, 34.4f), (41, 34.4f), (33, 36), (41, 36), (33, 38), (35, 38), (37, 38), (39, 38), (41, 38)])
         {
-            penPosts.Add(Standing("slime_post", new Vector2(x * 16, y * 16)));
+            penPosts.Add(Standing("slime_post", new Vector2((x + home.X) * 16, (y + home.Y) * 16)));
         }
     }
 
     // The horse waits by the stable while nobody is out riding.
     private void DrawIdleHorse(GameState state, PlayerState self)
     {
-        bool waiting = shownMap == "settlement" && state.World.Projects.Contains("stable") && !state.Players.Values.Any(player => player.Connected && player.Mounted && player.Ride == "horse");
+        Cell? home = Home(state);
+        bool waiting = home is not null && state.World.Projects.Contains("stable") && !state.Players.Values.Any(player => player.Connected && player.Mounted && player.Ride == "horse");
 
         if (waiting && idleHorse is null)
         {
-            idleHorse = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-16, -29), Position = new Vector2(7 * 16, (39 * 16) - 3) };
+            idleHorse = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-16, -29), Position = new Vector2((7 + home!.Value.X) * 16, ((39 + home.Value.Y) * 16) - 3) };
             sorted.AddChild(idleHorse);
         }
         else if (!waiting && idleHorse is not null)
@@ -3785,21 +3793,21 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Waiting("given:" + animal.Id, "item_" + catalog.Animals[animal.Kind].Product, new Vector2(animal.X * 16, (animal.Y * 16) - 24), animal.Id, seen);
         }
 
-        foreach (SlimeState slime in shownMap == "settlement" ? state.Slimes.Where(slime => slime.Ready) : [])
+        foreach (SlimeState slime in Home(state) is not null ? state.Slimes.Where(slime => slime.Ready) : [])
         {
             Waiting("given:" + slime.Id, "item_" + catalog.Slimes.First(known => known.Id == slime.Colour).Product, new Vector2(slime.X * 16, (slime.Y * 16) - 20), slime.Id, seen);
         }
 
-        if (state.Shoals.TryGetValue(shownMap, out ShoalState? shoal))
+        foreach ((string area, ShoalState shoal) in state.Shoals.Where(pair => map.Has(pair.Key) && map.HoldsArea(pair.Key)))
         {
-            Sprite2D stir = Extra("shoal", "shoal_" + ((int)(clock * 8) % 8), seen);
+            Sprite2D stir = Extra("shoal:" + area, "shoal_" + ((int)(clock * 8) % 8), seen);
             stir.ZIndex = 0;
             stir.Position = Waterborne(new Vector2((shoal.X * 16) + 8, (shoal.Y * 16) + 6), new Vector2(0, 2), new Vector2(13, 7));
         }
 
-        if (state.Glints.TryGetValue(shownMap, out ShoalState? glint))
+        foreach ((string area, ShoalState glint) in state.Glints.Where(pair => map.Has(pair.Key) && map.HoldsArea(pair.Key)))
         {
-            Sprite2D wink = Extra("glint", "glint_" + ((int)(clock * 7) % 6), seen);
+            Sprite2D wink = Extra("glint:" + area, "glint_" + ((int)(clock * 7) % 6), seen);
             wink.ZIndex = 0;
             wink.Position = Waterborne(new Vector2((glint.X * 16) + 8, (glint.Y * 16) + 8), new Vector2(0, 3), new Vector2(8, 5));
         }
@@ -3925,7 +3933,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private void Shade(GameState state, MapState map, float delta)
     {
         Color color;
-        Color wanted = Look(state.Phase, map.Snowbound(state.World.Season));
+        Color wanted = Look(state.Phase, map.Snowbound(state.World.Season, watching));
 
         // The moon's light comes into the evening, and the darkest nights are the darker for having none.
         if (state.Phase == DayPhase.Evening)
@@ -3950,14 +3958,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             color = outdoors;
 
-            if (map.Falling(state.World.Weather) is Weather.Rain or Weather.Storm)
+            if (map.Falling(state.World.Weather, watching) is Weather.Rain or Weather.Storm)
             {
                 // Cloud takes less from a light that is already low, or a wet evening could not be seen in.
                 color *= Colors.White.Lerp(new Color(0.66f, 0.72f, 0.88f), Math.Clamp(outdoors.Luminance, 0.3f, 1));
             }
 
             // The glow of the lava keeps the volcano warm, and never quite dark.
-            if (map.Id == "volcano")
+            if (watching == "volcano")
             {
                 color = color.Lerp(new Color(1, 0.7f, 0.55f), 0.35f);
             }
@@ -4009,7 +4017,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         // Daylight falls through the windows of a room in slanting beams, paler under cloud and gone by the evening.
-        float day = Math.Clamp((outdoors.Luminance - 0.64f) * 3, 0, 1) * (map.Falling(state.World.Weather) is Weather.Rain or Weather.Storm ? 0.4f : 1);
+        float day = Math.Clamp((outdoors.Luminance - 0.64f) * 3, 0, 1) * (map.Falling(state.World.Weather, watching) is Weather.Rain or Weather.Storm ? 0.4f : 1);
         beams.RemoveAll(beam => !IsInstanceValid(beam));
 
         foreach (Sprite2D beam in beams)

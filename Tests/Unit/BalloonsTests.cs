@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the weather balloons and of the coats and paints for what is ridden.</summary>
 internal sealed class BalloonsTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell field = new(20, 30);
+    private readonly Cell field = TestAt.Of("settlement", 20, 30);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -27,13 +27,13 @@ internal sealed class BalloonsTests(Node testScene) : TestClass(testScene)
         game.World.Vehicles.Add("gyrocopter");
         game.Services.Balloons.NewDay(game.Context);
 
-        game.State.Balloons.Select(balloon => balloon.Map).ShouldBe(["settlement"], "nowhere else is open yet");
+        game.State.Balloons.Select(game.State.AreaOf).ShouldBe(["settlement"], "nowhere else is open yet");
 
         game.World.Cleared.UnionWith(["bridge", "log", "causeway"]);
         game.Services.Balloons.NewDay(game.Context);
 
         game.State.Balloons.Count.ShouldBe(3);
-        game.State.Balloons.Select(balloon => balloon.Map).ShouldBeUnique();
+        game.State.Balloons.Select(game.State.AreaOf).ShouldBeUnique();
         game.State.Balloons.ShouldAllBe(balloon => game.State.Maps.ContainsKey(balloon.Map) && balloon.X > 0 && balloon.X < game.State.Maps[balloon.Map].Width);
         game.Messages.ShouldContain(message => message.Contains("balloons are aloft"));
     }
@@ -43,7 +43,7 @@ internal sealed class BalloonsTests(Node testScene) : TestClass(testScene)
     public void ABalloonIsCaughtOnlyFromTheAir()
     {
         game.World.Vehicles.Add("gyrocopter");
-        game.State.Balloons.Add(new BalloonState { Id = 1, Map = "settlement", X = player.X, Y = player.Y, Colour = "red" });
+        game.State.Balloons.Add(new BalloonState { Id = 1, Map = game.Farm.Id, X = player.X, Y = player.Y, Colour = "red" });
         game.Run(0.1f);
         game.State.Balloons.Count.ShouldBe(1);
         game.State.Balloons[0].X.ShouldBeGreaterThan(player.X);
@@ -75,7 +75,7 @@ internal sealed class BalloonsTests(Node testScene) : TestClass(testScene)
 
         for (int id = 1; id <= 2; id++)
         {
-            game.State.Balloons.Add(new BalloonState { Id = id, Map = "settlement", X = player.X, Y = player.Y, Colour = "gold" });
+            game.State.Balloons.Add(new BalloonState { Id = id, Map = game.Farm.Id, X = player.X, Y = player.Y, Colour = "gold" });
             game.Run(0.1f);
         }
 

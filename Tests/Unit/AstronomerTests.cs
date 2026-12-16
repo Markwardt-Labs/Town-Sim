@@ -35,33 +35,13 @@ internal sealed class AstronomerTests(Node testScene) : TestClass(testScene)
         game.World.Letters.ShouldContain(letter => letter.From == "Ione");
     }
 
-    /// <summary>A save from before the astronomer gains them, their places and a cleared plot to camp on.</summary>
-    [Test]
-    public void AnOlderSaveGainsThem()
-    {
-        GameState state = game.Services.Simulations.NewWorld(5);
-        MapState farm = state.Maps["settlement"];
-        Cell door = game.Services.Generator.DoorOf("ione");
-        state.Villagers.Remove("ione");
-        farm.Places.Remove("door_ione");
-        farm.Places.Remove("work_ione");
-        farm.Objects[farm.Index(door)] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
-
-        game.Services.Upgrade.Apply(state);
-
-        state.Villagers["ione"].Arrived.ShouldBeFalse();
-        farm.Places["door_ione"].ShouldBe(new Cell(door.X, door.Y + 1));
-        farm.Places.ShouldContainKey("work_ione");
-        farm.ObjectAt(door).ShouldBeNull();
-    }
-
     /// <summary>Whatever the seed, the house stands clear of the others and can be walked to once wild growth is cleared.</summary>
     [Test]
     public void TheHouseCanAlwaysBeReached()
     {
         IMapGenerator generator = game.Services.Generator;
         Pathfinder pathfinder = new();
-        BuildingState theirs = generator.House("house_ione", "house_ione", 3, generator.DoorOf("ione"));
+        BuildingState theirs = generator.House("house_ione", "house_ione", 3, Local(generator.DoorOf("ione")));
 
         for (int seed = 0; seed < 100; seed++)
         {
@@ -74,7 +54,7 @@ internal sealed class AstronomerTests(Node testScene) : TestClass(testScene)
 
             foreach (VillagerInfo info in game.Services.Catalog.Villagers)
             {
-                map.Buildings.Add(generator.House("house_" + info.Id, "house_" + info.Id, 3, generator.DoorOf(info.Id)));
+                map.Buildings.Add(generator.House("house_" + info.Id, "house_" + info.Id, 3, Local(generator.DoorOf(info.Id))));
             }
 
             foreach (int index in map.Objects.Where(pair => pair.Value.Kind is ObjectKind.Tree or ObjectKind.Rock or ObjectKind.Bush or ObjectKind.Weed).Select(pair => pair.Key).ToList())
@@ -147,4 +127,7 @@ internal sealed class AstronomerTests(Node testScene) : TestClass(testScene)
 
         player.Conversation!.Line.ShouldBe(scenes[1].Line);
     }
+
+    private Cell Local(Cell cell)
+        => game.Farm.Local("settlement", cell) is var (x, y) ? new Cell(x, y) : cell;
 }

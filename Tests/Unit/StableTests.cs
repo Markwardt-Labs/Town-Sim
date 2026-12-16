@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the stable and riding the horse.</summary>
 internal sealed class StableTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -116,9 +116,9 @@ internal sealed class StableTests(Node testScene) : TestClass(testScene)
 
         game.Stand(player, spot);
         Mount();
-        game.Services.Actions.Travel(game.Context, player, "forest", null);
+        game.Services.Actions.Travel(game.Context, player, "overworld", TestAt.Of("forest", 20, 20));
         player.Mounted.ShouldBeTrue("the forest is out of doors");
-        game.Services.Actions.Travel(game.Context, player, "mine", null);
+        game.Services.Actions.Travel(game.Context, player, "mine1", null);
         player.Mounted.ShouldBeFalse();
     }
 
@@ -128,7 +128,7 @@ internal sealed class StableTests(Node testScene) : TestClass(testScene)
     {
         Mount();
         player.Health = 5;
-        game.Services.Combat.Blast(game.Context, null, "settlement", player.X, player.Y, 3);
+        game.Services.Combat.Blast(game.Context, null, game.Farm.Id, player.X, player.Y, 3);
         player.Activity.ShouldBe(PlayerActivity.Downed);
         player.Mounted.ShouldBeFalse();
 

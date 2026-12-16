@@ -40,9 +40,9 @@ internal sealed class TidePools(IPathfinder pathfinder, ISkills skills) : ITideP
 
         foreach ((string id, int pools) in shores)
         {
-            if (context.State.Maps.TryGetValue(id, out MapState? map))
+            if (context.State.ZoneOf(id) is { } zone)
             {
-                Leave(context, map, pools);
+                Leave(context, zone, pools);
             }
         }
     }
@@ -111,14 +111,16 @@ internal sealed class TidePools(IPathfinder pathfinder, ISkills skills) : ITideP
     }
 
     // Pools lie on open sand or shingle close to the water and off the ways across it, where they can be walked to, each with a different creature.
-    private void Leave(ISimContext context, MapState map, int pools)
+    private void Leave(ISimContext context, Zone zone, int pools)
     {
-        if (!map.Places.TryGetValue("spawn", out Cell start))
+        MapState map = zone.Map;
+
+        if (!map.TryPlace(zone.Id, "spawn", out Cell start))
         {
             return;
         }
 
-        List<Cell> shore = [.. Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => Strand(context, map, cell))];
+        List<Cell> shore = [.. zone.Cells.Where(cell => Strand(context, map, cell))];
         List<TideInfo> living = [.. context.Catalog.Tidelings.Where(creature => creature.Seasons.Contains(context.State.World.Season))];
 
         while (pools > 0 && shore.Count > 0 && living.Count > 0)

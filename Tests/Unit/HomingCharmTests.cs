@@ -6,6 +6,7 @@ internal sealed class HomingCharmTests(Node testScene) : TestClass(testScene)
     private TestGame game = null!;
     private PlayerState player = null!;
     private Cell step;
+    private Cell far;
 
     /// <summary>Gives a player two charms far from home.</summary>
     [Setup]
@@ -15,7 +16,8 @@ internal sealed class HomingCharmTests(Node testScene) : TestClass(testScene)
         player = game.Player;
         Cell door = game.Services.Generator.DoorOf("player");
         step = new Cell(door.X, door.Y + 1);
-        game.Stand(player, new Cell(14, 34));
+        far = TestAt.Of("settlement", 14, 34);
+        game.Stand(player, far);
         game.Hold(player, "homing_charm", 2);
     }
 
@@ -25,12 +27,12 @@ internal sealed class HomingCharmTests(Node testScene) : TestClass(testScene)
     {
         foreach (string map in (string[])["settlement", "forest", "home", "mine1"])
         {
-            game.Stand(player, new Cell(5, 5), map);
+            game.Stand(player, map is "settlement" or "forest" ? TestAt.Of(map, 5, 5) : new Cell(5, 5), map);
             player.Inventory[11] = new ItemStack { Item = "homing_charm", Count = 2 };
 
             Use();
 
-            player.Map.ShouldBe("settlement", map);
+            game.State.AreaOf(player).ShouldBe("settlement", map);
             player.X.ShouldBe(step.X + 0.5f, 0.001f);
             player.Y.ShouldBe(step.Y + 0.6f, 0.001f);
             player.Inventory.CountOf("homing_charm").ShouldBe(1, map);
@@ -94,8 +96,8 @@ internal sealed class HomingCharmTests(Node testScene) : TestClass(testScene)
 
     private void ShouldStay(string why)
     {
-        player.X.ShouldBe(14.5f, 0.001f, why);
-        player.Y.ShouldBe(34.6f, 0.001f, why);
+        player.X.ShouldBe(far.X + 0.5f, 0.001f, why);
+        player.Y.ShouldBe(far.Y + 0.6f, 0.001f, why);
         player.Inventory.CountOf("homing_charm").ShouldBe(2, why);
     }
 

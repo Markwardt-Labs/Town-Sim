@@ -129,14 +129,11 @@ internal sealed class Neighbors : INeighbors
     {
         bool watered = false;
 
-        foreach (MapState map in context.State.Maps.Values.Where(map => map.Id is "settlement" or "greenhouse"))
+        foreach ((MapState map, int index) in context.State.FarmSoil().Where(entry => !entry.Map.Soil[entry.Index].Watered).ToList())
         {
-            foreach ((int index, SoilState soil) in map.Soil.Where(pair => !pair.Value.Watered))
-            {
-                soil.Watered = true;
-                context.Touch(map, map.CellAt(index));
-                watered = true;
-            }
+            map.Soil[index].Watered = true;
+            context.Touch(map, map.CellAt(index));
+            watered = true;
         }
 
         return watered;

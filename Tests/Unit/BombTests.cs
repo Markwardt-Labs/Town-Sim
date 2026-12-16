@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of bombs: lighting, the fuse, and what the blast touches.</summary>
 internal sealed class BombTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -27,7 +27,7 @@ internal sealed class BombTests(Node testScene) : TestClass(testScene)
 
         player.Inventory.CountOf("bomb").ShouldBe(2);
         BombState bomb = game.State.Bombs.ShouldHaveSingleItem();
-        (bomb.Map, bomb.X, bomb.Y, bomb.Owner).ShouldBe(("settlement", spot.X, spot.Y, player.Id));
+        (bomb.Map, bomb.X, bomb.Y, bomb.Owner).ShouldBe((game.Farm.Id, spot.X, spot.Y, player.Id));
         bomb.Fuse.ShouldBe(2);
 
         game.Send(player, CommandKind.Use, spot);
@@ -102,7 +102,7 @@ internal sealed class BombTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "bomb");
         game.Stand(player, new Cell(spot.X - 1, spot.Y));
         game.Send(player, CommandKind.Use, spot);
-        game.Stand(player, new Cell(2, 2));
+        game.Stand(player, TestAt.Of("settlement", 2, 2));
 
         game.Run(1.8f);
         game.Farm.ObjectAt(new Cell(spot.X + 1, spot.Y)).ShouldNotBeNull();
@@ -155,7 +155,7 @@ internal sealed class BombTests(Node testScene) : TestClass(testScene)
     {
         Put(new Cell(spot.X + 1, spot.Y), ObjectKind.Rock);
         EnemyState slime = Enemy("slime", spot.X + 0.5f, spot.Y + 1.5f, 1);
-        game.State.Bombs.Add(new BombState { Id = 900, Map = "settlement", X = spot.X, Y = spot.Y, Fuse = 1, Owner = "nobody" });
+        game.State.Bombs.Add(new BombState { Id = 900, Map = game.Farm.Id, X = spot.X, Y = spot.Y, Fuse = 1, Owner = "nobody" });
 
         Should.NotThrow(() => game.Services.Bombs.Update(game.Context, 1));
 
@@ -179,7 +179,7 @@ internal sealed class BombTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheDayEndClearsBombs()
     {
-        game.State.Bombs.Add(new BombState { Id = 902, Map = "settlement", X = spot.X, Y = spot.Y, Fuse = 100, Owner = player.Id });
+        game.State.Bombs.Add(new BombState { Id = 902, Map = game.Farm.Id, X = spot.X, Y = spot.Y, Fuse = 100, Owner = player.Id });
 
         game.Sleep();
 
@@ -197,7 +197,7 @@ internal sealed class BombTests(Node testScene) : TestClass(testScene)
 
     private EnemyState Enemy(string kind, float x, float y, int health)
     {
-        EnemyState enemy = new() { Id = game.World.NextId++, Kind = kind, Map = "settlement", X = x, Y = y, Health = health };
+        EnemyState enemy = new() { Id = game.World.NextId++, Kind = kind, Map = game.Farm.Id, X = x, Y = y, Health = health };
         game.State.Enemies.Add(enemy);
         return enemy;
     }

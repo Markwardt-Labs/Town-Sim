@@ -44,7 +44,7 @@ internal sealed class Easels(ISocial social) : IEasels
             return;
         }
 
-        if (!context.Catalog.Views.Any(view => view.Id == map.Id))
+        if (!context.Catalog.Views.Any(view => view.Id == map.AreaAt(target)))
         {
             context.Toast(player.Id, "There is nothing here that wants painting.");
         }
@@ -79,7 +79,7 @@ internal sealed class Easels(ISocial social) : IEasels
     {
         MapState map = context.State.Maps[player.Map];
         Cell easel = player.Easel;
-        ViewInfo? view = context.Catalog.Views.FirstOrDefault(known => known.Id == map.Id);
+        ViewInfo? view = context.Catalog.Views.FirstOrDefault(known => known.Id == map.AreaAt(easel));
 
         // The easel may have been taken up, the canvas put away or the painter carried off since it was begun.
         if (view is null || player.Activity != PlayerActivity.Idle || map.ObjectAt(easel) is not { Kind: ObjectKind.Placed, Item: "easel" }
@@ -89,7 +89,7 @@ internal sealed class Easels(ISocial social) : IEasels
             return;
         }
 
-        PaintingMood mood = Caught(context, view, map);
+        PaintingMood mood = Caught(context, view, map, easel);
         PaintingInfo painting = context.Catalog.Paintings[view.Painting(mood)];
         player.Inventory.Remove("canvas");
 
@@ -111,7 +111,7 @@ internal sealed class Easels(ISocial social) : IEasels
         Admire(context, player);
     }
 
-    private PaintingMood Caught(ISimContext context, ViewInfo view, MapState map)
+    private PaintingMood Caught(ISimContext context, ViewInfo view, MapState map, Cell easel)
     {
         WorldFacts world = context.State.World;
         PaintingMood season = (PaintingMood)(int)world.Season;
@@ -121,7 +121,7 @@ internal sealed class Easels(ISocial social) : IEasels
             return season;
         }
 
-        Weather falling = map.Falling(world.Weather);
+        Weather falling = map.Falling(world.Weather, map.AreaAt(easel));
 
         return context.State.Overhead switch
         {

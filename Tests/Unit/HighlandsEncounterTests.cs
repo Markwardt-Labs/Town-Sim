@@ -11,7 +11,7 @@ internal sealed class HighlandsEncounterTests(Node testScene) : TestClass(testSc
     public void Setup()
     {
         game = new TestGame();
-        highlands = game.State.Maps["highlands"];
+        highlands = game.State.MapOf("highlands")!;
         game.NewsDay();
     }
 
@@ -31,7 +31,7 @@ internal sealed class HighlandsEncounterTests(Node testScene) : TestClass(testSc
 
         Encounter("monsters").ShouldBe("It happened.");
 
-        game.State.Enemies.Count(enemy => enemy.Kind == "ram" && enemy.Map == "highlands").ShouldBe(rams + 2);
+        game.State.Enemies.Count(enemy => enemy.Kind == "ram" && game.State.AreaOf(enemy) == "highlands").ShouldBe(rams + 2);
     }
 
     /// <summary>Forage up there is alpine, and really appears.</summary>

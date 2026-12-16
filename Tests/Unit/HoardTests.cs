@@ -3,8 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of treasure maps and the treasures they lead to.</summary>
 internal sealed class HoardTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell here = new(14, 34);
-    private readonly Cell ahead = new(15, 34);
+    private readonly Cell here = TestAt.Of("settlement", 14, 34);
+    private readonly Cell ahead = TestAt.Of("settlement", 15, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -37,8 +37,8 @@ internal sealed class HoardTests(Node testScene) : TestClass(testScene)
         Read();
 
         TreasureState hunt = player.Treasure.ShouldNotBeNull();
-        hunt.Map.ShouldBe("forest");
-        MapState forest = game.State.Maps["forest"];
+        hunt.Map.ShouldBe("overworld");
+        MapState forest = game.State.MapOf("forest")!;
         Cell spot = new(hunt.X, hunt.Y);
         forest.IsBlocked(spot).ShouldBeFalse();
         forest.ObjectAt(spot).ShouldBeNull();
@@ -66,7 +66,7 @@ internal sealed class HoardTests(Node testScene) : TestClass(testScene)
             {
                 other.Player.Treasure = null;
                 other.Hold(other.Player, "treasure_map");
-                other.Use(other.Player, new Cell(15, 34));
+                other.Use(other.Player, TestAt.Of("settlement", 15, 34));
                 other.Player.Treasure.ShouldNotBeNull($"seed {seed}");
             }
         }
@@ -96,7 +96,7 @@ internal sealed class HoardTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheHoeRaisesIt()
     {
-        player.Treasure = new TreasureState { Map = "settlement", X = ahead.X, Y = ahead.Y };
+        player.Treasure = new TreasureState { Map = game.Farm.Id, X = ahead.X, Y = ahead.Y };
         int money = game.World.Money;
         game.Hold(player, "hoe");
         game.Use(player, ahead);
@@ -112,7 +112,7 @@ internal sealed class HoardTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheHoeKnocksDownAFigureOnTheSpot()
     {
-        player.Treasure = new TreasureState { Map = "settlement", X = ahead.X, Y = ahead.Y };
+        player.Treasure = new TreasureState { Map = game.Farm.Id, X = ahead.X, Y = ahead.Y };
         game.Farm.Objects[game.Farm.Index(ahead)] = new MapObject { Kind = ObjectKind.Figure, Item = "snow_figure", Health = 3, Text = "straw_hat" };
         game.Hold(player, "hoe");
         game.Use(player, ahead);

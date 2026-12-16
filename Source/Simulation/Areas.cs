@@ -1,18 +1,18 @@
 namespace Markwardt.TownSim;
 
-/// <summary>How the maps of the world connect, and which of them a player has to hold to travel without waiting.</summary>
+/// <summary>How the areas of the world connect, and which of them a player has to hold to travel without waiting.</summary>
 internal interface IAreas
 {
-    /// <summary>Finds the maps that can be reached from a map in one step: through a way out, a door or a stair.</summary>
+    /// <summary>Finds the areas that can be reached from an area in one step: across a border of the same map, through a way out, a door or a stair.</summary>
     /// <param name="state">The game.</param>
-    /// <param name="map">The map.</param>
-    /// <returns>The maps that exist and are connected to it, in either direction.</returns>
-    IReadOnlySet<string> Neighbors(GameState state, string map);
+    /// <param name="area">The identifier of the area.</param>
+    /// <returns>The areas that exist and are connected to it, in either direction.</returns>
+    IReadOnlySet<string> Neighbors(GameState state, string area);
 
-    /// <summary>Finds the maps that are loaded for players: those they stand on and those connected to them.</summary>
+    /// <summary>Finds the areas that are loaded for players: those they stand in and those connected to them.</summary>
     /// <param name="state">The game.</param>
-    /// <param name="occupied">The maps players stand on.</param>
-    /// <returns>The identifiers of the maps that exist and are loaded.</returns>
+    /// <param name="occupied">The areas players stand in.</param>
+    /// <returns>The identifiers of the areas that exist and are loaded.</returns>
     IReadOnlySet<string> Loaded(GameState state, IEnumerable<string> occupied);
 }
 
@@ -33,44 +33,44 @@ internal sealed class Areas : IAreas
     };
 
     /// <inheritdoc />
-    public IReadOnlySet<string> Neighbors(GameState state, string map)
+    public IReadOnlySet<string> Neighbors(GameState state, string area)
     {
         HashSet<string> found = [];
+        MapState? here = state.MapOf(area);
 
-        if (state.Maps.TryGetValue(map, out MapState? here))
+        if (here is not null)
         {
-            found.UnionWith(here.Warps.Select(warp => warp.Map));
-            found.UnionWith(here.Buildings.SelectMany(Interiors));
+            found.UnionWith(here.BordersOf(area));
+            found.UnionWith(here.Warps.Where(warp => here.AreaAt(warp.From) == area && state.Maps.ContainsKey(warp.Map)).Select(warp => state.Maps[warp.Map].AreaAt(warp.To)));
+            found.UnionWith(here.Buildings.Where(building => here.AreaAt(new Cell(building.X, building.Y)) == area).SelectMany(Interiors));
         }
 
         foreach (MapState other in state.Maps.Values)
         {
-            if (other.Warps.Any(warp => warp.Map == map) || other.Buildings.SelectMany(Interiors).Contains(map))
-            {
-                found.Add(other.Id);
-            }
+            found.UnionWith(other.Warps.Where(warp => here is not null && warp.Map == here.Id && here.AreaAt(warp.To) == area).Select(warp => other.AreaAt(warp.From)));
+            found.UnionWith(other.Buildings.Where(building => Interiors(building).Contains(area)).Select(building => other.AreaAt(new Cell(building.X, building.Y))));
         }
 
-        string digits = new([.. map.Reverse().TakeWhile(char.IsDigit).Reverse()]);
+        string digits = new([.. area.Reverse().TakeWhile(char.IsDigit).Reverse()]);
 
-        if (map.IsUnderground && int.TryParse(digits, out int floor))
+        if (area.IsUnderground && int.TryParse(digits, out int floor))
         {
-            string kind = map[..^digits.Length];
+            string kind = area[..^digits.Length];
             found.Add($"{kind}{floor + 1}");
             found.Add($"{kind}{floor - 1}");
         }
 
-        if (map == "skyholm")
+        if (area == "skyholm")
         {
             found.Add("settlement");
         }
-        else if (map == "settlement")
+        else if (area == "settlement")
         {
             found.Add("skyholm");
         }
 
-        found.Remove(map);
-        found.IntersectWith(state.Maps.Keys);
+        found.Remove(area);
+        found.RemoveWhere(id => state.MapOf(id) is null);
 
         return found;
     }
@@ -80,10 +80,10 @@ internal sealed class Areas : IAreas
     {
         HashSet<string> loaded = [];
 
-        foreach (string map in occupied.Where(state.Maps.ContainsKey).Distinct())
+        foreach (string area in occupied.Where(id => state.MapOf(id) is not null).Distinct())
         {
-            loaded.Add(map);
-            loaded.UnionWith(Neighbors(state, map));
+            loaded.Add(area);
+            loaded.UnionWith(Neighbors(state, area).Where(near => state.MapOf(near) is not null));
         }
 
         return loaded;

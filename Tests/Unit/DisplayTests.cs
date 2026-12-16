@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of written signposts and display pedestals.</summary>
 internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(32, 24);
+    private readonly Cell spot = TestAt.Of("settlement", 32, 24);
     private TestGame game = null!;
     private PlayerState player = null!;
 

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Noticing what was felled, broken or struck.</summary>
 internal sealed class ObjectWatchTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(14, 34);
+    private readonly Cell spot = TestAt.Of("settlement", 14, 34);
     private readonly ObjectWatch watch = new();
     private MapState map = null!;
 

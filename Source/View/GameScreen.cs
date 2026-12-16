@@ -226,7 +226,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         dialogue.Beneath = menu.IsOpen;
         dialogue.Refresh(state, self);
         weather.Corner = world.Corner;
-        weather.Falling = map.Falling(state.World.Weather);
+        weather.Falling = map.Falling(state.World.Weather, state.AreaOf(self));
         if (map.IsIndoors)
         {
             weather.Dismiss();
@@ -239,7 +239,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         vignette.Visible = map.Id.IsMine || map.Id.IsVault || world.Night > 0;
         // The wind-up owl's lantern pushes the dark back.
         vignette.Modulate = Colors.White with { A = (map.Id.IsMine ? 1 : map.Id.IsVault ? 0.7f : world.Night * 0.8f) * (state.HasOwl(self) ? 0.35f : 1) };
-        services.Sounds.Music(music ? Mood(state, map) : "");
+        services.Sounds.Music(music ? Mood(state, map, state.AreaOf(self)) : "");
 
         if (fishing.IsPlaying && self.Activity != PlayerActivity.Reeling && self.Activity != PlayerActivity.Casting)
         {
@@ -515,15 +515,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private bool Seated(GameState state, PlayerState self)
         => state.Matches.Any(match => match.Holds(self.Id));
 
-    private string Mood(GameState state, MapState map)
+    private string Mood(GameState state, MapState map, string area)
         => map.Id.IsMine ? "mine"
             : map.Id.IsBarrow ? "barrow"
             : map.Id.IsVault ? "vault"
-            : state.World.Festival.Length > 0 && state.Phase == DayPhase.Evening && map.Id == "settlement" ? "festival"
-            : map.Id is "reef" or "volcano" or "arena" ? map.Id
+            : state.World.Festival.Length > 0 && state.Phase == DayPhase.Evening && area == "settlement" ? "festival"
+            : area is "reef" or "volcano" or "arena" ? area
             : map.Id == "seacave" ? "mine"
             : state.Phase == DayPhase.Evening ? "night"
-            : map.Id is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "hollow" or "skyholm" ? map.Id
+            : area is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "hollow" or "skyholm" ? area
             : state.World.Season.ToString().ToLowerInvariant();
 
     private void Leave(string reason)
@@ -664,7 +664,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         // Whoever faces a shelter's door or hay rack is offered that, however near an animal stands.
-        if (self.Map is "settlement" or "coop" or "barn" && !map.Buildings.Any(building => building.Id is "coop" or "barn" && building.Door == Ahead(self)) && map.ObjectAt(Ahead(self)) is not { Item: "hay_rack" } && state.Animals
+        if (state.AreaOf(self) is "settlement" or "coop" or "barn" && !map.Buildings.Any(building => building.Id is "coop" or "barn" && building.Door == Ahead(self)) && map.ObjectAt(Ahead(self)) is not { Item: "hay_rack" } && state.Animals
             .Where(animal => animal.Map == self.Map && MathF.Abs(animal.X - self.X) < 1.8f && MathF.Abs(animal.Y - self.Y) < 1.8f)
             .OrderBy(animal => MathF.Abs(animal.X - self.X) + MathF.Abs(animal.Y - self.Y))
             .FirstOrDefault() is { } beast)
@@ -674,7 +674,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         // Whoever faces the hutch door is offered the door, however many slimes crowd it.
-        if (self.Map == "settlement" && !map.Buildings.Any(building => building.Id == "hutch" && building.Door == Ahead(self)) && state.Slimes
+        if (state.AreaOf(self) == "settlement" && !map.Buildings.Any(building => building.Id == "hutch" && building.Door == Ahead(self)) && state.Slimes
             .Where(slime => MathF.Abs(slime.X - self.X) < 1.8f && MathF.Abs(slime.Y - self.Y) < 1.8f)
             .OrderBy(slime => MathF.Abs(slime.X - self.X) + MathF.Abs(slime.Y - self.Y))
             .FirstOrDefault() is { } blob)
@@ -776,7 +776,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             && state.Pets.Any(dog => dog.Kind == "dog" && dog.Map == self.Map && dog.Fetching is null && new Vector2(dog.X - self.X, dog.Y - self.Y).Length() < 9);
 
     private static bool Glinting(GameState state, MapState map, Cell cell)
-        => map.GroundAt(cell) == Ground.Water && state.Glints.TryGetValue(map.Id, out ShoalState? glint) && Math.Abs(glint.X - cell.X) <= 1 && Math.Abs(glint.Y - cell.Y) <= 1;
+        => map.GroundAt(cell) == Ground.Water && state.Glints.TryGetValue(map.AreaAt(cell), out ShoalState? glint) && Math.Abs(glint.X - cell.X) <= 1 && Math.Abs(glint.Y - cell.Y) <= 1;
 
     private string? Handing(GameState state, PlayerState self, Cell cell)
         => self.Held is { } handful && services.Catalog.Items[handful].Stacks
@@ -925,7 +925,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             }
         }
 
-        if (held is { Id: "umbrella" } && services.Catalog.Villager(villager) is { Umbrella: null } && state.Maps[self.Map].Falling(world.Weather) is Weather.Rain or Weather.Storm
+        if (held is { Id: "umbrella" } && services.Catalog.Villager(villager) is { Umbrella: null } && state.Maps[self.Map].Falling(world.Weather, state.AreaOf(self)) is Weather.Rain or Weather.Storm
             && world.Total($"covered_{self.Id}_{villager}") != world.Day)
         {
             return $"Share your umbrella with {name}";
@@ -1061,7 +1061,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "storm_bell" } => self.Held == "skystone" ? "Ring the bell" : "Listen to the sky",
             { Kind: ObjectKind.Scenery, Item: "lift_balloon" } => "Take the balloon down",
             { Kind: ObjectKind.Placed, Item: "bug_hotel" } => "Peek inside",
-            { Kind: ObjectKind.Placed, Item: "easel" } => self.Act == PlayerAct.Painting ? "" : services.Catalog.Views.Any(view => view.Id == map.Id) ? self.Inventory.CountOf("canvas") > 0 ? "Paint the view" : "Look at the easel (a blank canvas would let you paint)" : "Look at the easel",
+            { Kind: ObjectKind.Placed, Item: "easel" } => self.Act == PlayerAct.Painting ? "" : services.Catalog.Views.Any(view => view.Id == map.AreaAt(cell)) ? self.Inventory.CountOf("canvas") > 0 ? "Paint the view" : "Look at the easel (a blank canvas would let you paint)" : "Look at the easel",
             { Kind: ObjectKind.Placed } picture when services.Catalog.Paintings.ContainsKey(picture.Item) => "Look at the painting",
             { Kind: ObjectKind.Placed, Item: "telescope" } => "Look through the telescope and change its look",
             { Kind: ObjectKind.Placed, Item: "grandfather_clock" } => "Read the clock and change its look",

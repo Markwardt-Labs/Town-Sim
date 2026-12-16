@@ -89,7 +89,7 @@ internal sealed class MineThemeTests(Node testScene) : TestClass(testScene)
     {
         MapState mine = game.Services.Actions.Map(game.Context, $"mine{Seek("clockwork")}");
         game.State.Enemies.Clear();
-        Cell vein = new(15, 12);
+        Cell vein = new Cell(15, 12);
         game.Stand(player, new Cell(vein.X, vein.Y + 1), mine.Id);
         mine.Objects[mine.Index(vein)] = new MapObject { Kind = ObjectKind.Ore, Item = "ore_cogs", Health = 1 };
         game.Hold(player, "pickaxe");
@@ -232,10 +232,10 @@ internal sealed class MineThemeTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AWeathervaneForetells()
     {
-        Cell cell = new(30, 26);
+        Cell cell = TestAt.Of("settlement", 30, 26);
         game.Clear(game.Farm, cell);
         game.Farm.Objects[game.Farm.Index(cell)] = new MapObject { Kind = ObjectKind.Placed, Item = "weathervane", Health = 1 };
-        game.Stand(player, new Cell(29, 26));
+        game.Stand(player, TestAt.Of("settlement", 29, 26));
 
         foreach ((Weather weather, string words) in (ReadOnlySpan<(Weather, string)>)[(Weather.Sunny, "a clear sky"), (Weather.Rain, "rain"), (Weather.Storm, "a storm"), (Weather.Snow, "snow")])
         {

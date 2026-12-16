@@ -34,9 +34,9 @@ An AI tool may be absent, signed out, slow or out of quota. Villagers have autho
 
 Directing the same world from several machines would conflict, and joined players would each need their own tools and accounts. The conversations therefore live with the host's saves, and play counts against the host's account.
 
-## Older saves are upgraded, not migrated by version
+## Older saves
 
-A save carries no version. Loading adds whatever a newly made world would have and this one lacks, so the step does nothing on a current save and a settlement keeps going as content is added.
+A save carries no version. `IWorldUpgrade` is the place where loading adds whatever a newly made world has and the save lacks, so a settlement could keep going as content is added. Until release it adds nothing: a world is not carried across a change to the shape of its maps (such as the division into areas), and `HostSession.Version` keeps mismatched machines apart.
 
 ## Generated art and sound
 

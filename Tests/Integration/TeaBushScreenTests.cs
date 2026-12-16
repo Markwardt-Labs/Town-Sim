@@ -39,11 +39,11 @@ internal sealed class TeaBushScreenTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ABareBushIsNotCalledATree()
     {
-        Cell cell = new(14, 33);
+        Cell cell = TestAt.Of("settlement", 14, 33);
         game.Hold(game.Player, null);
-        game.Clear(game.Farm, new Cell(14, 34));
+        game.Clear(game.Farm, TestAt.Of("settlement", 14, 34));
         game.Farm.Objects[game.Farm.Index(cell)] = new MapObject { Kind = ObjectKind.FruitTree, Item = "tea" };
-        game.Stand(game.Player, new Cell(14, 34));
+        game.Stand(game.Player, TestAt.Of("settlement", 14, 34));
         game.Player.Facing = Direction.Up;
 
         screen._Process(0.016);

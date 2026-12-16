@@ -6,7 +6,7 @@ internal sealed class TestServices
     /// <summary>Builds the object graph.</summary>
     public TestServices()
     {
-        Generator = new(Catalog);
+        Generator = new(Catalog, new MapStitcher(Catalog));
         Library = new Library(Skills);
         Pastimes = new Pastimes(Social);
         Machines = new Machines(Library);
@@ -81,7 +81,7 @@ internal sealed class TestServices
         Diving = new Diving(Combat);
         Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Orders, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse, Wonders, Florist, HideAndSeek, Post, Inventions, Balloons, TidePools);
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant, Provisions);
-        Upgrade = new WorldUpgrade(Catalog, Generator);
+        Upgrade = new WorldUpgrade();
         Scripted = new ScriptedStoryteller(Director, Errands, Provisions);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);

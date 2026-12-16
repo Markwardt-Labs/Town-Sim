@@ -110,7 +110,7 @@ internal sealed class ReviewFixTests(Node testScene) : TestClass(testScene)
     [Test]
     public void FruitTreesStopArrows()
     {
-        Cell spot = new(14, 34);
+        Cell spot = TestAt.Of("settlement", 14, 34);
         game.Clear(game.Farm, spot, 7);
         game.Stand(player, spot);
         game.Farm.Objects[game.Farm.Index(new Cell(spot.X + 3, spot.Y))] = new MapObject { Kind = ObjectKind.FruitTree, Item = "cherry" };
@@ -127,7 +127,7 @@ internal sealed class ReviewFixTests(Node testScene) : TestClass(testScene)
     [Test]
     public void OfferingsAreMadeAtTheShrine()
     {
-        game.Stand(player, new Cell(30, 20), "forest");
+        game.Stand(player, TestAt.Of("forest", 30, 20), "forest");
         game.Context.Give(player, "parsnip");
 
         game.Send(player, CommandKind.Offer, text: "verdant");
@@ -143,7 +143,7 @@ internal sealed class ReviewFixTests(Node testScene) : TestClass(testScene)
 
         game.Run(60);
 
-        game.State.Critters.ShouldNotContain(critter => critter.Map == "settlement");
+        game.State.Critters.ShouldNotContain(critter => game.State.AreaOf(critter) == "settlement");
 
         game.Sleep();
 
@@ -154,12 +154,12 @@ internal sealed class ReviewFixTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryCatchIsCounted()
     {
-        Cell spot = new(14, 34);
+        Cell spot = TestAt.Of("settlement", 14, 34);
         game.Clear(game.Farm, spot, 7);
         game.Stand(player, spot);
         game.Context.Give(player, "net");
         game.Hold(player, "net");
-        game.State.Critters.Add(new CritterState { Id = 4242, Kind = "ladybug", Map = "settlement", X = spot.X + 1.5f, Y = spot.Y + 0.5f, DriftSeconds = 60 });
+        game.State.Critters.Add(new CritterState { Id = 4242, Kind = "ladybug", Map = game.Farm.Id, X = spot.X + 1.5f, Y = spot.Y + 0.5f, DriftSeconds = 60 });
 
         game.Use(player, new Cell(spot.X + 1, spot.Y));
 

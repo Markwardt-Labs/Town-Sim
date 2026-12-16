@@ -73,7 +73,7 @@ internal sealed class EconomyLoopTests(Node testScene) : TestClass(testScene)
         game.Sleep();
 
         game.State.Drops.Count(drop => drop.Item == "stone").ShouldBe(60);
-        game.State.Drops.ShouldContain(drop => drop.Item == "crown" && drop.Map == "settlement");
-        game.State.Drops.ShouldContain(drop => drop.Item == "horned_helm" && drop.Map == "settlement");
+        game.State.Drops.ShouldContain(drop => drop.Item == "crown" && game.State.AreaOf(drop) == "settlement");
+        game.State.Drops.ShouldContain(drop => drop.Item == "horned_helm" && game.State.AreaOf(drop) == "settlement");
     }
 }

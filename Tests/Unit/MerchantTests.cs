@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the travelling merchant's cart and wares.</summary>
 internal sealed class MerchantTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell[] pitches = [new(27, 18), new(23, 19), new(34, 18)];
+    private readonly Cell[] pitches = [TestAt.Of("settlement", 27, 18), TestAt.Of("settlement", 23, 19), TestAt.Of("settlement", 34, 18)];
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -40,12 +40,12 @@ internal sealed class MerchantTests(Node testScene) : TestClass(testScene)
 
         BuildingState cart = Cart()!;
         cart.Sprite.ShouldBe("merchant_cart");
-        (cart.X, cart.Y, cart.Width, cart.Height).ShouldBe((27, 18, 3, 2));
+        (cart.X, cart.Y, cart.Width, cart.Height).ShouldBe((pitches[0].X, pitches[0].Y, 3, 2));
         game.World.Wares.Count.ShouldBe(6);
         game.World.Wares.Select(ware => ware.Item).Distinct().Count().ShouldBe(6);
         game.World.Wares.ShouldAllBe(ware => ware.Price > 0 && game.Services.Catalog.Items.ContainsKey(ware.Item));
         game.Messages.ShouldContain("The traveling merchant has set up on the plaza.");
-        game.Context.ChangedMaps.ShouldContain("settlement");
+        game.Context.ChangedMaps.ShouldContain(game.Farm.Id);
     }
 
     /// <summary>No cart comes on other days or to an empty valley.</summary>
@@ -79,7 +79,7 @@ internal sealed class MerchantTests(Node testScene) : TestClass(testScene)
 
         Cart().ShouldBeNull();
         game.World.Wares.ShouldBeEmpty();
-        game.Context.ChangedMaps.ShouldContain("settlement");
+        game.Context.ChangedMaps.ShouldContain(game.Farm.Id);
     }
 
     /// <summary>The day rollover brings and takes the cart.</summary>

@@ -83,15 +83,15 @@ internal sealed class Lighthouse(IBottles bottles) : ILighthouse
         WorldFacts world = context.State.World;
         int night = world.Day - 1;
 
-        if (world.BeaconDay != night || !ShipDue(context, night) || !context.State.Maps.TryGetValue("coast", out MapState? coast))
+        if (world.BeaconDay != night || !ShipDue(context, night) || context.State.MapOf("coast") is not { } coast)
         {
             return;
         }
 
         // Nothing here fetches money, and one night in three is the most it can come to.
         Present gift = context.Catalog.ShipGifts[context.Random.Next(context.Catalog.ShipGifts.Count)];
-        context.Drop(gift.Item, gift.Count * Math.Clamp((context.Active.Count() + 1) / 2, 1, 2), coast.Id, crateX, crateY);
-        bool bottle = bottles.Leave(context, coast.Id, crateX - 1, crateY);
+        context.Drop(gift.Item, gift.Count * Math.Clamp((context.Active.Count() + 1) / 2, 1, 2), coast.Id, coast.Origin("coast").X + crateX, coast.Origin("coast").Y + crateY);
+        bool bottle = bottles.Leave(context, coast.Id, coast.Origin("coast").X + crateX - 1, coast.Origin("coast").Y + crateY);
         world.Count("ships");
         context.Announce(bottle
             ? "A ship found her way in by the beacon and left a crate and a bottle on the coast."

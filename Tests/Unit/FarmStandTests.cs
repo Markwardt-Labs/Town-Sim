@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the farm stand.</summary>
 internal sealed class FarmStandTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell field = new(14, 34);
+    private readonly Cell field = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
     private MapObject stand = null!;
@@ -156,8 +156,8 @@ internal sealed class FarmStandTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AStandStaysOnTheFarm()
     {
-        MapState forest = game.State.Maps["forest"];
-        Cell spot = new(20, 30);
+        MapState forest = game.State.MapOf("forest")!;
+        Cell spot = TestAt.Of("forest", 20, 30);
         game.Clear(forest, spot);
         forest.SetGround(spot, Ground.Grass);
         game.Stand(player, new Cell(spot.X - 1, spot.Y), "forest");

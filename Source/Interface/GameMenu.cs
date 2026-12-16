@@ -1701,7 +1701,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         string thing = services.Catalog.Keepsakes.First(keepsake => keepsake.Villager == owner).Name;
         string where = state.World.LostFound ? "found, and waiting to be given back"
-            : "lost " + (state.World.LostMap switch { "settlement" => "around the farm", "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", "headland" => "on Gannet Head", "seacave" => "in the sea cave", "hollow" => "in the Steaming Hollow", "skyholm" => "on Skyholm", _ => "in the " + state.World.LostMap });
+            : "lost " + (state.Maps.TryGetValue(state.World.LostMap, out MapState? lostOn) ? lostOn.Whereabouts(lostOn.AreaAt(lostOn.CellAt(state.World.LostCell))) : "somewhere");
         Note(page, "Lost property", 8, services.Ui.Heading);
         Entry(page, "item_keepsake_" + owner, $"{services.Catalog.Villager(owner)!.Name}'s {thing}, {where}");
     }
@@ -2581,7 +2581,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         List<(string Map, Cell Cell)> stones = [.. state.Waystones()];
         int others = 0;
 
-        foreach (IGrouping<string, (string Map, Cell Cell)> place in stones.GroupBy(stone => stone.Map))
+        foreach (IGrouping<string, (string Map, Cell Cell)> place in stones.GroupBy(stone => state.Maps[stone.Map].AreaAt(stone.Cell)))
         {
             string name = place.Key switch
             {

@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of runs against the clock from a starting post.</summary>
 internal sealed class DashTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell post = new(32, 24);
+    private readonly Cell post = TestAt.Of("settlement", 32, 24);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -141,7 +141,7 @@ internal sealed class DashTests(Node testScene) : TestClass(testScene)
         player.Mounted = false;
 
         Touch(player);
-        game.Services.Actions.Travel(game.Context, player, "settlement", new Cell(post.X - 1, post.Y));
+        game.Services.Actions.Travel(game.Context, player, game.Farm.Id, new Cell(post.X - 1, post.Y));
         player.Dash.ShouldBeNull();
 
         Touch(player);

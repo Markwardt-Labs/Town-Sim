@@ -3,8 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>Smoke tests of the screens of waystones, treasure marks and crafting several at once.</summary>
 internal sealed class WaystoneScreensTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell near = new(15, 34);
-    private readonly Cell far = new(25, 34);
+    private readonly Cell near = TestAt.Of("settlement", 15, 34);
+    private readonly Cell far = TestAt.Of("settlement", 25, 34);
     private readonly List<PlayerCommand> sent = [];
     private ScreenServices screens = null!;
     private TestGame game = null!;
@@ -28,7 +28,7 @@ internal sealed class WaystoneScreensTests(Node testScene) : TestClass(testScene
         game = new TestGame();
         player = game.Player;
         game.Clear(game.Farm, near, 2);
-        game.Stand(player, new Cell(14, 34));
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
         menu = new GameMenu(screens, sent.Add) { IsHost = true };
         TestScene.AddChild(menu);
         session = new FakeSession { State = game.State, PlayerId = player.Id, IsHost = true };
@@ -59,7 +59,7 @@ internal sealed class WaystoneScreensTests(Node testScene) : TestClass(testScene
         menu.Buttons("Go").ShouldBeEmpty();
 
         Raise(game.Farm, far);
-        Raise(game.State.Maps["forest"], new Cell(20, 20));
+        Raise(game.State.MapOf("forest")!, TestAt.Of("forest", 20, 20));
         Refresh();
         menu.Buttons("Go").Count.ShouldBe(2);
         menu.Words().ShouldContain($"{game.World.Name} (2)");
@@ -96,7 +96,7 @@ internal sealed class WaystoneScreensTests(Node testScene) : TestClass(testScene
     [Test]
     public async Task ATreasureIsMarked()
     {
-        player.Treasure = new TreasureState { Map = "settlement", X = near.X, Y = near.Y };
+        player.Treasure = new TreasureState { Map = "overworld", X = near.X, Y = near.Y };
         screen._Process(0.05);
         await TestScene.Frames();
         screen.All<Sprite2D>().ShouldContain(sprite => sprite.GetParent().Name == "Marks");

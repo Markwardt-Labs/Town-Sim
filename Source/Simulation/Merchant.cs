@@ -44,7 +44,7 @@ internal sealed class Merchant(IPastimes pastimes) : IMerchant
     public void NewDay(ISimContext context)
     {
         WorldFacts world = context.State.World;
-        MapState farm = context.State.Maps["settlement"];
+        MapState farm = context.State.MapOf("settlement")!;
 
         if (farm.Buildings.RemoveAll(building => building.Id == "merchant") > 0)
         {
@@ -59,7 +59,7 @@ internal sealed class Merchant(IPastimes pastimes) : IMerchant
         }
 
         // The cart goes where there is room, and nothing of anyone's is moved to make it.
-        Cell? pitch = pitches.Cast<Cell?>().FirstOrDefault(corner => Clear(farm, corner!.Value));
+        Cell? pitch = pitches.Select(corner => (Cell?)farm.At("settlement", corner.X, corner.Y)).FirstOrDefault(corner => Clear(farm, corner!.Value));
 
         if (pitch is not { } at)
         {

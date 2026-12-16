@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of lavender and of the honeys that taste of the flowers beside the hive.</summary>
 internal sealed class FlowerHoneyTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell hive = new(14, 34);
+    private readonly Cell hive = TestAt.Of("settlement", 14, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 

@@ -23,7 +23,7 @@ internal sealed class ShoalTests(Node testScene) : TestClass(testScene)
 
         foreach ((string id, ShoalState shoal) in game.State.Shoals)
         {
-            MapState map = game.State.Maps[id];
+            MapState map = game.State.MapOf(id)!;
             Cell at = new(shoal.X, shoal.Y);
             id.IsUnderground.ShouldBeFalse();
             map.GroundAt(at).ShouldBe(Ground.Water, id);
@@ -92,7 +92,7 @@ internal sealed class ShoalTests(Node testScene) : TestClass(testScene)
 
     private float Cast(Cell water)
     {
-        player.Map = "settlement";
+        player.Map = "overworld";
         player.Activity = PlayerActivity.Idle;
         game.Context.Events.Clear();
         SimContext context = new(game.State, game.Services.Catalog, new Random(3));

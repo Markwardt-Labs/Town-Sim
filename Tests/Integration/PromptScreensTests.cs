@@ -4,7 +4,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests that the prompt on screen says what interacting or using would really do.</summary>
 internal sealed class PromptScreensTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(30, 30);
+    private readonly Cell spot = TestAt.Of("settlement", 30, 30);
     private ScreenServices screens = null!;
     private TestGame game = null!;
     private FakeSession session = null!;
@@ -27,7 +27,7 @@ internal sealed class PromptScreensTests(Node testScene) : TestClass(testScene)
         game.Clear(game.Farm, spot);
         game.State.Pets.Clear();
         game.Stand(player, new Cell(spot.X, spot.Y - 1));
-        game.Stand(game.State.Players.Values.Last(), new Cell(10, 10));
+        game.Stand(game.State.Players.Values.Last(), TestAt.Of("settlement", 10, 10));
         player.Facing = Direction.Down;
         session = new FakeSession { State = game.State, PlayerId = player.Id, IsHost = true };
         screen = new GameScreen(screens, session, false);
@@ -132,7 +132,7 @@ internal sealed class PromptScreensTests(Node testScene) : TestClass(testScene)
         await Show();
         screen.Words().ShouldContain("E: Sit down");
 
-        game.State.Pets.Add(new PetState { Kind = "cat", Name = "Soot", Map = "settlement", X = spot.X + 0.5f, Y = spot.Y + 0.6f });
+        game.State.Pets.Add(new PetState { Kind = "cat", Name = "Soot", Map = game.Farm.Id, X = spot.X + 0.5f, Y = spot.Y + 0.6f });
         await Show();
 
         screen.Words().ShouldContain("E: Pet Soot");

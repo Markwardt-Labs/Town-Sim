@@ -4,7 +4,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of what the game says flies from a tool or from what is picked.</summary>
 internal sealed class ScrapsTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell spot = new(45, 36);
+    private readonly Cell spot = TestAt.Of("settlement", 45, 36);
     private TestGame game = null!;
 
     /// <summary>Starts a game with a clear patch beside the farmer.</summary>

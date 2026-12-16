@@ -3,8 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the second perk each skill offers, at level ten.</summary>
 internal sealed class MasteryTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Cell here = new(14, 34);
-    private readonly Cell ahead = new(15, 34);
+    private readonly Cell here = TestAt.Of("settlement", 14, 34);
+    private readonly Cell ahead = TestAt.Of("settlement", 15, 34);
     private TestGame game = null!;
     private PlayerState player = null!;
 
@@ -69,20 +69,6 @@ internal sealed class MasteryTests(Node testScene) : TestClass(testScene)
         game.World.Achievements.ShouldContain("mastery");
 
         skills.Practice(game.Context, player, SkillKind.Fishing, 5000);
-        game.World.Total("masteries").ShouldBe(2);
-    }
-
-    /// <summary>A save from before the tally counts the skills already mastered, once.</summary>
-    [Test]
-    public void OldMasteriesAreCountedOnUpgrade()
-    {
-        player.Practice[SkillKind.Mining] = 3300;
-        player.Practice[SkillKind.Combat] = 4000;
-        player.Practice[SkillKind.Fishing] = 3299;
-
-        game.Services.Upgrade.Apply(game.State);
-        game.Services.Upgrade.Apply(game.State);
-
         game.World.Total("masteries").ShouldBe(2);
     }
 
@@ -266,7 +252,7 @@ internal sealed class MasteryTests(Node testScene) : TestClass(testScene)
         EnemyState golem = rigged.State.Enemies[^1];
         int health = golem.Health;
         rigged.Player.X = 2;
-        rigged.State.Bombs.Add(new BombState { Map = "settlement", X = here.X + 1, Y = here.Y, Owner = rigged.Player.Id, Fuse = 0 });
+        rigged.State.Bombs.Add(new BombState { Map = game.Farm.Id, X = here.X + 1, Y = here.Y, Owner = rigged.Player.Id, Fuse = 0 });
 
         rigged.Services.Bombs.Update(context, 0.1f);
 
@@ -295,7 +281,7 @@ internal sealed class MasteryTests(Node testScene) : TestClass(testScene)
 
         rigged.Services.Actions.Use(context, rigged.Player, ahead);
 
-        rigged.State.Enemies.Where(enemy => enemy.Map == "settlement").ShouldBeEmpty();
+        rigged.State.Enemies.Where(enemy => game.State.AreaOf(enemy) == "settlement").ShouldBeEmpty();
         return (rigged.Player.Health, rigged.State.Drops.Where(drop => drop.Item == "pumpkin_candy").Sum(drop => drop.Count));
     }
 }

@@ -74,7 +74,7 @@ internal sealed class Shrine(ISkills skills) : IShrine
             context.Announce("Every offering is made. The shrine shines, and leaves 10000g in its bowl.");
 
             shrine.Sprite = "shrine_lit";
-            context.Touch(context.State.Maps["forest"]);
+            context.Touch(context.State.MapOf("forest")!);
         }
     }
 
@@ -84,7 +84,7 @@ internal sealed class Shrine(ISkills skills) : IShrine
 
     // Anywhere within reach of the stonework counts.
     private BuildingState? At(ISimContext context, PlayerState player)
-        => player.Map == "forest" ? context.State.Maps[player.Map].Buildings.FirstOrDefault(building => building.Id == "shrine"
+        => context.State.AreaOf(player) == "forest" ? context.State.Maps[player.Map].Buildings.FirstOrDefault(building => building.Id == "shrine"
             && player.X > building.X - 2.5f && player.X < building.X + building.Width + 2.5f
             && player.Y > building.Y - 2.5f && player.Y < building.Y + building.Height + 2.5f) : null;
 

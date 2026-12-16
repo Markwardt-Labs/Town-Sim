@@ -35,7 +35,7 @@ internal sealed class HollowSessionTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheClientSoaksAndGlows()
     {
-        MapState hollow = host.State.Maps["hollow"];
+        MapState hollow = host.State.MapOf("hollow")!;
         Cell pool = Enumerable.Range(0, hollow.Width * hollow.Height).Select(hollow.CellAt)
             .First(cell => hollow.GroundAt(cell) == Ground.Onsen && hollow.GroundAt(new Cell(cell.X, cell.Y - 1)) == Ground.Tuff && hollow.ObjectAt(cell) is null);
         PlayerState bo = host.State.Players["bo"];

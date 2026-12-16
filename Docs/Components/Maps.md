@@ -1,18 +1,18 @@
 # Maps
 
-`MapState`, `MapGenerator`, `Movement` and `Pathfinder`: the tile areas, how they are made and how characters cross them.
+`MapState`, `MapGenerator`, `Movement` and `Pathfinder`: the tile maps, how they are made and how characters cross them.
 
 ## Layers
 
-A map is a grid of ground bytes with sparse dictionaries of objects and tilled soil by tile index, plus buildings, warps and named places. A tile is blocked by water, walls and rock walls, by a building, or by most objects; weeds, forage, saplings, ladders, dig spots, traps, paths, torches and rugs can be walked over.
+A map is a grid of ground bytes with sparse dictionaries of objects and tilled soil by tile index, plus buildings, warps and named places, and, where it is big enough, a division into areas (`AreaTiles`). A tile is blocked by water, walls and rock walls, by a building, or by most objects; weeds, forage, saplings, ladders, dig spots, traps, paths, torches and rugs can be walked over.
 
 ## Areas
 
-Maps connect by warps, doors, stairs and the airship's lift, and a joined player holds only the map they stand on and those next to it (`Areas`), so going through a way out is never a wait.
+The overworld (the settlement, forest, river, ruins, coast, highlands, marsh, dunes, Frostpeak, Gannet Head and the hollow) is one map of many areas, and the isles (Gull Isle and the volcano) another; everything else is a map of one area. Areas are cut out of a stitched map along natural borders, are crossed with no seam, and are loaded and unloaded one by one as players move.
 
 ## Generation
 
-The insides of the coop and barn are laid out when first needed, like the greenhouse, and persist. The settlement, forest, river, ruins, coast, highlands, marsh, dunes, isle, frostpeak, volcano, reef, headland, sea cave and hollow, with the arena, the tavern's dining room and the players' home, are made once, from the world seed, when a world is founded, and persist.
+The insides of the coop and barn are laid out when first needed, like the greenhouse, and persist. The overworld and the isles are stitched from a piece for each area (`MapStitcher`), and the reef, sea cave, arena, the tavern's dining room and the players' home are made once, from the world seed, when a world is founded, and persist. A piece is generated in its own coordinates, and stitching only moves it, so the descriptions below speak of an area's own coordinates.
 
 Every area where trees grow wild has a kind of country (`Catalog.Biomes`, keyed by area) naming its one tree, so that nothing natural in an area looks out of place beside the rest: it is the only tree the generator scatters there and walls the area in with, and the only one a sapling that comes up there by itself grows into (`DayCycle`; a sown one grows true to its seed). The settlement and the river are oak woodland, the forest and the ruins pinewood, the highlands fir, Frostpeak snow-laden pine, the marsh willow, and the coast, Gull Isle and the oasis of the Dunes palm (the Dunes walled in by cacti). Seasons change how each tree looks, never which tree it is.
 
@@ -69,10 +69,6 @@ Each gated way (out of the settlement, from the river to the coast, from the coa
 ## Home decor
 
 The home's floor and walls are not part of its map: `WorldFacts` holds the chosen styles and the ground is drawn with their tiles. They therefore survive the map being made anew when the home grows. The first style of each is the plain look, which in the tent means bare earth, so older saves look as they did.
-
-## Older saves
-
-`WorldUpgrade` generates the maps afresh to take what a save lacks: named places, villagers (clearing wild growth where they will camp), the coast, highlands, marsh, dunes, isle, Frostpeak, reef, volcano, Gannet Head and its cave, the isle's dive raft, pier and causeway, the passages to them from the river, the forest, the coast, the highlands and the isle, and the barrow's doorway in the dunes (crab pots in the way of the caravan road or the longer jetty stay in the water), the forest shrine with its path, the arena with its gate, the tavern's dining room, and the Steaming Hollow with its road and rockfall on the highlands. Anything players placed or planted where these go is moved aside, as is a farmer saved where the boulders before the volcano or the sea stair now lie, and the coast's track north is laid over the sand (the stair itself only if it has not been mended). Woods that outgrew their map are cut back to the room it has, sparing trees with something set beside them. A neighbor's home lacking the first of their own pieces is furnished where it has room and nobody stands.
 
 ## Walking
 

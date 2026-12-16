@@ -27,7 +27,7 @@ internal sealed class SkyholmTests(Node testScene) : TestClass(testScene)
             Cell[] cells = [.. Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt)];
             cells.ShouldAllBe(cell => map.IsBlocked(cell) || reached.Contains(cell), where);
             map.Warps.ShouldAllBe(warp => reached.Contains(warp.From), where);
-            map.Warps.Count(warp => warp.Map == "settlement").ShouldBe(2, where);
+            map.Warps.Count(warp => warp.Map == "overworld").ShouldBe(2, where);
             map.Warps.Where(warp => warp.Map == map.Id).ShouldAllBe(warp => reached.Contains(warp.To) && map.Warps.All(other => other.From != warp.To), where);
             cells.Count(cell => map.GroundAt(cell) == Ground.Water).ShouldBeGreaterThan(8, where);
 
@@ -42,14 +42,14 @@ internal sealed class SkyholmTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheBalloonGoesUpAndDown()
     {
-        game.Stand(player, new Cell(59, 31));
+        game.Stand(player, TestAt.Of("settlement", 59, 31));
         game.Send(player, CommandKind.Ascend);
-        player.Map.ShouldBe("settlement");
+        game.State.AreaOf(player).ShouldBe("settlement");
 
         game.World.Works.Add("airship");
         player.Visiting = null;
         game.Simulation.Apply(player.Id, new PlayerCommand { Kind = CommandKind.Ascend });
-        player.Map.ShouldBe("settlement");
+        game.State.AreaOf(player).ShouldBe("settlement");
 
         game.Send(player, CommandKind.Ascend);
         player.Map.ShouldBe("skyholm");
@@ -60,7 +60,7 @@ internal sealed class SkyholmTests(Node testScene) : TestClass(testScene)
         game.State.Enemies.Clear();
         game.Stand(player, new Cell(balloon.X + 1, balloon.Y), "skyholm");
         game.Send(player, CommandKind.Interact, balloon);
-        player.Map.ShouldBe("settlement");
+        game.State.AreaOf(player).ShouldBe("settlement");
     }
 
     /// <summary>Stepping into an updraft sets a farmer down on the islet it blows to.</summary>
@@ -123,8 +123,8 @@ internal sealed class SkyholmTests(Node testScene) : TestClass(testScene)
     {
         MapState sky = game.Services.Actions.Map(game.Context, "skyholm");
 
-        sky.Falling(Weather.Storm).ShouldBe(Weather.Sunny);
-        sky.Snowbound(Season.Winter).ShouldBeFalse();
+        sky.Falling(Weather.Storm, "skyholm").ShouldBe(Weather.Sunny);
+        sky.Snowbound(Season.Winter, "skyholm").ShouldBeFalse();
         Enumerable.Range(0, sky.Width * sky.Height).Select(sky.CellAt).ShouldAllBe(cell => !sky.SnowLies(cell, Season.Winter));
 
         foreach (int index in sky.Objects.Where(pair => pair.Value.Kind == ObjectKind.Forage).Select(pair => pair.Key).ToList())
