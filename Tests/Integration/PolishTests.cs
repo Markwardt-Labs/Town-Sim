@@ -105,7 +105,7 @@ internal sealed class PolishTests(Node testScene) : TestClass(testScene)
     public void PlotsAreMarkedWithSigns()
     {
         world.Plotter = state => screens.Settlement.Plots(new SimContext(state, screens.Catalog, new Random(1)));
-        int plots = screens.Settlement.Plots(game.Context).Count;
+        int plots = screens.Settlement.Plots(game.Context).Count(plot => plot.Group == "Buildings");
         plots.ShouldBeGreaterThan(1);
 
         Show(DayPhase.Morning, Weather.Sunny);
@@ -121,6 +121,22 @@ internal sealed class PolishTests(Node testScene) : TestClass(testScene)
         world.Refresh(game.State, game.Player.Id, 1, 0.6f);
         Seen("plot_sign").ShouldBe(0);
         Seen("plot_sign_1").ShouldBe(0);
+    }
+
+    /// <summary>A tent's plot and a home upgrade's plot carry signs of their own.</summary>
+    [Test]
+    public void TentsAndHomesHaveTheirOwnSigns()
+    {
+        world.Plotter = state => screens.Settlement.Plots(new SimContext(state, screens.Catalog, new Random(1)));
+        game.Arrive("rowan");
+        game.World.Projects.Add("board");
+        game.World.Totals["wood"] = 20;
+        Show(DayPhase.Morning, Weather.Sunny);
+        IReadOnlyList<PlotInfo> plots = screens.Settlement.Plots(game.Context);
+
+        Seen("plot_sign_home").ShouldBe(plots.Count(plot => plot.Group == "Homes"));
+        Seen("plot_sign_home").ShouldBeGreaterThan(0);
+        Seen("plot_sign_tent").ShouldBe(plots.Count(plot => plot.Group == "Tents"));
     }
 
     /// <summary>A neighbor who is hungry or unhappy carries a bubble that says so, a favourite meal gives a heart, and the bubble goes once they are fed.</summary>

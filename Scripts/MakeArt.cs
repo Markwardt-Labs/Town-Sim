@@ -4595,7 +4595,7 @@ static partial class Art
     }
 
     // The sign that stands on a plot of ground where something can be built: a board with a hammer, and once anything has been brought, planks and stone beside it.
-    private static Canvas PlotSign(bool started)
+    private static Canvas PlotSign(bool started, string kind = "")
     {
         Canvas c = New(32, 28);
         Part(c, l => l.Rect(9, 12, 3, 15, Wood.Mid).Rect(9, 12, 1, 15, Wood.Light).Rect(11, 12, 1, 15, Wood.Dark).Rect(20, 12, 3, 15, Wood.Mid).Rect(20, 12, 1, 15, Wood.Light).Rect(22, 12, 1, 15, Wood.Dark));
@@ -4603,12 +4603,25 @@ static partial class Art
         {
             l.Box(5, 2, 22, 14, PaleWood);
             l.Rect(7, 4, 18, 10, "f0e4c0");
-            l.Rect(7, 4, 18, 1, "c8443c").Rect(7, 13, 18, 1, "c8443c");
-            l.Stamp(12, 5, With(('1', "6c4a36"), ('2', "a8a8b4")), "..2222...", ".22222...", "..2222...", "...1.....", "...1.....", "...1.....", "...1.....");
-            l.Stamp(19, 6, With(('1', "6c4a36"), ('2', "a8a8b4")), "1.1.", "1.1.", ".2..", ".2..", ".2..");
+            string ribbon = kind switch { "tent" => "58a838", "home" => "4c78c0", _ => "c8443c" };
+            l.Rect(7, 4, 18, 1, ribbon).Rect(7, 13, 18, 1, ribbon);
+
+            if (kind == "tent")
+            {
+                l.Poly("c8884c", (16, 5), (21, 12), (11, 12)).Poly("6c4a36", (16, 8), (18, 12), (14, 12)).Line(16, 5, 16, 12, "e8b070");
+            }
+            else if (kind == "home")
+            {
+                l.Rect(12, 8, 8, 5, "d8b884").Poly("b8443c", (16, 5), (22, 9), (10, 9)).Rect(15, 10, 2, 3, "6c4a36").Px(13, 10, "7cc0e8").Px(18, 10, "7cc0e8");
+            }
+            else
+            {
+                l.Stamp(12, 5, With(('1', "6c4a36"), ('2', "a8a8b4")), "..2222...", ".22222...", "..2222...", "...1.....", "...1.....", "...1.....", "...1.....");
+                l.Stamp(19, 6, With(('1', "6c4a36"), ('2', "a8a8b4")), "1.1.", "1.1.", ".2..", ".2..", ".2..");
+            }
         });
         c.Line(12, 22, 19, 22, "d8c090").Line(12, 23, 19, 23, "a8905c");
-        c.Poly("c8443c", (13, 22), (16, 22), (14, 26)).Poly("f4d060", (17, 22), (19, 22), (18, 25));
+        c.Poly(kind == "tent" ? "58a838" : kind == "home" ? "4c78c0" : "c8443c", (13, 22), (16, 22), (14, 26)).Poly("f4d060", (17, 22), (19, 22), (18, 25));
 
         if (started)
         {
@@ -5092,6 +5105,12 @@ static partial class Art
         Add("mood_delighted", MoodBubble(false, true));
         Add("plot_sign", PlotSign(false));
         Add("plot_sign_1", PlotSign(true));
+
+        foreach (string kind in (string[])["tent", "home"])
+        {
+            Add($"plot_sign_{kind}", PlotSign(false, kind));
+            Add($"plot_sign_{kind}_1", PlotSign(true, kind));
+        }
         Doorsteps();
         Beachcombings();
     }

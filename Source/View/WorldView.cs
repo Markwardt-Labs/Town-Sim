@@ -3170,7 +3170,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         plotted = clock;
         List<PlotInfo> open = [.. Plotter(state)];
-        Dictionary<string, string> wanted = open.ToDictionary(plot => plot.Id, plot => plot.Started ? "plot_sign_1" : "plot_sign");
+        Dictionary<string, string> wanted = open.ToDictionary(plot => plot.Id, plot => $"plot_sign{plot.Group switch { "Tents" => "_tent", "Homes" => "_home", _ => "" }}{(plot.Started ? "_1" : "")}");
 
         foreach (string id in signs.Keys.Where(id => !wanted.TryGetValue(id, out string? sprite) || signs[id].Sprite != sprite).ToList())
         {
