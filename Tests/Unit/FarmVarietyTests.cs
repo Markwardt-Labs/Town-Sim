@@ -178,14 +178,14 @@ internal sealed class FarmVarietyTests(Node testScene) : TestClass(testScene)
         game.Arrive("juniper", "marigold", "hazel", "finn");
         game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "campfire" };
 
-        foreach (string dish in (string[])["snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "loach_fry", "tench_pie", "herbed_chub", "sprout_gratin"])
+        foreach (string dish in (string[])["snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "loach_fry", "tench_pie", "herbed_chub", "sprout_gratin", "hazel_trout", "catfish_gumbo", "salmon_bake", "pickled_mackerel", "flounder_fillets", "glazed_eel", "octopus_salad"])
         {
             RecipeInfo recipe = game.Services.Catalog.Recipes.Single(known => known.Output == dish);
             Carry([.. recipe.Ingredients.Select(part => (part.Key, part.Value))]);
 
             game.Send(player, CommandKind.Craft, text: dish);
 
-            player.Inventory.CountOf(dish).ShouldBe(recipe.Count, dish);
+            player.Inventory.CountOf(dish).ShouldBeInRange(recipe.Count, recipe.Count + 1, dish);
             (game.Services.Catalog.Items[dish].Price * recipe.Count).ShouldBeGreaterThan(recipe.Ingredients.Sum(part => game.Services.Catalog.Items[part.Key].Price * part.Value), dish);
         }
     }

@@ -885,6 +885,13 @@ internal sealed class Catalog : ICatalog
         Add("tench_pie", "Tench Pie", ItemKind.Food, 440, 150, 70, BuffKind.Angler);
         Add("herbed_chub", "Herbed Chub", ItemKind.Food, 180, 100, 45, BuffKind.Angler);
         Add("sprout_gratin", "Sprout Gratin", ItemKind.Food, 520, 150, 65, BuffKind.Might);
+        Add("hazel_trout", "Hazelnut Trout", ItemKind.Food, 380, 130, 55, BuffKind.Angler);
+        Add("catfish_gumbo", "Catfish Gumbo", ItemKind.Food, 520, 150, 65, BuffKind.Might);
+        Add("salmon_bake", "Salmon and Leek Bake", ItemKind.Food, 420, 140, 60, BuffKind.Angler);
+        Add("pickled_mackerel", "Pickled Mackerel", ItemKind.Food, 300, 90, 40, BuffKind.Speed);
+        Add("flounder_fillets", "Flounder Fillets", ItemKind.Food, 400, 120, 50, BuffKind.Angler);
+        Add("glazed_eel", "Glazed Eel", ItemKind.Food, 480, 140, 60, BuffKind.Might);
+        Add("octopus_salad", "Octopus Salad", ItemKind.Food, 620, 160, 70, BuffKind.Angler);
         Add("saffron_buns", "Saffron Buns", ItemKind.Food, 360, 130, 55, BuffKind.Miner);
         Add("stuffed_artichoke", "Stuffed Artichoke", ItemKind.Food, 450, 150, 70, BuffKind.Might);
 
@@ -1387,6 +1394,13 @@ internal sealed class Catalog : ICatalog
             new() { Output = "tench_pie", Ingredients = Cost(("gloom_tench", 1), ("potato", 1), ("flour", 1)), Teacher = "finn" },
             new() { Output = "herbed_chub", Ingredients = Cost(("moat_chub", 1), ("mint_herb", 2)), Teacher = "finn" },
             new() { Output = "sprout_gratin", Ingredients = Cost(("brussels_sprout", 2), ("cheese", 1), ("bread", 1)), Teacher = "hazel" },
+            new() { Output = "hazel_trout", Ingredients = Cost(("trout", 1), ("hazelnut", 2)), Teacher = "finn" },
+            new() { Output = "catfish_gumbo", Ingredients = Cost(("catfish", 1), ("pepper", 1), ("rice", 1)), Teacher = "juniper" },
+            new() { Output = "salmon_bake", Ingredients = Cost(("salmon", 1), ("leek", 1), ("flour", 1)), Teacher = "juniper" },
+            new() { Output = "pickled_mackerel", Ingredients = Cost(("mackerel", 1), ("onion", 1), ("garlic", 1)), Teacher = "finn" },
+            new() { Output = "flounder_fillets", Ingredients = Cost(("flounder", 1), ("flour", 1), ("lemon", 1)), Teacher = "finn" },
+            new() { Output = "glazed_eel", Ingredients = Cost(("eel", 1), ("honey", 1), ("rice", 1)), Teacher = "hazel" },
+            new() { Output = "octopus_salad", Ingredients = Cost(("octopus", 1), ("lettuce", 1), ("lemon", 1)), Teacher = "hazel" },
             new() { Output = "saffron_buns", Count = 2, Ingredients = Cost(("saffron", 1), ("flour", 2), ("egg", 1)), Teacher = "juniper" },
             new() { Output = "stuffed_artichoke", Ingredients = Cost(("artichoke", 2), ("bread", 1), ("cheese", 1)), Teacher = "hazel" },
             new() { Output = "lettuce_wrap", Ingredients = Cost(("lettuce", 2), ("egg", 1)), Teacher = "juniper" },
