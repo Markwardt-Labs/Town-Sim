@@ -849,6 +849,7 @@ internal sealed class Catalog : ICatalog
         Add("loach_fry", "Crispy Loach", ItemKind.Food, 190, 110, 50, BuffKind.Miner);
         Add("tench_pie", "Tench Pie", ItemKind.Food, 440, 150, 70, BuffKind.Angler);
         Add("herbed_chub", "Herbed Chub", ItemKind.Food, 180, 100, 45, BuffKind.Angler);
+        Add("sprout_gratin", "Sprout Gratin", ItemKind.Food, 520, 150, 65, BuffKind.Might);
         Add("saffron_buns", "Saffron Buns", ItemKind.Food, 360, 130, 55, BuffKind.Miner);
         Add("stuffed_artichoke", "Stuffed Artichoke", ItemKind.Food, 450, 150, 70, BuffKind.Might);
 
@@ -1350,6 +1351,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "loach_fry", Ingredients = Cost(("ore_loach", 2), ("flour", 1)), Teacher = "juniper" },
             new() { Output = "tench_pie", Ingredients = Cost(("gloom_tench", 1), ("potato", 1), ("flour", 1)), Teacher = "finn" },
             new() { Output = "herbed_chub", Ingredients = Cost(("moat_chub", 1), ("mint_herb", 2)), Teacher = "finn" },
+            new() { Output = "sprout_gratin", Ingredients = Cost(("brussels_sprout", 2), ("cheese", 1), ("bread", 1)), Teacher = "hazel" },
             new() { Output = "saffron_buns", Count = 2, Ingredients = Cost(("saffron", 1), ("flour", 2), ("egg", 1)), Teacher = "juniper" },
             new() { Output = "stuffed_artichoke", Ingredients = Cost(("artichoke", 2), ("bread", 1), ("cheese", 1)), Teacher = "hazel" },
             new() { Output = "lettuce_wrap", Ingredients = Cost(("lettuce", 2), ("egg", 1)), Teacher = "juniper" },

@@ -178,7 +178,7 @@ internal sealed class FarmVarietyTests(Node testScene) : TestClass(testScene)
         game.Arrive("juniper", "marigold", "hazel", "finn");
         game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "campfire" };
 
-        foreach (string dish in (string[])["snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "loach_fry", "tench_pie", "herbed_chub"])
+        foreach (string dish in (string[])["snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "loach_fry", "tench_pie", "herbed_chub", "sprout_gratin"])
         {
             RecipeInfo recipe = game.Services.Catalog.Recipes.Single(known => known.Output == dish);
             Carry([.. recipe.Ingredients.Select(part => (part.Key, part.Value))]);
