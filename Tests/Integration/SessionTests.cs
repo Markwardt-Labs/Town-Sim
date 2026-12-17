@@ -523,6 +523,50 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         network.Host.Links.Count.ShouldBe(1);
     }
 
+    /// <summary>A game with a password turns away whoever does not give it, and takes in whoever does.</summary>
+    [Test]
+    public void APasswordKeepsOutThoseWhoLackIt()
+    {
+        host.Share(24680, "kettle").ShouldBeNull();
+
+        FakeTransport wrong = network.Connect();
+        ClientSession lost = new(wrong, game.Services.Wire, game.Services.Movement, "Cy", "cy-key", null, "pot");
+        FakeTransport right = network.Connect();
+        ClientSession found = new(right, game.Services.Wire, game.Services.Movement, "Di", "di-key", null, "kettle");
+
+        for (int step = 0; step < 4; step++)
+        {
+            host.Update(0.1f);
+            lost.Update(0.1f);
+            found.Update(0.1f);
+        }
+
+        lost.Failure.ShouldBe("That password is not right.");
+        found.Failure.ShouldBeNull();
+        host.State.Players.ShouldContainKey("di");
+        host.State.Players.ShouldNotContainKey("cy");
+    }
+
+    /// <summary>The host can send a joined player away, and stop letting players join, which sends the rest away.</summary>
+    [Test]
+    public void TheHostSendsPlayersAway()
+    {
+        host.Kick("nobody");
+        Pump();
+        client.Failure.ShouldBeNull();
+
+        host.Kick("bo");
+        Pump();
+        client.Failure.ShouldBe("The host sent you away.");
+        host.State.Players["bo"].Connected.ShouldBeFalse();
+
+        host.IsShared.ShouldBeTrue();
+        host.Unshare();
+        host.IsShared.ShouldBeFalse();
+        host.Status.ShouldStartWith("Playing alone");
+        host.Share(24680, "").ShouldBe("This game cannot be shared.");
+    }
+
     /// <summary>Closing the host saves the game and tells the joined player.</summary>
     [Test]
     public async Task ClosingTheHostSavesAndDisconnects()

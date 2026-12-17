@@ -26,13 +26,17 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private bool fresh;
     private int newest = -1;
     private MenuPage dressedFrom = MenuPage.Pack;
+    private SettingsPanel? settingsPanel;
+    private string sharePort = HostSession.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private string sharePassword = "";
+    private string shareProblem = "";
     private Tween? fade;
 
     /// <summary>Gets a value indicating whether the game runs and is saved on this machine.</summary>
     public bool IsHost { get; init; }
 
-    /// <summary>Gets a value indicating whether friends can join the game run on this machine.</summary>
-    public bool IsShared { get; init; }
+    /// <summary>Gets or sets a value indicating whether other players can join the game run on this machine.</summary>
+    public bool IsShared { get; set; }
 
     /// <summary>Gets a value indicating whether a menu is open.</summary>
     public bool IsOpen => Visible;
@@ -59,11 +63,23 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     /// <summary>Gets or sets what leaves the game for the main menu.</summary>
     public Action? Quit { get; set; }
 
-    /// <summary>Gets or sets whether music and sound effects are on, as the pause page shows them.</summary>
-    public (bool Music, bool Effects) Hearing { get; set; } = (true, true);
+    /// <summary>Gets or sets what closes the game for the desktop once it is saved.</summary>
+    public Action? Exit { get; set; }
 
-    /// <summary>Gets or sets what is told when either is switched on the pause page.</summary>
-    public Action<bool, bool>? Heard { get; set; }
+    /// <summary>Gets or sets the settings the settings page starts from.</summary>
+    public Settings Preferences { get; set; } = new();
+
+    /// <summary>Gets or sets what is told the settings once they are changed.</summary>
+    public Action<Settings>? Configured { get; set; }
+
+    /// <summary>Gets or sets what lets other players join on a port with a password, answering with what went wrong or null.</summary>
+    public Func<int, string, string?>? Share { get; set; }
+
+    /// <summary>Gets or sets what stops other players joining.</summary>
+    public Action? Unshare { get; set; }
+
+    /// <summary>Gets or sets what sends a joined player away.</summary>
+    public Action<string>? Kick { get; set; }
 
     /// <inheritdoc />
     public override void _Ready()
@@ -246,6 +262,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
+        if (page != MenuPage.Settings)
+        {
+            Settle();
+        }
+
         // Leaving the wardrobe goes back to the page it was opened from.
         if (page == MenuPage.Wardrobe && Page != MenuPage.Wardrobe)
         {
@@ -311,8 +332,21 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     /// <summary>Closes the menu.</summary>
     public void Close()
     {
+        Settle();
         Visible = false;
         keys = false;
+    }
+
+    // What was changed on the settings page is told once it is left, however it is left.
+    private void Settle()
+    {
+        if (settingsPanel is { } open && IsInstanceValid(open))
+        {
+            Preferences = open.Chosen();
+            Configured?.Invoke(Preferences);
+        }
+
+        settingsPanel = null;
     }
 
     /// <summary>Redraws the page when what it shows has changed.</summary>
@@ -474,6 +508,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Pause:
                 Pause(page, status);
                 break;
+            case MenuPage.Multiplayer:
+                Hosting(page, state, self);
+                break;
+            case MenuPage.Settings:
+                Preference(page);
+                break;
+            case MenuPage.Leave:
+                Leaving(page);
+                break;
             case MenuPage.Wardrobe:
                 Dressing(page, self);
                 break;
@@ -538,9 +581,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private string Signature(GameState state, PlayerState self, string status)
     {
         // Redrawing would take the choices away from whoever is making them, so only the page itself is watched.
-        if (Page == MenuPage.Wardrobe)
+        if (Page is MenuPage.Wardrobe or MenuPage.Settings)
         {
             return $"{Page}";
+        }
+
+        if (Page == MenuPage.Multiplayer)
+        {
+            return $"{Page}|{IsShared}|{shareProblem}|{string.Join(',', Guests(state, self).Select(guest => guest.Id + guest.Name))}";
         }
 
         // Redrawing would take the typing away from whoever is at the keys, so only the post itself is watched.
@@ -3142,40 +3190,100 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Pause(VBoxContainer page, string status)
     {
         Note(page, status, 8);
-        if (IsShared)
+        page.AddChild(services.Ui.Button("Resume", Close));
+
+        if (IsHost)
         {
-            string addresses = string.Join(", ", IP.GetLocalAddresses().Where(address => address.Contains('.') && !address.StartsWith("127.", StringComparison.Ordinal)));
-            Note(page, $"Friends on your network can join at: {addresses} (port 24680)");
+            page.AddChild(services.Ui.Button("Multiplayer", () => Open(MenuPage.Multiplayer)));
         }
 
-        HBoxContainer gestures = services.Ui.Row();
+        page.AddChild(services.Ui.Button("Settings", () => Open(MenuPage.Settings)));
+        page.AddChild(services.Ui.Button(IsHost ? "Save and Quit" : "Leave", () => Open(MenuPage.Leave)));
+    }
 
-        foreach ((string label, int number) in (ReadOnlySpan<(string, int)>)[("Wave", 0), ("Heart", 1), ("Laugh", 2), ("Look out!", 3), ("Dance", 4), ("Angel", 5)])
+    private void Leaving(VBoxContainer page)
+    {
+        page.AddChild(services.Ui.Button("Nevermind", () => Open(MenuPage.Pause)));
+        page.AddChild(services.Ui.Button("Main Menu", () => Quit?.Invoke()));
+        page.AddChild(services.Ui.Button("Desktop", () => Exit?.Invoke()));
+    }
+
+    private void Preference(VBoxContainer page)
+    {
+        settingsPanel = new SettingsPanel(services, Preferences) { Width = 296 };
+        settingsPanel.Changed = () => Configured?.Invoke(settingsPanel.Chosen());
+        page.AddChild(settingsPanel);
+        page.AddChild(services.Ui.Button("Back", () => Open(MenuPage.Pause)));
+    }
+
+    private IEnumerable<(string Id, string Name)> Guests(GameState state, PlayerState self)
+        => state.Players.Values.Where(player => player.Connected && player.Id != self.Id).OrderBy(player => player.Id, StringComparer.Ordinal).Select(player => (player.Id, player.Name));
+
+    private void Hosting(VBoxContainer page, GameState state, PlayerState self)
+    {
+        IUiKit ui = services.Ui;
+        LineEdit port = new LineEdit { Text = sharePort, MaxLength = 5, Editable = !IsShared, SizeFlagsHorizontal = SizeFlags.ExpandFill }.ShutMenuOnBack();
+        LineEdit password = new LineEdit { Text = sharePassword, MaxLength = 32, Secret = true, SizeFlagsHorizontal = SizeFlags.ExpandFill }.ShutMenuOnBack();
+        port.TextChanged += text => sharePort = text;
+        password.TextChanged += text => sharePassword = text;
+        HBoxContainer ports = ui.Row();
+        ports.AddChild(ui.Text("Port", 7));
+        ports.AddChild(port);
+        page.AddChild(ports);
+        HBoxContainer secret = ui.Row();
+        secret.AddChild(ui.Text("Password", 7));
+        secret.AddChild(password);
+        page.AddChild(secret);
+
+        if (shareProblem.Length > 0)
         {
-            gestures.AddChild(services.Ui.Button(label, () =>
+            Note(page, shareProblem, 7, ui.Bad);
+        }
+
+        if (!IsShared)
+        {
+            page.AddChild(ui.Button("Let players join", () =>
             {
-                send(new PlayerCommand { Kind = CommandKind.Emote, Number = number });
-                Close();
+                shareProblem = !int.TryParse(sharePort, out int chosen) ? "The port is a number from 1 to 65535." : Share is null ? "This game cannot be shared." : Share(chosen, sharePassword) ?? "";
+                IsShared = shareProblem.Length == 0;
+                Rebuild();
+            }));
+        }
+        else
+        {
+            string addresses = string.Join(", ", IP.GetLocalAddresses().Where(address => address.Contains('.') && !address.StartsWith("127.", StringComparison.Ordinal)));
+            Note(page, $"{addresses} (port {sharePort})");
+            page.AddChild(ui.Button("Change password", () =>
+            {
+                shareProblem = Share?.Invoke(0, sharePassword) ?? "";
+                Rebuild();
+            }));
+
+            foreach ((string id, string name) in Guests(state, self))
+            {
+                HBoxContainer row = ui.Row();
+                Label called = ui.Text(name, 7);
+                called.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                row.AddChild(called);
+                row.AddChild(ui.Button("Send away", () => Kick?.Invoke(id)));
+                page.AddChild(row);
+            }
+
+            page.AddChild(ui.Button("Stop letting players join", () =>
+            {
+                Unshare?.Invoke();
+                IsShared = false;
+                shareProblem = "";
+                Rebuild();
             }));
         }
 
-        page.AddChild(gestures);
-        HBoxContainer sound = services.Ui.Row(10);
-        CheckBox tunes = new() { Text = "Music", ButtonPressed = Hearing.Music, FocusMode = FocusModeEnum.None };
-        CheckBox effects = new() { Text = "Sound effects", ButtonPressed = Hearing.Effects, FocusMode = FocusModeEnum.None };
-        tunes.Toggled += on => Switch((on, Hearing.Effects));
-        effects.Toggled += on => Switch((Hearing.Music, on));
-        sound.AddChild(tunes);
-        sound.AddChild(effects);
-        page.AddChild(sound);
-        page.AddChild(services.Ui.Button("Resume", Close));
-        page.AddChild(services.Ui.Button("Customize", () => Open(MenuPage.Wardrobe)));
-        page.AddChild(services.Ui.Button(IsHost ? "Save and quit to the main menu" : "Leave for the main menu", () => Quit?.Invoke()));
+        page.AddChild(ui.Button("Back", () => Open(MenuPage.Pause)));
     }
 
-    private void Switch((bool Music, bool Effects) choice)
+    // The page is drawn again from what the session says now, which the next refresh does once the signature differs.
+    private void Rebuild()
     {
-        Hearing = choice;
-        Heard?.Invoke(choice.Music, choice.Effects);
+        shown = "";
     }
 }

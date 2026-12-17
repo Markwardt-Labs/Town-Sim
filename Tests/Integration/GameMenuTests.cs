@@ -442,26 +442,123 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         menu.Open(MenuPage.Pause);
         Refresh();
-        menu.Press("Save and quit to the main menu");
+        menu.Press("Save and Quit");
+        quits.ShouldBe(0);
+        Refresh();
+        menu.Press("Nevermind");
+        Refresh();
+        menu.Page.ShouldBe(MenuPage.Pause);
         menu.Press("Resume");
 
-        quits.ShouldBe(1);
+        quits.ShouldBe(0);
         menu.IsOpen.ShouldBeFalse();
     }
 
-    /// <summary>The pause page switches music and effects, each leaving the other alone.</summary>
+    /// <summary>The pause page is four buttons, and saving and quitting asks whether to go to the main menu or the desktop.</summary>
     [Test]
-    public void SoundCanBeSwitchedFromThePausePage()
+    public void SavingAndQuittingAsksWhereTo()
     {
-        List<(bool Music, bool Effects)> heard = [];
-        menu.Heard = (music, effects) => heard.Add((music, effects));
+        int quits = 0;
+        int exits = 0;
+        menu.Quit = () => quits++;
+        menu.Exit = () => exits++;
         menu.Open(MenuPage.Pause);
         Refresh();
 
-        menu.All<CheckBox>().Single(box => box.Text == "Music").ButtonPressed = false;
-        menu.All<CheckBox>().Single(box => box.Text == "Sound effects").ButtonPressed = false;
+        Offered().ShouldBe(["X", "Resume", "Multiplayer", "Settings", "Save and Quit"]);
 
-        heard.ShouldBe([(false, true), (false, false)]);
+        menu.Press("Save and Quit");
+        Refresh();
+        Offered().ShouldBe(["X", "Nevermind", "Main Menu", "Desktop"]);
+
+        menu.Press("Main Menu");
+        menu.Press("Desktop");
+
+        (quits, exits).ShouldBe((1, 1));
+    }
+
+    /// <summary>A joined player has no multiplayer page, and leaves rather than saves.</summary>
+    [Test]
+    public void AJoinedPlayerCanOnlyLeave()
+    {
+        menu.QueueFree();
+        menu = new GameMenu(screens, sent.Add);
+        TestScene.AddChild(menu);
+        menu.Open(MenuPage.Pause);
+        Refresh();
+
+        Offered().ShouldBe(["X", "Resume", "Settings", "Leave"]);
+    }
+
+    /// <summary>The settings page shows the title screen's settings, and what is changed is told when it is left.</summary>
+    [Test]
+    public void SettingsAreTheTitleScreensAndAreToldOnLeaving()
+    {
+        List<Settings> told = [];
+        menu.Configured = told.Add;
+        menu.Preferences = new Settings { Music = true, Sounds = true };
+        menu.Open(MenuPage.Pause);
+        Refresh();
+        menu.Press("Settings");
+        Refresh();
+
+        menu.Buttons("AI storyteller: Claude").ShouldHaveSingleItem();
+        menu.All<CheckBox>().Select(box => box.Text).ShouldBe(["Music", "Sounds"]);
+        menu.All<CheckBox>().Single(box => box.Text == "Music").ButtonPressed = false;
+        told.Last().Music.ShouldBeFalse();
+
+        menu.Press("Back");
+        Refresh();
+
+        menu.Page.ShouldBe(MenuPage.Pause);
+        told.Last().ShouldBe(new Settings { Music = false, Sounds = true });
+        menu.Preferences.Music.ShouldBeFalse();
+    }
+
+    /// <summary>The host lets players join on a port with a password, sees who has joined and sends them away.</summary>
+    [Test]
+    public void TheHostManagesPlayersFromTheMultiplayerPage()
+    {
+        (int Port, string Password) shared = default;
+        List<string> kicked = [];
+        bool stopped = false;
+        menu.IsShared = false;
+        menu.Share = (port, password) =>
+        {
+            shared = (port, password);
+            return port == 1 ? "Port 1 is in use." : null;
+        };
+        menu.Unshare = () => stopped = true;
+        menu.Kick = kicked.Add;
+        PlayerState guest = game.Simulation.Join("Bo");
+        guest.Connected = true;
+        menu.Open(MenuPage.Pause);
+        Refresh();
+        menu.Press("Multiplayer");
+        Refresh();
+
+        menu.All<LineEdit>().Select(field => field.Text).ShouldBe(["24680", ""]);
+        menu.All<LineEdit>().Last().Text = "kettle";
+        menu.All<LineEdit>().Last().EmitSignal(LineEdit.SignalName.TextChanged, "kettle");
+        menu.All<LineEdit>().First().EmitSignal(LineEdit.SignalName.TextChanged, "1");
+        menu.Press("Let players join");
+        Refresh();
+        menu.Words().ShouldContain("Port 1 is in use.");
+        menu.IsShared.ShouldBeFalse();
+
+        menu.All<LineEdit>().First().EmitSignal(LineEdit.SignalName.TextChanged, "9000");
+        menu.Press("Let players join");
+        shared.ShouldBe((9000, "kettle"));
+        menu.IsShared.ShouldBeTrue();
+        Refresh();
+
+        menu.Words().ShouldContain("Bo");
+        menu.Press("Send away");
+        kicked.ShouldBe([guest.Id]);
+
+        menu.Press("Stop letting players join");
+        stopped.ShouldBeTrue();
+        menu.IsShared.ShouldBeFalse();
     }
 
     /// <summary>The map page draws every kind of area and follows who is on it.</summary>
@@ -854,4 +951,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
     private void Slot(int index)
         => menu.All<SlotButton>().ElementAt(index).EmitSignal(BaseButton.SignalName.Pressed);
+
+    private IEnumerable<string> Offered()
+        => menu.All<Button>().Where(button => button.IsVisibleInTree()).Select(button => button.Text);
 }

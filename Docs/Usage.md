@@ -13,11 +13,11 @@ The title screen offers:
 | **Continue** | Takes up the campaign saved last; shown once there is one |
 | **Start** | Names a new campaign, has you make your character for it and begins |
 | **Load** | Lists every campaign, the latest first |
-| **Join** | Joins a friend's game at the address you type |
-| **Settings** | **Let friends join**, **Music**, **Sounds** and the **AI storyteller** (`Off`, `Claude`, `Codex` or `Local`, with its model and server), all remembered on this computer |
+| **Join** | Joins a friend's game at the address you type, with the host's password if it has one (neither is remembered, apart from the address) |
+| **Settings** | **Music**, **Sounds** and the **AI storyteller** (`Off`, `Claude`, `Codex` or `Local`, with its model and server), all remembered on this computer |
 | **Quit** | Closes the game |
 
-A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen has the music and sound switches too.
+A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen (Esc) offers **Resume**, **Multiplayer** (the host only), **Settings**, the same screen as the title screen's, and **Save and Quit** (**Leave** for a joined player), which asks **Nevermind**, **Main Menu** or **Desktop** once the game is saved.
 
 You begin on day 1 of spring with a tent, an axe, a pickaxe and a bag of parsnip seeds, and nothing else: no tabs but the Pack, Self and the Journal, no money and no neighbors. The game opens up as you go. The **Mission** panel in the top left corner, and the Journal's **Mission**, say what to do next, and finishing a step reveals more:
 
@@ -39,7 +39,7 @@ Every campaign has its own characters. The creator opens when you start a campai
 
 The character is kept in the campaign's save, the host's for friends too, and is yours again whenever you return from the same computer.
 
-The **Self** tab, after the Pack, shows your character with their health and energy, what you wear (rings, hats, boots, tackle, dyed outfit and set gems), the boosts running and your skills. Anywhere in the game, **Customize** on the Self page or the pause page opens the same controls as a wardrobe; **Apply** changes how you look for everyone at once, and can be done again after a moment, and **Apply** or **Back** returns to the page it was opened from. A dye tints the outfit's first color, and children take their coloring from their parents.
+The **Self** tab, after the Pack, shows your character with their health and energy, what you wear (rings, hats, boots, tackle, dyed outfit and set gems), the boosts running and your skills. Anywhere in the game, **Customize** on the Self page opens the same controls as a wardrobe; **Apply** changes how you look for everyone at once, and can be done again after a moment, and **Apply** or **Back** returns to the page it was opened from. A dye tints the outfit's first color, and children take their coloring from their parents.
 
 ## Controls
 
@@ -64,7 +64,7 @@ The **Self** tab, after the Pack, shows your character with their health and ene
 | Show or hide the tile marker, the outline on the tile a held hoe, watering can, axe, pickaxe, net, bow, seed or the like would act on (hidden at first; a key cap beside the hotbar shows the key while such a tool is out) | V | none |
 | Fold or open the mission panel (the key shows in its corner, and alone when it is folded; clicking it does the same) | Q | none |
 | Chat | Enter | none |
-| Gesture: wave, heart, laugh, look out, dance, angel | F1 to F6, or the pause screen | the pause screen |
+| Gesture: wave, heart, laugh, look out, dance, angel | F1 to F6, or B for a wheel of them: click one, press 1 to 6, or B or Esc to put it away | none |
 | Close, end a talk, pause | Esc | B |
 | Choose a reply in a talk | 1, 2, 3 or click | D-pad to the reply, then A |
 | Reel in a fish | Hold Space, C, E, X, left or right button | Hold X or A |
@@ -109,7 +109,7 @@ Some days something happens overhead, by chance on a clear day, in the part of t
 
 While a rainbow stands, its foot comes down on one open spot out of doors, somewhere you have opened the way to, and the news names the area. Look for the shimmering shaft of colors and interact with it from beside it. What lies there is in plain view: a pot of gold pays 300g to 500g into the shared purse, and otherwise whoever gets there first brings in 150g to 350g and keeps the topaz, amethyst, emerald, ruby or bouquet shown. It is there once, and goes with the rainbow. The map page marks it, and anyone joining while it is down is told.
 
-While the **sky whales** pass, dance out of doors (F5, or the pause screen): once that day each farmer is answered by a whale, which lets fall a lump of **cloud amber**. It sells, makes a present Ione loves, and two lumps with a copper bar and 6 wood make a **whale weathervane** at a workbench (Ione teaches it), which turns and reads like any vane. Being answered 5 times between you is an achievement.
+While the **sky whales** pass, dance out of doors (F5, or the emote wheel): once that day each farmer is answered by a whale, which lets fall a lump of **cloud amber**. It sells, makes a present Ione loves, and two lumps with a copper bar and 6 wood make a **whale weathervane** at a workbench (Ione teaches it), which turns and reads like any vane. Being answered 5 times between you is an achievement.
 
 **The moon** goes through eight phases, a new one every day, and its picture takes the place of the clock's evening picture. Under a **full moon** the evening is brighter, open water glints silver, a pale **moon hare** comes out on the farm, in the forest and on the highlands to sit and look up (it comes for a carrot like a rabbit), fish bite sooner, and a dance out of doors (F5) once a night mends 25 energy and 10 health. On a **new moon** the evening is darker, and one star shard falls near each farmer who is out (none when a meteor shower is due). The calendar marks full and new moons, and Ione and a telescope say what tonight and tomorrow's moon will be. A **lunar dial** (10 stone, 1 iron bar and 2 star shards at a workbench; Ione teaches it) can be set out anywhere: its brass ring holds the moon as it shows tonight, and interacting with it says tonight's and tomorrow's.
 
@@ -179,7 +179,7 @@ With an empty hand, interact with clear ground to take up a handful: a **snowbal
 - Use a snowball on someone, or on anything that is not clear snow, to **throw** it straight ahead, the way you face. Friends are told who got them. A villager takes it in good part, and warms to you a little the first time each day.
 - Wet sand heaps into a **sandcastle** the same way, in three goes.
 
-Lie down where snow or sand lies clear and **make an angel** (F6, or the pause screen): your farmer sweeps their arms and legs, and the shape stays for a minute after you get up. The first of each farmer's day is counted, and a neighbor standing near warms to you a little for it. Making them on 10 days between you is an achievement.
+Lie down where snow or sand lies clear and **make an angel** (F6, or the emote wheel): your farmer sweeps their arms and legs, and the shape stays for a minute after you get up. The first of each farmer's day is counted, and a neighbor standing near warms to you a little for it. Making them on 10 days between you is an achievement.
 
 A snowman stands as long as snow lies under it, so one on grass melts when winter ends and one on Frostpeak's snow stays; the tide takes every sandcastle overnight. An axe, pickaxe or bomb knocks either down sooner, and a snowman makes way for a new building, the merchant's cart or the town's new decorations. A hat is always left lying. Pedestals take neither snow nor sand. Ten finished snowmen and ten sandcastles are achievements. A finished figure comes out one of three ways, by where it stands.
 
@@ -195,7 +195,7 @@ On rainy and stormy days **puddles** gather on the bare paths, ringed by the fal
 
 ## Fairy rings
 
-On about one morning in three after rain or a storm, spring to fall, a ring of toadstools springs up on a patch of grass somewhere you can walk to, and the news names the area. Stand inside it and **dance** (F5, or the pause screen): once a day each farmer gets 30 energy and a little something of the season (a wild mushroom, a seasonal find or a four-leaf clover). When two farmers dance in it within a few seconds of each other, each also gets a second one, once a day. The ring is gone by the next morning. The map page marks it, and anyone joining while it is up is told.
+On about one morning in three after rain or a storm, spring to fall, a ring of toadstools springs up on a patch of grass somewhere you can walk to, and the news names the area. Stand inside it and **dance** (F5, or the emote wheel): once a day each farmer gets 30 energy and a little something of the season (a wild mushroom, a seasonal find or a four-leaf clover). When two farmers dance in it within a few seconds of each other, each also gets a second one, once a day. The ring is gone by the next morning. The map page marks it, and anyone joining while it is up is told.
 
 ## Daydreams
 
@@ -1288,9 +1288,9 @@ Wave (F1) beside a friend who is waving too and you **high five**: the first of 
 
 To hand something to a friend, hold it and interact with them where there is nothing else to do. The whole stack goes to them; tools and hats cannot be passed this way.
 
-1. The host starts or continues a campaign with **Let friends join** on (under **Settings**). The pause screen (Esc) lists the host's network addresses.
+1. A game starts for one player. The host opens the pause screen (Esc), chooses **Multiplayer**, sets a port (24680 unless changed) and optionally a password, and presses **Let players join**; it then lists the host's network addresses and who has joined, each with a button to send them away, and a button to stop letting players join, which sends them all away. None of this is remembered: every game started or loaded is for one player until the host opens it again.
 2. A friend chooses **Join**, enters an address such as `192.168.1.20` and presses **Join**; the first time, they then make their character.
-3. Across the internet, forward UDP port 24680 to the host, or use a VPN that puts everyone on one network. Allow the port through the host's firewall.
+3. Across the internet, forward the UDP port (24680 unless changed) to the host, or use a VPN that puts everyone on one network. Allow the port through the host's firewall.
 
 A character belongs to the computer it was made on: join the campaign from there again to get it back. Coming back after a dropped connection takes the character straight back, even before the host has noticed. Someone else choosing its name gets a character with a number after the name. A new character always has the tools, but the seeds and bread come only with a computer's first character in a settlement, and only to its first eight characters.
 
@@ -1307,7 +1307,7 @@ Only the host chooses and runs it. Joined players need nothing.
 | Codex | The `codex` command line tool, installed and signed in. |
 | Local | The `opencode` command line tool (2.x) and a model server. **Settings** asks for the model (default `qwen3:14b`) and the server (default `http://localhost:11434/v1`, Ollama). |
 
-The AI plans villagers' days, sends letters, starts encounters and festivals, chooses the weather (never over a Rain Song) and answers in talks. If it is slow or unavailable, villagers answer with authored lines and the pause screen says why. Changing the provider, or the local model or server, starts new conversations; what villagers remember about you is kept in the save.
+The AI plans villagers' days, sends letters, starts encounters and festivals, chooses the weather (never over a Rain Song) and answers in talks. If it is slow or unavailable, villagers answer with authored lines and the pause screen says why. Changing the provider, or the local model or server, in a running game takes effect the next time the game is started; changing it starts new conversations; what villagers remember about you is kept in the save.
 
 Claude and Codex count play against your account's usage, and what is sent to them includes player names, what players say to villagers and what has happened in the settlement.
 
@@ -1317,8 +1317,8 @@ Options go after `--`; `--new`, `--continue` and `--join` start a game without t
 
 ```sh
 ./Markwardt.TownSim.x86_64 -- --new --name=Robin
-./Markwardt.TownSim.x86_64 -- --continue="Fernhollow 2" --ai=off --closed
-./Markwardt.TownSim.x86_64 -- --join=192.168.1.20 --name=Sam
+./Markwardt.TownSim.x86_64 -- --continue="Fernhollow 2" --ai=off --open=24680 --password=kettle
+./Markwardt.TownSim.x86_64 -- --join=192.168.1.20 --name=Sam --password=kettle
 ```
 
 | Option | Meaning |
@@ -1328,7 +1328,8 @@ Options go after `--`; `--new`, `--continue` and `--join` start a game without t
 | `--join=ADDRESS` | Join a host, as `host` or `host:port`. |
 | `--name=NAME` | Play the character of that name, made as a new character starts if the campaign does not have it. Without it, your own character is taken up (a new campaign makes a `Farmer`). |
 | `--ai=off\|claude\|codex\|local` | Storyteller, when hosting. |
-| `--closed` | Do not let others join. |
+| `--open[=PORT]` | Let others join at once, on that port or 24680, when hosting. |
+| `--password=WORD` | The password to ask of those who join when hosting, or to give when joining. Sent as it is, so it keeps out casual visitors only. |
 
 ## Where files are kept
 

@@ -538,7 +538,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
-    /// <summary>The wardrobe can be opened anywhere, from the pack or the pause page, and Back or Apply return to the page it was opened from.</summary>
+    /// <summary>The wardrobe can be opened anywhere, from the pack, and Back or Apply return to the page it was opened from.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task TheWardrobeIsEverywhere()
@@ -555,13 +555,11 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         menu.Refresh(game.State, player, "");
         menu.Buttons("Customize").ShouldHaveSingleItem();
 
-        menu.Open(MenuPage.Pause);
-        menu.Refresh(game.State, player, "");
         menu.Press("Customize");
         menu.Refresh(game.State, player, "");
         menu.Page.ShouldBe(MenuPage.Wardrobe);
         menu.Press("Back");
-        menu.Page.ShouldBe(MenuPage.Pause);
+        menu.Page.ShouldBe(MenuPage.Self);
         sent.ShouldBeEmpty();
         menu.Refresh(game.State, player, "");
 
@@ -574,7 +572,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         Press(editor, "Hairstyle_Next");
         menu.Press("Apply");
         sent.ShouldHaveSingleItem().Kind.ShouldBe(CommandKind.Customize);
-        menu.Page.ShouldBe(MenuPage.Pause);
+        menu.Page.ShouldBe(MenuPage.Self);
         menu.QueueFree();
         await TestScene.Frames();
     }

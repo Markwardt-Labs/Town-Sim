@@ -45,6 +45,35 @@ internal sealed class FakeSession : IGameSession
     /// <summary>Gets or sets what goes wrong when the session is closed.</summary>
     public Exception? Failing { get; set; }
 
+    /// <summary>Gets or sets what sharing is answered with.</summary>
+    public string? Refusal { get; set; }
+
+    /// <summary>Gets the ports and passwords the game was shared with.</summary>
+    public List<(int Port, string Password)> Shared { get; } = [];
+
+    /// <summary>Gets the players sent away.</summary>
+    public List<string> Kicked { get; } = [];
+
+    /// <inheritdoc />
+    public string? Share(int port, string password)
+    {
+        if (Refusal is null)
+        {
+            IsShared = true;
+            Shared.Add((port, password));
+        }
+
+        return Refusal;
+    }
+
+    /// <inheritdoc />
+    public void Unshare()
+        => IsShared = false;
+
+    /// <inheritdoc />
+    public void Kick(string player)
+        => Kicked.Add(player);
+
     /// <inheritdoc />
     public void Send(PlayerCommand command)
         => Sent.Add(command);

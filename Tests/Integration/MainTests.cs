@@ -27,13 +27,18 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
     {
         List<string> resumed = [];
         List<string> founded = [];
+        List<string> passwords = [];
         List<Settings> joined = [];
         List<Settings> kept = [];
         MainMenu menu = new(screens, ["a", "b", "c", "d"], new Settings(), "Fernhollow", "Port in use.")
         {
             Resuming = (save, _) => resumed.Add(save),
             Founding = (name, _) => founded.Add(name),
-            Joining = joined.Add,
+            Joining = (secret, chosen) =>
+            {
+                passwords.Add(secret);
+                joined.Add(chosen);
+            },
             Kept = chosen =>
             {
                 kept.Add(chosen);
@@ -72,9 +77,11 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         menu.Press("Back");
 
         menu.Press("Join");
-        menu.All<LineEdit>().ShouldHaveSingleItem().Text = " 10.0.0.2 ";
+        menu.All<LineEdit>().First().Text = " 10.0.0.2 ";
+        menu.All<LineEdit>().Last().Text = "kettle";
         menu.Press("Join");
         joined.ShouldHaveSingleItem().Address.ShouldBe("10.0.0.2");
+        passwords.ShouldBe(["kettle"]);
         menu.Press("Back");
         kept.ShouldBeEmpty();
 
@@ -126,8 +133,8 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         preferences.Setup(store => store.Load()).Returns(seeded);
         saves.Setup(store => store.List()).Returns(["old"]);
         FakeSession joined = new();
-        launcher.Setup(starter => starter.Join("host", The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((joined, ""));
-        launcher.Setup(starter => starter.Join("127.0.0.1", The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((null, "No answer."));
+        launcher.Setup(starter => starter.Join("host", The<string>.IsAnyValue, The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((joined, ""));
+        launcher.Setup(starter => starter.Join("127.0.0.1", The<string>.IsAnyValue, The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((null, "No answer."));
         launcher.Setup(starter => starter.Host(The<string>.IsAnyValue, The<bool>.IsAnyValue, The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((null, "Port in use."));
         launcher.Setup(starter => starter.Knows(The<string>.IsAnyValue, The<Settings>.IsAnyValue)).Returns(true);
         launcher.Setup(starter => starter.FreshName()).Returns("fresh");
@@ -135,8 +142,8 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         TestScene.AddChild(main);
         await TestScene.Frames();
 
-        Settings offline = seeded with { Open = false, Ai = new AiSettings { Provider = AiProvider.Off } };
-        Start(main, "--new", "--name=Zed", "--ai=off", "--closed");
+        Settings offline = seeded with { Ai = new AiSettings { Provider = AiProvider.Off } };
+        Start(main, "--new", "--name=Zed", "--ai=off");
         main.Words().ShouldContain("Port in use.");
         launcher.Assert(starter => starter.Host("fresh", true, offline, new Newcomer { Name = "Zed" }), Invoked.Once);
         Start(main, "--continue=old");
@@ -264,7 +271,7 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         preferences.Setup(store => store.Load()).Returns(new Settings());
         saves.Setup(store => store.List()).Returns([]);
         FakeSession joined = new() { NeedsCharacter = true };
-        launcher.Setup(starter => starter.Join("host", The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((joined, ""));
+        launcher.Setup(starter => starter.Join("host", The<string>.IsAnyValue, The<Settings>.IsAnyValue, The<Newcomer?>.IsAnyValue)).Returns((joined, ""));
         launcher.Setup(starter => starter.FreshName()).Returns("fresh");
         Main main = Scene(launcher.Object, saves.Object, preferences.Object);
         TestScene.AddChild(main);

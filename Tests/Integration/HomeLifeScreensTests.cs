@@ -169,9 +169,9 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         menu.Words().ShouldContain("sunken chests come up far more often");
     }
 
-    /// <summary>F1 to F5 and the pause page's buttons make the five gestures.</summary>
+    /// <summary>F1 to F5 make the gestures.</summary>
     [Test]
-    public void GesturesAreAskedForByKeyAndButton()
+    public void GesturesAreAskedForByKey()
     {
         foreach (Key key in (Key[])[Key.F1, Key.F2, Key.F3, Key.F4, Key.F5])
         {
@@ -181,15 +181,39 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         screen._UnhandledInput(new InputEventKey { Pressed = true, Echo = true, Keycode = Key.F1 });
         session.Sent.Where(command => command.Kind == CommandKind.Emote).Select(command => command.Number).ShouldBe([0, 1, 2, 3, 4]);
 
-        foreach ((string label, int number) in (ReadOnlySpan<(string, int)>)[("Wave", 0), ("Heart", 1), ("Laugh", 2), ("Look out!", 3), ("Dance", 4)])
-        {
-            sent.Clear();
-            menu.Open(MenuPage.Pause);
-            Refresh();
-            menu.Press(label);
-            sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Emote, Number = number });
-            menu.IsOpen.ShouldBeFalse();
-        }
+    }
+
+    /// <summary>The emote key opens a wheel of gestures, which a click, a number or the key again settles, and which Esc puts away.</summary>
+    [Test]
+    public void TheEmoteWheelOffersEveryGesture()
+    {
+        EmoteWheel wheel = screen.All<EmoteWheel>().ShouldHaveSingleItem();
+        wheel.IsOpen.ShouldBeFalse();
+        Action<string> press = action => screen._UnhandledInput(new InputEventAction { Action = action, Pressed = true });
+
+        press("emote");
+        wheel.IsOpen.ShouldBeTrue();
+        wheel.All<Button>().Select(button => button.Text).ShouldBe(["1 Wave", "2 Heart", "3 Laugh", "4 Look out!", "5 Dance", "6 Angel"]);
+
+        wheel.All<Button>().Single(button => button.Text == "2 Heart").EmitSignal(BaseButton.SignalName.Pressed);
+        wheel.IsOpen.ShouldBeFalse();
+        session.Sent.Last().ShouldBe(new PlayerCommand { Kind = CommandKind.Emote, Number = 1 });
+
+        press("emote");
+        screen._UnhandledInput(new InputEventKey { Pressed = true, Keycode = Key.Key5 });
+        wheel.IsOpen.ShouldBeFalse();
+        session.Sent.Last().ShouldBe(new PlayerCommand { Kind = CommandKind.Emote, Number = 4 });
+
+        int sentBefore = session.Sent.Count;
+        press("emote");
+        press("inventory");
+        screen.Menu.IsOpen.ShouldBeFalse("nothing else is done while the wheel is up");
+        press("menu_close");
+        wheel.IsOpen.ShouldBeFalse();
+        press("emote");
+        press("emote");
+        wheel.IsOpen.ShouldBeFalse();
+        session.Sent.Count.ShouldBe(sentBefore);
     }
 
     /// <summary>A dancer and whoever stands close by move together until the dancer walks off.</summary>

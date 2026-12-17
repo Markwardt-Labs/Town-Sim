@@ -21,8 +21,8 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     /// <summary>Gets or sets what takes up a saved campaign with the settings chosen.</summary>
     public Action<string, Settings>? Resuming { get; set; }
 
-    /// <summary>Gets or sets what joins a friend's game with the settings chosen.</summary>
-    public Action<Settings>? Joining { get; set; }
+    /// <summary>Gets or sets what joins a friend's game with the password typed and the settings chosen.</summary>
+    public Action<string, Settings>? Joining { get; set; }
 
     /// <summary>Gets or sets what remembers the settings once they have been changed, answering with what went wrong or nothing.</summary>
     public Func<Settings, string>? Kept { get; set; }
@@ -259,70 +259,22 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         column.AddChild(ui.Text("The host's address", 7));
         LineEdit field = Field(current.Address, 64);
         column.AddChild(field);
+        column.AddChild(ui.Text("Password", 7));
+        LineEdit secret = Field("", 32);
+        secret.Secret = true;
+        column.AddChild(secret);
         harvest = () => current = current with { Address = field.Text.Trim() };
-        field.TextSubmitted += _ => Joining?.Invoke(Chosen());
-        Ways(column, "Join", () => Joining?.Invoke(Chosen()));
+        field.TextSubmitted += _ => secret.GrabFocus();
+        secret.TextSubmitted += _ => Joining?.Invoke(secret.Text, Chosen());
+        Ways(column, "Join", () => Joining?.Invoke(secret.Text, Chosen()));
         return field;
     }
 
     private void Preferences(VBoxContainer column)
     {
-        IUiKit ui = services.Ui;
-        column.CustomMinimumSize = new Vector2(360, 0);
-        Heading(column, "Settings");
-        HBoxContainer toggles = ui.Row(8);
-        toggles.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        column.AddChild(toggles);
-        CheckBox open = Toggle("Let friends join", current.Open);
-        toggles.AddChild(open);
-        CheckBox music = Toggle("Music", current.Music);
-        toggles.AddChild(music);
-        CheckBox sounds = Toggle("Sounds", current.Sounds);
-        toggles.AddChild(sounds);
-        // Told outright, as the engine's own choice passes over the box beside and leaves the first one out of reach.
-        Beside(open, music);
-        Beside(music, sounds);
-
-        Button storyteller = Entry(column, "", () => { });
-        HBoxContainer local = ui.Row();
-        column.AddChild(local);
-        local.AddChild(ui.Text("Model", 7));
-        LineEdit model = Field(current.Ai.LocalModel, 64);
-        local.AddChild(model);
-        local.AddChild(ui.Text("Server", 7));
-        LineEdit server = Field(current.Ai.LocalServer, 128);
-        local.AddChild(server);
-        Label about = ui.Text("", 6);
-        about.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        column.AddChild(about);
-        AiProvider provider = current.Ai.Provider;
-
-        void Describe()
-        {
-            storyteller.Text = "AI storyteller: " + provider;
-            local.Visible = provider == AiProvider.Local;
-            about.Text = provider switch
-            {
-                AiProvider.Off => "Villagers follow their routines and say authored lines.",
-                AiProvider.Claude => "Claude Code directs events and voices villagers. Needs the claude CLI signed in on the host; play counts against its usage.",
-                AiProvider.Codex => "Codex directs events and voices villagers. Needs the codex CLI signed in on the host; play counts against its usage.",
-                _ => "A local model through OpenCode. Needs the opencode CLI and a running model server on the host.",
-            };
-        }
-
-        storyteller.Pressed += () =>
-        {
-            provider = (AiProvider)(((int)provider + 1) % Enum.GetValues<AiProvider>().Length);
-            Describe();
-        };
-        Describe();
-        harvest = () => current = current with
-        {
-            Open = open.ButtonPressed,
-            Music = music.ButtonPressed,
-            Sounds = sounds.ButtonPressed,
-            Ai = new AiSettings { Provider = provider, LocalModel = model.Text.Trim(), LocalServer = server.Text.Trim() },
-        };
+        SettingsPanel panel = new(services, current);
+        column.AddChild(panel);
+        harvest = () => current = panel.Chosen();
         Entry(column, "Back", () => Open(TitlePage.Home));
     }
 
@@ -423,15 +375,6 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         stack.AddChild(subtitle);
     }
 
-    private void Beside(Control left, Control right)
-    {
-        left.FocusNeighborRight = left.GetPathTo(right);
-        right.FocusNeighborLeft = right.GetPathTo(left);
-    }
-
     private LineEdit Field(string text, int length)
         => new LineEdit { Text = text, MaxLength = length, SizeFlagsHorizontal = SizeFlags.ExpandFill }.ShutMenuOnBack();
-
-    private CheckBox Toggle(string text, bool on)
-        => new() { Text = text, ButtonPressed = on, FocusMode = FocusModeEnum.None };
 }

@@ -6,6 +6,9 @@ internal sealed record NetMessage
     /// <summary>Gets the protocol version, sent with the greeting.</summary>
     public string? Version { get; init; }
 
+    /// <summary>Gets the password of the game, sent with the greeting.</summary>
+    public string? Password { get; init; }
+
     /// <summary>Gets a joining player's name.</summary>
     public string? Name { get; init; }
 

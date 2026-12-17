@@ -82,17 +82,25 @@ internal sealed class SessionEdgeTests(Node testScene) : TestClass(testScene)
         launcher.Port.ShouldBe(24680);
         launcher.FreshName().ShouldBe("Fernhollow 3");
         launcher.Host("missing", false, open, null).Problem.ShouldBe("The save 'missing' could not be read.");
-        launcher.Host("name", true, open, null).Problem.ShouldContain("Port 24680 is in use");
 
-        (IGameSession? alone, _) = launcher.Host("name", true, open with { Open = false }, null);
+        (IGameSession? alone, _) = launcher.Host("name", true, open, null);
         alone.ShouldBeOfType<HostSession>().Status.ShouldStartWith("Playing alone");
-        transports.Assert(factory => factory.Host(24680), Invoked.Once);
+        alone.IsShared.ShouldBeFalse();
+        transports.Assert(factory => factory.Host(The<int>.IsAnyValue), Invoked.Never);
+
+        alone.Share(24680, "").ShouldBe("Port 24680 is in use.");
+        alone.IsShared.ShouldBeFalse();
 
         transports.Setup(factory => factory.Host(24680)).Returns(new FakeTransport());
         saves.Setup(store => store.Load("name")).Returns(state);
         (IGameSession? shared, string problem) = launcher.Host("name", false, open, null);
         problem.ShouldBeEmpty();
+        shared.ShouldBeOfType<HostSession>().IsShared.ShouldBeFalse();
+        shared.Share(24680, "").ShouldBeNull();
+        shared.IsShared.ShouldBeTrue();
         shared.ShouldBeOfType<HostSession>().Status.ShouldStartWith("Hosting, 0 joined.");
+        shared.Unshare();
+        shared.IsShared.ShouldBeFalse();
     }
 
     /// <summary>A campaign knows whose character it holds; one from another machine needs a character made, and one from before claims hands over its first.</summary>
@@ -128,16 +136,16 @@ internal sealed class SessionEdgeTests(Node testScene) : TestClass(testScene)
 
         foreach (string address in (string[])["", "  ", "host:port", "a:1:2", ":5", "host:0", "host:70000", "[::1]:"])
         {
-            (IGameSession? none, string why) = launcher.Join(address, new Settings(), null);
+            (IGameSession? none, string why) = launcher.Join(address, "", new Settings(), null);
             none.ShouldBeNull(address);
             why.ShouldBe("Enter an address such as 192.168.1.20");
         }
 
-        launcher.Join("elsewhere", new Settings(), null).Problem.ShouldBe("That address cannot be reached.");
+        launcher.Join("elsewhere", "", new Settings(), null).Problem.ShouldBe("That address cannot be reached.");
 
         foreach (string address in (string[])[" host ", "host:99", "::1", "[::1]", "[fe80::2]:7"])
         {
-            (IGameSession? session, string problem) = launcher.Join(address, new Settings(), null);
+            (IGameSession? session, string problem) = launcher.Join(address, "", new Settings(), null);
             problem.ShouldBeEmpty();
             await session.ShouldBeOfType<ClientSession>().DisposeAsync();
         }

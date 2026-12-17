@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>The session of a player who joined: a copy of the game kept up to date by the host.</summary>
-internal sealed class ClientSession(ITransport transport, IWire wire, IMovement movement, string? name, string key, Appearance? look = null) : IGameSession
+internal sealed class ClientSession(ITransport transport, IWire wire, IMovement movement, string? name, string key, Appearance? look = null, string password = "") : IGameSession
 {
     private (float X, float Y) heading;
     private bool sprint;
@@ -34,6 +34,20 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 
     /// <inheritdoc />
     public int MapRevision { get; private set; }
+
+    /// <inheritdoc />
+    public string? Share(int port, string password)
+        => "Only the host can let players join.";
+
+    /// <inheritdoc />
+    public void Unshare()
+    {
+    }
+
+    /// <inheritdoc />
+    public void Kick(string player)
+    {
+    }
 
     /// <inheritdoc />
     public void Send(PlayerCommand command)
@@ -104,7 +118,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
     }
 
     private void Greet(string? called, Appearance? appearance)
-        => transport.Send(1, wire.Pack(new NetMessage { Version = HostSession.Version, Name = called, Key = key, Look = appearance }));
+        => transport.Send(1, wire.Pack(new NetMessage { Version = HostSession.Version, Password = password, Name = called, Key = key, Look = appearance }));
 
     private void Predict(float seconds)
     {

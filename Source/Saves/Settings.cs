@@ -17,9 +17,6 @@ internal sealed record Settings
         init => field = value ?? "127.0.0.1";
     } = "127.0.0.1";
 
-    /// <summary>Gets whether friends can join games hosted here.</summary>
-    public bool Open { get; init; } = true;
-
     /// <summary>Gets whether music plays.</summary>
     public bool Music { get; init; } = true;
 

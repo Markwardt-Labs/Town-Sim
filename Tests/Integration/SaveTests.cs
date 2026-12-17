@@ -180,7 +180,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         first.Key.ShouldNotBeEmpty();
         (first with { Key = "" }).ShouldBe(new Settings());
         settings.Load().Key.ShouldBe(first.Key);
-        Settings chosen = new() { Key = "mine", Open = false, Music = false, Address = "10.0.0.2", Ai = new AiSettings { Provider = AiProvider.Local } };
+        Settings chosen = new() { Key = "mine", Music = false, Address = "10.0.0.2", Ai = new AiSettings { Provider = AiProvider.Local } };
 
         settings.Save(chosen);
         settings.Load().ShouldBe(chosen);

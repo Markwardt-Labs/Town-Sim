@@ -5,7 +5,9 @@ internal sealed class HostSession : IGameSession
 {
     private readonly ISimulation simulation;
     private readonly IStoryDirector director;
-    private readonly ITransport? transport;
+    private readonly ITransport.IFactory? transports;
+    private ITransport? transport;
+    private string password = "";
     private readonly IWire wire;
     private readonly IGameJson json;
     private readonly ISaveStore saves;
@@ -39,8 +41,10 @@ internal sealed class HostSession : IGameSession
     /// <param name="player">The name to play under, or null to take up the character the host has in the game.</param>
     /// <param name="key">The secret of the host's machine, which keeps their character theirs.</param>
     /// <param name="look">How the host's character looks if the save does not know them yet, or null to be given one.</param>
-    public HostSession(ISimulation simulation, IStoryDirector director, ITransport? transport, IWire wire, IGameJson json, ISaveStore saves, string save, string? player, string key, Appearance? look = null)
+    /// <param name="transports">What opens a connection when the host lets others join, or null if that cannot be done.</param>
+    public HostSession(ISimulation simulation, IStoryDirector director, ITransport? transport, IWire wire, IGameJson json, ISaveStore saves, string save, string? player, string key, Appearance? look = null, ITransport.IFactory? transports = null)
     {
+        this.transports = transports;
         this.simulation = simulation;
         this.director = director;
         this.transport = transport;
@@ -55,8 +59,11 @@ internal sealed class HostSession : IGameSession
         state.World.Host = PlayerId;
     }
 
+    /// <summary>Gets the port games are shared on unless the host chooses another.</summary>
+    public static int Port => 24680;
+
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/71";
+    public static string Version => "TownSim/72";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -99,6 +106,74 @@ internal sealed class HostSession : IGameSession
         {
             GD.PushWarning($"The game could not be saved: {failure.Message}");
             return false;
+        }
+    }
+
+    /// <inheritdoc />
+    public string? Share(int port, string secret)
+    {
+        if (transport is not null)
+        {
+            password = secret;
+            return null;
+        }
+
+        if (transports is null)
+        {
+            return "This game cannot be shared.";
+        }
+
+        if (port is < 1 or > 65535)
+        {
+            return "The port is a number from 1 to 65535.";
+        }
+
+        if (transports.Host(port) is not { } opened)
+        {
+            return $"Port {port} is in use.";
+        }
+
+        transport = opened;
+        password = secret;
+        return null;
+    }
+
+    /// <inheritdoc />
+    public void Unshare()
+    {
+        if (transport is null)
+        {
+            return;
+        }
+
+        foreach (int peer in peers.Keys.Concat(silent.Keys).Concat(creating.Keys).Distinct().ToList())
+        {
+            Refuse(peer, "The host closed the game to players.");
+        }
+
+        foreach (string player in peers.Values)
+        {
+            simulation.Leave(player);
+        }
+
+        peers.Clear();
+        refused.Clear();
+        silent.Clear();
+        creating.Clear();
+        held.Clear();
+        sent.Clear();
+        transport.Dispose();
+        transport = null;
+        password = "";
+        MapRevision++;
+    }
+
+    /// <inheritdoc />
+    public void Kick(string player)
+    {
+        if (peers.FirstOrDefault(peer => peer.Value == player) is { Value: not null } found)
+        {
+            Refuse(found.Key, "The host sent you away.");
         }
     }
 
@@ -244,6 +319,10 @@ internal sealed class HostSession : IGameSession
             else if (message.Version != Version)
             {
                 Refuse(happened.Peer, "The host runs a different version of the game.");
+            }
+            else if (!System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(Encoding.UTF8.GetBytes(message.Password ?? ""), Encoding.UTF8.GetBytes(password)))
+            {
+                Refuse(happened.Peer, "That password is not right.");
             }
             else
             {

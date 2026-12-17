@@ -12,7 +12,7 @@ internal interface IGameSession : IAsyncDisposable
     /// <summary>Gets a value indicating whether the game runs and is saved here.</summary>
     bool IsHost { get; }
 
-    /// <summary>Gets a value indicating whether friends on the network can join the game run here.</summary>
+    /// <summary>Gets a value indicating whether other players can join the game run here, which it is not until the host lets them.</summary>
     bool IsShared { get; }
 
     /// <summary>Gets why the game cannot go on, or null.</summary>
@@ -29,6 +29,19 @@ internal interface IGameSession : IAsyncDisposable
 
     /// <summary>Gets a number that grows whenever any map changes, so the view knows to redraw.</summary>
     int MapRevision { get; }
+
+    /// <summary>Lets other players join the game, or changes the password they need.</summary>
+    /// <param name="port">The port to wait on.</param>
+    /// <param name="password">What a joiner must give, or empty for nothing.</param>
+    /// <returns>Why it could not be done, or null.</returns>
+    string? Share(int port, string password);
+
+    /// <summary>Stops other players joining and sends those who have joined away.</summary>
+    void Unshare();
+
+    /// <summary>Sends a joined player away.</summary>
+    /// <param name="player">The player's identifier.</param>
+    void Kick(string player);
 
     /// <summary>Asks the host to do something.</summary>
     /// <param name="command">What.</param>

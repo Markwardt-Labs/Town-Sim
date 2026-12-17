@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>
 /// The main scene: shows the title screen and runs the games started from it. The command line after
 /// <c>--</c> can start one at once: <c>--new</c>, <c>--continue=SAVE</c> or <c>--join=ADDRESS</c>, with
-/// <c>--name=NAME</c>, <c>--ai=off|claude|codex|local</c> and <c>--closed</c>.
+/// <c>--name=NAME</c>, <c>--ai=off|claude|codex|local</c> and <c>--open[=PORT]</c>.
 /// </summary>
 internal sealed partial class Main : Node
 {
@@ -152,22 +152,28 @@ internal sealed partial class Main : Node
             settings = settings with { Ai = settings.Ai with { Provider = provider } };
         }
 
-        if (args.Contains("--closed"))
+        (IGameSession? Session, string Problem) Shared((IGameSession? Session, string Problem) started)
         {
-            settings = settings with { Open = false };
+            if (started.Session is not null && (args.Contains("--open") || Value("--open") is not null)
+                && started.Session.Share(int.TryParse(Value("--open"), out int port) ? port : Launcher.Port, Value("--password") ?? "") is { } refusal)
+            {
+                GD.PushWarning($"The game is not open to players: {refusal}");
+            }
+
+            return started;
         }
 
         if (Value("--join") is { } address)
         {
-            Begin(Launcher.Join(address, settings, character), settings, TitlePage.Join);
+            Begin(Launcher.Join(address, Value("--password") ?? "", settings, character), settings, TitlePage.Join);
         }
         else if (Value("--continue") is { } save)
         {
-            Begin(Launcher.Host(save, false, settings, character), settings, TitlePage.Load);
+            Begin(Shared(Launcher.Host(save, false, settings, character)), settings, TitlePage.Load);
         }
         else if (args.Contains("--new"))
         {
-            Begin(Launcher.Host(Launcher.FreshName(), true, settings, character), settings, TitlePage.Home);
+            Begin(Shared(Launcher.Host(Launcher.FreshName(), true, settings, character)), settings, TitlePage.Home);
         }
         else
         {
@@ -199,10 +205,10 @@ internal sealed partial class Main : Node
                 Create(character => Begin(Launcher.Host(name, false, chosen, character), chosen, from), () => ShowMenu("", from));
             }
         };
-        menu.Joining = chosen =>
+        menu.Joining = (password, chosen) =>
         {
             Keep(chosen);
-            Begin(Launcher.Join(chosen.Address, chosen, null), chosen, TitlePage.Join);
+            Begin(Launcher.Join(chosen.Address, password, chosen, null), chosen, TitlePage.Join);
         };
         Show(menu);
     }
@@ -237,10 +243,10 @@ internal sealed partial class Main : Node
             return;
         }
 
-        GameScreen screen = new(Screens, started.Session, settings.Music) { Effects = settings.Sounds };
-        screen.Tuned = (tunes, effects) =>
+        GameScreen screen = new(Screens, started.Session, settings.Music) { Effects = settings.Sounds, Preferences = settings, Exiting = () => Notification((int)NotificationWMCloseRequest) };
+        screen.Configured = chosen =>
         {
-            string trouble = Keep(Preferences.Load() with { Music = tunes, Sounds = effects });
+            string trouble = Keep(chosen);
 
             if (trouble.Length > 0)
             {

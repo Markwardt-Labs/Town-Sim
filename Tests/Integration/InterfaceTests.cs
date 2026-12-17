@@ -259,13 +259,14 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
             screen._UnhandledInput(new InputEventMouseButton { ButtonIndex = button, Pressed = true });
         }
 
-        foreach (string action in (string[])["inventory", "mount", "next_ride", "move_on", "use_tool", "interact"])
+        foreach (string action in (string[])["inventory", "mount", "next_ride", "move_on", "use_tool", "interact", "emote"])
         {
             screen._UnhandledInput(new InputEventAction { Action = action, Pressed = true });
         }
 
         session.Sent.ShouldBeEmpty();
         screen.Menu.IsOpen.ShouldBeFalse();
+        screen.All<EmoteWheel>().Single().IsOpen.ShouldBeFalse();
 
         session.Pending.Add(new SimEvent { Kind = SimEventKind.FishBite, Value = 1 });
         await TestScene.Frames(3);

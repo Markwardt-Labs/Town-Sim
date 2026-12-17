@@ -233,8 +233,10 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Press("menu_close");
         Tick();
 
-        screen.Menu.Press("Save and quit to the main menu");
-        screen.Menu.Press("Save and quit to the main menu");
+        screen.Menu.Press("Save and Quit");
+        Tick();
+        screen.Menu.Press("Main Menu");
+        screen.Menu.Press("Main Menu");
         Tick();
         Press("inventory");
 

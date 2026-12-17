@@ -26,10 +26,11 @@ internal interface IGameLauncher
 
     /// <summary>Joins a friend's game.</summary>
     /// <param name="address">The host's address, optionally with ":port".</param>
+    /// <param name="password">What the host asks of those who join, or empty.</param>
     /// <param name="settings">The joiner's settings, with the secret that keeps their character theirs.</param>
     /// <param name="character">The character to ask for, or null for the one the campaign has, which the host asks to be made when there is none.</param>
     /// <returns>The session, or why there is none.</returns>
-    (IGameSession? Session, string Problem) Join(string address, Settings settings, Newcomer? character);
+    (IGameSession? Session, string Problem) Join(string address, string password, Settings settings, Newcomer? character);
 }
 
 /// <inheritdoc />
@@ -37,7 +38,7 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
     IWire wire, IGameJson json, ISaveStore saves, IMovement movement, DataFolder folder) : IGameLauncher
 {
     /// <inheritdoc />
-    public int Port => 24680;
+    public int Port => HostSession.Port;
 
     /// <inheritdoc />
     public string FreshName()
@@ -62,33 +63,17 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
     {
         GameState? state = fresh ? simulations.NewWorld(Random.Shared.Next()) : saves.Load(save);
 
-        // Before the port is taken, so that a game that cannot be run leaves it free.
         if (state is null || Run(save, state) is not { } simulation)
         {
             return (null, $"The save '{save}' could not be read.");
         }
 
-        ITransport? transport = null;
-
-        if (settings.Open && (transport = transports.Host(Port)) is null)
-        {
-            return (null, $"Port {Port} is in use. Close the other game or turn off 'Let friends join'.");
-        }
-
-        try
-        {
-            IStoryDirector director = directors.Create(settings.Ai, Path.Combine(folder.Root, "ai", save));
-            return (new HostSession(simulation, director, transport, wire, json, saves, save, character?.Name, settings.Key, character?.Look), "");
-        }
-        catch (Exception)
-        {
-            transport?.Dispose();
-            throw;
-        }
+        IStoryDirector director = directors.Create(settings.Ai, Path.Combine(folder.Root, "ai", save));
+        return (new HostSession(simulation, director, null, wire, json, saves, save, character?.Name, settings.Key, character?.Look, transports), "");
     }
 
     /// <inheritdoc />
-    public (IGameSession? Session, string Problem) Join(string address, Settings settings, Newcomer? character)
+    public (IGameSession? Session, string Problem) Join(string address, string password, Settings settings, Newcomer? character)
     {
         string text = address.Trim();
         int split = text.StartsWith('[') ? text.IndexOf("]:", StringComparison.Ordinal) : text.Count(letter => letter == ':') == 1 ? text.IndexOf(':') : -1;
@@ -107,7 +92,7 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
         }
 
         ITransport? transport = transports.Join(host, port is null ? Port : int.Parse(port));
-        return transport is null ? (null, "That address cannot be reached.") : (new ClientSession(transport, wire, movement, character?.Name, settings.Key, character?.Look), "");
+        return transport is null ? (null, "That address cannot be reached.") : (new ClientSession(transport, wire, movement, character?.Name, settings.Key, character?.Look, password), "");
     }
 
     // A file can be read and still hold what the rules trip over; whatever it is, there has to be a title screen to say so on.

@@ -30,6 +30,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private GameMenu menu = null!;
     private FishingPanel fishing = null!;
     private TablePanel table = null!;
+    private EmoteWheel wheel = null!;
     private readonly DayTally tally = new();
     private readonly ColorRect curtain = new() { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private float lifting = 3;
@@ -61,8 +62,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     /// <summary>Gets or sets a value indicating whether sound effects play.</summary>
     public bool Effects { get; set; } = true;
 
-    /// <summary>Gets or sets what is told the player's choice of music and sound effects, to be remembered.</summary>
-    public Action<bool, bool>? Tuned { get; set; }
+    /// <summary>Gets or sets what this machine remembers, which the settings page starts from.</summary>
+    public Settings Preferences { get; set; } = new();
+
+    /// <summary>Gets or sets what is told the settings once the player changes them, to be remembered.</summary>
+    public Action<Settings>? Configured { get; set; }
+
+    /// <summary>Gets or sets what closes the game for the desktop once the player asks, after it is saved.</summary>
+    public Action? Exiting { get; set; }
 
     /// <summary>Gets or sets whether the tile a held tool would act on is outlined, which the tile marker key switches.</summary>
     public bool Marker { get; set; }
@@ -91,9 +98,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         menu = new GameMenu(services, session.Send) { IsHost = session.IsHost, IsShared = session.IsShared };
         fishing = new FishingPanel(services.Ui);
         table = new TablePanel(services, session.Send);
+        wheel = new EmoteWheel(services.Ui, number => session.Send(new PlayerCommand { Kind = CommandKind.Emote, Number = number }));
 
         // The curtain hides the world and its weather as they change, never the hud or a page.
-        foreach (Control control in (Control[])[weather, curtain, hud, dialogue, table, fishing, menu])
+        foreach (Control control in (Control[])[weather, curtain, hud, dialogue, table, fishing, wheel, menu])
         {
             layer.AddChild(control);
         }
@@ -105,13 +113,18 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         hud.Visible = false;
         menu.Quit = () => Leave("");
         services.Sounds.Muted = !Effects;
-        menu.Hearing = (music, Effects);
-        menu.Heard = (tune, effects) =>
+        menu.Exit = () => Exiting?.Invoke();
+        menu.Preferences = Preferences with { Music = music, Sounds = Effects };
+        menu.Configured = chosen =>
         {
-            (music, Effects) = (tune, effects);
-            services.Sounds.Muted = !effects;
-            Tuned?.Invoke(tune, effects);
+            (music, Effects) = (chosen.Music, chosen.Sounds);
+            services.Sounds.Muted = !chosen.Sounds;
+            Preferences = chosen;
+            Configured?.Invoke(chosen);
         };
+        menu.Share = (port, password) => session.Share(port, password);
+        menu.Unshare = session.Unshare;
+        menu.Kick = session.Kick;
         dialogue.Shop = villager =>
         {
             session.Send(new PlayerCommand { Kind = CommandKind.EndTalk });
@@ -180,7 +193,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         // A shop, chest or board is left behind by whoever is knocked down or carried elsewhere, so its page is shut.
-        if ((self.Map != stood || self.Activity == PlayerActivity.Downed) && menu.IsOpen && menu.Page > MenuPage.Map && menu.Page is not (MenuPage.Pause or MenuPage.Songs or MenuPage.Bottle or MenuPage.Wardrobe))
+        if ((self.Map != stood || self.Activity == PlayerActivity.Downed) && menu.IsOpen && menu.Page > MenuPage.Map && menu.Page is not (MenuPage.Pause or MenuPage.Multiplayer or MenuPage.Settings or MenuPage.Leave or MenuPage.Songs or MenuPage.Bottle or MenuPage.Wardrobe))
         {
             menu.Close();
         }
@@ -212,6 +225,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         tally.Watch(state.World);
         Unveil(seconds);
         bool seated = Seated(state, self);
+        if (wheel.IsOpen && (menu.IsOpen || self.Conversation is not null))
+        {
+            wheel.Close();
+        }
+
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying || seated;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
         Place(state, self, map, seconds);
@@ -236,6 +254,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         table.Typing = hud.IsTyping;
         table.Refresh(state, self);
         // A page can shut itself as it is drawn, which the talk under it has to know of.
+        menu.IsShared = session.IsShared;
         menu.Refresh(state, self, session.Status);
         dialogue.Beneath = menu.IsOpen;
         dialogue.Refresh(state, self);
@@ -273,11 +292,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         // Menus take the focus a gamepad needs only while one is in use, which leaves the keys to the game otherwise.
         if (@event is InputEventJoypadButton or InputEventJoypadMotion { AxisValue: > 0.5f or < -0.5f })
         {
-            menu.Pad = dialogue.Pad = fishing.Pad = table.Pad = true;
+            menu.Pad = dialogue.Pad = fishing.Pad = table.Pad = wheel.Pad = true;
         }
         else if (@event is InputEventMouseButton or InputEventKey)
         {
-            menu.Pad = dialogue.Pad = fishing.Pad = table.Pad = false;
+            menu.Pad = dialogue.Pad = fishing.Pad = table.Pad = wheel.Pad = false;
         }
 
         // A box being typed in takes Escape for itself, so it is answered before the box sees it.
@@ -299,6 +318,30 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (ended || session.State is not { } state || Self is not { } self || fishing.IsPlaying)
         {
+            return;
+        }
+
+        if (wheel.IsOpen)
+        {
+            if (@event.IsActionPressed("menu_close") || @event.IsActionPressed("emote"))
+            {
+                wheel.Close();
+            }
+            else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.Key1 and <= Key.Key6 } number)
+            {
+                wheel.Pick((int)(number.Keycode - Key.Key1));
+            }
+            else if (@event is InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.A } && GetViewport().GuiGetFocusOwner() is BaseButton { Disabled: false } focused)
+            {
+                focused.EmitSignal(BaseButton.SignalName.Pressed);
+            }
+
+            // Nothing else is done while the wheel is up.
+            if (@event is InputEventKey or InputEventJoypadButton)
+            {
+                GetViewport().SetInputAsHandled();
+            }
+
             return;
         }
 
@@ -452,6 +495,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             hud.ToggleMission();
             GetViewport().SetInputAsHandled();
         }
+        else if (@event.IsActionPressed("emote"))
+        {
+            wheel.Open();
+            GetViewport().SetInputAsHandled();
+        }
         else if (@event.IsActionPressed("chat"))
         {
             hud.OpenChat();
@@ -567,7 +615,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
     private void Steer(PlayerState self, float seconds)
     {
-        bool free = !menu.IsOpen && !hud.IsTyping && self.Conversation is null && !fishing.IsPlaying && !(session.State is { } state && Seated(state, self)) && GetViewport().GuiGetFocusOwner() is not LineEdit;
+        bool free = !menu.IsOpen && !wheel.IsOpen && !hud.IsTyping && self.Conversation is null && !fishing.IsPlaying && !(session.State is { } state && Seated(state, self)) && GetViewport().GuiGetFocusOwner() is not LineEdit;
         Vector2 wanted = free ? Input.GetVector("move_left", "move_right", "move_up", "move_down") : Vector2.Zero;
 
         // Standing still there is nothing to hurry, so the key alone says nothing.

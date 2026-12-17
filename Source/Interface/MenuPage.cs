@@ -36,6 +36,15 @@ internal enum MenuPage
     /// <summary>The pause page.</summary>
     Pause,
 
+    /// <summary>The page where the host lets other players join and sends them away.</summary>
+    Multiplayer,
+
+    /// <summary>The settings, as the title screen has them.</summary>
+    Settings,
+
+    /// <summary>The page that asks where to go once the game is saved.</summary>
+    Leave,
+
     /// <summary>The shrine's offerings.</summary>
     Shrine,
 
