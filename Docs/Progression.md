@@ -25,7 +25,7 @@ A step completes once its counter has reached its target, whatever order things 
 | 7 | Plant parsnips | 6 planted | |
 | 8 | Harvest parsnips | 6 harvested | |
 | 9 | Put up a tent | 1 tent built | |
-| 10 | Recruit a neighbor | 1 recruited | Relationships, Calendar and Map tabs |
+| 10 | Recruit a neighbor | 1 recruited | Relationships and Calendar tabs |
 | 11 | Welcome three neighbors | 3 residents | |
 | 12 | Build a thriving settlement | 8 residents | |
 | 13 | Better homes | 1 home upgrade | |
@@ -41,7 +41,8 @@ A step completes once its counter has reached its target, whatever order things 
 | Tab | Available |
 | --- | --- |
 | Pack, Self, Journal | From the start |
-| Relationships, Calendar, Map | After the first neighbor is recruited |
+| Relationships, Calendar | After the first neighbor is recruited |
+| Map | After the first obstacle is cleared; it draws only the settlement and cleared areas |
 | Crafting panel | At a workbench, furnace or campfire |
 | Message board | At the board: Neighbors and Requests tabs |
 

@@ -756,8 +756,40 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         game.World.Mission++;
         Refresh();
+        menu.Open(MenuPage.Calendar);
+        menu.Page.ShouldBe(MenuPage.Calendar);
+        menu.Open(MenuPage.Map);
+        menu.Page.ShouldBe(MenuPage.Calendar, "the map waits for the first obstacle to be cleared");
+
+        game.World.Cleared.Add("bridge");
+        Refresh();
         menu.Open(MenuPage.Map);
         menu.Page.ShouldBe(MenuPage.Map);
+    }
+
+    /// <summary>The map shows the settlement and each area whose obstacle has been cleared, and nothing else.</summary>
+    [Test]
+    public void TheMapShowsOnlyOpenedAreas()
+    {
+        MapState overworld = game.State.Maps["overworld"];
+        MapView view = new(game.State, player, screens);
+        player.Map = "overworld";
+        player.X = 70;
+        player.Y = 100;
+        game.World.Cleared.Clear();
+
+        HashSet<string> open = view.Opened(overworld);
+        open.ShouldContain("settlement");
+        open.ShouldNotContain("forest");
+        open.ShouldNotContain("river");
+        open.ShouldNotContain("highlands");
+
+        game.World.Cleared.Add("bridge");
+        game.World.Cleared.Add("log");
+        open = view.Opened(overworld);
+        open.ShouldContain("river");
+        open.ShouldContain("forest");
+        open.ShouldNotContain("coast");
     }
 
     /// <summary>Crafting has no tab, and a station's page lists only what is made there.</summary>

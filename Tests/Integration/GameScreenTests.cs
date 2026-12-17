@@ -37,6 +37,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         left.Clear();
         game = new TestGame();
         player = game.Player;
+        game.World.Cleared.Add("bridge");
         session = new FakeSession { State = game.State, PlayerId = player.Id, IsHost = true, IsShared = true };
         screen = new GameScreen(screens, session, true) { Left = left.Add };
         TestScene.AddChild(screen);

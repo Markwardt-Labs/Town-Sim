@@ -31,6 +31,22 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
             ? Faces(map).LastOrDefault(face => face.Frame.HasPoint(atPosition)).Name ?? Sights(map).FirstOrDefault(sight => sight.Area.HasPoint(atPosition)).Name ?? ""
             : "";
 
+    /// <summary>Gets the areas of a map that show: those with no obstacle left in the way, and the one the player stands in.</summary>
+    /// <param name="map">The map.</param>
+    /// <returns>The identifiers of the areas shown.</returns>
+    public HashSet<string> Opened(MapState map)
+    {
+        if (map.Areas.Count < 2)
+        {
+            return [.. map.AreaIds];
+        }
+
+        HashSet<string> gated = [.. services.Catalog.Obstacles.Where(obstacle => !state.World.Cleared.Contains(obstacle.Id)).Select(obstacle => obstacle.Area)];
+        HashSet<string> open = [.. map.AreaIds.Where(area => !gated.Contains(area))];
+        open.Add(map.AreaAt(Self.X, Self.Y));
+        return open;
+    }
+
     /// <inheritdoc />
     public override void _Draw()
     {
@@ -41,10 +57,17 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
 
         float scale = Scaled(map);
         Vector2 At(float x, float y) => Point(map, x, y);
+        HashSet<string> open = Opened(map);
 
         for (int index = 0; index < map.Tiles.Length; index++)
         {
             Cell cell = map.CellAt(index);
+
+            if (!open.Contains(map.AreaAt(cell)))
+            {
+                continue;
+            }
+
             Color color = map.GroundAt(cell) switch
             {
                 Ground.Grass => new Color(0.36f, 0.55f, 0.28f),
@@ -104,7 +127,7 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
         }
 
         // Each building is a little house: a red roof over a pale front with its door.
-        foreach (BuildingState building in map.Buildings)
+        foreach (BuildingState building in map.Buildings.Where(building => open.Contains(map.AreaAt(building.X, building.Y))))
         {
             Vector2 corner = At(building.X, building.Y);
             Vector2 size = new(building.Width * scale, building.Height * scale);
@@ -134,7 +157,7 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
             }
         }
 
-        foreach (AnimalState animal in state.Animals.Where(animal => animal.Map == map.Id))
+        foreach (AnimalState animal in state.Animals.Where(animal => animal.Map == map.Id && open.Contains(map.AreaAt(animal.X, animal.Y))))
         {
             DrawCircle(At(animal.X, animal.Y), 1.5f, new Color(0.95f, 0.95f, 0.9f));
         }
@@ -147,7 +170,7 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
             }
         }
 
-        foreach (TreasureState hunt in state.Players.Values.Where(player => player.Connected).Select(player => player.Treasure).OfType<TreasureState>().Where(hunt => hunt.Map == map.Id))
+        foreach (TreasureState hunt in state.Players.Values.Where(player => player.Connected).Select(player => player.Treasure).OfType<TreasureState>().Where(hunt => hunt.Map == map.Id && open.Contains(map.AreaAt(hunt.X, hunt.Y))))
         {
             Vector2 cross = At(hunt.X + 0.5f, hunt.Y + 0.5f);
             Vector2 arm = new(3.5f, 3.5f);
@@ -185,9 +208,11 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
     // Where the rainbow comes down and where fairy rings are up, each with the room its mark takes on the view.
     private IEnumerable<(Vector2 Spot, ObjectKind Kind, string Name, Rect2 Area)> Sights(MapState map)
     {
+        HashSet<string> open = Opened(map);
+
         foreach ((int index, MapObject found) in map.Objects)
         {
-            if (found.Kind is ObjectKind.RainbowEnd or ObjectKind.FairyRing)
+            if (found.Kind is ObjectKind.RainbowEnd or ObjectKind.FairyRing && open.Contains(map.AreaAt(map.CellAt(index))))
             {
                 Cell cell = map.CellAt(index);
                 Vector2 spot = Point(map, cell.X + 0.5f, cell.Y + 0.5f).Clamp(new Vector2(mark + 1, mark + 1), (Size - new Vector2(mark + 1, mark + 1)).Max(new Vector2(mark + 1, mark + 1)));
@@ -236,8 +261,10 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
         Font font = services.Art.Lettering(7);
         int size = services.Art.LetteringSize;
 
+        HashSet<string> open = Opened(map);
+
         // An updraft leads nowhere but here, so it is not named as a way out.
-        foreach (IGrouping<string, Warp> way in map.Warps.Where(warp => warp.Map != map.Id).GroupBy(warp => warp.Map))
+        foreach (IGrouping<string, Warp> way in map.Warps.Where(warp => warp.Map != map.Id && open.Contains(map.AreaAt(warp.From))).GroupBy(warp => warp.Map))
         {
             Cell from = way.First().From;
             string name = map.Id == "reef" ? "Surface" : way.Key.IsMine ? "Mine" : way.Key.IsBarrow ? "Barrow" : way.Key.IsVault ? "Undervault" : way.Key == "seacave" ? "Sea cave" : "";
@@ -265,11 +292,12 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
     // Each a face in a frame of the color that tells them apart, listed as drawn: villagers, then farmers, this screen's own on top. They are placed in the reverse order, so that the most important stay nearest to where they are and none hides another or a way's name.
     private List<(Rect2 Frame, Vector2 Spot, Texture2D Face, Color Ring, string Name)> Faces(MapState map)
     {
+        HashSet<string> open = Opened(map);
         List<(Vector2 Spot, Texture2D Face, Color Ring, string Name)> owners =
         [
-            .. state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id)
+            .. state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id && open.Contains(map.AreaAt(villager.X, villager.Y)))
                 .Select(villager => (Point(map, villager.X, villager.Y), services.Art.Get("portrait_" + villager.Id), new Color(0.98f, 0.86f, 0.62f), services.Catalog.Villager(villager.Id)!.Name)),
-            .. state.Players.Values.Where(player => player.Connected && player.Map == map.Id).OrderBy(player => player.Id == selfId)
+            .. state.Players.Values.Where(player => player.Connected && player.Map == map.Id && open.Contains(map.AreaAt(player.X, player.Y))).OrderBy(player => player.Id == selfId)
                 .Select(player => (Point(map, player.X, player.Y), services.Characters.Portrait(player.Appearance), player.Id == selfId ? Colors.White : new Color(0.4f, 0.85f, 1), player.Name)),
         ];
 

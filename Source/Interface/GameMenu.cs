@@ -20,6 +20,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private int picked = -1;
     private int boardTab;
     private int revealed = int.MaxValue;
+    private bool opened = true;
     private string pickedItem = "";
     private string made = "";
     private string shown = "";
@@ -396,6 +397,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         tabs.Visible = Tabbed().Contains(Page);
 
         revealed = state.World.Mission;
+        opened = state.World.Cleared.Count > 0;
 
         foreach ((MenuPage tabbed, Button tab) in tabButtons)
         {
@@ -713,7 +715,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private bool Unlocked(MenuPage page)
         => page switch
         {
-            MenuPage.Relationships or MenuPage.Calendar or MenuPage.Map => revealed > services.Catalog.Missions.ToList().FindIndex(mission => mission.Counter == "recruited"),
+            MenuPage.Relationships or MenuPage.Calendar => revealed > services.Catalog.Missions.ToList().FindIndex(mission => mission.Counter == "recruited"),
+            MenuPage.Map => opened,
             _ => true,
         };
 
