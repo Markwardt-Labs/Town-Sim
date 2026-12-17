@@ -157,6 +157,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private Season foliage;
     private (int Floor, int Wall, int Paint) shownDecor;
     private (int Day, DayPhase Phase) shownTurn;
+    private int today;
     private float clock;
     private float mistSeconds;
     private int spawned;
@@ -674,6 +675,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // What broke is shown from its old picture, so this comes before the map is drawn anew.
             Break(state, map);
             moon = state.World.Moon;
+            today = state.World.Day;
             Rebuild(map, state.World.Season, state.World.Wind);
         }
 
@@ -1732,7 +1734,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             // The forest that walls a map in turns with the year as the trees within it do.
             ObjectKind.Tree or ObjectKind.Scenery when found.Item.StartsWith("tree_", StringComparison.Ordinal) => Seasonal(found.Item, season),
-            ObjectKind.Bush => season is not Season.Winter ? "bush_berry" : "bush",
+            ObjectKind.Bush => season is not Season.Winter && found.Yield != today ? "bush_berry" : "bush",
             ObjectKind.Forage => "item_" + found.Item,
             ObjectKind.Keepsake => "item_keepsake_" + found.Item,
             ObjectKind.RainbowEnd => found.Item.Length > 0 ? "rainbow_end_" + found.Item : "rainbow_end",
