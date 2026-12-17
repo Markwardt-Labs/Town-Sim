@@ -1440,9 +1440,11 @@ internal sealed class SoakWorld : IDisposable
             return;
         }
 
-        foreach (PlayerState player in everyone)
+        List<PlayerState> standing = [.. everyone.Where(player => player.Activity != PlayerActivity.Downed)];
+
+        foreach (PlayerState player in standing)
         {
-            Send(player, new PlayerCommand { Kind = player == everyone[0] ? CommandKind.MoveOn : CommandKind.Vote, Number = player == everyone[0] ? 3 : 1 });
+            Send(player, new PlayerCommand { Kind = player == standing[0] ? CommandKind.MoveOn : CommandKind.Vote, Number = player == standing[0] ? 3 : 1 });
         }
     }
 

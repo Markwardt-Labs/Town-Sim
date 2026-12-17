@@ -428,6 +428,8 @@ internal sealed class Catalog : ICatalog
         Add("recycling_machine", "Recycling Machine", ItemKind.Placeable, 40);
         Add("bread", "Bread", ItemKind.Food, 30, 45, 20);
         Add("berry_compote", "Berry Compote", ItemKind.Food, 60, 55, 25);
+        Add("mint_tea", "Mint Tea", ItemKind.Food, 50, 40, 15);
+        Add("forager_plate", "Forager's Plate", ItemKind.Food, 130, 90, 35);
         Add("mushroom_soup", "Mushroom Soup", ItemKind.Food, 120, 90, 40, BuffKind.Miner);
         Add("fish_stew", "Fish Stew", ItemKind.Food, 160, 110, 50, BuffKind.Angler);
         Add("berry_tart", "Berry Tart", ItemKind.Food, 140, 80, 30, BuffKind.Speed);
@@ -1489,6 +1491,8 @@ internal sealed class Catalog : ICatalog
             new() { Output = "game_table", Ingredients = Cost(("wood", 30), ("fiber", 6)), Teacher = "rowan" },
             new() { Output = "campfire", Ingredients = Cost(("wood", 10), ("stone", 8)) },
             new() { Output = "berry_compote", Ingredients = Cost(("blackberry", 3)) },
+            new() { Output = "mint_tea", Ingredients = Cost(("mint_herb", 2)) },
+            new() { Output = "forager_plate", Ingredients = Cost(("wild_mushroom", 2), ("blackberry", 2)) },
             new() { Output = "bread", Ingredients = Cost(("wheat", 2)), Teacher = "marigold" },
             new() { Output = "salad", Ingredients = Cost(("parsnip", 1), ("mint_herb", 1)), Teacher = "marigold" },
             new() { Output = "bench", Ingredients = Cost(("wood", 20)), Teacher = "rowan" },

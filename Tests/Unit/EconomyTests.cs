@@ -91,11 +91,27 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("bread").ShouldBe(4);
     }
 
-    /// <summary>Only the campfire, the workbench and a berry compote are known from the start: every other recipe, the hoe and watering can included, comes from a villager.</summary>
+    /// <summary>Only the campfire, the workbench and three dishes of wild finds are known from the start: every other recipe, the hoe and watering can included, comes from a villager.</summary>
     [Test]
     public void OnlyTheBasicsAreKnownFromTheStart()
     {
-        game.Services.Catalog.Recipes.Where(recipe => recipe.Teacher is null).Select(recipe => recipe.Output).ShouldBe(["workbench", "campfire", "berry_compote"], true);
+        game.Services.Catalog.Recipes.Where(recipe => recipe.Teacher is null).Select(recipe => recipe.Output).ShouldBe(["workbench", "campfire", "berry_compote", "mint_tea", "forager_plate"], true);
+    }
+
+    /// <summary>Wild mint and mushrooms cook into tea and a plate at a campfire with nobody to teach them.</summary>
+    [Test]
+    public void WildFindsCookWithoutATeacher()
+    {
+        Give("mint_herb", 2);
+        Give("wild_mushroom", 2);
+        Give("blackberry", 2);
+        game.Stand(player, TestAt.Of("settlement", 25, 19));
+        game.Send(player, CommandKind.Craft, text: "mint_tea");
+        game.Send(player, CommandKind.Craft, text: "forager_plate");
+
+        player.Inventory.CountOf("mint_tea").ShouldBe(1);
+        player.Inventory.CountOf("forager_plate").ShouldBe(1);
+        player.Inventory.CountOf("wild_mushroom").ShouldBe(0);
     }
 
     /// <summary>Berries gathered by hand stew into a compote at a campfire with nobody to teach it.</summary>
