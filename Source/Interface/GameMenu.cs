@@ -709,7 +709,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private bool Unlocked(MenuPage page)
         => page switch
         {
-            MenuPage.Calendar or MenuPage.Map => revealed >= 7,
+            MenuPage.Calendar or MenuPage.Map => revealed >= 6,
             _ => true,
         };
 
@@ -2270,14 +2270,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             : plot.Id == "market" ? "market_stall"
             : plot.Id.StartsWith("upgrade_", StringComparison.Ordinal) ? $"house_{plot.Id["upgrade_".Length..]}_{state.Villagers[plot.Id["upgrade_".Length..]].HomeTier + 1}"
             : plot.Id.StartsWith("tent_", StringComparison.Ordinal) ? "item_wood"
-            : plot.Id == "board" ? "quest_board"
             : plot.Id;
 
     // The carpenter starts the buildings of the settlement and the player's home, whose signs go up once he has.
     private void Construction(VBoxContainer page, GameState state)
     {
         SimContext reading = new(state, services.Catalog, Random.Shared);
-        List<PlotInfo> plots = [.. services.Settlement.Plots(reading).Where(plot => plot.Group == "Buildings" && plot.Id != "board")];
+        List<PlotInfo> plots = [.. services.Settlement.Plots(reading).Where(plot => plot.Group == "Buildings")];
 
         if (plots.Count == 0)
         {

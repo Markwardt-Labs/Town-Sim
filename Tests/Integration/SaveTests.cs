@@ -113,7 +113,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         state.World.Seed.ShouldBe(3);
         state.World.Money.ShouldBe(0);
         state.World.Mission.ShouldBe(0);
-        state.MapOf("settlement")!.Objects.Values.ShouldNotContain(found => found.Kind == ObjectKind.Board);
+        state.MapOf("settlement")!.Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Board);
         state.World.Letters.Count.ShouldBe(1);
         state.Villagers.Values.ShouldNotContain(villager => villager.Arrived);
         state.Enemies.ShouldContain(enemy => enemy.Kind == "golem");

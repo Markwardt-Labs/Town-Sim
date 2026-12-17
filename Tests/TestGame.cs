@@ -10,11 +10,9 @@ internal sealed class TestGame
     {
         Services = new TestServices();
         GameState state = Services.Simulations.NewWorld(seed);
-        // Most rules do not care about the first steps, so tests start past them: the board stands, the purse is full and the tabs are open.
+        // Most rules do not care about the first steps, so tests start past them: the purse is full and the tabs are open.
         state.World.Money = 500;
         state.World.Mission = Services.Catalog.Missions.Count;
-        state.World.Projects.Add("board");
-        state.MapOf("settlement")!.Objects[state.MapOf("settlement")!.Index(state.MapOf("settlement")!.At("settlement", 35, 21))] = new MapObject { Kind = ObjectKind.Board, Item = "quest_board", Health = 1 };
         Context = new SimContext(state, Services.Catalog, new Random(seed));
         Services.Villagers.Plan(Context);
         Simulation = new Simulation(Context, Services.Movement, Services.Actions, Services.Combat, Services.Fishing, Services.Settlement,

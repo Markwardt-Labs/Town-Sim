@@ -1773,7 +1773,6 @@ internal sealed class Catalog : ICatalog
 
         Projects =
         [
-            new() { Id = "board", Name = "Message Board", Description = "Lists the neighbors who could join you, and the requests that come in.", Gold = 0, Materials = Cost(("wood", 20), ("stone", 10)), Site = (35, 21, 1, 1) },
             new() { Id = "home_1", Name = "Cabin", Description = "Turns your tent into a wooden cabin, which can hold a spouse.", Gold = 500, Materials = Cost(("wood", 60), ("stone", 20)) },
             new() { Id = "home_2", Name = "Farmhouse", Description = "A roomy farmhouse with a fireplace.", Gold = 3000, Materials = Cost(("wood", 150), ("stone", 100)), Requires = "home_1" },
             new() { Id = "well", Name = "Village Well", Description = "Clean water in the square. A village needs one.", Gold = 600, Materials = Cost(("stone", 60), ("wood", 20)), Site = (27, 26, 2, 2) },
@@ -1818,8 +1817,7 @@ internal sealed class Catalog : ICatalog
             new() { Title = "Break stone", Text = "Swing your pickaxe at rocks: gather 15 stone.", Counter = "stone", Target = 15 },
             new() { Title = "Make a hoe", Text = "Use the workbench by your tent: make a hoe from wood and stone.", Counter = "crafted_hoe", Target = 1 },
             new() { Title = "Make a watering can", Text = "Use the workbench by your tent: make a watering can.", Counter = "crafted_watering_can", Target = 1 },
-            new() { Title = "Build the message board", Text = "Bring wood and stone to the construction sign in the square: interact with it.", Counter = "built_board", Target = 1 },
-            new() { Title = "Put up a tent", Text = "Read the message board: it lists who could join you. Use Build tent there, then bring materials to the sign that goes up.", Counter = "tents", Target = 1 },
+            new() { Title = "Put up a tent", Text = "Read the message board in the square: it lists who could join you. Use Build tent there, then bring materials to the sign that goes up.", Counter = "tents", Target = 1 },
             new() { Title = "Recruit a neighbor", Text = "Once a tent stands, hand over the supplies listed on the board to recruit its villager. They move in the next day.", Counter = "recruited", Target = 1 },
             new() { Title = "Welcome three neighbors", Text = "Keep recruiting from the board, and keep your neighbors fed.", Counter = "residents", Target = 3 },
             new() { Title = "Build a thriving settlement", Text = "Recruit from every tier of the board as new names appear.", Counter = "residents", Target = 8 },
@@ -4235,7 +4233,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Carried the post between three cities until the pneumatic tubes were laid and the couriers were let go. Heard that a valley with no tubes and no road still needs someone to carry what matters, and walked in with a satchel on the first morning.",
                 Story = "I carried the post between three cities until the tubes were laid. A valley with no tubes still needs someone to carry what matters, so I walked in with my satchel.",
                 Offers = "Every letter that comes to you, presents posted to neighbors and cargo sent to other farmers with the morning post.",
-                ArrivalHint = "Build the message board, and a courier will hear of it.",
+                ArrivalHint = "Read the message board, and a courier will hear of it.",
                 Loved = ["coffee_cup", "lemonade", "apricot_turnover"], Liked = ["green_tea", "honey", "cherry", "apple", "pear", "carrot", "salad", "tulip", "daffodil", "poppy"], Disliked = ["slime_gel", "old_boot", "tin_can"],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_walnut", Rug = "plum" },
                 Furniture = ["barrel", "bookshelf", "potted_fern", "brass_lamp", "armchair", "wooden_bucket"],

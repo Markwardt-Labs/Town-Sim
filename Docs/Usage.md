@@ -23,8 +23,8 @@ You begin on day 1 of spring with a tent, an axe and a pickaxe, and nothing else
 
 1. Gather 20 wood from the trees and 15 stone from the rocks.
 2. Make a hoe and a watering can at the **workbench** in front of your tent.
-3. Bring wood and stone to the **construction sign** in the square (interact with it) until the **message board** is built.
-4. The board lists the neighbors who have heard of you and could join (the first three after you have gathered wood, made a hoe and built the board; the rest as you open the valley, descend the mine and grow), and a message tells you when someone new asks. Everything about a newcomer happens on the board: **Build tent** puts up the construction sign of their tent (on their own door's spot), you bring the materials to the sign, and once the tent stands **Recruit** hands over the supplies they ask for. The board also pins a note for each newcomer who is still waiting on word of you, saying what would bring them.
+3. Read the **message board**, which stands in the square from the first day.
+4. The board lists the neighbors who have heard of you and could join (Pell at once, then Rowan and Marigold after you have gathered wood and made a hoe; the rest as you open the valley, descend the mine and grow), and a message tells you when someone new asks. Everything about a newcomer happens on the board: **Build tent** puts up the construction sign of their tent (on their own door's spot), you bring the materials to the sign, and once the tent stands **Recruit** hands over the supplies they ask for. The board also pins a note for each newcomer who is still waiting on word of you, saying what would bring them.
 5. They move into their tent the next morning, and the **Calendar** and **Map** tabs appear. Keep recruiting and keep your neighbors fed.
 6. Later steps ask for a first better home, 30 meals given, the tavern built, twelve neighbors living here, the market square opened, five finer homes, and finally all twenty neighbors.
 
@@ -802,7 +802,7 @@ Marigold sells an **Umbrella**. Held in hand out of doors, it opens over you in 
 
 ## Villagers
 
-Villagers are recruited at the **message board** (the first project, in the square). Its **Neighbors** tab lists who could join, in tiers: the first three (Pell, Rowan and Marigold) once their first step is done, then a new tier each time the settlement reaches 2, 4 and 8 neighbors, so nobody is listed before it is time. Each entry says what the villager asks: a tent, started for them with **Build tent** (only taken at the board) on their own door's spot, and the supplies listed. A villager whose way is not yet open is a nameless note saying what is awaited, such as an open road. **Recruit** hands over the supplies; the villager moves into their tent the next morning. With the AI on, it may welcome a recruit sooner.
+Villagers are recruited at the **message board** (which stands in the square from the first day). Its **Neighbors** tab lists who could join, in tiers: the first three (Pell, Rowan and Marigold; Pell at once, the others once their first step is done), then a new tier each time the settlement reaches 2, 4 and 8 neighbors, so nobody is listed before it is time. Each entry says what the villager asks: a tent, started for them with **Build tent** (only taken at the board) on their own door's spot, and the supplies listed. A villager whose way is not yet open is a nameless note saying what is awaited, such as an open road. **Recruit** hands over the supplies; the villager moves into their tent the next morning. With the AI on, it may welcome a recruit sooner.
 
 Feeding someone a dish they like (or love) warms them to you (+6 or +15), and a favourite is chosen over the cheapest meal unless it would cost far more than the meal is worth. Each day a neighbor is also **craving** one of the dishes they like or love (shown on their row of the board, a different one most days): giving that one is chosen before any other favourite and warms them 10 more. Every neighbor needs a **meal a day**, which you give from your pack with **Feed** on the board's Neighbors tab (any food worth at least what their home level asks: any at all for a tent, then 40g, 90g and 180g). Missing a day makes them hungry, shown by a bowl bubble over their head (a cloud once unhappy, a heart for the rest of the day after a favourite, when their first word of the day is worth 10 more friendship, and a small thank-you they love, such as a flower or a fruit, comes in the post overnight); after three days in a row they are unhappy and stop helping out: their shop, lessons, errands and other services are closed and they say so, until you feed them. A neighbor's home can be **upgraded** from the Build tab (cottage, house, villa) for materials and money: the better home widens what they sell (a shop's finer goods wait for it) and raises the meal they expect. Newcomers are never upgraded by themselves.
 
@@ -1105,7 +1105,6 @@ Every building has a fixed plot in the settlement, so there is nothing to place.
 
 | Project | Cost | Needs first | Effect |
 | --- | --- | --- | --- |
-| Message board | 20 wood, 10 stone | | Lists neighbors who could join and the day's requests |
 | Cabin | 500g, 60 wood, 20 stone | | A bigger home, which allows marriage |
 | Farmhouse | 3000g, 150 wood, 100 stone | Cabin | A bigger home with a fireplace |
 | Manor | 12000g, 300 wood, 200 stone, 5 gold bars | Farmhouse | The finest home |

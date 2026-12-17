@@ -136,7 +136,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         return villager switch
         {
-            "pell" => world.Projects.Contains("board"),
+            "pell" => true,
             "rowan" => world.Total("wood") >= 20,
             "marigold" => world.Total("crafted_hoe") >= 1,
             "bram" => Here("rowan"),
@@ -425,14 +425,11 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             }
         }
 
-        if (world.Projects.Contains("board"))
+        foreach (RecruitInfo recruit in context.Catalog.Recruits.Where(recruit => recruit.Tier <= BoardTier(context) && world.Total("word_" + recruit.Villager) == 0 && IsEligible(context, recruit.Villager)))
         {
-            foreach (RecruitInfo recruit in context.Catalog.Recruits.Where(recruit => recruit.Tier <= BoardTier(context) && world.Total("word_" + recruit.Villager) == 0 && IsEligible(context, recruit.Villager)))
-            {
-                world.Count("word_" + recruit.Villager);
-                VillagerInfo info = context.Catalog.Villager(recruit.Villager)!;
-                context.Announce($"{info.Name} the {info.Role.ToLowerInvariant()} has heard of your settlement and is asking to join. See the message board.");
-            }
+            world.Count("word_" + recruit.Villager);
+            VillagerInfo info = context.Catalog.Villager(recruit.Villager)!;
+            context.Announce($"{info.Name} the {info.Role.ToLowerInvariant()} has heard of your settlement and is asking to join. See the message board.");
         }
 
         while (world.Mission < context.Catalog.Missions.Count && Progress(context, context.Catalog.Missions[world.Mission]) >= context.Catalog.Missions[world.Mission].Target)
@@ -568,13 +565,13 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         SiteState? site = world.Sites.GetValueOrDefault(id);
         IReadOnlyDictionary<string, int> delivered = site?.Delivered ?? new Dictionary<string, int>();
         int paid = site?.Gold ?? 0;
-        bool started = site is not null || id == "board";
+        bool started = site is not null;
 
         if (id.StartsWith("tent_", StringComparison.Ordinal))
         {
             string villager = id[5..];
 
-            return context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit && world.Projects.Contains("board") && recruit.Tier <= BoardTier(context) && IsEligible(context, villager)
+            return context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit && recruit.Tier <= BoardTier(context) && IsEligible(context, villager)
                 && !context.State.Villagers[villager].Arrived && !HasHouse(context, villager)
                     ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent, Gold = recruit.TentGold, Delivered = delivered, Paid = paid, Started = started, Site = Beside(generator.DoorOf(villager), -1) }
                     : null;
@@ -603,7 +600,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         ProjectInfo? project = context.Catalog.Projects.FirstOrDefault(known => known.Id == id);
 
-        if (project is null || world.Projects.Contains(id) || (id != "board" && !world.Projects.Contains("board")))
+        if (project is null || world.Projects.Contains(id))
         {
             return null;
         }
@@ -675,10 +672,6 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         switch (plot)
         {
-            case "board":
-                map.Objects[map.Index(map.At("settlement", 35, 21))] = new MapObject { Kind = ObjectKind.Board, Item = "quest_board", Health = 1 };
-                context.Touch(map);
-                break;
             case "home_1" or "home_2" or "home_3":
                 world.HomeTier = plot[^1] - '0';
                 Raise(context, map, generator.House("home", "house_player", world.HomeTier, generator.DoorOf("player")));

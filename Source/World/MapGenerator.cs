@@ -232,6 +232,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
 
         Put(map, new Cell(25, 18), ObjectKind.Placed, "campfire");
         Put(map, new Cell(20, 18), ObjectKind.Placed, "workbench");
+        Put(map, new Cell(35, 21), ObjectKind.Board, "quest_board");
 
         foreach ((string owner, Cell door) in doors)
         {

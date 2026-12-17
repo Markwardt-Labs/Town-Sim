@@ -154,7 +154,6 @@ internal sealed class PolishTests(Node testScene) : TestClass(testScene)
     {
         world.Plotter = state => screens.Settlement.Plots(new SimContext(state, screens.Catalog, new Random(1)));
         game.Arrive("rowan");
-        game.World.Projects.Add("board");
         game.World.Totals["wood"] = 20;
         IReadOnlyList<PlotInfo> plots = screens.Settlement.Plots(game.Context);
         game.Services.Settlement.Begin(game.Context, "upgrade_rowan");

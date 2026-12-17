@@ -20,13 +20,12 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
-    /// <summary>Nobody is there to start with: the first neighbors are unlocked by gathering wood, making a hoe and building the board.</summary>
+    /// <summary>Nobody is there to start with: the courier can be recruited at once, and the next neighbors are unlocked by gathering wood and making a hoe.</summary>
     [Test]
     public void TheFirstNeighborsAreUnlockedByTheFirstSteps()
     {
-        game.State.World.Projects.Remove("board");
         game.State.Villagers.Values.ShouldAllBe(villager => !villager.Arrived);
-        Eligible("pell", false);
+        Eligible("pell", true);
         Eligible("rowan", false);
         Eligible("marigold", false);
 
@@ -34,8 +33,6 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         Eligible("rowan", true);
         game.World.Count("crafted_hoe");
         Eligible("marigold", true);
-        game.World.Projects.Add("board");
-        Eligible("pell", true);
         Eligible("bram", false);
     }
 
@@ -176,26 +173,19 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Services.Settlement.Welcome(game.Context, "pell").ShouldBeFalse();
     }
 
-    /// <summary>The message board is the first thing built, and what it opens up appears with it.</summary>
+    /// <summary>The message board stands in the square from the first day, so what it opens up is offered at once and it is never a plot.</summary>
     [Test]
-    public void TheBoardIsTheFirstPlot()
+    public void TheBoardStandsFromTheStart()
     {
-        game.World.Projects.Remove("board");
+        GameState fresh = new TestServices().Simulations.NewWorld(5);
+        MapState farm = fresh.MapOf("settlement")!;
+        farm.Objects[farm.Index(farm.At("settlement", 35, 21))].Kind.ShouldBe(ObjectKind.Board);
+        fresh.World.Projects.ShouldNotContain("board");
+
         game.World.Mission = 0;
-        int spot = game.Farm.Index(game.Farm.At("settlement", 35, 21));
-        game.Farm.Objects.Remove(spot);
         ISettlement settlement = game.Services.Settlement;
-
-        settlement.Plots(game.Context).Select(plot => plot.Id).ShouldBe(["board"]);
-
-        player.Inventory.Add(game.Services.Catalog.Items["wood"], 20);
-        player.Inventory.Add(game.Services.Catalog.Items["stone"], 10);
-        game.Send(player, CommandKind.Build, text: "board");
-
-        game.World.Projects.ShouldContain("board");
-        game.Farm.Objects[spot].Kind.ShouldBe(ObjectKind.Board);
-        game.World.Total("built_board").ShouldBe(1);
         List<string> offered = [.. settlement.Plots(game.Context).Select(plot => plot.Id)];
+        offered.ShouldNotContain("board");
         offered.ShouldContain("tent_pell");
         offered.ShouldContain("well");
         offered.ShouldNotContain("tent_rowan");
@@ -222,8 +212,6 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Arrive("sable", "finn", "elowen", "hazel");
         game.Services.Settlement.BoardTier(game.Context).ShouldBe(4);
 
-        GameState fresh = new TestServices().Simulations.NewWorld(5);
-        game.Services.Settlement.Plots(new SimContext(fresh, game.Services.Catalog, new Random(1))).Select(plot => plot.Id).ShouldBe(["board"]);
     }
 
     /// <summary>Someone who has not eaten is hungry, then unhappy and not helping out, and a meal sets it right.</summary>
@@ -269,7 +257,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
     {
         IReadOnlyList<MissionInfo> missions = game.Services.Catalog.Missions;
         int better = missions.ToList().FindIndex(mission => mission.Counter == "upgrades");
-        better.ShouldBeGreaterThan(8);
+        better.ShouldBeGreaterThan(7);
         missions.Select(mission => mission.Counter).ShouldContain("built_market");
         missions.First(mission => mission.Counter == "upgrades" && mission.Target == 5).ShouldNotBeNull();
         missions[^1].Counter.ShouldBe("residents");
@@ -412,16 +400,15 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
 
         game.World.Count("crafted_hoe");
         game.World.Count("crafted_watering_can");
-        game.World.Count("built_board");
         game.Services.Settlement.Advance(game.Context);
-        game.World.Mission.ShouldBe(5);
+        game.World.Mission.ShouldBe(4);
 
         game.World.Count("tents");
         game.World.Count("recruited");
         game.Arrive("pell", "rowan", "marigold");
         game.Services.Settlement.Advance(game.Context);
-        game.World.Mission.ShouldBe(8);
-        game.Services.Catalog.Missions[8].Counter.ShouldBe("residents");
+        game.World.Mission.ShouldBe(7);
+        game.Services.Catalog.Missions[7].Counter.ShouldBe("residents");
     }
 
     /// <summary>Clearing an obstacle needs its helper and the materials of everyone playing.</summary>

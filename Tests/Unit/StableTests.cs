@@ -23,7 +23,6 @@ internal sealed class StableTests(Node testScene) : TestClass(testScene)
     public void TheStableIsBuilt()
     {
         game.World.Projects.Clear();
-        game.World.Projects.Add("board");
         game.Arrive("rowan", "hazel");
         game.World.Money = 10_000;
         player.Inventory[20] = new ItemStack { Item = "wood", Count = 100 };
@@ -41,7 +40,6 @@ internal sealed class StableTests(Node testScene) : TestClass(testScene)
     public void NoStableNoHorse()
     {
         game.World.Projects.Clear();
-        game.World.Projects.Add("board");
 
         Mount();
 

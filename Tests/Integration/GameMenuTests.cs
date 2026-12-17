@@ -706,7 +706,12 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         menu.Buttons("Build").ShouldBeEmpty("building has no tab");
 
-        game.World.Mission = 7;
+        game.World.Mission = 5;
+        Refresh();
+        menu.Open(MenuPage.Map);
+        menu.Page.ShouldBe(MenuPage.Journal);
+
+        game.World.Mission = 6;
         Refresh();
         menu.Open(MenuPage.Map);
         menu.Page.ShouldBe(MenuPage.Map);
