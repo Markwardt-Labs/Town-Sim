@@ -343,33 +343,38 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Frame().ToString().ShouldBe("SlotSelected");
     }
 
-    /// <summary>The tile marker is hidden until its key shows it, the key hides it again, and a hint beside the tool says which key it is.</summary>
+    /// <summary>The tile marker is hidden until its key shows it and the key hides it again; the key's cap stands beside the hotbar while a tool that aims is out.</summary>
     [Test]
     public void TheTileMarkerIsShownAndHiddenByItsKey()
     {
         bool Marked()
             => screen.All<Sprite2D>().Any(sprite => sprite.Visible && sprite.ZIndex == 1 && sprite.Texture == screens.Art.Get("cursor"));
 
+        Control key = screen.All<Hud>().Single().GetChildren().OfType<Control>().Single(child => child.Name == "MarkerKey");
+
+        game.Hold(player, null);
+        Tick();
+        key.Visible.ShouldBeFalse("nothing aims");
+
         game.Hold(player, "hoe");
         Tick();
         Marked().ShouldBeFalse();
-        screen.Words().ShouldContain("V: Show tile marker");
+        key.Visible.ShouldBeTrue();
+        key.All<Label>().Single().Text.ShouldBe("V");
+        key.GetGlobalRect().Position.X.ShouldBeGreaterThan(screen.All<SlotButton>().Max(slot => slot.GetGlobalRect().End.X));
 
         Press("tile_marker");
         Tick();
         Marked().ShouldBeTrue();
-        screen.Words().ShouldContain("V: Hide tile marker");
-        screen.Words().ShouldNotContain("V: Show tile marker");
+        key.Visible.ShouldBeTrue();
 
         Press("tile_marker");
         Tick();
         Marked().ShouldBeFalse();
-        screen.Words().ShouldContain("V: Show tile marker");
 
         game.Hold(player, "sword");
         Tick();
-        screen.Words().ShouldNotContain("V: Show tile marker");
-        screen.Words().ShouldNotContain("V: Hide tile marker");
+        key.Visible.ShouldBeFalse();
     }
 
     /// <summary>The sprint key hurries a walk, and says nothing while standing still.</summary>
@@ -502,10 +507,10 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
 
         Cell villager = game.Meet(player, "rowan");
         Tick();
-        screen.Words().ShouldContain("E: Talk to Rowan");
+        screen.Offered.ShouldContain("E: Talk to Rowan");
         game.Hold(player, "wood");
         Tick();
-        screen.Words().ShouldContain("E: Give to Rowan");
+        screen.Offered.ShouldContain("E: Give to Rowan");
         Press("interact");
         session.Sent.Last().Cell.ShouldBe(villager);
 
@@ -516,7 +521,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         friend.Activity = PlayerActivity.Downed;
         game.Stand(player, TestAt.Of("settlement", 29, 26));
         Tick();
-        screen.Words().ShouldContain("E: Help Bo up");
+        screen.Offered.ShouldContain("E: Help Bo up");
     }
 
     /// <summary>It rains on the desert as anywhere, but no snow falls there.</summary>
@@ -866,17 +871,17 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
 
         bond.GiftedToday = true;
         Tick();
-        screen.Words().ShouldContain("E: Talk to Rowan");
+        screen.Offered.ShouldContain("E: Talk to Rowan");
 
         (bond.GiftedToday, bond.GiftsThisWeek) = (false, 2);
         game.World.Day = Enumerable.Range(1, 112).First(day => !game.Services.Catalog.Villager("rowan")!.BornOn(new WorldFacts { Day = day }));
         Tick();
-        screen.Words().ShouldContain("E: Talk to Rowan");
+        screen.Offered.ShouldContain("E: Talk to Rowan");
 
         // A birthday present is taken whatever the week has already brought.
         game.World.Day = Enumerable.Range(1, 112).First(day => game.Services.Catalog.Villager("rowan")!.BornOn(new WorldFacts { Day = day }));
         Tick();
-        screen.Words().ShouldContain("E: Give to Rowan");
+        screen.Offered.ShouldContain("E: Give to Rowan");
         game.Send(player, CommandKind.Interact, cell);
         player.Inventory.CountOf("daffodil").ShouldBe(2);
     }
@@ -988,17 +993,17 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         game.Hold(player, null);
         game.Stand(player, TestAt.Of("settlement", 54, 43));
         Tick();
-        screen.Words().ShouldContain("E: Collect from Clover");
+        screen.Offered.ShouldContain("E: Collect from Clover");
         Press("interact");
         session.Sent.Last().Cell.ShouldBe(TestAt.Of("settlement", 55, 43));
 
         hen.Ready = false;
         Tick();
-        screen.Words().ShouldContain("E: Pet Clover");
+        screen.Offered.ShouldContain("E: Pet Clover");
         hen.Petted = true;
         Tick();
-        screen.Words().ShouldContain("E: Check on Clover");
-        screen.Words().ShouldNotContain("E: Pet Clover");
+        screen.Offered.ShouldContain("E: Check on Clover");
+        screen.Offered.ShouldNotContain("E: Pet Clover");
     }
 
     /// <summary>Facing the hutch door offers the door past any slime, and a held jar shows the tile it would be used on.</summary>
@@ -1013,14 +1018,14 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         player.Facing = Direction.Up;
         Tick();
 
-        screen.Words().ShouldContain("E: Fill the trough");
+        screen.Offered.ShouldContain("E: Fill the trough");
         Press("interact");
         session.Sent.Last().Cell.ShouldBe(TestAt.Of("settlement", 36, 33));
 
         player.Facing = Direction.Right;
         Tick();
 
-        screen.Words().ShouldContain("E: Greet the meadow slime");
+        screen.Offered.ShouldContain("E: Greet the meadow slime");
 
         screen.Marker = true;
 
@@ -1070,17 +1075,17 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         player.Relationship("rowan").Points = 1000;
         game.Hold(player, null);
         Tick();
-        screen.Words().ShouldContain("E: Dance with Rowan");
+        screen.Offered.ShouldContain("E: Dance with Rowan");
 
         game.World.Day = 70;
         game.World.Festival = "Harvest Fair";
         game.Hold(player, "pumpkin");
         Tick();
-        screen.Words().ShouldContain("E: Show it to Rowan");
+        screen.Offered.ShouldContain("E: Show it to Rowan");
 
         game.World.Attended.Add(player.Id);
         Tick();
-        screen.Words().ShouldContain("E: Give to Rowan");
+        screen.Offered.ShouldContain("E: Give to Rowan");
     }
 
     /// <summary>Animals, fruit trees, what is ready and the festival decorations are drawn, and taken away again.</summary>
@@ -1240,7 +1245,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         game.Stand(player, stand, map);
         player.Facing = Direction.Up;
         Tick();
-        screen.Words().ShouldContain(expected);
+        screen.Offered.ShouldBe(expected);
         Press("interact");
         session.Sent.Last().Cell.ShouldBe(target);
     }
@@ -1267,8 +1272,8 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         player.Activity = PlayerActivity.Sitting;
         Tick();
 
-        screen.Words().ShouldContain("E: Get up");
-        screen.Words().ShouldNotContain("E: Talk to Rowan");
+        screen.Offered.ShouldContain("E: Get up");
+        screen.Offered.ShouldNotContain("E: Talk to Rowan");
         player.Activity = PlayerActivity.Idle;
     }
 
@@ -1279,7 +1284,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "rod");
         player.Activity = PlayerActivity.Casting;
         Tick();
-        screen.Words().ShouldContain("Space: Reel in");
+        screen.Offered.ShouldContain("Space: Reel in");
         player.Activity = PlayerActivity.Idle;
 
         game.Farm.Buildings.Add(new BuildingState { Id = "well", Sprite = "well", X = TestAt.Of("settlement", 27, 26).X, Y = TestAt.Of("settlement", 27, 26).Y, Width = 2, Height = 2 });

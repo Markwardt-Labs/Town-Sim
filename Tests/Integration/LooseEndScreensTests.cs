@@ -178,7 +178,7 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
         Hud hud = new(screens, _ => { });
         TestScene.AddChild(hud);
         await TestScene.Frames();
-        hud.Refresh(game.State, player, "");
+        hud.Refresh(game.State, player);
 
         hud.Covered = true;
         hud._Process(0.05);

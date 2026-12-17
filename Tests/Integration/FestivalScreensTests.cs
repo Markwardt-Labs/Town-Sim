@@ -59,22 +59,22 @@ internal sealed class FestivalScreensTests(Node testScene) : TestClass(testScene
         game.World.Day = 52;
         game.World.Festival = "Potluck";
         game.Hold(player, "bread");
-        Words().ShouldContain("E: Add it to the pot");
+        Offered().ShouldContain("E: Add it to the pot");
 
         game.World.FestivalClosed = true;
-        Words().ShouldContain("E: Give to Rowan");
+        Offered().ShouldContain("E: Give to Rowan");
 
         game.World.Day = 108;
         game.World.Festival = "Gift Exchange";
         game.World.FestivalClosed = false;
-        Words().ShouldContain("E: Trade presents with Rowan");
+        Offered().ShouldContain("E: Trade presents with Rowan");
 
         game.Hold(player, "bouquet");
-        Words().ShouldContain("E: Give to Rowan");
+        Offered().ShouldContain("E: Give to Rowan");
 
         game.World.Day = 5;
         game.Hold(player, "hoe");
-        Words().ShouldContain("E: Celebrate with Rowan");
+        Offered().ShouldContain("E: Celebrate with Rowan");
     }
 
     /// <summary>The calendar lists both festivals of the season.</summary>
@@ -96,10 +96,10 @@ internal sealed class FestivalScreensTests(Node testScene) : TestClass(testScene
         game.World.Day = 47;
         game.World.Festival = "Lantern Night";
         game.Hold(player, "paper_lantern");
-        Words().ShouldContain("E: Send a lantern up with Rowan");
+        Offered().ShouldContain("E: Send a lantern up with Rowan");
 
         game.World.Attended.Add(player.Id);
-        Words().ShouldContain("E: Talk to Rowan");
+        Offered().ShouldContain("E: Talk to Rowan");
 
         game.World.Day = 40;
         game.World.Festival = "";
@@ -111,5 +111,11 @@ internal sealed class FestivalScreensTests(Node testScene) : TestClass(testScene
     {
         screen._Process(0.02);
         return screen.Words();
+    }
+
+    private string Offered()
+    {
+        screen._Process(0.02);
+        return screen.Offered;
     }
 }

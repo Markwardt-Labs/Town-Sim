@@ -31,7 +31,7 @@ internal sealed class MissionPanelTests(Node testScene) : TestClass(testScene)
         Hud hud = new(screens, _ => { });
         TestScene.AddChild(hud);
         await TestScene.Frames();
-        hud.Refresh(game.State, game.Player, "");
+        hud.Refresh(game.State, game.Player);
         hud._Process(0.1);
         await TestScene.Frames(2);
         MissionInfo mission = screens.Catalog.Missions[1];
@@ -45,11 +45,11 @@ internal sealed class MissionPanelTests(Node testScene) : TestClass(testScene)
 
         game.State.World.Totals["wood"] = 99;
         hud._Process(1);
-        hud.Refresh(game.State, game.Player, "");
+        hud.Refresh(game.State, game.Player);
         hud.Words().ShouldContain($"{mission.Title} ({mission.Target}/{mission.Target})");
 
         game.State.World.Mission = 2;
-        hud.Refresh(game.State, game.Player, "");
+        hud.Refresh(game.State, game.Player);
         hud.Words().ShouldContain(screens.Catalog.Missions[2].Title);
         hud.QueueFree();
         await TestScene.Frames();
@@ -65,7 +65,7 @@ internal sealed class MissionPanelTests(Node testScene) : TestClass(testScene)
         Hud hud = new(screens, _ => { });
         TestScene.AddChild(hud);
         await TestScene.Frames();
-        hud.Refresh(game.State, game.Player, "");
+        hud.Refresh(game.State, game.Player);
         hud._Process(0.1);
         await TestScene.Frames(2);
         Control key = hud.GetChildren().OfType<Control>().Single(child => child.Name == "MissionKey");

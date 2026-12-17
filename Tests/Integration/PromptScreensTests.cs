@@ -65,13 +65,13 @@ internal sealed class PromptScreensTests(Node testScene) : TestClass(testScene)
         Cell cell = game.Meet(player, "marigold");
         player.Facing = Direction.Right;
         await Show();
-        screen.Words().ShouldContain("E: Talk to Marigold");
+        screen.Offered.ShouldContain("E: Talk to Marigold");
 
         player.Afloat = true;
         await Show();
 
-        screen.Words().ShouldNotContain("Talk to Marigold");
-        screen.Words().ShouldContain("E: Step ashore");
+        screen.Offered.ShouldNotContain("Talk to Marigold");
+        screen.Offered.ShouldContain("E: Step ashore");
         game.Send(player, CommandKind.Interact, cell);
         game.State.Players[player.Id].Conversation.ShouldBeNull();
     }
@@ -90,16 +90,16 @@ internal sealed class PromptScreensTests(Node testScene) : TestClass(testScene)
 
         game.Stand(player, new Cell(ring.X, ring.Y - 1));
         await Show();
-        screen.Words().ShouldContain("F5: Dance in the ring");
+        screen.Offered.ShouldContain("F5: Dance in the ring");
 
         player.RingDay = game.World.Day;
         await Show();
-        screen.Words().ShouldContain("E: Look at the toadstools");
+        screen.Offered.ShouldContain("E: Look at the toadstools");
 
         game.Farm.Objects[game.Farm.Index(ring)] = new MapObject { Kind = ObjectKind.RainbowEnd, Health = 1 };
         session.MapRevision++;
         await Show();
-        screen.Words().ShouldContain("E: Reach into the light");
+        screen.Offered.ShouldContain("E: Reach into the light");
     }
 
     /// <summary>Bubbles are offered out of doors and not among the tavern's tables, where the wand does nothing.</summary>
@@ -109,7 +109,7 @@ internal sealed class PromptScreensTests(Node testScene) : TestClass(testScene)
     {
         game.Hold(player, "bubble_wand");
         await Show();
-        screen.Words().ShouldContain("Space: Blow bubbles");
+        screen.Offered.ShouldContain("Space: Blow bubbles");
 
         MapState tavern = game.Services.Actions.Map(game.Context, "tavern_room");
         game.Stand(player, tavern.Places["spawn"], "tavern_room");
@@ -129,7 +129,7 @@ internal sealed class PromptScreensTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "wood", 3);
         await Show();
 
-        screen.Words().ShouldContain("E: Give wood to Bo");
+        screen.Offered.ShouldContain("E: Give wood to Bo");
         game.Send(player, CommandKind.Interact, spot);
         friend.Inventory.CountOf("wood").ShouldBeGreaterThanOrEqualTo(3);
         player.Held.ShouldBeNull();
@@ -143,12 +143,12 @@ internal sealed class PromptScreensTests(Node testScene) : TestClass(testScene)
         Lay("armchair");
         game.Hold(player, null);
         await Show();
-        screen.Words().ShouldContain("E: Sit down");
+        screen.Offered.ShouldContain("E: Sit down");
 
         game.State.Pets.Add(new PetState { Kind = "cat", Name = "Soot", Map = game.Farm.Id, X = spot.X + 0.5f, Y = spot.Y + 0.6f });
         await Show();
 
-        screen.Words().ShouldContain("E: Pet Soot");
+        screen.Offered.ShouldContain("E: Pet Soot");
         game.Send(player, CommandKind.Interact, spot);
         game.State.Pets[0].Petted.ShouldBeTrue();
         player.Activity.ShouldBe(PlayerActivity.Idle);

@@ -114,8 +114,6 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
 
         named.IsVisibleInTree().ShouldBeTrue();
         named.Text.ShouldBe(screens.Catalog.Items["wood"].Name);
-        Label prompt = screen.All<Label>().Single(label => label.Text.StartsWith("E: ", StringComparison.Ordinal));
-        named.GetGlobalRect().Intersects(prompt.GetGlobalRect()).ShouldBeFalse();
         named.GetGlobalRect().Intersects(Hotbar(screen).GetGlobalRect()).ShouldBeFalse();
 
         hud.Covered = true;

@@ -96,7 +96,7 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
 
         screen._Process(0.05);
-        string shown = string.Join('\n', screen.Words());
+        string shown = screen.Offered;
         screen.QueueFree();
         await TestScene.Frames();
 

@@ -61,7 +61,7 @@ internal sealed class TablePanelTests(Node testScene) : TestClass(testScene)
     public async Task TheFrameIsPlayedByKey()
     {
         TablePanel panel = screen.FindChildren("*", "", true, false).OfType<TablePanel>().Single();
-        screen.Words().ShouldContain("Play a table game");
+        screen.Offered.ShouldContain("Play a table game");
         panel.Visible.ShouldBeFalse();
 
         game.Send(player, CommandKind.Interact, table);

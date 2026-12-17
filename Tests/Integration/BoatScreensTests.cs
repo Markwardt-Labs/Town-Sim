@@ -50,7 +50,7 @@ internal sealed class BoatScreensTests(Node testScene) : TestClass(testScene)
         TestScene.AddChild(screen);
         screen._Process(0.05);
         await TestScene.Frames();
-        screen.Words().ShouldContain("Space: Launch the boat");
+        screen.Offered.ShouldContain("Space: Launch the boat");
 
         game.Use(player, new Cell((int)player.X + 1, (int)player.Y));
         player.Afloat.ShouldBeTrue();
@@ -58,7 +58,7 @@ internal sealed class BoatScreensTests(Node testScene) : TestClass(testScene)
         player.X = MathF.Floor(player.X) + 0.5f;
         screen._Process(0.05);
         await TestScene.Frames();
-        screen.Words().ShouldContain("E: Step ashore");
+        screen.Offered.ShouldContain("E: Step ashore");
 
         player.Facing = Direction.Right;
         Cell ahead = new((int)player.X + 1, (int)player.Y);
@@ -66,7 +66,7 @@ internal sealed class BoatScreensTests(Node testScene) : TestClass(testScene)
         session.MapRevision++;
         screen._Process(0.05);
         await TestScene.Frames();
-        screen.Words().ShouldContain("E: Pick up");
+        screen.Offered.ShouldContain("E: Pick up");
 
         screen.QueueFree();
         await TestScene.Frames();

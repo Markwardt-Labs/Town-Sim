@@ -98,7 +98,7 @@ internal sealed class HideAndSeekScreenTests(Node testScene) : TestClass(testSce
             seen.GetCenter().DistanceTo(new Vector2((spot.Cover.X * 16) + 8, (spot.Cover.Y * 16) + 8)).ShouldBeLessThan(64);
             screen.Words().ShouldContain("Found 0 of 1");
             screen.Words().ShouldContain("Hot!");
-            screen.Words().ShouldContain("E: Found you!");
+            screen.Offered.ShouldContain("E: Found you!");
 
             game.State.Seek.Hiders[0].Found = true;
             await TestScene.Frames(2);

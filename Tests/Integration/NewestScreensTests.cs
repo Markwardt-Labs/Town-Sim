@@ -105,16 +105,16 @@ internal sealed class NewestScreensTests(Node testScene) : TestClass(testScene)
         player.Facing = Direction.Right;
         game.Hold(player, "parsnip", 2);
         Tick();
-        screen.Words().ShouldContain("E: Give parsnip to Bo");
+        screen.Offered.ShouldContain("E: Give parsnip to Bo");
 
         game.Hold(player, "hoe");
         Tick();
-        screen.Words().ShouldNotContain("E: Give");
+        screen.Offered.ShouldNotContain("E: Give");
 
         game.Hold(player, "parsnip", 2);
         friend.Activity = PlayerActivity.Downed;
         Tick();
-        screen.Words().ShouldNotContain("E: Give");
+        screen.Offered.ShouldNotContain("E: Give");
     }
 
     /// <summary>A companion is offered only where their own tile has nothing that would answer first.</summary>
@@ -133,14 +133,14 @@ internal sealed class NewestScreensTests(Node testScene) : TestClass(testScene)
         rowan.X = spot.X + 0.5f;
         rowan.Y = spot.Y + 1.6f;
         Tick();
-        screen.Words().ShouldContain("E: Talk to Rowan");
+        screen.Offered.ShouldContain("E: Talk to Rowan");
 
         // Off to a corner, out of the tiles beside the farmer, but standing on a chest.
         rowan.X = spot.X + 0.5f;
         game.Farm.Objects[game.Farm.Index(new Cell(spot.X, spot.Y + 1))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest" };
         rowan.Y = spot.Y + 1.6f;
         Tick();
-        screen.Words().ShouldNotContain("E: Talk to Rowan");
+        screen.Offered.ShouldNotContain("E: Talk to Rowan");
     }
 
     private void Refresh()

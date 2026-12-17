@@ -40,7 +40,7 @@ internal sealed class BirdScreensTests(Node testScene) : TestClass(testScene)
         screen._Process(0.05);
         await TestScene.Frames();
 
-        screen.Words().ShouldContain("E: Watch the sparrow");
+        screen.Offered.ShouldContain("E: Watch the sparrow");
         screen.All<Sprite2D>().Any(sprite => (sprite.Texture as AtlasTexture)?.Region == screens.Art.Region("bird_sparrow")).ShouldBeTrue();
 
         screen.Menu.Open(MenuPage.Journal);
@@ -75,7 +75,7 @@ internal sealed class BirdScreensTests(Node testScene) : TestClass(testScene)
             feeder.Yield = inside;
             screen._Process(0.05);
             await TestScene.Frames();
-            screen.Words().ShouldContain(prompt);
+            screen.Offered.ShouldBe(prompt);
         }
 
         screen.QueueFree();

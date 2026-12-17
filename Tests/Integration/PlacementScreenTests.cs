@@ -39,7 +39,6 @@ internal sealed class PlacementScreenTests(Node testScene) : TestClass(testScene
         PlacementOverlay overlay = screen.All<PlacementOverlay>().Single();
 
         overlay.Visible.ShouldBeTrue();
-        screen.All<Hud>().Single().Words().ShouldContain("Place the greenhouse");
 
         screen._UnhandledInput(new InputEventAction { Action = "interact", Pressed = true });
         PlayerCommand begin = session.Sent.Single(command => command.Kind == CommandKind.Begin);

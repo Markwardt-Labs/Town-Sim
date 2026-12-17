@@ -171,7 +171,7 @@ internal sealed class TailorScreensTests(Node testScene) : TestClass(testScene)
         screen._Process(0.05);
         await TestScene.Frames();
 
-        screen.Words().ShouldContain("E: Dye the dress form");
+        screen.Offered.ShouldContain("E: Dye the dress form");
 
         screen.QueueFree();
         await TestScene.Frames();

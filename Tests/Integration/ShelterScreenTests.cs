@@ -37,12 +37,12 @@ internal sealed class ShelterScreenTests(Node testScene) : TestClass(testScene)
         TestScene.AddChild(screen);
         await TestScene.Frames(3);
 
-        screen.Words().ShouldContain("E: Store the hay");
+        screen.Offered.ShouldContain("E: Store the hay");
 
         // Turned away from the rack, the animal is the thing at hand again.
         player.Facing = Direction.Down;
         await TestScene.Frames(3);
-        screen.Words().ShouldContain("E: Pet Clover");
+        screen.Offered.ShouldContain("E: Pet Clover");
 
         screen.QueueFree();
         await TestScene.Frames();

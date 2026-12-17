@@ -300,7 +300,7 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         Hud hud = new(screens, _ => { });
         TestScene.AddChild(hud);
         await TestScene.Frames();
-        hud.Refresh(game.State, player, "");
+        hud.Refresh(game.State, player);
         await TestScene.Frames();
 
         List<SlotButton> slots = [.. hud.All<SlotButton>()];

@@ -67,6 +67,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     /// <summary>Gets or sets whether the tile a held tool would act on is outlined, which the tile marker key switches.</summary>
     public bool Marker { get; set; }
 
+    /// <summary>Gets the words for what the interact key would do right now, or empty. They are not shown, since the key is only tried, but they say what is faced.</summary>
+    public string Offered { get; private set; } = "";
+
     /// <summary>Tells the player something that has gone wrong on this machine.</summary>
     /// <param name="words">What to tell them.</param>
     public void Warn(string words)
@@ -83,7 +86,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         layer.AddChild(vignette);
         curtain.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         weather = new WeatherOverlay { Art = services.Art, Thundered = () => services.Sounds.Play("thunder") };
-        hud = new Hud(services, session.Send);
+        hud = new Hud(services, session.Send) { MarkerToggled = () => Marker = !Marker };
         dialogue = new DialoguePanel(services, session.Send);
         menu = new GameMenu(services, session.Send) { IsHost = session.IsHost, IsShared = session.IsShared };
         fishing = new FishingPanel(services.Ui);
@@ -211,18 +214,13 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         bool seated = Seated(state, self);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying || seated;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
-        string placed = Place(state, self, map, seconds);
-
-        if (placed.Length > 0)
-        {
-            nearby = (nearby.Cell, placed);
-        }
+        Place(state, self, map, seconds);
 
         bool aiming = !busy && !self.Afloat && !self.Flying && self.Held is { } held && Aims(held);
         world.Highlight(Marker && aiming
             ? Ahead(self)
             : null);
-        hud.MarkerHint = aiming && !menu.Pad ? (Marker ? "V: Hide tile marker" : "V: Show tile marker") : "";
+        hud.Aiming = aiming && !menu.Pad;
         hud.Covered = menu.IsOpen || self.Conversation is not null || seated;
         hud.Paged = menu.IsOpen;
         hud.Talking = !menu.IsOpen && self.Conversation is not null;
@@ -233,7 +231,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         hud.Reeling = fishing.IsPlaying;
         // Whoever is asleep, knocked down or soaking is offered nothing, since nothing would answer; a line in the water can be drawn in.
         string offered = self.Activity == PlayerActivity.Casting ? "Space: Reel in" : nearby.Prompt;
-        hud.Refresh(state, self, busy || self.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed or PlayerActivity.Soaking ? "" : Buttoned(offered));
+        Offered = busy || self.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed or PlayerActivity.Soaking ? "" : Buttoned(offered);
+        hud.Refresh(state, self);
         table.Typing = hud.IsTyping;
         table.Refresh(state, self);
         // A page can shut itself as it is drawn, which the talk under it has to know of.
@@ -607,8 +606,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         session.Send(new PlayerCommand { Kind = CommandKind.Use, X = target.X, Y = target.Y });
     }
 
-    // While a construction's place is chosen, its area is held just ahead of the farmer, and the prompt says whether it can go there.
-    private string Place(GameState state, PlayerState self, MapState map, float seconds)
+    // While a construction's place is chosen, its area is held just ahead of the farmer, green where it can go and red where it cannot.
+    private void Place(GameState state, PlayerState self, MapState map, float seconds)
     {
         string plot = placing is null ? "" : placing.StartsWith("move:", StringComparison.Ordinal) ? placing[5..] : placing;
 
@@ -616,7 +615,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             held = null;
             world.Hold(null, null);
-            return "";
+            return;
         }
 
         heldSeconds -= seconds;
@@ -638,7 +637,6 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             world.Hold(held, project);
         }
 
-        return held is null ? "" : held.Valid ? $"E: Place the {project.Name.ToLowerInvariant()}" : "Ground is not free";
     }
 
     private void Settle()

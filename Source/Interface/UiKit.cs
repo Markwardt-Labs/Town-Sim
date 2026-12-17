@@ -526,8 +526,6 @@ internal sealed class UiKit(IArt art) : IUiKit
 
         built.SetColor("font_color", "Label", ink);
 
-        built.SetTypeVariation("Gauge", "PanelContainer");
-        built.SetStylebox("panel", "Gauge", Frame("ui_bar", 3, 3));
         built.SetStylebox("background", "ProgressBar", new StyleBoxEmpty());
         built.SetStylebox("fill", "ProgressBar", new StyleBoxFlat { BgColor = Colors.White });
 

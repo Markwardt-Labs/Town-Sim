@@ -158,7 +158,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         game.Hold(player, null);
         Tick();
 
-        screen.Words().ShouldContain("E: Make an offering");
+        screen.Offered.ShouldContain("E: Make an offering");
 
         session.Pending.Add(new SimEvent { Kind = SimEventKind.OpenShrine });
         Tick();

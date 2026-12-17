@@ -117,12 +117,12 @@ internal sealed class SupperScreensTests(Node testScene) : TestClass(testScene)
         Tick();
         await TestScene.Frames();
         screen.Words().ShouldContain("Supper 0/6 fed");
-        screen.Words().ShouldContain($"E: {diner.Name} wants Spring Salad");
+        screen.Offered.ShouldContain($"E: {diner.Name} wants Spring Salad");
 
         player.Inventory.Add(screens.Catalog.Items["salad"]);
         Tick();
         await TestScene.Frames();
-        screen.Words().ShouldContain($"E: Serve Spring Salad to {diner.Name}");
+        screen.Offered.ShouldContain($"E: Serve Spring Salad to {diner.Name}");
 
         game.Stand(player, new Cell(14, 34));
         Tick();
@@ -143,13 +143,13 @@ internal sealed class SupperScreensTests(Node testScene) : TestClass(testScene)
 
         Tick();
         await TestScene.Frames();
-        screen.Words().ShouldContain("E: Visit the counter");
-        screen.Words().ShouldNotContain($"E: {diner.Name} wants Spring Salad");
+        screen.Offered.ShouldContain("E: Visit the counter");
+        screen.Offered.ShouldNotContain($"E: {diner.Name} wants Spring Salad");
 
         player.Facing = Direction.Down;
         Tick();
         await TestScene.Frames();
-        screen.Words().ShouldContain($"E: {diner.Name} wants Spring Salad");
+        screen.Offered.ShouldContain($"E: {diner.Name} wants Spring Salad");
     }
 
     private void Refresh()

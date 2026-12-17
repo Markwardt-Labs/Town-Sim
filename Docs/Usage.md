@@ -60,7 +60,7 @@ The **Self** tab, after the Pack, shows your character with their health and ene
 | Get on or off your horse or steam vehicle | H | Press the left stick |
 | Change which you ride | G | **Choose** under Rides on the Self tab |
 | Map | M | Press the right stick |
-| Show or hide the tile marker, the outline on the tile a held hoe, watering can, axe, pickaxe, net, bow, seed or the like would act on (hidden at first, and a hint beside the hotbar names the key while such a tool is out) | V | none |
+| Show or hide the tile marker, the outline on the tile a held hoe, watering can, axe, pickaxe, net, bow, seed or the like would act on (hidden at first; a key cap beside the hotbar shows the key while such a tool is out) | V | none |
 | Fold or open the mission panel (the key shows in its corner, and alone when it is folded; clicking it does the same) | Q | none |
 | Chat | Enter | none |
 | Gesture: wave, heart, laugh, look out, dance, angel | F1 to F6, or the pause screen | the pause screen |
@@ -80,7 +80,7 @@ A day has three parts, morning, afternoon and evening, shown by an icon in the t
 
 As you stand or move about, whatever you have in hand that is not a tool, a gold pan, a hat or the umbrella is carried over your head for everyone to see.
 
-The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy and health by eating (use the item while holding it) or sleeping. Running out of energy never slows you down or costs you anything: the tools just wait, and each part of the day that passes gives back a third of your energy and health (half with the aether lamps), while a night's sleep gives back all of it.
+The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy and health by eating (use the item while holding it) or sleeping. Health and energy show as icons above the hotbar only once one falls below two thirds of its full amount: yellow, and red below a third. Running out of energy never slows you down or costs you anything: the tools just wait, and each part of the day that passes gives back a third of your energy and health (half with the aether lamps), while a night's sleep gives back all of it.
 
 Interact with a **bench, armchair, picnic blanket, rocking chair, log stool, deck chair, garden swing or hammock** to sit on it (the rocking chair rocks, the swing swings and the hammock sways with you lying in it); walk, or press use or interact, to get up. A few seconds of sitting gives back 20 energy and 10 health, once in each part of a day, and none is used up while you are already rested. A seat holds one farmer. With Rowan living here, a workbench builds the garden swing from 30 wood and 12 fiber; with Finn, a hammock from 16 wood and 40 fiber.
 

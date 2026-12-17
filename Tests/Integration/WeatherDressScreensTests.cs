@@ -76,13 +76,13 @@ internal sealed class WeatherDressScreensTests(Node testScene) : TestClass(testS
         await TestScene.Frames(10);
 
         Sheltered().ShouldBe(2);
-        screen.Words().ShouldNotContain("Share your umbrella");
+        screen.Offered.ShouldNotContain("Share your umbrella");
 
         game.State.Villagers["finn"].X = player.X + 1;
         player.Facing = Direction.Right;
         await TestScene.Frames(10);
 
-        screen.Words().ShouldContain("Share your umbrella with Finn");
+        screen.Offered.ShouldContain("Share your umbrella with Finn");
     }
 
     /// <summary>Where snow lies, a villager who wears no accessory is pictured anew in a muffler.</summary>

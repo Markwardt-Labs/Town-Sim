@@ -59,6 +59,6 @@ internal sealed class TeaBushScreenTests(Node testScene) : TestClass(testScene)
 
         screen._Process(0.016);
 
-        screen.Words().ShouldContain("E: Check the bush");
+        screen.Offered.ShouldContain("E: Check the bush");
     }
 }

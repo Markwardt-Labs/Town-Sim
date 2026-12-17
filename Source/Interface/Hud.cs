@@ -4,15 +4,14 @@ namespace Markwardt.TownSim;
 internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand> send) : Control
 {
     private readonly List<SlotButton> slots = [];
-    private readonly ProgressBar health = new();
-    private readonly ProgressBar energy = new();
-    private readonly List<Control> gauges = [];
+    private readonly TextureRect healthIcon = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect, MouseFilter = MouseFilterEnum.Ignore };
+    private readonly TextureRect energyIcon = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect, MouseFilter = MouseFilterEnum.Ignore };
     private readonly List<(Label Label, float Left, float Width, bool Said)> toasts = [];
     private readonly List<string> unsent = [];
     private VBoxContainer messages = null!;
     private TextureRect dial = null!;
-    private Label hint = null!;
-    private Label marking = null!;
+    private HBoxContainer vitals = null!;
+    private Control markerKey = null!;
     private Label clock = null!;
     private Label named = null!;
     private float namedSeconds;
@@ -44,8 +43,11 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <summary>Gets or sets a value indicating whether a menu or a talk is over the screen, which puts away the hotbar.</summary>
     public bool Covered { get; set; }
 
-    /// <summary>Gets or sets the words that say which key shows or hides the tile marker, or empty where there is none to offer.</summary>
-    public string MarkerHint { get; set; } = "";
+    /// <summary>Gets or sets a value indicating whether a held tool aims at a tile, which shows the key of the tile marker beside the hotbar.</summary>
+    public bool Aiming { get; set; }
+
+    /// <summary>Gets or sets what the tile marker's key does when it is clicked.</summary>
+    public Action? MarkerToggled { get; set; }
 
     /// <summary>Gets or sets a value indicating whether a menu page is open.</summary>
     public bool Paged { get; set; }
@@ -154,20 +156,33 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         Pin(toolbar, 0.5f, 1, new Vector2(-102, -31), new Vector2(204, 28));
 
-        Bar(health, new Color(0.85f, 0.25f, 0.25f), new Vector2(-32, -76), "HP", "heart");
-        Bar(energy, new Color(0.5f, 0.8f, 0.3f), new Vector2(-16, -76), "EN", "ui_energy");
+        vitals = ui.Row(4);
+        vitals.Name = "Vitals";
+        vitals.MouseFilter = MouseFilterEnum.Ignore;
+        vitals.GrowHorizontal = GrowDirection.Both;
+        healthIcon.CustomMinimumSize = new Vector2(16, 20);
+        energyIcon.CustomMinimumSize = new Vector2(20, 20);
+        vitals.AddChild(healthIcon);
+        vitals.AddChild(energyIcon);
+        Pin(vitals, 0.5f, 1, new Vector2(0, -52), new Vector2(0, 20));
 
-        hint = Outlined(ui.Text("", 7, new Color(1, 0.95f, 0.7f)));
-        hint.HorizontalAlignment = HorizontalAlignment.Center;
-        Pin(hint, 0.5f, 1, new Vector2(-120, -44), new Vector2(240, 12));
-
-        marking = Outlined(ui.Text("", 7, new Color(0.8f, 0.95f, 1)));
-        marking.HorizontalAlignment = HorizontalAlignment.Right;
-        Pin(marking, 1, 1, new Vector2(-154, -44), new Vector2(150, 12));
+        string marker = InputMap.ActionGetEvents("tile_marker").OfType<InputEventKey>().Select(press => OS.GetKeycodeString(press.PhysicalKeycode)).FirstOrDefault() ?? "";
+        markerKey = ui.KeyCap(marker);
+        markerKey.Name = "MarkerKey";
+        markerKey.Visible = false;
+        markerKey.GuiInput += press =>
+        {
+            if (press is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+            {
+                MarkerToggled?.Invoke();
+                markerKey.AcceptEvent();
+            }
+        };
+        Pin(markerKey, 0.5f, 1, new Vector2(108, -24), new Vector2(13, 13));
 
         clock = Outlined(ui.Text("", 8, new Color(1, 0.9f, 0.5f)));
         clock.HorizontalAlignment = HorizontalAlignment.Center;
-        Pin(clock, 0.5f, 1, new Vector2(-120, -58), new Vector2(240, 12));
+        Pin(clock, 0.5f, 1, new Vector2(-120, -44), new Vector2(240, 12));
 
         named = Outlined(ui.Text("", 7, ui.Light));
         named.Name = "HeldName";
@@ -190,19 +205,13 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         missionSeconds -= (float)delta;
         PlaceMission();
 
-        foreach (Control gauge in gauges)
-        {
-            // A wide page reaches over the bars, and half a bar would only peek out from behind it.
-            gauge.Visible = !(Paged && Beside > 0 && Size.X - Beside > gauge.Position.X);
-        }
-
         recapSeconds = MathF.Max(0, recapSeconds - (float)delta);
         // The board of the day gone steps aside for any page that is opened over it.
         recap.Visible = recapSeconds > 0 && !Covered;
         recap.OffsetTop = recap.OffsetBottom = 46;
         recap.Modulate = Colors.White with { A = Math.Clamp(recapSeconds, 0, 1) };
         // A race's clock takes the newest messages' line. A talk's panel lies over the foot of the screen, so news is read at the top until it ends, above the name tab of a tall one.
-        messages.OffsetBottom = Talking ? MathF.Min(talkingFoot, Size.Y - Under - 2) - Size.Y : clock.Visible ? -59 : chat.Visible ? -53 : -46;
+        messages.OffsetBottom = Talking ? MathF.Min(talkingFoot, Size.Y - Under - 2) - Size.Y : clock.Visible && !raised ? clock.OffsetTop - 1 : chat.Visible ? -53 : -46;
         // With the hotbar put away for a board, what is typed goes where it was, under the board rather than behind it.
         chat.OffsetTop = Beside > 0 ? -18 : -50;
         chat.OffsetBottom = chat.OffsetTop + 14;
@@ -335,10 +344,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
 
         named.Modulate = Colors.White with { A = Math.Clamp(namedSeconds * 2, 0, 1) };
-        float top = raised ? toolbar.OffsetBottom + 2
-            : clock.Visible ? -71
-            : hint.Text.Length > 0 ? -57
-            : -44;
+        float top = raised ? toolbar.OffsetBottom + 2 + (vitals.Visible ? 22 : 0)
+            : clock.Visible ? clock.OffsetTop - 13
+            : Ground();
         named.AnchorTop = named.AnchorBottom = raised ? 0 : 1;
         named.OffsetTop = top;
         named.OffsetBottom = top + 12;
@@ -387,19 +395,29 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         stowed = self.Stowed;
     }
 
-    // The prompts and timings keep to the bottom, closing the gap the toolbar leaves.
+    // The timings keep to the bottom, closing the gap the toolbar leaves, and the vitals and the marker key stay with the toolbar.
     private void Arrange()
     {
         toolbar.AnchorTop = toolbar.AnchorBottom = raised ? 0 : 1;
         toolbar.OffsetTop = raised ? 4 : -31;
         toolbar.OffsetBottom = toolbar.OffsetTop + 28;
-        hint.OffsetTop = raised ? -16 : -44;
-        hint.OffsetBottom = hint.OffsetTop + 12;
-        marking.OffsetTop = hint.OffsetTop;
-        marking.OffsetBottom = hint.OffsetBottom;
-        clock.OffsetTop = raised ? -30 : -58;
+        vitals.AnchorTop = vitals.AnchorBottom = raised ? 0 : 1;
+        vitals.OffsetTop = raised ? toolbar.OffsetBottom + 3 : -52;
+        vitals.OffsetBottom = vitals.OffsetTop + 20;
+        markerKey.AnchorTop = markerKey.AnchorBottom = raised ? 0 : 1;
+        markerKey.OffsetTop = toolbar.OffsetTop + 7.5f;
+        markerKey.OffsetBottom = markerKey.OffsetTop + 13;
+        clock.OffsetTop = raised ? -16 : Ground();
         clock.OffsetBottom = clock.OffsetTop + 12;
     }
+
+    // Where the lowest line of words above the hotbar stands, over the vitals when there are any.
+    private float Ground()
+        => vitals.Visible ? -66 : -44;
+
+    // A resource shows only once it has fallen below two thirds, in yellow, and in red below a third.
+    private Texture2D? Vital(int now, int most, string icon)
+        => now * 3 > most * 2 ? null : services.Art.Get(now * 3 > most ? icon + "_warn" : icon + "_low");
 
     /// <summary>Shows for a while what was done in the day just ended.</summary>
     /// <param name="lines">A picture and a line for each thing, none of which shows nothing.</param>
@@ -433,8 +451,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <summary>Brings everything up to date.</summary>
     /// <param name="state">The game.</param>
     /// <param name="self">This machine's player.</param>
-    /// <param name="prompt">What can be done here, or empty.</param>
-    public void Refresh(GameState state, PlayerState self, string prompt)
+    public void Refresh(GameState state, PlayerState self)
     {
         dial.Texture = services.Art.Get(state.Dial);
         ShowMission(state);
@@ -446,15 +463,12 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             slots[index].Show(self.Inventory[index], services.Catalog, services.Art, self.Selected == index && !self.Stowed, self.Inventory[index] is { } held ? self.SettingOf(services.Catalog, held.Item) : null);
         }
 
-        health.MaxValue = self.MaxHealth;
-        health.Value = self.Health;
-        energy.MaxValue = self.MaxEnergy;
-        energy.Value = self.Energy;
-        hint.Text = prompt;
-        // The prompt would peek out from behind what is being typed.
-        hint.Visible = !chat.Visible;
-        marking.Text = MarkerHint;
-        marking.Visible = MarkerHint.Length > 0 && !chat.Visible && !Covered;
+        healthIcon.Texture = Vital(self.Health, self.MaxHealth, "ui_health");
+        energyIcon.Texture = Vital(self.Energy, self.MaxEnergy, "ui_energy");
+        healthIcon.Visible = healthIcon.Texture is not null;
+        energyIcon.Visible = energyIcon.Texture is not null;
+        vitals.Visible = (healthIcon.Visible || energyIcon.Visible) && !Covered;
+        markerKey.Visible = Aiming && !Covered;
         string timing = self.Dash is { } run ? $"{(run.Next == run.Flags.Count - 1 ? "Back to the post" : $"Flag {run.Next + 1} of {run.Flags.Count - 1}")}   {self.DashSeconds:0.0}s   Gold {run.Gold:0.0}s"
             : self.Map == "arena" ? Bout(state)
             : state.Supper.Running ? Service(state, self)
@@ -462,6 +476,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             : services.Catalog.Vehicle(self.Driving) is { Fuel: > 0 } ? $"Boiler {self.Steam}   Coal {self.Inventory.CountOf("coal")}"
             : "";
         clock.Visible = timing.Length > 0;
+        clock.OffsetTop = raised ? -16 : Ground();
+        clock.OffsetBottom = clock.OffsetTop + 12;
         // Nor may the timer be hidden under it: it moves along until the chat box closes.
         clock.OffsetLeft = chat.Visible ? -10 : -120;
         clock.OffsetRight = clock.OffsetLeft + 240;
@@ -554,22 +570,5 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         control.OffsetTop = offset.Y;
         control.OffsetRight = offset.X + size.X;
         control.OffsetBottom = offset.Y + size.Y;
-    }
-
-    private void Bar(ProgressBar bar, Color color, Vector2 offset, string tooltip, string icon)
-    {
-        bar.ShowPercentage = false;
-        bar.FillMode = (int)ProgressBar.FillModeEnum.BottomToTop;
-        bar.TooltipText = tooltip;
-        bar.SizeFlagsVertical = SizeFlags.Fill;
-        bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = color });
-        PanelContainer gauge = new() { Theme = services.Ui.Theme, ThemeTypeVariation = "Gauge" };
-        VBoxContainer column = services.Ui.Column(2);
-        gauge.AddChild(column);
-        bar.SizeFlagsVertical = SizeFlags.ExpandFill;
-        column.AddChild(bar);
-        column.AddChild(services.Ui.Picture(services.Art.Get(icon), new Vector2(9, 9)));
-        Pin(gauge, 1, 1, offset, new Vector2(15, 70));
-        gauges.Add(gauge);
     }
 }

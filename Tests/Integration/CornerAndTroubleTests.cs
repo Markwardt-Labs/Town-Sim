@@ -70,7 +70,7 @@ internal sealed class CornerAndTroubleTests(Node testScene) : TestClass(testScen
         foreach (DayPhase phase in Enum.GetValues<DayPhase>())
         {
             game.State.Phase = phase;
-            hud.Refresh(game.State, game.Player, "");
+            hud.Refresh(game.State, game.Player);
             hud._Process(0.05);
             dial.Texture.ShouldBe(screens.Art.Get(game.State.Dial));
         }
@@ -83,7 +83,7 @@ internal sealed class CornerAndTroubleTests(Node testScene) : TestClass(testScen
         hud.Words().ShouldNotContain("Spring");
 
         hud.Paged = true;
-        hud.Refresh(game.State, game.Player, "");
+        hud.Refresh(game.State, game.Player);
         dial.Visible.ShouldBeFalse();
         hud.QueueFree();
         await TestScene.Frames();

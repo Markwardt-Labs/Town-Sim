@@ -6173,6 +6173,8 @@ static partial class Art
 
         string[] heart = [".11..11.", "13211221", "13222221", "12222221", ".122221.", "..1221..", "...11...", "........"];
         Add("heart", New(8, 8).Stamp(0, 0, With(('1', "7c1c34"), ('2', "e83c54"), ('3', "ffb4bc")), heart));
+        Add("ui_health_warn", New(8, 8).Stamp(0, 0, With(('1', "7c5410"), ('2', "f8c830"), ('3', "fff0a0")), heart));
+        Add("ui_health_low", New(8, 8).Stamp(0, 0, With(('1', "6c1020"), ('2', "f02c3c"), ('3', "ffb4bc")), heart));
         Add("heart_empty", New(8, 8).Stamp(0, 0, With(('1', "5c3c4c"), ('2', Rgba.Hex("a08c94", 150)), ('3', Rgba.Hex("c8b8bc", 170))), heart));
         Add("exclaim", New(8, 16).Stamp(0, 0, With(('1', "5c3018"), ('2', "fcd430"), ('3', "fff8a0"), ('4', "e89820")),
             "........", "..1111..", ".132241.", ".132241.", ".132241.", ".132241.", ".132241.", "..1241..", "..1241..", "...11...", "........", "..1111..", ".132241.", ".122441.", "..1111..", "........"));
@@ -24867,7 +24869,6 @@ static partial class Art
         Canvas tail = New(5, 5).Rect(1, 0, 3, 3, "fdf0cc").Px(0, 2, outline).Px(4, 2, outline).Px(1, 3, outline).Px(2, 3, "fdf0cc").Px(3, 3, outline).Px(2, 4, outline);
         Add("ui_bubble_tail", tail);
         Add("ui_field", Framed(8, outline, [("c9944f", "fff4d6")], "ffefc9"));
-        Add("ui_bar", Framed(8, outline, [("e8a458", "b86a2c"), ("c8742f", "8a4418")], "2a1608"));
         Add("ui_check", Check(false));
         Add("ui_checked", Check(true));
         Add("ui_lock", Lock(true));
@@ -24892,6 +24893,8 @@ static partial class Art
         }
 
         Add("ui_energy", Bolt());
+        Add("ui_energy_warn", Bolt("f8d838", "fff4a0"));
+        Add("ui_energy_low", Bolt("e8402c", "ffb4a4"));
         Add("ui_fern", Fern());
         Add("ui_cork", Cork());
         Add("ui_note", Note());
@@ -25018,11 +25021,11 @@ static partial class Art
         return c.Outline();
     }
 
-    private static Canvas Bolt()
+    private static Canvas Bolt(string body = "f8d838", string spark = "fff4a0")
     {
         Canvas c = New(10, 10);
-        c.Poly("f8d838", (6, 1), (2, 5), (4, 5), (3, 9), (8, 4), (5, 4), (7, 1));
-        return c.Outline().Px(4, 4, "fff4a0").Px(5, 2, "fff4a0");
+        c.Poly(body, (6, 1), (2, 5), (4, 5), (3, 9), (8, 4), (5, 4), (7, 1));
+        return c.Outline().Px(4, 4, spark).Px(5, 2, spark);
     }
 
     // An arching frond that curls over at its tip, with a pair of two pixel thick leaflets at every step of the stem, longest at the middle and tapering to both ends.

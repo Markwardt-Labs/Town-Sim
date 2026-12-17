@@ -64,13 +64,13 @@ internal sealed class SeatingScreensTests(Node testScene) : TestClass(testScene)
             game.Farm.Objects[game.Farm.Index(seat)] = new MapObject { Kind = ObjectKind.Placed, Item = item, Health = 1 };
             session.MapRevision++;
             await TestScene.Frames(3);
-            screen.Words().ShouldContain("E: Sit down");
+            screen.Offered.ShouldContain("E: Sit down");
             int before = Pictures();
 
             game.Services.Seating.Sit(game.Context, player, game.Farm, seat).ShouldBeTrue();
             await TestScene.Frames(10);
 
-            screen.Words().ShouldContain("E: Get up");
+            screen.Offered.ShouldContain("E: Get up");
             Pictures().ShouldBe(before + (item == "bench" ? 0 : 1), item);
             screen.FindChildren("*", "", true, false).OfType<ActorSprite>().ShouldContain(actor => actor.Animation == "sit");
 
@@ -153,7 +153,7 @@ internal sealed class SeatingScreensTests(Node testScene) : TestClass(testScene)
         game.Farm.Objects[game.Farm.Index(seat)] = new MapObject { Kind = ObjectKind.Placed, Item = "hammock", Health = 1 };
         session.MapRevision++;
         await TestScene.Frames(3);
-        screen.Words().ShouldContain("E: Lie in the hammock");
+        screen.Offered.ShouldContain("E: Lie in the hammock");
 
         game.Services.Seating.Sit(game.Context, player, game.Farm, seat).ShouldBeTrue();
         await TestScene.Frames(10);
@@ -179,11 +179,11 @@ internal sealed class SeatingScreensTests(Node testScene) : TestClass(testScene)
         game.Farm.Objects[game.Farm.Index(seat)] = tree;
         session.MapRevision++;
         await TestScene.Frames(3);
-        screen.Words().ShouldContain("E: Shake the tree");
+        screen.Offered.ShouldContain("E: Shake the tree");
 
         tree.Yield = game.World.Day;
         await TestScene.Frames(3);
-        screen.Words().ShouldNotContain("E: Shake the tree");
+        screen.Offered.ShouldNotContain("E: Shake the tree");
     }
 
     /// <summary>Numbers rise from blows and meals, and a new day opens with the tally of the last.</summary>

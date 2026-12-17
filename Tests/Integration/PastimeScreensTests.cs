@@ -37,7 +37,7 @@ internal sealed class PastimeScreensTests(Node testScene) : TestClass(testScene)
         TestScene.AddChild(screen);
         screen._Process(0.05);
         await TestScene.Frames();
-        screen.Words().ShouldContain("E: Gather snow");
+        screen.Offered.ShouldContain("E: Gather snow");
 
         MapObject figure = new() { Kind = ObjectKind.Figure, Item = "snow_figure", Health = 3, Text = "straw_hat" };
         game.Farm.Objects[game.Farm.Index(spot)] = figure;
@@ -46,7 +46,7 @@ internal sealed class PastimeScreensTests(Node testScene) : TestClass(testScene)
         screen._Process(0.05);
         await TestScene.Frames();
 
-        screen.Words().ShouldContain($"E: Take back the {game.Services.Catalog.Items["straw_hat"].Name.ToLowerInvariant()}");
+        screen.Offered.ShouldContain($"E: Take back the {game.Services.Catalog.Items["straw_hat"].Name.ToLowerInvariant()}");
         screen.All<Sprite2D>().ShouldContain(sprite => sprite.RegionEnabled && sprite.RegionRect.Position == screens.Art.Region("hat_straw_hat").Position && sprite.Visible);
 
         // A scarecrow wears a lent hat on its bare head, rather than showing it over itself as a pedestal would.
@@ -56,7 +56,7 @@ internal sealed class PastimeScreensTests(Node testScene) : TestClass(testScene)
         screen._Process(0.05);
         await TestScene.Frames();
 
-        screen.Words().ShouldContain($"E: Take back the {game.Services.Catalog.Items["top_hat"].Name.ToLowerInvariant()}");
+        screen.Offered.ShouldContain($"E: Take back the {game.Services.Catalog.Items["top_hat"].Name.ToLowerInvariant()}");
         screen.All<Sprite2D>().ShouldContain(sprite => sprite.Texture == screens.Art.Get("scarecrow_bare_snowcap"));
         screen.All<Sprite2D>().Count(sprite => sprite.RegionEnabled && sprite.RegionRect.Position == screens.Art.Region("hat_top_hat").Position).ShouldBe(1);
         screen.All<Sprite2D>().ShouldNotContain(sprite => sprite.Texture == screens.Art.Get("item_top_hat") && sprite.Scale.X < 1);
