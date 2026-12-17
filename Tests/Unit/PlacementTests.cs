@@ -55,7 +55,7 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
         blocked.Blocked.ShouldBe([yard]);
     }
 
-    /// <summary>Tilled soil, buildings, doorways and the edge of the settlement are not free.</summary>
+    /// <summary>Tilled soil, the doorstep of a building and the edge of the settlement are not free, but the ground beyond the doorstep is.</summary>
     [Test]
     public void SomeGroundIsNeverFree()
     {
@@ -66,8 +66,12 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
         RegionInfo region = game.Services.Catalog.Region("settlement")!;
         Settlement.Layout(game.Context, "greenhouse", new Cell(region.X, region.Y))!.Valid.ShouldBeFalse();
 
-        Cell house = game.Services.Generator.DoorOf("rowan");
-        Settlement.Layout(game.Context, "greenhouse", new Cell(house.X, house.Y - 3))!.Valid.ShouldBeFalse();
+        Cell door = game.Farm.Buildings.Single(building => building.Id == "home").Door;
+        bool OnTheStep(Cell cell)
+            => Math.Abs(cell.X - door.X) <= 1 && cell.Y - door.Y is 1 or 2;
+
+        Settlement.Layout(game.Context, "greenhouse", new Cell(door.X - 1, door.Y + 1))!.Blocked.ShouldContain(new Cell(door.X, door.Y + 1));
+        Settlement.Layout(game.Context, "greenhouse", new Cell(door.X - 1, door.Y + 3))!.Blocked.Any(OnTheStep).ShouldBeFalse();
     }
 
     /// <summary>The construction goes where it was put, as long as the farmer was choosing and the ground is free.</summary>
@@ -128,13 +132,16 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
         game.State.Villagers["pell"].X.ShouldBe(door.X + 0.5f);
     }
 
-    /// <summary>A home goes only on free ground, and not on another villager's plot.</summary>
+    /// <summary>A home goes on any free ground, even where another neighbor's home would usually stand, but not over a building.</summary>
     [Test]
     public void AHomeNeedsFreeGroundOfItsOwn()
     {
         game.World.Tasks.Add("rowan_word");
         Cell bram = game.Services.Generator.DoorOf("bram");
-        Settlement.Layout(game.Context, "tent_pell", new Cell(bram.X - 3, bram.Y - 3))!.Valid.ShouldBeFalse();
+        Settlement.Layout(game.Context, "tent_pell", new Cell(bram.X - 3, bram.Y - 3))!.Valid.ShouldBeTrue();
+
+        BuildingState home = game.Farm.Buildings.Single(building => building.Id == "home");
+        Settlement.Layout(game.Context, "tent_pell", new Cell(home.X - 2, home.Y - 2))!.Valid.ShouldBeFalse();
 
         foreach (RecruitInfo recruit in game.Services.Catalog.Recruits)
         {

@@ -871,7 +871,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             {
                 Area = area,
                 Building = new Footprint(at.X + 2, at.Y + 2, 3, 2),
-                Blocked = new HashSet<Cell>(area.Cells.Where(cell => !Free(context, map, cell, mine, plot[5..]))),
+                Blocked = new HashSet<Cell>(area.Cells.Where(cell => !Free(context, map, cell, mine))),
                 Sprites = ["house_" + plot[5..] + "_0"],
             };
         }
@@ -883,7 +883,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         {
             Area = area,
             Building = new Footprint(at.X + project.Wings, at.Y, project.BuildingWidth, project.BuildingHeight),
-            Blocked = new HashSet<Cell>(area.Cells.Where(cell => !Free(context, map, cell, own, ""))),
+            Blocked = new HashSet<Cell>(area.Cells.Where(cell => !Free(context, map, cell, own))),
             Sprites = plot == "market" ? ["market_stall", "market_stall_b"] : [plot],
         };
     }
@@ -1074,8 +1074,8 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     private string[] Pieces(string project)
         => project == "market" ? ["market_a", "market_b"] : [project];
 
-    // Whether a tile may be part of a construction area: ordinary open ground inside the settlement with nothing on it but weeds, away from the doorways of homes and the ways out, and with nobody standing on it. The pieces of the one being moved do not count.
-    private bool Free(ISimContext context, MapState map, Cell cell, HashSet<string> own, string owner)
+    // Whether a tile may be part of a construction area: ordinary open ground inside the settlement with nothing on it but weeds, off the doorsteps of buildings and away from the ways out, and with nobody standing on it. The pieces of the one being moved do not count.
+    private bool Free(ISimContext context, MapState map, Cell cell, HashSet<string> own)
     {
         RegionInfo region = context.Catalog.Region("settlement")!;
 
@@ -1086,13 +1086,13 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             && map.ObjectAt(cell) is null or { Kind: ObjectKind.Weed or ObjectKind.Forage }
             && map.SoilAt(cell) is null
             && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 3)
-            && !Lot(context, cell, owner)
+            && !Doorstep(map, cell, own)
             && !context.Occupied(map, cell);
     }
 
-    // The ground round each home's door is kept for its tent and its signs.
-    private bool Lot(ISimContext context, Cell cell, string except)
-        => context.Catalog.Villagers.Select(villager => villager.Id).Append("player").Where(owner => owner != except).Any(owner => generator.DoorOf(context.State.World, owner) is var door && cell.X >= door.X - 4 && cell.X <= door.X + 4 && cell.Y >= door.Y - 5 && cell.Y <= door.Y + 2);
+    // The two rows in front of a building's door, a column to each side, stay clear so that nobody is shut out of it.
+    private bool Doorstep(MapState map, Cell cell, HashSet<string> own)
+        => map.Buildings.Any(building => !building.Id.StartsWith("site_", StringComparison.Ordinal) && !own.Contains(building.Id) && Math.Abs(cell.X - building.Door.X) <= 1 && cell.Y - building.Door.Y is 1 or 2);
 
     // Fences a construction area off: it becomes an obstacle of its own, which keeps everything else out of it, and the weeds in it are cleared.
     private void Stake(ISimContext context, MapState map, string plot, Footprint area)
