@@ -456,8 +456,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Journal:
                 Journal(page, state, self);
                 break;
-            case MenuPage.Relationships:
-                Relationships(page, state, self);
+            case MenuPage.People:
+                People(page, state, self);
                 break;
             case MenuPage.Calendar:
                 Calendar(page, state);
@@ -742,13 +742,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private bool Unlocked(MenuPage page)
         => page switch
         {
-            MenuPage.Relationships or MenuPage.Calendar => revealed > services.Catalog.Missions.ToList().FindIndex(mission => mission.Counter == "recruited"),
+            MenuPage.People or MenuPage.Calendar => revealed > services.Catalog.Missions.ToList().FindIndex(mission => mission.Counter == "recruited"),
             MenuPage.Map => opened,
             _ => true,
         };
 
     private MenuPage[] Tabbed()
-        => [MenuPage.Pack, MenuPage.Self, MenuPage.Journal, MenuPage.Relationships, MenuPage.Calendar, MenuPage.Map];
+        => [MenuPage.Pack, MenuPage.Self, MenuPage.Journal, MenuPage.People, MenuPage.Calendar, MenuPage.Map];
 
     private void Map(VBoxContainer page, GameState state, PlayerState self)
     {
@@ -1452,7 +1452,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
-    private void Relationships(VBoxContainer page, GameState state, PlayerState self)
+    private void People(VBoxContainer page, GameState state, PlayerState self)
     {
         SimContext reading = new(state, services.Catalog, Random.Shared);
         List<VillagerInfo> here = [.. services.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived).OrderByDescending(info => services.Settlement.Teaches(reading, self, info.Id))];

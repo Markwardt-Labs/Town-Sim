@@ -228,7 +228,7 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
         game.Arrive("rowan", "marigold", "halvard");
         player.Relationships["rowan"] = new Relationship { Heard = 1 };
         player.Relationships["marigold"] = new Relationship { Heard = 1, Status = RelationshipStatus.Married };
-        screen.Menu.Open(MenuPage.Relationships);
+        screen.Menu.Open(MenuPage.People);
         await TestScene.Frames(3);
 
         string words = screen.Menu.Words();

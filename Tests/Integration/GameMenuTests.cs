@@ -851,7 +851,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     public void TheJournalHidesWhatIsUndiscovered()
     {
         game.State.Villagers["bram"].Arrived = false;
-        menu.Open(MenuPage.Relationships);
+        menu.Open(MenuPage.People);
         Refresh();
 
         menu.Words().ShouldContain("Rowan");
@@ -949,21 +949,21 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
     /// <summary>The relationships tab lists every neighbor with their hearts, puts those with something to teach first, and says what it is.</summary>
     [Test]
-    public void TheRelationshipsTabShowsWhoHasSomethingToTeach()
+    public void ThePeopleTabShowsWhoHasSomethingToTeach()
     {
         foreach (VillagerState known in game.State.Villagers.Values)
         {
             known.Arrived = false;
         }
 
-        menu.Open(MenuPage.Relationships);
+        menu.Open(MenuPage.People);
         Refresh();
         menu.Words().ShouldContain("Nobody has moved in yet.");
 
         game.Arrive("rowan", "odile");
         player.Lessons.Remove("odile");
         player.Relationship("odile").Points = 2500;
-        menu.Open(MenuPage.Relationships);
+        menu.Open(MenuPage.People);
         Refresh();
 
         string words = menu.Words();

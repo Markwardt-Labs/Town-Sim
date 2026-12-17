@@ -82,12 +82,12 @@ internal sealed class NewestScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheNeighborsPageCountsSecrets()
     {
-        menu.Open(MenuPage.Relationships);
+        menu.Open(MenuPage.People);
         Refresh();
         menu.Words().ShouldNotContain("Secrets");
 
         player.Relationship("rowan").Heard = 1;
-        menu.Open(MenuPage.Relationships);
+        menu.Open(MenuPage.People);
         Refresh();
 
         menu.Words().ShouldContain("Secrets 1/2");

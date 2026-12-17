@@ -25,7 +25,7 @@ A step completes once its counter has reached its target, whatever order things 
 | 7 | Plant parsnips | 6 planted | |
 | 8 | Harvest parsnips | 6 harvested | |
 | 9 | Put up a home | 1 tent built | |
-| 10 | Recruit a neighbor | 1 recruited | Relationships and Calendar tabs; the recruit's followers are listed |
+| 10 | Recruit a neighbor | 1 recruited | People and Calendar tabs; the recruit's followers are listed |
 | 11 | Welcome three neighbors | 3 residents | |
 | 12 | Build a thriving settlement | 8 residents | |
 | 13 | Better homes | 1 home upgrade | |
@@ -41,7 +41,7 @@ A step completes once its counter has reached its target, whatever order things 
 | Tab | Available |
 | --- | --- |
 | Pack, Self, Journal | From the start |
-| Relationships, Calendar | After the first neighbor is recruited |
+| People, Calendar | After the first neighbor is recruited |
 | Map | After the first obstacle is cleared; it draws only the settlement and cleared areas |
 | Crafting panel | At a workbench, furnace or campfire |
 | Message board | At the board |
@@ -90,7 +90,7 @@ A villager is on the board once the neighbors who come before them live here ("L
 
 - **Favors.** Each resident asks for favors, shown as flyers under their name on the board: some things brought to them from the pack, in as many goes as needed. A favor is shown once the favors before it are done and, for the later ones, once their home has reached a level; a done favor disappears. Favors are the main way the campaign opens up: they list new villagers on the board, let obstacles be cleared, offer shared buildings and offer each better home. The full list is below.
 - **Home levels.** A tent is raised to a cottage, then a house, then a villa. Each level is offered once the villager's favor for it is done (a "Fixings" favor, different at every level), then costs materials and gold. Each raises the meal they expect, widens their stock and unlocks their finer recipes.
-- **Learning.** Whatever a villager can newly teach (after moving in, and again after each upgrade) must be learned by talking to them, with the **Learn** button in the talk. Until then those recipes cannot be crafted. Lessons belong to each player. Songs are learned on talking, as hearts allow. The Relationships tab marks who has something to teach.
+- **Learning.** Whatever a villager can newly teach (after moving in, and again after each upgrade) must be learned by talking to them, with the **Learn** button in the talk. Until then those recipes cannot be crafted. Lessons belong to each player. Songs are learned on talking, as hearts allow. The People tab marks who has something to teach.
 - **Unhappy villagers.** Three days without a meal closes a villager's shop, lessons, errands and services until they are fed.
 
 | Level | Home | Materials | Gold | Meal they expect |
