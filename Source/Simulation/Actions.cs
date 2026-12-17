@@ -480,6 +480,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 }
 
                 break;
+            case ObjectKind.Bush:
+                Pick(context, player, map, target, found);
+                break;
             case ObjectKind.Placed when found.Item.IsSeat:
                 // Whoever is standing about on a blanket is reached first. A dish in hand is set out on a picnic blanket; anything else sits down.
                 if (!Share(context, player, target) && !Greet(context, player, along) && !pets.Tend(context, player, target) && !picnics.Lay(context, player, map, target, found))
@@ -1808,6 +1811,27 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         => tree switch { "tree_oak" => "acorn", "tree_pine" or "tree_fir" or "tree_snow" => "pinecone", _ => null };
 
     // A grown tree lets something fall the first time it is shaken in a day, or nothing but leaves.
+    // A bush gives a few berries by hand once a day outside winter, and is left standing, unlike a swing of the axe.
+    private void Pick(ISimContext context, PlayerState player, MapState map, Cell target, MapObject bush)
+    {
+        WorldFacts world = context.State.World;
+        player.Do(PlayerAct.Using, 0.4f);
+
+        if (world.Season == Season.Winter || bush.Yield == world.Day)
+        {
+            return;
+        }
+
+        bush.Yield = world.Day;
+        context.Touch(map, target);
+        int picked = context.Random.Next(3) == 0 ? 3 : 2;
+        context.Give(player, "blackberry", picked);
+        world.Count("berries", picked);
+        world.Count("forage");
+        context.Effect("leaf", map.Id, target.X + 0.5f, target.Y + 0.5f);
+        context.Sound("pick", map.Id, target.X, target.Y);
+    }
+
     private void Shake(ISimContext context, PlayerState player, MapState map, Cell target, MapObject tree)
     {
         context.Effect("leaf", map.Id, target.X + 0.5f, target.Y - 0.5f);

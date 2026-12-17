@@ -1732,7 +1732,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             // The forest that walls a map in turns with the year as the trees within it do.
             ObjectKind.Tree or ObjectKind.Scenery when found.Item.StartsWith("tree_", StringComparison.Ordinal) => Seasonal(found.Item, season),
-            ObjectKind.Bush => season is Season.Summer or Season.Fall ? "bush_berry" : "bush",
+            ObjectKind.Bush => season is not Season.Winter ? "bush_berry" : "bush",
             ObjectKind.Forage => "item_" + found.Item,
             ObjectKind.Keepsake => "item_keepsake_" + found.Item,
             ObjectKind.RainbowEnd => found.Item.Length > 0 ? "rainbow_end_" + found.Item : "rainbow_end",

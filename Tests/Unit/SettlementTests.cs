@@ -472,6 +472,35 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Farm.Objects.Values.Count(found => found is { Kind: ObjectKind.Forage, Item: "blackberry" }).ShouldBeGreaterThanOrEqualTo(2);
     }
 
+    /// <summary>A bush gives berries by hand once a day outside winter and stays standing, where the axe takes it down.</summary>
+    [Test]
+    public void ABushIsPickedByHandOnceADay()
+    {
+        Cell bush = TestAt.Of("settlement", 20, 21);
+        game.Stand(player, TestAt.Of("settlement", 20, 20));
+        game.Farm.Objects[game.Farm.Index(bush)] = new MapObject { Kind = ObjectKind.Bush, Item = "bush", Health = 4 };
+        int before = player.Inventory.CountOf("blackberry");
+
+        game.Send(player, CommandKind.Interact, bush);
+        int picked = player.Inventory.CountOf("blackberry") - before;
+
+        picked.ShouldBeInRange(2, 3);
+        game.Farm.ObjectAt(bush).ShouldNotBeNull();
+        game.World.Total("berries").ShouldBe(picked);
+
+        game.Run(1);
+        game.Send(player, CommandKind.Interact, bush);
+        player.Inventory.CountOf("blackberry").ShouldBe(before + picked, "once a day");
+
+        game.World.Day = 85;
+        game.Send(player, CommandKind.Interact, bush);
+        player.Inventory.CountOf("blackberry").ShouldBe(before + picked, "none in winter");
+
+        game.World.Day = 2;
+        game.Send(player, CommandKind.Interact, bush);
+        player.Inventory.CountOf("blackberry").ShouldBeGreaterThan(before + picked);
+    }
+
     /// <summary>The hoe and the watering can are Marigold's to teach, so no farming starts before she lives here.</summary>
     [Test]
     public void FarmingWaitsForMarigold()

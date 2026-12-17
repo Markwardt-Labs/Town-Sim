@@ -1004,9 +1004,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private string Deed(PlayerState self, PetState pet)
         => !pet.Petted ? "Pet " : pet.Follows == self.Id ? "Send home " : "Call ";
 
-    // Trees are all about, so only the one faced is offered, and only while it has not been shaken today.
+    // Trees and bushes are all about, so only the one faced is offered, and only while it has not been shaken or picked today.
     private string Shaking(GameState state, MapState map, Cell cell)
-        => map.ObjectAt(cell) is { Kind: ObjectKind.Tree } tree && tree.Yield != state.World.Day ? "E: Shake the tree" : "";
+        => map.ObjectAt(cell) switch
+        {
+            { Kind: ObjectKind.Tree } tree when tree.Yield != state.World.Day => "E: Shake the tree",
+            { Kind: ObjectKind.Bush } bush when bush.Yield != state.World.Day && state.World.Season != Season.Winter => "E: Pick berries",
+            _ => "",
+        };
 
     private string Feeder(GameState state, PlayerState self, Cell cell)
     {
