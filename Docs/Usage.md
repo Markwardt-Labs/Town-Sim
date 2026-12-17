@@ -48,7 +48,7 @@ The **Self** tab, after the Pack, shows your character with their health and ene
 | Walk | WASD or arrow keys | Left stick or D-pad |
 | Face | The way you last walked; on a diagonal, to the side | The same |
 | Sprint | Hold Shift while walking | Hold either trigger while walking |
-| Use the held item (tool, bow, seed, food, placeable, a stone or the rowboat at the water, a gold pan at a glint) at the tile you face, or once the mouse is used at the tile under it, or the nearest one toward it within one step | Space, C or left click | X |
+| Use the held item (tool, bow, seed, food, placeable, a stone or the rowboat at the water, a gold pan at a glint) at the tile you face; once the mouse is used, a blade strikes toward it, an arrow or snowball goes to it, and what is sown or set down goes under it (or the nearest tile toward it within one step) | Space, C or left click | X |
 | Talk, give, harvest, open, craft at a station, enter, sleep, sit, shake a tree | E, X or right click | A |
 | Pick a hotbar slot (again to put it away) | 1-9, 0, -, = or mouse wheel | Shoulder buttons |
 | Pack | I or Tab | Y |

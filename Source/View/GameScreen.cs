@@ -658,7 +658,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             _ => held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" or "gold_pan" || held.StartsWith("jar_", StringComparison.Ordinal),
         };
 
-    // Whatever is used goes at the tile under the mouse, as near the farmer as it can reach, or at the tile faced when there is no mouse.
+    // A tool works on the tile faced. A blade strikes toward the mouse, an arrow or snowball flies to it, and what is sown or set down goes at the tile under it, as near the farmer as that can be reached. Without a mouse all of them go to the tile faced.
     private void Use(PlayerState self)
     {
         Cell target = session.State?.Maps.GetValueOrDefault(self.Map) is { } map ? Aimed(self, map) : Ahead(self);
@@ -736,7 +736,29 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => pointer is { } at ? new Cell((int)MathF.Floor((world.Corner.X + at.X) / 16), (int)MathF.Floor((world.Corner.Y + at.Y) / 16)) : null;
 
     private Cell Aimed(PlayerState self, MapState map)
-        => Pointed() is { } pointed ? map.Underfoot(self.X, self.Y).Reaching(pointed) : Ahead(self);
+    {
+        if (self.Held is not { } held || Pointed() is not { } pointed || !services.Catalog.Items.TryGetValue(held, out ItemInfo? item))
+        {
+            return Ahead(self);
+        }
+
+        Cell here = map.Underfoot(self.X, self.Y);
+        string kind = held.Split('_')[0];
+
+        if (kind is "sword" or "spear" or "war" or "khopesh" or "obsidian" or "gladius")
+        {
+            float dx = pointed.X + 0.5f - self.X;
+            float dy = pointed.Y + 0.5f - (self.Y - 0.2f);
+            return MathF.Abs(dx) > MathF.Abs(dy) ? new Cell(here.X + (dx < 0 ? -1 : 1), here.Y) : new Cell(here.X, here.Y + (dy < 0 ? -1 : 1));
+        }
+
+        if (held is "bow" or "snowball" or "wet_sand")
+        {
+            return pointed;
+        }
+
+        return item.Kind is ItemKind.Seed or ItemKind.Placeable or ItemKind.Painting or ItemKind.Sapling or ItemKind.Special ? here.Reaching(pointed) : Ahead(self);
+    }
 
     private Cell Ahead(PlayerState self)
     {
