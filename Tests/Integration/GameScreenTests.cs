@@ -179,6 +179,26 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Menu.IsOpen.ShouldBeFalse();
     }
 
+    /// <summary>A crafting station's panel stands alone, with none of the tabs, and is left behind with its station.</summary>
+    [Test]
+    public void TheCraftingPanelHasNoTabs()
+    {
+        Press("inventory");
+        Tick();
+        screen.Menu.Buttons("Pack").Single().IsVisibleInTree().ShouldBeTrue();
+        Press("inventory");
+        Tick();
+
+        Happen(new SimEvent { Kind = SimEventKind.OpenCrafting, Text = "workbench" });
+        screen.Menu.Page.ShouldBe(MenuPage.Craft);
+        screen.Menu.IsOpen.ShouldBeTrue();
+        screen.Menu.Buttons("Pack").Single().IsVisibleInTree().ShouldBeFalse();
+
+        player.Activity = PlayerActivity.Downed;
+        Tick();
+        screen.Menu.IsOpen.ShouldBeFalse();
+    }
+
     /// <summary>The menu keys open and close their pages, and the host is told while a menu is open.</summary>
     [Test]
     public void MenuKeysOpenPages()

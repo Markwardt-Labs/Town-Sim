@@ -40,7 +40,7 @@ A villager must be given a meal a day (`Feed`, again only at the board; `Craving
 
 The first steps are `MissionInfo` entries in order; `WorldFacts.Mission` counts those done and `Advance` (twice a second, from the simulation step) completes the next while its counter, a running total or the number of residents, has reached its target, so a step is never lost to the order things happen in. `Advance` also records every item type a player carries in `PlayerState.Seen`, which is what the craft page lists recipes by. The tabs the menu offers follow `Mission`.
 
-Crafting happens only at a station. `StationOf` gives a recipe's (a furnace for bars, a campfire, which a fireplace counts as, for food, a workbench for the rest), `Economy.Craft` refuses unless one stands within a few tiles of the player, and the craft page, which has no tab, is opened by interacting with a station (`SimEventKind.OpenCrafting`, whose text names it) and lists only that station's recipes. The settlement is generated with a workbench in front of the player's tent, which is where the first steps are made.
+Crafting happens only at a station. `StationOf` gives a recipe's (a furnace for bars, a campfire, which a fireplace counts as, for food, a workbench for the rest), `Economy.Craft` refuses unless one stands within a few tiles of the player, and the craft page, which is a panel apart from the tabs (so it is shut when the player is carried off or knocked down, as a shop is), is opened by interacting with a station (`SimEventKind.OpenCrafting`, whose text names it) and lists only that station's recipes. The settlement is generated with a workbench in front of the player's tent, which is where the first steps are made.
 
 ## Villagers' days
 

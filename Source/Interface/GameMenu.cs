@@ -242,7 +242,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     public void Open(MenuPage page, string subject = "", Cell cell = default)
     {
         // What the settlement has not reached yet is not on offer.
-        if (page <= MenuPage.Map && !Unlocked(page))
+        if (Tabbed().Contains(page) && !Unlocked(page))
         {
             return;
         }
@@ -393,7 +393,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         VBoxContainer page = services.Ui.Column(3);
         page.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         scroll.AddChild(page);
-        tabs.Visible = Page <= MenuPage.Map;
+        tabs.Visible = Tabbed().Contains(Page);
 
         revealed = state.World.Mission;
 

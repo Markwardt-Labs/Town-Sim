@@ -704,8 +704,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldContain("Gather wood (0/20)");
         menu.Words().ShouldContain("Swing your axe at the trees");
 
-        menu.FindChild(nameof(MenuPage.Workshop), true, false).ShouldBeNull("building has no tab");
-        menu.FindChild("Build", true, false).ShouldBeNull("building has no tab");
+        menu.Buttons("Build").ShouldBeEmpty("building has no tab");
 
         game.World.Mission = 7;
         Refresh();
@@ -718,7 +717,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     public void EachStationListsItsOwnRecipes()
     {
         player.Seen.UnionWith(["wood", "stone", "copper_ore", "wheat", "flour", "egg", "milk"]);
-        menu.FindChild(nameof(MenuPage.Craft), true, false).ShouldBeNull("crafting has no tab");
+        menu.Buttons("Craft").ShouldBeEmpty("crafting has no tab");
         menu.Open(MenuPage.Craft, "furnace");
         Refresh();
         menu.All<SlotButton>().ShouldAllBe(slot => slot.Name.ToString().EndsWith("_bar", StringComparison.Ordinal));

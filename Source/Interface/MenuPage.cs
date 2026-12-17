@@ -9,9 +9,6 @@ internal enum MenuPage
     /// <summary>The player's own character: who they are, how they look and what they are good at.</summary>
     Self,
 
-    /// <summary>Crafting recipes.</summary>
-    Craft,
-
     /// <summary>Neighbors, goals and mail.</summary>
     Journal,
 
@@ -73,4 +70,6 @@ internal enum MenuPage
 
     /// <summary>A construction sign, where materials are brought.</summary>
     Site,
+    /// <summary>The recipes made at a crafting station, a panel of its own.</summary>
+    Craft,
 }
