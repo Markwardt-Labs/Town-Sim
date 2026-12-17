@@ -64,7 +64,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Arrive("rowan", "bram");
         settlement.Plots(game.Context).ShouldContain(plot => plot.Id == "tent_sable");
         settlement.CanMoveIn(game.Context, "sable").ShouldBeFalse();
-        settlement.Plots(game.Context).Single(plot => plot.Id == "tent_sable").Condition.ShouldBe(game.Services.Catalog.Villager("sable")!.ArrivalCondition);
+        settlement.Plots(game.Context).Single(plot => plot.Id == "tent_sable").Requirements.ShouldContain(requirement => !requirement.Met && game.Services.Catalog.Villager("sable")!.ArrivalCondition!.StartsWith(requirement.Text, StringComparison.Ordinal));
 
         game.Farm.Buildings.Add(new BuildingState { Id = "house_sable", Sprite = "house_sable", X = 1, Y = 1, Width = 2, Height = 2 });
         settlement.CheckArrivals(game.Context);
@@ -74,6 +74,37 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         settlement.CanMoveIn(game.Context, "sable").ShouldBeTrue();
         settlement.CheckArrivals(game.Context);
         game.World.Recruits.ShouldContain("sable");
+    }
+
+    /// <summary>A villager is listed as soon as the one before them lives here, with their task on the sign as something still to do, and they do not move in until it is.</summary>
+    [Test]
+    public void AListedVillagerWaitsForTheirTask()
+    {
+        ISettlement settlement = game.Services.Settlement;
+        game.Arrive("rowan");
+        game.World.Tasks.Remove("rowan_forge");
+        settlement.IsListed(game.Context, "bram").ShouldBeTrue();
+        settlement.Plots(game.Context).ShouldContain(plot => plot.Id == "tent_bram");
+        settlement.Requirements(game.Context, "bram").ShouldContain(requirement => !requirement.Met && requirement.Text.Contains("Rowan", StringComparison.Ordinal));
+        settlement.CanMoveIn(game.Context, "bram").ShouldBeFalse();
+        settlement.Asked(game.Context, "rowan").ShouldContain(task => task.Id == "rowan_forge");
+
+        game.World.Tasks.Add("rowan_forge");
+        settlement.Requirements(game.Context, "bram").ShouldAllBe(requirement => requirement.Met);
+        settlement.CanMoveIn(game.Context, "bram").ShouldBeTrue();
+    }
+
+    /// <summary>A task is not asked while what it opens cannot be used yet, such as a building that needs another first.</summary>
+    [Test]
+    public void ATaskIsNotAskedBeforeWhatItOpensCanBeUsed()
+    {
+        ISettlement settlement = game.Services.Settlement;
+        game.Arrive("rowan");
+        game.World.Tasks.Remove("rowan_tavern");
+        settlement.Asked(game.Context, "rowan").ShouldNotContain(task => task.Id == "rowan_tavern");
+
+        game.World.Projects.Add("well");
+        settlement.Asked(game.Context, "rowan").ShouldContain(task => task.Id == "rowan_tavern");
     }
 
     /// <summary>Whoever is not listed is not offered a tent and cannot be recruited, and the listing is announced once.</summary>

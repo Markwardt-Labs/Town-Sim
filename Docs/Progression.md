@@ -63,7 +63,7 @@ The tier is checked as things change and announced when it rises. Each tier deco
 
 ## Villagers
 
-Until Marigold lives here nothing needs a crop: the first neighbors' supplies are blackberries (from bushes, picked by hand once a day or cut with the axe, and from briars that come up in the square all year), and the later ones that come from Rowan, Pell and their followers ask for berries too, where those from Marigold's line ask for bread. A villager is on the board once the neighbors who come before them live here ("Listed after") and the task that brings them is done and told of (see the favors below); Rowan and Marigold are listed from the start. A home can be put up, wherever the player places it, as soon as they are listed, but they are asked to move in, and do so the next morning, only once the sign has its materials and supplies and what they wait for ("Moves in once") has happened. Then they need a meal a day.
+Until Marigold lives here nothing needs a crop: the first neighbors' supplies are blackberries (from bushes, picked by hand once a day or cut with the axe, and from briars that come up in the square all year), and the later ones that come from Rowan, Pell and their followers ask for berries too, where those from Marigold's line ask for bread. A villager is on the board once the neighbors who come before them live here ("Listed after") (see the favors below); Rowan and Marigold are listed from the start. A home can be put up, wherever the player places it, as soon as they are listed, but they are asked to move in, and do so the next morning, only once the sign has its materials and supplies, the villager before them has had their task for them done and told of, and what they wait for ("Moves in once") has happened; the sign lists all of that. A task is not on the board until what it opens can be used (a building that needs another first, a way behind another). Then they need a meal a day.
 
 | Villager | Listed after | Moves in once | Teaches or opens |
 | --- | --- | --- | --- |
@@ -218,8 +218,8 @@ Done in order down each villager's list. A favor marked "after" waits for the on
 
 | Villager | Favor | Brings | Opens |
 | --- | --- | --- | --- |
-| Rowan | Word for the post rider | fiber x10 | Pell is listed on the board |
-| Rowan | Stone for a forge | stone x20 | Bram is listed on the board |
+| Rowan | Word for the post rider | fiber x10 | Pell may move in |
+| Rowan | Stone for a forge | stone x20 | Bram may move in |
 | Rowan | Timber for the bridge | wood x20, fiber x10 | Broken Bridge |
 | Rowan | Wedges for the fallen log (after timber for the bridge) | wood x30, stone x10 | Ancient Fallen Log |
 | Rowan | Stone for a well | stone x30, wood x20 | Village Well |
@@ -229,20 +229,20 @@ Done in order down each villager's list. A favor marked "after" waits for the on
 | Rowan | Fixings for a cottage | wood x30 | Rowan's cottage |
 | Rowan | Fixings for a house (once the home is a cottage) | omelet x4 | Rowan's house |
 | Rowan | Fixings for a villa (once the home is a house) | iron bar x4 | Rowan's villa |
-| Marigold | Seed for a pasture | parsnip x6, fiber x10 | Hazel is listed on the board |
-| Marigold | Herbs for a healer | fiber x15, parsnip x6 | Elowen is listed on the board |
+| Marigold | Seed for a pasture | parsnip x6, fiber x10 | Hazel may move in |
+| Marigold | Herbs for a healer | fiber x15, parsnip x6 | Elowen may move in |
 | Marigold | Glass for a greenhouse (after seed for a pasture) | stone x30, copper bar x2 | Greenhouse |
 | Marigold | Fixings for a cottage | parsnip x12 | Marigold's cottage |
 | Marigold | Fixings for a house (once the home is a cottage) | strawberry x8 | Marigold's house |
 | Marigold | Fixings for a villa (once the home is a house) | melon x5 | Marigold's villa |
-| Pell | Supplies for a letter press | fiber x10, stone x5 | Finn is listed on the board |
+| Pell | Supplies for a letter press | fiber x10, stone x5 | Finn may move in |
 | Pell | Fixings for a cottage | blackberry x5 | Pell's cottage |
 | Pell | Fixings for a house (once the home is a cottage) | cherry x4 | Pell's house |
 | Pell | Fixings for a villa (once the home is a house) | coffee cup x2 | Pell's villa |
 | Bram | Tools for the rockslide | wood x30, stone x20 | Rockslide |
-| Bram | Metal for a warden's kit (after tools for the rockslide) | stone x30, copper bar x2 | Sable is listed on the board |
-| Bram | Copper for gears (after tools for the rockslide) | copper bar x4 | Tamsin is listed on the board |
-| Bram | Coal for the ore carts (after metal for a warden's kit) | coal x10 | Orrin is listed on the board |
+| Bram | Metal for a warden's kit (after tools for the rockslide) | stone x30, copper bar x2 | Sable may move in |
+| Bram | Copper for gears (after tools for the rockslide) | copper bar x4 | Tamsin may move in |
+| Bram | Coal for the ore carts (after metal for a warden's kit) | coal x10 | Orrin may move in |
 | Bram | Fuel to thaw the icefall (after coal for the ore carts, once the home is a cottage) | iron bar x3, coal x20 | Frozen Icefall |
 | Bram | Fixings for a cottage | copper bar x5 | Bram's cottage |
 | Bram | Fixings for a house (once the home is a cottage) | iron bar x5 | Bram's house |
@@ -251,27 +251,27 @@ Done in order down each villager's list. A favor marked "after" waits for the on
 | Hazel | Boards for a barn (after boards for a coop) | wood x40, stone x20 | Barn |
 | Hazel | Boards for a stable (after boards for a barn) | wood x40, iron bar x2 | Stable |
 | Hazel | Gel for a slime hutch (after boards for a coop) | slime gel x10, fiber x20 | Slime Hutch |
-| Hazel | Bread for the larder | bread x4 | Juniper is listed on the board |
-| Hazel | Hay for a kennel | wood x30, hay x10 | Wren is listed on the board |
+| Hazel | Bread for the larder | bread x4 | Juniper may move in |
+| Hazel | Hay for a kennel | wood x30, hay x10 | Wren may move in |
 | Hazel | Fixings for a cottage | egg x6 | Hazel's cottage |
 | Hazel | Fixings for a house (once the home is a cottage) | milk x4 | Hazel's house |
 | Hazel | Fixings for a villa (once the home is a house) | large milk x3 | Hazel's villa |
 | Elowen | Planks for the boardwalk | wood x40, fiber x20 | Sunken Boardwalk |
-| Elowen | Herbs for the old scrolls | mint herb x5, wild mushroom x3 | Cassius is listed on the board |
-| Elowen | Herbs for the cauldron (after herbs for the old scrolls, once the home is a cottage) | mint herb x8, glowcap x3 | Odile is listed on the board |
+| Elowen | Herbs for the old scrolls | mint herb x5, wild mushroom x3 | Cassius may move in |
+| Elowen | Herbs for the cauldron (after herbs for the old scrolls, once the home is a cottage) | mint herb x8, glowcap x3 | Odile may move in |
 | Elowen | Fixings for a cottage | watercress x6 | Elowen's cottage |
 | Elowen | Fixings for a house (once the home is a cottage) | honey x3 | Elowen's house |
 | Elowen | Fixings for a villa (once the home is a house) | glowcap x3 | Elowen's villa |
 | Tamsin | Parts for the brass hatch | copper bar x2, coal x10 | Seized Brass Hatch |
 | Tamsin | Parts for a workshop (after parts for the brass hatch) | copper bar x3, iron bar x2 | Tinker's Workshop |
-| Tamsin | Parts for a loom | wood x30, copper bar x1, fiber x30 | Teasel is listed on the board |
+| Tamsin | Parts for a loom | wood x30, copper bar x1, fiber x30 | Teasel may move in |
 | Tamsin | Fixings for a cottage | copper bar x4 | Tamsin's cottage |
 | Tamsin | Fixings for a house (once the home is a cottage) | brass cog x3 | Tamsin's house |
 | Tamsin | Fixings for a villa (once the home is a house) | aether cell x1 | Tamsin's villa |
 | Finn | Timber for the causeway | wood x30, fiber x20 | Washed-out Causeway |
 | Finn | Cloth for the boat (after timber for the causeway) | linen bolt x4, wood x20 | Holed Sailboat |
-| Finn | Stone for the roads | fiber x20, stone x20 | Samira is listed on the board |
-| Finn | Fuel for the harbor light | coal x10, sap x10 | Halvard is listed on the board |
+| Finn | Stone for the roads | fiber x20, stone x20 | Samira may move in |
+| Finn | Fuel for the harbor light | coal x10, sap x10 | Halvard may move in |
 | Finn | Fixings for a cottage | trout x3 | Finn's cottage |
 | Finn | Fixings for a house (once the home is a cottage) | tuna x2 | Finn's house |
 | Finn | Fixings for a villa (once the home is a house) | catfish x2 | Finn's villa |
@@ -279,17 +279,17 @@ Done in order down each villager's list. A favor marked "after" waits for the on
 | Orrin | Iron for the caravan road (after coal for the rockfall) | iron bar x3, wood x20 | Buried Caravan Road |
 | Orrin | Iron for the crater path (after iron for the caravan road) | iron bar x4, coal x20 | Choked Crater Path |
 | Orrin | Iron for the hollow (after coal for the rockfall) | iron bar x2, stone x40 | Steaming Rockfall |
-| Orrin | Stone for the springs | stone x30, wood x20 | Yarrow is listed on the board |
+| Orrin | Stone for the springs | stone x30, wood x20 | Yarrow may move in |
 | Orrin | Fixings for a cottage | stone x60 | Orrin's cottage |
 | Orrin | Fixings for a house (once the home is a cottage) | iron bar x4 | Orrin's house |
 | Orrin | Fixings for a villa (once the home is a house) | gold bar x2 | Orrin's villa |
 | Cassius | Stones for the barrow door | geode x3 | Sealed Barrow Door |
 | Cassius | Tools for the thorns | iron bar x2, wood x20 | Thorn Ward |
-| Cassius | Glass for the stars | crystal x1, geode x2 | Ione is listed on the board |
+| Cassius | Glass for the stars | crystal x1, geode x2 | Ione may move in |
 | Cassius | Fixings for a cottage | geode x3 | Cassius's cottage |
 | Cassius | Fixings for a house (once the home is a cottage) | fossil x2 | Cassius's house |
 | Cassius | Fixings for a villa (once the home is a house) | crystal x2 | Cassius's villa |
-| Juniper | Timber for a stage | wood x30, copper bar x1 | Lark is listed on the board |
+| Juniper | Timber for a stage | wood x30, copper bar x1 | Lark may move in |
 | Juniper | Fixings for a cottage | tomato x6 | Juniper's cottage |
 | Juniper | Fixings for a house (once the home is a cottage) | cheese x3 | Juniper's house |
 | Juniper | Fixings for a villa (once the home is a house) | pumpkin pie x2 | Juniper's villa |

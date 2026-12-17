@@ -985,7 +985,8 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         string words = menu.Words();
-        words.ShouldContain(task.Title);
+        words.ShouldContain(game.Services.Settlement.Unlocks(game.Context, task)[0]);
+        words.ShouldNotContain(task.Title);
         words.ShouldContain($"0/{task.Needs.Values.First()}");
         menu.Buttons("Deliver").ShouldBeEmpty();
         menu.All<HBoxContainer>().ShouldContain(need => need.TooltipText == game.Services.Catalog.Items[task.Needs.Keys.First()].Name);
@@ -993,7 +994,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.All<Button>().Where(button => button.ThemeTypeVariation == "Cover").ShouldNotBeEmpty();
         menu.Open(MenuPage.Task, task.Id);
         Refresh();
-        menu.Words().ShouldContain(task.Title);
+        menu.Words().ShouldContain(game.Services.Settlement.Unlocks(game.Context, task)[0]);
 
         game.World.Ready.Add(task.Id);
         menu.Open(MenuPage.Board);

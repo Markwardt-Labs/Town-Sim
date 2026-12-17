@@ -2368,6 +2368,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         words.AddChild(Meter(done, total, services.Ui.Good, 7));
         words.AddChild(services.Ui.Text($"{(int)(done * 100 / Math.Max(1, total))}%", 6));
 
+        foreach (PlotRequirement requirement in plot.Requirements)
+        {
+            Note(page, requirement.Met ? $"Done: {requirement.Text}" : $"Needs: {requirement.Text}", 7, requirement.Met ? services.Ui.Good : services.Ui.Bad);
+        }
+
         GridContainer cards = new() { Columns = 3 };
         cards.AddThemeConstantOverride("h_separation", 3);
         cards.AddThemeConstantOverride("v_separation", 3);
@@ -2382,11 +2387,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (plot.Gold > 0)
         {
             Card(cards, step => new PlayerCommand { Kind = CommandKind.Deposit, Text = plot.Id, Target = "gold", Number = step }, "gold", "Gold", services.Art.Get("ui_coin"), plot.Paid, plot.Gold, state.World.Money, "Purse", [10, 100], "");
-        }
-
-        if (plot.Condition is { } condition)
-        {
-            Note(page, $"Needs: {condition}", 7, services.Ui.Bad);
         }
     }
 
@@ -2805,7 +2805,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         page.AddChild(new Control { CustomMinimumSize = new Vector2(0, 5) });
-        GridContainer notes = new() { Columns = boardTab == 0 ? 2 : 3, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        GridContainer notes = new() { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         notes.AddThemeConstantOverride("h_separation", 6);
         notes.AddThemeConstantOverride("v_separation", 9);
         page.AddChild(notes);
@@ -2892,11 +2892,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             {
                 outstanding.Add(($"Tent needs {Costs(tent.Remaining, tent.RemainingGold)}", services.Ui.Bad));
             }
-            else if (!services.Settlement.CanMoveIn(reading, info.Id))
+
+            List<PlotRequirement> unmet = [.. services.Settlement.Requirements(reading, info.Id).Where(requirement => !requirement.Met)];
+
+            foreach (PlotRequirement requirement in unmet)
             {
-                outstanding.Add(($"Waits for {info.ArrivalCondition?.ToLowerInvariant() ?? "word"}", services.Ui.Bad));
+                outstanding.Add(($"Needs {requirement.Text}", services.Ui.Bad));
             }
-            else
+
+            if (outstanding.Count == 0)
             {
                 outstanding.Add(("Moves in tomorrow", services.Ui.Good));
             }
@@ -2957,11 +2961,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         HBoxContainer head = services.Ui.Row(3);
         body.AddChild(head);
         head.AddChild(services.Ui.Picture(services.Art.Get("portrait_" + info.Id), new Vector2(14, 14)));
-        Label title = Written(task.Title, 7, services.Ui.Heading);
+        Label title = Written(string.Join(", ", services.Settlement.Unlocks(reading, task)), 7, services.Ui.Heading);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         head.AddChild(title);
-        body.AddChild(Written(string.Join(", ", services.Settlement.Unlocks(reading, task)), 6));
 
         if (ready)
         {
@@ -3015,8 +3018,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         top.AddChild(words);
-        words.AddChild(services.Ui.Text(task.Title, 9, services.Ui.Heading));
-        words.AddChild(services.Ui.Text($"For {info.Name}. Unlocks {string.Join(", ", services.Settlement.Unlocks(reading, task))}", 7));
+        words.AddChild(services.Ui.Text(string.Join(", ", services.Settlement.Unlocks(reading, task)), 9, services.Ui.Heading));
+        words.AddChild(services.Ui.Text($"Asked by {info.Name}", 7));
         words.AddChild(Meter(done, task.Needs.Count, services.Ui.Good, 7));
         words.AddChild(services.Ui.Text($"{(int)(done * 100 / Math.Max(1, task.Needs.Count))}%", 6));
 

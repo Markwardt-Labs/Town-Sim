@@ -149,15 +149,16 @@ internal sealed class TaskTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("wood").ShouldBe(30);
     }
 
-    /// <summary>A villager is not listed on the board until the favor that brings them is done.</summary>
+    /// <summary>A villager is on the board once the one before them lives here, but does not move in until the favor that brings them is done.</summary>
     [Test]
-    public void AFavorBringsAVillagerToTheBoard()
+    public void AFavorLetsAVillagerMoveIn()
     {
         game.State.Villagers["rowan"].Arrived = true;
-        Settlement.IsListed(game.Context, "pell").ShouldBeFalse();
+        Settlement.IsListed(game.Context, "pell").ShouldBeTrue();
+        Settlement.CanMoveIn(game.Context, "pell").ShouldBeFalse();
 
         game.World.Tasks.Add("rowan_word");
-        Settlement.IsListed(game.Context, "pell").ShouldBeTrue();
+        Settlement.CanMoveIn(game.Context, "pell").ShouldBeTrue();
     }
 
     /// <summary>An obstacle is cleared only after its helper's favor is done.</summary>

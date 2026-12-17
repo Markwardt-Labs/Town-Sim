@@ -9,7 +9,13 @@ internal interface ISettlement
     /// <returns>True when the board lists them.</returns>
     bool IsListed(ISimContext context, string villager);
 
-    /// <summary>Gets whether what a villager asks beyond a tent and supplies, such as an open road, has happened, so that they may move in.</summary>
+    /// <summary>Gets everything a villager waits for besides a tent and supplies: the task that brings them and what they ask, such as an open road, each with whether it has happened.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>The requirements, empty when there are none.</returns>
+    IReadOnlyList<PlotRequirement> Requirements(ISimContext context, string villager);
+
+    /// <summary>Gets whether what a villager asks beyond a tent and supplies, such as their task done and an open road, has happened, so that they may move in.</summary>
     /// <param name="context">The game.</param>
     /// <param name="villager">The villager.</param>
     /// <returns>True when nothing else holds them back.</returns>
@@ -225,11 +231,31 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     /// <inheritdoc />
     public bool IsListed(ISimContext context, string villager)
         => context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit
-            && recruit.After.All(before => context.State.Villagers[before].Arrived)
-            && (recruit.Task is null || context.State.World.Tasks.Contains(recruit.Task));
+            && recruit.After.All(before => context.State.Villagers[before].Arrived);
+
+    /// <inheritdoc />
+    public IReadOnlyList<PlotRequirement> Requirements(ISimContext context, string villager)
+    {
+        List<PlotRequirement> found = [];
+
+        if (context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager)?.Task is { } id && context.Catalog.Task(id) is { } task)
+        {
+            found.Add(new PlotRequirement { Text = $"{context.Catalog.Villager(task.Villager)!.Name}'s task, {task.Title}", Met = context.State.World.Tasks.Contains(id) });
+        }
+
+        if (context.Catalog.Villager(villager)?.ArrivalCondition is { } condition)
+        {
+            found.Add(new PlotRequirement { Text = condition.TrimEnd('.'), Met = Arrival(context, villager) });
+        }
+
+        return found;
+    }
 
     /// <inheritdoc />
     public bool CanMoveIn(ISimContext context, string villager)
+        => (context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager)?.Task is not { } id || context.State.World.Tasks.Contains(id)) && Arrival(context, villager);
+
+    private bool Arrival(ISimContext context, string villager)
     {
         WorldFacts world = context.State.World;
 
@@ -345,8 +371,22 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     /// <inheritdoc />
     public IReadOnlyList<TaskInfo> Asked(ISimContext context, string villager)
         => context.State.Villagers.TryGetValue(villager, out VillagerState? state) && state.Arrived
-            ? [.. context.Catalog.Tasks.Where(task => task.Villager == villager && task.Home <= state.HomeTier && !context.State.World.Tasks.Contains(task.Id) && task.After.All(context.State.World.Tasks.Contains))]
+            ? [.. context.Catalog.Tasks.Where(task => task.Villager == villager && task.Home <= state.HomeTier && !context.State.World.Tasks.Contains(task.Id) && task.After.All(context.State.World.Tasks.Contains) && Reachable(context, task))]
             : [];
+
+    // A task is only asked once what it opens could be used: a villager it brings is on the board, and a way or building it opens can be reached.
+    private bool Reachable(ISimContext context, TaskInfo task)
+    {
+        WorldFacts world = context.State.World;
+        List<bool> targets =
+        [
+            .. context.Catalog.Recruits.Where(recruit => recruit.Task == task.Id).Select(recruit => IsListed(context, recruit.Villager)),
+            .. context.Catalog.Obstacles.Where(obstacle => obstacle.Task == task.Id).Select(obstacle => obstacle.After is null || world.Cleared.Contains(obstacle.After)),
+            .. context.Catalog.Projects.Where(project => project.Task == task.Id).Select(project => (project.Requires is null || world.Projects.Contains(project.Requires)) && (project.Needs is null || context.State.Villagers[project.Needs].Arrived)),
+        ];
+
+        return targets.Count == 0 || targets.Contains(true);
+    }
 
     /// <inheritdoc />
     public string? Gives(ISimContext context, TaskInfo task)
@@ -413,13 +453,13 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     public IReadOnlyList<string> Unlocks(ISimContext context, TaskInfo task)
     {
         List<string> names = [];
-        names.AddRange(context.Catalog.Recruits.Where(recruit => recruit.Task == task.Id).Select(recruit => context.Catalog.Villager(recruit.Villager)!.Name));
+        names.AddRange(context.Catalog.Recruits.Where(recruit => recruit.Task == task.Id).Select(recruit => $"For {context.Catalog.Villager(recruit.Villager)!.Name}"));
         names.AddRange(context.Catalog.Obstacles.Where(obstacle => obstacle.Task == task.Id).Select(obstacle => obstacle.Name));
         names.AddRange(context.Catalog.Projects.Where(project => project.Task == task.Id).Select(project => project.Name));
 
         if (task.Raises > 0)
         {
-            names.Add(context.Catalog.Upgrades[task.Raises - 1].Name);
+            names.Add($"{context.Catalog.Villager(task.Villager)!.Name}'s {context.Catalog.Upgrades[task.Raises - 1].Name.ToLowerInvariant()}");
         }
 
         if (names.Count == 0)
@@ -1083,7 +1123,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
             return context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit && IsListed(context, villager)
                 && !context.State.Villagers[villager].Arrived && !HasHouse(context, villager)
-                    ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent.Concat(recruit.Supplies).GroupBy(cost => cost.Key).ToDictionary(group => group.Key, group => group.Sum(cost => cost.Value)), Gold = recruit.TentGold, Condition = CanMoveIn(context, villager) ? null : context.Catalog.Villager(villager)!.ArrivalCondition, Delivered = delivered, Paid = paid, Started = started, Area = area, Site = area?.Sign ?? Beside(generator.DoorOf(context.State.World, villager), -1) }
+                    ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent.Concat(recruit.Supplies).GroupBy(cost => cost.Key).ToDictionary(group => group.Key, group => group.Sum(cost => cost.Value)), Gold = recruit.TentGold, Requirements = Requirements(context, villager), Delivered = delivered, Paid = paid, Started = started, Area = area, Site = area?.Sign ?? Beside(generator.DoorOf(context.State.World, villager), -1) }
                     : null;
         }
 
