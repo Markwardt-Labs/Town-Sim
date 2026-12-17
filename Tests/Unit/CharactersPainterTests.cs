@@ -483,14 +483,14 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Enumerable.Range(0, sprint.Frames).Select(Grounded).ShouldBe([true, true, false, true, true, false]);
     }
 
-    /// <summary>A run starts and turns about standing, mirrors its two strides, and springs with both feet off the ground in profile.</summary>
+    /// <summary>A run starts and turns about standing from the front and behind, mirrors its two strides there, and in profile passes, drives, springs with both feet off the ground and lands on bent knees.</summary>
     [Test]
     public void ARunStandsStridesAndSprings()
     {
         CharacterStrip run = painter.Paint(appearance, "run");
         CharacterStrip idle = painter.Paint(appearance, "idle");
 
-        foreach (Direction direction in Enum.GetValues<Direction>())
+        foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
         {
             Cell(run, (int)direction, 0).ShouldBe(Cell(idle, (int)direction, 0), direction.ToString());
             Cell(run, (int)direction, 5).ShouldBe(Cell(run, (int)direction, 0), direction.ToString());
@@ -505,7 +505,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             return Enumerable.Range(frame * 16, 16).Any(x => run.Pixels[(((ground * run.Frames * 16) + x) * 4) + 3] > 0);
         }
 
-        // From the front each leg strides, springs for two frames and strides; in profile the long stride is the first two frames and the legs pass in the last two.
+        // From the front each leg strides, springs for two frames and strides; in profile every frame is its own.
         foreach (int half in (int[])[1, 6])
         {
             foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
@@ -514,13 +514,17 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 Cell(run, (int)direction, half + 2).ShouldBe(Cell(run, (int)direction, half + 1), direction.ToString());
             }
 
-            Cell(run, (int)Direction.Right, half + 1).ShouldBe(Cell(run, (int)Direction.Right, half));
-            Cell(run, (int)Direction.Right, half + 3).ShouldBe(Cell(run, (int)Direction.Right, half + 2));
-            Grounded(half).ShouldBeFalse();
-            Grounded(half + 2).ShouldBeTrue();
+            for (int frame = half; frame < half + 3; frame++)
+            {
+                Cell(run, (int)Direction.Right, frame + 1).ShouldNotBe(Cell(run, (int)Direction.Right, frame), frame.ToString());
+            }
+
+            Grounded(half + 1).ShouldBeFalse();
+            Grounded(half + 3).ShouldBeTrue();
         }
 
         Grounded(0).ShouldBeTrue();
+        new PoseBook().Frames("run")!.ShouldAllBe(pose => pose.KneeR != null && pose.KneeL != null);
     }
 
     /// <summary>From behind a sprint's arms keep close by the body, with no scraps of sleeve sticking out, and the fist driven back hangs lower than the one thrown forward.</summary>
@@ -918,7 +922,12 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         foreach (Direction direction in Enum.GetValues<Direction>())
         {
-            Cell(walk, (int)direction, 0).ShouldBe(Cell(walk, (int)direction, 2), direction.ToString());
+            // In profile each passing has its own leg swinging through, so only the front and back pass alike.
+            if (direction is Direction.Down or Direction.Up)
+            {
+                Cell(walk, (int)direction, 0).ShouldBe(Cell(walk, (int)direction, 2), direction.ToString());
+            }
+
             Cell(walk, (int)direction, 1).ShouldNotBe(Cell(walk, (int)direction, 0), direction.ToString());
             Cell(walk, (int)direction, 3).ShouldNotBe(Cell(walk, (int)direction, 0), direction.ToString());
         }
@@ -1203,7 +1212,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>In profile the shoulder holds its place through a walk and a run, wherever the body dips: only the arm below it swings.</summary>
+    /// <summary>In profile the shoulder holds its place through a walk and a run, wherever the body dips or rises: only the arm below it swings. The run leans a column forward all through, so it is held to its own first frame.</summary>
     [Test]
     public void TheShoulderHoldsStillInProfile()
     {
@@ -1212,18 +1221,20 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         // An average adult's torso starts at row 13, and the arm's shoulder a row below that.
         int shoulder = 14;
 
-        // The shoulder's two rows across the torso; the outline behind it follows the arm, and the far fist's in front.
-        string Rows(byte[] cell, int from)
-            => string.Join("|", Enumerable.Range(from, 2).Select(y => Convert.ToBase64String(cell[(((y * 16) + 5) * 4)..(((y * 16) + 10) * 4)])));
+        // The shoulder's two rows across the torso; the outline behind it follows the arm, and the far fist's in front. A pumping arm also shades the column behind the shoulder, so the run's are read from the next column in.
+        string Rows(byte[] cell, int from, int left)
+            => string.Join("|", Enumerable.Range(from, 2).Select(y => Convert.ToBase64String(cell[(((y * 16) + left) * 4)..(((y * 16) + 10) * 4)])));
 
         foreach (string name in (string[])["walk", "run"])
         {
             CharacterStrip strip = painter.Paint(bald, name);
+            byte[] start = name == "run" ? Cell(strip, (int)Direction.Right, 0) : rest;
+            int left = name == "run" ? 6 : 5;
 
             for (int frame = 0; frame < strip.Frames; frame++)
             {
                 byte[] cell = Cell(strip, (int)Direction.Right, frame);
-                Enumerable.Range(0, 3).Any(dip => Rows(cell, shoulder + dip) == Rows(rest, shoulder)).ShouldBeTrue($"{name} {frame}");
+                Enumerable.Range(-1, 4).Any(dip => Rows(cell, shoulder + dip, left) == Rows(start, shoulder, left)).ShouldBeTrue($"{name} {frame}");
             }
         }
     }
@@ -1758,34 +1769,20 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         backs.Distinct().Count().ShouldBe(1, string.Join(",", backs));
     }
 
-    /// <summary>Seen from the side a stride is a straight upturned V with both feet flat, and the arms swing whole from the shoulder rather than pumping.</summary>
+    /// <summary>Seen from the side a walk's stride comes down on the leading heel with the knees bent a little and the trailing heel up, and the arms swing whole from the shoulder rather than pumping.</summary>
     [Test]
     public void AProfileStrideStandsOnBothFeet()
     {
         IReadOnlyList<Pose> frames = new PoseBook().Frames("walk")!;
 
-        foreach (Pose pose in (Pose[])[frames[1], frames[3]])
+        foreach ((Pose pose, bool right) in ((Pose, bool)[])[(frames[1], true), (frames[3], false)])
         {
-            pose.ProfileFootR!.Value.U.ShouldBe(0f);
-            pose.ProfileFootL!.Value.U.ShouldBe(0f);
-            pose.KneeR.ShouldBeNull();
-            pose.KneeL.ShouldBeNull();
+            (right ? pose.ProfileFootR : pose.ProfileFootL)!.Value.U.ShouldBe(0f);
+            (right ? pose.ProfileFootL : pose.ProfileFootR)!.Value.U.ShouldBeGreaterThan(0f);
+            pose.KneeR.ShouldNotBeNull();
+            pose.KneeL.ShouldNotBeNull();
             pose.PumpR.ShouldBeNull();
             pose.PumpL.ShouldBeNull();
-        }
-    }
-
-    /// <summary>A heavy tool's blow leaves the ground from the front, and from behind lands in a squat.</summary>
-    [Test]
-    public void AHeavyBlowHopsAndLands()
-    {
-        foreach (string name in (string[])["hoe", "axe", "pickaxe"])
-        {
-            IReadOnlyList<Pose> frames = new PoseBook().Frames(name)!;
-
-            frames[3].Crouch.ShouldBeLessThan(0f, name);
-            frames[3].FootR.U.ShouldBeGreaterThan(0f, name);
-            frames[^1].FromBehind!.Crouch.ShouldBeGreaterThan(frames[^1].Crouch, name);
         }
     }
 

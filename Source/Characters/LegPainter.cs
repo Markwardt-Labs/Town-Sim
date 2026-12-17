@@ -32,7 +32,8 @@ internal sealed class LegPainter
         // Each leg goes straight down from the hip, as Stardew Valley's do, and a stepping foot is drawn by how near it comes to the viewer: one coming toward them stays down, one going away rises, and from behind, where it shows the sole, rises a row further. Otherwise the leading foot takes the weight and the trailing one comes up off the ground.
         float toward = Toward(s, foot);
         bool stepping = Stepping(s, foot);
-        float lift = stepping ? foot.U + (toward >= 0f ? 0f : s.View == Facing.Back ? 1f : 2f) : foot.U + (!seated && foot.F <= -2.5f ? 1f : 0f);
+        // In a walk the foot going away comes up only a row from the front too, so that the stride stays a stroll.
+        float lift = stepping ? foot.U + (toward >= 0f ? 0f : s.View == Facing.Back || s.Pose.Stroll ? 1f : 2f) : foot.U + (!seated && foot.F <= -2.5f ? 1f : 0f);
 
         // Going away the foot only comes up a little, or the leg looks kicked back behind the body.
         lift = s.View == Facing.Back ? MathF.Min(lift, 2f) : lift;
@@ -101,7 +102,9 @@ internal sealed class LegPainter
         {
             // From the front a foot stepping toward the viewer shows its toe further out.
             bool near = Stepping(s, stance) && s.View == Facing.Front && Toward(s, stance) > 0f && stance.U == 0f;
-            Foot(l, s, right, far, fx, (int)MathF.Floor(fy), skin, knee is null, near);
+            // One going away from the front shows only its heel, square, as feet do from behind.
+            bool away = Stepping(s, stance) && s.View == Facing.Front && Toward(s, stance) < 0f;
+            Foot(l, s, right, far, fx, (int)MathF.Floor(fy), skin, knee is null, near, away);
         }
 
         return l;
@@ -146,7 +149,7 @@ internal sealed class LegPainter
     }
 
     // A foot two rows high: from the front a pixel broader than its leg toward the outside, in profile toward the toes, and from behind, as Stardew Valley's are, the square end of the leg with no toe showing.
-    private void Foot(Layer l, Scene s, bool right, bool far, float fx, int row, int skin, bool upright, bool near = false)
+    private void Foot(Layer l, Scene s, bool right, bool far, float fx, int row, int skin, bool upright, bool near = false, bool away = false)
     {
         int shoes = s.Clothes.Shoes;
         Ramp ramp = far ? s.Palette.Shoe.Dimmed() : s.Palette.Shoe;
@@ -155,7 +158,7 @@ internal sealed class LegPainter
         int width = s.Rig.LegW;
         int left = (int)MathF.Floor(fx - (width / 2f) + 0.5f);
         bool side = s.View == Facing.Side;
-        bool square = s.View == Facing.Back;
+        bool square = s.View == Facing.Back || away;
         bool outwardLeft = !side && (s.View == Facing.Front) == right;
         bool dainty = s.Rig.Slim;
         int toeFrom = square || dainty ? left : outwardLeft ? left - 1 - (near ? 1 : 0) : left;

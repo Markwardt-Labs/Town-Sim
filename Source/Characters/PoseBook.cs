@@ -88,66 +88,94 @@ internal sealed class PoseBook
     private Pose[] Carried(Pose[] poses)
         => [.. poses.Select(pose => pose with { Carry = true, FromBehind = pose.FromBehind is { } behind ? behind with { Carry = true } : null })];
 
-    // Standing still, the body holds still: only the eyes blink.
+    // Standing still, the body holds still: only the eyes blink. In profile the legs stand straight on compact feet, as the sprint's land, rather than on heels that spread behind them.
     private Pose[] Idle()
-        => [new Pose(), new Pose(), new Pose(), new Pose(), new Pose(), new Pose { Eyes = EyeState.Closed }];
+        => [Standing(), Standing(), Standing(), Standing(), Standing(), Standing() with { Eyes = EyeState.Closed }];
 
-    // A stride in four: standing, one foot forward with the other arm, standing, then the other way about. The body dips on each stride.
+    private Pose Standing()
+        => new() { KneeR = V(0f, -4.5f), KneeL = V(0f, -4.5f) };
+
+    // A stride in four: passing, one foot forward with the other arm, passing, then the other way about. The body dips on each stride. In profile the legs bend at the knee as the sprint's do: the leading heel comes down on a near straight leg while the trailing foot pushes off from its toe, and in passing the swinging foot comes through a little off the ground under a forward knee.
     private Pose[] Walk()
-        => [Passing(), Stride(1f) with { Stroll = true }, Passing(), Stride(-1f) with { Stroll = true }];
+        => [Pass(Passing(), false), Contact(Stride(1f) with { Stroll = true }, true), Pass(Passing(), true), Contact(Stride(-1f) with { Stroll = true }, false)];
 
     private Pose Passing()
         => new() { FootR = V(0f, 0f), FootL = V(0f, 0f) };
 
-    // In profile, as in Stardew Valley, the legs are a straight upturned V with both feet flat, whichever leg leads, and each arm swings whole from the shoulder against its leg. The far hip is two pixels ahead of the near one, which the legs' reach makes up for, so that the feet land in the same places on either stride.
+    // Seen from the front and behind the feet step forward and back, and each arm swings whole from the shoulder against its leg.
     private Pose Stride(float lead)
-    {
-        bool right = lead > 0f;
-        (Vec3 front, Vec3 back) = (V(right ? 3f : 1f, 0f), V(right ? -5f : -3f, 0f));
-
-        return new()
+        => new()
         {
             FootR = V(3f * lead, 0f),
             FootL = V(-3f * lead, 0f),
             Steps = true,
             HandR = V(-3f * lead, -5f),
             HandL = V(3f * lead, -5f),
-            ProfileFootR = right ? front : back,
-            ProfileFootL = right ? back : front,
             Crouch = 1f,
             Sway = -lead,
         };
-    }
 
-    // The everyday run, timed as Stardew Valley's. From the front and behind each leg has a stride, a long spring and the stride again; in profile it has a long stride with both feet off the ground and then a shorter one with the legs passing. The frames are cut where either of the two changes: standing, then four for each leg.
+    // The walk's footfall in profile: the leading heel down ahead on a near straight leg, the trailing foot behind with its heel up.
+    private Pose Contact(Pose pose, bool right)
+        => Legs(pose, right, V(3f, 0f), V(1.5f, -4.5f), V(-3f, 2f), V(-1f, -4.5f), 0f);
+
+    // The walk's passing in profile: the foot that bears the weight under the hip, the other swinging through under a knee carried forward.
+    private Pose Pass(Pose pose, bool right)
+        => Legs(pose, right, V(0f, 0f), V(0f, -4.5f), V(-1f, 1.5f), V(0.5f, -4.5f), -1f);
+
+    // Gives a pose its legs in profile, written for one side and mirrored onto the other, with the arms pumping against them when given; the views from the front and behind keep the pose's own. The far hip stands two pixels ahead of the near one, so each leg is moved half of that back toward the middle, and the feet land in the same places on either stride.
+    private Pose Legs(Pose pose, bool right, Vec3 foot, Vec3 knee, Vec3 otherFoot, Vec3 otherKnee, float crouch, ArmPump? pump = null, ArmPump? otherPump = null)
+        => pose with
+        {
+            ProfileFootR = Centered(right ? foot : otherFoot, 1f),
+            ProfileFootL = Centered(right ? otherFoot : foot, -1f),
+            KneeR = Centered(right ? knee : otherKnee, 1f),
+            KneeL = Centered(right ? otherKnee : knee, -1f),
+            PumpR = right ? pump : otherPump,
+            PumpL = right ? otherPump : pump,
+            ProfileCrouch = crouch,
+            FromBehind = pose.FromBehind ?? pose,
+        };
+
+    private Vec3 Centered(Vec3 point, float shift)
+        => point with { F = point.F + shift };
+
+    // The everyday run, timed as Stardew Valley's. From the front and behind each leg has a stride, a long spring and the stride again. In profile it runs as the sprint does, a little less hard: the swinging leg comes through, the other drives off its toes, both are off the ground with the knees bent, and the front foot reaches down and lands.
     private Pose[] Run()
-        => [Passing(), .. Half(1f), Passing(), .. Half(-1f)];
+        => [RunPass(Passing(), false), .. Half(1f), RunPass(Passing(), true), .. Half(-1f)];
 
     private Pose[] Half(float lead)
     {
+        bool right = lead > 0f;
         (Pose stride, Pose spring) = (Stride(lead), Spring(lead));
 
-        return [Profiled(stride, spring), Profiled(spring, spring), Profiled(spring, stride), Profiled(stride, stride)];
+        return [Drive(stride, !right), Flight(spring, right), Reach(spring, right), Land(stride, right)];
     }
 
-    // One pose as seen from the front and behind, with another's limbs for the view from the side.
-    private Pose Profiled(Pose facing, Pose profile)
-        => facing with
-        {
-            ProfileFootR = profile.ProfileFootR,
-            ProfileFootL = profile.ProfileFootL,
-            KneeR = profile.KneeR,
-            KneeL = profile.KneeL,
-            PumpR = profile.PumpR,
-            PumpL = profile.PumpL,
-            ProfileCrouch = 1f,
-        };
+    // Over the planted foot, the other folded up and coming through.
+    private Pose RunPass(Pose pose, bool right)
+        => Legs(pose, right, V(0.5f, 0f), V(1.5f, -4.5f), V(-3f, 3.5f), V(2f, -3f), 0f, ArmPump.Passing, ArmPump.Passing) with { ProfileLean = 1f };
 
-    // Both feet off the ground, the legs straight and split wide: the front one reaching out and the back one trailing.
+    // The planted foot drives off its toes behind the body while the other knee rises in front.
+    private Pose Drive(Pose pose, bool right)
+        => Legs(pose, right, V(-3f, 1f), V(-1f, -4.5f), V(2.5f, 2f), V(3f, -3f), 0f, ArmPump.Forward, ArmPump.Back) with { ProfileLean = 1f };
+
+    // Both feet off the ground, the leading one out in front and the trailing heel up behind.
+    private Pose Flight(Pose pose, bool right)
+        => Legs(pose, right, V(3f, 1.5f), V(2.5f, -3.5f), V(-4.5f, 2.5f), V(-2f, -4f), -1f, ArmPump.Back, ArmPump.Forward) with { ProfileLean = 1f };
+
+    // The leading foot reaches down for the ground.
+    private Pose Reach(Pose pose, bool right)
+        => Legs(pose, right, V(3f, 0.5f), V(2.5f, -4f), V(-4f, 3.5f), V(-2f, -4.5f), 0f, ArmPump.Back, ArmPump.Forward) with { ProfileLean = 1f };
+
+    // The runner's foot lands on the ground ahead on a bent knee, the trailing heel kicked up behind.
+    private Pose Land(Pose pose, bool right)
+        => Legs(pose, right, V(3f, 0f), V(2f, -4.5f), V(-4f, 3f), V(-2f, -4.5f), 1f, ArmPump.Back, ArmPump.Forward) with { ProfileLean = 1f };
+
+    // Seen from the front, both feet off the ground with the near arm tucked up.
     private Pose Spring(float lead)
     {
         bool right = lead > 0f;
-        (Vec3 front, Vec3 back) = (V(right ? 4f : 2f, 2f), V(right ? -5f : -3f, 3f));
 
         Pose spring = Stride(lead) with
         {
@@ -155,8 +183,6 @@ internal sealed class PoseBook
             // The arm nearer the viewer is the one tucked up with its fist at the hip: the forward one from the front.
             TuckR = !right,
             TuckL = right,
-            ProfileFootR = right ? front : back,
-            ProfileFootL = right ? back : front,
         };
 
         // Seen from behind the spring is off the ground, with the body a pixel higher than from the front, and the arms swing at the sides, never in over the back.

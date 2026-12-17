@@ -22,6 +22,9 @@ internal sealed class ArmPainter(TopPainter tops)
         [1] = (-2, ["..a0.....", "..b1.....", "...c2....", "....d3...", "....e4...", ".....f5..", "......g6.", ".......jh", ".......jj"]),
     };
 
+    // The near arm swung forward reaches only a little past where it hangs, as far as the far one swings back, since all of it shows across the torso; the far one, mostly hidden behind the body, swings out to its fist past the chest.
+    private readonly string[] nearForward = ["..a0..", "..b1..", "...c2.", "...d3.", "...e4.", "....f5", "....g6", "....jh", "....jj"];
+
     // The far arm held bent out before the chest shows only as its fist past it.
     private readonly string[] farFist = ["5.", "hh", "jj"];
 
@@ -262,7 +265,7 @@ internal sealed class ArmPainter(TopPainter tops)
             return (x + w + 1, s.TorsoTop + Along(s) - sliver.Length, sliver);
         }
 
-        (int column, string[] rows) = hung[swing];
+        (int column, string[] rows) = right && swing > 0 ? (-2, nearForward) : hung[swing];
 
         // The shoulder is level with the one seen from the front.
         return (x + column + (right ? 0 : 1), s.TorsoTop + 1, Fit(rows, Along(s) - 1));
