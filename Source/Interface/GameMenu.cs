@@ -19,6 +19,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private readonly Dictionary<int, string> naming = [];
     private int picked = -1;
     private int boardTab;
+    private bool boardTabbed;
     private int revealed = int.MaxValue;
     private bool opened = true;
     private string pickedItem = "";
@@ -336,6 +337,34 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             Open(pages[(at + step + pages.Length) % pages.Length]);
         }
+    }
+
+    /// <summary>Shows the tab at a position in the open page's row of tabs: the menu's pages as they are listed, the board's Villagers and Tasks, or the wardrobe's own.</summary>
+    /// <param name="index">The position, from 0.</param>
+    /// <returns>False when the page has no such tab.</returns>
+    public bool Go(int index)
+    {
+        if (Page == MenuPage.Wardrobe)
+        {
+            return FindChildren("*", "", true, false).OfType<AppearanceEditor>().FirstOrDefault(found => !found.IsQueuedForDeletion()) is { } editor && editor.Go(index);
+        }
+
+        if (Page == MenuPage.Board && boardTabbed && index is 0 or 1)
+        {
+            boardTab = index;
+            shown = "";
+            return true;
+        }
+
+        MenuPage[] pages = [.. Tabbed().Where(Unlocked)];
+
+        if (!Tabbed().Contains(Page) || index < 0 || index >= pages.Length)
+        {
+            return false;
+        }
+
+        Open(pages[index]);
+        return true;
     }
 
     /// <summary>Closes the menu.</summary>
@@ -2798,6 +2827,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         SimContext reading = new(state, services.Catalog, Random.Shared);
         bool tasks = state.Villagers.Values.Any(other => other.Arrived);
+        boardTabbed = tasks;
 
         if (tasks)
         {

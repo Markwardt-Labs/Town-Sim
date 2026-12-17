@@ -57,5 +57,9 @@ internal sealed partial class CharacterCreator(ScreenServices services, string n
             GetViewport().SetInputAsHandled();
             Back?.Invoke();
         }
+        else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.Key1 and <= Key.Key9 } number && editor.Go((int)(number.Keycode - Key.Key1)))
+        {
+            GetViewport().SetInputAsHandled();
+        }
     }
 }

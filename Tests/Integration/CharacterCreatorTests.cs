@@ -420,6 +420,26 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
+    /// <summary>The number keys show the creator's tabs by their position.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task NumberKeysShowTheTabs()
+    {
+        CharacterCreator creator = new(screens, "Bo", start);
+        TestScene.AddChild(creator);
+        await TestScene.Frames(2);
+
+        creator._UnhandledInput(new InputEventKey { Pressed = true, Keycode = Key.Key3 });
+        creator.Editor.Showing.ShouldBe(2);
+        creator._UnhandledInput(new InputEventKey { Pressed = true, Keycode = Key.Key1 });
+        creator.Editor.Showing.ShouldBe(0);
+        creator._UnhandledInput(new InputEventKey { Pressed = true, Keycode = Key.Key7 });
+        creator.Editor.Showing.ShouldBe(0, "there is no seventh tab");
+
+        creator.QueueFree();
+        await TestScene.Frames();
+    }
+
     /// <summary>The creator fits the game's window on every tab, and keeps its size as they are turned.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

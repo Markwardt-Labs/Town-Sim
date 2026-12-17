@@ -355,6 +355,14 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
             session.Sent.Last().Number.ShouldBe(slot);
         }
 
+        // With a page that has tabs open the numbers choose a tab instead.
+        screen.Menu.Open(MenuPage.Pack);
+        screen._UnhandledInput(new InputEventKey { Pressed = true, Keycode = Key.Key2 });
+        screen.Menu.Page.ShouldBe(MenuPage.Self);
+        session.Sent.Last().Kind.ShouldBe(CommandKind.Select, "no slot was chosen");
+        session.Sent.Last().Number.ShouldBe(11);
+        screen.Menu.Close();
+
         // A key held down would otherwise take the thing out and put it away over and over.
         int sent = session.Sent.Count;
         screen._UnhandledInput(new InputEventKey { Pressed = true, Echo = true, Keycode = Key.Key1 });

@@ -168,6 +168,20 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     public void Turn(int step)
         => Show((Showing + step + pages.Count) % pages.Count);
 
+    /// <summary>Shows the tab at a position in the row.</summary>
+    /// <param name="index">The position, from 0.</param>
+    /// <returns>False when there is no such tab.</returns>
+    public bool Go(int index)
+    {
+        if (index < 0 || index >= pages.Count)
+        {
+            return false;
+        }
+
+        Show(index);
+        return true;
+    }
+
     private void Become(Appearance look)
     {
         Look = look;

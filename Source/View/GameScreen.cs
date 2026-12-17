@@ -425,6 +425,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             }
         }
 
+        if (menu.IsOpen && @event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.Key1 and <= Key.Key9 } digit && GetViewport().GuiGetFocusOwner() is not LineEdit && menu.Go((int)(digit.Keycode - Key.Key1)))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         // At the table the keys move the pieces, and only the pause menu lies over it.
         if (!menu.IsOpen && self.Conversation is null && Seated(state, self))
         {

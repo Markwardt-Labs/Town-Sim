@@ -66,6 +66,7 @@ The **Self** tab, after the Pack, shows your character with their health and ene
 | Gesture: wave, heart, laugh, look out, dance, angel | F1 to F6, or B for a wheel of them: click one, press 1 to 6, or B or Esc to put it away | none |
 | Close, end a talk, pause | Esc | B |
 | Choose a reply in a talk | 1, 2, 3 or click | D-pad to the reply, then A |
+| Show a tab of an open page (the menu's Pack, Self and the rest, the board's Villagers and Tasks, the character's Body, Hair and Outfit), by its place in the row | 1 to 9 | shoulder buttons, to the next or last |
 | Reel in a fish | Hold Space, C, E, X, left or right button | Hold X or A |
 
 You start a game, come back to one and wake up (or come round after a fall) with your hands empty: pick a hotbar slot to take out what is in it.

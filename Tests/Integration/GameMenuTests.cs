@@ -788,6 +788,43 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Page.ShouldBe(MenuPage.Board);
     }
 
+    /// <summary>A tab is reached by its position in the row, among the tabs that are shown, and a page without tabs has none.</summary>
+    [Test]
+    public void TabsAreReachedByNumber()
+    {
+        menu.Open(MenuPage.Pack);
+        Refresh();
+        MenuPage[] shown = [.. menu.All<Button>().Where(button => button.Visible && button.ThemeTypeVariation.ToString() is "Tab" or "TabSelected").Select(button => Enum.Parse<MenuPage>(button.Text))];
+        shown.Length.ShouldBeGreaterThan(2);
+
+        menu.Go(2).ShouldBeTrue();
+        menu.Page.ShouldBe(shown[2]);
+        menu.Go(0).ShouldBeTrue();
+        menu.Page.ShouldBe(MenuPage.Pack);
+        menu.Go(shown.Length).ShouldBeFalse();
+        menu.Page.ShouldBe(MenuPage.Pack);
+
+        menu.Open(MenuPage.Pause);
+        menu.Go(0).ShouldBeFalse();
+        menu.Page.ShouldBe(MenuPage.Pause);
+    }
+
+    /// <summary>The board's Villagers and Tasks tabs are the first and second.</summary>
+    [Test]
+    public void TheBoardsTabsAreReachedByNumber()
+    {
+        menu.Open(MenuPage.Board);
+        Refresh();
+        menu.Go(1).ShouldBeTrue();
+        Refresh();
+        menu.All<Button>().Single(button => button.Text == "Tasks").ThemeTypeVariation.ToString().ShouldBe("TabSelected");
+
+        menu.Go(0).ShouldBeTrue();
+        Refresh();
+        menu.All<Button>().Single(button => button.Text == "Villagers").ThemeTypeVariation.ToString().ShouldBe("TabSelected");
+        menu.Go(2).ShouldBeFalse();
+    }
+
     /// <summary>With a gamepad a button has the focus and keeps it as the page is redrawn.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
