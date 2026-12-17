@@ -93,6 +93,16 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
         }
     }
 
+    /// <summary>Each dish of wild finds that needs no teacher is liked by more than one neighbor, so that it makes a gift.</summary>
+    [Test]
+    public void TheWildDishesHaveFans()
+    {
+        foreach (string dish in (string[])["berry_compote", "mint_tea", "forager_plate"])
+        {
+            catalog.Villagers.Count(villager => villager.Liked.Contains(dish)).ShouldBeGreaterThan(1, dish);
+        }
+    }
+
     /// <summary>Achievements are distinct, pay something and count a total that the game keeps.</summary>
     [Test]
     public void AchievementsCountKeptTotals()
