@@ -52,6 +52,36 @@ internal sealed class PlacementScreenTests(Node testScene) : TestClass(testScene
         await TestScene.Frames();
     }
 
+    /// <summary>With the mouse in use the area is held centered on the tile under it, wherever the farmer faces.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ThePlaceFollowsTheMouse()
+    {
+        TestGame game = new();
+        game.Arrive("rowan", "marigold");
+        Cell at = screens.Settlement.Suggest(game.Context, "greenhouse")!.Value;
+        ProjectInfo project = screens.Catalog.Projects.Single(known => known.Id == "greenhouse");
+        game.Stand(game.Player, new Cell(at.X + (project.AreaWidth / 2), at.Y + project.AreaHeight + 5));
+        game.Player.Facing = Direction.Down;
+        FakeSession session = new() { State = game.State, PlayerId = game.Player.Id, IsHost = true };
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.Place, Player = game.Player.Id, Map = game.Player.Map, Text = "greenhouse" });
+        GameScreen screen = new(screens, session, false);
+        TestScene.AddChild(screen);
+        await TestScene.Frames(3);
+        WorldView world = screen.All<WorldView>().Single();
+        Vector2 center = new((at.X + (project.AreaWidth / 2) + 0.5f) * 16, (at.Y + (project.AreaHeight / 2) + 0.5f) * 16);
+
+        screen._Input(new InputEventMouseMotion { Position = center - world.Corner });
+        await TestScene.Frames(2);
+        screen._UnhandledInput(new InputEventAction { Action = "interact", Pressed = true });
+
+        PlayerCommand begin = session.Sent.Single(command => command.Kind == CommandKind.Begin);
+        (begin.X, begin.Y).ShouldBe((at.X, at.Y));
+
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
+
     /// <summary>Ground that is not free is not put down on, and the escape key gives the choosing up.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

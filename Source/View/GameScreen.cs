@@ -40,6 +40,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private string stood = "";
     private bool reportedMenu;
     private string? placing;
+    // Where the mouse last was on the screen, until a gamepad is used instead; what is used or placed then goes to the tile under it.
+    private Vector2? pointer;
     private PlacementInfo? held;
     private float heldSeconds;
     private float useSeconds;
@@ -236,7 +238,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         bool aiming = !busy && !self.Afloat && !self.Flying && self.Held is { } held && Aims(held);
         world.Highlight(Marker && aiming
-            ? Ahead(self)
+            ? Aimed(self, map)
             : null);
         hud.Aiming = aiming && !menu.Pad;
         hud.Covered = menu.IsOpen || self.Conversation is not null || seated;
@@ -290,9 +292,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     public override void _Input(InputEvent @event)
     {
         // Menus take the focus a gamepad needs only while one is in use, which leaves the keys to the game otherwise.
+        if (@event is InputEventMouse mouse)
+        {
+            pointer = mouse.Position;
+        }
+
         if (@event is InputEventJoypadButton or InputEventJoypadMotion { AxisValue: > 0.5f or < -0.5f })
         {
             menu.Pad = dialogue.Pad = fishing.Pad = table.Pad = wheel.Pad = true;
+            pointer = null;
         }
         else if (@event is InputEventMouseButton or InputEventKey)
         {
@@ -650,15 +658,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             _ => held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" or "gold_pan" || held.StartsWith("jar_", StringComparison.Ordinal),
         };
 
-    // Whatever is used goes at the tile the farmer faces, wherever the mouse is.
+    // Whatever is used goes at the tile under the mouse, as near the farmer as it can reach, or at the tile faced when there is no mouse.
     private void Use(PlayerState self)
     {
-        Cell target = Ahead(self);
+        Cell target = session.State?.Maps.GetValueOrDefault(self.Map) is { } map ? Aimed(self, map) : Ahead(self);
         useSeconds = 0.38f;
         session.Send(new PlayerCommand { Kind = CommandKind.Use, X = target.X, Y = target.Y });
     }
 
-    // While a construction's place is chosen, its area is held just ahead of the farmer, green where it can go and red where it cannot.
+    // While a construction's place is chosen, its area is held centered on the mouse, or just ahead of the farmer without one, green where it can go and red where it cannot.
     private void Place(GameState state, PlayerState self, MapState map, float seconds)
     {
         string plot = placing is null ? "" : placing.StartsWith("move:", StringComparison.Ordinal) ? placing[5..] : placing;
@@ -673,13 +681,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         heldSeconds -= seconds;
         Cell here = map.Underfoot(self.X, self.Y);
-        Cell at = self.Facing switch
-        {
-            Direction.Left => new Cell(here.X - width, here.Y - (height / 2)),
-            Direction.Right => new Cell(here.X + 1, here.Y - (height / 2)),
-            Direction.Up => new Cell(here.X - (width / 2), here.Y - height),
-            _ => new Cell(here.X - (width / 2), here.Y + 1),
-        };
+        Cell at = Pointed() is { } pointed
+            ? new Cell(pointed.X - (width / 2), pointed.Y - (height / 2))
+            : self.Facing switch
+            {
+                Direction.Left => new Cell(here.X - width, here.Y - (height / 2)),
+                Direction.Right => new Cell(here.X + 1, here.Y - (height / 2)),
+                Direction.Up => new Cell(here.X - (width / 2), here.Y - height),
+                _ => new Cell(here.X - (width / 2), here.Y + 1),
+            };
 
         if (held is null || held.Area.X != at.X || held.Area.Y != at.Y || heldSeconds <= 0)
         {
@@ -713,6 +723,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             session.Send(new PlayerCommand { Kind = CommandKind.Plan });
         }
     }
+
+    private Cell? Pointed()
+        => pointer is { } at ? new Cell((int)MathF.Floor((world.Corner.X + at.X) / 16), (int)MathF.Floor((world.Corner.Y + at.Y) / 16)) : null;
+
+    private Cell Aimed(PlayerState self, MapState map)
+        => Pointed() is { } pointed ? map.Underfoot(self.X, self.Y).Reaching(pointed) : Ahead(self);
 
     private Cell Ahead(PlayerState self)
     {

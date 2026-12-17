@@ -167,10 +167,10 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldContain("Offering of Seeds");
     }
 
-    /// <summary>Whatever is used, with a click or a key, goes at the tile the farmer faces, and the mouse is not asked.</summary>
+    /// <summary>Whatever is used with a key goes at the tile the farmer faces until the mouse is used, and then at the tile under it, as near as can be reached, until a gamepad is used.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task UseGoesWhereTheFarmerFaces()
+    public async Task UseGoesWhereTheFarmerFacesOrTheMousePoints()
     {
         game.Stand(player, TestAt.Of("settlement", 14, 34));
         player.Facing = Direction.Right;
@@ -181,26 +181,33 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
             game.Hold(player, held);
             await Settle();
             session.Sent.Clear();
-            Click(true);
-            Click(false);
-            Tick();
+            screen._UnhandledInput(new InputEventAction { Action = "use_tool", Pressed = true });
             session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(ahead, held);
         }
 
         game.Hold(player, "bow");
-        await Settle();
-        session.Sent.Clear();
-        screen._UnhandledInput(new InputEventAction { Action = "use_tool", Pressed = true });
-        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(ahead);
-        Click(false);
-        Tick();
-
         player.Facing = Direction.Up;
-        game.Hold(player, "bow");
         await Settle();
         session.Sent.Clear();
         screen._UnhandledInput(new InputEventAction { Action = "use_tool", Pressed = true });
         session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(TestAt.Of("settlement", 14, 33));
+
+        Vector2 corner = screen.All<WorldView>().Single().Corner;
+        Cell stand = TestAt.Of("settlement", 14, 34);
+        screen._Input(new InputEventMouseMotion { Position = (new Vector2(stand.X + 6.5f, stand.Y + 0.5f) * 16) - corner });
+        session.Sent.Clear();
+        screen._UnhandledInput(new InputEventAction { Action = "use_tool", Pressed = true });
+        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(ahead, "toward a mouse far to the right");
+
+        screen._Input(new InputEventMouseMotion { Position = (new Vector2(stand.X - 0.5f, stand.Y + 1.5f) * 16) - corner });
+        session.Sent.Clear();
+        screen._UnhandledInput(new InputEventAction { Action = "use_tool", Pressed = true });
+        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(new Cell(stand.X - 1, stand.Y + 1), "the tile under a mouse that is in reach");
+
+        screen._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
+        session.Sent.Clear();
+        screen._UnhandledInput(new InputEventAction { Action = "use_tool", Pressed = true });
+        session.Sent.Last(command => command.Kind == CommandKind.Use).Cell.ShouldBe(TestAt.Of("settlement", 14, 33), "a gamepad faces");
     }
 
     /// <summary>Insects and arrows are drawn where they are and glow if they can. An insect that comes out in sight flies in from beyond the edge of the screen and one that goes flies off out of sight first, while an arrow goes when it goes.</summary>

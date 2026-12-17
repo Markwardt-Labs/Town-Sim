@@ -18,5 +18,17 @@ internal static class CellExtensions
             float turn = (seconds + ((cell.X + cell.Y) % 4 * 1.5f)) % 6;
             return turn < 2.5f ? TrapPhase.Resting : turn < 4.5f ? TrapPhase.Warning : TrapPhase.Sprung;
         }
+
+        /// <summary>Finds the tile a farmer standing here can use something on when the pointer is at another: the pointed tile when it is the farmer's own or next to it, else the neighbor, diagonal ones included, that lies the way the pointer does.</summary>
+        /// <param name="pointed">The tile under the pointer.</param>
+        /// <returns>The tile.</returns>
+        public Cell Reaching(Cell pointed)
+        {
+            int dx = pointed.X - cell.X;
+            int dy = pointed.Y - cell.Y;
+            int far = Math.Max(Math.Abs(dx), Math.Abs(dy));
+
+            return far <= 1 ? pointed : new Cell(cell.X + (int)MathF.Round((float)dx / far), cell.Y + (int)MathF.Round((float)dy / far));
+        }
     }
 }

@@ -275,6 +275,17 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         session.Sent.Last().X.ShouldBe((int)player.X + 1);
 
         session.Sent.Clear();
+        Cell standing = game.Farm.Underfoot(player.X, player.Y);
+        screen._Input(new InputEventMouseMotion { Position = (new Vector2(standing.X + 5.5f, standing.Y - 0.5f) * 16) - screen.All<WorldView>().Single().Corner });
+        Press("use_tool");
+        session.Sent.Last().Kind.ShouldBe(CommandKind.Use);
+        (session.Sent.Last().X, session.Sent.Last().Y).ShouldBe((standing.X + 1, standing.Y), "the tile toward the mouse that can be reached");
+
+        screen._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
+        Press("use_tool");
+        session.Sent.Last().X.ShouldBe((int)player.X + 1, "a gamepad goes back to the tile faced");
+
+        session.Sent.Clear();
         Input.ActionPress("use_tool");
 
         for (int frame = 0; frame < 10; frame++)

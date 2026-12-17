@@ -302,6 +302,20 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
         return new Footprint(site.X, site.Y, site.Width, site.Height);
     }
 
+    /// <summary>The tile used on is the one under the pointer when it is within a step of the farmer, and otherwise the neighbor the pointer lies toward.</summary>
+    [Test]
+    public void TheTileUnderThePointerIsReachedOneStepAway()
+    {
+        Cell here = new(10, 10);
+
+        here.Reaching(new Cell(10, 10)).ShouldBe(new Cell(10, 10));
+        here.Reaching(new Cell(11, 9)).ShouldBe(new Cell(11, 9));
+        here.Reaching(new Cell(15, 10)).ShouldBe(new Cell(11, 10));
+        here.Reaching(new Cell(10, 3)).ShouldBe(new Cell(10, 9));
+        here.Reaching(new Cell(15, 11)).ShouldBe(new Cell(11, 10));
+        here.Reaching(new Cell(4, 4)).ShouldBe(new Cell(9, 9));
+    }
+
     private Cell Elsewhere(string project, Cell not)
     {
         for (int distance = 6; distance < 60; distance++)
