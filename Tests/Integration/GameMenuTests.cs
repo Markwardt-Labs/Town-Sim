@@ -437,7 +437,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Pack);
         menu.Press("Journal");
         menu.Page.ShouldBe(MenuPage.Journal);
-        menu.Press("X");
+        menu.Press("Close");
         menu.IsOpen.ShouldBeFalse();
 
         menu.Open(MenuPage.Pause);
@@ -467,7 +467,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         Offered().ShouldBe(["Resume", "Multiplayer", "Settings", "Save and Quit"]);
         menu.Words().ShouldNotContain("A test status.", Case.Sensitive);
-        menu.Buttons("X").ShouldAllBe(button => !button.IsVisibleInTree());
+        menu.Buttons("Close").ShouldAllBe(button => !button.IsVisibleInTree());
 
         menu.Press("Save and Quit");
         Refresh();

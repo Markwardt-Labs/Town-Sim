@@ -24790,6 +24790,9 @@ static partial class Art
         Add("ui_lock", Lock(true));
         Add("ui_unlock", Lock(false));
         Add("ui_sort", Sorting());
+        Add("ui_close", Knob(outline, "efcf7a", "9a6a22", "1e2c30", "f6efd2"));
+        Add("ui_close_hover", Knob(outline, "fff4c4", "c48e3a", "34505a", "ffffff"));
+        Add("ui_close_pressed", Knob(outline, "9a6c28", "5c3c14", "141f23", "c8c0a0"));
         Add("ui_tab", Framed(10, outline, [("b8883a", "5c3c14"), ("9a6c28", "6c4618")], "80581e"));
         Add("ui_tab_hover", Framed(10, outline, [("e0b45c", "5c3c14"), ("c48e3a", "7c5220")], "a67426"));
         Add("ui_tab_selected", Framed(10, outline, [("efcf7a", "a8782a"), ("c8963c", "7e5220")], deep));
@@ -25313,6 +25316,36 @@ static partial class Art
             ? ["........", "..1111..", ".1....1.", ".1....1.", ".222222.", ".233332.", ".234432.", ".233332.", ".222222."]
             : ["..1111..", ".1....1.", ".1......", ".1......", ".222222.", ".233332.", ".234432.", ".233332.", ".222222."];
         c.Stamp(0, 0, With(('1', metal), ('2', rim), ('3', body), ('4', hole)), rows);
+        return c;
+    }
+
+    // A round gauge port in the corner of a panel's frame: a brass ring round a dark centre with a pale cross, set where the frame's rivet is.
+    private static Canvas Knob(Rgba outline, Rgba lit, Rgba shade, Rgba centre, Rgba cross)
+    {
+        Canvas c = New(11, 11);
+
+        for (int y = 0; y < 11; y++)
+        {
+            for (int x = 0; x < 11; x++)
+            {
+                int dx = x - 5;
+                int dy = y - 5;
+                double far = Math.Sqrt((dx * dx) + (dy * dy));
+
+                if (far > 5.4)
+                {
+                    continue;
+                }
+
+                c.Px(x, y, far > 4.5 ? outline : far > 3.4 ? (dx + dy < 0 ? lit : shade) : centre);
+            }
+        }
+
+        for (int step = 3; step <= 7; step++)
+        {
+            c.Px(step, step, cross).Px(step, 10 - step, cross);
+        }
+
         return c;
     }
 

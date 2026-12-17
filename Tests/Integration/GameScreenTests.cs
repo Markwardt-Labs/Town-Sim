@@ -980,7 +980,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Menu.Pad.ShouldBeTrue();
         screen.Menu.Page.ShouldBe(MenuPage.Map);
 
-        BaseButton close = screen.Menu.Buttons("X")[0];
+        BaseButton close = screen.Menu.Buttons("Close")[0];
         close.GrabFocus();
         Pad(JoyButton.A);
         screen.Menu.IsOpen.ShouldBeFalse();

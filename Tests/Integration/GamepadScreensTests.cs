@@ -125,8 +125,8 @@ internal sealed class GamepadScreensTests(Node testScene) : TestClass(testScene)
         await Pad(JoyButton.LeftStick);
         screen!.Menu.Open(MenuPage.Wardrobe);
         await TestScene.Frames(4);
-        screen.Menu.Buttons("X")[0].GrabFocus();
-        Focused().ShouldBeOfType<Button>().Text.ShouldBe("X");
+        screen.Menu.Buttons("Close")[0].GrabFocus();
+        Focused().ShouldBeOfType<Button>().TooltipText.ShouldBe("Close");
 
         await Pad(JoyButton.A);
 

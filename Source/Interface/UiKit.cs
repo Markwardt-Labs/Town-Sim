@@ -92,6 +92,11 @@ internal interface IUiKit
     /// <returns>The button.</returns>
     Button Tab(string text, Action pressed);
 
+    /// <summary>Makes the brass bolt, set into the corner of a panel's frame, that closes the panel.</summary>
+    /// <param name="pressed">What it does.</param>
+    /// <returns>The button, eleven pixels across.</returns>
+    Button CloseKnob(Action pressed);
+
     /// <summary>Makes a button that is only a picture.</summary>
     /// <param name="icon">The name of the picture in the atlas.</param>
     /// <param name="name">What the button does, in a word, which a hover shows.</param>
@@ -306,6 +311,16 @@ internal sealed class UiKit(IArt art) : IUiKit
     }
 
     /// <inheritdoc />
+    public Button CloseKnob(Action pressed)
+    {
+        Button knob = Button("", pressed);
+        knob.ThemeTypeVariation = "Close";
+        knob.TooltipText = "Close";
+        knob.CustomMinimumSize = new Vector2(11, 11);
+        return knob;
+    }
+
+    /// <inheritdoc />
     public Button IconButton(string icon, string name, Action pressed)
     {
         Button button = Button("", pressed);
@@ -465,6 +480,12 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetTypeVariation("Inset", "PanelContainer");
         built.SetStylebox("panel", "Inset", Frame("ui_field", 3, 4));
 
+        built.SetTypeVariation("Close", "Button");
+        built.SetStylebox("normal", "Close", Frame("ui_close", 0, 0));
+        built.SetStylebox("hover", "Close", Frame("ui_close_hover", 0, 0));
+        built.SetStylebox("pressed", "Close", Frame("ui_close_pressed", 0, 0));
+        built.SetStylebox("disabled", "Close", Frame("ui_close", 0, 0));
+        built.SetStylebox("focus", "Close", Ring(new Color(1, 0.95f, 0.6f), 1, 0));
         built.SetTypeVariation("Tab", "Button");
         built.SetStylebox("normal", "Tab", Frame("ui_tab", 3, 2));
         built.SetStylebox("hover", "Tab", Frame("ui_tab_hover", 3, 2));

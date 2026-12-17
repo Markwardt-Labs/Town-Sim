@@ -103,7 +103,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         panel.OffsetTop = -126;
         panel.OffsetBottom = 118;
 
-        // The page's own space is a plain control, so that the close button can hang over the frame's corner instead of taking a row of the page.
+        // The page's own space is a plain control, so that the close knob can sit in the frame's corner rim instead of taking a row of the page.
         Control inside = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         panel.AddChild(inside);
         VBoxContainer column = ui.Column(4);
@@ -112,13 +112,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         tabs = ui.Row(2);
         tabs.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         column.AddChild(tabs);
-        close = ui.Button("X", Close);
+        close = ui.CloseKnob(Close);
         close.AnchorLeft = close.AnchorRight = 1;
         close.AnchorTop = close.AnchorBottom = 0;
-        close.OffsetLeft = 0;
-        close.OffsetRight = 15;
-        close.OffsetTop = -13;
-        close.OffsetBottom = 2;
+        close.OffsetLeft = -4;
+        close.OffsetRight = 7;
+        close.OffsetTop = -7;
+        close.OffsetBottom = 4;
         inside.AddChild(close);
 
         foreach (MenuPage page in Tabbed())
@@ -127,6 +127,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             tabButtons[page] = tab;
             tabs.AddChild(tab);
         }
+
+        // The close knob sits over the corner of the frame, which the last tab must not reach under.
+        tabs.AddChild(new Control { CustomMinimumSize = new Vector2(3, 0), MouseFilter = MouseFilterEnum.Ignore });
 
         // What has to stay in view however far the page is scrolled.
         pinned = ui.Column(3);
