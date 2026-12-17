@@ -430,6 +430,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             tab.ThemeTypeVariation = tabbed == Page ? "TabSelected" : "Tab";
         }
 
+        // The board is a cork board all over, with the flyers pinned to it.
+        panel.ThemeTypeVariation = Page == MenuPage.Board ? "Cork" : "";
         bool wide = Page == MenuPage.Wardrobe;
         bool compact = Page is MenuPage.Pause or MenuPage.Leave or MenuPage.MoveOn;
         (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : (-160, 160, -132, 132);
@@ -2751,37 +2753,21 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Recruiting(VBoxContainer page, GameState state, PlayerState self)
     {
         SimContext reading = new(state, services.Catalog, Random.Shared);
-        List<RecruitInfo> waiting = [.. services.Catalog.Recruits.Where(recruit => services.Settlement.IsListed(reading, recruit.Villager) && !state.Villagers[recruit.Villager].Arrived)];
+        GridContainer notes = new() { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        notes.AddThemeConstantOverride("h_separation", 6);
+        notes.AddThemeConstantOverride("v_separation", 6);
+        page.AddChild(notes);
 
-        if (waiting.Count > 0)
+        foreach (RecruitInfo recruit in services.Catalog.Recruits
+            .Where(known => services.Settlement.IsListed(reading, known.Villager) && !state.Villagers[known.Villager].Arrived)
+            .OrderByDescending(known => services.Settlement.CanMoveIn(reading, known.Villager)))
         {
-            Note(page, "Looking for a home", 8, services.Ui.Heading);
-            PanelContainer cork = services.Ui.Corkboard();
-            cork.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            page.AddChild(cork);
-            GridContainer flyers = new() { Columns = 2 };
-            flyers.AddThemeConstantOverride("h_separation", 6);
-            flyers.AddThemeConstantOverride("v_separation", 6);
-            cork.AddChild(flyers);
-
-            foreach (RecruitInfo recruit in waiting.OrderByDescending(known => services.Settlement.CanMoveIn(reading, known.Villager)))
-            {
-                Flyer(flyers, state, self, reading, recruit);
-            }
+            Flyer(notes, state, self, reading, recruit);
         }
 
-        List<VillagerInfo> here = [.. services.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived)];
-
-        if (here.Count == 0)
+        foreach (VillagerInfo info in services.Catalog.Villagers.Where(known => state.Villagers[known.Id].Arrived))
         {
-            return;
-        }
-
-        Note(page, "Your neighbors", 8, services.Ui.Heading);
-
-        foreach (VillagerInfo info in here)
-        {
-            Neighbor(page, state, self, reading, info);
+            Neighbor(notes, state, self, reading, info);
         }
     }
 
@@ -2822,66 +2808,47 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         body.AddChild(join);
     }
 
-    private void Neighbor(VBoxContainer page, GameState state, PlayerState self, SimContext reading, VillagerInfo info)
+    private void Neighbor(GridContainer notes, GameState state, PlayerState self, SimContext reading, VillagerInfo info)
     {
         VillagerState neighbor = state.Villagers[info.Id];
         int worth = services.Settlement.Meal(reading, info.Id);
         string home = neighbor.HomeTier == 0 ? "tent" : services.Catalog.Upgrades[neighbor.HomeTier - 1].Name.ToLowerInvariant();
         string mood = neighbor.Unhappy ? "Unhappy, and not helping out." : neighbor.Neglect > 0 ? $"Hungry, {neighbor.Neglect} {(neighbor.Neglect == 1 ? "day" : "days")} without a meal." : neighbor.FedDay >= state.World.Day ? "Fed today." : "Wants a meal today.";
-        PanelContainer card = services.Ui.Strip();
-        page.AddChild(card);
-        VBoxContainer column = services.Ui.Column(3);
-        card.AddChild(column);
-        HBoxContainer row = services.Ui.Row(5);
-        column.AddChild(row);
-        row.AddChild(services.Ui.Picture(services.Art.Get("portrait_" + info.Id), new Vector2(32, 32)));
-        Label account = services.Ui.Text($"{info.Name} the {info.Role}, in a {home}. {mood}\nWants a meal worth {worth}g or more.{(services.Settlement.Craving(reading, info.Id) is { } craving ? $" Craving {services.Catalog.Items[craving].Name.ToLowerInvariant()} today." : "")}", 7);
-        account.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        account.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        account.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        row.AddChild(account);
+        notes.AddChild(services.Ui.Pinned(info.Id.Length, out VBoxContainer body));
+        HBoxContainer head = services.Ui.Row(4);
+        body.AddChild(head);
+        head.AddChild(services.Ui.Picture(services.Art.Get("portrait_" + info.Id), new Vector2(22, 22)));
+        VBoxContainer name = services.Ui.Column(0);
+        name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        head.AddChild(name);
+        name.AddChild(services.Ui.Text(info.Name, 8, services.Ui.Heading));
+        name.AddChild(services.Ui.Text($"{info.Role}, in a {home}", 6));
 
         if (services.Settlement.Teaches(reading, self, info.Id))
         {
             Control mark = services.Ui.Picture(services.Art.Get("exclaim"), new Vector2(4, 8));
             mark.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            row.AddChild(mark);
+            head.AddChild(mark);
         }
 
+        body.AddChild(Written($"{mood} Wants a meal worth {worth}g or more.{(services.Settlement.Craving(reading, info.Id) is { } craving ? $" Craving {services.Catalog.Items[craving].Name.ToLowerInvariant()} today." : "")}", 6));
         Button feed = services.Ui.Button("Feed", () => send(new PlayerCommand { Kind = CommandKind.Feed, Text = info.Id }));
-        feed.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        feed.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         feed.Disabled = (neighbor.FedDay >= state.World.Day && neighbor.Neglect == 0) || !self.Inventory.Any(slot => slot is not null && services.Catalog.Items[slot.Item] is { IsEdible: true, Kind: not ItemKind.Brew } food && food.Price >= worth);
-        row.AddChild(feed);
-
-        IReadOnlyList<TaskInfo> asked = services.Settlement.Asked(reading, info.Id);
-
-        if (asked.Count > 0)
-        {
-            PanelContainer cork = services.Ui.Corkboard();
-            cork.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            column.AddChild(cork);
-            GridContainer notes = new() { Columns = 2 };
-            notes.AddThemeConstantOverride("h_separation", 6);
-            notes.AddThemeConstantOverride("v_separation", 6);
-            cork.AddChild(notes);
-
-            foreach (TaskInfo task in asked)
-            {
-                Favor(notes, state, self, reading, task);
-            }
-        }
+        body.AddChild(feed);
 
         if (services.Settlement.Plots(reading).FirstOrDefault(known => known.Id == "upgrade_" + info.Id) is { } upgrade)
         {
-            HBoxContainer build = services.Ui.Row(5);
-            column.AddChild(build);
-            build.AddChild(services.Ui.Picture(services.Art.Get(PlotPicture(state, upgrade)), new Vector2(32, 32)));
-            Label needs = services.Ui.Text($"{upgrade.Name}: {(upgrade.Started ? "still needs" : "needs")} {Costs(upgrade.Remaining, upgrade.RemainingGold)}", 7);
-            needs.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            needs.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            needs.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            build.AddChild(needs);
-            build.AddChild(RaiseButton(upgrade));
+            body.AddChild(Written($"{upgrade.Name}: {(upgrade.Started ? "still needs" : "needs")} {Costs(upgrade.Remaining, upgrade.RemainingGold)}", 6));
+            Button raise = RaiseButton(upgrade);
+            raise.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            body.AddChild(raise);
+        }
+
+        foreach (TaskInfo task in services.Settlement.Asked(reading, info.Id))
+        {
+            Favor(notes, state, self, reading, task);
         }
     }
 

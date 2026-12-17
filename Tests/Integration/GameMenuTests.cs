@@ -82,7 +82,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
             (MenuPage.Shop, "rowan", "Fence"),
             (MenuPage.Shop, "marigold", "Seeds"),
             (MenuPage.Shop, "bram", "Tool upgrades"),
-            (MenuPage.Board, "", "Your neighbors"),
+            (MenuPage.Board, "", "Courier"),
             (MenuPage.Post, "pell", "A little something."),
             (MenuPage.Multiplayer, "", "A test status."),
         ];
@@ -882,7 +882,8 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldNotContain("Juniper", Case.Sensitive, "later villagers are not listed yet");
         menu.Buttons("Build Home").ShouldNotBeEmpty();
         menu.Buttons("Recruit").ShouldBeEmpty("a villager is recruited once their tent stands");
-        menu.Words().ShouldContain("Your neighbors");
+        menu.Words().ShouldNotContain("Your neighbors", Case.Sensitive);
+        menu.Buttons("Feed").ShouldNotBeEmpty();
 
         player.Visiting = "board";
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 20);
@@ -920,7 +921,8 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         words.ShouldContain(task.Title);
         words.ShouldContain($"{game.Services.Catalog.Items[task.Needs.Keys.First()].Name} 0/{task.Needs.Values.First()}");
         words.ShouldNotContain("Requests");
-        words.IndexOf("Looking for a home", StringComparison.Ordinal).ShouldBeLessThan(words.IndexOf("Your neighbors", StringComparison.Ordinal));
+        words.ShouldNotContain("Looking for a home", Case.Sensitive);
+        words.ShouldNotContain("Your neighbors", Case.Sensitive);
         menu.Buttons("Deliver").ShouldAllBe(button => button.Disabled);
         menu.Buttons("Build Home").ShouldNotBeEmpty();
 

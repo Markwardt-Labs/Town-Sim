@@ -70,10 +70,6 @@ internal interface IUiKit
     /// <returns>The box.</returns>
     PanelContainer Day(bool today);
 
-    /// <summary>Makes a cork board in a wooden frame, for notes to be pinned on.</summary>
-    /// <returns>The box.</returns>
-    PanelContainer Corkboard();
-
     /// <summary>Makes a note of paper for a cork board, with a pin through its top.</summary>
     /// <param name="pin">Which pin, so that neighboring notes use different colors.</param>
     /// <param name="body">The column under the pin, for what is written on the note.</param>
@@ -270,10 +266,6 @@ internal sealed class UiKit(IArt art) : IUiKit
     /// <inheritdoc />
     public PanelContainer Day(bool today)
         => new() { Theme = Theme, ThemeTypeVariation = today ? "Today" : "Strip" };
-
-    /// <inheritdoc />
-    public PanelContainer Corkboard()
-        => new() { Theme = Theme, ThemeTypeVariation = "Cork" };
 
     /// <inheritdoc />
     public PanelContainer Pinned(int pin, out VBoxContainer body)
