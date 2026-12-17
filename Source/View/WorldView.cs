@@ -3752,7 +3752,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 node.FlipH = critter.DriftX < 0;
             }
 
-            node.Offset = new Vector2(0, -4 + (MathF.Sin((clock * 5) + critter.Id) * 2));
+            // A walker stands with its feet on its tile; the rest hover and bob.
+            node.Offset = catalog.Critters.FirstOrDefault(info => info.Id == critter.Kind)?.Crawls == true ? new Vector2(0, -6) : new Vector2(0, -4 + (MathF.Sin((clock * 5) + critter.Id) * 2));
             node.RegionRect = new Rect2(region.Position + new Vector2((int)((clock * 7) + critter.Id) % 2 * frame.X, 0), frame);
         }
 

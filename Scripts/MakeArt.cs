@@ -12488,25 +12488,6 @@ static partial class Art
     {
         Rgba leg = "2b1a2c";
         Ramp red = new("98242c", "dc3c34", "ff8058");
-        // Small and round, a bright dome with a few spots and a little head, its legs only stubs tucked under the shell that
-        // peep out by turns as it trots: long legs spread wide read as a spider's.
-        Critter("ladybug", (c, f) =>
-        {
-            c.Rect(7, 6, 3, 2, "3a2434").Ball(8, 10, 3.4f, 3.2f, red);
-            c.Line(8, 8, 8, 12, "3a2434").Px(6, 9, "3a2434").Px(10, 9, "3a2434").Px(6, 11, "3a2434").Px(10, 11, "3a2434");
-            c.Px(6, 8, "ffc0a0");
-            c.Px(7, 6, "ffffff").Px(9, 6, "ffffff");
-        }, (c, f) =>
-        {
-            // Each stub sits against the edge of the shell in its row, the two sides stepping out of turn.
-            (int X, int Y)[] stubs = [.. new[] { (9 + f, false), (11 + f, false), (10 - f, true), (12 - f, true) }
-                .Select(stub => (stub.Item2 ? Enumerable.Range(0, 16).Last(x => c.Solid(x, stub.Item1)) + 1 : Enumerable.Range(0, 16).First(x => c.Solid(x, stub.Item1)) - 1, stub.Item1))];
-
-            foreach ((int x, int y) in stubs)
-            {
-                c.Px(x, y, leg);
-            }
-        });
         Specimen("ladybug", c =>
         {
             c.Rect(5, 2, 6, 4, "3a2434").Ball(8, 9.5f, 6, 5.5f, red);
@@ -12516,18 +12497,6 @@ static partial class Art
 
         Ramp shell = new("3c1c28", "6c2c28", "a85434");
         Ramp horn = new("2c141c", "542424", "8c4430");
-        Critter("stag_beetle", (c, f) =>
-        {
-            c.Ball(8, 11, 3.6f, 3.8f, shell).Line(8, 9, 8, 14, horn.Dark);
-            c.Rect(5, 6, 6, 2, shell.Mid).Rect(5, 6, 6, 1, shell.Light);
-            c.Rect(6, 5, 4, 1, horn.Mid);
-            int open = f == 0 ? 1 : 0;
-            foreach (int s in new[] { -1, 1 })
-            {
-                int X(int d) => s < 0 ? 7 - d : 8 + d;
-                c.Px(X(1), 4, horn.Mid).Px(X(2), 3, horn.Light).Px(X(2 + open), 2, horn.Light).Px(X(1 + open), 1, horn.Mid).Px(X(1), 3, horn.Mid);
-            }
-        }, (c, f) => SixLegs(c, f, 2, 7, leg));
         Specimen("stag_beetle", c =>
         {
             c.Ball(8, 11.5f, 4.2f, 4, shell).Line(8, 9, 8, 15, horn.Dark);
@@ -12550,13 +12519,6 @@ static partial class Art
             c.Px(6, top - 1, spark).Px(9, top - 1, spark);
         }
 
-        Critter("glow_beetle", (c, f) => GlowShell(c, 9.5f, 4, 4, f == 0), (c, f) =>
-        {
-            SixLegs(c, f, 2, 6, "1c2444");
-            Pair(c, 5, 3 - f, "54dcc8");
-            Glow(c, 8, 9, 6.5f + (f == 0 ? 1 : 0), 7, Rgba.Hex("6cf4dc", f == 0 ? 80 : 45));
-            Glow(c, 8, 9, 8, 8, Rgba.Hex("6cf4dc", f == 0 ? 35 : 15));
-        });
         Specimen("glow_beetle", c => GlowShell(c, 9, 5, 5.2f, true), c =>
         {
             SixLegs(c, 0, 1, 5, "1c2444");
@@ -12673,16 +12635,6 @@ static partial class Art
     {
         Rgba dark = "2b1a2c";
         Ramp brown = new("3c241c", "6c4028", "a06c40");
-        Critter("cricket", (c, f) =>
-        {
-            c.Ball(7.5f, 10.5f, 4, 2.2f, brown).Ball(11.5f, 9.5f, 2.2f, 2.2f, brown).Line(5, 9, 9, 9, brown.Light).Px(12, 9, "f2ecdc");
-        }, (c, f) =>
-        {
-            Part(c, l => l.Line(7, 11, 3 + f, 7, brown.Light).Line(8, 11, 4 + f, 7, brown.Mid), 0.8f);
-            c.Line(2 + f, 8, 2, 13, "2b1a2c").Px(3, 13, "2b1a2c");
-            c.Px(8 + f, 13, dark).Px(8, 12, dark).Px(11 - f, 13, dark).Px(11, 12, dark);
-            c.Line(12, 7, 10, 4 + f, "4c3028").Px(9, 3 + f, "4c3028").Line(13, 8, 14, 5, "4c3028").Px(15, 4 + f, "4c3028");
-        });
         Specimen("cricket", c =>
         {
             c.Ball(7.5f, 10.5f, 5.5f, 3, brown).Ball(12, 9, 3, 3, brown).Line(5, 9, 10, 9, brown.Light).Px(13, 8, "f2ecdc");
@@ -12694,25 +12646,6 @@ static partial class Art
         });
 
         Ramp green = new("2c6c30", "58a838", "a8dc54");
-        Critter("grasshopper", (c, f) =>
-        {
-            c.Poly(green.Mid, (2, 10), (10, 7), (12, 7), (12, 11), (7, 12)).Line(3, 10, 10, 8, green.Light).Line(6, 11, 11, 11, "e8e080");
-            c.Ball(12, 8.5f, 2.4f, 2.4f, green).Rect(12, 7, 2, 2, "f2ecdc").Px(13, 8, "2b1a2c");
-        }, (c, f) =>
-        {
-            if (f == 0)
-            {
-                c.Line(7, 10, 4, 5, green.Light).Line(8, 10, 5, 5, green.Mid).Line(4, 6, 3, 13, green.Dark).Px(4, 13, green.Dark);
-                c.Px(9, 12, dark).Px(9, 13, dark).Px(12, 11, dark).Px(13, 12, dark);
-            }
-            else
-            {
-                c.Line(7, 10, 3, 8, green.Light).Line(8, 10, 4, 9, green.Mid).Line(3, 9, 0, 13, green.Dark).Px(1, 13, green.Dark);
-                c.Px(9, 12, dark).Px(10, 13, dark).Px(12, 11, dark).Px(12, 12, dark);
-            }
-
-            c.Line(13, 6, 11, 3 + f, "3c6c30").Px(10, 2 + f, "3c6c30").Line(14, 7, 15, 4, "3c6c30");
-        });
         Specimen("grasshopper", c =>
         {
             c.Poly(green.Mid, (1, 11), (10, 6), (13, 6), (13, 11), (6, 13)).Line(2, 11, 10, 7, green.Light).Line(6, 12, 11, 11, "e8e080");
@@ -13736,6 +13669,7 @@ static partial class Art
     {
         Butterflies();
         Beetles();
+        Crawlers();
         MoreBugs();
         Fliers();
         Hoppers();
@@ -14734,21 +14668,6 @@ static partial class Art
         });
 
         Ramp shell = new("30242c", "584450", "8c7480");
-        Critter("water_strider", (c, f) =>
-        {
-            c.Ball(8, 9.5f, 4, 1.8f, shell).Ball(12, 9, 1.8f, 1.7f, shell);
-        }, (c, f) =>
-        {
-            c.Px(12, 8, "f2ecdc").Line(13, 8, 15, 6, dark).Line(6, 9, 10, 9, shell.Light);
-            c.Line(11, 10, 14, 12, dark).Px(14, 13, dark);
-            c.Line(9, 11, 11 - (f * 2), 13, dark).Line(11 - (f * 2), 13, 13 - (f * 3), 14, dark);
-            c.Line(7, 11, 4 + (f * 2), 13, dark).Line(4 + (f * 2), 13, 1 + (f * 3), 14, dark);
-            c.Line(5, 9, 2, 7 + f, dark).Line(2, 7 + f, 0, 12, dark);
-            foreach (int x in new[] { 14, 13 - (f * 3), 1 + (f * 3), 0 })
-            {
-                c.Px(x - 1, 15, vein).Px(x, 15, glass).Px(x + 1, 15, vein);
-            }
-        });
         Specimen("water_strider", c =>
         {
             c.Ellipse(8, 12, 7.5f, 3.2f, "5ca4d4").Ellipse(8, 11.5f, 6, 2.4f, "78bce4");
@@ -16742,12 +16661,6 @@ static partial class Art
             c.Px(5, (int)cy, "baffe0").Px(5, (int)cy - 1, "baffe0").Px(10, (int)cy + 2, Gold.Light);
         }
 
-        Critter("scarab", (c, f) => Shell(c, 9, 4, 4), (c, f) =>
-        {
-            SixLegs(c, f, 2, 6, leg);
-            Pair(c, 6, 1 + f, Gold.Dark);
-            Pair(c, 5, f, Gold.Dark);
-        });
         Specimen("scarab", c => Shell(c, 8.5f, 5, 5), c =>
         {
             SixLegs(c, 0, 1, 6, leg);
@@ -28973,7 +28886,6 @@ static partial class Art
             c.Line(10 + f, 3, 8 + f, 1, leg).Line(13 + f, 3, 15, 1, leg);
         }
 
-        Critter("mantis", Mantis, Limbs);
         Specimen("mantis", c => Mantis(c, 0), c => Limbs(c, 0));
 
         // A rounded green beetle with a gold sheen.
@@ -28985,12 +28897,6 @@ static partial class Art
             c.Px(6, 8, "f8e870").Px(5, 9, "f8e870").Px(6, 9, "fffcd0").Px(10, 11, "f8e870").Px(7, 5, "d8fce0");
         }
 
-        Critter("rose_chafer", (c, _) => Chafer(c), (c, f) =>
-        {
-            SixLegs(c, f, 3, 7, leg);
-            Pair(c, 5, 2 - f, leg);
-            Pair(c, 4, 1 - f, leg);
-        });
         Specimen("rose_chafer", Chafer, c =>
         {
             SixLegs(c, 0, 3, 7, leg);
@@ -29091,7 +28997,6 @@ static partial class Art
             c.Px(5, 7, horn.Mid).Px(10, 7, horn.Mid);
         }
 
-        Critter("hercules_beetle", Giant, (c, f) => SixLegs(c, f, 2, 8, horn.Dark));
         Specimen("hercules_beetle", c => Giant(c, 0), c => SixLegs(c, 0, 2, 9, horn.Dark));
 
         Rgba leg = "2b1a2c";
@@ -29154,11 +29059,6 @@ static partial class Art
             c.Px(6, 5, "d8d0c0").Px(6, 6, "100a0c").Px(9, 5, "d8d0c0").Px(9, 6, "100a0c");
         }
 
-        Critter("click_beetle", (c, _) => Clicker(c), (c, f) =>
-        {
-            SixLegs(c, f, 4, 6, leg);
-            Pair(c, 6, 1 - f, leg);
-        });
         Specimen("click_beetle", Clicker, c =>
         {
             SixLegs(c, 0, 4, 6, leg);
@@ -29167,16 +29067,6 @@ static partial class Art
 
         // A leaf with legs: broad veined wings, long threadlike feelers and a small round head.
         Ramp leaf = new("3c7c2c", "78c044", "c4ec74");
-        Critter("katydid", (c, f) =>
-        {
-            c.Ball(7, 8.5f, 5.6f, 2.8f, leaf).Line(2, 8, 11, 8, leaf.Dark).Line(4, 7, 9, 7, leaf.Light);
-            c.Ball(12, 9.5f, 1.9f, 1.9f, leaf).Px(13, 9, "2b1a2c");
-        }, (c, f) =>
-        {
-            c.Line(7, 11, 5 + f, 14, dark).Line(10, 11, 11 - f, 14, dark);
-            c.Line(5, 11, 2, 12 + f, leaf.Dark).Line(2, 12 + f, 1, 15, leaf.Dark);
-            c.Line(13, 8, 15, 4 + f, "4c7c30").Px(15, 3 + f, "4c7c30");
-        });
         Specimen("katydid", c =>
         {
             c.Ball(7, 8, 6.4f, 3.6f, leaf).Line(1, 8, 11, 8, leaf.Dark).Line(3, 6, 10, 6, leaf.Light).Line(3, 10, 9, 10, leaf.Dark);
@@ -41123,11 +41013,6 @@ static partial class Art
             c.Line(8, 8, 8, 14, hot).Line(5, 9, 6, 11, hot).Line(11, 10, 10, 12, hot).Px(6, 13, hot).Px(10, 8, hot).Px(6, 3, "c8582c").Px(10, 3, "c8582c").Px(5, 2, "f87820").Px(11, 2, "f87820");
         }
 
-        Critter("ember_beetle", Ember, (c, f) =>
-        {
-            SixLegs(c, f, 2, 7, "5c2c1c");
-            Glow(c, 8, 10, 7, 6.5f, new Rgba(255, 120, 40, (byte)(f == 0 ? 60 : 100)));
-        });
         Specimen("ember_beetle", c => Ember(c, 0), c => SixLegs(c, 0, 2, 7, "5c2c1c"));
 
         void Moth(string id, Dictionary<char, Rgba> wings, Rgba feeler, string[] open, string[] shut)
@@ -41164,7 +41049,6 @@ static partial class Art
             c.Px(6, 9, "f4ecc0").Px(10, 9, "f4ecc0").Px(6, 12, "f4ecc0").Px(10, 12, "f4ecc0").Px(6, 4, "100c18").Px(10, 4, "100c18").Px(7, 2, "1c5c38").Px(9, 2, "1c5c38").Px(6, 1, "1c5c38").Px(10, 1, "1c5c38");
         }
 
-        Critter("tiger_beetle", (c, f) => Tiger(c), (c, f) => SixLegs(c, f, 3, 6, "3c3424"));
         Specimen("tiger_beetle", Tiger, c => SixLegs(c, 0, 3, 6, "3c3424"));
 
         Ramp rime = new("5c84b4", "a4ccec", "f4fcff");
@@ -41174,11 +41058,6 @@ static partial class Art
             c.Px(6, 9, "ffffff").Px(5, 10, "ffffff").Px(10, 11, "ffffff").Px(11, 9, "ffffff").Px(6, 6, "1c2c4c").Px(10, 6, "1c2c4c");
         }
 
-        Critter("frost_beetle", (c, f) => Frost(c), (c, f) =>
-        {
-            SixLegs(c, f, 2, 7, "486c98");
-            c.Px(2 + (f * 3), 3, "f4fcff").Px(13 - (f * 2), 4 - f, "f4fcff");
-        });
         Specimen("frost_beetle", Frost, c => SixLegs(c, 0, 2, 7, "486c98"));
 
         // A great wingless cricket of the dark, mostly legs and feelers.
@@ -41191,7 +41070,6 @@ static partial class Art
             c.Line(12, 8, 10, 4 + f, hide.Light).Line(10, 4 + f, 4, 2 + f, hide.Light).Line(13, 8, 15, 4 - f, hide.Light).Px(14, 2, hide.Light);
         }
 
-        Critter("cave_weta", (c, f) => Weta(c), Shanks);
         Specimen("cave_weta", Weta, c => Shanks(c, 0));
 
         // Two dragonflies: a jade one over the hot pools, and one of riveted brass among the floating islands.
@@ -43822,7 +43700,6 @@ static partial class Art
             c.Px(11, 6 + f, "a87830").Px(12, 9 + f, "a87830").Ball(8, 2.5f + f, 1.6f, 1.4f, leaf);
         }
 
-        Critter("walking_leaf", Blade, (c, f) => SixLegs(c, f, 3, 7, leaf.Dark));
         Specimen("walking_leaf", c => Blade(c, 0), c => SixLegs(c, 0, 3, 7, leaf.Dark));
 
         // A great blue hawker: four glassy wings held wide of a long banded body.
@@ -43871,7 +43748,6 @@ static partial class Art
             }
         }
 
-        Critter("brass_scarab", Clockwork, (c, f) => SixLegs(c, f, 2, 7, "5c3c18"));
         Specimen("brass_scarab", c => Clockwork(c, 0), c => SixLegs(c, 0, 2, 7, "5c3c18"));
 
         // A brass case with its glass open, and a needle of lodestone swung across it.
@@ -44623,5 +44499,246 @@ static partial class Art
                 }
             }
         }));
+    }
+}
+
+// Insects that walk on the ground: drawn in profile, as the animals are, and small, with their feet on the bottom of the frame.
+static partial class Art
+{
+    private static readonly int CrawlerBase = 12;
+
+    // A shell seen from the side, its flat underside on the base row.
+    private static void Dome(Canvas c, Ramp shell, float cx, float rx, float ry)
+    {
+        c.Ball(cx, CrawlerBase, rx, ry, shell);
+
+        for (int y = CrawlerBase; y < c.H; y++)
+        {
+            for (int x = 0; x < c.W; x++)
+            {
+                c.Clear(x, y);
+            }
+        }
+    }
+
+    // Legs that step in turn, a pixel forward and back, from the base row down.
+    private static void Stride(Canvas c, int f, Rgba color, int length, params int[] xs)
+    {
+        for (int i = 0; i < xs.Length; i++)
+        {
+            int x = xs[i] + (((i + f) & 1) == 0 ? 0 : 1);
+
+            for (int k = 0; k < length; k++)
+            {
+                c.Px(k == length - 1 ? x : xs[i], CrawlerBase + k, color);
+            }
+        }
+    }
+
+    private static void Crawlers()
+    {
+        Rgba ink = "2b1a2c";
+        Rgba leg = "2b1a2c";
+        Ramp red = new("98242c", "dc3c34", "ff8058");
+        Ramp black = new("100a14", "3a2434", "6a5468");
+        Critter("ladybug", (c, f) =>
+        {
+            Dome(c, red, 7, 3.2f, 3);
+            c.Ball(11, 11, 1.4f, 1.3f, black);
+            c.Px(6, 9, ink).Px(8, 10, ink).Px(5, 11, ink).Line(9, 8, 9, 11, ink).Px(11, 10, "ffffff");
+        }, (c, f) => Stride(c, f, leg, 2, 5, 7, 10));
+
+        Ramp stag = new("2c141c", "6c2c28", "a85434");
+        Critter("stag_beetle", (c, f) =>
+        {
+            Dome(c, stag, 6.5f, 3.6f, 3.1f);
+            c.Ball(11, 10.5f, 1.6f, 1.5f, new Ramp("2c141c", "542424", "8c4430"));
+        }, (c, f) =>
+        {
+            Stride(c, f, leg, 2, 4, 7, 9);
+            c.Px(12, 10, "542424").Px(13, 9, "542424").Px(13, 8, "542424").Px(12, 12, "542424").Px(13, 11, "542424").Px(12, 11, "542424");
+        });
+
+        Ramp hercules = new("3c3410", "78681c", "b8a43c");
+        Critter("hercules_beetle", (c, f) =>
+        {
+            Dome(c, hercules, 6.5f, 4, 3.4f);
+            c.Ball(11, 10.5f, 1.7f, 1.6f, new Ramp("2c1c0c", "4c3c14", "7c6824"));
+        }, (c, f) =>
+        {
+            Stride(c, f, leg, 2, 4, 7, 10);
+            c.Line(11, 8, 12, 6, "4c3c14").Line(12, 6, 14, 5, "4c3c14").Px(13, 8, "4c3c14").Px(14, 9, "4c3c14");
+        });
+
+        Critter("click_beetle", (c, f) =>
+        {
+            Dome(c, new Ramp("1c1418", "3c3034", "6a5a5c"), 7, 4.4f, 2.4f);
+            c.Ball(11.5f, 11, 1.4f, 1.3f, new Ramp("100a0c", "2c2024", "4c3c3c"));
+        }, (c, f) =>
+        {
+            Stride(c, f, leg, 2, 4, 7, 10);
+            c.Px(13, 9, leg).Px(14, 8, leg);
+        });
+
+        Critter("scarab", (c, f) =>
+        {
+            Dome(c, new Ramp("0c4c48", "1c8c80", "5cdcc0"), 7, 3.6f, 3);
+            c.Ball(11, 11, 1.5f, 1.4f, new Ramp("0c3c3c", "186c68", "3cac98"));
+            c.Line(7, 8, 7, 11, "e8c040");
+        }, (c, f) =>
+        {
+            Stride(c, f, leg, 2, 4, 7, 10);
+            c.Px(13, 9, leg);
+        });
+
+        Critter("rose_chafer", (c, f) =>
+        {
+            Dome(c, new Ramp("2c5c24", "5cac3c", "b8e070"), 7, 3.8f, 3.1f);
+            c.Ball(11.5f, 11, 1.5f, 1.4f, new Ramp("2c4420", "487c30", "8cc050"));
+            c.Px(5, 9, "f8e890").Px(7, 8, "f8e890").Px(8, 10, "f8e890");
+        }, (c, f) => Stride(c, f, leg, 2, 4, 7, 10));
+
+        Ramp brass = new("6c4410", "c8941c", "f8d870");
+        Critter("brass_scarab", (c, f) =>
+        {
+            Dome(c, brass, 7, 3.6f, 3);
+            c.Ball(11, 11, 1.5f, 1.4f, new Ramp("5c3c10", "a87818", "e0b848"));
+            c.Rect(6, 9, 2, 2, "5c3c18").Px(6, 8, "5c3c18").Px(7, 11, "5c3c18");
+        }, (c, f) =>
+        {
+            Stride(c, f, "5c3c18", 2, 4, 7, 10);
+            c.Px(13, 9, "5c3c18");
+        });
+
+        Critter("ember_beetle", (c, f) =>
+        {
+            Dome(c, new Ramp("1c1418", "4c2c28", "8c5438"), 7, 3.8f, 3.2f);
+            c.Ball(11.5f, 11, 1.5f, 1.4f, new Ramp("1c1418", "3c2020", "6c3c2c"));
+            c.Px(5, 10, f == 0 ? "ffa028" : "e86418").Px(7, 8, "ffa028").Px(8, 10, f == 0 ? "e86418" : "ffa028").Px(9, 9, "e86418");
+        }, (c, f) =>
+        {
+            Stride(c, f, leg, 2, 4, 7, 10);
+            Glow(c, 7, 10, 7, 5, Rgba.Hex("ff8c28", f == 0 ? 60 : 35));
+        });
+
+        Critter("tiger_beetle", (c, f) =>
+        {
+            Dome(c, new Ramp("1c5c2c", "34a048", "88e078"), 6.5f, 3.4f, 2.3f);
+            c.Ball(10.5f, 10.5f, 1.7f, 1.7f, new Ramp("2c4c24", "58882c", "98c850"));
+            c.Px(5, 10, "f8e890").Px(7, 9, "f8e890").Px(9, 10, "f8e890");
+        }, (c, f) =>
+        {
+            Stride(c, f, "3c3424", 3, 4, 6, 8);
+            c.Px(12, 11, "f8e890").Px(12, 12, "3c3424").Px(13, 12, "3c3424");
+        });
+
+        Critter("frost_beetle", (c, f) =>
+        {
+            Dome(c, new Ramp("5c84b8", "a8d0f0", "f4fcff"), 7, 3.6f, 3);
+            c.Ball(11, 11, 1.4f, 1.3f, new Ramp("6c94c0", "b8dcf4", "f4fcff"));
+        }, (c, f) =>
+        {
+            Stride(c, f, "5c84b8", 2, 4, 7, 10);
+            c.Px(5, 8, "f4fcff").Px(7, 7, "f4fcff").Px(7, 6, "d8f0ff").Px(9, 8, "f4fcff").Px(13, 9, "5c84b8");
+        });
+
+        Ramp glow = new("101c3c", "1c2c5c", "3c5c94");
+        Critter("glow_beetle", (c, f) =>
+        {
+            Dome(c, glow, 7, 3.6f, 3);
+            c.Ball(11, 11, 1.4f, 1.3f, new Ramp("0c1430", "182448", "30487c"));
+            c.Rect(3, 10, 3, 2, f == 0 ? "a8fff0" : "54dcc8");
+        }, (c, f) =>
+        {
+            Stride(c, f, "1c2444", 2, 4, 7, 10);
+            Glow(c, 5, 11, 4.5f + (f == 0 ? 1 : 0), 4, Rgba.Hex("6cf4dc", f == 0 ? 90 : 50));
+        });
+
+        Ramp leaf = new("2c5c1c", "58a038", "a8d868");
+        Walkers();
+        Critter("walking_leaf", (c, f) =>
+        {
+            Dome(c, leaf, 7, 4.4f, 2.8f);
+            c.Ball(11.5f, 11, 1.2f, 1.1f, new Ramp("2c5c1c", "488c2c", "88c050"));
+            c.Line(4, 11, 10, 8, leaf.Dark);
+        }, (c, f) => Stride(c, f, leaf.Dark, 2, 4, 7, 10));
+    }
+
+    private static void Walkers()
+    {
+        Rgba leg = "2b1a2c";
+        Ramp brown = new("3c2418", "6c4430", "a87c58");
+        Critter("cricket", (c, f) =>
+        {
+            c.Ball(6.5f, 10, 4.2f, 2.2f, brown);
+            c.Ball(11, 10, 1.6f, 1.6f, new Ramp("2c1c14", "5c3a28", "8c6444"));
+            c.Px(11, 9, "f8e8c8");
+        }, (c, f) =>
+        {
+            Stride(c, f, leg, 2, 5, 8);
+            c.Line(5, 10, 3, 8, leg).Px(2, 9, leg).Px(2, 10, leg).Px(2, 11, leg).Px(1, 12, leg);
+            c.Line(12, 8, 15, 6, "5c3a28").Px(2, 11, "5c3a28");
+        });
+
+        Ramp green = new("2c5c1c", "58a038", "a8d868");
+        Critter("grasshopper", (c, f) =>
+        {
+            c.Ball(7, 10, 4.2f, 1.9f, green);
+            c.Ball(11.5f, 9.5f, 1.7f, 1.8f, new Ramp("2c5c1c", "6cb040", "b8e070"));
+            c.Px(12, 9, "2b1a2c");
+        }, (c, f) =>
+        {
+            Stride(c, f, leg, 2, 6, 9);
+            c.Line(5, 11, 3, 8, "2c5c1c").Line(3, 8, 2, 12, "2c5c1c").Px(1, 12, "2c5c1c");
+            c.Line(13, 8, 15, 7, "2c5c1c");
+        });
+
+        Ramp blade = new("306c24", "6cbc48", "c0ec80");
+        Critter("katydid", (c, f) =>
+        {
+            c.Ball(7, 9.5f, 4.8f, 2.4f, blade);
+            c.Ball(11.5f, 10.5f, 1.4f, 1.4f, new Ramp("2c5c1c", "58a038", "a8d868"));
+            c.Line(4, 9, 10, 8, blade.Dark);
+        }, (c, f) =>
+        {
+            Stride(c, f, leg, 2, 6, 9);
+            c.Line(12, 9, 15, 3, "3c7c2c").Line(1, 11, 3, 12, "3c7c2c");
+        });
+
+        Ramp mantis = new("2c5c1c", "5cac3c", "b8e870");
+        Critter("mantis", (c, f) =>
+        {
+            c.Ball(4.5f, 10, 2.8f, 1.7f, mantis);
+            c.Line(6, 10, 8, 5, mantis.Mid).Line(7, 10, 9, 5, mantis.Mid);
+            c.Ball(9.5f, 4, 1.5f, 1.3f, new Ramp("2c5c1c", "6cbc48", "c0ec80"));
+            c.Px(10, 4, "2b1a2c");
+        }, (c, f) =>
+        {
+            Stride(c, f, mantis.Dark, 2, 3, 6);
+            c.Line(9, 6, 12, 7, mantis.Dark).Line(12, 7, 11, 9, mantis.Dark).Px(12, 8, mantis.Dark);
+            c.Line(10, 3, 12, 1, mantis.Dark);
+        });
+
+        Ramp weta = new("3c2418", "7c5436", "b08458");
+        Critter("cave_weta", (c, f) =>
+        {
+            c.Ball(7, 9.5f, 3.8f, 2.6f, weta);
+            c.Ball(11, 10.5f, 1.5f, 1.5f, new Ramp("2c1c14", "6c4630", "9c7450"));
+        }, (c, f) =>
+        {
+            Stride(c, f, leg, 2, 6, 9);
+            c.Line(5, 10, 2, 7, leg).Line(2, 7, 1, 12, leg).Px(0, 12, leg);
+            c.Line(12, 9, 15, 5, "8c6444").Line(12, 10, 15, 9, "8c6444");
+        });
+
+        Critter("water_strider", (c, f) =>
+        {
+            c.Ball(7.5f, 9, 2.8f, 1.1f, new Ramp("1c1418", "3c3034", "6a5a5c"));
+        }, (c, f) =>
+        {
+            c.Line(6, 9, 3, 12, leg).Line(7, 10, 5, 13, leg).Line(9, 9, 12, 12, leg).Line(8, 10, 10, 13, leg);
+            c.Line(10, 8, 13, 7, leg);
+            c.Px(2 + f, 13, "c8ecf8").Px(13 - f, 13, "c8ecf8").Px(4, 14, "88c8e8").Px(11, 14, "88c8e8");
+        });
     }
 }

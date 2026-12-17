@@ -19,6 +19,23 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.State.Phase = DayPhase.Morning;
     }
 
+    /// <summary>Beetles and hoppers walk the ground and butterflies, bees and dragonflies fly.</summary>
+    [Test]
+    public void SomeInsectsWalkAndSomeFly()
+    {
+        IReadOnlyList<CritterInfo> all = game.Services.Catalog.Critters;
+
+        foreach (string walker in (string[])["ladybug", "stag_beetle", "cricket", "mantis", "walking_leaf", "water_strider"])
+        {
+            all.Single(critter => critter.Id == walker).Crawls.ShouldBeTrue(walker);
+        }
+
+        foreach (string flier in (string[])["monarch", "bumblebee", "dragonfly", "firefly", "cicada"])
+        {
+            all.Single(critter => critter.Id == flier).Crawls.ShouldBeFalse(flier);
+        }
+    }
+
     /// <summary>The far places have insects of their own, and weather does not reach those in the sea cave.</summary>
     [Test]
     public void TheFarPlacesHaveInsects()

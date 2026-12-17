@@ -17,4 +17,7 @@ internal sealed record CritterInfo
 
     /// <summary>Gets how common it is.</summary>
     public int Weight { get; init; } = 10;
+
+    /// <summary>Gets a value indicating whether it walks on the ground, drawn standing on its feet, rather than flying.</summary>
+    public bool Crawls { get; init; }
 }
