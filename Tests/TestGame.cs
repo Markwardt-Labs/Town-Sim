@@ -23,6 +23,7 @@ internal sealed class TestGame
             Equip(Simulation.Join(name));
         }
 
+        state.World.Host = state.Players.Values.First().Id;
         Context.Events.Clear();
     }
 

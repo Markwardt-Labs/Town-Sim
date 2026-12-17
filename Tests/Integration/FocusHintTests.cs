@@ -104,7 +104,7 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         Focused().ShouldBeNull();
 
         await Press(Key.Down);
-        Focused().ShouldBeOfType<Button>().Text.ShouldBe("X");
+        Focused().ShouldBeOfType<Button>().Text.ShouldBe("Pack");
 
         for (int step = 0; step < 4 && Focused() is not SlotButton; step++)
         {

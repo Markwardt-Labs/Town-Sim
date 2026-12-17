@@ -86,7 +86,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         layer.AddChild(vignette);
         curtain.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         weather = new WeatherOverlay { Art = services.Art, Thundered = () => services.Sounds.Play("thunder") };
-        hud = new Hud(services, session.Send) { MarkerToggled = () => Marker = !Marker };
+        hud = new Hud(services, session.Send) { IsHost = session.IsHost, MarkerToggled = () => Marker = !Marker };
         dialogue = new DialoguePanel(services, session.Send);
         menu = new GameMenu(services, session.Send) { IsHost = session.IsHost, IsShared = session.IsShared };
         fishing = new FishingPanel(services.Ui);
@@ -425,7 +425,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (@event.IsActionPressed("move_on"))
         {
-            session.Send(new PlayerCommand { Kind = CommandKind.MoveOn, Number = self.ReadyToMoveOn ? 0 : 1 });
+            if (session.IsHost)
+            {
+                session.Send(new PlayerCommand { Kind = CommandKind.MoveOn });
+            }
+
             GetViewport().SetInputAsHandled();
         }
         else if (@event.IsActionPressed("mount"))

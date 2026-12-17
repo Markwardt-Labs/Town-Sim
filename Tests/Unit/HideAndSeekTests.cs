@@ -169,7 +169,7 @@ internal sealed class HideAndSeekTests(Node testScene) : TestClass(testScene)
     public void TheDayMovingOnEndsIt()
     {
         Begin();
-        game.Send(game.Player, CommandKind.MoveOn, number: 1);
+        game.Send(game.Player, CommandKind.MoveOn);
         game.Run(0.2f);
 
         game.State.Phase.ShouldBe(DayPhase.Afternoon);

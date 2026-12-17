@@ -125,7 +125,6 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
     {
         menu.Open(MenuPage.Errand, "rowan");
         Refresh();
-        menu.Words().ShouldContain("Rowan's errand");
         menu.Words().ShouldContain("Nothing is asked of you.");
         menu.Buttons("Hand it over").ShouldBeEmpty();
 
@@ -174,7 +173,7 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
 
         player.Conversation = null;
         Tick();
-        screen.Words().ShouldContain("Rowan's errand");
+        screen.Menu.Page.ShouldBe(MenuPage.Errand);
     }
 
     private void Refresh()

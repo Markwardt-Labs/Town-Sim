@@ -174,7 +174,7 @@ internal sealed class DirectorFuzzTests(Node testScene) : TestClass(testScene)
             // Morning, afternoon, evening and night, so that festivals, plans and counts come round.
             foreach (PlayerState player in game.Context.Active)
             {
-                game.Simulation.Apply(player.Id, new PlayerCommand { Kind = CommandKind.MoveOn, Number = 1 });
+                game.Simulation.Apply(player.Id, new PlayerCommand { Kind = CommandKind.MoveOn });
             }
         }
 

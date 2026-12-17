@@ -166,9 +166,6 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets a value indicating whether a menu is open, which holds the world still when everyone has one.</summary>
     public bool InMenu { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether they are ready for the day to move on; it moves on when everyone playing is.</summary>
-    public bool ReadyToMoveOn { get; set; }
-
     /// <summary>Gets or sets the practice gained in each skill.</summary>
     public Dictionary<SkillKind, int> Practice { get; set; } = [];
 

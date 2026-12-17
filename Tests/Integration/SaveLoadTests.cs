@@ -25,7 +25,7 @@ internal sealed class SaveLoadTests(Node testScene) : TestClass(testScene)
         Differ(JsonNode.Parse(written), JsonNode.Parse(services.Json.Write(loaded)), "", changed);
 
         // Farmers are no longer at the game, so nobody is talking, at table, out on a walk or half way through anything.
-        string[] passing = ["Connected", "Conversation", "Hooked", "InMenu", "ReadyToMoveOn", "Dash", "Act", "ActSeconds", "Activity"];
+        string[] passing = ["Connected", "Conversation", "Hooked", "InMenu", "Dash", "Act", "ActSeconds", "Activity"];
         changed.Where(path => !(path.Split('.') is ["Players", _, string member, ..] && passing.Contains(member))
             && !(path.Split('.') is ["Villagers", _, "Following" or "FollowingSince" or "Map" or "X" or "Y" or "Moving" or "Schedule", ..])
             && !path.StartsWith("Matches", StringComparison.Ordinal) && !path.StartsWith("Arena", StringComparison.Ordinal) && !path.StartsWith("Enemies", StringComparison.Ordinal))

@@ -68,7 +68,7 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         game.Run(0.2f);
         game.World.Day.ShouldBe(1);
 
-        game.Send(ada, CommandKind.MoveOn, number: 1);
+        game.Send(ada, CommandKind.MoveOn);
         game.Run(0.2f);
 
         game.World.Day.ShouldBe(2);

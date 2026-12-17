@@ -46,6 +46,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <summary>Gets or sets a value indicating whether a held tool aims at a tile, which shows the key of the tile marker beside the hotbar.</summary>
     public bool Aiming { get; set; }
 
+    /// <summary>Gets a value indicating whether this is the host's screen, where the time of day can be clicked to move it on.</summary>
+    public bool IsHost { get; init; }
+
     /// <summary>Gets or sets what the tile marker's key does when it is clicked.</summary>
     public Action? MarkerToggled { get; set; }
 
@@ -95,6 +98,20 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         dial = ui.Picture(services.Art.Get("ui_morning"), new Vector2(16, 16));
         dial.Name = "TimeOfDay";
         Pin(dial, 1, 0, new Vector2(-20, 4), new Vector2(16, 16));
+
+        if (IsHost)
+        {
+            dial.MouseFilter = MouseFilterEnum.Stop;
+            dial.MouseDefaultCursorShape = CursorShape.PointingHand;
+            dial.GuiInput += pressed =>
+            {
+                if (pressed is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
+                {
+                    send(new PlayerCommand { Kind = CommandKind.MoveOn });
+                    dial.AcceptEvent();
+                }
+            };
+        }
 
         mission = ui.Plank();
         mission.MouseFilter = MouseFilterEnum.Ignore;

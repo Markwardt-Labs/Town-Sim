@@ -89,7 +89,7 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
 
         foreach (PlayerState each in game.State.Players.Values)
         {
-            game.Send(each, CommandKind.MoveOn, number: 1);
+            game.Send(each, CommandKind.MoveOn);
         }
 
         game.Run(0.2f);

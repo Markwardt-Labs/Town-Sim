@@ -5,9 +5,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 {
     private PanelContainer panel = null!;
     private FocusHint hint = null!;
-    private Label heading = null!;
-    private HBoxContainer purse = null!;
     private HBoxContainer tabs = null!;
+    private Control gap = null!;
     private readonly Dictionary<MenuPage, Button> tabButtons = [];
     private ScrollContainer scroll = null!;
     private VBoxContainer pinned = null!;
@@ -90,16 +89,16 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         VBoxContainer column = ui.Column(4);
         panel.AddChild(column);
-        HBoxContainer top = ui.Row();
-        column.AddChild(top);
-        heading = ui.Text("", 9, services.Ui.Heading);
-        heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        top.AddChild(heading);
-        purse = ui.Row(0);
-        top.AddChild(purse);
-        top.AddChild(ui.Button("X", Close));
+        HBoxContainer bar = ui.Row(4);
+        column.AddChild(bar);
         tabs = ui.Row(2);
-        column.AddChild(tabs);
+        tabs.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        bar.AddChild(tabs);
+        gap = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+        bar.AddChild(gap);
+        Button close = ui.Button("X", Close);
+        close.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        bar.AddChild(close);
 
         foreach (MenuPage page in Tabbed())
         {
@@ -378,17 +377,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             child.QueueFree();
         }
 
-        foreach (Node child in purse.GetChildren())
-        {
-            purse.RemoveChild(child);
-            child.QueueFree();
-        }
-
-        purse.AddChild(services.Ui.Price(state.World.Money));
         VBoxContainer page = services.Ui.Column(3);
         page.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         scroll.AddChild(page);
         tabs.Visible = Tabbed().Contains(Page);
+        gap.Visible = !tabs.Visible;
 
         revealed = state.World.Mission;
         opened = state.World.Cleared.Count > 0;
@@ -401,28 +394,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         bool wide = Page == MenuPage.Wardrobe;
         (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : (-160, 160, -132, 132);
-        heading.Text = Page switch
-        {
-            MenuPage.Shop => villager == "merchant" ? "Traveling merchant" : villager == "caravan" ? "Caravan stall" : services.Catalog.Villager(villager)!.Name + "'s wares",
-            MenuPage.Board => "Message Board",
-            MenuPage.Expedition => "Trade runs",
-            MenuPage.Voyage => "The Skylark",
-            MenuPage.Travel => "Waystones",
-            MenuPage.Bottle => "A message in a bottle",
-            MenuPage.Songs => "Songs",
-            MenuPage.Sign => "Signpost",
-            MenuPage.Painting => "Painting",
-            MenuPage.Cauldron => "Cauldron",
-            MenuPage.Workshop => "Workshop",
-            MenuPage.Site => services.Settlement.Plots(new SimContext(state, services.Catalog, Random.Shared)).FirstOrDefault(known => known.Id == villager)?.Name ?? "Construction",
-            MenuPage.Craft => villager switch { "workbench" => "Workbench", "furnace" => "Furnace", "campfire" => "Campfire", _ => "Craft" },
-            MenuPage.Pause => "Paused",
-            MenuPage.Chest => state.Maps[self.Map].ObjectAt(chest)?.Item switch { "farm_stand" => "Farm stand", "harvest_golem" => "Golem", _ => "Chest" },
-            MenuPage.Errand => services.Catalog.Villager(villager)!.Name + "'s errand",
-            MenuPage.Post => services.Catalog.Villager(villager)!.Name + "'s post",
-            _ => Page.ToString(),
-        };
-
         // The pack and its neighbors stay open to whoever is down, but the host hears none of their buttons.
         if (self.Activity == PlayerActivity.Downed && Page is MenuPage.Pack or MenuPage.Self or MenuPage.Craft)
         {
@@ -591,9 +562,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count).Append('|').Append(state.World.Books.Count);
         now.Append('|').Append(self.Outfit).Append(world.Dyes.Count).Append(world.Commission?.Given).Append('|').Append(self.Tackle).Append('|').Append(self.Appearance.Code).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append(world.PaintStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Records.Values.Sum(record => record.Length));
-        now.Append('|').Append(state.Phase).Append(self.ReadyToMoveOn).Append(self.Energy < self.MaxEnergy || self.Health < self.MaxHealth);
+        now.Append('|').Append(state.Phase).Append(self.Energy < self.MaxEnergy || self.Health < self.MaxHealth);
         now.Append('|').Append(self.Health).Append('/').Append(self.Energy).Append('/').Append(self.MaxHealth).Append('/').Append(self.MaxEnergy).Append(self.Name);
-        now.AppendJoin(',', state.Players.Values.Select(other => $"{other.Connected}{other.Activity is PlayerActivity.Downed}{other.ReadyToMoveOn || other.Activity == PlayerActivity.Sleeping}"));
+        now.AppendJoin(',', state.Players.Values.Select(other => $"{other.Connected}{other.Activity is PlayerActivity.Downed}{other.Activity == PlayerActivity.Sleeping}"));
         now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound).Append('|').AppendJoin(',', self.Enchants.Values);
 
         // The supper's page changes with the part of the day, where the farmer stands and what is on the board.
@@ -958,6 +929,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             picked = -1;
         }
 
+        page.AddChild(services.Ui.Price(state.World.Money));
         Grid(page, self.Inventory, slot =>
         {
             if (picked >= 0 && picked != slot)
@@ -1049,15 +1021,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             text.AddChild(row);
         }
-
-        string phase = state.Phase == DayPhase.Evening ? "bed" : $"the {state.Phase.Following?.Label.ToLowerInvariant()}";
-        List<PlayerState> here = [.. state.Players.Values.Where(player => player.Connected && player.Activity != PlayerActivity.Downed)];
-
-        // Whoever is already asleep counts as ready, as the rules have it.
-        int ready = here.Count(player => player.ReadyToMoveOn || player.Activity == PlayerActivity.Sleeping);
-        string waiting = ready > 0 ? $" Ready: {ready}/{here.Count}." : "";
-        HBoxContainer clock = Entry(page, state.Dial, $"It is the {state.Phase.Label.ToLowerInvariant()}, and it stays so until everyone is ready for {phase}.{waiting}");
-        clock.AddChild(services.Ui.Button(self.ReadyToMoveOn ? "Wait a little longer" : state.Phase == DayPhase.Evening ? "Go to bed" : "Move on", () => send(new PlayerCommand { Kind = CommandKind.MoveOn, Number = self.ReadyToMoveOn ? 0 : 1 })));
 
         if (self.Map == "home")
         {

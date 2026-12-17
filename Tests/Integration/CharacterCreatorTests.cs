@@ -513,7 +513,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         menu.Refresh(game.State, player, "");
 
         menu.Page.ShouldBe(MenuPage.Wardrobe);
-        menu.Words().ShouldContain("Wardrobe");
+        menu.Words().ShouldContain("Body type");
         AppearanceEditor editor = menu.All<AppearanceEditor>().ShouldHaveSingleItem();
         editor.Look.ShouldBe(player.Appearance);
 

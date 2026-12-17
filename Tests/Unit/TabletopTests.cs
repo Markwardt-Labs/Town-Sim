@@ -259,8 +259,8 @@ internal sealed class TabletopTests(Node testScene) : TestClass(testScene)
         int day = game.World.Day;
         game.State.Phase = DayPhase.Evening;
 
-        game.Send(ada, CommandKind.MoveOn, number: 1);
-        game.Send(bea, CommandKind.MoveOn, number: 1);
+        game.Send(ada, CommandKind.MoveOn);
+        game.Send(bea, CommandKind.MoveOn);
         game.Run(0.2f);
 
         game.World.Day.ShouldBe(day + 1);

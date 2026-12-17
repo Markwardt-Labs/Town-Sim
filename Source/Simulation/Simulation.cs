@@ -149,7 +149,6 @@ internal interface ISimulation
                 player.Conversation = null;
                 player.Hooked = null;
                 player.InMenu = false;
-                player.ReadyToMoveOn = false;
                 player.Dash = null;
                 player.Act = PlayerAct.None;
                 player.ActSeconds = 0;
@@ -198,6 +197,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     private float noted;
     // How many seconds each owes for what everyone else was made to see or hear of them lately, and who has been told to slow down.
     private readonly Dictionary<(string Player, CommandKind Kind), float> chattered = [];
+    private bool moveOn;
     private readonly HashSet<string> hushed = [];
     private readonly int burst = 5;
     // Far more than ever play together, but a machine that joined under name after name must not swell the game without end.
@@ -268,7 +268,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         skills.Refit(context, back);
         back.Key ??= Claim(key);
         Dismount(back);
-        back.ReadyToMoveOn = false;
         // A farmer starting out or coming back into a game has nothing out in their hands until they choose something.
         back.Stowed = true;
         back.Connected = true;
@@ -305,7 +304,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             leaving.Conversation = null;
             leaving.Visiting = null;
             leaving.InMenu = false;
-            leaving.ReadyToMoveOn = false;
             leaving.Moving = false;
             Dismount(leaving);
             leaving.Dash = null;
@@ -472,12 +470,13 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Trash when Slot(command.Number) && actor.Inventory[command.Number] is { } waste && context.Catalog.Items[waste.Item].Stacks:
                 actor.Inventory[command.Number] = null;
                 break;
-            case CommandKind.MoveOn when actor.ReadyToMoveOn != (command.Number != 0):
-                actor.ReadyToMoveOn = command.Number != 0;
-
+            case CommandKind.MoveOn when actor.Id == context.State.World.Host:
+                moveOn = true;
+                break;
+            case CommandKind.MoveOn:
                 if (Spend(actor, CommandKind.MoveOn))
                 {
-                    context.Toast(null, actor.ReadyToMoveOn ? $"{actor.Name} is ready for {(context.State.Phase == DayPhase.Evening ? "bed" : "the day to move on")}." : $"{actor.Name} would like a little longer.");
+                    context.Toast(actor.Id, "Only the host moves time on.");
                 }
 
                 break;
@@ -810,16 +809,16 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         bool allAsleep = players.All(player => player.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed) && players.Any(player => player.Activity == PlayerActivity.Sleeping);
 
-        List<PlayerState> standing = [.. players.Where(player => player.Activity != PlayerActivity.Downed)];
-        bool allReady = standing.Count > 0 && standing.All(player => player.ReadyToMoveOn || player.Activity == PlayerActivity.Sleeping);
+        bool move = moveOn;
+        moveOn = false;
 
-        if (allAsleep || (allReady && context.State.Phase == DayPhase.Evening))
+        if (allAsleep || (move && context.State.Phase == DayPhase.Evening))
         {
             days.Advance(context);
             headings.Clear();
             DayEnded = true;
         }
-        else if (allReady)
+        else if (move)
         {
             days.NextPhase(context);
         }

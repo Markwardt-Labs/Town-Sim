@@ -153,18 +153,13 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
         menu.All<GridContainer>().ShouldContain(grid => grid.Columns == 4);
     }
 
-    /// <summary>The pack page counts whoever is ready to move on, the sleepers among them, and tells what boosts are running.</summary>
+    /// <summary>The self page tells what boosts are running.</summary>
     [Test]
-    public void ThePackPageTellsWhoIsReadyAndWhatIsAtWork()
+    public void TheSelfPageTellsWhatIsAtWork()
     {
         player.Activity = PlayerActivity.Sleeping;
         player.Buff = BuffKind.Speed;
         player.BuffUntil = game.State.Phase.BoostEnds;
-        menu.Open(MenuPage.Pack);
-        Refresh();
-
-        menu.Words().ShouldContain("Ready: 1/1.");
-
         menu.Open(MenuPage.Self);
         Refresh();
         menu.Words().ShouldContain("Quickens your step until the evening.");

@@ -31,6 +31,7 @@ internal sealed class SoakWorld : IDisposable
             simulation.Join(name, "key " + name);
         }
 
+        state.World.Host = state.Players.Values.First().Id;
         Gather();
         Settle();
         Remember();
@@ -466,7 +467,8 @@ internal sealed class SoakWorld : IDisposable
             foreach (PlayerState ready in Context.Active.ToList())
             {
                 Send(ready, new PlayerCommand { Kind = CommandKind.Menu });
-                Send(ready, new PlayerCommand { Kind = CommandKind.MoveOn, Number = 1 });
+                State.World.Host = ready.Id;
+                Send(ready, new PlayerCommand { Kind = CommandKind.MoveOn });
             }
 
             if (State.Phase != DayPhase.Evening)
@@ -1432,7 +1434,8 @@ internal sealed class SoakWorld : IDisposable
             foreach (PlayerState player in Context.Active.ToList())
             {
                 Send(player, new PlayerCommand { Kind = CommandKind.Menu });
-                Send(player, new PlayerCommand { Kind = CommandKind.MoveOn, Number = 1 });
+                State.World.Host = player.Id;
+                Send(player, new PlayerCommand { Kind = CommandKind.MoveOn });
             }
 
             Run(0.1f);
@@ -1440,7 +1443,7 @@ internal sealed class SoakWorld : IDisposable
 
         if (State.World.Day == today)
         {
-            Fault("stuck day", $"the day would not end: {string.Join("; ", Context.Active.Select(player => $"{player.Id} {player.Activity} ready {player.ReadyToMoveOn}"))}: {last}");
+            Fault("stuck day", $"the day would not end: {string.Join("; ", Context.Active.Select(player => $"{player.Id} {player.Activity}"))}: {last}");
         }
 
         last = $"the night before day {State.World.Day}";

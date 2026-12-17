@@ -89,6 +89,31 @@ internal sealed class CornerAndTroubleTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
+    /// <summary>Clicking the time of day moves the day on for the host, and does nothing for anyone else.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ClickingTheTimeOfDayMovesItOnForTheHost()
+    {
+        List<PlayerCommand> sent = [];
+        Hud host = new(screens, sent.Add) { IsHost = true };
+        Hud guest = new(screens, sent.Add);
+        TestScene.AddChild(host);
+        TestScene.AddChild(guest);
+        await TestScene.Frames();
+        InputEventMouseButton click = new() { ButtonIndex = MouseButton.Left, Pressed = true };
+
+        guest.GetChildren().OfType<TextureRect>().First().MouseFilter.ShouldBe(Control.MouseFilterEnum.Ignore);
+        TextureRect dial = host.GetChildren().OfType<TextureRect>().First();
+        dial.MouseFilter.ShouldBe(Control.MouseFilterEnum.Stop);
+        dial.EmitSignal(Control.SignalName.GuiInput, click);
+
+        sent.Count.ShouldBe(1);
+        sent[0].Kind.ShouldBe(CommandKind.MoveOn);
+        host.QueueFree();
+        guest.QueueFree();
+        await TestScene.Frames();
+    }
+
     /// <summary>Leaving a game whose save failed says so on the title screen.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

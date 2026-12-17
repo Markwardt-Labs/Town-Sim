@@ -147,7 +147,6 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
             player.Conversation = null;
             player.Visiting = null;
-            player.ReadyToMoveOn = false;
             player.Hooked = null;
             player.Activity = PlayerActivity.Idle;
             player.Moving = false;
@@ -250,7 +249,6 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         foreach (PlayerState player in state.Players.Values)
         {
-            player.ReadyToMoveOn = false;
             player.Energy = Math.Min(player.MaxEnergy, player.Energy + (player.MaxEnergy / share));
             player.Health = Math.Min(player.MaxHealth, player.Health + (player.MaxHealth / share));
         }

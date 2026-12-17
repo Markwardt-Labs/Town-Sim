@@ -21,7 +21,7 @@ internal sealed class SessionEdgeTests(Node testScene) : TestClass(testScene)
         saves.Assert(store => store.Save("alone", game.State), Invoked.Never);
 
         game.State.Phase = DayPhase.Evening;
-        game.Send(game.State.Players.Values.Single(), CommandKind.MoveOn, number: 1);
+        game.Send(game.State.Players.Values.Single(), CommandKind.MoveOn);
         host.Update(0.1f);
         saves.Assert(store => store.Save("alone", game.State), Invoked.Once);
 

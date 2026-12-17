@@ -58,28 +58,6 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
-    /// <summary>The open pack keeps count of who is ready to move on as friends go to bed and leave.</summary>
-    /// <returns>A task for the frames.</returns>
-    [Test]
-    public async Task ThePackFollowsWhoIsReady()
-    {
-        PlayerState friend = game.Simulation.Join("Friend");
-        menu.Open(MenuPage.Pack);
-        Refresh();
-        await TestScene.Frames(1);
-        menu.Words().ShouldNotContain("Ready:");
-
-        friend.Activity = PlayerActivity.Sleeping;
-        Refresh();
-        await TestScene.Frames(1);
-        menu.Words().ShouldContain("Ready: 1/2.");
-
-        friend.Connected = false;
-        Refresh();
-        await TestScene.Frames(1);
-        menu.Words().ShouldNotContain("Ready:");
-    }
-
     /// <summary>Nothing is drawn while the menu is shut.</summary>
     [Test]
     public void AClosedMenuStaysClosed()
@@ -97,12 +75,12 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     {
         (MenuPage Page, string Subject, string Expected)[] pages =
         [
-            (MenuPage.Pack, "", "Pack"),
-            (MenuPage.Craft, "", "Craft"),
+            (MenuPage.Pack, "", "100,000"),
+            (MenuPage.Craft, "", "Kitchen"),
             (MenuPage.Journal, "", "Mission"),
             (MenuPage.Workshop, "", "Great works"),
-            (MenuPage.Shop, "rowan", "Rowan's wares"),
-            (MenuPage.Shop, "marigold", "Marigold's wares"),
+            (MenuPage.Shop, "rowan", "Fence"),
+            (MenuPage.Shop, "marigold", "Seeds"),
             (MenuPage.Shop, "bram", "Tool upgrades"),
             (MenuPage.Board, "", "Your neighbors"),
             (MenuPage.Post, "pell", "A little something."),
@@ -170,44 +148,18 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         sent.ShouldBeEmpty("empty slots cannot be picked");
     }
 
-    /// <summary>The pack page asks to move the day on, and then to wait a little longer, with the words following the part of the day and the vote.</summary>
+    /// <summary>The pack lists the gold, and has no button for moving the day on.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task ThePackMovesTheDayOn()
+    public async Task ThePackListsTheGoldAndHasNoClock()
     {
         menu.Open(MenuPage.Pack);
         Refresh();
         await TestScene.Frames(1);
-        menu.All<Button>().ShouldContain(button => button.Text == "Move on");
-        menu.Words().ShouldContain("until everyone is ready for the afternoon");
-        menu.Press("Move on");
-        sent.Last().ShouldBeEquivalentTo(new PlayerCommand { Kind = CommandKind.MoveOn, Number = 1 });
-
-        player.ReadyToMoveOn = true;
-        Refresh();
-        await TestScene.Frames(1);
-        menu.All<Button>().ShouldContain(button => button.Text == "Wait a little longer");
-        menu.Press("Wait a little longer");
-        sent.Last().Number.ShouldBe(0);
-
-        player.ReadyToMoveOn = false;
-        game.State.Phase = DayPhase.Evening;
-        Refresh();
-        await TestScene.Frames(1);
-        menu.All<Button>().ShouldContain(button => button.Text == "Go to bed");
-        menu.Words().ShouldContain("until everyone is ready for bed");
-    }
-
-    /// <summary>With a gamepad the move on button can be focused like any other.</summary>
-    [Test]
-    public void AGamepadReachesTheMoveOnButton()
-    {
-        menu.Pad = true;
-        menu.Open(MenuPage.Pack);
-        Refresh();
-
-        menu.All<Button>().Where(button => button.Text == "Move on").ShouldAllBe(button => button.FocusMode == Control.FocusModeEnum.All);
-        menu.All<Button>().Count(button => button.Text == "Move on").ShouldBe(1);
+        menu.Buttons("Move on").ShouldBeEmpty();
+        menu.Buttons("Go to bed").ShouldBeEmpty();
+        menu.Words().ShouldNotContain("until everyone is ready");
+        menu.Words().ShouldContain("100,000");
     }
 
     /// <summary>Bram's upgrade header shows only while something in the pack can be upgraded.</summary>
@@ -529,7 +481,6 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
             Refresh();
             await TestScene.Frames();
             menu.All<MapView>().ShouldHaveSingleItem();
-            menu.Words().ShouldContain("Map");
         }
 
         player.Map = "overworld";

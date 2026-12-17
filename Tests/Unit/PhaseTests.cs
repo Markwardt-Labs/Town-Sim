@@ -29,27 +29,20 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         game.World.Day.ShouldBe(1);
     }
 
-    /// <summary>The day only moves on once everyone playing is ready, and being ready can be taken back.</summary>
+    /// <summary>Only the host moves the day on, at once, and nobody else's press does anything.</summary>
     [Test]
-    public void EveryoneMustBeReadyToMoveOn()
+    public void OnlyTheHostMovesTheDayOn()
     {
-        game.Send(ada, CommandKind.MoveOn, number: 1);
+        game.Send(bo, CommandKind.MoveOn);
         game.Run(0.2f);
         game.State.Phase.ShouldBe(DayPhase.Morning);
-        ada.ReadyToMoveOn.ShouldBeTrue();
+        game.Messages.ShouldContain("Only the host moves time on.");
 
-        game.Send(ada, CommandKind.MoveOn, number: 0);
-        game.Send(bo, CommandKind.MoveOn, number: 1);
-        game.Run(0.2f);
-        game.State.Phase.ShouldBe(DayPhase.Morning);
-
-        game.Send(ada, CommandKind.MoveOn, number: 1);
+        game.Send(ada, CommandKind.MoveOn);
         game.Run(0.2f);
 
         game.State.Phase.ShouldBe(DayPhase.Afternoon);
         game.State.Minutes.ShouldBe(840);
-        ada.ReadyToMoveOn.ShouldBeFalse();
-        bo.ReadyToMoveOn.ShouldBeFalse();
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.PhaseChanged && happened.Value == (int)DayPhase.Afternoon);
     }
 
@@ -68,19 +61,19 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         bo.Energy.ShouldBe(bo.MaxEnergy);
     }
 
-    /// <summary>Someone knocked down does not hold the others back.</summary>
+    /// <summary>Someone knocked down does not stop the host moving the day on.</summary>
     [Test]
     public void ADownedPlayerDoesNotBlockTheDay()
     {
         bo.Activity = PlayerActivity.Downed;
         bo.ActivitySeconds = 100;
-        game.Send(ada, CommandKind.MoveOn, number: 1);
+        game.Send(ada, CommandKind.MoveOn);
         game.Run(0.2f);
 
         game.State.Phase.ShouldBe(DayPhase.Afternoon);
     }
 
-    /// <summary>In the evening, everyone being ready is going to bed, and the new day starts in the morning.</summary>
+    /// <summary>In the evening, the host moving on ends the day, and the new day starts in the morning.</summary>
     [Test]
     public void TheEveningEndsInBed()
     {
@@ -94,7 +87,6 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         game.World.Day.ShouldBe(2);
         game.State.Phase.ShouldBe(DayPhase.Morning);
         ada.Energy.ShouldBe(ada.MaxEnergy);
-        ada.ReadyToMoveOn.ShouldBeFalse();
         ada.Map.ShouldBe("home");
     }
 
@@ -137,118 +129,47 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         DayPhase.Evening.Label.ShouldBe("Evening");
     }
 
-    /// <summary>Someone who leaves while the rest are ready does not hold the vote up, and comes back not ready.</summary>
+    /// <summary>A lone host moves through the day, the evening and into the next day.</summary>
     [Test]
-    public void ALeaverDoesNotBlockTheDay()
-    {
-        game.Send(ada, CommandKind.MoveOn, number: 1);
-        game.Send(bo, CommandKind.MoveOn, number: 1);
-        game.Simulation.Leave(bo.Id);
-        bo.ReadyToMoveOn.ShouldBeFalse();
-        game.Simulation.Step(0.1f);
-        game.State.Phase.ShouldBe(DayPhase.Afternoon);
-
-        PlayerState back = game.Simulation.Join("Bo");
-        back.ReadyToMoveOn.ShouldBeFalse();
-        back.Connected.ShouldBeTrue();
-    }
-
-    /// <summary>The one who is waiting is the only one counted when the other leaves.</summary>
-    [Test]
-    public void TheLastOneReadyMovesOnWhenTheOtherLeaves()
-    {
-        game.Send(ada, CommandKind.MoveOn, number: 1);
-        game.Run(0.2f);
-        game.State.Phase.ShouldBe(DayPhase.Morning);
-
-        game.Simulation.Leave(bo.Id);
-        game.Run(0.2f);
-
-        game.State.Phase.ShouldBe(DayPhase.Afternoon);
-    }
-
-    /// <summary>Someone who joins after the others voted starts in the same phase, not ready, and the vote does not stand without them.</summary>
-    [Test]
-    public void AJoinerIsNotReadyAndHoldsTheVote()
-    {
-        game.Send(ada, CommandKind.MoveOn, number: 1);
-        game.Send(bo, CommandKind.MoveOn, number: 1);
-        game.Simulation.Leave(bo.Id);
-        game.Simulation.Step(0.1f);
-
-        game.Send(ada, CommandKind.MoveOn, number: 1);
-        PlayerState cy = game.Simulation.Join("Cy");
-        cy.ReadyToMoveOn.ShouldBeFalse();
-        game.Run(0.2f);
-
-        game.State.Phase.ShouldBe(DayPhase.Afternoon);
-        ada.ReadyToMoveOn.ShouldBeTrue();
-
-        game.Send(cy, CommandKind.MoveOn, number: 1);
-        game.Run(0.2f);
-
-        game.State.Phase.ShouldBe(DayPhase.Evening);
-    }
-
-    /// <summary>Someone in a menu or a conversation, asleep, or in the saddle is counted like anyone else.</summary>
-    [Test]
-    public void EveryKindOfBusyPlayerIsCounted()
-    {
-        bo.InMenu = true;
-        bo.Mounted = true;
-        game.Send(ada, CommandKind.MoveOn, number: 1);
-        game.Send(bo, CommandKind.MoveOn, number: 1);
-        game.Run(0.2f);
-        game.State.Phase.ShouldBe(DayPhase.Afternoon);
-
-        bo.Activity = PlayerActivity.Sleeping;
-        game.Send(ada, CommandKind.MoveOn, number: 1);
-        game.Run(0.2f);
-        game.State.Phase.ShouldBe(DayPhase.Evening);
-    }
-
-    /// <summary>A lone player moves on with their own vote, through the evening and into the next day.</summary>
-    [Test]
-    public void ALonePlayerMovesThroughTheDay()
+    public void ALoneHostMovesThroughTheDay()
     {
         TestGame alone = new(7, "Solo");
         PlayerState solo = alone.Player;
 
         foreach (DayPhase expected in new[] { DayPhase.Afternoon, DayPhase.Evening })
         {
-            alone.Send(solo, CommandKind.MoveOn, number: 1);
+            alone.Send(solo, CommandKind.MoveOn);
             alone.Run(0.2f);
             alone.State.Phase.ShouldBe(expected);
         }
 
-        alone.Send(solo, CommandKind.MoveOn, number: 1);
+        alone.Send(solo, CommandKind.MoveOn);
         alone.Run(0.2f);
 
         alone.World.Day.ShouldBe(2);
         alone.State.Phase.ShouldBe(DayPhase.Morning);
     }
 
-    /// <summary>With eight players, one who is not ready holds all of them, and the last vote moves them all.</summary>
+    /// <summary>With eight players, nobody but the host moves anything, and the host moves them all.</summary>
     [Test]
-    public void EightPlayersMoveTogether()
+    public void EightPlayersMoveWithTheHost()
     {
         TestGame crowd = new(7, "A", "B", "C", "D", "E", "F", "G", "H");
         List<PlayerState> everyone = [.. crowd.State.Players.Values];
         everyone.Count.ShouldBe(8);
 
-        foreach (PlayerState player in everyone.Take(7))
+        foreach (PlayerState player in everyone.Skip(1))
         {
-            crowd.Send(player, CommandKind.MoveOn, number: 1);
+            crowd.Send(player, CommandKind.MoveOn);
         }
 
         crowd.Run(0.2f);
         crowd.State.Phase.ShouldBe(DayPhase.Morning);
 
-        crowd.Send(everyone[7], CommandKind.MoveOn, number: 1);
+        crowd.Send(everyone[0], CommandKind.MoveOn);
         crowd.Run(0.2f);
 
         crowd.State.Phase.ShouldBe(DayPhase.Afternoon);
-        everyone.ShouldAllBe(player => !player.ReadyToMoveOn);
     }
 
     /// <summary>When everyone is down there is nobody to wait for, and they all get up rather than being stuck.</summary>
@@ -296,8 +217,7 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
 
     private void MoveOn()
     {
-        game.Send(ada, CommandKind.MoveOn, number: 1);
-        game.Send(bo, CommandKind.MoveOn, number: 1);
+        game.Send(ada, CommandKind.MoveOn);
         game.Run(0.2f);
     }
 }

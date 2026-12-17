@@ -561,10 +561,8 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
     {
         game.State.Phase = DayPhase.Evening;
 
-        foreach (PlayerState one in game.Context.Active)
-        {
-            game.Send(one, CommandKind.MoveOn, number: 1);
-        }
+        game.World.Host = game.Context.Active.First().Id;
+        game.Send(game.Context.Active.First(), CommandKind.MoveOn);
 
         Pass(0.5f);
     }
