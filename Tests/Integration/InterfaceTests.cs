@@ -228,13 +228,14 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
         game.Arrive("rowan", "marigold", "halvard");
         player.Relationships["rowan"] = new Relationship { Heard = 1 };
         player.Relationships["marigold"] = new Relationship { Heard = 1, Status = RelationshipStatus.Married };
-        screen.Menu.Open(MenuPage.Journal);
+        screen.Menu.Open(MenuPage.Relationships);
         await TestScene.Frames(3);
 
         string words = screen.Menu.Words();
-        words.ShouldContain("Rowan the Carpenter has told you 1 of 2 secrets.");
-        words.ShouldContain("Marigold the Seed Merchant, married to you, has told you 1 of 2 secrets.");
-        words.ShouldContain("Halvard the Lighthouse Keeper.");
+        words.ShouldContain("Secrets 1/2");
+        words.ShouldContain("Married to you");
+        words.ShouldNotContain(",.");
+        words.ShouldContain("Halvard");
     }
 
     /// <summary>While a chat line is typed, what the box lets through does nothing in the game.</summary>

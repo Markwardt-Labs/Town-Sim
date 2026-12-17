@@ -82,15 +82,15 @@ internal sealed class NewestScreensTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheNeighborsPageCountsSecrets()
     {
-        menu.Open(MenuPage.Journal);
+        menu.Open(MenuPage.Relationships);
         Refresh();
-        menu.Words().ShouldNotContain("secrets");
+        menu.Words().ShouldNotContain("Secrets");
 
         player.Relationship("rowan").Heard = 1;
-        menu.Open(MenuPage.Journal);
+        menu.Open(MenuPage.Relationships);
         Refresh();
 
-        menu.Words().ShouldContain("has told you 1 of 2 secrets");
+        menu.Words().ShouldContain("Secrets 1/2");
     }
 
     /// <summary>A friend standing beside is offered what is held, but only what stacks.</summary>

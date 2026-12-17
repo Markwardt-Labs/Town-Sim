@@ -234,6 +234,31 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         farmer.Animation.ShouldNotBe("cheer");
     }
 
+    /// <summary>A neighbor with a recipe to show offers to teach it, and the offer is gone once it is learned.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ATalkOffersALessonUntilItIsLearned()
+    {
+        game.Arrive("odile");
+        player.Lessons.Remove("odile");
+        DialoguePanel panel = new(screens, sent.Add);
+        TestScene.AddChild(panel);
+        player.Conversation = new Conversation { Villager = "odile", Line = "Hello.", Choices = [], Ticket = 1 };
+
+        panel.Refresh(game.State, player);
+        await TestScene.Frames(3);
+        panel.Press($"Learn {screens.Catalog.Recipes.Count(recipe => recipe.Teacher == "odile" && recipe.Home == 0)} recipes");
+        sent.ShouldContain(command => command.Kind == CommandKind.Learn && command.Text == "odile");
+
+        player.Lessons["odile"] = 1;
+        panel.Refresh(game.State, player);
+        await TestScene.Frames(3);
+        panel.All<Button>().Select(button => button.Text).ShouldNotContain(text => text.StartsWith("Learn", StringComparison.Ordinal));
+
+        panel.QueueFree();
+        await TestScene.Frames();
+    }
+
     /// <summary>The longest talk, with every button, stays on a small screen.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

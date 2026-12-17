@@ -51,6 +51,9 @@ internal interface ICatalog
     /// <summary>Gets the three levels a villager's home can be raised to.</summary>
     IReadOnlyList<UpgradeInfo> Upgrades { get; }
 
+    /// <summary>Gets what each villager asks for before their home is raised, a request for each level.</summary>
+    IReadOnlyList<VillagerRequestInfo> VillagerRequests { get; }
+
     /// <summary>Gets how many neighbors have to live here before each tier of the board is listed, from the first.</summary>
     IReadOnlyList<int> BoardTiers { get; }
 
@@ -1841,6 +1844,70 @@ internal sealed class Catalog : ICatalog
             new() { Level = 3, Name = "Villa", Materials = Cost(("wood", 150), ("stone", 100), ("iron_bar", 3)), Gold = 4000, Meal = 180 },
         ];
 
+        VillagerRequests =
+        [
+            new() { Villager = "rowan", Level = 0, Item = "wood", Count = 30 },
+            new() { Villager = "rowan", Level = 1, Item = "omelet", Count = 4 },
+            new() { Villager = "rowan", Level = 2, Item = "iron_bar", Count = 4 },
+            new() { Villager = "marigold", Level = 0, Item = "parsnip", Count = 12 },
+            new() { Villager = "marigold", Level = 1, Item = "strawberry", Count = 8 },
+            new() { Villager = "marigold", Level = 2, Item = "melon", Count = 5 },
+            new() { Villager = "bram", Level = 0, Item = "copper_bar", Count = 5 },
+            new() { Villager = "bram", Level = 1, Item = "iron_bar", Count = 5 },
+            new() { Villager = "bram", Level = 2, Item = "gold_bar", Count = 2 },
+            new() { Villager = "sable", Level = 0, Item = "blackberry", Count = 8 },
+            new() { Villager = "sable", Level = 1, Item = "bone", Count = 6 },
+            new() { Villager = "sable", Level = 2, Item = "boar_hide", Count = 3 },
+            new() { Villager = "finn", Level = 0, Item = "trout", Count = 3 },
+            new() { Villager = "finn", Level = 1, Item = "tuna", Count = 2 },
+            new() { Villager = "finn", Level = 2, Item = "catfish", Count = 2 },
+            new() { Villager = "elowen", Level = 0, Item = "watercress", Count = 6 },
+            new() { Villager = "elowen", Level = 1, Item = "honey", Count = 3 },
+            new() { Villager = "elowen", Level = 2, Item = "glowcap", Count = 3 },
+            new() { Villager = "juniper", Level = 0, Item = "tomato", Count = 6 },
+            new() { Villager = "juniper", Level = 1, Item = "cheese", Count = 3 },
+            new() { Villager = "juniper", Level = 2, Item = "pumpkin_pie", Count = 2 },
+            new() { Villager = "cassius", Level = 0, Item = "geode", Count = 3 },
+            new() { Villager = "cassius", Level = 1, Item = "fossil", Count = 2 },
+            new() { Villager = "cassius", Level = 2, Item = "crystal", Count = 2 },
+            new() { Villager = "hazel", Level = 0, Item = "egg", Count = 6 },
+            new() { Villager = "hazel", Level = 1, Item = "milk", Count = 4 },
+            new() { Villager = "hazel", Level = 2, Item = "large_milk", Count = 3 },
+            new() { Villager = "tamsin", Level = 0, Item = "copper_bar", Count = 4 },
+            new() { Villager = "tamsin", Level = 1, Item = "brass_cog", Count = 3 },
+            new() { Villager = "tamsin", Level = 2, Item = "aether_cell", Count = 1 },
+            new() { Villager = "wren", Level = 0, Item = "egg", Count = 6 },
+            new() { Villager = "wren", Level = 1, Item = "milk", Count = 4 },
+            new() { Villager = "wren", Level = 2, Item = "honey_cake", Count = 2 },
+            new() { Villager = "orrin", Level = 0, Item = "stone", Count = 60 },
+            new() { Villager = "orrin", Level = 1, Item = "iron_bar", Count = 4 },
+            new() { Villager = "orrin", Level = 2, Item = "gold_bar", Count = 2 },
+            new() { Villager = "samira", Level = 0, Item = "cactus_fruit", Count = 4 },
+            new() { Villager = "samira", Level = 1, Item = "saffron", Count = 2 },
+            new() { Villager = "samira", Level = 2, Item = "black_pearl", Count = 1 },
+            new() { Villager = "ione", Level = 0, Item = "lavender", Count = 4 },
+            new() { Villager = "ione", Level = 1, Item = "firefly", Count = 3 },
+            new() { Villager = "ione", Level = 2, Item = "star_shard", Count = 2 },
+            new() { Villager = "lark", Level = 0, Item = "honey", Count = 3 },
+            new() { Villager = "lark", Level = 1, Item = "cherry", Count = 5 },
+            new() { Villager = "lark", Level = 2, Item = "maple_candy", Count = 2 },
+            new() { Villager = "odile", Level = 0, Item = "slime_gel", Count = 6 },
+            new() { Villager = "odile", Level = 1, Item = "bat_wing", Count = 3 },
+            new() { Villager = "odile", Level = 2, Item = "wisp_dust", Count = 2 },
+            new() { Villager = "teasel", Level = 0, Item = "wool", Count = 5 },
+            new() { Villager = "teasel", Level = 1, Item = "cloth", Count = 3 },
+            new() { Villager = "teasel", Level = 2, Item = "dye_crimson", Count = 1 },
+            new() { Villager = "halvard", Level = 0, Item = "cod", Count = 4 },
+            new() { Villager = "halvard", Level = 1, Item = "sea_salt", Count = 3 },
+            new() { Villager = "halvard", Level = 2, Item = "moonstone", Count = 1 },
+            new() { Villager = "yarrow", Level = 0, Item = "mint_herb", Count = 4 },
+            new() { Villager = "yarrow", Level = 1, Item = "steamed_bun", Count = 2 },
+            new() { Villager = "yarrow", Level = 2, Item = "onsen_egg", Count = 2 },
+            new() { Villager = "pell", Level = 0, Item = "carrot", Count = 5 },
+            new() { Villager = "pell", Level = 1, Item = "cherry", Count = 4 },
+            new() { Villager = "pell", Level = 2, Item = "coffee_cup", Count = 2 },
+        ];
+
         Voyages =
         [
             new() { Id = "cities", Name = "the Drowned Cities", Draw = "Aurel parts and curios, with fair gold", LeastGold = 900, MostGold = 1800, Cargo = Cost(("aether_cell", 1), ("logic_drum", 1), ("brass_bar", 3), ("energy_tonic", 2)) },
@@ -2751,6 +2818,9 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyList<UpgradeInfo> Upgrades { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<VillagerRequestInfo> VillagerRequests { get; }
 
     /// <inheritdoc />
     public IReadOnlyList<int> BoardTiers { get; } = [0, 2, 4, 8];

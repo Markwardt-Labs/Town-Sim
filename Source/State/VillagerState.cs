@@ -18,6 +18,9 @@ internal sealed class VillagerState : IPlaced
     /// <summary>Gets or sets how grand their home is, from 0 (tent) to 3.</summary>
     public int HomeTier { get; set; }
 
+    /// <summary>Gets or sets how much of what the villager asks for before their home is raised has been brought.</summary>
+    public int RequestGiven { get; set; }
+
     /// <summary>Gets or sets the last day they were given what they need to eat, or zero.</summary>
     public int FedDay { get; set; }
 

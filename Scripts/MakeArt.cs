@@ -11204,6 +11204,7 @@ static partial class Art
             "..AAAAAAAAaz..",
             ".cccccccccccc.",
             "..............").Outline());
+        Add("icon_friends", Friends());
         Add("icon_festival", New(16, 16).Stamp(1, 1, P,
             "..y...........",
             ".yYu..........",
@@ -25019,6 +25020,18 @@ static partial class Art
         }
 
         return c.Outline();
+    }
+
+    // Two neighbors side by side under a little heart, for the page of friendships.
+    private static Canvas Friends()
+    {
+        Canvas c = New(16, 16);
+        c.Ellipse(5, 8, 2.6f, 2.6f, "f0c8a0").Ellipse(5, 13.5f, 4f, 3.2f, "4c78c8");
+        c.Ellipse(11, 8.5f, 2.6f, 2.6f, "e8b890").Ellipse(11, 14, 4f, 3.2f, "d8604c");
+        c.Rect(2, 5, 7, 2, "7c4a28").Rect(8, 6, 7, 2, "3c2a20");
+        c.Outline();
+        c.Stamp(5, 0, With(('1', "7c1c34"), ('2', "e83c54"), ('3', "ffb4bc")), ".11.11.", "1321221", "1222221", ".12221.", "..121..", "...1...");
+        return c;
     }
 
     private static Canvas Bolt(string body = "f8d838", string spark = "fff4a0")

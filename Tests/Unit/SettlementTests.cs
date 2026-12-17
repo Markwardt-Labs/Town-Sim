@@ -407,6 +407,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         bram.HomeTier.ShouldBe(1);
         game.Farm.Buildings.ShouldContain(building => building.Sprite == "house_bram_1");
         game.Services.Settlement.Meal(game.Context, "bram").ShouldBe(game.Services.Catalog.Upgrades[0].Meal);
+        game.Fulfil("bram");
         game.Services.Settlement.Plots(game.Context).ShouldContain(plot => plot.Id == "upgrade_bram" && plot.Name.Contains("house"));
 
         bram.Neglect = VillagerState.UnhappyAfter;

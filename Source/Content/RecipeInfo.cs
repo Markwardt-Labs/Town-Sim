@@ -32,5 +32,11 @@ internal static class RecipeInfoExtensions
         /// <returns>True when it may be made.</returns>
         public bool Taught(GameState state)
             => recipe.Teacher is null || state.Villagers[recipe.Teacher] is { Arrived: true } teacher && teacher.HomeTier >= recipe.Home;
+
+        /// <summary>Tells whether a player has been shown how to make it: it has no teacher, or the teacher has taught the player at the home level it asks for.</summary>
+        /// <param name="player">The player.</param>
+        /// <returns>True when they know it.</returns>
+        public bool KnownBy(PlayerState player)
+            => recipe.Teacher is null || player.Lessons.GetValueOrDefault(recipe.Teacher) > recipe.Home;
     }
 }

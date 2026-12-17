@@ -600,6 +600,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Feed:
                 settlement.Feed(context, actor, command.Text);
                 break;
+            case CommandKind.Provide:
+                settlement.Provide(context, actor, command.Text, command.Number);
+                break;
+            case CommandKind.Learn:
+                settlement.Learn(context, actor, command.Text);
+                break;
             case CommandKind.Ascend:
                 if (skyward.Lift(context, actor))
                 {
@@ -852,7 +858,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Relocate => actor.Placing == "move:" + command.Text,
             CommandKind.Begin => command.Text.StartsWith("tent_", StringComparison.Ordinal) || command.Text.StartsWith("upgrade_", StringComparison.Ordinal) ? actor.Visiting == "board"
                 : command.Other == 1 ? actor.Placing == command.Text : actor.Visiting == "rowan",
-            CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder or CommandKind.Recruit or CommandKind.Feed => actor.Visiting == "board",
+            CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder or CommandKind.Recruit or CommandKind.Feed or CommandKind.Provide => actor.Visiting == "board",
             CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo => actor.Visiting == post.Courier,
             CommandKind.Steer or CommandKind.Ascend => actor.Visiting == "airship",
             _ => true,

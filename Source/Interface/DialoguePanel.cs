@@ -182,7 +182,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             services.Ui.Navigate(this, Pad || keys);
         }
 
-        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}:{self.Errands.Count}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Points}";
+        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}:{self.Errands.Count}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Points}:{talk.Line}:{self.Lessons.GetValueOrDefault(talk.Villager)}";
 
         if (now == shown)
         {
@@ -265,6 +265,11 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 if (state.Villagers.GetValueOrDefault(talk.Villager) is { } friend && (friend.Following == self.Id || (friend.Following is null && bond is { Companionable: true } && !state.Supper.Holds(talk.Villager))))
                 {
                     Deed(friend.Following == self.Id ? "Head on home" : "Come along with me", () => send(new PlayerCommand { Kind = CommandKind.Companion, Text = talk.Villager }));
+                }
+
+                if (services.Settlement.Lessons(new SimContext(state, services.Catalog, Random.Shared), self, talk.Villager) is { Count: > 0 } lessons)
+                {
+                    Deed($"Learn {lessons.Count} {(lessons.Count == 1 ? "recipe" : "recipes")}", () => send(new PlayerCommand { Kind = CommandKind.Learn, Text = talk.Villager }));
                 }
 
                 if (services.Catalog.Villager(talk.Villager)!.Stock.Count > 0)

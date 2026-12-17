@@ -55,6 +55,39 @@ internal interface ISettlement
     /// <param name="villager">The villager.</param>
     void Feed(ISimContext context, PlayerState player, string villager);
 
+    /// <summary>Gets what a villager asks for before their home is raised to the next level.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>The request, or null when the home is as fine as it gets or they have not come.</returns>
+    VillagerRequestInfo? RequestOf(ISimContext context, string villager);
+
+    /// <summary>Gives a villager what they have asked for, from the pack.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who gives it.</param>
+    /// <param name="villager">The villager.</param>
+    /// <param name="count">How many to give, or 0 for as many as are wanted.</param>
+    void Provide(ISimContext context, PlayerState player, string villager, int count);
+
+    /// <summary>Gets the recipes a villager could show a player now that the player has not yet been shown.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>The recipes, none when there is nothing new.</returns>
+    IReadOnlyList<RecipeInfo> Lessons(ISimContext context, PlayerState player, string villager);
+
+    /// <summary>Tells whether a villager has anything to teach a player: recipes not yet shown, or a song their friendship has reached.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>True when talking to them would teach something.</returns>
+    bool Teaches(ISimContext context, PlayerState player, string villager);
+
+    /// <summary>Has the villager being talked to show the player everything they now know how to make.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="villager">The villager.</param>
+    void Learn(ISimContext context, PlayerState player, string villager);
+
     /// <summary>Counts a day of meals given or missed, which makes a villager hungry and then unhappy.</summary>
     /// <param name="context">The game.</param>
     void Nightfall(ISimContext context);
@@ -308,6 +341,57 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         List<string> dishes = [.. taste.Loved.Concat(taste.Liked).Where(id => context.Catalog.Items.TryGetValue(id, out ItemInfo? item) && item.Kind == ItemKind.Food && item.Price >= worth).Order()];
 
         return dishes.Count == 0 ? null : dishes[(context.State.World.Day + villager.Sum(letter => letter)) % dishes.Count];
+    }
+
+    /// <inheritdoc />
+    public VillagerRequestInfo? RequestOf(ISimContext context, string villager)
+        => context.State.Villagers.TryGetValue(villager, out VillagerState? state) && state.Arrived
+            ? context.Catalog.VillagerRequests.FirstOrDefault(request => request.Villager == villager && request.Level == state.HomeTier)
+            : null;
+
+    /// <inheritdoc />
+    public void Provide(ISimContext context, PlayerState player, string villager, int count)
+    {
+        if (RequestOf(context, villager) is not { } request || context.State.Villagers[villager] is not { } state || state.RequestGiven >= request.Count)
+        {
+            return;
+        }
+
+        int given = Math.Min(Math.Min(request.Count - state.RequestGiven, player.Inventory.CountOf(request.Item)), count > 0 ? count : int.MaxValue);
+
+        if (given <= 0)
+        {
+            return;
+        }
+
+        player.Inventory.Remove(request.Item, given);
+        state.RequestGiven += given;
+        context.Sound("gift", player.Map, player.X, player.Y);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<RecipeInfo> Lessons(ISimContext context, PlayerState player, string villager)
+        => [.. context.Catalog.Recipes.Where(recipe => recipe.Teacher == villager && recipe.Taught(context.State) && !recipe.KnownBy(player))];
+
+    /// <inheritdoc />
+    public bool Teaches(ISimContext context, PlayerState player, string villager)
+        => context.State.Villagers.GetValueOrDefault(villager) is { Arrived: true }
+            && (Lessons(context, player, villager).Count > 0
+                || context.Catalog.Songs.Any(song => song.Teacher == villager && player.Relationship(villager).Hearts >= song.Hearts && !player.Songs.Contains(song.Id)));
+
+    /// <inheritdoc />
+    public void Learn(ISimContext context, PlayerState player, string villager)
+    {
+        if (player.Conversation?.Villager != villager || Lessons(context, player, villager) is not { Count: > 0 } lessons)
+        {
+            return;
+        }
+
+        player.Lessons[villager] = context.State.Villagers[villager].HomeTier + 1;
+        player.Conversation.Line = $"{context.Catalog.Villager(villager)!.Name} shows you how to make {string.Join(", ", lessons.Select(recipe => context.Catalog.Items[recipe.Output].Name.ToLowerInvariant()))}.";
+        player.Conversation.Choices = [];
+        player.Conversation.Ticket = context.State.World.NextId++;
+        context.Sound("gift", player.Map, player.X, player.Y);
     }
 
     /// <inheritdoc />
@@ -785,7 +869,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         {
             string villager = id[8..];
 
-            return context.State.Villagers.TryGetValue(villager, out VillagerState? home) && home is { Arrived: true, Unhappy: false, HomeTier: < 3 } && context.Catalog.Upgrades[home.HomeTier] is { } upgrade
+            return context.State.Villagers.TryGetValue(villager, out VillagerState? home) && home is { Arrived: true, Unhappy: false, HomeTier: < 3 } && (RequestOf(context, villager) is not { } asked || home.RequestGiven >= asked.Count) && context.Catalog.Upgrades[home.HomeTier] is { } upgrade
                 ? new PlotInfo
                 {
                     Id = id,
@@ -858,6 +942,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             string villager = plot[8..];
             VillagerState home = context.State.Villagers[villager];
             home.HomeTier++;
+            home.RequestGiven = 0;
             world.Count("upgrades");
             Raise(context, map, generator.House("house_" + villager, "house_" + villager, home.HomeTier, generator.DoorOf(villager)));
             Vacate(context, map, villager);

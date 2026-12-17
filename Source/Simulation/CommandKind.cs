@@ -215,4 +215,10 @@ internal enum CommandKind
 
     /// <summary>Put some of what the player carries into the construction in Text: the item in Target, or "gold" for the purse, Number of it, or as much as it needs if Number is 0.</summary>
     Deposit,
+
+    /// <summary>Give the villager in Text what they ask before their home is raised, from the pack: Number of it, or as many as are wanted if Number is 0. Needs the message board.</summary>
+    Provide,
+
+    /// <summary>Have the villager being talked to, in Text, show the player how to make what they have newly come to know.</summary>
+    Learn,
 }

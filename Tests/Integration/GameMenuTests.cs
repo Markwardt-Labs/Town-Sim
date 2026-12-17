@@ -800,10 +800,10 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     public void TheJournalHidesWhatIsUndiscovered()
     {
         game.State.Villagers["bram"].Arrived = false;
-        menu.Open(MenuPage.Journal);
+        menu.Open(MenuPage.Relationships);
         Refresh();
 
-        menu.Words().ShouldContain("Rowan the Carpenter");
+        menu.Words().ShouldContain("Rowan");
         menu.Words().ShouldNotContain("Bram");
         menu.Words().ShouldNotContain("???");
         menu.Words().ShouldNotContain("Achievements");
@@ -820,14 +820,14 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Board);
         Refresh();
 
-        menu.Words().ShouldNotContain("Sable the Warden", Case.Sensitive, "nobody is listed before they are unlocked");
+        menu.Words().ShouldNotContain("Sable", Case.Sensitive, "nobody is listed before they are unlocked");
         game.World.Cleared.Add("log");
         Refresh();
 
-        menu.Words().ShouldContain("Sable the Warden");
+        menu.Words().ShouldContain("Sable");
         menu.Words().ShouldContain("Tent needs: Wood x20");
-        menu.Words().ShouldNotContain("Juniper the Innkeeper", Case.Sensitive, "later tiers are not listed yet");
-        menu.Words().ShouldContain("Someone is waiting for word of you.");
+        menu.Words().ShouldNotContain("Juniper", Case.Sensitive, "later tiers are not listed yet");
+        menu.Words().ShouldContain("Someone");
         menu.Buttons("Build tent").ShouldNotBeEmpty();
         menu.Buttons("Recruit").ShouldBeEmpty("a villager is recruited once their tent stands");
         menu.Words().ShouldContain("Your neighbors");
@@ -843,6 +843,64 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         menu.Press("Feed");
         sent.ShouldContain(command => command.Kind == CommandKind.Feed && command.Text == "rowan");
+    }
+
+    /// <summary>The board puts the neighbors still to come above those who live here, and shows what each resident asks before their home is raised.</summary>
+    [Test]
+    public void TheBoardTracksEachNeighborsRequest()
+    {
+        game.State.Villagers["bram"].Arrived = false;
+        game.World.Cleared.Add("log");
+        VillagerRequestInfo request = game.Services.Catalog.VillagerRequests.First(known => known.Villager == "rowan" && known.Level == 0);
+        string asked = game.Services.Catalog.Items[request.Item].Name;
+        player.Inventory.Remove(request.Item, player.Inventory.CountOf(request.Item));
+        menu.Open(MenuPage.Board);
+        Refresh();
+
+        string words = menu.Words();
+        words.ShouldContain($"Request: {asked} 0/{request.Count}");
+        words.IndexOf("Looking for a home", StringComparison.Ordinal).ShouldBeLessThan(words.IndexOf("Your neighbors", StringComparison.Ordinal));
+        menu.Buttons("Deliver").ShouldAllBe(button => button.Disabled);
+
+        player.Inventory.Add(game.Services.Catalog.Items[request.Item], 1);
+        Refresh();
+        menu.Press("Deliver");
+        sent.ShouldContain(command => command.Kind == CommandKind.Provide && command.Text == "rowan");
+
+        game.State.Villagers["rowan"].RequestGiven = request.Count;
+        Refresh();
+        menu.Words().ShouldNotContain("Request: " + asked);
+    }
+
+    /// <summary>The relationships tab lists every neighbor with their hearts, puts those with something to teach first, and says what it is.</summary>
+    [Test]
+    public void TheRelationshipsTabShowsWhoHasSomethingToTeach()
+    {
+        foreach (VillagerState known in game.State.Villagers.Values)
+        {
+            known.Arrived = false;
+        }
+
+        menu.Open(MenuPage.Relationships);
+        Refresh();
+        menu.Words().ShouldContain("Nobody has moved in yet.");
+
+        game.Arrive("rowan", "odile");
+        player.Lessons.Remove("odile");
+        player.Relationship("odile").Points = 2500;
+        menu.Open(MenuPage.Relationships);
+        Refresh();
+
+        string words = menu.Words();
+        words.ShouldContain("Odile");
+        words.ShouldContain("Rowan");
+        words.ShouldContain("Can teach: ");
+        words.IndexOf("Odile", StringComparison.Ordinal).ShouldBeLessThan(words.IndexOf("Rowan", StringComparison.Ordinal));
+        words.Split("Can teach").Length.ShouldBe(2, "only the one with a lesson is marked");
+
+        player.Lessons["odile"] = 1;
+        Refresh();
+        menu.Words().ShouldNotContain("Can teach");
     }
 
     private void Slot(int index)

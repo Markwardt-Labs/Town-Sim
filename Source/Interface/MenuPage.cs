@@ -12,6 +12,9 @@ internal enum MenuPage
     /// <summary>Neighbors, goals and mail.</summary>
     Journal,
 
+    /// <summary>The page that tracks friendship with each neighbor.</summary>
+    Relationships,
+
     /// <summary>The festivals and birthdays ahead.</summary>
     Calendar,
 

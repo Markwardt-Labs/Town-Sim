@@ -45,10 +45,21 @@ internal sealed class TestGame
         player.Seen.UnionWith(Services.Catalog.Items.Keys);
     }
 
+    /// <summary>Gives a neighbor everything they currently ask for before their home can be raised.</summary>
+    /// <param name="villager">The neighbor.</param>
+    public void Fulfil(string villager)
+    {
+        if (Services.Settlement.RequestOf(Context, villager) is { } request)
+        {
+            State.Villagers[villager].RequestGiven = request.Count;
+        }
+    }
+
     /// <summary>Raises a neighbor's home one level, bringing everything it takes.</summary>
     /// <param name="villager">The neighbor.</param>
     public void Upgrade(string villager)
     {
+        Fulfil(villager);
         PlotInfo plot = Services.Settlement.Plots(Context).Single(known => known.Id == "upgrade_" + villager);
         World.Money += plot.Gold;
 
@@ -244,7 +255,7 @@ internal sealed class TestGame
         Simulation.DayEnded.ShouldBeTrue();
     }
 
-    /// <summary>Moves villagers in without their conditions.</summary>
+    /// <summary>Moves villagers in without their conditions, and has them teach the player everything they will ever know.</summary>
     /// <param name="villagers">The villagers.</param>
     public void Arrive(params string[] villagers)
     {
@@ -258,6 +269,7 @@ internal sealed class TestGame
             villager.Map = Farm.Id;
             villager.X = door.X + 0.5f;
             villager.Y = door.Y + 1.6f;
+            Player.Lessons[id] = int.MaxValue;
         }
     }
 

@@ -268,6 +268,11 @@ internal sealed class SoakWorld : IDisposable
             player.Inventory[slot] = null;
         }
 
+        foreach (VillagerInfo info in Catalog.Villagers)
+        {
+            player.Lessons[info.Id] = int.MaxValue;
+        }
+
         Supply(player, recipe.Ingredients);
         string station = recipe.Output.EndsWith("_bar", StringComparison.Ordinal) ? "furnace" : Catalog.Items[recipe.Output].Kind == ItemKind.Food ? "campfire" : "workbench";
         MapState farm = State.MapOf("settlement")!;
@@ -292,7 +297,8 @@ internal sealed class SoakWorld : IDisposable
             return;
         }
 
-        Cell chest = farm.CellAt(Any(chests));
+        List<int> placed = [.. chests.Where(key => farm.Objects[key].Kind == ObjectKind.Placed)];
+        Cell chest = farm.CellAt(Any(placed.Count > 0 && random.Next(2) == 0 ? placed : chests));
 
         if (!Beside(player, farm, chest))
         {

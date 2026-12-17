@@ -261,6 +261,7 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
     {
         game.Arrive([.. screens.Catalog.Villagers.Select(info => info.Id)]);
         WorldFacts world = game.World;
+        game.Fulfil("rowan");
         world.Sites["upgrade_rowan"] = new SiteState { Delivered = { ["wood"] = 5 } };
         world.Money = 999999;
         world.Tier = 3;
