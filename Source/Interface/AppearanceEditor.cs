@@ -11,10 +11,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
 {
     private readonly List<Action> refreshers = [];
     private readonly List<(Button Tab, Control Page)> pages = [];
-    private readonly Stack<Appearance> history = new();
-    private readonly int remembered = 32;
     private CharacterPreview preview = null!;
-    private Button undo = null!;
     private LineEdit? name;
 
     /// <summary>Gets or sets what is done with the look when it is accepted.</summary>
@@ -139,7 +136,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         }
     }
 
-    /// <summary>Changes the look, remembering the one before so that it can be undone.</summary>
+    /// <summary>Changes the look.</summary>
     /// <param name="next">The new look; a child's look is made a grown person's.</param>
     public void Update(Appearance next)
     {
@@ -150,30 +147,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
             return;
         }
 
-        history.Push(Look);
-
-        // Only the last few looks are worth going back to.
-        if (history.Count > remembered)
-        {
-            Appearance[] kept = [.. history.Take(remembered)];
-            history.Clear();
-
-            foreach (Appearance look in kept.Reverse())
-            {
-                history.Push(look);
-            }
-        }
-
         Become(grown);
-    }
-
-    /// <summary>Goes back to the look before the last change.</summary>
-    public void Undo()
-    {
-        if (history.TryPop(out Appearance? before))
-        {
-            Become(before);
-        }
     }
 
     /// <summary>Draws again by chance every part of the look that is not locked.</summary>
@@ -251,28 +225,27 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         window.AddChild(preview);
         side.AddChild(window);
 
+        Button random = ui.IconButton("ui_random", "Randomize", Randomize);
+        random.Name = "Randomize";
+
         if (called is not null)
         {
             // The label stands over the box, which needs the whole width for the longest name.
             VBoxContainer who = ui.Column(1);
             side.AddChild(who);
             who.AddChild(ui.Text("Name", 7));
+            HBoxContainer line = ui.Row(2);
+            who.AddChild(line);
             name = new LineEdit { Name = "CharacterName", Text = called, MaxLength = 16, SizeFlagsHorizontal = SizeFlags.ExpandFill, SelectAllOnFocus = true }.ShutMenuOnBack();
             name.TextSubmitted += _ => name.ReleaseFocus();
-            who.AddChild(name);
+            line.AddChild(name);
+            line.AddChild(random);
         }
-
-        HBoxContainer chance = ui.Row(2);
-        side.AddChild(chance);
-        Button random = ui.Button("Randomize", Randomize);
-        random.Name = "Randomize";
-        random.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        random.TooltipText = "Draw everything that is not locked again";
-        chance.AddChild(random);
-        undo = ui.Button("Undo", Undo);
-        undo.Name = "Undo";
-        undo.TooltipText = "Go back to the look before the last change";
-        chance.AddChild(undo);
+        else
+        {
+            random.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+            side.AddChild(random);
+        }
 
         side.AddChild(new Control { SizeFlagsVertical = SizeFlags.ExpandFill });
         HBoxContainer actions = ui.Row(2);
@@ -296,7 +269,6 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     private void Refresh()
     {
         preview.Look = Look;
-        undo.Disabled = history.Count == 0;
 
         foreach (Action refresher in refreshers)
         {

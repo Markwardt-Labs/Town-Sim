@@ -33,11 +33,7 @@ internal sealed partial class CharacterCreator(ScreenServices services, string n
         VBoxContainer column = ui.Column(4);
         panel.AddChild(column);
 
-        Label title = ui.Text("Make your character", 10, ui.Heading);
-        title.HorizontalAlignment = HorizontalAlignment.Center;
-        column.AddChild(title);
-
-        editor = new AppearanceEditor(services, start, "Done", () => Back?.Invoke(), name) { Accepted = look => Done?.Invoke(new Newcomer { Name = editor.Called.Length > 0 ? editor.Called : name, Look = look }) };
+        editor = new AppearanceEditor(services, start, "Done", () => Back?.Invoke(), name, AppearancePart.Body) { Accepted = look => Done?.Invoke(new Newcomer { Name = editor.Called.Length > 0 ? editor.Called : name, Look = look }) };
         column.AddChild(editor);
     }
 

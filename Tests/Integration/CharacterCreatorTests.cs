@@ -33,12 +33,12 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         CharacterCreator creator = await Open();
 
-        foreach (string word in (string[])["Make your character", "Name", "Body type", "Skin", "Hairstyle", "Hair color", "Eyes", "Facial hair", "Outfit", "Variant", "Shirt", "Trousers", "Boots"])
+        foreach (string word in (string[])["Name", "Body type", "Skin", "Hairstyle", "Hair color", "Eyes", "Facial hair", "Outfit", "Variant", "Shirt", "Trousers", "Boots"])
         {
             creator.Words().ShouldContain(word);
         }
 
-        foreach (string button in (string[])["Body", "Hair", "Outfit", "Randomize", "Undo", "Done", "Back"])
+        foreach (string button in (string[])["Body", "Hair", "Outfit", "Randomize", "Done", "Back"])
         {
             creator.Buttons(button).ShouldHaveSingleItem();
         }
@@ -241,7 +241,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         creator.Buttons("Draws: Both").ShouldBeEmpty();
         creator.FindChild("RandomBodies", true, false).ShouldBeNull();
 
-        creator.Editor.Toggle(AppearancePart.Body);
+        creator.Editor.Locked.ShouldBe(AppearancePart.Body);
         BodyType kept = creator.Editor.Look.Body;
 
         for (int press = 0; press < 30; press++)
@@ -255,19 +255,19 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
-    /// <summary>The creator comes before a character exists to keep locks for, so each one starts with none and nothing is kept on the computer.</summary>
+    /// <summary>The creator comes before a character exists to keep locks for, so each one starts with the body locked and nothing is kept on the computer.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task TheCreatorKeepsNoLocksBetweenVisits()
     {
         CharacterCreator creator = await Open();
-        creator.Editor.Locked.ShouldBe(AppearancePart.None);
-        creator.Editor.Toggle(AppearancePart.Body);
         creator.Editor.Locked.ShouldBe(AppearancePart.Body);
+        creator.Editor.Toggle(AppearancePart.Body);
+        creator.Editor.Locked.ShouldBe(AppearancePart.None);
         await Close(creator);
 
         CharacterCreator again = await Open();
-        again.Editor.Locked.ShouldBe(AppearancePart.None);
+        again.Editor.Locked.ShouldBe(AppearancePart.Body);
         await Close(again);
     }
 
@@ -306,6 +306,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         int left = 0;
         CharacterCreator creator = await Open();
+        creator.Editor.Toggle(AppearancePart.Body);
         creator.Back = () => left++;
         Appearance first = creator.Editor.Look;
         HashSet<string> seen = [];
@@ -342,7 +343,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         Press(editor, "Outfit_Lock");
         Press(editor, "Skin_Lock");
         Press(editor, "Facial_hair_Lock");
-        editor.Locked.ShouldBe(AppearancePart.Outfit | AppearancePart.Skin | AppearancePart.Beard);
+        editor.Locked.ShouldBe(AppearancePart.Body | AppearancePart.Outfit | AppearancePart.Skin | AppearancePart.Beard);
         Appearance kept = editor.Look;
 
         for (int press = 0; press < 20; press++)
@@ -355,7 +356,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         }
 
         Press(editor, "Skin_Lock");
-        editor.Locked.ShouldBe(AppearancePart.Outfit | AppearancePart.Beard);
+        editor.Locked.ShouldBe(AppearancePart.Body | AppearancePart.Outfit | AppearancePart.Beard);
         HashSet<int> skins = [];
 
         for (int press = 0; press < 20; press++)
@@ -365,35 +366,6 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         }
 
         skins.Count.ShouldBeGreaterThan(1);
-        await Close(creator);
-    }
-
-    /// <summary>Undo goes back through the changes made, one at a time, and is greyed out when there is nothing left to undo.</summary>
-    /// <returns>A task for the frames.</returns>
-    [Test]
-    public async Task UndoGoesBack()
-    {
-        CharacterCreator creator = await Open();
-        AppearanceEditor editor = creator.Editor;
-        Button undo = creator.Buttons("Undo").ShouldHaveSingleItem();
-        undo.Disabled.ShouldBeTrue();
-
-        Press(editor, "Skin_7");
-        Appearance skinned = editor.Look;
-        creator.Press("Randomize");
-        undo.Disabled.ShouldBeFalse();
-
-        Press(editor, "Undo");
-        editor.Look.ShouldBe(skinned);
-        editor.Preview.Look.ShouldBe(skinned);
-        Press(editor, "Undo");
-        editor.Look.ShouldBe(start);
-        undo.Disabled.ShouldBeTrue();
-        Press(editor, "Undo");
-        editor.Look.ShouldBe(start);
-
-        Press(editor, "Skin_" + start.Skin);
-        undo.Disabled.ShouldBeTrue("choosing what is already chosen is no change");
         await Close(creator);
     }
 
