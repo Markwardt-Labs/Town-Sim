@@ -17,7 +17,7 @@ The title screen offers:
 | **Settings** | **Music**, **Sounds** and the **AI storyteller** (`Off`, `Claude`, `Codex` or `Local`, with its model and server), all remembered on this computer |
 | **Quit** | Closes the game |
 
-A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen (Esc) offers **Resume**, **Multiplayer** (the host only), **Settings**, the same screen as the title screen's, and **Save and Quit** (**Leave** for a joined player), which asks **Nevermind**, **Main Menu** or **Desktop** once the game is saved.
+A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen (Esc) offers **Resume**, **Multiplayer** (the host only), **Settings**, the same screen as the title screen's, and **Save and Quit** (**Leave** for a joined player), which asks **Nevermind**, **Main Menu** or **Desktop** once the game is saved. The pause screen is only its buttons, with no close button (Resume and Esc do that) and no status line, and is as big as they are; the line about hosting and the storyteller is at the top of the **Multiplayer** page. The question that moves the day on is the same size.
 
 You begin on day 1 of spring with a tent, an axe, a pickaxe and a bag of parsnip seeds, and nothing else: no tabs but the Pack, Self and the Journal, no money and no neighbors. The game opens up as you go. The **Mission** panel in the top left corner, and the Journal's **Mission**, say what to do next, and finishing a step reveals more:
 
@@ -1307,7 +1307,7 @@ Only the host chooses and runs it. Joined players need nothing.
 | Codex | The `codex` command line tool, installed and signed in. |
 | Local | The `opencode` command line tool (2.x) and a model server. **Settings** asks for the model (default `qwen3:14b`) and the server (default `http://localhost:11434/v1`, Ollama). |
 
-The AI plans villagers' days, sends letters, starts encounters and festivals, chooses the weather (never over a Rain Song) and answers in talks. If it is slow or unavailable, villagers answer with authored lines and the pause screen says why. Changing the provider, or the local model or server, in a running game takes effect the next time the game is started; changing it starts new conversations; what villagers remember about you is kept in the save.
+The AI plans villagers' days, sends letters, starts encounters and festivals, chooses the weather (never over a Rain Song) and answers in talks. If it is slow or unavailable, villagers answer with authored lines and the host's **Multiplayer** page says why. Changing the provider, or the local model or server, in a running game takes effect the next time the game is started; changing it starts new conversations; what villagers remember about you is kept in the save.
 
 Claude and Codex count play against your account's usage, and what is sent to them includes player names, what players say to villagers and what has happened in the settlement.
 

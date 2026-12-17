@@ -6,6 +6,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private PanelContainer panel = null!;
     private FocusHint hint = null!;
     private HBoxContainer tabs = null!;
+    private Button close = null!;
     private readonly Dictionary<MenuPage, Button> tabButtons = [];
     private ScrollContainer scroll = null!;
     private VBoxContainer pinned = null!;
@@ -111,7 +112,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         tabs = ui.Row(2);
         tabs.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         column.AddChild(tabs);
-        Button close = ui.Button("X", Close);
+        close = ui.Button("X", Close);
         close.AnchorLeft = close.AnchorRight = 1;
         close.AnchorTop = close.AnchorBottom = 0;
         close.OffsetLeft = 0;
@@ -430,7 +431,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         bool wide = Page == MenuPage.Wardrobe;
+        bool compact = Page is MenuPage.Pause or MenuPage.Leave or MenuPage.MoveOn;
         (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : (-160, 160, -132, 132);
+        close.Visible = !compact;
         // The pack and its neighbors stay open to whoever is down, but the host hears none of their buttons.
         if (self.Activity == PlayerActivity.Downed && Page is MenuPage.Pack or MenuPage.Self or MenuPage.Craft)
         {
@@ -509,10 +512,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 Cauldron(page, state, self);
                 break;
             case MenuPage.Pause:
-                Pause(page, status);
+                Pause(page);
                 break;
             case MenuPage.Multiplayer:
-                Hosting(page, state, self);
+                Hosting(page, state, self, status);
                 break;
             case MenuPage.Settings:
                 Preference(page);
@@ -528,6 +531,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 break;
         }
 
+        if (compact)
+        {
+            Fit(page);
+        }
+
         services.Ui.Navigate(panel, Walking, Math.Max(0, focus));
 
         if (Walking && held is not null)
@@ -536,6 +544,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         scroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, position);
+    }
+
+    // A small page makes its panel only as big as what is on it, the frame and the gap above the page included.
+    private void Fit(VBoxContainer page)
+    {
+        Vector2 need = page.GetCombinedMinimumSize();
+        float width = Math.Max(need.X, 96) + 24;
+        float height = need.Y + 22;
+        (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = (-MathF.Ceiling(width / 2), MathF.Ceiling(width / 2), -MathF.Ceiling(height / 2), MathF.Ceiling(height / 2));
     }
 
     private IEnumerable<BaseButton> Under(Node root)
@@ -595,7 +612,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (Page == MenuPage.Multiplayer)
         {
-            return $"{Page}|{IsShared}|{shareProblem}|{string.Join(',', Guests(state, self).Select(guest => guest.Id + guest.Name))}";
+            return $"{Page}|{status}|{IsShared}|{shareProblem}|{string.Join(',', Guests(state, self).Select(guest => guest.Id + guest.Name))}";
         }
 
         // Redrawing would take the typing away from whoever is at the keys, so only the post itself is watched.
@@ -716,7 +733,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             now.Append('|').AppendJoin(',', contents.Select(slot => slot is null ? "" : slot.Item + slot.Count));
         }
 
-        return Page == MenuPage.Pause ? now.Append(status).ToString() : now.ToString();
+        return now.ToString();
     }
 
     // The calendar and map tabs come once a neighbor has come.
@@ -3183,9 +3200,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         page.AddChild(tidying);
     }
 
-    private void Pause(VBoxContainer page, string status)
+    private void Pause(VBoxContainer page)
     {
-        Note(page, status, 8);
         page.AddChild(services.Ui.Button("Resume", Close));
 
         if (IsHost)
@@ -3206,7 +3222,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void MovingOn(VBoxContainer page, GameState state)
     {
-        Note(page, state.Phase.Following is { } next ? $"Move on to the {next.Label.ToLowerInvariant()}?" : "End the day?", 8);
+        Note(page, state.Phase.Following is { } next ? $"Move on to the {next.Label.ToLowerInvariant()}?" : "End the day?", 8, null, 140).HorizontalAlignment = HorizontalAlignment.Center;
         page.AddChild(services.Ui.Button("Nevermind", Close));
         page.AddChild(services.Ui.Button("Move on", () =>
         {
@@ -3226,9 +3242,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private IEnumerable<(string Id, string Name)> Guests(GameState state, PlayerState self)
         => state.Players.Values.Where(player => player.Connected && player.Id != self.Id).OrderBy(player => player.Id, StringComparer.Ordinal).Select(player => (player.Id, player.Name));
 
-    private void Hosting(VBoxContainer page, GameState state, PlayerState self)
+    private void Hosting(VBoxContainer page, GameState state, PlayerState self, string status)
     {
         IUiKit ui = services.Ui;
+        Note(page, status, 8);
         LineEdit port = new LineEdit { Text = sharePort, MaxLength = 5, Editable = !IsShared, SizeFlagsHorizontal = SizeFlags.ExpandFill }.ShutMenuOnBack();
         LineEdit password = new LineEdit { Text = sharePassword, MaxLength = 32, Secret = true, SizeFlagsHorizontal = SizeFlags.ExpandFill }.ShutMenuOnBack();
         port.TextChanged += text => sharePort = text;

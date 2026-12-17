@@ -84,7 +84,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
             (MenuPage.Shop, "bram", "Tool upgrades"),
             (MenuPage.Board, "", "Your neighbors"),
             (MenuPage.Post, "pell", "A little something."),
-            (MenuPage.Pause, "", "A test status."),
+            (MenuPage.Multiplayer, "", "A test status."),
         ];
 
         foreach ((MenuPage page, string subject, string expected) in pages)
@@ -465,11 +465,13 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Pause);
         Refresh();
 
-        Offered().ShouldBe(["Resume", "Multiplayer", "Settings", "Save and Quit", "X"]);
+        Offered().ShouldBe(["Resume", "Multiplayer", "Settings", "Save and Quit"]);
+        menu.Words().ShouldNotContain("A test status.", Case.Sensitive);
+        menu.Buttons("X").ShouldAllBe(button => !button.IsVisibleInTree());
 
         menu.Press("Save and Quit");
         Refresh();
-        Offered().ShouldBe(["Nevermind", "Main Menu", "Desktop", "X"]);
+        Offered().ShouldBe(["Nevermind", "Main Menu", "Desktop"]);
 
         menu.Press("Main Menu");
         menu.Press("Desktop");
@@ -486,7 +488,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         menu.Words().ShouldContain("Move on to the afternoon?", Case.Sensitive);
-        Offered().ShouldBe(["Nevermind", "Move on", "X"]);
+        Offered().ShouldBe(["Nevermind", "Move on"]);
 
         menu.Press("Nevermind");
         menu.IsOpen.ShouldBeFalse();
@@ -512,7 +514,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Pause);
         Refresh();
 
-        Offered().ShouldBe(["Resume", "Settings", "Leave", "X"]);
+        Offered().ShouldBe(["Resume", "Settings", "Leave"]);
     }
 
     /// <summary>The settings page shows the title screen's settings, and what is changed is told when it is left.</summary>
