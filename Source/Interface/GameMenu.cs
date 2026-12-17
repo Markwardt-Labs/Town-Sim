@@ -568,8 +568,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Dressing(VBoxContainer page, PlayerState self)
     {
-        AppearanceEditor editor = new(services, self.Appearance, "Apply", () => Open(dressedFrom))
+        AppearanceEditor editor = new(services, self.Appearance, "Apply", () => Open(dressedFrom), null, self.Locks)
         {
+            Locking = parts => send(new PlayerCommand { Kind = CommandKind.Lock, Number = (int)parts }),
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
             Dye = services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == self.Outfit) is { } dyed ? Color.FromHtml(dyed.Color).ToHtml(false) : null,
             Accepted = look =>

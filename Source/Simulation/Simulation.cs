@@ -542,6 +542,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Customize:
                 Customize(actor, command.Text);
                 break;
+            case CommandKind.Lock:
+                actor.Locks = (AppearancePart)command.Number & Appearances.Parts;
+                break;
             case CommandKind.Decorate when actor.Map == "home":
                 Decorate(command.Text, command.Number);
                 break;

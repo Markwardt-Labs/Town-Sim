@@ -147,6 +147,9 @@ internal enum CommandKind
     /// <summary>Change how the character looks to the appearance whose code is the text.</summary>
     Customize,
 
+    /// <summary>Set which parts of the character's look randomizing in the wardrobe keeps, as the flags in the number.</summary>
+    Lock,
+
     /// <summary>Take on the villager named in the text, or the house, at a table game.</summary>
     Challenge,
 

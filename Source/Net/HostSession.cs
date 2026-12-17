@@ -63,7 +63,7 @@ internal sealed class HostSession : IGameSession
     public static int Port => 24680;
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/72";
+    public static string Version => "TownSim/73";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;

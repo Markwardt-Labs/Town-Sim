@@ -6,7 +6,8 @@ namespace Markwardt.TownSim;
 /// <param name="confirm">The words on the button that accepts the look.</param>
 /// <param name="back">What the Back button does, or null for a screen with no way back.</param>
 /// <param name="called">The character's name to begin with, or null for a screen that does not ask for one.</param>
-internal sealed partial class AppearanceEditor(ScreenServices services, Appearance start, string confirm, Action? back = null, string? called = null) : HBoxContainer
+/// <param name="locked">The parts that randomizing leaves as they are to begin with.</param>
+internal sealed partial class AppearanceEditor(ScreenServices services, Appearance start, string confirm, Action? back = null, string? called = null, AppearancePart locked = AppearancePart.None) : HBoxContainer
 {
     private readonly List<Action> refreshers = [];
     private readonly List<(Button Tab, Control Page)> pages = [];
@@ -25,8 +26,11 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     /// <summary>Gets the look as it is now.</summary>
     public Appearance Look { get; private set; } = Appearances.Grown(start);
 
-    /// <summary>Gets the parts that randomizing leaves as they are, which are remembered between visits. A locked body also keeps randomizing to the hairstyles, outfits and colors that suit it.</summary>
-    public AppearancePart Locked { get; private set; } = services.Preferences.Load().Locks;
+    /// <summary>Gets or sets what is told every time the locks change, so that they can be kept for the character.</summary>
+    public Action<AppearancePart>? Locking { get; set; }
+
+    /// <summary>Gets the parts that randomizing leaves as they are. A locked body also keeps randomizing to the hairstyles, outfits and colors that suit it.</summary>
+    public AppearancePart Locked { get; private set; } = locked;
 
     /// <summary>Gets which tab of choices is showing, from 0.</summary>
     public int Showing { get; private set; }
@@ -181,16 +185,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     public void Toggle(AppearancePart part)
     {
         Locked ^= part;
-
-        try
-        {
-            services.Preferences.Save(services.Preferences.Load() with { Locks = Locked });
-        }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
-        {
-            GD.PushWarning($"The locks could not be remembered: {failure.Message}");
-        }
-
+        Locking?.Invoke(Locked);
         Refresh();
     }
 

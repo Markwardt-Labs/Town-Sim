@@ -255,22 +255,48 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
-    /// <summary>The locks are remembered with the settings, so that the next editor starts with them.</summary>
+    /// <summary>The creator comes before a character exists to keep locks for, so each one starts with none and nothing is kept on the computer.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task LocksAreRemembered()
+    public async Task TheCreatorKeepsNoLocksBetweenVisits()
     {
         CharacterCreator creator = await Open();
         creator.Editor.Locked.ShouldBe(AppearancePart.None);
         creator.Editor.Toggle(AppearancePart.Body);
-        creator.Editor.Toggle(AppearancePart.Eyes);
-        creator.Editor.Toggle(AppearancePart.Eyes);
-        screens.Preferences.Load().Locks.ShouldBe(AppearancePart.Body);
+        creator.Editor.Locked.ShouldBe(AppearancePart.Body);
         await Close(creator);
 
         CharacterCreator again = await Open();
-        again.Editor.Locked.ShouldBe(AppearancePart.Body);
+        again.Editor.Locked.ShouldBe(AppearancePart.None);
         await Close(again);
+    }
+
+    /// <summary>The wardrobe starts with the locks the character has in the game and tells the host about each change.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheWardrobeLocksBelongToTheCharacter()
+    {
+        List<PlayerCommand> sent = [];
+        TestGame game = new();
+        PlayerState player = game.Player;
+        player.Locks = AppearancePart.Hair;
+        game.Stand(player, new Cell(5, 5), "home");
+        GameMenu menu = new(screens, sent.Add) { IsHost = true };
+        TestScene.AddChild(menu);
+        await TestScene.Frames();
+
+        menu.Open(MenuPage.Wardrobe);
+        menu.Refresh(game.State, player, "");
+        AppearanceEditor editor = menu.All<AppearanceEditor>().ShouldHaveSingleItem();
+        editor.Locked.ShouldBe(AppearancePart.Hair);
+
+        editor.Toggle(AppearancePart.Eyes);
+
+        PlayerCommand command = sent.ShouldHaveSingleItem();
+        command.Kind.ShouldBe(CommandKind.Lock);
+        command.Number.ShouldBe((int)(AppearancePart.Hair | AppearancePart.Eyes));
+        menu.QueueFree();
+        await TestScene.Frames();
     }
 
     /// <summary>Randomize draws every part of the look again, never with no eyebrows or one joined across, and Back leaves without one.</summary>

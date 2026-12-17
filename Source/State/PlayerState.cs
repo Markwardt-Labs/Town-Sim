@@ -25,6 +25,9 @@ internal sealed class PlayerState : IPlaced
     [JsonIgnore]
     public bool Dressed => appearance is not null;
 
+    /// <summary>Gets or sets the parts of the look that randomizing in the wardrobe leaves as they are, which belong to this character in this game.</summary>
+    public AppearancePart Locks { get; set; }
+
     /// <summary>Gets or sets the colour of dye the outfit is tinted with, or null for the clothes as they came.</summary>
     public string? Outfit { get; set; }
 

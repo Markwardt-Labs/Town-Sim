@@ -45,6 +45,21 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
         player.Dressed.ShouldBeTrue();
     }
 
+    /// <summary>Locks are kept with the character that set them, only as parts there are, and not shared with the others in the game.</summary>
+    [Test]
+    public void LocksBelongToTheCharacter()
+    {
+        TestGame game = new(7, "Ada", "Bo");
+        PlayerState ada = game.State.Players.Values.First();
+        PlayerState bo = game.State.Players.Values.Last();
+
+        game.Send(ada, CommandKind.Lock, number: (int)(AppearancePart.Body | AppearancePart.Eyes));
+        game.Send(bo, CommandKind.Lock, number: -1);
+
+        ada.Locks.ShouldBe(AppearancePart.Body | AppearancePart.Eyes);
+        bo.Locks.ShouldBe(Appearances.Parts);
+    }
+
     /// <summary>A change is not a way to become a child, to wear something out of range or to change the dye of the outfit.</summary>
     [Test]
     public void OnlyAWardrobeLookIsAccepted()

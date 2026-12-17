@@ -12,6 +12,9 @@ internal static class Appearances
     /// <summary>Gets the parts a new character starts with as <see cref="Starting" /> has them, rather than by chance.</summary>
     public static AppearancePart StartingParts { get; } = AppearancePart.Beard | AppearancePart.Outfit | AppearancePart.OutfitColor | AppearancePart.OutfitColor2 | AppearancePart.OutfitColor3;
 
+    /// <summary>Gets every part there is, which is all a request to lock may name.</summary>
+    public static AppearancePart Parts { get; } = Enum.GetValues<AppearancePart>().Aggregate(AppearancePart.None, (all, part) => all | part);
+
     /// <summary>Gets the eight looks farmers could once wear, as appearances; the index is the old look.</summary>
     public static IReadOnlyList<Appearance> Farmers { get; } =
     [
