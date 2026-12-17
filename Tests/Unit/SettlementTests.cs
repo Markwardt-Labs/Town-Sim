@@ -56,7 +56,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         settlement.IsListed(game.Context, "nobody-id-that-is-not-listed").ShouldBeFalse();
     }
 
-    /// <summary>A listed villager can have a tent put up at once, but cannot be recruited until what they ask for has happened.</summary>
+    /// <summary>A listed villager can have a tent put up at once, but is not asked to move in until what they ask for has happened, which is on the sign.</summary>
     [Test]
     public void AListedVillagerMayWaitToMoveIn()
     {
@@ -64,13 +64,16 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Arrive("rowan", "bram");
         settlement.Plots(game.Context).ShouldContain(plot => plot.Id == "tent_sable");
         settlement.CanMoveIn(game.Context, "sable").ShouldBeFalse();
+        settlement.Plots(game.Context).Single(plot => plot.Id == "tent_sable").Condition.ShouldBe(game.Services.Catalog.Villager("sable")!.ArrivalCondition);
 
         game.Farm.Buildings.Add(new BuildingState { Id = "house_sable", Sprite = "house_sable", X = 1, Y = 1, Width = 2, Height = 2 });
-        settlement.Refusal(game.Context, player, "sable").ShouldBe(game.Services.Catalog.Villager("sable")!.ArrivalCondition);
+        settlement.CheckArrivals(game.Context);
+        game.World.Recruits.ShouldBeEmpty();
 
         game.World.Cleared.Add("log");
         settlement.CanMoveIn(game.Context, "sable").ShouldBeTrue();
-        settlement.Refusal(game.Context, player, "sable").ShouldNotBe(game.Services.Catalog.Villager("sable")!.ArrivalCondition);
+        settlement.CheckArrivals(game.Context);
+        game.World.Recruits.ShouldContain("sable");
     }
 
     /// <summary>Whoever is not listed is not offered a tent and cannot be recruited, and the listing is announced once.</summary>
@@ -78,7 +81,6 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
     public void SomeoneWhoIsNotListedCannotBeRecruited()
     {
         game.Services.Settlement.Plots(game.Context).ShouldNotContain(plot => plot.Id == "tent_bram");
-        game.Services.Settlement.Refusal(game.Context, player, "bram").ShouldBe("Nobody of that name has come asking.");
 
         game.Arrive("rowan");
         game.Context.Events.Clear();
@@ -162,14 +164,13 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         player.Visiting.ShouldBe("site");
     }
 
-    /// <summary>A tent is put up plot by plot, then the supplies recruit its villager, who moves in the next day.</summary>
+    /// <summary>A tent is put up plot by plot with the supplies, which recruit its villager, who moves in the next day.</summary>
     [Test]
     public void AVillagerIsRecruitedIntoTheirTent()
     {
         ISettlement settlement = game.Services.Settlement;
         game.Arrive("rowan");
         RecruitInfo pell = game.Services.Catalog.Recruits.Single(recruit => recruit.Villager == "pell");
-        settlement.Refusal(game.Context, player, "pell").ShouldBe("Their tent has not been put up.");
 
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 4);
         player.Visiting = "rowan";
@@ -182,27 +183,24 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Begin, text: "tent_pell");
         settlement.Plots(game.Context).Single(plot => plot.Id == "tent_pell").Started.ShouldBeTrue();
         game.Send(player, CommandKind.Build, text: "tent_pell");
-        game.Messages.ShouldContain("Tent for Pell still needs wood x6, fiber x5.");
+        game.Messages.ShouldContain("Tent for Pell still needs wood x6, fiber x5, parsnip x3.");
         game.Farm.Buildings.ShouldNotContain(building => building.Id == "house_pell");
 
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 6);
         player.Inventory.Add(game.Services.Catalog.Items["fiber"], 5);
+        player.Inventory.Remove("parsnip", player.Inventory.CountOf("parsnip"));
+        game.Send(player, CommandKind.Build, text: "tent_pell");
+        game.Messages.ShouldContain("Tent for Pell still needs parsnip x3.");
+        game.Farm.Buildings.ShouldNotContain(building => building.Id == "house_pell");
+
+        player.Inventory.Add(game.Services.Catalog.Items["parsnip"], 3);
         game.Send(player, CommandKind.Build, text: "tent_pell");
         game.Farm.Buildings.ShouldContain(building => building.Id == "house_pell");
         player.Visiting = null;
         game.World.Total("tents").ShouldBe(1);
         settlement.Plots(game.Context).ShouldNotContain(plot => plot.Id == "tent_pell");
-
-        player.Inventory.Remove("parsnip", player.Inventory.CountOf("parsnip"));
-        settlement.Refusal(game.Context, player, "pell")!.ShouldStartWith("They want");
-        game.Send(player, CommandKind.Recruit, text: "pell");
-        game.World.Recruits.ShouldBeEmpty("recruiting is done at the message board");
-
-        player.Visiting = "board";
-        player.Inventory.Add(game.Services.Catalog.Items["parsnip"], 3);
-        game.Send(player, CommandKind.Recruit, text: "pell");
         game.World.Recruits.ShouldBe(["pell"]);
-        player.Inventory.CountOf("parsnip").ShouldBe(0, "the supplies are handed over");
+        player.Inventory.CountOf("parsnip").ShouldBe(0, "the supplies are put into the site");
         pell.Supplies.ShouldContainKey("parsnip");
 
         game.State.Villagers["pell"].Arrived.ShouldBeFalse();

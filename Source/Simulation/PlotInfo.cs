@@ -33,6 +33,9 @@ internal sealed record PlotInfo
     /// <summary>Gets the ground fenced off for it once construction has been started, or null before that.</summary>
     public Footprint? Area { get; init; }
 
+    /// <summary>Gets what else has to happen before the villager the tent is for can move in, or null when nothing holds them back.</summary>
+    public string? Condition { get; init; }
+
     /// <summary>Gets a value indicating whether construction has been started, which is what puts its sign up.</summary>
     public bool Started { get; init; }
 

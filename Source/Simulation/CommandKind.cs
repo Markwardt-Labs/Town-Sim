@@ -192,9 +192,6 @@ internal enum CommandKind
     /// <summary>Change which table game is being played, before the first move or once a round is over.</summary>
     ChangeGame,
 
-    /// <summary>Hand over the supplies the villager in Text asks for, at the message board, so that they move in tomorrow.</summary>
-    Recruit,
-
     /// <summary>Give the villager in Text a meal, at the message board.</summary>
     Feed,
 

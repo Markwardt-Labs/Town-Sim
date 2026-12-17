@@ -61,7 +61,7 @@ The tier is checked as things change and announced when it rises. Each tier deco
 
 ## Villagers
 
-A villager is on the board once the neighbors who come before them live here ("Listed after") and the favor that brings them is done (see the favors below); Rowan and Marigold are listed from the start. A home can be put up, wherever the player places it, as soon as they are listed, but they are recruited, and move in the next morning, only once what they wait for ("Moves in once") has happened. Then they need a meal a day.
+A villager is on the board once the neighbors who come before them live here ("Listed after") and the favor that brings them is done (see the favors below); Rowan and Marigold are listed from the start. A home can be put up, wherever the player places it, as soon as they are listed, but they are asked to move in, and do so the next morning, only once the sign has its materials and supplies and what they wait for ("Moves in once") has happened. Then they need a meal a day.
 
 | Villager | Listed after | Moves in once | Teaches or opens |
 | --- | --- | --- | --- |

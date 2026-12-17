@@ -2363,6 +2363,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             Card(cards, plot.Id, "gold", "Gold", services.Art.Get("ui_coin"), plot.Paid, plot.Gold, state.World.Money, "Purse", [10, 100], "");
         }
+
+        if (plot.Condition is { } condition)
+        {
+            Note(page, $"Needs: {condition}", 7, services.Ui.Bad);
+        }
     }
 
     // One thing a construction wants: its picture, how much is in and of how much, and buttons to drop in some or all of what is carried.
@@ -2762,7 +2767,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         page.AddChild(notes);
 
         foreach (RecruitInfo recruit in services.Catalog.Recruits
-            .Where(known => services.Settlement.IsListed(reading, known.Villager) && !state.Villagers[known.Villager].Arrived)
+            .Where(known => services.Settlement.IsListed(reading, known.Villager) && !state.Villagers[known.Villager].Arrived && !state.World.Sites.ContainsKey("tent_" + known.Villager) && !state.World.Recruits.Contains(known.Villager) && !state.MapOf("settlement")!.Buildings.Any(building => building.Id == "house_" + known.Villager))
             .OrderByDescending(known => services.Settlement.CanMoveIn(reading, known.Villager)))
         {
             Flyer(notes, state, self, reading, recruit);
@@ -2778,13 +2783,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         VillagerInfo info = services.Catalog.Villager(recruit.Villager)!;
         flyers.AddChild(services.Ui.Flyer(recruit.Villager.Length, out VBoxContainer body));
-
-        bool tent = state.MapOf("settlement")!.Buildings.Any(building => building.Id == "house_" + recruit.Villager);
-        string? refusal = services.Settlement.Refusal(reading, self, recruit.Villager);
-        bool coming = state.World.Recruits.Contains(recruit.Villager);
-        PlotInfo? plot = services.Settlement.Plots(reading).FirstOrDefault(known => known.Id == "tent_" + recruit.Villager);
-        string tentWords = tent ? "Home: up." : plot is null ? $"Home: {Costs(recruit.Tent, recruit.TentGold)}." : $"Home {(plot.Started ? "still needs" : "needs")}: {Costs(plot.Remaining, plot.RemainingGold)}.{(plot.Stocked ? $" Brought: {Costs(plot.Delivered, plot.Paid)}." : "")}";
-        string wants = coming ? "Moving in tomorrow." : $"{tentWords} Supplies: {Costs(recruit.Supplies)}.";
         HBoxContainer head = services.Ui.Row(4);
         body.AddChild(head);
         head.AddChild(services.Ui.Picture(services.Art.Get("portrait_" + recruit.Villager), new Vector2(22, 22)));
@@ -2793,21 +2791,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         head.AddChild(name);
         name.AddChild(services.Ui.Text(info.Name, 8, services.Ui.Heading));
         name.AddChild(services.Ui.Text(info.Role, 6));
-        body.AddChild(Written(info.Offers));
-        body.AddChild(Written(wants, 6));
-
-        if (!coming && info.ArrivalCondition is { } condition && !services.Settlement.CanMoveIn(reading, recruit.Villager))
-        {
-            body.AddChild(Written($"Needs: {condition}", 6, services.Ui.Bad));
-        }
-
-        Button join = tent || coming
-            ? services.Ui.Button("Recruit", () => send(new PlayerCommand { Kind = CommandKind.Recruit, Text = recruit.Villager }))
-            : services.Ui.Button("Build Home", () => send(new PlayerCommand { Kind = CommandKind.Plan, Text = "tent_" + recruit.Villager }));
+        Button join = services.Ui.Button("Build Home", () => send(new PlayerCommand { Kind = CommandKind.Plan, Text = "tent_" + recruit.Villager }));
         join.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        join.Disabled = tent || coming
-            ? refusal is not null
-            : plot is null || plot.Started;
+        join.Disabled = services.Settlement.Plots(reading).FirstOrDefault(known => known.Id == "tent_" + recruit.Villager) is not { Started: false };
         body.AddChild(join);
     }
 
@@ -2857,38 +2843,33 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Favor(GridContainer notes, GameState state, PlayerState self, SimContext reading, TaskInfo task)
     {
+        VillagerInfo info = services.Catalog.Villager(task.Villager)!;
         notes.AddChild(services.Ui.Pinned(task.Id.Length, out VBoxContainer body));
-        body.AddChild(Written(task.Title, 7, services.Ui.Heading));
+        HBoxContainer head = services.Ui.Row(4);
+        body.AddChild(head);
+        head.AddChild(services.Ui.Picture(services.Art.Get("portrait_" + info.Id), new Vector2(22, 22)));
+        Label called = services.Ui.Text(info.Name, 8, services.Ui.Heading);
+        called.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        head.AddChild(called);
         Dictionary<string, int> brought = state.World.Brought.GetValueOrDefault(task.Id) ?? [];
-        bool carrying = false;
+        HFlowContainer wants = new();
+        wants.AddThemeConstantOverride("h_separation", 3);
+        wants.AddThemeConstantOverride("v_separation", 3);
+        body.AddChild(wants);
 
         foreach ((string item, int wanted) in task.Needs)
         {
-            int have = brought.GetValueOrDefault(item);
-            carrying |= have < wanted && self.Inventory.CountOf(item) > 0;
-            HBoxContainer line = services.Ui.Row(4);
-            body.AddChild(line);
+            VBoxContainer need = services.Ui.Column(0);
+            need.TooltipText = services.Catalog.Items[item].Name;
             PanelContainer socket = services.Ui.Well();
+            socket.MouseFilter = MouseFilterEnum.Ignore;
             socket.AddChild(services.Ui.Picture(services.Art.Get("item_" + item), new Vector2(16, 16)));
-            socket.TooltipText = services.Catalog.Describe(item);
-            line.AddChild(socket);
-            VBoxContainer figures = services.Ui.Column(1);
-            figures.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            figures.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            line.AddChild(figures);
-            figures.AddChild(services.Ui.Text($"{services.Catalog.Items[item].Name} {have}/{wanted}", 6));
-            figures.AddChild(Meter(have, wanted, services.Ui.Good, 3));
+            need.AddChild(socket);
+            Label count = services.Ui.Text($"{brought.GetValueOrDefault(item)}/{wanted}", 6);
+            count.HorizontalAlignment = HorizontalAlignment.Center;
+            need.AddChild(count);
+            wants.AddChild(need);
         }
-
-        if (services.Settlement.Gives(reading, task) is { } gives)
-        {
-            body.AddChild(Written(gives, 6, services.Ui.Good));
-        }
-
-        Button give = services.Ui.Button("Deliver", () => send(new PlayerCommand { Kind = CommandKind.Provide, Text = task.Id }));
-        give.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        give.Disabled = !carrying;
-        body.AddChild(give);
     }
 
     private Button RaiseButton(PlotInfo upgrade)

@@ -283,6 +283,39 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         await TestScene.Frames();
     }
 
+    /// <summary>A neighbor's favor is handed over in a talk with them, with a button that is only there to press when something wanted is carried.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ATalkTakesWhatAFavorAsksFor()
+    {
+        game.Arrive("rowan");
+        TaskInfo favor = screens.Catalog.Task("rowan_bridge")!;
+        game.World.Tasks.Remove(favor.Id);
+        foreach (string item in favor.Needs.Keys)
+        {
+            player.Inventory.Remove(item, player.Inventory.CountOf(item));
+        }
+
+        DialoguePanel panel = new(screens, sent.Add);
+        TestScene.AddChild(panel);
+        player.Conversation = new Conversation { Villager = "rowan", Line = "Hello.", Choices = [], Ticket = 1 };
+
+        panel.Refresh(game.State, player);
+        await TestScene.Frames(3);
+        panel.Buttons($"Favor: {favor.Title}").ShouldHaveSingleItem().Disabled.ShouldBeTrue();
+
+        player.Inventory.Add(screens.Catalog.Items[favor.Needs.Keys.First()], 1);
+        panel.Refresh(game.State, player);
+        await TestScene.Frames(3);
+        Button give = panel.Buttons($"Favor: {favor.Title}").Single();
+        give.Disabled.ShouldBeFalse();
+        panel.Press($"Favor: {favor.Title}");
+        sent.ShouldContain(command => command.Kind == CommandKind.Provide && command.Text == favor.Id);
+
+        panel.QueueFree();
+        await TestScene.Frames();
+    }
+
     /// <summary>The longest talk, with every button, stays on a small screen.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

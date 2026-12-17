@@ -224,6 +224,7 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
                 return command with { Kind = CommandKind.Craft, Text = recipe.Output };
             case 1:
                 VillagerInfo seller = sellers[random.Next(sellers.Length)];
+                player.Inventory[random.Next(36)] = null;
                 return command with { Kind = CommandKind.Buy, Target = seller.Id, Text = seller.Stock[random.Next(seller.Stock.Count)].Item };
             case 2:
                 ProjectInfo project = catalog.Projects[random.Next(catalog.Projects.Count)];

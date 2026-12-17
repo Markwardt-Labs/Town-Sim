@@ -21,26 +21,13 @@ internal interface ISettlement
     /// <returns>True when nothing holds them back but a tent and supplies.</returns>
     bool IsEligible(ISimContext context, string villager);
 
-    /// <summary>Gets what stops a player from recruiting a villager now.</summary>
-    /// <param name="context">The game.</param>
-    /// <param name="player">Who would recruit, whose pack and those of the others on hand supply them.</param>
-    /// <param name="villager">The villager.</param>
-    /// <returns>The reason in words, or null when they can be recruited.</returns>
-    string? Refusal(ISimContext context, PlayerState player, string villager);
-
-    /// <summary>Hands over the supplies a villager wants, so that they move into their tent the next day.</summary>
-    /// <param name="context">The game.</param>
-    /// <param name="player">Who recruits.</param>
-    /// <param name="villager">The villager.</param>
-    void Recruit(ISimContext context, PlayerState player, string villager);
-
     /// <summary>Moves a villager in, into the tent raised for them, or one raised now when there is none.</summary>
     /// <param name="context">The game.</param>
     /// <param name="villager">The villager.</param>
     /// <returns>False when they live here already.</returns>
     bool Welcome(ISimContext context, string villager);
 
-    /// <summary>Moves in every villager who was recruited the day before.</summary>
+    /// <summary>Invites every villager whose tent stands and who can now move in, and moves in every villager who was invited the day before.</summary>
     /// <param name="context">The game.</param>
     void CheckArrivals(ISimContext context);
 
@@ -249,57 +236,16 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     public bool IsEligible(ISimContext context, string villager)
         => IsListed(context, villager) && CanMoveIn(context, villager);
 
-    /// <inheritdoc />
-    public string? Refusal(ISimContext context, PlayerState player, string villager)
+    // A villager whose tent stands, with the supplies in it, is asked to move in as soon as nothing else holds them back.
+    private void Invite(ISimContext context, string villager)
     {
-        RecruitInfo? info = context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager);
-
-        if (info is null || !context.State.Villagers.TryGetValue(villager, out VillagerState? state) || !IsListed(context, villager))
+        if (context.State.World.Recruits.Contains(villager) || context.State.Villagers[villager].Arrived)
         {
-            return "Nobody of that name has come asking.";
-        }
-
-        if (state.Arrived)
-        {
-            return "They live here already.";
-        }
-
-        if (context.State.World.Recruits.Contains(villager))
-        {
-            return "They are moving in tomorrow.";
-        }
-
-        if (!HasHouse(context, villager))
-        {
-            return "Their tent has not been put up.";
-        }
-
-        if (!CanMoveIn(context, villager))
-        {
-            return context.Catalog.Villager(villager)!.ArrivalCondition ?? "They cannot move in yet.";
-        }
-
-        List<PlayerState> givers = [player, .. context.Active.Where(other => other != player)];
-
-        return info.Supplies.Any(cost => givers.Sum(giver => giver.Inventory.CountOf(cost.Key)) < cost.Value)
-            ? $"They want {Price(context, info.Supplies, 0)} in supplies."
-            : null;
-    }
-
-    /// <inheritdoc />
-    public void Recruit(ISimContext context, PlayerState player, string villager)
-    {
-        if (Refusal(context, player, villager) is { } why)
-        {
-            context.Toast(player.Id, why);
             return;
         }
 
-        RecruitInfo info = context.Catalog.Recruits.First(known => known.Villager == villager);
-        Pay(context, player, info.Supplies, 0);
         context.State.World.Recruits.Add(villager);
         context.State.World.Count("recruited");
-        context.Sound("build", player.Map, player.X, player.Y);
         context.Announce($"{context.Catalog.Villager(villager)!.Name} will move into their tent tomorrow.");
     }
 
@@ -347,7 +293,14 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     /// <inheritdoc />
     public void CheckArrivals(ISimContext context)
     {
-        foreach (string villager in context.State.World.Recruits.ToList())
+        List<string> due = [.. context.State.World.Recruits];
+
+        foreach (RecruitInfo recruit in context.Catalog.Recruits.Where(known => IsListed(context, known.Villager) && HasHouse(context, known.Villager) && CanMoveIn(context, known.Villager)))
+        {
+            Invite(context, recruit.Villager);
+        }
+
+        foreach (string villager in due)
         {
             Welcome(context, villager);
         }
@@ -423,6 +376,13 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
 
         context.Sound("gift", player.Map, player.X, player.Y);
+
+        if (player.Conversation is { } talk && talk.Villager == favor.Villager)
+        {
+            talk.Line = $"{context.Catalog.Villager(favor.Villager)!.Name} takes it with thanks.";
+            talk.Choices = [];
+            talk.Ticket = context.State.World.NextId++;
+        }
 
         if (favor.Needs.All(need => brought.GetValueOrDefault(need.Key) >= need.Value))
         {
@@ -972,7 +932,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
             return context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit && IsListed(context, villager)
                 && !context.State.Villagers[villager].Arrived && !HasHouse(context, villager)
-                    ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent, Gold = recruit.TentGold, Delivered = delivered, Paid = paid, Started = started, Area = area, Site = area?.Sign ?? Beside(generator.DoorOf(context.State.World, villager), -1) }
+                    ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent.Concat(recruit.Supplies).GroupBy(cost => cost.Key).ToDictionary(group => group.Key, group => group.Sum(cost => cost.Value)), Gold = recruit.TentGold, Condition = CanMoveIn(context, villager) ? null : context.Catalog.Villager(villager)!.ArrivalCondition, Delivered = delivered, Paid = paid, Started = started, Area = area, Site = area?.Sign ?? Beside(generator.DoorOf(context.State.World, villager), -1) }
                     : null;
         }
 
@@ -1052,7 +1012,13 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             Raise(context, map, generator.House("house_" + villager, "house_" + villager, 0, generator.DoorOf(world, villager)));
             world.Count("tents");
             context.Sound("build", map.Id, player.X, player.Y);
-            context.Announce($"{info.Name} is up. Recruit them at the message board.");
+            context.Announce($"{info.Name} is up.");
+
+            if (CanMoveIn(context, villager))
+            {
+                Invite(context, villager);
+            }
+
             return;
         }
 

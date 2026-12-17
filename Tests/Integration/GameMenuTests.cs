@@ -877,9 +877,9 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldNotContain("Sunpetals");
     }
 
-    /// <summary>The board lists the neighbors who could join once those before them live here, and asks for them to be recruited and fed.</summary>
+    /// <summary>The board lists the neighbors who could join once those before them live here, each as a flyer with only a face, name, role and a button to build their home, and a flyer is gone once its construction area is placed.</summary>
     [Test]
-    public void TheBoardRecruitsAndFeedsNeighbors()
+    public void TheBoardOffersHomesAndFeedsNeighbors()
     {
         game.State.Villagers["bram"].Arrived = false;
         player.Inventory.Add(game.Services.Catalog.Items["bread"], 2);
@@ -892,34 +892,29 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         menu.Words().ShouldContain("Sable");
-        menu.Words().ShouldContain("Home needs: Wood x20");
-        menu.Words().ShouldContain("Needs: Ancient fallen log cleared.");
+        menu.Words().ShouldContain("Warden");
+        menu.Words().ShouldNotContain("Home needs", Case.Sensitive);
+        menu.Words().ShouldNotContain("Needs: Ancient fallen log cleared.", Case.Sensitive);
         menu.Words().ShouldNotContain("Juniper", Case.Sensitive, "later villagers are not listed yet");
-        menu.Buttons("Build Home").ShouldNotBeEmpty();
-        menu.Buttons("Recruit").ShouldBeEmpty("a villager is recruited once their tent stands");
+        menu.Buttons("Build Home").Count.ShouldBeGreaterThan(1);
+        menu.Buttons("Recruit").ShouldBeEmpty("a villager moves in once what their sign asks for is in");
         menu.Words().ShouldNotContain("Your neighbors", Case.Sensitive);
         menu.Buttons("Feed").ShouldNotBeEmpty();
 
         player.Visiting = "board";
-        player.Inventory.Add(game.Services.Catalog.Items["wood"], 20);
-        player.Inventory.Add(game.Services.Catalog.Items["fiber"], 10);
-        game.Send(player, CommandKind.Build, text: "tent_sable");
-        game.Farm.Buildings.ShouldContain(building => building.Id == "house_sable");
+        game.Send(player, CommandKind.Begin, text: "tent_sable");
+        game.World.Sites.ShouldContainKey("tent_sable");
         Refresh();
-        menu.Buttons("Recruit").ShouldNotBeEmpty();
-        menu.Buttons("Recruit").ShouldAllBe(button => button.Disabled);
-
-        game.World.Cleared.Add("log");
-        Refresh();
-        menu.Words().ShouldNotContain("Needs: Ancient fallen log cleared.");
+        menu.Words().ShouldNotContain("Sable", Case.Sensitive, "the flyer is gone once its construction area is placed");
+        menu.Words().ShouldContain("Pell");
 
         menu.Press("Feed");
         sent.ShouldContain(command => command.Kind == CommandKind.Feed && command.Text == "rowan");
     }
 
-    /// <summary>The board puts the neighbors still to come above those who live here, and shows each resident's favors with what has been brought.</summary>
+    /// <summary>A favor is a note with the neighbor's face and name and what is wanted as pictures with the names on hover, and has no button, since it is handed over in a talk.</summary>
     [Test]
-    public void TheBoardTracksEachNeighborsFavors()
+    public void TheBoardShowsEachNeighborsFavorsAsPictures()
     {
         game.State.Villagers["bram"].Arrived = false;
         TaskInfo task = game.Services.Catalog.Task("rowan_bridge")!;
@@ -933,22 +928,18 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         string words = menu.Words();
-        words.ShouldContain(task.Title);
-        words.ShouldContain($"{game.Services.Catalog.Items[task.Needs.Keys.First()].Name} 0/{task.Needs.Values.First()}");
+        words.ShouldNotContain(task.Title, Case.Sensitive);
+        words.ShouldContain($"0/{task.Needs.Values.First()}");
         words.ShouldNotContain("Requests");
         words.ShouldNotContain("Looking for a home", Case.Sensitive);
         words.ShouldNotContain("Your neighbors", Case.Sensitive);
-        menu.Buttons("Deliver").ShouldAllBe(button => button.Disabled);
+        menu.Buttons("Deliver").ShouldBeEmpty();
         menu.Buttons("Build Home").ShouldNotBeEmpty();
-
-        player.Inventory.Add(game.Services.Catalog.Items[task.Needs.Keys.First()], 1);
-        Refresh();
-        menu.Press("Deliver");
-        sent.ShouldContain(command => command.Kind == CommandKind.Provide && command.Text.StartsWith("rowan_", StringComparison.Ordinal));
+        menu.All<VBoxContainer>().ShouldContain(need => need.TooltipText == game.Services.Catalog.Items[task.Needs.Keys.First()].Name);
 
         game.World.Tasks.Add(task.Id);
         Refresh();
-        menu.Words().ShouldNotContain(task.Title);
+        menu.All<VBoxContainer>().ShouldNotContain(need => need.TooltipText == game.Services.Catalog.Items[task.Needs.Keys.First()].Name && need.GetParent() is HFlowContainer);
     }
 
     /// <summary>Building a home for a villager asks to place its construction area.</summary>
