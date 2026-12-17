@@ -97,7 +97,7 @@ internal sealed class ContentIntegrityTests(Node testScene) : TestClass(testScen
     [Test]
     public void TheWildDishesHaveFans()
     {
-        foreach (string dish in (string[])["berry_compote", "mint_tea", "forager_plate"])
+        foreach (string dish in (string[])["berry_compote", "mint_tea", "forager_plate", "mushroom_skewers"])
         {
             catalog.Villagers.Count(villager => villager.Liked.Contains(dish)).ShouldBeGreaterThan(1, dish);
         }

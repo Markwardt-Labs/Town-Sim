@@ -430,6 +430,7 @@ internal sealed class Catalog : ICatalog
         Add("berry_compote", "Berry Compote", ItemKind.Food, 60, 55, 25);
         Add("mint_tea", "Mint Tea", ItemKind.Food, 50, 40, 15);
         Add("forager_plate", "Forager's Plate", ItemKind.Food, 130, 90, 35);
+        Add("mushroom_skewers", "Mushroom Skewers", ItemKind.Food, 120, 70, 25);
         Add("mushroom_soup", "Mushroom Soup", ItemKind.Food, 120, 90, 40, BuffKind.Miner);
         Add("fish_stew", "Fish Stew", ItemKind.Food, 160, 110, 50, BuffKind.Angler);
         Add("berry_tart", "Berry Tart", ItemKind.Food, 140, 80, 30, BuffKind.Speed);
@@ -1493,6 +1494,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "berry_compote", Ingredients = Cost(("blackberry", 3)) },
             new() { Output = "mint_tea", Ingredients = Cost(("mint_herb", 2)) },
             new() { Output = "forager_plate", Ingredients = Cost(("wild_mushroom", 2), ("blackberry", 2)) },
+            new() { Output = "mushroom_skewers", Ingredients = Cost(("wild_mushroom", 3)) },
             new() { Output = "bread", Ingredients = Cost(("wheat", 2)), Teacher = "marigold" },
             new() { Output = "salad", Ingredients = Cost(("parsnip", 1), ("mint_herb", 1)), Teacher = "marigold" },
             new() { Output = "bench", Ingredients = Cost(("wood", 20)), Teacher = "rowan" },
@@ -3614,7 +3616,7 @@ internal sealed class Catalog : ICatalog
                 Backstory = "Forged weapons for a war he stopped believing in. Now he only makes tools, and means to keep it that way.",
                 Story = "I forged weapons once, for a war I stopped believing in. Tools are all I make now, and I mean to keep it that way.",
                 Offers = "Tool upgrades, smelting, and clearing the rockslide to the mine.",
-                Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["forager_plate", "copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz", "geode", "onion", "pale_ale", "obsidian", "ploughmans_plate", "brass_bar"], Disliked = ["daffodil", "salad"],
+                Loved = ["gold_bar", "crystal", "fish_stew"], Liked = ["mushroom_skewers", "forager_plate", "copper_bar", "iron_bar", "coal", "bread", "ale", "amethyst", "topaz", "geode", "onion", "pale_ale", "obsidian", "ploughmans_plate", "brass_bar"], Disliked = ["daffodil", "salad"],
                 Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("gold_pan", 200), Sells("torch", 15), Sells("bomb", 60), Sells("firework", 50), Sells("war_hammer", 1500)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "ochre" },
                 Furniture = ["furnace", "anvil", "wooden_bucket", "barrel", "kiln", "crate"],
@@ -3657,7 +3659,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I used to guard caravans. I lost one, and I have not forgiven myself. Keeping this place safe helps.",
                 Offers = "Weapons, remedies, safety at night and the wave bouts in the arena by the forest road.",
                 ArrivalCondition = "Ancient fallen log cleared.",
-                Loved = ["boar_hide", "pumpkin_pie", "golem_core"], Liked = ["forager_plate", "berry_compote", "bread", "health_potion", "bone", "blackberry", "cheese", "emerald", "silver_ring", "borscht", "deviled_eggs"], Disliked = ["daffodil", "berry_tart"],
+                Loved = ["boar_hide", "pumpkin_pie", "golem_core"], Liked = ["mushroom_skewers", "forager_plate", "berry_compote", "bread", "health_potion", "bone", "blackberry", "cheese", "emerald", "silver_ring", "borscht", "deviled_eggs"], Disliked = ["daffodil", "berry_tart"],
                 Stock = [Sells("sword", 150), Sells("bow", 600), Sells("arrow", 40, count: 10), Sells("health_potion", 150), Sells("bread", 60), Sells("spear", 900)],
                 Room = new() { Floor = "floor_walnut" },
                 Furniture = ["tapestry", "chest", "champion_standard", "armchair", "brass_lamp", "barrel"],
@@ -3700,7 +3702,7 @@ internal sealed class Catalog : ICatalog
                 Story = "My grandmother swore she saw the Moonfin in the black pool at the ruins. I am going to see it too.",
                 Offers = "Bait, fishing lore that makes every catch easier, and a sailboat to Gull Isle once it is mended.",
                 ArrivalCondition = "Broken bridge mended.",
-                Loved = ["legend_fish", "catfish", "mushroom_soup"], Liked = ["mint_tea", "sea_glass", "carp", "trout", "salmon", "bass", "shell", "tuna", "coconut", "old_compass", "cricket", "dragonfly", "koi", "water_strider", "clownfish", "parrotfish", "marlin", "salmon_toast", "gearfin", "lamp_eel"], Disliked = ["iron_bar", "bone"],
+                Loved = ["legend_fish", "catfish", "mushroom_soup"], Liked = ["mushroom_skewers", "mint_tea", "sea_glass", "carp", "trout", "salmon", "bass", "shell", "tuna", "coconut", "old_compass", "cricket", "dragonfly", "koi", "water_strider", "clownfish", "parrotfish", "marlin", "salmon_toast", "gearfin", "lamp_eel"], Disliked = ["iron_bar", "bone"],
                 Stock = [Sells("spinner", 600), Sells("cork_bobber", 800), Sells("treasure_hook", 1500), Sells("bait", 5), Sells("fish_stew", 300, 3), Sells("crab_pot", 250), Sells("aquarium", 600)],
                 Room = new() { Wall = "wall_stripes", Rug = "blue" },
                 Furniture = ["aquarium", "anchor", "barrel", "buoy", "fish_smoker", "crate"],
@@ -3742,7 +3744,7 @@ internal sealed class Catalog : ICatalog
                 Story = "A hermit healer raised me. The last thing my teacher spoke of was a grove of glowcaps, and I am still looking for it.",
                 Offers = "Potions, healing and foraging wisdom.",
                 ArrivalCondition = "Ancient fallen log cleared.",
-                Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["mint_tea", "forager_plate", "pressed_flower", "watercress", "nettle", "elderflower", "nettle_soup", "mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "tea_set", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster", "leek", "leek_tart", "mushroom_broth"], Disliked = ["boar_hide", "coal", "bat_wing"],
+                Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["mushroom_skewers", "mint_tea", "forager_plate", "pressed_flower", "watercress", "nettle", "elderflower", "nettle_soup", "mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "tea_set", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster", "leek", "leek_tart", "mushroom_broth"], Disliked = ["boar_hide", "coal", "bat_wing"],
                 Stock = [Sells("health_potion", 120), Sells("energy_tonic", 120), Sells("mint_herb", 70)],
                 Room = new() { Wall = "wall_panels", Rug = "green" },
                 Furniture = ["mushroom_log", "potted_fern", "clay_pot", "rocking_chair", "flower_pot", "garden_urn"],
@@ -3995,7 +3997,7 @@ internal sealed class Catalog : ICatalog
                 Story = "I built the pass road over the highlands forty years ago, and watched the rockfall close it. I would like to walk it once more.",
                 Offers = "The way up to the highlands, digging out the caravan road to the desert, geode cracking and hearty mountain cooking.",
                 ArrivalCondition = "Mine floor 8 reached.",
-                Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["forager_plate", "stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam", "obsidian", "turnip", "turnip_stew", "yak_cheese", "butter_tea"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
+                Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["mushroom_skewers", "forager_plate", "stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam", "obsidian", "turnip", "turnip_stew", "yak_cheese", "butter_tea"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
                 Stock = [Sells("stone", 18), Sells("geode", 180), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("gravel_path", 6), Sells("stone_wall", 12), Sells("bomb", 55), Sells("banner", 150)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "teal" },
                 Furniture = ["kiln", "garden_urn", "sundial", "clay_pot", "stone_lantern", "crate"],
