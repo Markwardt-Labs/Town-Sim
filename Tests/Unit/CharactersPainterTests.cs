@@ -1681,14 +1681,14 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         CharacterStrip walk = painter.Paint(appearance with { Hair = 0 }, "walk");
         CharacterStrip run = painter.Paint(appearance with { Hair = 0 }, "run");
 
-        // How many pixels of the arms reach the outermost columns, and how wide the feet are on the ground.
+        // How many pixels of the arms reach the outermost columns, and how wide the feet are on the ground, on the lowest row.
         (int Flare, int Feet) Measure(CharacterStrip strip, Direction direction, int frame)
         {
             byte[] cell = Cell(strip, (int)direction, frame);
             bool Solid(int x, int y)
                 => cell[(((y * 16) + x) * 4) + 3] != 0;
             int flare = Enumerable.Range(14, 12).Sum(y => Enumerable.Range(0, 16).Count(x => (x <= 1 || x >= 14) && Solid(x, y)));
-            return (flare, Enumerable.Range(0, 16).Count(x => Solid(x, 29)));
+            return (flare, Enumerable.Range(0, 16).Count(x => Solid(x, 30)));
         }
 
         foreach (int frame in (int[])[1, 3])

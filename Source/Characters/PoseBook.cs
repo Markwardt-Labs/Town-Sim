@@ -165,7 +165,7 @@ internal sealed class PoseBook
 
     // The foot that was bearing the weight comes a little off the ground, and the other is tucked higher.
     private Vec3 Airborne(Vec3 foot)
-        => foot with { U = foot.U == 0f ? 2f : 3f };
+        => foot with { U = foot.U == 0f ? 1f : 2f };
 
     // A sprint in six: a landing on one foot, the drive over it and a spring with both feet off the ground, then the same on the other side. The body leans into it and the arms pump against the legs, one up and one down from the front. Profile has its own limbs, as a run only reads from the side by its bent knees, the heel kicked up behind and the elbows swinging past the body.
     private Pose[] Sprint()

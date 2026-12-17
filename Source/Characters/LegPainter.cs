@@ -32,7 +32,10 @@ internal sealed class LegPainter
         // Each leg goes straight down from the hip, as Stardew Valley's do, and a stepping foot is drawn by how near it comes to the viewer: one coming toward them stays down, one going away rises, and from behind, where it shows the sole, rises a row further. Otherwise the leading foot takes the weight and the trailing one comes up off the ground.
         float toward = Toward(s, foot);
         bool stepping = Stepping(s, foot);
-        float lift = stepping ? foot.U + (toward >= 0f ? 0f : s.View == Facing.Back ? 3f : 2f) : foot.U + (!seated && foot.F <= -2.5f ? 1f : 0f);
+        float lift = stepping ? foot.U + (toward >= 0f ? 0f : s.View == Facing.Back ? 1f : 2f) : foot.U + (!seated && foot.F <= -2.5f ? 1f : 0f);
+
+        // Going away the foot only comes up a little, or the leg looks kicked back behind the body.
+        lift = s.View == Facing.Back ? MathF.Min(lift, 2f) : lift;
 
         return ((x, hipY), (x + (sign * foot.S), groundY - lift));
     }
