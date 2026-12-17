@@ -32,11 +32,6 @@ internal interface IErrands
     /// <param name="villager">The villager.</param>
     void Personal(ISimContext context, PlayerState player, string villager);
 
-    /// <summary>Tells the next line of the personal event a player is in, and ends it after the last.</summary>
-    /// <param name="context">The game.</param>
-    /// <param name="player">The player.</param>
-    void Advance(ISimContext context, PlayerState player);
-
     /// <summary>Hands over what an errand asked for.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The farmer.</param>
@@ -45,7 +40,7 @@ internal interface IErrands
 }
 
 /// <inheritdoc />
-internal sealed class Errands(ISocial social) : IErrands
+internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
 {
     private readonly int hearts = 4;
     private readonly string tailor = "teasel";
@@ -91,9 +86,16 @@ internal sealed class Errands(ISocial social) : IErrands
         if (bond.Task is null)
         {
             bond.Task = task;
-            talk.Line = $"Could you bring me {task.Count} {item.Name.ToLowerInvariant()}? I would like to know you better.";
+            string asked = context.Catalog.Play($"{villager}_ask{bond.Level + 1}")?.Beats.FirstOrDefault()?.Text ?? "Could you bring me {count} {item}? I would like to know you better.";
+            talk.Line = asked.Replace("{count}", task.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal).Replace("{item}", item.Name.ToLowerInvariant(), StringComparison.Ordinal);
             talk.Choices = [];
             talk.Ticket = context.State.World.NextId++;
+            return;
+        }
+
+        if (context.State.Scene is not null)
+        {
+            context.Toast(player.Id, $"{info.Name} is busy.");
             return;
         }
 
@@ -108,40 +110,15 @@ internal sealed class Errands(ISocial social) : IErrands
         bond.Points = Math.Max(bond.Points, context.Catalog.Bonds[bond.Level].Regard);
         context.State.World.Count("bonds");
         neighbor.Remember($"Day {context.State.World.Day}: {player.Name} brought me {task.Count} {item.Name.ToLowerInvariant()}, and I know them as a {context.Catalog.Bonds[bond.Level].Name.ToLowerInvariant()} now.");
-        List<string> lines = Event(context, info, bond.Level);
+        List<string> songs = [];
 
         foreach (SongInfo song in context.Catalog.Songs.Where(song => song.Teacher == villager && song.Hearts <= bond.Hearts && !context.State.World.Songs.Contains(song.Id)))
         {
             context.State.World.Songs.Add(song.Id);
-            lines.Insert(lines.Count - 1, $"Let me teach you the {song.Name}. Now everyone here can play it.");
+            songs.Add(song.Name);
         }
 
-        player.Moving = false;
-        player.Visiting = villager;
-        player.Conversation = new Conversation { Villager = villager, Staged = true, Lines = lines };
-        Say(context, player);
-        context.Effect("heart", neighbor.Map, neighbor.X, neighbor.Y - 1.4f);
-        context.Sound("gift", player.Map, player.X, player.Y);
-    }
-
-    /// <inheritdoc />
-    public void Advance(ISimContext context, PlayerState player)
-    {
-        if (player.Conversation is not { Staged: true, Lines.Count: > 0 } talk)
-        {
-            return;
-        }
-
-        talk.Step++;
-
-        if (talk.Step < talk.Lines.Count)
-        {
-            Say(context, player);
-            return;
-        }
-
-        player.Conversation = null;
-        player.Visiting = null;
+        cinema.Begin(context, player, new SceneRun { Play = $"{villager}_bond{bond.Level}", Kind = SceneKind.Bond, Villager = villager, Personal = true, Songs = songs });
     }
 
     /// <inheritdoc />
@@ -190,25 +167,5 @@ internal sealed class Errands(ISocial social) : IErrands
         ItemInfo item = liked[Math.Min(level - 1, liked.Count - 1)];
 
         return new PersonalTask { Item = item.Id, Count = Math.Clamp((int)Math.Ceiling(40.0 * level / item.Price), 1, 10) };
-    }
-
-    // How they take it, a few words for each step: thanks, what they love, what they are like, where they have come from, and that they are close.
-    private List<string> Event(ISimContext context, VillagerInfo info, int level)
-        => level switch
-        {
-            1 => ["Thank you. I do not say this to everyone, but I am glad you came by.", "We are not strangers now. Come and talk whenever you like."],
-            2 => ["You have become a friend to me. I mean that.", $"A friend should know what I love: {string.Join(", ", info.Loved.Select(item => context.Catalog.Items[item].Name.ToLowerInvariant()))}."],
-            3 => ["I trust you, and I do not say that lightly.", $"Here is how I am, more or less: {info.Personality}"],
-            4 => ["There are few I would tell this to.", $"This is my history, plainly: {info.Backstory}"],
-            _ => ["You have been with me through everything.", "I would trust you with anything. Thank you for knowing me."],
-        };
-
-    // Each line of a personal event is shown to the one in it, with the way on.
-    private void Say(ISimContext context, PlayerState player)
-    {
-        Conversation talk = player.Conversation!;
-        talk.Line = talk.Lines[talk.Step];
-        talk.Choices = [talk.Step == talk.Lines.Count - 1 ? "Goodbye" : "Continue"];
-        talk.Ticket = context.State.World.NextId++;
     }
 }

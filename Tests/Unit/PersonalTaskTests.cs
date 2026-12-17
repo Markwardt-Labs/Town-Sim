@@ -71,7 +71,8 @@ internal sealed class PersonalTaskTests(Node testScene) : TestClass(testScene)
 
         bond.Task.ShouldNotBeNull();
         bond.Level.ShouldBe(0);
-        player.Conversation!.Line.ShouldContain("Could you bring me");
+        player.Conversation!.Line.ShouldContain(bond.Task!.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        player.Conversation.Line.ShouldNotContain("{");
 
         game.Send(player, CommandKind.Personal, text: "rowan");
 
@@ -99,14 +100,12 @@ internal sealed class PersonalTaskTests(Node testScene) : TestClass(testScene)
         bond.Task.ShouldBeNull();
         player.Inventory.CountOf(task.Item).ShouldBe(1);
         player.Conversation!.Staged.ShouldBeTrue();
-        player.Conversation.Lines.ShouldNotBeEmpty();
+        game.State.Scene!.Players.ShouldBe([player.Id]);
+        game.State.Scene.Personal.ShouldBeTrue();
         other.Conversation.ShouldBeNull();
         other.Relationship("rowan").Level.ShouldBe(0);
 
-        for (int step = 0; step < 10 && player.Conversation is not null; step++)
-        {
-            game.Send(player, CommandKind.Reply, text: "Continue");
-        }
+        game.Watch(player);
 
         player.Conversation.ShouldBeNull();
         player.Visiting.ShouldBeNull();
@@ -128,7 +127,8 @@ internal sealed class PersonalTaskTests(Node testScene) : TestClass(testScene)
             game.Send(player, CommandKind.Personal, text: "rowan");
 
             bond.Level.ShouldBe(level);
-            told.Add(string.Join(" ", player.Conversation!.Lines));
+            told.Add(string.Join(" ", game.State.Scene!.Beats.Where(beat => beat.Kind == BeatKind.Say).Select(beat => beat.Text)));
+            game.Watch(player);
         }
 
         told.Distinct().Count().ShouldBe(5);

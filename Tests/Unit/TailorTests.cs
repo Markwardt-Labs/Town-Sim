@@ -497,7 +497,6 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         teasel.Role.ShouldBe("Tailor");
         teasel.Loved.ShouldNotBeEmpty();
         teasel.Stock.ShouldNotBeEmpty();
-        game.Services.Catalog.Scenes.Count(scene => scene.Villager == "teasel").ShouldBe(2);
         game.Services.Catalog.Achievements.ShouldContain(achievement => achievement.Id == "dyes");
         game.Services.Catalog.Achievements.ShouldContain(achievement => achievement.Id == "commissions");
     }

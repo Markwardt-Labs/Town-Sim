@@ -1538,9 +1538,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             BondInfo level = services.Catalog.Bonds[bond?.Level ?? 0];
             words.AddChild(services.Ui.Text(level.Name, 7, Color.FromHtml(level.Color)));
             string love = bond?.Status switch { RelationshipStatus.Dating => "Courting you", RelationshipStatus.Married => "Married to you", _ => other.Partner is null ? "" : "Spoken for" };
-            string told = bond?.Heard > 0 ? $"Secrets {bond.Heard}/{services.Catalog.Scenes.Count(scene => scene.Villager == info.Id)}" : "";
             string today = string.Join(", ", new[] { bond?.TalkedToday == true ? "talked" : "", bond?.GiftedToday == true ? "gift given" : "" }.Where(part => part.Length > 0));
-            string facts = string.Join(". ", new[] { love, $"Feeling {other.Mood}", told, today.Length > 0 ? today[..1].ToUpperInvariant() + today[1..] : "" }.Where(part => part.Length > 0)) + ".";
+            string facts = string.Join(". ", new[] { love, $"Feeling {other.Mood}", today.Length > 0 ? today[..1].ToUpperInvariant() + today[1..] : "" }.Where(part => part.Length > 0)) + ".";
             Note(words, facts, 6, null, 200);
 
             if (bond is { Task: { } wanted })

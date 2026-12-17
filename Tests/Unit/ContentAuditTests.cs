@@ -100,13 +100,12 @@ internal sealed class ContentAuditTests(Node testScene) : TestClass(testScene)
         problems.ShouldBeEmpty();
     }
 
-    /// <summary>Every neighbor has a first and second secret, lines, presents, a birthday, an errand, a keepsake, a kindness and a way to help as a companion.</summary>
+    /// <summary>Every neighbor has lines, presents, a birthday, an errand, a keepsake, a kindness and a way to help as a companion.</summary>
     [Test]
     public void EveryVillagerIsFullyWritten()
     {
         foreach (VillagerInfo villager in catalog.Villagers)
         {
-            catalog.Scenes.Where(scene => scene.Villager == villager.Id).Select(scene => scene.Hearts).ShouldBe([2, 7], true, villager.Id);
             villager.Lines.ShouldNotBeEmpty(villager.Id);
             villager.Presents.ShouldNotBeEmpty(villager.Id);
             villager.Loved.ShouldNotBeEmpty(villager.Id);
@@ -302,7 +301,7 @@ internal sealed class ContentAuditTests(Node testScene) : TestClass(testScene)
         string lower = text.ToLowerInvariant();
         string[] placeholders = ["todo", "tbd", "placeholder", "lorem", "xxx", "???", "fixme", "{0}"];
 
-        if ((text.Length == 0 && !optional) || text.Contains((char)0x2014) || text.Contains("  ", StringComparison.Ordinal) || text != text.Trim() || placeholders.Any(lower.Contains))
+        if ((text.Length == 0 && !optional && !path.Contains(".Beats[", StringComparison.Ordinal)) || text.Contains((char)0x2014) || text.Contains("  ", StringComparison.Ordinal) || text != text.Trim() || placeholders.Any(lower.Contains))
         {
             problems.Add($"{path}: '{text}'");
         }

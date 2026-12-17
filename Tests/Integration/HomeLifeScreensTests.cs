@@ -237,6 +237,31 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         screen.All<ActorSprite>().Count(actor => actor.Animation == "cheer").ShouldBe(0);
     }
 
+    /// <summary>A villager's gesture in a scene is drawn as a farmer's is, a laugh and a dance each in their own way, for a moment.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AVillagerGesturesInAScene()
+    {
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
+        VillagerState rowan = game.State.Villagers["rowan"];
+        (rowan.Arrived, rowan.Map, rowan.X, rowan.Y) = (true, game.Farm.Id, player.X + 1.5f, player.Y);
+        await Settle();
+        ActorSprite them = screen.All<ActorSprite>().Single(actor => actor.Position.DistanceTo(new Vector2(rowan.X * 16, (rowan.Y * 16) + 2)) < 1);
+
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.Emote, Text = "v:rowan", Value = 2 });
+        Tick();
+
+        them.Animation.ShouldBe("laugh");
+
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.Emote, Text = "v:rowan", Value = 4 });
+        Tick();
+
+        them.Animation.ShouldBe("cheer");
+
+        Pass(5);
+        them.Animation.ShouldNotBe("cheer");
+    }
+
     /// <summary>A gesture is shown by the farmer's pose alone, for a moment, with nothing drawn over their head.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
@@ -256,6 +281,37 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         farmer.Animation.ShouldBe("cheer");
         Pass(1);
         farmer.Animation.ShouldNotBe("cheer");
+    }
+
+    /// <summary>In a scene the talk shows whoever speaks, is out of the way while people walk and gesture, and offers gestures to answer a question.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ASceneShowsWhoSpeaksAndStepsAsideForAction()
+    {
+        game.Arrive("rowan", "bram");
+        DialoguePanel panel = new(screens, sent.Add);
+        TestScene.AddChild(panel);
+        player.Conversation = new Conversation { Villager = "rowan", Staged = true, Line = "", Ticket = 1 };
+
+        panel.Refresh(game.State, player);
+        await TestScene.Frames(3);
+        panel.Visible.ShouldBeFalse("nothing is said while they walk");
+
+        player.Conversation = new Conversation { Villager = "rowan", Speaker = "bram", Staged = true, Line = "Mind the hammer.", Choices = ["Continue"], Ticket = 2 };
+        panel.Refresh(game.State, player);
+        await TestScene.Frames(3);
+        panel.Visible.ShouldBeTrue();
+        panel.Words().ShouldContain("Bram");
+        panel.Words().ShouldContain("Mind the hammer.");
+
+        player.Conversation = new Conversation { Villager = "rowan", Staged = true, Line = "Well?", Choices = ["Heart", "Laugh"], Ticket = 3 };
+        panel.Refresh(game.State, player);
+        await TestScene.Frames(3);
+        panel.Press("1. Heart");
+        sent.ShouldContain(command => command.Kind == CommandKind.Reply && command.Text == "Heart");
+
+        panel.QueueFree();
+        await TestScene.Frames();
     }
 
     /// <summary>A neighbor who knows the player well enough offers a personal task, which then shows what is carried toward it.</summary>

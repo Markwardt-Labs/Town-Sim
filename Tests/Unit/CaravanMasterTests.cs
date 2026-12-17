@@ -106,30 +106,6 @@ internal sealed class CaravanMasterTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>A friend of two hearts and then of seven is told something.</summary>
-    [Test]
-    public void SheConfidesInFriends()
-    {
-        List<SceneInfo> scenes = [.. game.Services.Catalog.Scenes.Where(scene => scene.Villager == "samira")];
-        Cell cell = game.Meet(player, "samira");
-        player.Relationship("samira").Points = 480;
-        player.Relationship("samira").Level = 1;
-
-        game.Send(player, CommandKind.Interact, cell);
-
-        player.Conversation!.Line.ShouldBe(scenes[0].Line);
-        player.Conversation.Scene.ShouldBe(2);
-
-        game.Send(player, CommandKind.Reply, text: scenes[0].Warm);
-        game.Send(player, CommandKind.EndTalk);
-        player.Relationship("samira").Points = 1750;
-        player.Relationship("samira").Level = 4;
-        game.Send(player, CommandKind.Interact, cell);
-
-        player.Conversation!.Line.ShouldBe(scenes[1].Line);
-        player.Conversation.Scene.ShouldBe(7);
-    }
-
     /// <summary>Her errand is paid with a silk turban.</summary>
     [Test]
     public void HerErrandEarnsTheSilkTurban()

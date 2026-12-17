@@ -106,28 +106,6 @@ internal sealed class AstronomerTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("stargazer_hat").ShouldBe(1);
     }
 
-    /// <summary>A friend of two hearts and then of seven is told something.</summary>
-    [Test]
-    public void TheyConfideInFriends()
-    {
-        List<SceneInfo> scenes = [.. game.Services.Catalog.Scenes.Where(scene => scene.Villager == "ione")];
-        Cell cell = game.Meet(player, "ione");
-        player.Relationship("ione").Points = 480;
-        player.Relationship("ione").Level = 1;
-
-        game.Send(player, CommandKind.Interact, cell);
-
-        player.Conversation!.Line.ShouldBe(scenes[0].Line);
-
-        game.Send(player, CommandKind.Reply, text: scenes[0].Warm);
-        game.Send(player, CommandKind.EndTalk);
-        player.Relationship("ione").Points = 1750;
-        player.Relationship("ione").Level = 4;
-        game.Send(player, CommandKind.Interact, cell);
-
-        player.Conversation!.Line.ShouldBe(scenes[1].Line);
-    }
-
     private Cell Local(Cell cell)
         => game.Farm.Local("settlement", cell) is var (x, y) ? new Cell(x, y) : cell;
 }

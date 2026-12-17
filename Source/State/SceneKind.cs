@@ -1,0 +1,14 @@
+namespace Markwardt.TownSim;
+
+/// <summary>What a scene is for, which decides what it does once it is over.</summary>
+internal enum SceneKind
+{
+    /// <summary>A villager's introduction or a later lesson, after which the settlement knows what they showed.</summary>
+    Lesson,
+
+    /// <summary>The end of a task, after which what it opens up takes effect.</summary>
+    Task,
+
+    /// <summary>A step in a villager coming to know one player, told to that player alone.</summary>
+    Bond,
+}

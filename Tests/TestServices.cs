@@ -14,7 +14,8 @@ internal sealed class TestServices
         Quarry = new Quarry(Skills, Library);
         Bombs = new Bombs(Quarry, Combat, Pastimes);
         Merchant = new Merchant(Pastimes);
-        Settlement = new Settlement(Generator);
+        Cinema = new Cinema(Movement);
+        Settlement = new Settlement(Generator, Cinema);
         Economy = new Economy(Skills);
         Ranch = new Ranch(Movement, Skills, Library, Generator);
         Orchard = new Orchard(Skills);
@@ -33,7 +34,7 @@ internal sealed class TestServices
         Critters = new Critters(Skills);
         Archery = new Archery(Combat);
         Shrine = new Shrine(Skills);
-        Errands = new Errands(Social);
+        Errands = new Errands(Social, Cinema);
         Family = new Family();
         Hoards = new Hoards();
         Keepsakes = new Keepsakes(Pathfinder);
@@ -267,6 +268,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the villagers' errands.</summary>
     public Errands Errands { get; }
+
+    /// <summary>Gets the scenes the villagers play out.</summary>
+    public Cinema Cinema { get; }
 
     /// <summary>Gets practice.</summary>
     public Skills Skills { get; } = new();

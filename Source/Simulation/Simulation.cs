@@ -649,11 +649,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Commission:
                 inventions.Commission(context, actor, command.Text);
                 break;
-            case CommandKind.Reply when actor.Conversation is { Staged: true, Lines.Count: > 0 }:
-                errands.Advance(context, actor);
-                break;
             case CommandKind.Reply when actor.Conversation is { Staged: true }:
-                settlement.Carry(context);
+                settlement.Carry(context, actor, command.Text);
                 break;
             case CommandKind.Reply:
                 social.Reply(context, actor, command.Text);
@@ -756,7 +753,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
 
         context.Rouse();
-        settlement.Stage(context);
+        settlement.Stage(context, seconds);
         noted += seconds;
 
         if (noted >= 0.5f)
@@ -1258,7 +1255,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         pastimes.Drift(context, player, seconds);
         player.Invulnerable = MathF.Max(0, player.Invulnerable - seconds);
         player.Hushed = MathF.Max(0, player.Hushed - seconds);
-        player.Moving = false;
+        player.Moving &= context.State.Scene is { } scene && scene.Players.Contains(player.Id);
         player.Sprinting = false;
         player.ActSeconds = MathF.Max(0, player.ActSeconds - seconds);
 

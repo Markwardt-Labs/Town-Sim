@@ -2121,6 +2121,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             bool joining = !seated && !villager.Moving && !Talking(state, villager.Id) && Dancing(state, villager.X, villager.Y);
             (Direction turned, float hop) = joining ? Step(villager.Id.Length) : (villager.Facing, 0);
             actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), turned, near && !seated && villager.Bubble.Length == 0 ? resident.Info.Name : "", villager.Bubble, delta);
+            // A scene has them gesture, which is drawn the way a farmer's is; a dance has them step to the beat.
+            if (gestures.TryGetValue("v:" + villager.Id, out (string Kind, float Seconds) acted))
+            {
+                (Direction posed, float lifted) = acted.Kind == "dance" ? Step(villager.Id.Length) : (villager.Facing, 0);
+                actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), posed, near && villager.Bubble.Length == 0 ? resident.Info.Name : "", villager.Bubble, 0);
+                actor.Animate(new ActorStatus { Map = villager.Map, Moving = villager.Moving, Gesture = acted.Kind == "dance" ? "cheer" : acted.Kind, Lift = lifted, Fidgets = false }, 0, delta);
+                continue;
+            }
+
             bool greeting = Greeting(villager.Id, MathF.Abs(villager.X - self.X) < 2.5f && MathF.Abs(villager.Y - self.Y) < 2.5f && !villager.Moving && !seated && self.Conversation is null && !Talking(state, villager.Id), delta);
             // Somebody who gestures beside them is answered in kind, a moment later.
             if (!seated && !villager.Moving && !Talking(state, villager.Id) && Answered(state, villager) is { } answer)

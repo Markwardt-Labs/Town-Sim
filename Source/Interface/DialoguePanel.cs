@@ -149,7 +149,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     /// <param name="self">This machine's player.</param>
     public void Refresh(GameState state, PlayerState self)
     {
-        if (self.Conversation is not { } talk)
+        if (self.Conversation is not { } talk || (talk.Staged && talk.Line.Length == 0))
         {
             if (Visible)
             {
@@ -175,7 +175,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             services.Ui.Navigate(this, Pad || keys);
         }
 
-        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}:{self.Errands.Count}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Points}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Level}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item}:{self.Inventory.CountOf(self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item ?? string.Empty)}:{talk.Line}:{talk.Staged}:{string.Join(',', state.World.Ready)}";
+        string now = $"{talk.Villager}:{talk.Speaker}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}:{self.Errands.Count}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Points}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Level}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item}:{self.Inventory.CountOf(self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item ?? string.Empty)}:{talk.Line}:{talk.Staged}:{string.Join(',', state.World.Ready)}";
 
         if (now == shown)
         {
@@ -196,8 +196,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         thinking = talk.Thinking;
         VillagerInfo info = services.Catalog.Villager(talk.Villager)!;
         Relationship? bond = self.Relationships.GetValueOrDefault(talk.Villager);
-        face.Texture = services.Art.Get("portrait_" + talk.Villager);
-        tab.Text = info.Name;
+        string speaker = talk.Speaker.Length > 0 && services.Catalog.Villager(talk.Speaker) is not null ? talk.Speaker : talk.Villager;
+        face.Texture = services.Art.Get("portrait_" + speaker);
+        tab.Text = services.Catalog.Villager(speaker)!.Name;
         words.Text = thinking ? "..." : talk.Line;
         offered.Clear();
 

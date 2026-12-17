@@ -28,6 +28,12 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
 
         foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Arrived))
         {
+            // Whoever a scene is being played with is moved by it alone.
+            if (context.State.Scene is { } scene && (scene.Villager == villager.Id || scene.Cast.Contains(villager.Id)))
+            {
+                continue;
+            }
+
             villager.Moving = false;
 
             // What is said keeps until someone is there to see it.

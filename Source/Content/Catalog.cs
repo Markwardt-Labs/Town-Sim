@@ -143,8 +143,13 @@ internal interface ICatalog
     /// <summary>Gets the lost books of the library, in the order they are listed.</summary>
     IReadOnlyList<BookInfo> Books { get; }
 
-    /// <summary>Gets what villagers tell their friends, the lower hearts first for each.</summary>
-    IReadOnlyList<SceneInfo> Scenes { get; }
+    /// <summary>Gets every scene a villager plays out: their introduction, how well they come to know a player, and the end of each of their tasks.</summary>
+    IReadOnlyList<PlayInfo> Plays { get; }
+
+    /// <summary>Finds a scene.</summary>
+    /// <param name="id">The identifier.</param>
+    /// <returns>The scene, or null.</returns>
+    PlayInfo? Play(string id);
 
     /// <summary>Gets how well a villager can know a player, from a stranger up.</summary>
     IReadOnlyList<BondInfo> Bonds { get; }
@@ -286,7 +291,7 @@ internal interface ICatalog
 }
 
 /// <inheritdoc />
-internal sealed class Catalog : ICatalog
+internal sealed partial class Catalog : ICatalog
 {
     /// <summary>Builds the content tables.</summary>
     public Catalog()
@@ -2317,6 +2322,9 @@ internal sealed class Catalog : ICatalog
             Goal("cairns", "Balancing Act", "Balance a cairn as high as it will go", "cairns", 1, 500),
             Goal("voyages", "Full Sail", "Send a bark boat its farthest, in a gale", "voyages", 1, 300),
         ];
+
+        Plays = AllPlays();
+        plays = Plays.ToDictionary(play => play.Id);
     }
 
     /// <inheritdoc />
@@ -3061,410 +3069,10 @@ internal sealed class Catalog : ICatalog
         new() { Name = "Confidant", Color = "f07ca8", Regard = 2000 },
     ];
 
+    private readonly Dictionary<string, PlayInfo> plays;
+
     /// <inheritdoc />
-    public IReadOnlyList<SceneInfo> Scenes { get; } =
-    [
-        new()
-        {
-            Villager = "rowan",
-            Hearts = 2,
-            Line = "You know why I carry this pencil? My mother marked my height on a doorframe with it. When we moved, I couldn't take the doorframe.",
-            Warm = "Mark the new doorframes. Start with this house.",
-            WarmReply = "...Start with this one. All right. Stand up straight, then, and don't tell anyone I got misty.",
-            Plain = "It's a good, sturdy pencil.",
-            PlainReply = "Ha. It is. Knot-free cedar. Not that anyone asked about the cedar.",
-        },
-        new()
-        {
-            Villager = "rowan",
-            Hearts = 7,
-            Line = "I built a bridge once that fell. Nobody was hurt, but I stopped building for a year. This valley is the first place that asked me to build and did not ask about the bridge.",
-            Warm = "Everything you've built here is still standing.",
-            WarmReply = "So it is. I check, you know. At night. Thank you for noticing it from the other side.",
-            Plain = "What made it fall?",
-            PlainReply = "I trusted a rotten footing because I was in a hurry to be thanked. I measure twice for that now.",
-        },
-        new()
-        {
-            Villager = "marigold",
-            Hearts = 2,
-            Line = "I'll tell you a secret. I talk to the seedlings because the first ones I ever grew all died, and I thought it was because I was too quiet.",
-            Warm = "They look like they're listening now.",
-            WarmReply = "They do, don't they? The beans especially. Gossips, the lot of them.",
-            Plain = "It was probably the frost.",
-            PlainReply = "Oh, it was absolutely the frost. But you can't argue with frost, and you can talk to a bean.",
-        },
-        new()
-        {
-            Villager = "marigold",
-            Hearts = 7,
-            Line = "My family sells fruit in the city by the cartload. They think this stall is a phase. Some mornings I wonder whether they're right.",
-            Warm = "A phase doesn't feed a whole valley.",
-            WarmReply = "No. No, it does not. I may write and tell them that, with a pressed leaf, to be smug.",
-            Plain = "Would you go back?",
-            PlainReply = "To a counting desk? I'd wilt in a week. I think I just wanted to hear myself say no.",
-        },
-        new()
-        {
-            Villager = "bram",
-            Hearts = 2,
-            Line = "You saw nothing. That notebook is for orders. Horseshoes. Nails. If a line in it happens to rhyme, that's coincidence.",
-            Warm = "I'd like to hear one, when you're ready.",
-            WarmReply = "...Hm. 'The iron does not love the fire, but it does not leave.' That's all you get. Get out of the heat.",
-            Plain = "Nails rhyme with pails.",
-            PlainReply = "So they do. Genius. Take your horseshoes and your wit elsewhere.",
-        },
-        new()
-        {
-            Villager = "bram",
-            Hearts = 7,
-            Line = "My teacher said a smith who writes is a smith with burnt work. I kept the writing to nights. Thirty years of nights. Nobody's read a page.",
-            Warm = "Read one at the next festival.",
-            WarmReply = "In front of people? I'd sooner shoe a boar. ...A short one, maybe. If you stand where I can see you.",
-            Plain = "Your work was never burnt.",
-            PlainReply = "No. It never was. The old goat was wrong, and it's taken me this long to say so aloud.",
-        },
-        new()
-        {
-            Villager = "sable",
-            Hearts = 2,
-            Line = "There's a fox that follows my rounds. I don't feed it. I leave things where a fox might happen to find them.",
-            Warm = "That's a kind way of not feeding it.",
-            WarmReply = "Don't put it about. A warden who coddles foxes gets asked to coddle everything.",
-            Plain = "Doesn't it go after the chickens?",
-            PlainReply = "Not these. We've an understanding, the fox and I. It's better kept than most.",
-        },
-        new()
-        {
-            Villager = "sable",
-            Hearts = 7,
-            Line = "I guarded a caravan before this. I called the alarm late one night. I've slept lightly ever since, and I watch the treeline longer than I need to.",
-            Warm = "Let someone else watch some nights.",
-            WarmReply = "Someone else. You'd do it, wouldn't you? All right. Tuesdays. I'll try shutting my eyes on Tuesdays.",
-            Plain = "No one got past you here.",
-            PlainReply = "Not one. I count it every morning. It helps more than you'd think to hear another person count it.",
-        },
-        new()
-        {
-            Villager = "finn",
-            Hearts = 2,
-            Line = "The big one that got away? Fine. True story. There wasn't one. I was eight, I came home with nothing, and the story got my dad laughing.",
-            Warm = "Tell me the one that made him laugh.",
-            WarmReply = "So the pike was wearing a hat, right, and it had opinions about my knots. He wheezed. I've been chasing that wheeze ever since.",
-            Plain = "So they're all lies?",
-            PlainReply = "Lies! They're fish stories. Completely different thing. A lie wants something off you.",
-        },
-        new()
-        {
-            Villager = "finn",
-            Hearts = 7,
-            Line = "I hum so nobody asks what I'm thinking. Mostly it's whether I've wasted the lot of it, sitting on a bank while other people built things.",
-            Warm = "The bank is better with you on it.",
-            WarmReply = "...Huh. Nobody's ever put it that way. Sit down, then. No talking. This is the good bit.",
-            Plain = "Every place needs someone who knows the water.",
-            PlainReply = "Huh. I could tell you where every trout in this valley sleeps. Suppose that is a thing somebody built. Slowly.",
-        },
-        new()
-        {
-            Villager = "elowen",
-            Hearts = 2,
-            Line = "People ask where I learned the herbs. I say my grandmother. It was a hermit who never told me her name, and a book with half its pages.",
-            Warm = "Then you wrote the other half.",
-            WarmReply = "I did. Badly, then less badly. You may be the first to guess that there is a second half and that it's mine.",
-            Plain = "Is the half a book safe to use?",
-            PlainReply = "Safer than the whole one was. The missing pages saved me from several of its worse ideas.",
-        },
-        new()
-        {
-            Villager = "elowen",
-            Hearts = 7,
-            Line = "I do not stay in places. I stayed three winters once and they began to leave things at my door and expect me to be there. It frightened me.",
-            Warm = "I'll leave things at your door anyway.",
-            WarmReply = "Will you. Then I suppose I shall have to be there to trip over them. How very inconvenient.",
-            Plain = "You're free to go whenever you like.",
-            PlainReply = "I know. It's the strangest thing: being told so, I find I would rather not.",
-        },
-        new()
-        {
-            Villager = "juniper",
-            Hearts = 2,
-            Line = "I remember everybody's order because I can't remember my own father's face. So I hang on to faces now. All of them. With soup.",
-            Warm = "Hang on to mine, then.",
-            WarmReply = "Oh, don't. Don't, I've onions on and I'll blame them. Two eggs, soft, extra bread. Got you.",
-            Plain = "Did you keep a picture of him?",
-            PlainReply = "One, and he's squinting. I talk to the squint. It's better than nothing and it never sends anything back to the kitchen.",
-        },
-        new()
-        {
-            Villager = "juniper",
-            Hearts = 7,
-            Line = "The first tavern I ran went under. I fed too many people for nothing. I tell myself I've learned, and then I look at my slate.",
-            Warm = "A full room is worth some bad debts.",
-            WarmReply = "Isn't it? Isn't it just? I'm having that painted over the door. In small letters, or they'll all take advantage.",
-            Plain = "Let me look at the slate with you.",
-            PlainReply = "You'd do sums for me? Nobody's offered sums. I may cry. I'm going to cry. Bring a pencil.",
-        },
-        new()
-        {
-            Villager = "cassius",
-            Hearts = 2,
-            Line = "I have written to the academy forty-one times about this valley. They have replied once, to ask me to stop.",
-            Warm = "Read the next one to me instead.",
-            WarmReply = "To you? You would sit through it? There is a preamble. There are, I should warn you, footnotes to the preamble.",
-            Plain = "Maybe forty-one is plenty.",
-            PlainReply = "Perhaps. But the shrine alone merits a forty-second. I shall make it very short. Nine pages.",
-        },
-        new()
-        {
-            Villager = "cassius",
-            Hearts = 7,
-            Line = "I came here because there was nobody left in the city who would notice I had gone. I have been proven correct. That is the one theory I regret.",
-            Warm = "Someone here would notice within the hour.",
-            WarmReply = "Within the hour. I should like that to be true. I find I cannot immediately think of a way to disprove it.",
-            Plain = "Their loss, then.",
-            PlainReply = "A generous reading of the evidence. I shall accept it, and cite you.",
-        },
-        new()
-        {
-            Villager = "hazel",
-            Hearts = 2,
-            Line = "Don't laugh. The first hen I ever named, I named Supper, because my uncle said I mustn't get attached. She died of old age at nine.",
-            Warm = "Supper had a very good life.",
-            WarmReply = "She had the best! Slept in a boot. Oh no, I've snorted. You made me snort.",
-            Plain = "Your uncle must have been cross.",
-            PlainReply = "Furious. He ate beans for a month to make a point. The point was lost on Supper.",
-        },
-        new()
-        {
-            Villager = "hazel",
-            Hearts = 7,
-            Line = "I act like losing one doesn't sink me. It does. Every time. I get up before dawn after because if I lie there I won't get up at all.",
-            Warm = "Wake me too, next time.",
-            WarmReply = "You'd come out in the dark to look at an empty straw bed with me? ...All right. Bring something hot.",
-            Plain = "That's why they're all so well kept.",
-            PlainReply = "I suppose it is. You can't keep them forever. You can keep them well. That bit I can do.",
-        },
-        new()
-        {
-            Villager = "tamsin",
-            Hearts = 2,
-            Line = "So the workshop that exploded. Technically two workshops. The second was somebody else's, and they were very understanding for people with no eyebrows.",
-            Warm = "What were you trying to make?",
-            WarmReply = "A clock that wound itself! It did! Once! For about four seconds, and then very enthusiastically outwards.",
-            Plain = "Should I stand further back?",
-            PlainReply = "Yes. Always. Good instinct. Most people only learn it the once.",
-        },
-        new()
-        {
-            Villager = "tamsin",
-            Hearts = 7,
-            Line = "Three guilds took my mark away, one after another. Said I meddled. I check every seam three times now and I still hear them when something hisses.",
-            Warm = "I'd trust your machines in my own house.",
-            WarmReply = "You do, though. You actually do, there's a keg of mine by your door. I hadn't, hm. Excuse me. Dust. Very large dust.",
-            Plain = "Was it careless?",
-            PlainReply = "Once. Yes. It's the honest answer and it's why there are three checks. Four on Sundays.",
-        },
-        new()
-        {
-            Villager = "wren",
-            Hearts = 2,
-            Line = "Treats in every pocket, you noticed. Started as a bribe. I was scared stiff of dogs until I was twelve.",
-            Warm = "And now they follow you everywhere.",
-            WarmReply = "Everywhere. Into the bath. HA! It turns out most things that bark are only asking.",
-            Plain = "What changed?",
-            PlainReply = "An old hound sat on my foot for an hour and wouldn't shift. Hard to stay frightened of something that heavy and that bored.",
-        },
-        new()
-        {
-            Villager = "wren",
-            Hearts = 7,
-            Line = "People are harder for me. A dog tells you where you stand. With people I laugh loud so nobody sees I haven't worked it out.",
-            Warm = "You stand well with me. There, told you.",
-            WarmReply = "Plainly said, like a good dog. HA! No, that was nice. I'm going to keep that one.",
-            Plain = "Most of us haven't worked it out either.",
-            PlainReply = "Is that so? Look at everyone, bluffing. That's a great comfort. Biscuit? No, it's a people biscuit.",
-        },
-        new()
-        {
-            Villager = "orrin",
-            Hearts = 2,
-            Line = "Why do I tap them? A wall told me it would fall, once. I was too busy to listen. So now I ask every stone how it's keeping.",
-            Warm = "What does this one say?",
-            WarmReply = "This one? Says it's been here ten thousand years and you're standing on its good side. Sensible rock.",
-            Plain = "Stones don't talk.",
-            PlainReply = "Course not. Neither does a sick cow, and you'd still do well to hear it.",
-        },
-        new()
-        {
-            Villager = "orrin",
-            Hearts = 7,
-            Line = "Old mountain saying: a man who cuts stone all his life builds everybody's house but one. Made that one up this morning. It's still true.",
-            Warm = "Then let's build you one worth the name.",
-            WarmReply = "Let's, is it? Been a long time since anybody said let's to me. I've a stone put by. A good one.",
-            Plain = "You have a house here.",
-            PlainReply = "So I do. Four walls and people who knock. Hm. I'll have to make up a new saying.",
-        },
-        new()
-        {
-            Villager = "samira",
-            Hearts = 2,
-            Line = "See this ledger? Forty camels, every bale, every coin. In the back there's a column that isn't money. It's every place I saw the sun come up.",
-            Warm = "Add this valley to the column.",
-            WarmReply = "It's there. Don't look so pleased. I wrote it very small, in case I changed my mind.",
-            Plain = "Which place was the best?",
-            PlainReply = "A salt flat after rain, all sky both ways. Worth nothing at market. I'd give a bale of silk to stand in it again.",
-        },
-        new()
-        {
-            Villager = "samira",
-            Hearts = 7,
-            Line = "I tell it that the road closed and I stopped. The truth is I was glad when it closed. I was tired, and I couldn't be the one to say halt.",
-            Warm = "You're allowed to stop. And to go again.",
-            WarmReply = "Both. Nobody ever offered me both. ...You drive a generous bargain, and I mean to take it before you notice.",
-            Plain = "Do you want to go back out?",
-            PlainReply = "Some mornings, with my whole chest. Then somebody here burns breakfast and asks my advice, and the road can wait a day.",
-        },
-        new()
-        {
-            Villager = "ione",
-            Hearts = 2,
-            Line = "I named a star once. A very small one. I put my sister's name on the chart in ink and never told her, because by then we weren't speaking.",
-            Warm = "Show me which one, tonight.",
-            WarmReply = "Low in the east, once the evening comes on. You'll need patience. It isn't showy. Neither was she, until she was cross.",
-            Plain = "Can you just name them like that?",
-            PlainReply = "Officially? Not in the slightest. The sky has never once complained.",
-        },
-        new()
-        {
-            Villager = "ione",
-            Hearts = 7,
-            Line = "I told the court there would be an eclipse, and I was a day out. They laughed, and I stopped saying anything I wasn't certain of for six years.",
-            Warm = "A day out is still looking in the right place.",
-            WarmReply = "So it is. Cassius would footnote that. I think I'll just keep it, and guess aloud more often.",
-            Plain = "Are you certain about tomorrow?",
-            PlainReply = "Of the sky, yes. Of the people under it, never. I've stopped minding which.",
-        },
-        new()
-        {
-            Villager = "lark",
-            Hearts = 2,
-            Line = "I'll confess it. I can sing two hundred songs and I cannot hold on to a single name. So I make up a little tune for each person. Yours has a skip in it.",
-            Warm = "Sing me mine.",
-            WarmReply = "Now? Bare, without the lute? ...La, la-la, and a hop. There. Nobody gets it twice, so mind you keep it.",
-            Plain = "Couldn't you write names down?",
-            PlainReply = "I did, once. Then I had a list of strangers. The tunes at least remember who they were about.",
-        },
-        new()
-        {
-            Villager = "lark",
-            Hearts = 7,
-            Line = "I always left before the last verse. If you're gone before it ends, nobody can tell you it wasn't very good. Nine years of that.",
-            Warm = "Stay and sing us the last verse.",
-            WarmReply = "The whole of it? With all of you watching? ...At the next festival. If my voice cracks, you clap anyway.",
-            Plain = "Was it ever not very good?",
-            PlainReply = "Twice. Dreadfully. Once there was a turnip. It is a relief to say it to someone who laughs only a little.",
-        },
-        new()
-        {
-            Villager = "odile",
-            Hearts = 2,
-            Line = "I keep a ledger of everything that has failed. It is on its fourth volume. I read it when I can't sleep, and it is the most cheerful thing I own.",
-            Warm = "Every page is one you never repeat.",
-            WarmReply = "Yes! Exactly that. Nobody gets it. People see four volumes of nothing. It's four volumes of 'not this way'.",
-            Plain = "How is that cheerful?",
-            PlainReply = "Because I'm still here after all of them. Mostly with eyebrows.",
-        },
-        new()
-        {
-            Villager = "odile",
-            Hearts = 7,
-            Line = "I was after one remedy, years ago, for one person. I got it right a month too late. I have not stopped brewing since, and I don't know if that is diligence or the other thing.",
-            Warm = "Somebody else will need it in time, because of you.",
-            WarmReply = "...Elowen said I should say it out loud to someone. Elowen is insufferably right. All right. In time. I'll write that on the first page.",
-            Plain = "Did you keep the recipe?",
-            PlainReply = "In my own hand, first page of the first volume. I've never had to look it up.",
-        },
-        new()
-        {
-            Villager = "teasel",
-            Hearts = 2,
-            Line = "You will think me forward. I measured you the day we met, a glance and a count, shoulders to hem. It is the only way I know to say that I noticed someone.",
-            Warm = "And what did the tape say?",
-            WarmReply = "Left sleeve an inch short, one shoulder carrying a good deal of worry, and a walk with somewhere to be. I could have it all fitted by Thursday.",
-            Plain = "Please do not measure me.",
-            PlainReply = "Quite right. I shall keep it where it cannot give offense, in my head, under a great many other measurements.",
-        },
-        new()
-        {
-            Villager = "teasel",
-            Hearts = 7,
-            Line = "I cut a coat once for a man who never came to collect it. It hung in the window eleven years. I took it down the morning I left the city and I could not tell you if I meant to leave it or bring it.",
-            Warm = "Perhaps it is waiting for someone it fits.",
-            WarmReply = "...That is the first sensible thing anyone has said of it. I shall let it out an inch, in case. One does like to be ready.",
-            Plain = "Did you ever learn why he did not come?",
-            PlainReply = "No. There are seams a person is better not to unpick. But thank you for asking it as though it mattered.",
-        },
-        new()
-        {
-            Villager = "halvard",
-            Hearts = 2,
-            Line = "Two hundred and eleven steps to the lamp room. I counted them every night for thirty years. I count them still, in a house with no stairs in it.",
-            Warm = "Count them to me on the way up one day.",
-            WarmReply = "...Two hundred and eleven. The ninth is loose, and has been since before you were born. Mind it. I have been meaning to fix it for a very long time.",
-            Plain = "That sounds exhausting.",
-            PlainReply = "It was. It was the best work I ever had. Do not make me say it twice.",
-        },
-        new()
-        {
-            Villager = "halvard",
-            Hearts = 7,
-            Line = "A ship went onto the rocks below my old light once. The lamp was lit. It was lit, and she went on the rocks anyway, in a fog. I have lit every lamp since as if that one were the one to be seen.",
-            Warm = "You light it for all of them, not for one.",
-            WarmReply = "...Aye. For all the ones that turn away in time, and there were more of those than I ever counted. You are right, and I am obliged to you.",
-            Plain = "Was anyone saved?",
-            PlainReply = "Eleven of nineteen. Their names are in the margin of the log, and I read them when the lamp is lit. That is why it is lit.",
-        },
-        new()
-        {
-            Villager = "yarrow",
-            Hearts = 2,
-            Line = "People come in here wound up like clock springs. Shoulders up by the ears, jaw shut tight enough to crack a nut. Twenty minutes in the water and they are telling me about their mothers.",
-            Warm = "I suppose the water gets everyone to say what they mean.",
-            WarmReply = "...Yes. That is it exactly. Nobody can keep up a face when they are this warm. I only keep the fire. The water does the listening.",
-            Plain = "Do you mind hearing all of that?",
-            PlainReply = "Mind? It is the best part. Though you might want to stay out of the east pool at midday. The potter's wife is in it, and she has a great deal to say.",
-        },
-        new()
-        {
-            Villager = "yarrow",
-            Hearts = 7,
-            Line = "I kept a bathhouse in the city, once. A big one, with a hundred tiles and a roof of copper. Then the pipes were laid and everyone had a tub at home. Nobody came. Nobody needed to. I do not think they were any happier for it.",
-            Warm = "There is a difference between getting clean and sitting still.",
-            WarmReply = "...There is. There is exactly that. A tub at home gets you clean. It does not make you stop. Thank you for saying so. I had started to think it was only me.",
-            Plain = "So you came here where nobody has pipes.",
-            PlainReply = "Where nobody has pipes, and the water is hot and free and the sky is on top. Aye. I mean to keep it that way, if I can manage it.",
-        },
-        new()
-        {
-            Villager = "pell",
-            Hearts = 2,
-            Line = "I can tell you the whole valley by its doorsteps. Rowan's has sawdust, Marigold's has a snail, and yours has a very good mat. A person is mostly the state of their threshold.",
-            Warm = "What does mine say about me?",
-            WarmReply = "That you wipe your feet and then forget to shut the door. A hopeful sort. I mean that kindly, and I never say it about the ones with the brass knockers.",
-            Plain = "Do you ever read the letters?",
-            PlainReply = "Never. I just notice which ones are heavy, and which ones are light, and which ones the recipient holds a moment before opening. That is plenty.",
-        },
-        new()
-        {
-            Villager = "pell",
-            Hearts = 7,
-            Line = "When the tubes came, the city sent a clerk to take my satchel. He said the post would be faster. It was. Nobody has written a longer letter since, and nobody has been handed one, either.",
-            Warm = "Here, a letter still arrives in a person's hand.",
-            WarmReply = "...It does. Warm from the walk, a bit creased, with a crumb of my lunch on it. I would not trade that for any tube. Thank you for saying it as plain as that.",
-            Plain = "Did you miss it, the old route?",
-            PlainReply = "Every morning. Then I come round the corner by your fence, and somebody waves, and I think I have a route after all.",
-        },
-    ];
+    public IReadOnlyList<PlayInfo> Plays { get; }
 
     /// <inheritdoc />
     public IReadOnlyList<string> Pages { get; } =
@@ -3547,6 +3155,10 @@ internal sealed class Catalog : ICatalog
     /// <inheritdoc />
     public VillagerInfo? Villager(string id)
         => Villagers.FirstOrDefault(villager => villager.Id == id);
+
+    /// <inheritdoc />
+    public PlayInfo? Play(string id)
+        => plays.GetValueOrDefault(id);
 
     /// <inheritdoc />
     public TaskInfo? Task(string id)

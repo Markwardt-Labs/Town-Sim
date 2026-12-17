@@ -78,21 +78,6 @@ internal sealed class NewestScreensTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldNotContain("left pages behind");
     }
 
-    /// <summary>The journal's neighbor list counts the secrets heard.</summary>
-    [Test]
-    public void TheNeighborsPageCountsSecrets()
-    {
-        menu.Open(MenuPage.People);
-        Refresh();
-        menu.Words().ShouldNotContain("Secrets");
-
-        player.Relationship("rowan").Heard = 1;
-        menu.Open(MenuPage.People);
-        Refresh();
-
-        menu.Words().ShouldContain("Secrets 1/2");
-    }
-
     /// <summary>A friend standing beside is offered what is held, but only what stacks.</summary>
     [Test]
     public void ThePromptOffersToHandOver()

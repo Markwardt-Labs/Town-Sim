@@ -222,17 +222,17 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
     /// <summary>A neighbor's entry in the journal reads as a sentence, with or without a tie to the farmer.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task ANeighborsSecretsAreToldWithoutAStrayComma()
+    public async Task ANeighborsEntryReadsWithoutAStrayComma()
     {
         GameScreen screen = await Show(new Vector2I(480, 270));
         game.Arrive("rowan", "marigold", "halvard");
-        player.Relationships["rowan"] = new Relationship { Heard = 1 };
-        player.Relationships["marigold"] = new Relationship { Heard = 1, Status = RelationshipStatus.Married };
+        player.Relationships["rowan"] = new Relationship { Level = 1 };
+        player.Relationships["marigold"] = new Relationship { Level = 2, Status = RelationshipStatus.Married };
         screen.Menu.Open(MenuPage.People);
         await TestScene.Frames(3);
 
         string words = screen.Menu.Words();
-        words.ShouldContain("Secrets 1/2");
+        words.ShouldContain("Acquaintance");
         words.ShouldContain("Married to you");
         words.ShouldNotContain(",.");
         words.ShouldContain("Halvard");

@@ -242,6 +242,32 @@ internal sealed class TestGame
         }
     }
 
+    /// <summary>Plays the scene a player is in to its end, moving on at every line and choosing the first gesture or the one named at every question.</summary>
+    /// <param name="player">The player who moves it on.</param>
+    /// <param name="choose">The answer to give at a question, or nothing for the first.</param>
+    public void Watch(PlayerState player, string choose = "")
+    {
+        for (int step = 0; step < 3000 && State.Scene is not null; step++)
+        {
+            if (player.Conversation is { Staged: true, Choices.Count: > 0 } talk)
+            {
+                Send(player, CommandKind.Reply, text: talk.Choices.Contains(choose) ? choose : talk.Choices[0]);
+            }
+
+            Run(0.2f);
+        }
+    }
+
+    /// <summary>Lets a scene run until the first line is on show to a player.</summary>
+    /// <param name="player">The player.</param>
+    public void Await(PlayerState player)
+    {
+        for (int step = 0; step < 300 && player.Conversation is { Line.Length: 0 }; step++)
+        {
+            Run(0.2f);
+        }
+    }
+
     /// <summary>Uses what is held on a tile and waits for the swing to end.</summary>
     /// <param name="player">The player.</param>
     /// <param name="cell">The tile.</param>
@@ -310,6 +336,7 @@ internal sealed class TestGame
             PersonalTask task = bond.Task!;
             player.Inventory.Add(Services.Catalog.Items[task.Item], task.Count);
             Send(player, CommandKind.Personal, text: villager);
+            Watch(player);
         }
 
         player.Conversation = null;

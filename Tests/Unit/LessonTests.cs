@@ -29,7 +29,8 @@ internal sealed class LessonTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Interact, cell);
 
         player.Conversation!.Staged.ShouldBeTrue();
-        player.Conversation.Line.ShouldContain("Hello, I am Odile");
+        game.Await(player);
+        player.Conversation.Line.ShouldContain("Odile");
         friend.Conversation!.Staged.ShouldBeTrue();
         first.KnownBy(game.State).ShouldBeFalse("it is known once the event is over");
 
@@ -56,6 +57,7 @@ internal sealed class LessonTests(Node testScene) : TestClass(testScene)
         game.Services.Settlement.Lessons(game.Context, "odile").ShouldContain(later);
 
         game.Send(player, CommandKind.Interact, cell);
+        game.Await(player);
         player.Conversation!.Line.ShouldContain("my home is finished");
         Finish();
 
@@ -92,9 +94,6 @@ internal sealed class LessonTests(Node testScene) : TestClass(testScene)
 
     private void Finish()
     {
-        for (int step = 0; step < 20 && player.Conversation is { Staged: true }; step++)
-        {
-            game.Send(player, CommandKind.Reply, text: "Continue");
-        }
+        game.Watch(player);
     }
 }

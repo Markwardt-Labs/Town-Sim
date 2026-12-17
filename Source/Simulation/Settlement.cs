@@ -74,19 +74,22 @@ internal interface ISettlement
     /// <returns>The names, never empty.</returns>
     IReadOnlyList<string> Unlocks(ISimContext context, TaskInfo task);
 
-    /// <summary>Starts the event of a finished task, with the villager the player is talking to, if everyone who is not resting is there.</summary>
+    /// <summary>Starts the scene that ends a finished task, with the villager the player is talking to, if everyone who is not resting is there.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player who asked.</param>
     /// <param name="task">The task.</param>
     void Tell(ISimContext context, PlayerState player, string task);
 
-    /// <summary>Moves a task's event on to its next line, and ends it, with what it opens up taking effect, after the last.</summary>
+    /// <summary>Takes a player's answer to the scene they are in: on to the next line, or a gesture to a question.</summary>
     /// <param name="context">The game.</param>
-    void Carry(ISimContext context);
+    /// <param name="player">The player.</param>
+    /// <param name="text">What they chose.</param>
+    void Carry(ISimContext context, PlayerState player, string text);
 
-    /// <summary>Calls off the event being told when nobody is left in it.</summary>
+    /// <summary>Moves the scene being played on by some seconds, and calls off one nobody is left in.</summary>
     /// <param name="context">The game.</param>
-    void Stage(ISimContext context);
+    /// <param name="seconds">The seconds that passed.</param>
+    void Stage(ISimContext context, float seconds);
 
     /// <summary>Gives a villager some of what a favor of theirs needs, from the pack, and marks the favor ready to be told of when it is all there.</summary>
     /// <param name="context">The game.</param>
@@ -222,7 +225,7 @@ internal interface ISettlement
 }
 
 /// <inheritdoc />
-internal sealed class Settlement(IMapGenerator generator) : ISettlement
+internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISettlement
 {
     private readonly int tentWidth = 8;
     private readonly int tentHeight = 5;
@@ -474,121 +477,22 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     {
         WorldFacts world = context.State.World;
 
-        if (context.Catalog.Task(task) is not { } done || !world.Ready.Contains(task) || context.State.Told is not null || !context.State.Villagers.TryGetValue(done.Villager, out VillagerState? teller))
+        if (context.Catalog.Task(task) is not { } done || !world.Ready.Contains(task) || context.State.Scene is not null || !context.State.Villagers.ContainsKey(done.Villager))
         {
             return;
         }
 
-        VillagerInfo info = context.Catalog.Villager(done.Villager)!;
-        ChatInfo? chat = context.Catalog.Chats.FirstOrDefault(known => known.Villager == done.Villager);
         string result = Gives(context, done) is { } opens ? opens : $"{done.Title} is done, and that will be a help to everyone.";
-        Convene(context, player, teller, new EventState
-        {
-            Task = task,
-            Villager = done.Villager,
-            Lines = [chat?.Opening ?? $"Thank you all for coming, {info.Name} here.", $"That is everything for \"{done.Title}\", with thanks. {result}", chat?.Closing ?? "Now, back to it."],
-        });
-    }
-
-    // Everyone about is brought to hear a villager together, or the villager waits until they are all near.
-    private bool Convene(ISimContext context, PlayerState player, VillagerState teller, EventState told)
-    {
-        List<PlayerState> present = [.. context.Active.Where(other => other.Conversation is not { Lines.Count: > 0 } && other.Activity != PlayerActivity.Downed && !(other.Activity == PlayerActivity.Sleeping && other.Resting))];
-
-        if (present.Any(other => other.Map != teller.Map || MathF.Abs(other.X - teller.X) > 7 || MathF.Abs(other.Y - teller.Y) > 7))
-        {
-            context.Toast(player.Id, $"{context.Catalog.Villager(told.Villager)!.Name} waits for everyone to be here.");
-            return true;
-        }
-
-        context.State.Told = told;
-
-        foreach (PlayerState other in present)
-        {
-            other.Moving = false;
-            other.Visiting = told.Villager;
-            other.Conversation = new Conversation { Villager = told.Villager, Staged = true };
-        }
-
-        Say(context);
-        return true;
+        cinema.Begin(context, player, new SceneRun { Play = task, Kind = SceneKind.Task, Villager = done.Villager, Task = task, Result = result });
     }
 
     /// <inheritdoc />
-    public void Carry(ISimContext context)
-    {
-        if (context.State.Told is not { } told)
-        {
-            return;
-        }
-
-        told.Step++;
-
-        if (told.Step < told.Lines.Count)
-        {
-            Say(context);
-            return;
-        }
-
-        WorldFacts world = context.State.World;
-
-        if (told.Lesson)
-        {
-            Learned(context, told.Villager);
-        }
-        else
-        {
-            world.Ready.Remove(told.Task);
-            world.Tasks.Add(told.Task);
-            world.Count("favors");
-        }
-
-        context.State.Told = null;
-
-        foreach (PlayerState player in context.Active.Where(player => player.Conversation is { Staged: true, Lines.Count: 0 }))
-        {
-            player.Conversation = null;
-            player.Visiting = null;
-        }
-
-        if (context.State.Villagers.TryGetValue(told.Villager, out VillagerState? teller))
-        {
-            context.Effect("heart", teller.Map, teller.X, teller.Y - 1.4f);
-        }
-
-        context.Sound("gift", context.State.Villagers[told.Villager].Map, context.State.Villagers[told.Villager].X, context.State.Villagers[told.Villager].Y);
-    }
+    public void Carry(ISimContext context, PlayerState player, string text)
+        => cinema.Continue(context, player, text);
 
     /// <inheritdoc />
-    public void Stage(ISimContext context)
-    {
-        if (context.State.Told is not null && !context.Active.Any(player => player.Conversation is { Staged: true, Lines.Count: 0 }))
-        {
-            context.State.Told = null;
-        }
-    }
-
-    // What a lesson event showed is known to every player from then on.
-    private void Learned(ISimContext context, string villager)
-    {
-        WorldFacts world = context.State.World;
-        world.Lessons[villager] = context.State.Villagers[villager].HomeTier + 1;
-        world.Count("lessons");
-    }
-
-    // Everyone in the event is shown the line now being told.
-    private void Say(ISimContext context)
-    {
-        EventState told = context.State.Told!;
-        int ticket = context.State.World.NextId++;
-
-        foreach (PlayerState player in context.Active.Where(player => player.Conversation is { Staged: true, Lines.Count: 0 }))
-        {
-            player.Conversation!.Line = told.Lines[told.Step];
-            player.Conversation.Choices = [told.Step == told.Lines.Count - 1 ? "Goodbye" : "Continue"];
-            player.Conversation.Ticket = ticket;
-        }
-    }
+    public void Stage(ISimContext context, float seconds)
+        => cinema.Advance(context, seconds);
 
     // A box where the neighbor's daily meal is left, on the open ground in front of their door.
     private void Shelve(ISimContext context, MapState map, string villager, Cell door)
@@ -618,28 +522,20 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     /// <inheritdoc />
     public bool Teach(ISimContext context, PlayerState player, string villager)
     {
-        WorldFacts world = context.State.World;
+        if (cinema.Busy(context, villager) && context.State.Villagers.TryGetValue(villager, out VillagerState? busy) && busy.Arrived)
+        {
+            context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} is busy.");
+            return true;
+        }
 
-        if (!Waits(context, villager) || context.State.Told is not null)
+        if (!Waits(context, villager) || context.State.Scene is not null)
         {
             return false;
         }
 
-        VillagerState teller = context.State.Villagers[villager];
-        bool first = !world.Lessons.ContainsKey(villager);
-        IReadOnlyList<RecipeInfo> lessons = Lessons(context, villager);
-
-        VillagerInfo info = context.Catalog.Villager(villager)!;
-        string shown = string.Join(", ", lessons.Select(recipe => context.Catalog.Items[recipe.Output].Name.ToLowerInvariant()));
-        List<string> lines = first ? [$"Hello, I am {info.Name}, the {info.Role.ToLowerInvariant()}. {info.Story}", $"Here is what I can do for you: {char.ToLowerInvariant(info.Offers[0])}{info.Offers[1..]}"] : [$"Now that my home is finished, I can show you more."];
-
-        if (lessons.Count > 0)
-        {
-            lines.Add($"Let me show you how to make {shown}. Once you have seen it, everyone here knows it.");
-        }
-
-        lines.Add(first ? "Come and find me whenever you need something." : "That is all for now.");
-        return Convene(context, player, teller, new EventState { Villager = villager, Lesson = true, Lines = lines });
+        bool first = !context.State.World.Lessons.ContainsKey(villager);
+        string shown = string.Join(", ", Lessons(context, villager).Select(recipe => context.Catalog.Items[recipe.Output].Name.ToLowerInvariant()));
+        return cinema.Begin(context, player, new SceneRun { Play = first ? $"{villager}_intro" : $"{villager}_lesson", Kind = SceneKind.Lesson, Villager = villager, Lessons = shown });
     }
 
     /// <inheritdoc />

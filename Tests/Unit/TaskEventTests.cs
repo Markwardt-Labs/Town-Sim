@@ -29,7 +29,7 @@ internal sealed class TaskEventTests(Node testScene) : TestClass(testScene)
     {
         game.World.Ready.Clear();
         game.Send(ada, CommandKind.Tell, text: "rowan_bridge");
-        game.State.Told.ShouldBeNull();
+        game.State.Scene.ShouldBeNull();
         game.World.Tasks.ShouldNotContain("rowan_bridge");
     }
 
@@ -39,14 +39,14 @@ internal sealed class TaskEventTests(Node testScene) : TestClass(testScene)
     {
         game.Stand(bo, new Cell(10, 10));
         game.Send(ada, CommandKind.Tell, text: "rowan_bridge");
-        game.State.Told.ShouldBeNull();
+        game.State.Scene.ShouldBeNull();
         game.Messages.ShouldContain(text => text.Contains("waits for everyone", StringComparison.Ordinal));
         game.World.Ready.ShouldContain("rowan_bridge");
 
         bo.Activity = PlayerActivity.Sleeping;
         bo.Resting = true;
         game.Send(ada, CommandKind.Tell, text: "rowan_bridge");
-        game.State.Told.ShouldNotBeNull();
+        game.State.Scene.ShouldNotBeNull();
         bo.Conversation.ShouldBeNull();
     }
 
@@ -55,25 +55,41 @@ internal sealed class TaskEventTests(Node testScene) : TestClass(testScene)
     public void TheEventIsToldToEveryoneAndThenTheTaskIsDone()
     {
         game.Send(ada, CommandKind.Tell, text: "rowan_bridge");
-        game.State.Told.ShouldNotBeNull();
+        game.State.Scene.ShouldNotBeNull();
         ada.Conversation!.Staged.ShouldBeTrue();
         bo.Conversation!.Staged.ShouldBeTrue();
+
+        while (ada.Conversation is { Choices.Count: 0 })
+        {
+            game.Run(0.2f);
+        }
+
         bo.Conversation.Line.ShouldBe(ada.Conversation.Line);
         ada.Conversation.Choices.ShouldBe(["Continue"]);
-
-        game.Send(bo, CommandKind.Reply, text: "Continue");
-        ada.Conversation.Line.ShouldContain(Catalog.Task("rowan_bridge")!.Title);
         game.World.Tasks.ShouldNotContain("rowan_bridge");
 
-        game.Send(ada, CommandKind.Reply, text: "Continue");
-        ada.Conversation.Choices.ShouldBe(["Goodbye"]);
-        game.Send(ada, CommandKind.Reply, text: "Goodbye");
+        game.Send(bo, CommandKind.Reply, text: "Continue");
+        game.Watch(ada);
 
-        game.State.Told.ShouldBeNull();
+        game.State.Scene.ShouldBeNull();
         ada.Conversation.ShouldBeNull();
         bo.Conversation.ShouldBeNull();
         game.World.Ready.ShouldNotContain("rowan_bridge");
         game.World.Tasks.ShouldContain("rowan_bridge");
+    }
+
+    /// <summary>Everyone in a scene walks to stand by the villager first.</summary>
+    [Test]
+    public void EveryoneGathersByTheVillager()
+    {
+        VillagerState rowan = game.State.Villagers["rowan"];
+        (float x, float y) = (rowan.X, rowan.Y);
+        game.Send(ada, CommandKind.Tell, text: "rowan_bridge");
+
+        game.Run(3f);
+
+        MathF.Abs(ada.X - x).ShouldBeLessThan(3f);
+        MathF.Abs(bo.X - x).ShouldBeLessThan(3f);
     }
 
     /// <summary>An event nobody is left in is dropped, and the task stays complete to be told of again.</summary>
@@ -84,7 +100,7 @@ internal sealed class TaskEventTests(Node testScene) : TestClass(testScene)
         game.Send(ada, CommandKind.EndTalk);
         game.Send(bo, CommandKind.EndTalk);
         game.Run(0.2f);
-        game.State.Told.ShouldBeNull();
+        game.State.Scene.ShouldBeNull();
         game.World.Ready.ShouldContain("rowan_bridge");
         game.World.Tasks.ShouldNotContain("rowan_bridge");
     }
