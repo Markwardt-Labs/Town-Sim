@@ -185,7 +185,8 @@ internal sealed class TestGame
 
         player.Visiting = kind switch
         {
-            CommandKind.Build => "site",
+            CommandKind.Build or CommandKind.Deposit => "site",
+            CommandKind.Plan => "rowan",
             CommandKind.Begin => text.StartsWith("tent_", StringComparison.Ordinal) || text.StartsWith("upgrade_", StringComparison.Ordinal) ? "board" : "rowan",
             CommandKind.Buy => target,
             CommandKind.Sell => "marigold",

@@ -77,6 +77,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<string, Sprite2D> moods = [];
     private float plotted = -1;
     private readonly List<Sprite2D> penPosts = [];
+    private readonly List<Sprite2D> fences = [];
+    private readonly PlacementOverlay placement = new(art) { ZIndex = 3, Visible = false };
+    private Cell? penAt;
     private readonly Dictionary<int, Sprite2D> bombs = [];
     private readonly Dictionary<int, Sprite2D> balloons = [];
     private readonly Dictionary<int, Sprite2D> critters = [];
@@ -194,6 +197,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         AddChild(shadows);
         AddChild(marks);
         AddChild(cursor);
+        AddChild(placement);
         AddChild(sorted);
         sorted.AddChild(wild);
         flag.Texture = following.Texture = art.Get("race_flag");
@@ -218,6 +222,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             cursor.Position = new Vector2(at.X * 16, at.Y * 16);
         }
     }
+
+    /// <summary>Holds a construction area over the ground while its place is chosen.</summary>
+    /// <param name="info">Where the area lies and what is in its way, or null for none.</param>
+    /// <param name="project">What is being built.</param>
+    public void Hold(PlacementInfo? info, ProjectInfo? project)
+        => placement.Hold(info, project);
 
     /// <summary>Shows a short effect.</summary>
     /// <param name="name">The effect.</param>
@@ -867,6 +877,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         fronts.Clear();
         crowns.Clear();
         buildings.Clear();
+        fences.Clear();
         actors.Clear();
         airship = null;
         airshipShadow?.QueueFree();
@@ -915,6 +926,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         moods.Clear();
         plotted = -1;
         penPosts.Clear();
+        penAt = null;
         lamps.Clear();
         aetherLamps.Clear();
         stirring.Clear();
@@ -1331,16 +1343,23 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         // A building someone stands behind stays seen through while it is drawn anew.
         Dictionary<string, float> faded = buildings.ToDictionary(shown => shown.Key, shown => shown.Value.Modulate.A);
 
-        foreach (Sprite2D node in buildings.Values)
+        foreach (Sprite2D node in buildings.Values.Concat(fences))
         {
             node.QueueFree();
         }
 
         buildings.Clear();
+        fences.Clear();
         windows.Clear();
 
         foreach (BuildingState building in map.Buildings)
         {
+            if (building.Sprite == "site")
+            {
+                Fence(building);
+                continue;
+            }
+
             Vector2 foot = new((building.X + (building.Width / 2f)) * 16, (building.Y + building.Height) * 16);
             // The farmers' own home stands in the paint they chose for it.
             string painted = $"{building.Sprite}_paint{shownDecor.Paint}";
@@ -1375,6 +1394,26 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         Moor(map);
         Survey();
+    }
+
+    // A started construction is fenced round its whole area, with its sign standing in the middle of the front.
+    private void Fence(BuildingState site)
+    {
+        if (site.Width * site.Height <= 1)
+        {
+            return;
+        }
+
+        Footprint area = new(site.X, site.Y, site.Width, site.Height);
+
+        bool Edge(int x, int y)
+            => area.Contains(new Cell(x, y)) && (x == area.X || y == area.Y || x == area.X + area.Width - 1 || y == area.Y + area.Height - 1);
+
+        foreach (Cell cell in area.Cells.Where(cell => Edge(cell.X, cell.Y) && cell != area.Sign))
+        {
+            int mask = (Edge(cell.X, cell.Y - 1) ? 1 : 0) | (Edge(cell.X + 1, cell.Y) ? 2 : 0) | (Edge(cell.X, cell.Y + 1) ? 4 : 0) | (Edge(cell.X - 1, cell.Y) ? 8 : 0);
+            fences.Add(Standing(Capped("fence_" + mask), new Vector2((cell.X + 0.5f) * 16, (cell.Y + 1) * 16)));
+        }
     }
 
     // A house with walls and a door has the season set out beside it, and a wreath on it in winter. Each household keeps to its own way of doing it.
@@ -3173,29 +3212,63 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
     }
 
-    // Low posts mark out where the slimes are kept, without standing in anyone's way.
+    // Low posts mark out where the slimes are kept, below the hutch wherever it stands, without standing in anyone's way.
     private void DrawPen(GameState state)
     {
-        if (Home(state) is not { } home || !state.World.Projects.Contains("hutch") || penPosts.Count > 0)
+        BuildingState? hutch = Home(state) is null ? null : state.Maps[shownMap].Buildings.FirstOrDefault(building => building.Id == "hutch");
+        Cell? at = hutch is null ? null : new Cell(hutch.X, hutch.Y);
+
+        if (at == penAt && (at is null || penPosts.Count > 0))
         {
             return;
         }
 
-        foreach ((float x, float y) in (ReadOnlySpan<(float, float)>)[(33, 34.4f), (35, 34.4f), (38, 34.4f), (41, 34.4f), (33, 36), (41, 36), (33, 38), (35, 38), (37, 38), (39, 38), (41, 38)])
+        foreach (Sprite2D post in penPosts)
         {
-            penPosts.Add(Standing("slime_post", new Vector2((x + home.X) * 16, (y + home.Y) * 16)));
+            post.QueueFree();
+        }
+
+        penPosts.Clear();
+        penAt = at;
+
+        if (hutch is null)
+        {
+            return;
+        }
+
+        Footprint area = catalog.Projects.First(known => known.Id == "hutch").AreaOf(hutch);
+        float left = area.X;
+        float right = area.X + area.Width;
+        float top = hutch.Y + hutch.Height;
+        float bottom = area.Y + area.Height;
+        float door = hutch.X + (hutch.Width / 2f);
+
+        for (float x = left + 1; x < right; x += 2)
+        {
+            if (MathF.Abs(x - door) > 1.5f)
+            {
+                penPosts.Add(Standing("slime_post", new Vector2(x * 16, (top + 0.4f) * 16)));
+            }
+
+            penPosts.Add(Standing("slime_post", new Vector2(x * 16, bottom * 16)));
+        }
+
+        for (float y = top + 2; y < bottom; y += 2)
+        {
+            penPosts.Add(Standing("slime_post", new Vector2(left * 16, y * 16)));
+            penPosts.Add(Standing("slime_post", new Vector2(right * 16, y * 16)));
         }
     }
 
     // The horse waits by the stable while nobody is out riding.
     private void DrawIdleHorse(GameState state, PlayerState self)
     {
-        Cell? home = Home(state);
-        bool waiting = home is not null && state.World.Projects.Contains("stable") && !state.Players.Values.Any(player => player.Connected && player.Mounted && player.Ride == "horse");
+        BuildingState? stable = Home(state) is null ? null : state.Maps[shownMap].Buildings.FirstOrDefault(building => building.Id == "stable");
+        bool waiting = stable is not null && !state.Players.Values.Any(player => player.Connected && player.Mounted && player.Ride == "horse");
 
         if (waiting && idleHorse is null)
         {
-            idleHorse = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-16, -29), Position = new Vector2((7 + home!.Value.X) * 16, ((39 + home.Value.Y) * 16) - 3) };
+            idleHorse = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-16, -29) };
             sorted.AddChild(idleHorse);
         }
         else if (!waiting && idleHorse is not null)
@@ -3205,8 +3278,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         // Each sees the horse at the stable in the coat they ride it in.
-        if (idleHorse is not null)
+        if (idleHorse is not null && stable is not null)
         {
+            idleHorse.Position = new Vector2((stable.X + (stable.Width / 2f)) * 16, ((stable.Y + stable.Height + 1) * 16) - 3);
             idleHorse.RegionRect = new Rect2(art.Region("horse".Painted(self.PaintOf("horse"))).Position + new Vector2(0, 32), new Vector2(32, 32));
         }
     }

@@ -2246,7 +2246,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
-    // The screen of a construction sign: what is still to bring to the plot, and bringing it.
+    // The screen of a construction sign: the building going up, and a card for each thing it still wants, into which what is carried is dropped.
     private void Site(VBoxContainer page, GameState state, PlayerState self)
     {
         SimContext reading = new(state, services.Catalog, Random.Shared);
@@ -2257,12 +2257,102 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
-        string delivered = plot.Stocked ? $"\nBrought: {Costs(plot.Delivered, plot.Paid)}" : "";
-        HBoxContainer row = Entry(page, services.Art.Get(PlotPicture(state, plot)), $"{plot.Description}\nStill needs: {Costs(plot.Remaining, plot.RemainingGold)}{delivered}", 36);
-        Button bring = services.Ui.Button("Bring", () => send(new PlayerCommand { Kind = CommandKind.Build, Text = plot.Id }));
-        bring.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-        bring.Disabled = !(plot.RemainingGold > 0 && state.World.Money > 0) && !plot.Remaining.Any(need => state.Players.Values.Where(player => player.Connected).Sum(player => player.Inventory.CountOf(need.Key)) > 0);
-        row.AddChild(bring);
+        int total = plot.Materials.Count + (plot.Gold > 0 ? 1 : 0);
+        double done = plot.Materials.Sum(need => Math.Min(1.0, plot.Delivered.GetValueOrDefault(need.Key) / (double)need.Value)) + (plot.Gold > 0 ? Math.Min(1.0, plot.Paid / (double)plot.Gold) : 0);
+
+        PanelContainer header = services.Ui.Strip();
+        page.AddChild(header);
+        HBoxContainer top = services.Ui.Row(8);
+        header.AddChild(top);
+        Texture2D picture = services.Art.Get(PlotPicture(state, plot));
+        PanelContainer frame = services.Ui.Well();
+        frame.AddChild(services.Ui.Picture(picture, Shown(picture, 56)));
+        frame.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        top.AddChild(frame);
+        VBoxContainer words = services.Ui.Column(3);
+        words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        top.AddChild(words);
+        words.AddChild(services.Ui.Text(plot.Name, 9, services.Ui.Heading));
+        Label description = services.Ui.Text(plot.Description, 7);
+        description.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        words.AddChild(description);
+        words.AddChild(Meter(done, total, services.Ui.Good, 7));
+        words.AddChild(services.Ui.Text($"{(int)(done * 100 / Math.Max(1, total))}%", 6));
+
+        GridContainer cards = new() { Columns = 3 };
+        cards.AddThemeConstantOverride("h_separation", 3);
+        cards.AddThemeConstantOverride("v_separation", 3);
+        page.AddChild(cards);
+
+        foreach ((string item, int needed) in plot.Materials)
+        {
+            ItemInfo info = services.Catalog.Items[item];
+            Card(cards, plot.Id, item, info.Name, services.Art.Get("item_" + item), plot.Delivered.GetValueOrDefault(item), needed, self.Inventory.CountOf(item), "Pack", [1, 10], services.Catalog.Describe(item));
+        }
+
+        if (plot.Gold > 0)
+        {
+            Card(cards, plot.Id, "gold", "Gold", services.Art.Get("ui_coin"), plot.Paid, plot.Gold, state.World.Money, "Purse", [10, 100], "");
+        }
+    }
+
+    // One thing a construction wants: its picture, how much is in and of how much, and buttons to drop in some or all of what is carried.
+    private void Card(GridContainer cards, string plot, string item, string name, Texture2D icon, int have, int needed, int carried, string carrying, int[] steps, string tip)
+    {
+        bool full = have >= needed;
+        PanelContainer card = services.Ui.Strip();
+        card.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        card.CustomMinimumSize = new Vector2(92, 0);
+        card.TooltipText = tip;
+        cards.AddChild(card);
+        VBoxContainer column = services.Ui.Column(2);
+        column.Alignment = BoxContainer.AlignmentMode.Center;
+        card.AddChild(column);
+
+        PanelContainer socket = services.Ui.Well();
+        socket.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        socket.AddChild(services.Ui.Picture(icon, item == "gold" ? new Vector2(24, 24) : new Vector2(32, 32)));
+        column.AddChild(socket);
+
+        Label label = services.Ui.Text(name, 6);
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        column.AddChild(label);
+        Label figure = services.Ui.Text($"{Math.Min(have, needed)}/{needed}", 8, full ? services.Ui.Good : null);
+        figure.HorizontalAlignment = HorizontalAlignment.Center;
+        column.AddChild(figure);
+        column.AddChild(Meter(Math.Min(have, needed), needed, item == "gold" ? services.Ui.Gold : services.Ui.Good, 4));
+        Label pack = services.Ui.Text($"{carrying} {carried:N0}", 6);
+        pack.HorizontalAlignment = HorizontalAlignment.Center;
+        column.AddChild(pack);
+
+        HBoxContainer drops = services.Ui.Row(2);
+        drops.Alignment = BoxContainer.AlignmentMode.Center;
+        column.AddChild(drops);
+
+        foreach (int step in steps.Append(0))
+        {
+            Button drop = services.Ui.Button(step == 0 ? "All" : step.ToString(), () => send(new PlayerCommand { Kind = CommandKind.Deposit, Text = plot, Target = item, Number = step }));
+            drop.Disabled = full || carried == 0;
+            drops.AddChild(drop);
+        }
+    }
+
+    private ProgressBar Meter(double value, double most, Color fill, int height)
+    {
+        ProgressBar bar = new() { ShowPercentage = false, MinValue = 0, MaxValue = Math.Max(1, most), Value = value, CustomMinimumSize = new Vector2(0, height), SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
+        bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color(0.25f, 0.14f, 0.07f, 0.85f), BorderColor = new Color(0.12f, 0.06f, 0.03f), BorderWidthTop = 1, BorderWidthBottom = 1, BorderWidthLeft = 1, BorderWidthRight = 1 });
+        bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = fill, BorderColor = fill.Lightened(0.35f), BorderWidthTop = 1 });
+        return bar;
+    }
+
+    // A picture's size on screen, doubled or divided by a whole number so that pixel art stays even, to fit in a box.
+    private Vector2 Shown(Texture2D picture, int most)
+    {
+        int side = Math.Max(picture.GetWidth(), picture.GetHeight());
+        int scale = Math.Max(1, side * 2 <= most ? 2 : 1);
+        int divide = Math.Max(1, (side + most - 1) / most);
+        return new Vector2(picture.GetWidth() * scale / divide, picture.GetHeight() * scale / divide);
     }
 
     private string PlotPicture(GameState state, PlotInfo plot)
@@ -2272,26 +2362,47 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             : plot.Id.StartsWith("tent_", StringComparison.Ordinal) ? "item_wood"
             : plot.Id;
 
-    // The carpenter starts the buildings of the settlement and the player's home, whose signs go up once he has.
+    // The carpenter has the buildings of the settlement put up where the farmer chooses, and moves the ones begun or standing.
     private void Construction(VBoxContainer page, GameState state)
     {
         SimContext reading = new(state, services.Catalog, Random.Shared);
         List<PlotInfo> plots = [.. services.Settlement.Plots(reading).Where(plot => plot.Group == "Buildings")];
+        MapState? farm = state.MapOf("settlement");
+        List<(string Id, string Name, string Picture)> movable =
+        [
+            .. plots.Where(plot => plot.Started && services.Catalog.Projects.Any(known => known.Id == plot.Id && known.Site is not null)).Select(plot => (plot.Id, plot.Name + " site", PlotPicture(state, plot))),
+            .. services.Catalog.Projects.Where(known => known.Site is not null && state.World.Projects.Contains(known.Id) && farm is not null && farm.Buildings.Any(building => building.Id == (known.Id == "market" ? "market_a" : known.Id))).Select(known => (known.Id, known.Name, known.Id == "market" ? "market_stall" : known.Id)),
+        ];
 
-        if (plots.Count == 0)
+        if (plots.Count == 0 && movable.Count == 0)
         {
             return;
         }
 
         Note(page, "Construction", 8, services.Ui.Heading);
 
-        foreach (PlotInfo plot in plots)
+        foreach (PlotInfo plot in plots.Where(plot => !plot.Started))
         {
-            HBoxContainer row = Entry(page, services.Art.Get(PlotPicture(state, plot)), $"{plot.Name}: {plot.Description}\n{(plot.Started ? "Still needs" : "Needs")}: {Costs(plot.Remaining, plot.RemainingGold)}", 36);
-            Button start = services.Ui.Button(plot.Started ? "Started" : "Start", () => send(new PlayerCommand { Kind = CommandKind.Begin, Text = plot.Id }));
+            HBoxContainer row = Entry(page, services.Art.Get(PlotPicture(state, plot)), $"{plot.Name}: {plot.Description}\nNeeds: {Costs(plot.Remaining, plot.RemainingGold)}", 36);
+            Button start = services.Ui.Button("Build", () =>
+            {
+                send(new PlayerCommand { Kind = CommandKind.Plan, Text = plot.Id });
+                Close();
+            });
             start.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            start.Disabled = plot.Started;
             row.AddChild(start);
+        }
+
+        foreach ((string id, string name, string picture) in movable)
+        {
+            HBoxContainer row = Entry(page, services.Art.Get(picture), name, 36);
+            Button move = services.Ui.Button("Move", () =>
+            {
+                send(new PlayerCommand { Kind = CommandKind.Plan, Text = "move:" + id });
+                Close();
+            });
+            move.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            row.AddChild(move);
         }
     }
 

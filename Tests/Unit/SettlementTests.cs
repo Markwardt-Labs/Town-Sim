@@ -505,7 +505,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Build, text: "castle");
         game.World.Money.ShouldBe(money);
         game.World.HomeTier.ShouldBe(3);
-        Village.Select(building => building.Id).ShouldBe(["home", "well", "tavern", "market35", "market38"], true);
+        Village.Select(building => building.Id).ShouldBe(["home", "well", "tavern", "market_a", "market_b"], true);
         Village.Single(building => building.Id == "home").Sprite.ShouldBe("house_player_3");
     }
 
@@ -677,24 +677,25 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>A sapling somebody sowed gives its seed back when a building goes up over it; a wild one does not.</summary>
+    /// <summary>A sapling somebody sowed is never built over: the building goes elsewhere and the tree stays.</summary>
     [Test]
-    public void BuildingOverASownSaplingGivesTheSeedBack()
+    public void BuildingKeepsAwayFromSownSaplings()
     {
         game.Arrive("rowan", "hazel");
         game.World.Money = 100_000;
         game.Player.Inventory[20] = new ItemStack { Item = "wood", Count = 999 };
         game.Player.Inventory[21] = new ItemStack { Item = "stone", Count = 999 };
         MapState farm = game.Farm;
-        farm.Objects[farm.Index(TestAt.Of("settlement", 52, 40))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = 2 };
-        farm.Objects[farm.Index(TestAt.Of("settlement", 55, 44))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = 1 };
-        farm.Objects[farm.Index(TestAt.Of("settlement", 57, 44))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1 };
+        Cell sapling = TestAt.Of("settlement", 52, 40);
+        farm.Objects[farm.Index(sapling)] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = 2 };
         game.State.Drops.Clear();
 
         game.Send(game.Player, CommandKind.Build, text: "coop");
 
         game.World.Projects.ShouldContain("coop");
-        game.State.Drops.Select(drop => drop.Item).Order().ShouldBe(["acorn", "pinecone"]);
+        farm.ObjectAt(sapling)!.Kind.ShouldBe(ObjectKind.Sapling);
+        farm.Buildings.ShouldNotContain(building => building.Covers(sapling));
+        game.State.Drops.ShouldBeEmpty();
     }
 
     private void BuildEverything()

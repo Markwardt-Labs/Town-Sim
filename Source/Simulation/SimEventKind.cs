@@ -69,6 +69,9 @@ internal enum SimEventKind
     /// <summary>Open the construction sign of the plot in Text.</summary>
     OpenSite,
 
+    /// <summary>Starts the player choosing where a construction goes: Text is the plot, or move: and the plot to move it.</summary>
+    Place,
+
     /// <summary>Opens the airship's chart for the player.</summary>
     OpenVoyage,
 }

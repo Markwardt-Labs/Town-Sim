@@ -369,7 +369,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         host.State.Players["ada"].Inventory.Add(game.Services.Catalog.Items["stone"], 60);
         host.State.Players["ada"].Inventory.Add(game.Services.Catalog.Items["wood"], 20);
         game.World.Money = 1000;
-        game.World.Sites["well"] = new SiteState();
+        game.Services.Settlement.Begin(game.Context, "well");
         host.State.Players["ada"].Visiting = "site";
         host.Send(new PlayerCommand { Kind = CommandKind.Build, Text = "well" });
         Pump(10);

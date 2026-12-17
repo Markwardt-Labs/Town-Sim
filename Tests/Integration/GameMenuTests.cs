@@ -329,10 +329,11 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
         menu.Press("Make");
 
-        game.World.Sites["well"] = new SiteState();
+        game.Services.Settlement.Begin(game.Context, "well");
+        player.Inventory.Add(game.Services.Catalog.Items["stone"], 5);
         menu.Open(MenuPage.Site, "well");
         Refresh();
-        menu.Buttons("Bring").Last().EmitSignal(BaseButton.SignalName.Pressed);
+        menu.Buttons("All").Last().EmitSignal(BaseButton.SignalName.Pressed);
 
         menu.Open(MenuPage.Board);
         Refresh();
@@ -340,7 +341,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
         menu.Press("Deliver");
 
-        sent.Select(command => command.Kind).ShouldBe([CommandKind.Buy, CommandKind.Sell, CommandKind.Sell, CommandKind.Upgrade, CommandKind.Craft, CommandKind.Build, CommandKind.Fulfill]);
+        sent.Select(command => command.Kind).ShouldBe([CommandKind.Buy, CommandKind.Sell, CommandKind.Sell, CommandKind.Upgrade, CommandKind.Craft, CommandKind.Deposit, CommandKind.Fulfill]);
         sent.Last().Number.ShouldBe(4);
     }
 
@@ -410,7 +411,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldNotContain("calls two days a week");
     }
 
-    /// <summary>The carpenter offers only what can be built now, each with what it needs, and starting one puts its sign up.</summary>
+    /// <summary>The carpenter offers only what can be built now, each with what it needs, and building one has the farmer choose its place.</summary>
     [Test]
     public void BuildingOffersOnlyWhatIsAvailable()
     {
@@ -419,13 +420,55 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         menu.Words().ShouldContain("Village Well");
         menu.Words().ShouldContain("Needs: Stone x60, Wood x20, 600g");
-        menu.Buttons("Start").ShouldNotBeEmpty();
+        menu.Buttons("Build").ShouldNotBeEmpty();
         game.World.Sites.ShouldBeEmpty();
 
-        menu.Buttons("Start").First().EmitSignal(BaseButton.SignalName.Pressed);
-        sent.Last().Kind.ShouldBe(CommandKind.Begin);
+        menu.Buttons("Build").First().EmitSignal(BaseButton.SignalName.Pressed);
+        sent.Last().Kind.ShouldBe(CommandKind.Plan);
+        sent.Last().Text.ShouldNotBeEmpty();
+        menu.IsOpen.ShouldBeFalse();
         menu.Words().ShouldNotContain("Barn");
         menu.Words().ShouldNotContain("Manor");
+    }
+
+    /// <summary>The sign shows a card for each thing wanted with what is in and what is carried, drops what is carried into it, and shows nothing it cannot take.</summary>
+    [Test]
+    public void TheSignShowsACardForEachNeed()
+    {
+        game.Services.Settlement.Begin(game.Context, "well");
+        player.Inventory.Remove("wood", player.Inventory.CountOf("wood"));
+        player.Inventory.Add(game.Services.Catalog.Items["stone"], 30);
+        game.World.Money = 250;
+        game.World.Sites["well"].Delivered["stone"] = 20;
+        menu.Open(MenuPage.Site, "well");
+        Refresh();
+
+        menu.Words().ShouldContain("Village Well");
+        menu.Words().ShouldContain("20/60");
+        menu.Words().ShouldContain("0/20");
+        menu.Words().ShouldContain("0/600");
+        menu.Words().ShouldContain("Pack 30");
+        menu.Words().ShouldContain("Purse 250");
+        menu.Buttons("All").Count().ShouldBe(3);
+        menu.Buttons("All").Count(button => !button.Disabled).ShouldBe(2, "there is no wood in the pack");
+
+        menu.Buttons("10").First().EmitSignal(BaseButton.SignalName.Pressed);
+        CommandKind.Deposit.ShouldBe(sent.Last().Kind);
+        (sent.Last().Text, sent.Last().Target, sent.Last().Number).ShouldBe(("well", "stone", 10));
+    }
+
+    /// <summary>The carpenter offers to move a construction that has begun and a building that stands.</summary>
+    [Test]
+    public void TheCarpenterMovesWhatIsBuilt()
+    {
+        game.Services.Settlement.Begin(game.Context, "well");
+        menu.Open(MenuPage.Shop, "rowan");
+        Refresh();
+
+        menu.Buttons("Move").ShouldNotBeEmpty();
+        menu.Buttons("Move").First().EmitSignal(BaseButton.SignalName.Pressed);
+        sent.Last().Kind.ShouldBe(CommandKind.Plan);
+        sent.Last().Text.ShouldBe("move:well");
     }
 
     /// <summary>A chest gives and takes, and closes when it is gone.</summary>

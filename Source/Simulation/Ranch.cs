@@ -58,7 +58,7 @@ internal interface IRanch
 /// <inheritdoc />
 internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library, IMapGenerator generator) : IRanch
 {
-    // Where they stand and stray: the yard below the two buildings, and the open boards inside each.
+    // Where they stand and stray: the yard below the building they live in, which is only a stand-in here for the one that is not built yet, and the open boards inside each.
     private readonly Dictionary<string, (int Left, int Top, int Width, int Height)> grounds = new()
     {
         ["overworld"] = (50, 42, 13, 3),
@@ -375,7 +375,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
                 continue;
             }
 
-            (int left, int top, int width, int height) = Yard(context, animal.Map);
+            (int left, int top, int width, int height) = Yard(context, animal.Map, animal);
             (float x, float y) = movement.Move(context.State.Maps[animal.Map], animal.X, animal.Y, animal.DriftX * seconds, animal.DriftY * seconds);
             x = Math.Clamp(x, left + 0.4f, left + width - 0.4f);
             y = Math.Clamp(y, top + 0.4f, top + height + 0.2f);
@@ -386,8 +386,14 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
     }
 
     // Where they may stray, which outdoors is laid out in the settlement's own coordinates.
-    private (int Left, int Top, int Width, int Height) Yard(ISimContext context, string place)
+    private (int Left, int Top, int Width, int Height) Yard(ISimContext context, string place, AnimalState animal)
     {
+        if (place == "overworld" && context.Catalog.Animals[animal.Kind].Home is { } home && context.State.MapOf("settlement")!.Buildings.FirstOrDefault(raised => raised.Id == home) is { } shelter)
+        {
+            ProjectInfo project = context.Catalog.Projects.First(known => known.Id == home);
+            return (shelter.X, shelter.Y + shelter.Height, shelter.Width, project.Yard);
+        }
+
         (int left, int top, int width, int height) = grounds[place];
         Cell origin = place == "overworld" ? context.State.MapOf("settlement")!.Origin("settlement") : new Cell(0, 0);
         return (left + origin.X, top + origin.Y, width, height);
@@ -407,7 +413,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
     {
         string place = Belongs(context, animal);
         MapState map = place == "overworld" ? context.State.Maps[place] : Shelter(context, place);
-        (int left, int top, int width, int height) = Yard(context, place);
+        (int left, int top, int width, int height) = Yard(context, place, animal);
         List<Cell> free = [.. from y in Enumerable.Range(top, height) from x in Enumerable.Range(left, width) let cell = new Cell(x, y) where !map.IsBlocked(cell) && !context.State.Animals.Any(other => other != animal && other.Map == place && (int)other.X == x && (int)other.Y == y) select cell];
         Cell spot = free.Count > 0 ? free[context.Random.Next(free.Count)] : new Cell(left, top);
         animal.Map = place;

@@ -30,6 +30,9 @@ internal sealed record PlotInfo
     /// <summary>Gets the tile of the map where its sign stands.</summary>
     public required Cell Site { get; init; }
 
+    /// <summary>Gets the ground fenced off for it once construction has been started, or null before that.</summary>
+    public Footprint? Area { get; init; }
+
     /// <summary>Gets a value indicating whether construction has been started, which is what puts its sign up.</summary>
     public bool Started { get; init; }
 

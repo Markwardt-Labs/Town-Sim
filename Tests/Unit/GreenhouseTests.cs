@@ -133,12 +133,14 @@ internal sealed class GreenhouseTests(Node testScene) : TestClass(testScene)
         glass.Soil.Values.Count(soil => soil.Crop == "parsnip").ShouldBe(22);
     }
 
-    /// <summary>The greenhouse of an unbuilt yard is cleared of wild growth but keeps what was placed.</summary>
+    /// <summary>The greenhouse's area is cleared of wild growth, and what was placed just outside it stays.</summary>
     [Test]
     public void TheYardIsSwept()
     {
-        Cell weed = TestAt.Of("settlement", 7, 31);
-        Cell chest = TestAt.Of("settlement", 8, 31);
+        game.Arrive("marigold");
+        Cell at = game.Services.Settlement.Suggest(game.Context, "greenhouse")!.Value;
+        Cell weed = new(at.X + 1, at.Y + 3);
+        Cell chest = new(at.X + 1, at.Y + 4);
         game.Farm.Objects[game.Farm.Index(weed)] = new MapObject { Kind = ObjectKind.Weed, Item = "weed" };
         game.Farm.Objects[game.Farm.Index(chest)] = new MapObject { Kind = ObjectKind.Placed, Item = "chest" };
 

@@ -14,9 +14,9 @@ internal sealed class BuilderRescueTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
-    /// <summary>A ripe crop under a new building comes up as produce and a young one as seed, beside the door.</summary>
+    /// <summary>Planted ground is never built over: the building goes beside it and the crops stay.</summary>
     [Test]
-    public void BuildersRescueCrops()
+    public void PlantedGroundIsNotBuiltOver()
     {
         Cell ripe = TestAt.Of("settlement", 27, 26);
         Cell young = TestAt.Of("settlement", 28, 27);
@@ -25,50 +25,10 @@ internal sealed class BuilderRescueTests(Node testScene) : TestClass(testScene)
 
         Build("well");
 
-        game.Farm.SoilAt(ripe).ShouldBeNull();
-        game.Farm.SoilAt(young).ShouldBeNull();
-        Dropped("parsnip").ShouldBe(1);
-        Dropped("pumpkin_seeds").ShouldBe(1);
-        Dropped("pumpkin").ShouldBe(0);
-        game.State.Drops.Where(drop => drop.Item == "parsnip" || drop.Item == "pumpkin_seeds").ShouldAllBe(drop => game.State.AreaOf(drop) == "settlement" && drop.Y > 28);
-        game.Messages.ShouldContain("The builders dug up what was planted in their way and left it by the door.");
-    }
-
-    /// <summary>A regrowing plant that has already paid out gives no seed back to the builders.</summary>
-    [Test]
-    public void APlantThatHasAlreadyYieldedGivesNoSeedBack()
-    {
-        Cell spent = TestAt.Of("settlement", 28, 27);
-        game.Farm.Soil[game.Farm.Index(spent)] = new SoilState { Crop = "pumpkin", Days = 1, Harvested = true };
-
-        Build("well");
-
-        game.Farm.SoilAt(spent).ShouldBeNull();
-        Dropped("pumpkin_seeds").ShouldBe(0);
-    }
-
-    /// <summary>A young cross-bred flower has no seed to give back.</summary>
-    [Test]
-    public void AYoungCrossBredFlowerHasNoSeedToGiveBack()
-    {
-        CropInfo hybrid = game.Services.Catalog.Crops.Values.First(crop => crop.IsHybrid);
-        Cell young = TestAt.Of("settlement", 28, 27);
-        game.Farm.Soil[game.Farm.Index(young)] = new SoilState { Crop = hybrid.Id, Days = 1 };
-
-        Build("well");
-
-        game.Farm.SoilAt(young).ShouldBeNull();
-        game.State.Drops.ShouldNotContain(drop => drop.Item == hybrid.Id + "_seeds");
-    }
-
-    [Test]
-    public void EmptyBedsAreNotMentioned()
-    {
-        game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 27, 26))] = new SoilState();
-
-        Build("well");
-
-        game.Messages.ShouldNotContain(message => message.Contains("dug up"));
+        game.Farm.SoilAt(ripe)!.Crop.ShouldBe("parsnip");
+        game.Farm.SoilAt(young)!.Crop.ShouldBe("pumpkin");
+        game.State.Drops.ShouldBeEmpty();
+        game.Farm.Buildings.ShouldNotContain(building => building.Covers(ripe) || building.Covers(young));
     }
 
     /// <summary>A married villager starts the day inside the home, not at their old door.</summary>

@@ -74,10 +74,40 @@ internal interface ISettlement
     /// <returns>The plots, in the order they are shown.</returns>
     IReadOnlyList<PlotInfo> Plots(ISimContext context);
 
-    /// <summary>Starts construction of a plot, which puts its sign up. Nothing is paid for it.</summary>
+    /// <summary>Starts construction of a plot, which fences its ground off and puts its sign up. Nothing is paid for it.</summary>
     /// <param name="context">The game.</param>
     /// <param name="plot">The plot.</param>
-    void Begin(ISimContext context, string plot);
+    /// <param name="at">The tile of the top left corner of the construction area, or null to take the first free place near where the building is usually put. Tents and homes ignore it.</param>
+    /// <returns>False when it could not be started: it is not on offer, it is started already or the area is not free.</returns>
+    bool Begin(ISimContext context, string plot, Cell? at = null);
+
+    /// <summary>Works out what a construction area needs to be free and which of its tiles are not.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="plot">The project, started or built or neither.</param>
+    /// <param name="at">The tile of the top left corner of the area.</param>
+    /// <returns>The area, or null when the project is not a building of its own.</returns>
+    PlacementInfo? Layout(ISimContext context, string plot, Cell at);
+
+    /// <summary>Finds the first place a construction area could go, nearest where the building is usually put.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="plot">The project.</param>
+    /// <returns>The top left corner of the area, or null when there is no room.</returns>
+    Cell? Suggest(ISimContext context, string plot);
+
+    /// <summary>Moves a construction area that has been started, or a building that stands, to another free place.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="plot">The project.</param>
+    /// <param name="at">The tile of the top left corner of the new area.</param>
+    /// <returns>False when it is not there to move or the new area is not free.</returns>
+    bool Relocate(ISimContext context, string plot, Cell at);
+
+    /// <summary>Puts some of what a player carries, or of the purse, into a started construction.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who gives.</param>
+    /// <param name="plot">The plot.</param>
+    /// <param name="item">The item, or "gold" for money from the purse.</param>
+    /// <param name="count">How many, or 0 for as many as it still needs and they have.</param>
+    void Deposit(ISimContext context, PlayerState player, string plot, string item, int count);
 
     /// <summary>Opens the screen of the construction sign on a tile, if one stands there.</summary>
     /// <param name="context">The game.</param>
@@ -473,18 +503,112 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     }
 
     /// <inheritdoc />
-    public void Begin(ISimContext context, string plot)
+    public bool Begin(ISimContext context, string plot, Cell? at = null)
     {
-        if (Plot(context, plot) is { Started: false })
+        if (Plot(context, plot) is not { Started: false } open)
         {
-            context.State.World.Sites[plot] = new SiteState();
+            return false;
         }
+
+        MapState map = context.State.MapOf("settlement")!;
+        Footprint area;
+
+        if (context.Catalog.Projects.FirstOrDefault(known => known.Id == plot) is { Site: not null } project)
+        {
+            Cell? corner = at ?? Suggest(context, plot);
+
+            if (corner is not { } chosen || Layout(context, plot, chosen) is not { Valid: true } layout)
+            {
+                return false;
+            }
+
+            area = layout.Area;
+        }
+        else
+        {
+            area = new Footprint(open.Site.X, open.Site.Y, 1, 1);
+        }
+
+        context.State.World.Sites[plot] = new SiteState { X = area.X, Y = area.Y, Width = area.Width, Height = area.Height };
+        Stake(context, map, plot, area);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public PlacementInfo? Layout(ISimContext context, string plot, Cell at)
+    {
+        if (context.Catalog.Projects.FirstOrDefault(known => known.Id == plot) is not { Site: not null } project)
+        {
+            return null;
+        }
+
+        MapState map = context.State.MapOf("settlement")!;
+        HashSet<string> own = [.. Pieces(plot), "site_" + plot];
+        Footprint area = new(at.X, at.Y, project.AreaWidth, project.AreaHeight);
+
+        return new PlacementInfo
+        {
+            Area = area,
+            Building = new Footprint(at.X + project.Wings, at.Y, project.BuildingWidth, project.BuildingHeight),
+            Blocked = new HashSet<Cell>(area.Cells.Where(cell => !Free(context, map, cell, own))),
+        };
+    }
+
+    /// <inheritdoc />
+    public Cell? Suggest(ISimContext context, string plot)
+    {
+        if (context.Catalog.Projects.FirstOrDefault(known => known.Id == plot) is not { Site: { } site } project)
+        {
+            return null;
+        }
+
+        MapState map = context.State.MapOf("settlement")!;
+        Cell usual = new(map.Origin("settlement").X + site.X - project.Wings, map.Origin("settlement").Y + site.Y);
+        RegionInfo region = context.Catalog.Region("settlement")!;
+
+        return (from y in Enumerable.Range(region.Y, region.Height)
+                from x in Enumerable.Range(region.X, region.Width)
+                let corner = new Cell(x, y)
+                orderby Math.Abs(x - usual.X) + Math.Abs(y - usual.Y), y, x
+                where Layout(context, plot, corner) is { Valid: true }
+                select (Cell?)corner).FirstOrDefault();
+    }
+
+    /// <inheritdoc />
+    public bool Relocate(ISimContext context, string plot, Cell at)
+    {
+        WorldFacts world = context.State.World;
+        MapState map = context.State.MapOf("settlement")!;
+
+        if (context.Catalog.Projects.FirstOrDefault(known => known.Id == plot) is not { Site: not null } project || Layout(context, plot, at) is not { Valid: true } layout)
+        {
+            return false;
+        }
+
+        if (world.Sites.TryGetValue(plot, out SiteState? site))
+        {
+            map.Buildings.RemoveAll(building => building.Id == "site_" + plot);
+            site.X = layout.Area.X;
+            site.Y = layout.Area.Y;
+            Stake(context, map, plot, layout.Area);
+            return true;
+        }
+
+        if (!world.Projects.Contains(plot) || !map.Buildings.Any(building => building.Id == Pieces(plot)[0]))
+        {
+            return false;
+        }
+
+        map.Buildings.RemoveAll(building => Pieces(plot).Contains(building.Id));
+        Raise(context, map, project, layout.Area);
+        context.Sound("build", map.Id, layout.Building.X, layout.Building.Y);
+        return true;
     }
 
     /// <inheritdoc />
     public bool Sign(ISimContext context, PlayerState player, MapState map, Cell target)
     {
-        if (map != context.State.MapOf("settlement") || Plots(context).FirstOrDefault(known => known.Started && known.Site == target) is not { } plot)
+        if (map != context.State.MapOf("settlement") || map.BuildingAt(target) is not { } site || !site.Id.StartsWith("site_", StringComparison.Ordinal) || Plot(context, site.Id["site_".Length..]) is not { Started: true } plot)
         {
             return false;
         }
@@ -545,6 +669,46 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
 
         world.Sites[plot] = site;
+        Finish(context, player, plot);
+    }
+
+    /// <inheritdoc />
+    public void Deposit(ISimContext context, PlayerState player, string plot, string item, int count)
+    {
+        if (Plot(context, plot) is not { Started: true } open || !context.State.World.Sites.TryGetValue(plot, out SiteState? site))
+        {
+            return;
+        }
+
+        WorldFacts world = context.State.World;
+        int given;
+
+        if (item == "gold")
+        {
+            given = Math.Min(Math.Min(open.RemainingGold, world.Money), count > 0 ? count : int.MaxValue);
+            world.Money -= given;
+            site.Gold += given;
+        }
+        else if (open.Remaining.TryGetValue(item, out int needed))
+        {
+            given = Math.Min(Math.Min(needed, player.Inventory.CountOf(item)), count > 0 ? count : int.MaxValue);
+            player.Inventory.Remove(item, given);
+            site.Delivered[item] = site.Delivered.GetValueOrDefault(item) + given;
+        }
+        else
+        {
+            return;
+        }
+
+        if (given > 0)
+        {
+            Finish(context, player, plot);
+        }
+    }
+
+    // Tells whoever brought something what is still short, or raises the building when nothing is.
+    private void Finish(ISimContext context, PlayerState player, string plot)
+    {
         PlotInfo now = Plot(context, plot)!;
         context.Sound("build", player.Map, player.X, player.Y);
 
@@ -554,8 +718,47 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             return;
         }
 
-        world.Sites.Remove(plot);
+        MapState map = context.State.MapOf("settlement")!;
+        context.State.World.Sites.Remove(plot);
+        map.Buildings.RemoveAll(building => building.Id == "site_" + plot);
         Complete(context, player, plot, now);
+    }
+
+    // The ids of the buildings a project stands as: the market is two stalls.
+    private string[] Pieces(string project)
+        => project == "market" ? ["market_a", "market_b"] : [project];
+
+    // Whether a tile may be part of a construction area: ordinary open ground inside the settlement with nothing on it but weeds, away from the doorways of homes and the ways out, and with nobody standing on it. The pieces of the one being moved do not count.
+    private bool Free(ISimContext context, MapState map, Cell cell, HashSet<string> own)
+    {
+        RegionInfo region = context.Catalog.Region("settlement")!;
+
+        return map.Contains(cell)
+            && cell.X >= region.X + 2 && cell.X < region.X + region.Width - 2 && cell.Y >= region.Y + 2 && cell.Y < region.Y + region.Height - 2
+            && map.GroundAt(cell) is Ground.Grass or Ground.Dirt or Ground.Path or Ground.Sand
+            && (map.BuildingAt(cell) is not { } standing || own.Contains(standing.Id))
+            && map.ObjectAt(cell) is null or { Kind: ObjectKind.Weed or ObjectKind.Forage }
+            && map.SoilAt(cell) is null
+            && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 3)
+            && !Lot(context, map, cell)
+            && !context.Occupied(map, cell);
+    }
+
+    // The ground round each home's door is kept for its tent and its signs.
+    private bool Lot(ISimContext context, MapState map, Cell cell)
+        => context.Catalog.Villagers.Select(villager => villager.Id).Append("player").Any(owner => generator.DoorOf(owner) is var door && cell.X >= door.X - 4 && cell.X <= door.X + 4 && cell.Y >= door.Y - 5 && cell.Y <= door.Y + 2);
+
+    // Fences a construction area off: it becomes an obstacle of its own, which keeps everything else out of it, and the weeds in it are cleared.
+    private void Stake(ISimContext context, MapState map, string plot, Footprint area)
+    {
+        foreach (Cell cell in area.Cells.Where(cell => map.ObjectAt(cell) is { Kind: ObjectKind.Weed or ObjectKind.Forage }))
+        {
+            map.Objects.Remove(map.Index(cell));
+        }
+
+        map.Buildings.RemoveAll(building => building.Id == "site_" + plot);
+        map.Buildings.Add(new BuildingState { Id = "site_" + plot, Sprite = "site", X = area.X, Y = area.Y, Width = area.Width, Height = area.Height });
+        context.Touch(map);
     }
 
     // What can be built here now, with how much has been brought; null when it is not on offer.
@@ -566,6 +769,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         IReadOnlyDictionary<string, int> delivered = site?.Delivered ?? new Dictionary<string, int>();
         int paid = site?.Gold ?? 0;
         bool started = site is not null;
+        Footprint? area = site is null ? null : new Footprint(site.X, site.Y, site.Width, site.Height);
 
         if (id.StartsWith("tent_", StringComparison.Ordinal))
         {
@@ -573,7 +777,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
             return context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit && recruit.Tier <= BoardTier(context) && IsEligible(context, villager)
                 && !context.State.Villagers[villager].Arrived && !HasHouse(context, villager)
-                    ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent, Gold = recruit.TentGold, Delivered = delivered, Paid = paid, Started = started, Site = Beside(generator.DoorOf(villager), -1) }
+                    ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent, Gold = recruit.TentGold, Delivered = delivered, Paid = paid, Started = started, Area = area, Site = Beside(generator.DoorOf(villager), -1) }
                     : null;
         }
 
@@ -593,6 +797,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                     Delivered = delivered,
                     Paid = paid,
                     Started = started,
+                    Area = area,
                     Site = Beside(generator.DoorOf(villager), 2),
                 }
                 : null;
@@ -621,20 +826,14 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             Delivered = delivered,
             Paid = paid,
             Started = started,
-            Site = project.Site is { } footprint ? new Cell(context.State.MapOf("settlement")!.Origin("settlement").X + footprint.X, context.State.MapOf("settlement")!.Origin("settlement").Y + footprint.Y + footprint.Height) : Beside(generator.DoorOf("player"), 2),
+            Area = area,
+            Site = area?.Sign ?? (project.Site is { } footprint ? new Cell(context.State.MapOf("settlement")!.Origin("settlement").X + footprint.X + (footprint.Width / 2), context.State.MapOf("settlement")!.Origin("settlement").Y + footprint.Y + footprint.Height + project.Yard - 1) : Beside(generator.DoorOf("player"), 2)),
         };
     }
 
     // The tile in front of a door and a few to one side, where a plot's sign stands clear of the doorway.
     private Cell Beside(Cell door, int across)
         => new(door.X + across, door.Y + 1);
-
-    private BuildingState Raised(ISimContext context, string id)
-    {
-        (int x, int y, int width, int height) = context.Catalog.Projects.First(project => project.Id == id).Site!.Value;
-        Cell origin = context.State.MapOf("settlement")!.Origin("settlement");
-        return new BuildingState { Id = id, Sprite = id, X = origin.X + x, Y = origin.Y + y, Width = width, Height = height };
-    }
 
     private bool HasHouse(ISimContext context, string villager)
         => context.State.MapOf("settlement")!.Buildings.Any(building => building.Id == "house_" + villager);
@@ -677,29 +876,10 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 Raise(context, map, generator.House("home", "house_player", world.HomeTier, generator.DoorOf("player")));
                 Remodel(context);
                 break;
-            case "well" or "workshop" or "tavern":
-                Raise(context, map, Raised(context, plot));
-                break;
-            case "coop" or "barn":
-                Raise(context, map, Raised(context, plot));
-                Sweep(context, map, 50, 42, 13, 5);
-                break;
-            case "hutch":
-                Raise(context, map, Raised(context, plot));
-                Sweep(context, map, 33, 34, 8, 6);
-                break;
-            case "greenhouse":
-                Raise(context, map, Raised(context, plot));
-                Sweep(context, map, 1, 28, 8, 5);
-                break;
-            case "stable":
-                Raise(context, map, Raised(context, plot));
-                Sweep(context, map, 1, 35, 8, 6);
-                break;
-            case "market":
-                foreach (int column in (int[])[35, 38])
+            default:
+                if (context.Catalog.Projects.First(known => known.Id == plot) is { Site: not null } project && info.Area is { } area)
                 {
-                    Raise(context, map, new BuildingState { Id = "market" + column, Sprite = column == 35 ? "market_stall" : "market_stall_b", X = map.Origin("settlement").X + column, Y = map.Origin("settlement").Y + 28, Width = 3, Height = 2 });
+                    Raise(context, map, project, area);
                 }
 
                 break;
@@ -735,21 +915,6 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             world.Tier = tier;
             context.Announce($"{world.Name} has grown into a {(tier == 2 ? "hamlet" : tier == 3 ? "village" : "town")}!");
         }
-    }
-
-    // Clears the wild growth from a yard or a way in, leaving whatever the players put there.
-    private void Sweep(ISimContext context, MapState map, int left, int top, int width, int height)
-    {
-        foreach (Cell cell in from y in Enumerable.Range(map.Origin("settlement").Y + top, height) from x in Enumerable.Range(map.Origin("settlement").X + left, width) select new Cell(x, y))
-        {
-            if (map.ObjectAt(cell) is { Kind: ObjectKind.Tree or ObjectKind.Stump or ObjectKind.Rock or ObjectKind.Weed or ObjectKind.Bush or ObjectKind.Sapling or ObjectKind.Forage or ObjectKind.DigSpot or ObjectKind.Keepsake or ObjectKind.RainbowEnd or ObjectKind.FairyRing })
-            {
-                Refund(context, map, map.ObjectAt(cell)!, cell);
-                map.Objects.Remove(map.Index(cell));
-            }
-        }
-
-        context.Touch(map);
     }
 
     // A sapling somebody sowed gives its seed back when the builders pull it up; one that came up by itself does not.
@@ -863,7 +1028,48 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         map.Objects[map.Index(free)] = picture;
     }
 
-    private void Raise(ISimContext context, MapState map, BuildingState building)
+    // Stands a project's building, or its two stalls, on the ground of its area, and sets what refers to it right: the places villagers go to, the way out of its rooms.
+    private void Raise(ISimContext context, MapState map, ProjectInfo project, Footprint area)
+    {
+        Footprint ground = new(area.X + project.Wings, area.Y, project.BuildingWidth, project.BuildingHeight);
+
+        if (project.Id == "market")
+        {
+            Raise(context, map, new BuildingState { Id = "market_a", Sprite = "market_stall", X = ground.X, Y = ground.Y, Width = 3, Height = 2 }, area);
+            Raise(context, map, new BuildingState { Id = "market_b", Sprite = "market_stall_b", X = ground.X + 3, Y = ground.Y, Width = 3, Height = 2 }, area);
+        }
+        else
+        {
+            Raise(context, map, new BuildingState { Id = project.Id, Sprite = project.Id, X = ground.X, Y = ground.Y, Width = ground.Width, Height = ground.Height }, area);
+        }
+
+        BuildingState first = map.Buildings.First(building => building.Id == Pieces(project.Id)[0]);
+        Cell front = new(first.Door.X, first.Door.Y + 1);
+
+        switch (project.Id)
+        {
+            case "tavern" or "well":
+                map.Places["settlement:" + project.Id] = front;
+                break;
+            case "market":
+                map.Places["settlement:market"] = new Cell(first.X + 1, first.Y - 1);
+                break;
+        }
+
+        string room = project.Id == "tavern" ? "tavern_room" : project.Id;
+
+        if (project.Id is "tavern" or "greenhouse" or "coop" or "barn" && context.State.Maps.TryGetValue(room, out MapState? inside))
+        {
+            foreach (Warp way in inside.Warps.Where(way => way.Map == map.Id))
+            {
+                way.To = front;
+            }
+
+            context.Touch(inside);
+        }
+    }
+
+    private void Raise(ISimContext context, MapState map, BuildingState building, Footprint? within = null)
     {
         map.Buildings.RemoveAll(other => other.Id == building.Id);
         map.Buildings.Add(building);
@@ -878,6 +1084,11 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             for (int column = building.X - 1; column <= building.X + building.Width; column++)
             {
                 Cell cell = new(column, row);
+
+                if (within is { } kept && !kept.Contains(cell))
+                {
+                    continue;
+                }
 
                 if (map.ObjectAt(cell) is { Kind: ObjectKind.GiantCrop } giant)
                 {

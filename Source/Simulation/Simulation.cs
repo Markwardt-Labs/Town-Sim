@@ -561,8 +561,35 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Upgrade:
                 economy.Upgrade(context, actor, command.Number);
                 break;
+            case CommandKind.Plan:
+                actor.Placing = command.Text.Length == 0 ? null : command.Text;
+
+                if (actor.Placing is not null)
+                {
+                    context.Events.Add(new SimEvent { Kind = SimEventKind.Place, Player = actor.Id, Map = actor.Map, Text = actor.Placing });
+                }
+
+                break;
             case CommandKind.Begin:
-                settlement.Begin(context, command.Text);
+                if (!Near(actor, command) || !settlement.Begin(context, command.Text, command.Other == 1 ? command.Cell : null))
+                {
+                    context.Toast(actor.Id, "That ground is not free.");
+                    break;
+                }
+
+                actor.Placing = null;
+                break;
+            case CommandKind.Relocate:
+                if (!Near(actor, command) || !settlement.Relocate(context, command.Text, command.Cell))
+                {
+                    context.Toast(actor.Id, "That ground is not free.");
+                    break;
+                }
+
+                actor.Placing = null;
+                break;
+            case CommandKind.Deposit:
+                settlement.Deposit(context, actor, command.Text, command.Target, command.Number);
                 break;
             case CommandKind.Build:
                 settlement.Contribute(context, actor, command.Text);
@@ -820,12 +847,20 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Expedition => actor.Visiting == "samira",
             CommandKind.Errand => actor.Visiting == command.Text,
             CommandKind.Build => actor.Visiting == "site",
-            CommandKind.Begin => actor.Visiting == (command.Text.StartsWith("tent_", StringComparison.Ordinal) || command.Text.StartsWith("upgrade_", StringComparison.Ordinal) ? "board" : "rowan"),
+            CommandKind.Deposit => actor.Visiting == "site",
+            CommandKind.Plan => command.Text.Length == 0 || actor.Visiting == "rowan",
+            CommandKind.Relocate => actor.Placing == "move:" + command.Text,
+            CommandKind.Begin => command.Text.StartsWith("tent_", StringComparison.Ordinal) || command.Text.StartsWith("upgrade_", StringComparison.Ordinal) ? actor.Visiting == "board"
+                : command.Other == 1 ? actor.Placing == command.Text : actor.Visiting == "rowan",
             CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder or CommandKind.Recruit or CommandKind.Feed => actor.Visiting == "board",
             CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo => actor.Visiting == post.Courier,
             CommandKind.Steer or CommandKind.Ascend => actor.Visiting == "airship",
             _ => true,
         };
+
+    // A construction is only put down near the one choosing where.
+    private bool Near(PlayerState actor, PlayerCommand command)
+        => command.Other != 1 && command.Kind == CommandKind.Begin || (MathF.Abs(command.X - actor.X) < 16 && MathF.Abs(command.Y - actor.Y) < 16);
 
     private string Clean(string name)
         => Clip(name, 16) is { Length: > 0 } clipped ? clipped : "Farmer";

@@ -159,6 +159,7 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
         screen.SetProcess(false);
         await TestScene.Frames();
         game.World.Projects.Add("stable");
+        game.Farm.Buildings.Add(new BuildingState { Id = "stable", Sprite = "stable", X = TestAt.Of("settlement", 2, 36).X, Y = TestAt.Of("settlement", 2, 36).Y, Width = 4, Height = 3 });
         game.Stand(player, TestAt.Of("settlement", 20, 44));
         screen._Process(0.05);
         int waiting = Sheets(screen);

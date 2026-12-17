@@ -131,6 +131,10 @@ internal sealed class PlayerState : IPlaced
     [JsonIgnore]
     public string? Visiting { get; set; }
 
+    /// <summary>Gets or sets which construction they are choosing the ground for: a project's identifier, or "move:" and the identifier of one to move. The host lets them put it down only where it was asked.</summary>
+    [JsonIgnore]
+    public string? Placing { get; set; }
+
     /// <summary>Gets or sets the water tile the line is in.</summary>
     public Cell Bobber { get; set; }
 

@@ -41,14 +41,21 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
     private readonly string filled = "jar_";
     private readonly string feed = "slime_feed";
 
-    // The pen below the hutch, as its corners in tiles.
-    private readonly Cell first = new(33, 34);
+    // The pen below the hutch, as its corners in tiles, which are laid out in the settlement's own coordinates.
+    private readonly Cell first = new(32, 34);
     private readonly Cell last = new(40, 37);
 
-    // The pen's corners, which are laid out in the settlement's own coordinates.
+    // The pen's corners: the exterior of the hutch's construction area, wherever it stands.
     private (Cell First, Cell Last) Pen(ISimContext context)
     {
         MapState farm = context.State.MapOf("settlement")!;
+
+        if (farm.Buildings.FirstOrDefault(raised => raised.Id == "hutch") is { } hutch)
+        {
+            Footprint area = context.Catalog.Projects.First(known => known.Id == "hutch").AreaOf(hutch);
+            return (new Cell(area.X, hutch.Y + hutch.Height), new Cell(area.X + area.Width - 1, area.Y + area.Height - 1));
+        }
+
         return (farm.At("settlement", first.X, first.Y), farm.At("settlement", last.X, last.Y));
     }
 

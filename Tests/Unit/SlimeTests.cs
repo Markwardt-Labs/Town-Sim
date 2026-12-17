@@ -132,7 +132,7 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("jar_green").ShouldBe(1);
     }
 
-    /// <summary>The hutch is built by the south path, moving what stood in its way and keeping what was planted.</summary>
+    /// <summary>The hutch is put on free ground beside what stands where it would go, and none of it is disturbed.</summary>
     [Test]
     public void BuildingTheHutchKeepsWhatWasThere()
     {
@@ -153,7 +153,9 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(3500);
         farm.Objects.Count(found => found.Value.Item == "chest" && farm.AreaAt(farm.CellAt(found.Key)) == "settlement").ShouldBe(1);
         farm.ObjectAt(TestAt.Of("settlement", 39, 36))!.Item.ShouldBe("torch");
-        farm.ObjectAt(TestAt.Of("settlement", 35, 35)).ShouldBeNull();
+        farm.ObjectAt(TestAt.Of("settlement", 35, 35))!.Item.ShouldBe("tree_oak");
+        BuildingState hutch = farm.Buildings.Single(building => building.Id == "hutch");
+        game.Services.Catalog.Projects.Single(project => project.Id == "hutch").AreaOf(hutch).Cells.ShouldNotContain(TestAt.Of("settlement", 35, 35));
     }
 
     /// <summary>A slime let in leaves the jar behind, is recorded, eats fiber and then gives its jelly.</summary>
@@ -315,13 +317,14 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
     {
         Build();
         SlimeState slime = Keep("green");
-        Cell origin = game.Farm.Origin("settlement");
+        BuildingState hutch = game.Farm.Buildings.Single(building => building.Id == "hutch");
+        Footprint area = game.Services.Catalog.Projects.Single(project => project.Id == "hutch").AreaOf(hutch);
 
         for (int step = 0; step < 600; step++)
         {
             game.Services.Hutch.Update(game.Context, 0.1f);
-            slime.X.ShouldBeInRange(origin.X + 33, origin.X + 41);
-            slime.Y.ShouldBeInRange(origin.Y + 34, origin.Y + 38);
+            slime.X.ShouldBeInRange(area.X, area.X + area.Width);
+            slime.Y.ShouldBeInRange(hutch.Y + hutch.Height, area.Y + area.Height);
         }
     }
 

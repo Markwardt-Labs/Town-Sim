@@ -204,6 +204,15 @@ internal enum CommandKind
     /// <summary>Give the villager in Text a meal, at the message board.</summary>
     Feed,
 
-    /// <summary>Start construction of the plot in Text, which puts its sign up: a tent or a villager's home at the message board, any other building at the carpenter.</summary>
+    /// <summary>Start construction of the plot in Text, which fences its ground off and puts its sign up: a tent or a villager's home at the message board, any other building at the carpenter. With Other 1 the area's top left corner is the tile at (X, Y), which must be where the player was choosing; otherwise the first free place is taken.</summary>
     Begin,
+
+    /// <summary>Say at the carpenter which building the player will now choose ground for: the project in Text, or "move:" and the project to move one. Empty Text gives it up.</summary>
+    Plan,
+
+    /// <summary>Move the started construction or standing building of the project in Text to the area whose top left corner is the tile at (X, Y), where the player was choosing.</summary>
+    Relocate,
+
+    /// <summary>Put some of what the player carries into the construction in Text: the item in Target, or "gold" for the purse, Number of it, or as much as it needs if Number is 0.</summary>
+    Deposit,
 }

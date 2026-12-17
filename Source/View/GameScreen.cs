@@ -38,6 +38,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private bool forgotten;
     private string stood = "";
     private bool reportedMenu;
+    private string? placing;
+    private PlacementInfo? held;
+    private float heldSeconds;
     private float useSeconds;
     private bool swinging;
     private bool ended;
@@ -208,6 +211,13 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         bool seated = Seated(state, self);
         bool busy = menu.IsOpen || self.Conversation is not null || fishing.IsPlaying || seated;
         (Cell Cell, string Prompt) nearby = Pick(state, self, map);
+        string placed = Place(state, self, map, seconds);
+
+        if (placed.Length > 0)
+        {
+            nearby = (nearby.Cell, placed);
+        }
+
         bool aiming = !busy && !self.Afloat && !self.Flying && self.Held is { } held && Aims(held);
         world.Highlight(Marker && aiming
             ? Ahead(self)
@@ -310,6 +320,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             else if (Seated(state, self))
             {
                 session.Send(new PlayerCommand { Kind = CommandKind.LeaveTable });
+            }
+            else if (placing is not null)
+            {
+                Cancel();
             }
             else
             {
@@ -439,6 +453,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             hud.OpenChat();
             GetViewport().SetInputAsHandled();
+        }
+        else if (placing is not null && (@event.IsActionPressed("interact") || @event.IsActionPressed("use_tool")))
+        {
+            Settle();
         }
         else if (@event.IsActionPressed("use_tool"))
         {
@@ -587,6 +605,65 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         Cell target = Ahead(self);
         useSeconds = 0.38f;
         session.Send(new PlayerCommand { Kind = CommandKind.Use, X = target.X, Y = target.Y });
+    }
+
+    // While a construction's place is chosen, its area is held just ahead of the farmer, and the prompt says whether it can go there.
+    private string Place(GameState state, PlayerState self, MapState map, float seconds)
+    {
+        string plot = placing is null ? "" : placing.StartsWith("move:", StringComparison.Ordinal) ? placing[5..] : placing;
+
+        if (placing is null || services.Catalog.Projects.FirstOrDefault(known => known.Id == plot) is not { Site: not null } project || map != state.MapOf("settlement") || menu.IsOpen || self.Conversation is not null)
+        {
+            held = null;
+            world.Hold(null, null);
+            return "";
+        }
+
+        heldSeconds -= seconds;
+        Cell here = map.Underfoot(self.X, self.Y);
+        int width = project.AreaWidth;
+        int height = project.AreaHeight;
+        Cell at = self.Facing switch
+        {
+            Direction.Left => new Cell(here.X - width, here.Y - (height / 2)),
+            Direction.Right => new Cell(here.X + 1, here.Y - (height / 2)),
+            Direction.Up => new Cell(here.X - (width / 2), here.Y - height),
+            _ => new Cell(here.X - (width / 2), here.Y + 1),
+        };
+
+        if (held is null || held.Area.X != at.X || held.Area.Y != at.Y || heldSeconds <= 0)
+        {
+            held = services.Settlement.Layout(new SimContext(state, services.Catalog, Random.Shared), plot, at);
+            heldSeconds = 0.25f;
+            world.Hold(held, project);
+        }
+
+        return held is null ? "" : held.Valid ? $"E: Place the {project.Name.ToLowerInvariant()}" : "Ground is not free";
+    }
+
+    private void Settle()
+    {
+        if (placing is null || held is not { Valid: true } layout)
+        {
+            return;
+        }
+
+        bool moving = placing.StartsWith("move:", StringComparison.Ordinal);
+        string plot = moving ? placing[5..] : placing;
+        session.Send(new PlayerCommand { Kind = moving ? CommandKind.Relocate : CommandKind.Begin, Text = plot, X = layout.Area.X, Y = layout.Area.Y, Other = 1 });
+        Cancel(false);
+    }
+
+    private void Cancel(bool tell = true)
+    {
+        placing = null;
+        held = null;
+        world.Hold(null, null);
+
+        if (tell)
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.Plan });
+        }
     }
 
     private Cell Ahead(PlayerState self)
@@ -1172,6 +1249,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenSite:
                 menu.Open(MenuPage.Site, happened.Text);
+                break;
+            case SimEventKind.Place:
+                menu.Close();
+                placing = happened.Text;
+                heldSeconds = 0;
                 break;
             case SimEventKind.OpenChest:
                 menu.Open(MenuPage.Chest, "", new Cell((int)happened.X, (int)happened.Y));

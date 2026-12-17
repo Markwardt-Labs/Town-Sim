@@ -206,8 +206,9 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
 
         game.Farm.Buildings.ShouldContain(building => building.Id == "coop");
         game.Farm.Buildings.ShouldContain(building => building.Id == "barn");
-        game.Farm.ObjectAt(TestAt.Of("settlement", 52, 43)).ShouldBeNull();
+        game.Farm.ObjectAt(TestAt.Of("settlement", 52, 43))!.Item.ShouldBe("rock");
         game.Farm.ObjectAt(TestAt.Of("settlement", 60, 44))!.Item.ShouldBe("chest");
+        game.Farm.Buildings.ShouldNotContain(building => building.Covers(TestAt.Of("settlement", 52, 43)) || building.Covers(TestAt.Of("settlement", 60, 44)));
     }
 
     /// <summary>The rancher comes after the seed merchant, the tinker after the smith.</summary>
