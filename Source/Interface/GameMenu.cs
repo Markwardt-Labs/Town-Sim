@@ -6,7 +6,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private PanelContainer panel = null!;
     private FocusHint hint = null!;
     private HBoxContainer tabs = null!;
-    private Control gap = null!;
     private readonly Dictionary<MenuPage, Button> tabButtons = [];
     private ScrollContainer scroll = null!;
     private VBoxContainer pinned = null!;
@@ -103,18 +102,23 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         panel.OffsetTop = -126;
         panel.OffsetBottom = 118;
 
+        // The page's own space is a plain control, so that the close button can hang over the frame's corner instead of taking a row of the page.
+        Control inside = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        panel.AddChild(inside);
         VBoxContainer column = ui.Column(4);
-        panel.AddChild(column);
-        HBoxContainer bar = ui.Row(4);
-        column.AddChild(bar);
+        column.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        inside.AddChild(column);
         tabs = ui.Row(2);
         tabs.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        bar.AddChild(tabs);
-        gap = new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
-        bar.AddChild(gap);
+        column.AddChild(tabs);
         Button close = ui.Button("X", Close);
-        close.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        bar.AddChild(close);
+        close.AnchorLeft = close.AnchorRight = 1;
+        close.AnchorTop = close.AnchorBottom = 0;
+        close.OffsetLeft = 0;
+        close.OffsetRight = 15;
+        close.OffsetTop = -13;
+        close.OffsetBottom = 2;
+        inside.AddChild(close);
 
         foreach (MenuPage page in Tabbed())
         {
@@ -415,7 +419,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         page.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         scroll.AddChild(page);
         tabs.Visible = Tabbed().Contains(Page);
-        gap.Visible = !tabs.Visible;
 
         revealed = state.World.Mission;
         opened = state.World.Cleared.Count > 0;
@@ -1492,7 +1495,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             {
                 List<string> shows = [.. services.Settlement.Lessons(reading, self, info.Id).Select(recipe => services.Catalog.Items[recipe.Output].Name.ToLowerInvariant())];
                 shows.AddRange(services.Catalog.Songs.Where(song => song.Teacher == info.Id && (bond?.Hearts ?? 0) >= song.Hearts && !self.Songs.Contains(song.Id)).Select(song => "the " + song.Name.ToLowerInvariant()));
-                Note(words, $"Can teach: {string.Join(", ", shows)}.", 6, new Color(0.7f, 0.38f, 0), 200);
+                Note(words, $"Can teach: {string.Join(", ", shows)}.", 6, new Color(0.95f, 0.7f, 0.3f), 200);
             }
         }
     }
@@ -1789,9 +1792,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         for (int rung = 0; rung < 10; rung++)
         {
-            ColorRect frame = new() { Color = new Color(0.1f, 0.16f, 0.18f), CustomMinimumSize = new Vector2(8, 8) };
+            ColorRect frame = new() { Color = new Color(0.62f, 0.5f, 0.24f), CustomMinimumSize = new Vector2(8, 8) };
             float filled = rung < level ? 1 : rung == level ? toward : 0;
-            frame.AddChild(new ColorRect { Color = new Color(0.78f, 0.74f, 0.58f), Position = new Vector2(1, 1), Size = new Vector2(6, 6) });
+            frame.AddChild(new ColorRect { Color = new Color(0.1f, 0.16f, 0.18f), Position = new Vector2(1, 1), Size = new Vector2(6, 6) });
 
             if (filled > 0)
             {
@@ -2248,7 +2251,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             cell.TooltipText = string.Join('\n', events.Select(happening => char.ToUpperInvariant(happening.Text[0]) + happening.Text[1..]));
             HBoxContainer inside = services.Ui.Row(2);
             cell.AddChild(inside);
-            Label label = services.Ui.Text(number.ToString(), 7, day < world.Day ? new Color(0.55f, 0.4f, 0.28f) : null);
+            Label label = services.Ui.Text(number.ToString(), 7, day < world.Day ? new Color(0.52f, 0.62f, 0.64f) : null);
             label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             inside.AddChild(label);
 

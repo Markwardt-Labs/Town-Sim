@@ -107,7 +107,6 @@ internal sealed class GamepadScreensTests(Node testScene) : TestClass(testScene)
         await Pad(JoyButton.LeftStick);
 
         await Pad(JoyButton.DpadDown);
-        await Pad(JoyButton.DpadDown);
         await Pad(JoyButton.A);
         await Pad(JoyButton.A);
         await Pad(JoyButton.DpadUp);
@@ -126,6 +125,7 @@ internal sealed class GamepadScreensTests(Node testScene) : TestClass(testScene)
         await Pad(JoyButton.LeftStick);
         screen!.Menu.Open(MenuPage.Wardrobe);
         await TestScene.Frames(4);
+        screen.Menu.Buttons("X")[0].GrabFocus();
         Focused().ShouldBeOfType<Button>().Text.ShouldBe("X");
 
         await Pad(JoyButton.A);

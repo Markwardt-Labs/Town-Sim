@@ -152,7 +152,7 @@ internal interface IUiKit
 /// <inheritdoc />
 internal sealed class UiKit(IArt art) : IUiKit
 {
-    private readonly Color ink = new(0.09f, 0.14f, 0.16f);
+    private readonly Color ink = new(0.94f, 0.92f, 0.82f);
     private readonly Color cream = new(1, 0.95f, 0.84f);
     private readonly string[] pins = ["ui_pin_red", "ui_pin_blue", "ui_pin_gold"];
     private Theme? theme;
@@ -161,13 +161,13 @@ internal sealed class UiKit(IArt art) : IUiKit
     public Theme Theme => theme ??= Build();
 
     /// <inheritdoc />
-    public Color Heading { get; } = new(0.62f, 0.26f, 0.08f);
+    public Color Heading { get; } = new(0.96f, 0.76f, 0.34f);
 
     /// <inheritdoc />
-    public Color Good { get; } = new(0.12f, 0.45f, 0.2f);
+    public Color Good { get; } = new(0.55f, 0.88f, 0.5f);
 
     /// <inheritdoc />
-    public Color Bad { get; } = new(0.74f, 0.14f, 0.12f);
+    public Color Bad { get; } = new(1f, 0.5f, 0.42f);
 
     /// <inheritdoc />
     public Color Light => cream;
@@ -523,10 +523,10 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetStylebox("read_only", "LineEdit", Padded(Frame("ui_field", 2, 3), 4));
         built.SetColor("font_color", "LineEdit", ink);
         built.SetColor("font_selected_color", "LineEdit", ink);
-        built.SetColor("font_uneditable_color", "LineEdit", new Color(0.36f, 0.4f, 0.38f));
-        built.SetColor("font_placeholder_color", "LineEdit", new Color(0.4f, 0.45f, 0.42f, 0.75f));
+        built.SetColor("font_uneditable_color", "LineEdit", new Color(0.62f, 0.68f, 0.66f));
+        built.SetColor("font_placeholder_color", "LineEdit", new Color(0.62f, 0.68f, 0.66f, 0.75f));
         built.SetColor("caret_color", "LineEdit", ink);
-        built.SetColor("selection_color", "LineEdit", new Color(0.24f, 0.6f, 0.55f, 0.4f));
+        built.SetColor("selection_color", "LineEdit", new Color(0.24f, 0.6f, 0.55f, 0.6f));
 
         built.SetIcon("checked", "CheckBox", art.Get("ui_checked"));
         built.SetIcon("unchecked", "CheckBox", art.Get("ui_check"));

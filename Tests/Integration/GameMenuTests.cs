@@ -465,11 +465,11 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Pause);
         Refresh();
 
-        Offered().ShouldBe(["X", "Resume", "Multiplayer", "Settings", "Save and Quit"]);
+        Offered().ShouldBe(["Resume", "Multiplayer", "Settings", "Save and Quit", "X"]);
 
         menu.Press("Save and Quit");
         Refresh();
-        Offered().ShouldBe(["X", "Nevermind", "Main Menu", "Desktop"]);
+        Offered().ShouldBe(["Nevermind", "Main Menu", "Desktop", "X"]);
 
         menu.Press("Main Menu");
         menu.Press("Desktop");
@@ -487,7 +487,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Pause);
         Refresh();
 
-        Offered().ShouldBe(["X", "Resume", "Settings", "Leave"]);
+        Offered().ShouldBe(["Resume", "Settings", "Leave", "X"]);
     }
 
     /// <summary>The settings page shows the title screen's settings, and what is changed is told when it is left.</summary>
