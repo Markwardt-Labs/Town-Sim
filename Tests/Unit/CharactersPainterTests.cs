@@ -701,7 +701,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>A walk swings the arms gently from the front, where each hand keeps the size it has at rest and in each stride one ends two rows below the other, and from behind, where the swung arms are behind the body and show no more of their hands than at rest.</summary>
+    /// <summary>A walk swings the arms gently from the front, where each hand keeps the size it has at rest and in each stride one ends a row below the other, and from behind, where one hand kicks out low clear of the body and the other arm is cut short.</summary>
     [Test]
     public void WalkingSwingsTheArmsGently()
     {
@@ -730,14 +730,17 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                     (int[] left, int[] right) = (Hand(direction, frame, 0), Hand(direction, frame, 8));
                     if (direction == Direction.Up)
                     {
-                        left.Length.ShouldBeLessThanOrEqualTo(rest, $"{body} {direction} {frame}");
-                        right.Length.ShouldBeLessThanOrEqualTo(rest, $"{body} {direction} {frame}");
+                        byte[] behind = Cell(walk, (int)direction, frame);
+                        int edge = Rig.For(look).Width(1) == 8 ? 3 : 4;
+                        int Drawn(int from, int to)
+                            => Enumerable.Range(14, 12).Sum(y => Enumerable.Range(from, to - from).Count(x => behind[(((y * 16) + x) * 4) + 3] != 0));
+                        Math.Abs(Drawn(0, edge) - Drawn(16 - edge, 16)).ShouldBeGreaterThanOrEqualTo(2, $"{body} {direction} {frame}");
                         continue;
                     }
 
                     left.Length.ShouldBe(rest, $"{body} {direction} {frame}");
                     right.Length.ShouldBe(rest, $"{body} {direction} {frame}");
-                    Math.Abs(left.Max() - right.Max()).ShouldBe(2, $"{body} {direction} {frame}");
+                    Math.Abs(left.Max() - right.Max()).ShouldBe(1, $"{body} {direction} {frame}");
                 }
             }
         }
@@ -1659,30 +1662,28 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Grounded(Direction.Up, 1).ShouldNotBe(Grounded(Direction.Up, 3));
     }
 
-    /// <summary>A stride swings one arm long toward the viewer and the other short away from them, from the front and from behind alike, so that walking away the arm swung forward goes out of sight beyond the body.</summary>
+    /// <summary>Walking away, a stride swings one arm back, its hand kicked out low, and the other short, the arm swung forward going out of sight beyond the body, and which is which changes with each stride.</summary>
     [Test]
     public void AStrideSwingsOneArmShortAway()
     {
         CharacterStrip walk = painter.Paint(appearance, "walk");
 
-        // The lowest row drawn at either edge of the picture, where the arms hang, above the feet.
-        (int Left, int Right) Lowest(Direction direction, int frame)
+        // The lowest row drawn in the outer columns on either side, where the arms hang, above the feet.
+        (int Left, int Right) Lowest(int frame)
         {
-            byte[] cell = Cell(walk, (int)direction, frame);
+            byte[] cell = Cell(walk, (int)Direction.Up, frame);
             int Edge(int from, int to)
                 => Enumerable.Range(0, 26).Last(y => Enumerable.Range(from, to - from).Any(x => cell[((y * 16) + x) * 4 + 3] != 0));
-            return (Edge(0, 4), Edge(12, 16));
+            return (Edge(0, 3), Edge(13, 16));
         }
 
         foreach (int frame in (int[])[1, 3])
         {
-            (int left, int right) = Lowest(Direction.Up, frame);
+            (int left, int right) = Lowest(frame);
             Math.Abs(left - right).ShouldBeGreaterThanOrEqualTo(2, $"frame {frame}");
-            (int frontLeft, int frontRight) = Lowest(Direction.Down, frame);
-            (frontLeft > frontRight).ShouldBe(left > right, $"frame {frame}");
         }
 
-        (Lowest(Direction.Up, 1).Left > Lowest(Direction.Up, 1).Right).ShouldNotBe(Lowest(Direction.Up, 3).Left > Lowest(Direction.Up, 3).Right);
+        (Lowest(1).Left > Lowest(1).Right).ShouldNotBe(Lowest(3).Left > Lowest(3).Right);
     }
 
     /// <summary>A stride is not the same picture from behind as from the front: from the front a run's arm swung toward the viewer flares out past the body and a walk's planted foot spreads its toe, while from behind the arm swung back hardly leaves the body and each foot is the square end of its leg.</summary>
@@ -1728,6 +1729,29 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 for (int y = 24; y < 31; y++)
                 {
                     foreach (int x in (int[])[0, 15])
+                    {
+                        cell[(((y * 16) + x) * 4) + 3].ShouldBe((byte)0, $"{name} {frame} at {x}, {y}");
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>A feminine body's arm swung back in profile stays close to the narrow torso, so that no hand or elbow stands out behind the hips like a hip of its own.</summary>
+    [Test]
+    public void AFeminineHandSwungBackDoesNotStandOutBehindTheHips()
+    {
+        foreach ((string name, int columns) in ((string, int)[])[("walk", 3), ("run", 2)])
+        {
+            CharacterStrip strip = painter.Paint(appearance with { Body = BodyType.Feminine, Hair = 0 }, name);
+
+            for (int frame = 0; frame < strip.Frames; frame++)
+            {
+                byte[] cell = Cell(strip, (int)Direction.Right, frame);
+
+                for (int y = 18; y < 26; y++)
+                {
+                    for (int x = 0; x < columns; x++)
                     {
                         cell[(((y * 16) + x) * 4) + 3].ShouldBe((byte)0, $"{name} {frame} at {x}, {y}");
                     }

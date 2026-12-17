@@ -268,8 +268,14 @@ internal sealed class ArmPainter(TopPainter tops)
         (int column, string[] rows) = right && swing > 0 ? (-2, nearForward) : hung[swing];
 
         // The shoulder is level with the one seen from the front.
-        return (x + column + (right ? 0 : 1), s.TorsoTop + 1, Fit(rows, Along(s) - 1));
+        int left = x + column + (right ? 0 : 1);
+
+        return (left, s.TorsoTop + 1, swing < 0 ? Pulled(s, Fit(rows, Along(s) - 1), left, x - 1) : Fit(rows, Along(s) - 1));
     }
+
+    // A slim body's hand swung back stops short of reaching out behind the hips, where on so narrow a torso it reads as a hip sticking out.
+    private static string[] Pulled(Scene s, string[] rows, int left, int farthest)
+        => s.Rig.Slim ? [.. rows.Select(row => new string('.', Math.Max(0, farthest - left - (row.Length - row.TrimStart('.').Length))) + row)] : rows;
 
     // A shorter torso takes rows out of the length of the arm, keeping the shoulder and the hand.
     private string[] Fit(string[] rows, int count)
@@ -404,12 +410,44 @@ internal sealed class ArmPainter(TopPainter tops)
         int toward = Toward(s, swing);
         int resting = s.Rig.HandsOut && !s.Rig.Slim ? -1 : 0;
 
-        // A walk is slow enough to read every pixel, so its arms keep their shape at rest and only end lower or higher.
+        // A walk is slow enough to read every pixel, so its arms keep their length at rest and the hand moves instead: an arm coming toward the viewer brings its hand in across the hip from the front and kicks it out clear of the body from behind, and one going away is shorter, from behind ending in a dark nub as its hand passes out of sight.
         if (s.Pose.Stroll && toward != 0)
         {
-            int at = toward > 0 ? hand + 1 : hand - 1;
-            Sleeve(at - 1, at - hand);
-            Mitten(at, toward > 0 && s.View == Facing.Back ? resting : 0);
+            if (toward < 0 && s.View == Facing.Back)
+            {
+                Sleeve(hand - 2);
+                Put(hand - 1, 1, skin, Tone.Dark);
+            }
+            else if (toward < 0)
+            {
+                Sleeve(hand - 2, -1);
+                Mitten(hand - 1, 0);
+            }
+            else if (s.View == Facing.Back)
+            {
+                Sleeve(hand - 1);
+                Put(hand, 1, skin);
+                Put(hand + 1, 0, skin);
+                Put(hand + 2, 0, skin, Tone.Dark);
+
+                if (!s.Rig.Slim)
+                {
+                    Put(hand + 1, 1, skin);
+                    Put(hand + 2, 1, skin, Tone.Dark);
+                }
+            }
+            else
+            {
+                Sleeve(hand - 1);
+                Put(hand, 2, skin);
+                Put(hand + 1, 2, skin, Tone.Dark);
+
+                if (!s.Rig.Slim)
+                {
+                    Put(hand, 1, skin);
+                    Put(hand + 1, 1, skin, Tone.Dark);
+                }
+            }
 
             return;
         }
@@ -479,7 +517,7 @@ internal sealed class ArmPainter(TopPainter tops)
             int wider = right ? 0 : pump switch { ArmPump.Forward => 1, ArmPump.Back => -1, _ => 0 };
 
             // A child's shorter arm leaves out the top row of the shoulder.
-            return (x + column + wider, s.TorsoTop + 1, s.Rig.Child ? rows[1..] : rows);
+            return (x + column + wider, s.TorsoTop + 1, pump == ArmPump.Back ? Pulled(s, s.Rig.Child ? rows[1..] : rows, x + column + wider, x - 2) : s.Rig.Child ? rows[1..] : rows);
         }
 
         // A short torso has no room for all of the drawing, so rows come out of the arm.
