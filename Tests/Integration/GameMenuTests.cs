@@ -992,6 +992,9 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.All<HBoxContainer>().ShouldContain(need => need.TooltipText == game.Services.Catalog.Items[task.Needs.Keys.First()].Name);
 
         menu.All<Button>().Where(button => button.ThemeTypeVariation == "Cover").ShouldNotBeEmpty();
+        Button cover = menu.All<Button>().First(button => button.ThemeTypeVariation == "Cover");
+        cover.TooltipText.ShouldNotBeEmpty();
+        cover.GetParent<PanelContainer>().GetThemeStylebox("panel").GetContentMargin(Side.Left).ShouldBe(0);
         menu.Open(MenuPage.Task, task.Id);
         Refresh();
         menu.Words().ShouldContain(game.Services.Settlement.Unlocks(game.Context, task)[0]);

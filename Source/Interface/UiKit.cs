@@ -71,22 +71,19 @@ internal interface IUiKit
     PanelContainer Day(bool today);
 
     /// <summary>Makes a note of paper for a cork board, with a pin through its top.</summary>
-    /// <param name="pin">Which pin, so that neighboring notes use different colors.</param>
     /// <param name="body">The column under the pin, for what is written on the note.</param>
     /// <returns>The note.</returns>
-    PanelContainer Pinned(int pin, out VBoxContainer body);
+    PanelContainer Pinned(out VBoxContainer body);
 
     /// <summary>Makes a bright flyer for a cork board, with a pin through its top, that stands out from the notes around it.</summary>
-    /// <param name="pin">Which pin, so that neighboring flyers use different colors.</param>
     /// <param name="body">The column under the pin, for what is written on the flyer.</param>
     /// <returns>The flyer.</returns>
-    PanelContainer Flyer(int pin, out VBoxContainer body);
+    PanelContainer Flyer(out VBoxContainer body);
 
     /// <summary>Makes a large, ornate flyer for a cork board, with a pin through its top and roomier margins, for what matters most on the board.</summary>
-    /// <param name="pin">Which pin, so that neighboring flyers use different colors.</param>
     /// <param name="body">The column under the pin, for what is written on the flyer.</param>
     /// <returns>The flyer.</returns>
-    PanelContainer Fancy(int pin, out VBoxContainer body);
+    PanelContainer Fancy(out VBoxContainer body);
 
     /// <summary>Makes a button with nothing of its own to see, to lay over a flyer so that the whole of it can be pressed or reached with a pad.</summary>
     /// <param name="pressed">What it does.</param>
@@ -172,7 +169,6 @@ internal sealed class UiKit(IArt art) : IUiKit
 {
     private readonly Color ink = new(0.94f, 0.92f, 0.82f);
     private readonly Color cream = new(1, 0.95f, 0.84f);
-    private readonly string[] pins = ["ui_pin_red", "ui_pin_blue", "ui_pin_gold"];
     private Theme? theme;
 
     /// <inheritdoc />
@@ -284,34 +280,16 @@ internal sealed class UiKit(IArt art) : IUiKit
         => new() { Theme = Theme, ThemeTypeVariation = today ? "Today" : "Strip" };
 
     /// <inheritdoc />
-    public PanelContainer Pinned(int pin, out VBoxContainer body)
-    {
-        PanelContainer paper = new() { Theme = Theme, ThemeTypeVariation = "Note", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
-        body = Column(2);
-        paper.AddChild(body);
-        body.AddChild(Pin(pin));
-        return paper;
-    }
+    public PanelContainer Pinned(out VBoxContainer body)
+        => Paper("Note", new Vector4(4, 3, 4, 4), 2, out body);
 
     /// <inheritdoc />
-    public PanelContainer Flyer(int pin, out VBoxContainer body)
-    {
-        PanelContainer paper = new() { Theme = Theme, ThemeTypeVariation = "Flyer", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
-        body = Column(2);
-        paper.AddChild(body);
-        body.AddChild(Pin(pin));
-        return paper;
-    }
+    public PanelContainer Flyer(out VBoxContainer body)
+        => Paper("Flyer", new Vector4(5, 4, 5, 5), 2, out body);
 
     /// <inheritdoc />
-    public PanelContainer Fancy(int pin, out VBoxContainer body)
-    {
-        PanelContainer paper = new() { Theme = Theme, ThemeTypeVariation = "FlyerFancy", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
-        body = Column(3);
-        paper.AddChild(body);
-        body.AddChild(Pin(pin));
-        return paper;
-    }
+    public PanelContainer Fancy(out VBoxContainer body)
+        => Paper("FlyerFancy", new Vector4(10, 6, 10, 9), 3, out body);
 
     /// <inheritdoc />
     public Button Cover(Action pressed)
@@ -321,11 +299,27 @@ internal sealed class UiKit(IArt art) : IUiKit
         return cover;
     }
 
+    // The paper's own frame has no margin, so that a cover laid over it takes in the whole of the paper, edge included; the margin is the inner container's. Margins are left, top, right and bottom.
+    private PanelContainer Paper(string variation, Vector4 margins, int gap, out VBoxContainer body)
+    {
+        PanelContainer paper = new() { Theme = Theme, ThemeTypeVariation = variation, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+        MarginContainer inner = new() { MouseFilter = Control.MouseFilterEnum.Ignore };
+        inner.AddThemeConstantOverride("margin_left", (int)margins.X);
+        inner.AddThemeConstantOverride("margin_top", (int)margins.Y);
+        inner.AddThemeConstantOverride("margin_right", (int)margins.Z);
+        inner.AddThemeConstantOverride("margin_bottom", (int)margins.W);
+        paper.AddChild(inner);
+        body = Column(gap);
+        inner.AddChild(body);
+        body.AddChild(Pin());
+        return paper;
+    }
+
     // The pin sits high, its head standing clear of the paper's top edge.
-    private Control Pin(int pin)
+    private Control Pin()
     {
         Control holder = new() { CustomMinimumSize = new Vector2(9, 3), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
-        TextureRect head = Picture(art.Get(pins[Math.Abs(pin) % pins.Length]), new Vector2(9, 10));
+        TextureRect head = Picture(art.Get("ui_pin_gold"), new Vector2(9, 10));
         head.Position = new Vector2(0, -7);
         holder.AddChild(head);
         return holder;
@@ -500,24 +494,15 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetStylebox("panel", "Cork", cork);
         built.SetTypeVariation("Note", "PanelContainer");
         StyleBoxTexture note = Frame("ui_note", 4, 3);
-        note.ContentMarginRight = 4;
-        note.ContentMarginBottom = 4;
-        note.ContentMarginLeft = 4;
-        note.ContentMarginTop = 3;
+        note.SetContentMarginAll(0);
         built.SetStylebox("panel", "Note", note);
         built.SetTypeVariation("Flyer", "PanelContainer");
         StyleBoxTexture flyer = Frame("ui_flyer", 4, 4);
-        flyer.ContentMarginRight = 5;
-        flyer.ContentMarginBottom = 5;
-        flyer.ContentMarginLeft = 5;
-        flyer.ContentMarginTop = 4;
+        flyer.SetContentMarginAll(0);
         built.SetStylebox("panel", "Flyer", flyer);
         built.SetTypeVariation("FlyerFancy", "Flyer");
         StyleBoxTexture fancy = Frame("ui_flyer", 4, 4);
-        fancy.ContentMarginRight = 10;
-        fancy.ContentMarginBottom = 9;
-        fancy.ContentMarginLeft = 10;
-        fancy.ContentMarginTop = 6;
+        fancy.SetContentMarginAll(0);
         built.SetStylebox("panel", "FlyerFancy", fancy);
         built.SetTypeVariation("Cover", "Button");
         built.SetStylebox("normal", "Cover", new StyleBoxEmpty());

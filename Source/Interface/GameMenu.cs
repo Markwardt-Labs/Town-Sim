@@ -2804,11 +2804,20 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             boardTab = 0;
         }
 
-        page.AddChild(new Control { CustomMinimumSize = new Vector2(0, 5) });
+        MarginContainer margin = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+
+        foreach (string side in (string[])["margin_left", "margin_top", "margin_right", "margin_bottom"])
+        {
+            margin.AddThemeConstantOverride(side, 8);
+        }
+
+        page.AddChild(margin);
+        VBoxContainer inside = services.Ui.Column(3);
+        margin.AddChild(inside);
         GridContainer notes = new() { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         notes.AddThemeConstantOverride("h_separation", 6);
         notes.AddThemeConstantOverride("v_separation", 9);
-        page.AddChild(notes);
+        inside.AddChild(notes);
 
         if (boardTab == 1)
         {
@@ -2819,7 +2828,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             if (notes.GetChildCount() == 0)
             {
-                Note(page, "No tasks are asked yet.", 7);
+                Note(inside, "No tasks are asked yet.", 7);
             }
 
             return;
@@ -2845,7 +2854,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Flyer(GridContainer flyers, SimContext reading, RecruitInfo recruit)
     {
         VillagerInfo info = services.Catalog.Villager(recruit.Villager)!;
-        PanelContainer paper = services.Ui.Fancy(recruit.Villager.Length, out VBoxContainer body);
+        PanelContainer paper = services.Ui.Fancy(out VBoxContainer body);
         flyers.AddChild(paper);
         HBoxContainer head = services.Ui.Row(5);
         body.AddChild(head);
@@ -2874,7 +2883,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Neighbor(GridContainer notes, GameState state, PlayerState self, SimContext reading, VillagerInfo info)
     {
         VillagerState neighbor = state.Villagers[info.Id];
-        PanelContainer paper = services.Ui.Flyer(info.Id.Length, out VBoxContainer body);
+        PanelContainer paper = services.Ui.Flyer(out VBoxContainer body);
         notes.AddChild(paper);
         HBoxContainer head = services.Ui.Row(4);
         body.AddChild(head);
@@ -2956,7 +2965,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         VillagerInfo info = services.Catalog.Villager(task.Villager)!;
         bool ready = state.World.Ready.Contains(task.Id);
         Dictionary<string, int> brought = state.World.Brought.GetValueOrDefault(task.Id) ?? [];
-        PanelContainer paper = services.Ui.Pinned(task.Id.Length, out VBoxContainer body);
+        PanelContainer paper = services.Ui.Pinned(out VBoxContainer body);
         notes.AddChild(paper);
         HBoxContainer head = services.Ui.Row(3);
         body.AddChild(head);
@@ -2987,7 +2996,35 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             }
         }
 
-        paper.AddChild(services.Ui.Cover(() => Open(MenuPage.Task, task.Id)));
+        Button cover = services.Ui.Cover(() => Open(MenuPage.Task, task.Id));
+        cover.TooltipText = Purpose(task, ready);
+        paper.AddChild(cover);
+    }
+
+    // The cover hides the item tooltips, so what the task wants is part of its own.
+    private string Purpose(TaskInfo task, bool ready)
+    {
+        List<string> lines = [];
+        lines.AddRange(services.Catalog.Recruits.Where(recruit => recruit.Task == task.Id).Select(recruit => services.Catalog.Villager(recruit.Villager)!).Select(info => $"{info.Name}, {info.Role}, may be asked to move in."));
+        lines.AddRange(services.Catalog.Obstacles.Where(obstacle => obstacle.Task == task.Id).Select(obstacle => $"{obstacle.Name} can be cleared."));
+        lines.AddRange(services.Catalog.Projects.Where(project => project.Task == task.Id).Select(project => $"{project.Name}: {project.Description}"));
+
+        if (task.Raises > 0)
+        {
+            lines.Add($"{services.Catalog.Villager(task.Villager)!.Name}'s {services.Catalog.Upgrades[task.Raises - 1].Name.ToLowerInvariant()}: a better home, furnished further, with more goods in their shop.");
+        }
+
+        if (lines.Count == 0)
+        {
+            lines.AddRange(services.Catalog.Tasks.Where(next => next.After.Contains(task.Id)).Select(next => $"Leads to {next.Title.ToLowerInvariant()}."));
+        }
+
+        if (!ready)
+        {
+            lines.Add($"Wants {string.Join(", ", task.Needs.Select(need => $"{need.Value} {services.Catalog.Items[need.Key].Name.ToLowerInvariant()}"))}.");
+        }
+
+        return string.Join("\n", lines);
     }
 
     // What a task wants, as at a construction: each thing, how much is in, and what to put in of what is carried.
