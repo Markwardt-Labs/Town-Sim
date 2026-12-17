@@ -47,6 +47,12 @@ internal sealed class ToolPainter
     public bool Has(string? item)
         => item is not null && (families.Contains(Family(item).Name) || morsels.ContainsKey(item));
 
+    /// <summary>Tells whether a tool's head, guard or spout lies in the plane of the swing, so that it points forward and back of the character and is drawn end on from the front or behind.</summary>
+    /// <param name="item">The item's identifier.</param>
+    /// <returns>True for a hoe, axe, pickaxe, war hammer, sword or watering can; a spear, net and rod look the same from every side.</returns>
+    public bool Headed(string item)
+        => Family(item).Name is "hoe" or "axe" or "pickaxe" or "war_hammer" or "sword" or "gladius" or "khopesh" or "obsidian_blade" or "watering_can";
+
     /// <summary>Splits an item into its family and its tier, 0 for the plain one and 1 to 3 for copper, iron and gold.</summary>
     /// <param name="item">The item's identifier, such as "hoe_2".</param>
     /// <returns>The family, such as "hoe", and the tier.</returns>
@@ -63,9 +69,10 @@ internal sealed class ToolPainter
     /// <param name="grip">The hand, in pixel edges of the body's cell.</param>
     /// <param name="direction">The way the business end points on the screen, right and down; it need not be a unit length.</param>
     /// <param name="reach">How much of its length shows, 1 for a tool pointing across the view and less when it points at or away from the viewer.</param>
+    /// <param name="across">Where the head's own axis lands on the screen, per pixel of the head's width, or null to turn it square to the direction; a head that points at the viewer or away is drawn end on.</param>
     /// <param name="target">The cell, <see cref="CellWidth" /> by <see cref="CellHeight" />, whose body sits at <see cref="Margin" /> from the left and top.</param>
     /// <returns>Where the business end lands on the cell, in pixels from its left and top.</returns>
-    public (float X, float Y) Paint(Scene s, string item, (float X, float Y) grip, (float X, float Y) direction, float reach, Pixmap target)
+    public (float X, float Y) Paint(Scene s, string item, (float X, float Y) grip, (float X, float Y) direction, float reach, (float X, float Y)? across, Pixmap target)
     {
         (string family, int tier) = Family(item);
         float length = MathF.Sqrt((direction.X * direction.X) + (direction.Y * direction.Y));
@@ -76,6 +83,8 @@ internal sealed class ToolPainter
         {
             (nx, ny) = (-nx, -ny);
         }
+
+        (float X, float Y)? facing = across;
 
         float k = Math.Clamp(reach, 0.45f, 1f);
         float ox = grip.X + Margin;
@@ -113,23 +122,48 @@ internal sealed class ToolPainter
         {
             case "hoe":
                 Shaft(-2f, 12f, w);
-                Plate(metal, m, (10.4f, -1f), (12.6f, -1f), (12.6f, 5.2f), (10.4f, 5.2f));
+
+                if (facing is { } hoe)
+                {
+                    EndOn(metal, m, At(11.4f, 0f), hoe, 0.9f, 5.2f, 1.7f, 1.7f);
+                }
+                else
+                {
+                    Plate(metal, m, (10.4f, -1f), (12.6f, -1f), (12.6f, 5.2f), (10.4f, 5.2f));
+                }
+
                 break;
             case "axe":
                 Shaft(-2f, 12f, w);
-                Plate(metal, m, (9.4f, -1.2f), (12.4f, -1.2f), (12.4f, 0.2f), (13.6f, 5f), (8.2f, 5f), (9.4f, 0.2f));
+
+                if (facing is { } axe)
+                {
+                    EndOn(metal, m, At(10.8f, 0f), axe, 1.4f, 5f, 1.5f, 2.4f);
+                }
+                else
+                {
+                    Plate(metal, m, (9.4f, -1.2f), (12.4f, -1.2f), (12.4f, 0.2f), (13.6f, 5f), (8.2f, 5f), (9.4f, 0.2f));
+                }
+
                 break;
             case "pickaxe":
                 Shaft(-2f, 12f, w);
 
-                foreach (int side in new[] { -1, 1 })
+                if (facing is { } pick)
                 {
-                    Plate(metal, m, (11.4f, 0f), (12.6f, 0f), (12.6f, side * 2f), (11.8f, side * 4.4f), (9.8f, side * 5.4f), (10.4f, side * 3.6f), (10.8f, side * 2f));
+                    EndOn(metal, m, At(11.6f, 0f), pick, 1.6f, 5.4f, 2.1f, 0.7f);
+                }
+                else
+                {
+                    foreach (int side in new[] { -1, 1 })
+                    {
+                        Plate(metal, m, (11.4f, 0f), (12.6f, 0f), (12.6f, side * 2f), (11.8f, side * 4.4f), (9.8f, side * 5.4f), (10.4f, side * 3.6f), (10.8f, side * 2f));
+                    }
                 }
 
                 break;
             case "sword" or "gladius" or "khopesh" or "obsidian_blade":
-                Sword(family, tier, wood, metal, w, m, At);
+                Sword(family, tier, wood, metal, w, m, At, facing);
                 break;
             case "spear":
                 Shaft(-3f, 13f, w);
@@ -137,7 +171,16 @@ internal sealed class ToolPainter
                 break;
             case "war_hammer":
                 Shaft(-2f, 12f, w);
-                Plate(metal, m, (10f, -3.2f), (13.2f, -3.2f), (13.2f, 3.2f), (10f, 3.2f));
+
+                if (facing is { } hammer)
+                {
+                    EndOn(metal, m, At(11.6f, 0f), hammer, 3.2f, 3.2f, 2.1f, 2.1f);
+                }
+                else
+                {
+                    Plate(metal, m, (10f, -3.2f), (13.2f, -3.2f), (13.2f, 3.2f), (10f, 3.2f));
+                }
+
                 break;
             case "net":
                 Shaft(-2f, 10f, w);
@@ -147,7 +190,7 @@ internal sealed class ToolPainter
                 Rod(fine, At, s, ax, family == "rod");
                 break;
             case "watering_can":
-                Can(wood, metal, fine, w, m, At, s, ax);
+                Can(wood, metal, fine, w, m, At, s, ax, facing);
                 break;
         }
 
@@ -157,7 +200,23 @@ internal sealed class ToolPainter
         return At(16f, 0f);
     }
 
-    private void Sword(string family, int tier, Layer wood, Layer metal, int w, int m, Func<float, float, (float X, float Y)> at)
+    // A head seen along its own axis, from before the figure or behind it: a block on the shaft's end with the spike or blade running out toward the viewer (down) or away (up), shortened by the angle.
+    private void EndOn(Layer metal, int mat, (float X, float Y) at, (float X, float Y) outward, float behind, float ahead, float baseHalf, float endHalf)
+    {
+        float up = outward.Y < 0f ? -1f : 1f;
+        float foreshort = MathF.Abs(outward.Y);
+        float near = -behind * foreshort;
+        float far = ahead * foreshort;
+        metal.Polygon(
+        [
+            (at.X - baseHalf, at.Y + (up * MathF.Min(near, -1.2f))),
+            (at.X + baseHalf, at.Y + (up * MathF.Min(near, -1.2f))),
+            (at.X + endHalf, at.Y + (up * MathF.Max(far, 0.9f))),
+            (at.X - endHalf, at.Y + (up * MathF.Max(far, 0.9f))),
+        ], mat);
+    }
+
+    private void Sword(string family, int tier, Layer wood, Layer metal, int w, int m, Func<float, float, (float X, float Y)> at, (float X, float Y)? facing)
     {
         Ramp blade = family switch
         {
@@ -171,6 +230,20 @@ internal sealed class ToolPainter
         (float x0, float y0) = at(-2f, 0f);
         (float x1, float y1) = at(1.5f, 0f);
         wood.Stroke(x0, y0, x1, y1, 1, (d, e) => w);
+
+        if (facing is { } end)
+        {
+            EndOn(metal, guard, at(2f, 0f), end, 4f, 4f, 1.6f, 1.6f);
+            metal.Polygon([at(2.8f, -1.2f), at(family == "khopesh" ? 12.6f : 12f, -1.2f), at(15f, 0f), at(family == "khopesh" ? 12.6f : 12f, 1.2f), at(2.8f, 1.2f)], bladeMat);
+
+            if (family == "khopesh")
+            {
+                EndOn(metal, bladeMat, at(12.4f, 0f), end, 0.5f, 3.4f, 1.1f, 0.8f);
+            }
+
+            return;
+        }
+
         metal.Polygon([at(1.2f, -3f), at(2.8f, -3f), at(2.8f, 3f), at(1.2f, 3f)], guard);
 
         if (family == "khopesh")
@@ -261,9 +334,24 @@ internal sealed class ToolPainter
         }
     }
 
-    private void Can(Layer wood, Layer metal, Layer fine, int w, int m, Func<float, float, (float X, float Y)> at, Scene s, float ax)
+    private void Can(Layer wood, Layer metal, Layer fine, int w, int m, Func<float, float, (float X, float Y)> at, Scene s, float ax, (float X, float Y)? facing)
     {
         int spout = metal.Register(Ramp.Flat(Rgba.Parse("7c8498")));
+
+        if (facing is { } end)
+        {
+            (float cx, float cy) = at(2f, 0f);
+            metal.Polygon([(cx - 2.8f, cy - 2.4f), (cx + 2.8f, cy - 2.4f), (cx + 2.8f, cy + 2.4f), (cx - 2.8f, cy + 2.4f)], m);
+            EndOn(metal, spout, (cx, cy), end, 0f, 4.5f, 0.9f, 0.7f);
+            float top = end.Y > 0f ? cy - 3.6f : cy - 1.4f;
+            float foot = end.Y > 0f ? cy - 2.4f : cy + 1.4f;
+            wood.Stroke(cx - 1.5f, foot, cx - 1.5f, top, 1, (d, e) => w);
+            wood.Stroke(cx - 1.5f, top, cx + 1.5f, top, 1, (d, e) => w);
+            wood.Stroke(cx + 1.5f, top, cx + 1.5f, foot, 1, (d, e) => w);
+            Drops(fine, s, at, ax);
+            return;
+        }
+
         metal.Polygon([at(-2f, -2.8f), at(5f, -2.8f), at(5f, 2.8f), at(-2f, 2.8f)], m);
         metal.Polygon([at(4.6f, 0.2f), at(9.8f, -1.6f), at(10.4f, -0.4f), at(5f, 2.6f)], spout);
         metal.Polygon([at(9.8f, -2.8f), at(11.2f, -2.8f), at(11.2f, 1f), at(9.8f, 1f)], spout);
@@ -275,6 +363,11 @@ internal sealed class ToolPainter
         wood.Stroke(hx1, hy1, hx2, hy2, 1, (d, e) => w);
         wood.Stroke(hx2, hy2, hx3, hy3, 1, (d, e) => w);
 
+        Drops(fine, s, at, ax);
+    }
+
+    private void Drops(Layer fine, Scene s, Func<float, float, (float X, float Y)> at, float ax)
+    {
         int drops = (int)MathF.Round(6f * s.Pose.Pour);
 
         if (drops > 0)

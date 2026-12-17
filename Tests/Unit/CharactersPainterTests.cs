@@ -813,6 +813,43 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         beyond.ShouldBeTrue();
     }
 
+    /// <summary>A pickaxe's head lies along the swing, so seen from the front or behind its spikes point at the viewer or away and it is no wider than the shaft and its block, where in profile the two spikes spread wide.</summary>
+    [Test]
+    public void APickaxeHeadPointsOutwardSeenFromFrontAndBehind()
+    {
+        CharacterStrip strip = painter.Paint(appearance, "pickaxe", null, "pickaxe_2");
+
+        int Spread(Direction row, int frame)
+        {
+            int low = strip.ToolWidth;
+            int high = -1;
+
+            for (int y = 0; y < strip.ToolHeight; y++)
+            {
+                for (int x = 0; x < strip.ToolWidth; x++)
+                {
+                    int at = ((((((int)row * strip.ToolHeight) + y) * strip.Frames * strip.ToolWidth)) + (frame * strip.ToolWidth) + x) * 4;
+
+                    if (strip.Tools![at + 3] != 0)
+                    {
+                        low = Math.Min(low, x);
+                        high = Math.Max(high, x);
+                    }
+                }
+            }
+
+            return high - low + 1;
+        }
+
+        IEnumerable<int> frames = Enumerable.Range(0, strip.Frames);
+        frames.Max(frame => Spread(Direction.Left, frame)).ShouldBeGreaterThan(10);
+
+        foreach (Direction row in new[] { Direction.Down, Direction.Up })
+        {
+            frames.Max(frame => Spread(row, frame)).ShouldBeLessThan(8);
+        }
+    }
+
     /// <summary>Every tool and weapon with a prop shows in the side view of the animation that swings it, in every frame it is shown, and its left view is the mirror of its right.</summary>
     [Test]
     public void EveryToolPropIsPainted()

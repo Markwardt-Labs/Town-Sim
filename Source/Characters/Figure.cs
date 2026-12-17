@@ -125,7 +125,7 @@ internal sealed class Figure
         Vec3 d = s.Pose.ToolDir;
         float full = MathF.Sqrt((d.F * d.F) + (d.U * d.U) + (s.View == Facing.Side ? 0f : d.S * d.S));
         float reach = (s.View == Facing.Side ? null : s.Pose.Extend) ?? (full < 0.01f ? 0.45f : MathF.Sqrt((tx * tx) + (ty * ty)) / full);
-        (float X, float Y) tip = tools.Paint(s, tool, (hx, hy), (tx, ty), reach, cell);
+        (float X, float Y) tip = tools.Paint(s, tool, (hx, hy), (tx, ty), reach, Across(s, tool), cell);
 
         if (!s.Pose.ToolBehind)
         {
@@ -147,6 +147,23 @@ internal sealed class Figure
         }
 
         return (cell, tip);
+    }
+
+    // The head of a pick or an axe lies in the plane of the swing, so from the front or behind its spikes point at the viewer or away, which on the screen is down or up, never across the body as in profile.
+    private (float X, float Y)? Across(Scene s, string tool)
+    {
+        Vec3 d = s.Pose.ToolDir;
+        float length = MathF.Sqrt((d.F * d.F) + (d.U * d.U));
+
+        if (s.View == Facing.Side || !tools.Headed(tool) || length < 0.01f)
+        {
+            return null;
+        }
+
+        float shown = MathF.Abs(d.F + (s.View == Facing.Front ? 0.5f : -0.5f) * d.U) / length;
+        float foreshort = Math.Max(0.5f, shown);
+
+        return (0f, s.View == Facing.Front ? foreshort : -foreshort);
     }
 
     // An arm over the torso takes a firm line, to stand out from a shirt or skin of much the same colour. In profile only the near one is painted here.
