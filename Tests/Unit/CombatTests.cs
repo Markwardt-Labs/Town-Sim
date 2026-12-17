@@ -172,49 +172,49 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         game.State.Enemies.ShouldContain(enemy => enemy.Kind == "golem");
     }
 
-    /// <summary>Without a warden a slime or two creep in of an evening, never more than two in a night, and with one they stay away.</summary>
+    /// <summary>No enemy comes into the settlement of an evening, with a warden or without.</summary>
     [Test]
-    public void EveningsBringAFewSlimesWithoutAWarden()
+    public void NoEveningBringsAnythingIntoTheSettlement()
     {
         game.World.Day = 2;
         game.State.Phase = DayPhase.Evening;
         game.Run(100);
-        game.State.Enemies.Count(enemy => game.State.AreaOf(enemy) == "settlement").ShouldBe(2);
-
-        game.State.Enemies.Clear();
-        game.Run(100);
-        game.State.Enemies.ShouldNotContain(enemy => game.State.AreaOf(enemy) == "settlement");
-
-        game.State.Enemies.Clear();
-        game.Arrive("sable");
-        game.World.Day = 3;
-        game.Run(60);
         game.State.Enemies.ShouldNotContain(enemy => game.State.AreaOf(enemy) == "settlement");
     }
 
-    /// <summary>Saving and loading does not let an evening's slimes call again, nor start the wait for them over.</summary>
+    /// <summary>A flier waiting just outside the settlement neither goes in after a farmer there nor hurts them, however long it hangs about.</summary>
     [Test]
-    public void ALoadedEveningRemembersItsSlimes()
+    public void ABeastOutsideCannotReachAFarmerInTheSettlement()
     {
-        game.World.Day = 2;
-        game.State.Phase = DayPhase.Evening;
-        game.Run(25);
-        game.State.SlimeVisits.ShouldBe(1);
-        float wait = game.State.SlimeSeconds;
+        MapState map = game.Farm;
+        Cell inside = default;
+        Cell outside = default;
 
-        GameState loaded = game.Services.Json.Read<GameState>(game.Services.Json.Write(game.State));
-        loaded.SlimeSeconds.ShouldBe(wait);
-        loaded.SlimeVisits = 2;
-        loaded.Enemies.Clear();
-        ISimulation again = game.Services.Simulations.Create(loaded);
-        again.Join(player.Name);
-
-        for (int second = 0; second < 100; second++)
+        foreach (Cell cell in new Zone(map, "settlement").Cells)
         {
-            again.Step(1);
+            Cell beyond = new(cell.X + 1, cell.Y);
+
+            if (map.Contains(beyond) && map.AreaAt(beyond) != "settlement" && !map.IsBlocked(cell))
+            {
+                (inside, outside) = (cell, beyond);
+                break;
+            }
         }
 
-        loaded.Enemies.ShouldNotContain(enemy => game.State.AreaOf(enemy) == "settlement");
+        game.Clear(map, inside, 1);
+        game.Stand(player, inside);
+        EnemyState wisp = Spawn("wisp", outside);
+        wisp.X = outside.X + 0.5f;
+        wisp.Y = outside.Y + 0.5f;
+        player.Invulnerable = 0;
+
+        for (int second = 0; second < 20; second++)
+        {
+            game.Run(1);
+            game.State.AreaOf(wisp).ShouldNotBe("settlement");
+        }
+
+        player.Health.ShouldBe(player.MaxHealth);
     }
 
     /// <summary>The morning and afternoon, and any festival day, are free of slimes.</summary>

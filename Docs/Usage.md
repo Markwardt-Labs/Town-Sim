@@ -524,7 +524,7 @@ From floor 4, about one floor in four (never a crawling one) has a **mimic** on 
 
 Bombs (made from Bram's recipe, or bought from him) are set down by using one on open ground, outdoors or in the sea cave, mine or barrow, and go off two seconds later. The blast breaks rocks, ore, weeds, bushes and urns (tall grass is left as hay), hurts monsters badly and also hurts players who stand close. Nothing built or planted is damaged.
 
-Until a warden lives in the settlement, a slime or two (never more than two a night) wander in during the evening from the second day, except on a festival day.
+Monsters never enter the settlement or go for a farmer standing in it, so nothing follows one home; only the pumpkin spirits of Spirit Night are let in.
 
 ## The warden's arena
 
@@ -817,7 +817,7 @@ Villagers live by the parts of the day. Each has a place or two for the morning,
 | Rowan, carpenter | Fall 6 | On the board from the start | The broken bridge and the fallen log, bench and bird bath recipes, wood, stone, fences and furniture |
 | Marigold, seed merchant | Spring 8 | On the board from the start | Buys everything you sell, seeds, saplings, fertilizer, birdseed, bouquets, the bug net, potted ferns, the greenhouse, recipes for compost bins, flower pots, flower beds, sprinklers, scarecrows and the farm stand |
 | Bram, blacksmith | Winter 3 | On the board once Rowan lives here | Tool upgrades, gem settings, furnace, bar, bomb, ring and lamp post recipes, the rockslide and the icefall, coal, ore, the gold pan, torches, bombs and the war hammer |
-| Sable, warden | Fall 21 | On the board once Bram lives here; moves in once the forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, the warden's arena, no more slimes at night |
+| Sable, warden | Fall 21 | On the board once Bram lives here; moves in once the forest is open (fallen log cleared) | Swords, the spear, the bow and arrows, potions and bread, the warden's arena |
 | Finn, fisher | Summer 5 | On the board once Pell lives here; moves in once the broken bridge is repaired | Bait, easier fishing, crab pots, aquariums, the fish smoker and fish pond, chowder, fish taco and sushi, the causeway and the sailboat |
 | Elowen, herbalist | Spring 22 | On the board once Marigold lives here; moves in once the forest is open (fallen log cleared) | Potion, mushroom log and linen boot recipes, potions, the sunken boardwalk, sometimes double forage |
 | Juniper, innkeeper | Summer 19 | On the board once Hazel lives here; moves in once four villagers live here and the well is built | Meal (caviar toast among them) and garden gnome recipes, hot meals, party hats, lantern pendants, easels, blank canvases, pianos and marshmallows, shop at the tavern door and the evening supper service |

@@ -325,11 +325,11 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
         switch (kind)
         {
-            case "monsters" when map != "settlement" || (context.State.Phase == DayPhase.Evening && context.State.World.Festival.Length == 0):
+            case "monsters" when map == "settlement":
+                return "Monsters never come to the settlement.";
+            case "monsters":
                 nowhere = combat.Scatter(context, map.IsBarrow ? "scarab_swarm" : map.IsVault ? "cog_beetle" : map == "ruins" ? "wisp" : map == "coast" ? "crab" : map == "highlands" ? "ram" : map == "marsh" ? "toad" : map == "dunes" ? "scorpion" : map == "isle" ? "monkey" : map == "frostpeak" ? "frost_wolf" : map == "headland" ? "petrel" : map == "hollow" ? "vapor_wisp" : map == "skyholm" ? "gustling" : map == "reef" ? "jellyfish" : map == "volcano" ? "magma_slime" : map == "forest" && amount > 2 ? "boar" : "slime", zone.Map, amount, zone.Id) == 0;
                 break;
-            case "monsters":
-                return "Monsters only come to the settlement in the evening, and never on a festival day.";
             case "forage" when map.IsUnderground:
                 return "Nothing grows down there. Send treasure, or a meteor's ore.";
             // What lies uncollected would otherwise pile up year on year.

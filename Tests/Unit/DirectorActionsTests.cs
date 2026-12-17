@@ -170,7 +170,7 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         }
     }
 
-    /// <summary>Encounters do what their kind says, only outdoors, and monsters spare the daytime town.</summary>
+    /// <summary>Encounters do what their kind says, only outdoors, and monsters spare the town.</summary>
     [Test]
     public void EncountersAreBounded()
     {
@@ -178,7 +178,7 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         game.World.Cleared.UnionWith(["log", "bridge", "bramble"]);
         actions.Encounter(game.Context, "monsters", "home", 1, "").ShouldStartWith("Unknown outdoor map");
         actions.Encounter(game.Context, "monsters", "nowhere", 1, "").ShouldStartWith("Unknown outdoor map");
-        actions.Encounter(game.Context, "monsters", "settlement", 1, "").ShouldBe("Monsters only come to the settlement in the evening, and never on a festival day.");
+        actions.Encounter(game.Context, "monsters", "settlement", 1, "").ShouldBe("Monsters never come to the settlement.");
         actions.Encounter(game.Context, "dragons", "forest", 1, "").ShouldStartWith("Unknown kind");
 
         int boars = Count("boar", "forest");
@@ -199,9 +199,9 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         game.Farm.Objects.Values.Count(found => found.Kind == ObjectKind.Ore).ShouldBe(ores + 2);
         game.State.Minutes = 1200;
         int wisps = Count("wisp", "ruins");
-        actions.Encounter(game.Context, "monsters", "settlement", 3, "").ShouldBe("It happened.");
+        actions.Encounter(game.Context, "monsters", "settlement", 3, "").ShouldBe("Monsters never come to the settlement.");
         actions.Encounter(game.Context, "monsters", "ruins", 3, "").ShouldBe("It happened.");
-        Count("slime", "settlement").ShouldBe(3);
+        Count("slime", "settlement").ShouldBe(0);
         Count("wisp", "ruins").ShouldBe(wisps + 3);
     }
 

@@ -46,7 +46,7 @@ The AI changes a game only through these tools. Each answers in words, saying wh
 | `set_schedule` | Where a resident spends the parts of the day: up to two named places for each of the morning, afternoon and evening, and a part left out keeps its plan. A festival's evening cannot be planned over. |
 | `say` | A speech bubble of up to 70 characters. |
 | `send_letter` | Up to 3 a day, with an optional gift worth at most 160g, never a treasure map, a prize or a rare dye whose flower the settlement has not bred. |
-| `start_encounter` | `monsters`, `treasure`, `forage` or `meteor` on an outdoor map, up to 3 a day; areas behind an obstacle only once it is cleared, and monsters reach the settlement only in the evening, and not on a festival day. |
+| `start_encounter` | `monsters`, `treasure`, `forage` or `meteor` on an outdoor map, up to 3 a day; areas behind an obstacle only once it is cleared, and monsters never reach the settlement. |
 | `start_festival` | At most once every 14 days, never on a calendar festival day, before the evening, with at least two residents. Everyone playing is refreshed with 60 energy as they gather. |
 | `set_forecast` | Tomorrow's weather, within what the season allows. |
 | `welcome_villager` | Moves in a villager the players have already recruited at the message board, ahead of the next morning. |

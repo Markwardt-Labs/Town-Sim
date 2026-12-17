@@ -347,6 +347,9 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         // Whoever is called comes once all have had their turn, so as not to change who is being gone through.
         List<(string Kind, MapState Map, Cell Cell)> called = [];
 
+        // Nothing walks or flies into the settlement from outside it, so each beast outside is put back where it stood if it ended up in.
+        List<(EnemyState Enemy, float X, float Y)> outside = [.. context.State.Enemies.Where(enemy => context.State.AreaOf(enemy) != "settlement").Select(enemy => (enemy, enemy.X, enemy.Y))];
+
         foreach (EnemyState enemy in context.State.Enemies)
         {
             if (!context.State.Maps.TryGetValue(enemy.Map, out MapState? map) || !context.IsLive(enemy))
@@ -386,7 +389,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             }
 
             PlayerState? target = players
-                .Where(player => player.Map == enemy.Map && player.Activity != PlayerActivity.Downed && player.Activity != PlayerActivity.Sleeping)
+                .Where(player => player.Map == enemy.Map && player.Activity != PlayerActivity.Downed && player.Activity != PlayerActivity.Sleeping && (context.State.AreaOf(enemy) == "settlement" || context.State.AreaOf(player) != "settlement"))
                 .OrderBy(player => Distance(enemy, player))
                 .FirstOrDefault();
 
@@ -421,6 +424,15 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             }
 
             Step(map, enemy, enemy.DriftX * seconds, enemy.DriftY * seconds);
+        }
+
+        foreach ((EnemyState enemy, float x, float y) in outside.Where(held => context.State.AreaOf(held.Enemy) == "settlement"))
+        {
+            (enemy.X, enemy.Y) = (x, y);
+            (enemy.DriftX, enemy.DriftY) = (-enemy.DriftX, -enemy.DriftY);
+            enemy.PushX = 0;
+            enemy.PushY = 0;
+            moves.Break(enemy);
         }
 
         foreach ((string kind, MapState map, Cell cell) in called)

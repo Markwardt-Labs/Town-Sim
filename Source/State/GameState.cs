@@ -20,15 +20,6 @@ internal sealed class GameState
     [JsonIgnore]
     public float TrapSeconds { get; set; }
 
-    /// <summary>Gets or sets the day the evening's visiting slimes are counted for.</summary>
-    public int SlimeDay { get; set; }
-
-    /// <summary>Gets or sets how many times slimes have wandered into the settlement that evening.</summary>
-    public int SlimeVisits { get; set; }
-
-    /// <summary>Gets or sets the seconds until slimes may next wander in; kept here rather than with the shared facts, which would be sent again at every step it runs down.</summary>
-    public float SlimeSeconds { get; set; } = 20;
-
     /// <summary>Gets or sets the instruments sounding now, which are over too soon to be worth saving or sending.</summary>
     [JsonIgnore]
     public List<NoteState> Sounding { get; set; } = [];

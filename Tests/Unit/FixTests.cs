@@ -143,22 +143,4 @@ internal sealed class FixTests(Node testScene) : TestClass(testScene)
         player.Activity.ShouldBe(PlayerActivity.Casting);
         player.Bobber.ShouldBe(near);
     }
-
-    /// <summary>No slimes creep in while everyone is in a menu.</summary>
-    [Test]
-    public void NoNightVisitorsWhilePaused()
-    {
-        game.World.Day = 3;
-        game.State.Phase = DayPhase.Evening;
-        game.State.Enemies.Clear();
-        player.InMenu = true;
-
-        game.Run(60);
-
-        game.State.Enemies.ShouldNotContain(enemy => game.State.AreaOf(enemy) == "settlement");
-
-        player.InMenu = false;
-        game.Run(30);
-        game.State.Enemies.ShouldContain(enemy => game.State.AreaOf(enemy) == "settlement");
-    }
 }

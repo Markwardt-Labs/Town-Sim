@@ -813,11 +813,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         sunpetals.Check(context);
 
         Collect(players, seconds);
-        if (!paused)
-        {
-            Night(seconds);
-        }
-
 
         List<PlayerState> turning = [.. Voters()];
         bool allAsleep = turning.Count > 0 && turning.All(player => player.Activity == PlayerActivity.Sleeping);
@@ -1439,36 +1434,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 float step = MathF.Min(distance, seconds * 8);
                 drop.X += dx / distance * step;
                 drop.Y += dy / distance * step;
-            }
-        }
-    }
-
-    private void Night(float seconds)
-    {
-        // Without a warden, a slime or two wander into the settlement of an evening, never through a festival.
-        if (context.State.Phase != DayPhase.Evening || context.State.World.Festival.Length > 0 || context.State.Villagers["sable"].Arrived || context.State.World.Day < 2)
-        {
-            return;
-        }
-
-        GameState state = context.State;
-
-        if (state.SlimeDay != state.World.Day)
-        {
-            state.SlimeDay = state.World.Day;
-            state.SlimeVisits = 0;
-        }
-
-        state.SlimeSeconds -= seconds;
-
-        if (state.SlimeSeconds <= 0)
-        {
-            state.SlimeSeconds = 25;
-
-            if (state.SlimeVisits < 2 && state.Enemies.Count(enemy => state.AreaOf(enemy) == "settlement") < 2 && context.Active.Any(player => state.AreaOf(player) == "settlement"))
-            {
-                state.SlimeVisits++;
-                combat.Scatter(context, "slime", context.State.MapOf("settlement")!, 1, "settlement");
             }
         }
     }
