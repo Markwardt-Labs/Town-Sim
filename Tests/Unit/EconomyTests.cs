@@ -91,11 +91,29 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("bread").ShouldBe(4);
     }
 
-    /// <summary>Only the campfire and the workbench are known from the start: every other recipe, the hoe and watering can included, comes from a villager.</summary>
+    /// <summary>Only the campfire, the workbench and a berry compote are known from the start: every other recipe, the hoe and watering can included, comes from a villager.</summary>
     [Test]
     public void OnlyTheBasicsAreKnownFromTheStart()
     {
-        game.Services.Catalog.Recipes.Where(recipe => recipe.Teacher is null).Select(recipe => recipe.Output).ShouldBe(["workbench", "campfire"], true);
+        game.Services.Catalog.Recipes.Where(recipe => recipe.Teacher is null).Select(recipe => recipe.Output).ShouldBe(["workbench", "campfire", "berry_compote"], true);
+    }
+
+    /// <summary>Berries gathered by hand stew into a compote at a campfire with nobody to teach it.</summary>
+    [Test]
+    public void BerriesStewIntoACompote()
+    {
+        Give("blackberry", 6);
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
+        game.Send(player, CommandKind.Craft, text: "berry_compote");
+        game.Messages.ShouldContain("Stand by a campfire or fireplace to cook.");
+        player.Inventory.CountOf("berry_compote").ShouldBe(0);
+
+        game.Stand(player, TestAt.Of("settlement", 25, 19));
+        game.Send(player, CommandKind.Craft, text: "berry_compote");
+
+        player.Inventory.CountOf("berry_compote").ShouldBe(1);
+        player.Inventory.CountOf("blackberry").ShouldBe(3);
+        game.World.Total("crafted_berry_compote").ShouldBe(1);
     }
 
     /// <summary>A recipe of finer things is taught only once the teacher's home has been raised far enough.</summary>

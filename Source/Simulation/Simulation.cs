@@ -883,7 +883,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         askedFor += seconds;
         List<PlayerState> voters = [.. Voters()];
-        bool refused = voters.Any(voter => answers.TryGetValue(voter.Id, out bool agreed) && !agreed);
+        bool refused = voters.Any(voter => voter.Activity != PlayerActivity.Sleeping && answers.TryGetValue(voter.Id, out bool agreed) && !agreed);
 
         if (refused || askedFor > patience || voters.All(voter => voter.Id != asker))
         {
@@ -891,7 +891,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             return 0;
         }
 
-        if (voters.All(voter => answers.TryGetValue(voter.Id, out bool agreed) && agreed))
+        if (voters.All(voter => voter.Activity == PlayerActivity.Sleeping || (answers.TryGetValue(voter.Id, out bool agreed) && agreed)))
         {
             int steps = asked;
             End();

@@ -3210,7 +3210,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (asked.Length == 2)
         {
-            Note(page, $"{asked[0]}: {asked[1]}", 8, services.Ui.Heading);
+            Label heading = Note(page, $"{asked[0]}: {asked[1]}", 8, services.Ui.Heading, 110);
+            heading.HorizontalAlignment = HorizontalAlignment.Center;
         }
 
         page.AddChild(services.Ui.Button("Accept", () => Answer(true)));

@@ -202,6 +202,22 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         three[2].Activity.ShouldBe(PlayerActivity.Sleeping);
     }
 
+    /// <summary>Someone who lies down after the question was asked counts as agreed too.</summary>
+    [Test]
+    public void FallingAsleepAfterBeingAskedAgrees()
+    {
+        game.Send(ada, CommandKind.MoveOn);
+        game.Run(0.2f);
+        game.State.Phase.ShouldBe(DayPhase.Morning);
+
+        game.Stand(bo, new Cell(3, 3), "home");
+        game.Send(bo, CommandKind.Interact, new Cell(2, 2));
+        game.Send(bo, CommandKind.Sleep);
+        game.Run(0.2f);
+
+        game.State.Phase.ShouldBe(DayPhase.Afternoon);
+    }
+
     /// <summary>The day turns without a rester, who stays in bed through it, and wakes only when they get up.</summary>
     [Test]
     public void AResterStaysInBedThroughTheNight()

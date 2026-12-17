@@ -427,6 +427,7 @@ internal sealed class Catalog : ICatalog
         Add("driftwood", "Driftwood", ItemKind.Resource, 2);
         Add("recycling_machine", "Recycling Machine", ItemKind.Placeable, 40);
         Add("bread", "Bread", ItemKind.Food, 30, 45, 20);
+        Add("berry_compote", "Berry Compote", ItemKind.Food, 60, 55, 25);
         Add("mushroom_soup", "Mushroom Soup", ItemKind.Food, 120, 90, 40, BuffKind.Miner);
         Add("fish_stew", "Fish Stew", ItemKind.Food, 160, 110, 50, BuffKind.Angler);
         Add("berry_tart", "Berry Tart", ItemKind.Food, 140, 80, 30, BuffKind.Speed);
@@ -1487,6 +1488,7 @@ internal sealed class Catalog : ICatalog
             new() { Output = "rowboat", Ingredients = Cost(("wood", 40), ("fiber", 15)), Teacher = "rowan" },
             new() { Output = "game_table", Ingredients = Cost(("wood", 30), ("fiber", 6)), Teacher = "rowan" },
             new() { Output = "campfire", Ingredients = Cost(("wood", 10), ("stone", 8)) },
+            new() { Output = "berry_compote", Ingredients = Cost(("blackberry", 3)) },
             new() { Output = "bread", Ingredients = Cost(("wheat", 2)), Teacher = "marigold" },
             new() { Output = "salad", Ingredients = Cost(("parsnip", 1), ("mint_herb", 1)), Teacher = "marigold" },
             new() { Output = "bench", Ingredients = Cost(("wood", 20)), Teacher = "rowan" },
@@ -2201,6 +2203,9 @@ internal sealed class Catalog : ICatalog
             Goal("fish", "Angler", "Catch 25 fish", "fish", 25, 300),
             Goal("fish_big", "Old Salt", "Catch 150 fish", "fish", 150, 1500),
             Goal("forage", "Wanderer", "Gather 60 wild things", "forage", 60, 400),
+            Goal("berries", "Briar Picker", "Gather 60 blackberries", "berries", 60, 400),
+            Goal("berries_big", "Jam Season", "Gather 300 blackberries", "berries", 300, 1500),
+            Goal("compote", "Simple Fare", "Stew 10 berry compotes at the campfire", "crafted_berry_compote", 10, 300),
             Goal("slain", "Defender", "Fell 50 monsters", "slain", 50, 500),
             Goal("slain_big", "Champion", "Fell 300 monsters", "slain", 300, 2500),
             Goal("crowned", "Crown Taker", "Bring down 10 champion monsters", "champions", 10, 1500),
