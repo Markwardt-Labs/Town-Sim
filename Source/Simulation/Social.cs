@@ -9,10 +9,10 @@ internal interface ISocial
     /// <param name="villager">The villager.</param>
     void Talk(ISimContext context, PlayerState player, string villager);
 
-    /// <summary>Answers the villager.</summary>
+    /// <summary>Answers the villager with one of the answers on offer; anything else is ignored, so that players only ever say what the game or the storyteller has put to them.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player.</param>
-    /// <param name="said">The words.</param>
+    /// <param name="said">The words of the answer chosen.</param>
     void Reply(ISimContext context, PlayerState player, string said);
 
     /// <summary>Hands the held item over.</summary>
@@ -81,7 +81,7 @@ internal sealed class Social : ISocial
     /// <inheritdoc />
     public void Reply(ISimContext context, PlayerState player, string said)
     {
-        if (player.Conversation is { Thinking: false } && said.Trim().Length > 0)
+        if (player.Conversation is { Thinking: false } talk && talk.Choices.Contains(said.Trim()))
         {
             if (Answer(context, player, said.Trim()))
             {

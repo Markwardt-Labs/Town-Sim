@@ -39,7 +39,7 @@ internal enum CommandKind
     /// <summary>Bring materials toward the started plot in Text, from its construction sign: a project, a tent or a better home.</summary>
     Build,
 
-    /// <summary>Answer the villager with Text.</summary>
+    /// <summary>Answer the villager with Text, which must be one of the answers offered in the conversation.</summary>
     Reply,
 
     /// <summary>End the talk.</summary>

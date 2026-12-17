@@ -752,19 +752,15 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
 
         panel.Words().ShouldContain("Seeds today?");
-        panel.Words().ShouldContain("courting");
+        panel.Words().ShouldNotContain("courting");
+        panel.All<LineEdit>().ShouldBeEmpty();
         screen._UnhandledInput(new InputEventKey { Pressed = true, Keycode = Key.Key2 });
         screen._UnhandledInput(new InputEventKey { Pressed = true, Keycode = Key.Key3 });
         panel.Press("1. Yes");
-        LineEdit line = panel.All<LineEdit>().Single();
-        line.Text = "How are you?";
-        panel.Press("Say");
-        line.Text = "  ";
-        line.EmitSignal(LineEdit.SignalName.TextSubmitted, line.Text);
-        session.Sent.Where(command => command.Kind == CommandKind.Reply).Select(command => command.Text).ShouldBe(["No", "Yes", "How are you?"]);
+        session.Sent.Where(command => command.Kind == CommandKind.Reply).Select(command => command.Text).ShouldBe(["No", "Yes"]);
 
         Press("menu_close");
-        panel.Press("Goodbye");
+        panel.All<Button>().Single(button => button.ThemeTypeVariation == "Close").EmitSignal(BaseButton.SignalName.Pressed);
         session.Sent.Count(command => command.Kind == CommandKind.EndTalk).ShouldBe(2);
 
         panel.Press("Browse wares");

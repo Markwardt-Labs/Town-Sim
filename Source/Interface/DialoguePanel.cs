@@ -1,23 +1,18 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The talk with a villager: their face and words, answers to pick, and a line to say anything.</summary>
+/// <summary>The talk with a villager: their face and words, and the answers to pick.</summary>
 internal sealed partial class DialoguePanel(ScreenServices services, Action<PlayerCommand> send) : Control
 {
     private VBoxContainer holder = null!;
     private TextureRect face = null!;
-    private Label title = null!;
-    private HBoxContainer standing = null!;
     private Label tab = null!;
     private Label words = null!;
     private VBoxContainer choices = null!;
     private GridContainer deeds = null!;
     private ScrollContainer scroll = null!;
     private VBoxContainer talked = null!;
-    private LineEdit line = null!;
-    private Button farewell = null!;
     private readonly List<string> offered = [];
     private string shown = "";
-    private Button say = null!;
     private bool thinking;
     private float dots;
     private (bool Pad, bool Keys) navigated;
@@ -63,8 +58,21 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         panel.SizeFlagsVertical = SizeFlags.ExpandFill;
         holder.AddChild(panel);
 
+        // The panel's own space is a plain control, so that the close knob can sit in the frame's corner rim like a menu page's.
+        Control inside = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        panel.AddChild(inside);
         HBoxContainer row = ui.Row(6);
-        panel.AddChild(row);
+        row.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        inside.AddChild(row);
+        Button close = ui.CloseKnob(() => send(new PlayerCommand { Kind = CommandKind.EndTalk }));
+        close.FocusMode = FocusModeEnum.None;
+        close.AnchorLeft = close.AnchorRight = 1;
+        close.AnchorTop = close.AnchorBottom = 0;
+        close.OffsetLeft = -4;
+        close.OffsetRight = 7;
+        close.OffsetTop = -7;
+        close.OffsetBottom = 4;
+        inside.AddChild(close);
         face = ui.Picture(services.Art.Get("portrait_rowan"), new Vector2(64, 64));
         face.SizeFlagsVertical = SizeFlags.ShrinkBegin;
         row.AddChild(face);
@@ -72,10 +80,6 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         VBoxContainer column = ui.Column(3);
         column.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         row.AddChild(column);
-        standing = ui.Row(5);
-        column.AddChild(standing);
-        title = ui.Text("", 8, ui.Heading);
-        standing.AddChild(title);
         // What is said and the answers scroll, so that a long talk never pushes the panel off the screen.
         scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
         column.AddChild(scroll);
@@ -93,16 +97,6 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         deeds.AddThemeConstantOverride("h_separation", 2);
         deeds.AddThemeConstantOverride("v_separation", 1);
         talked.AddChild(deeds);
-
-        HBoxContainer input = ui.Row();
-        column.AddChild(input);
-        line = new LineEdit { PlaceholderText = "Say anything...", MaxLength = 200, SizeFlagsHorizontal = SizeFlags.ExpandFill }.ShutMenuOnBack();
-        line.TextSubmitted += Say;
-        input.AddChild(line);
-        say = ui.Button("Say", () => Say(line.Text));
-        input.AddChild(say);
-        farewell = ui.Button("Goodbye", () => send(new PlayerCommand { Kind = CommandKind.EndTalk }));
-        input.AddChild(farewell);
     }
 
     /// <inheritdoc />
@@ -118,7 +112,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             navigated = (Pad, keys);
             GetViewport().SetInputAsHandled();
         }
-        else if (Visible && !keys && @event.IsArrow && GetViewport().GuiGetFocusOwner() is not LineEdit)
+        else if (Visible && !keys && @event.IsArrow)
         {
             // The first arrow only shows where the focus is.
             keys = true;
@@ -163,8 +157,6 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 shown = "";
                 turn = "";
                 keys = false;
-                line.Clear();
-                line.ReleaseFocus();
             }
 
             return;
@@ -180,7 +172,6 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         else if (navigated != (Pad, keys))
         {
             navigated = (Pad, keys);
-            farewell.Text = Pad ? "Goodbye (B)" : "Goodbye";
             services.Ui.Navigate(this, Pad || keys);
         }
 
@@ -207,17 +198,6 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         Relationship? bond = self.Relationships.GetValueOrDefault(talk.Villager);
         face.Texture = services.Art.Get("portrait_" + talk.Villager);
         tab.Text = info.Name;
-        title.Text = $"{info.Role}{(bond?.Status is RelationshipStatus.Dating ? " (courting)" : bond?.Status is RelationshipStatus.Married ? " (married)" : "")}";
-
-        foreach (Node old in standing.GetChildren().Skip(1))
-        {
-            standing.RemoveChild(old);
-            old.QueueFree();
-        }
-
-        standing.AddChild(services.Ui.Hearts(bond?.Hearts ?? 0));
-        line.Visible = !talk.Staged;
-        say.Visible = !talk.Staged;
         words.Text = thinking ? "..." : talk.Line;
         offered.Clear();
 
@@ -386,8 +366,6 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         if (!thinking && text.Trim().Length > 0)
         {
             send(new PlayerCommand { Kind = CommandKind.Reply, Text = text });
-            line.Clear();
-            line.ReleaseFocus();
         }
     }
 }

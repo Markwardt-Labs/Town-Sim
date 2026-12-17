@@ -58,6 +58,10 @@ internal sealed class SocialTests(Node testScene) : TestClass(testScene)
         game.Services.Social.Deliver(game.Context, request, new DialogueReply { Line = "Hi.", Choices = ["a", "b", "c", "d"], Mood = "cheerful", Affinity = 15 });
         player.Conversation.Line.ShouldBe("Hi.");
         player.Conversation.Choices.ShouldBe(["a", "b", "c"]);
+        game.Send(player, CommandKind.Reply, text: "d");
+        game.Send(player, CommandKind.Reply, text: "something of my own");
+        player.Conversation.Thinking.ShouldBeFalse("only what is offered can be said");
+        game.Context.Talks.Count.ShouldBe(1);
         game.State.Villagers["rowan"].Mood.ShouldBe("cheerful");
         player.Relationship("rowan").Points.ShouldBe(20, "greetings give no affinity");
 
@@ -73,12 +77,12 @@ internal sealed class SocialTests(Node testScene) : TestClass(testScene)
     {
         Interact();
         TalkRequest first = game.Context.Talks[^1];
-        Deliver(new DialogueReply { Line = "x", Affinity = 15 });
+        Deliver(new DialogueReply { Line = "x", Affinity = 15, Choices = ["more"] });
 
         for (int turn = 0; turn < 6; turn++)
         {
-            game.Send(player, CommandKind.Reply, text: "more " + turn);
-            Deliver(new DialogueReply { Line = "x", Affinity = 100, Memory = "memory " + turn });
+            game.Send(player, CommandKind.Reply, text: "more");
+            Deliver(new DialogueReply { Line = "x", Affinity = 100, Memory = "memory " + turn, Choices = ["more"] });
         }
 
         player.Relationship("rowan").Points.ShouldBe(20 + (15 * 3));

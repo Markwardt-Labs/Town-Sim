@@ -106,7 +106,7 @@ Weather balloons are state like any drifting thing: `Balloons` sends up a new fe
 
 ## Friendship
 
-Points are per player and villager, 250 to a heart, up to 2500. Talk replies carry a ticket; a reply for an older ticket, or for a talk that has ended, is dropped. A reply's change in regard applies only to answers after a talk's opening, three per villager per day. A villager's presents at 3, 6 and 9 hearts are counted on the relationship, so each is handed over once, at a talk with room in the pack.
+Points are per player and villager, 250 to a heart, up to 2500. A `Reply` is only taken when its text is one of the answers on offer in the conversation (`Conversation.Choices`, which the scripted lines or the storyteller put there), so a player never says anything of their own; the scripted storyteller keeps offering the other question and a farewell. Talk replies carry a ticket; a reply for an older ticket, or for a talk that has ended, is dropped. A reply's change in regard applies only to answers after a talk's opening, three per villager per day. A villager's presents at 3, 6 and 9 hearts are counted on the relationship, so each is handed over once, at a talk with room in the pack.
 
 ## Farm, collection and festivals
 

@@ -113,7 +113,7 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         {
             game.Context.Talks.Clear();
             game.Services.Social.Talk(game.Context, ada, "rowan");
-            game.Services.Social.Deliver(game.Context, game.Context.Talks[^1], new DialogueReply { Line = "Hi.", Affinity = 10 });
+            game.Services.Social.Deliver(game.Context, game.Context.Talks[^1], new DialogueReply { Line = "Hi.", Affinity = 10, Choices = ["More."] });
             game.Services.Social.Reply(game.Context, ada, "More.");
             game.Services.Social.Deliver(game.Context, game.Context.Talks[^1], new DialogueReply { Line = "Well.", Affinity = 10 });
         }
@@ -124,7 +124,7 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         game.Sleep();
         game.Services.Social.Talk(game.Context, ada, "rowan");
         game.Services.Social.Reply(game.Context, ada, "ignored while thinking");
-        game.Services.Social.Deliver(game.Context, game.Context.Talks[^1], new DialogueReply { Line = "Hi." });
+        game.Services.Social.Deliver(game.Context, game.Context.Talks[^1], new DialogueReply { Line = "Hi.", Choices = ["More."] });
         game.Services.Social.Reply(game.Context, ada, "More.");
         game.Services.Social.Deliver(game.Context, game.Context.Talks[^1], new DialogueReply { Line = "Well.", Affinity = 10 });
 

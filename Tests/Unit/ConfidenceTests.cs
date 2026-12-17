@@ -95,13 +95,13 @@ internal sealed class ConfidenceTests(Node testScene) : TestClass(testScene)
 
             Say(first.Warm);
             player.Relationship("rowan").Points.ShouldBe(before + points);
-            game.Context.Talks.ShouldHaveSingleItem().Said.ShouldBe(first.Warm);
+            game.Context.Talks.ShouldBeEmpty("it is no longer on offer");
         }
     }
 
-    /// <summary>Anything else typed carries on as ordinary talk, and nothing at all is ignored.</summary>
+    /// <summary>Only the two answers on offer are taken; any other words are ignored.</summary>
     [Test]
-    public void OtherWordsAreOrdinaryTalk()
+    public void OtherWordsAreIgnored()
     {
         Talk();
         int before = player.Relationship("rowan").Points;
@@ -111,9 +111,9 @@ internal sealed class ConfidenceTests(Node testScene) : TestClass(testScene)
 
         Say("Nice weather.");
 
-        player.Conversation.Thinking.ShouldBeTrue();
-        player.Conversation.Scene.ShouldBe(0);
-        game.Context.Talks.ShouldHaveSingleItem().Said.ShouldBe("Nice weather.");
+        player.Conversation.Thinking.ShouldBeFalse();
+        player.Conversation.Scene.ShouldBe(2);
+        game.Context.Talks.ShouldBeEmpty();
         player.Relationship("rowan").Points.ShouldBe(before);
     }
 

@@ -91,8 +91,13 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
             line = Line(context, info, player);
         }
 
-        bool first = request.Gift is null && request.Said.Length == 0;
-        return new DialogueReply { Line = line, Choices = first ? ["How are you settling in?", "Do you need anything?", "See you around."] : [] };
+        string[] choices = request.Gift is not null ? []
+            : request.Said.Length == 0 ? ["How are you settling in?", "Do you need anything?", "See you around."]
+            : request.Said.Contains("need", StringComparison.OrdinalIgnoreCase) ? ["How are you settling in?", "See you around."]
+            : request.Said.Contains("settling", StringComparison.OrdinalIgnoreCase) ? ["Do you need anything?", "See you around."]
+            : [];
+
+        return new DialogueReply { Line = line, Choices = choices };
     }
 
     // What they say when nobody asks them anything: their own words, what suits this part of the day and the season, the weather when it is worth a remark, and something about what the farmer they are talking to has with them.

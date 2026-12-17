@@ -834,9 +834,9 @@ Villagers live by the parts of the day. Each has a place or two for the morning,
 | Halvard, lighthouse keeper | Winter 20 | On the board once Finn lives here; moves in once the washed-out sea stair is mended | Lamp oil, the beacon and the looking glass on Gannet Head, sea boots, the oilskin hat, harbor lamps, buoys, anchors and starfish mobiles |
 | Yarrow, bathhouse keeper | Winter 12 | On the board once Orrin lives here; moves in once the steaming rockfall is cleared | The bathhouse shop in the Steaming Hollow, steam cookers, bath tubs, bamboo screens, wooden buckets, the bamboo hat and yuzu tea |
 
-At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other; typing something else just carries on the talk. The journal counts what each has told you.
+At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other. The journal counts what each has told you.
 
-Talk to a villager to chat, ask what they need, or type anything. **Browse wares** opens their shop. Some goods appear only once the villager's home has been upgraded. You can walk into a villager's home in the morning or the afternoon, or at any time once they are a close friend. Each home is furnished to suit its owner, with more in it as it grows.
+Talk to a villager to chat or ask what they need, choosing from the answers offered; there is nothing to type. The talk shows the villager's face and words with the answers under them, and the amber knob in the corner of its panel ends it, as it closes any page. **Browse wares** opens their shop. Some goods appear only once the villager's home has been upgraded. You can walk into a villager's home in the morning or the afternoon, or at any time once they are a close friend. Each home is furnished to suit its owner, with more in it as it grows.
 
 ## Table games
 

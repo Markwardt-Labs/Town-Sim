@@ -68,9 +68,9 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
         Say().ShouldStartWith("Good to see you, love.");
     }
 
-    /// <summary>A greeting offers answers; an answer ends the talk.</summary>
+    /// <summary>A greeting offers three answers, a question answered offers the other question and a farewell, and anything else ends the talk, so that a player is never left typing.</summary>
     [Test]
-    public void OnlyGreetingsOfferChoices()
+    public void AnswersLeadOnToTheRestOnOffer()
     {
         game.World.Weather = Weather.Rain;
         List<string> lines = [];
@@ -83,7 +83,9 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
         }
 
         lines.ShouldContain("Wet one today. Good for the fields, at least.");
-        game.Services.Scripted.Talk(game.Context, new TalkRequest { Player = player.Id, Villager = "finn", Said = "ok", Ticket = 1 }).Choices.ShouldBeEmpty();
+        game.Services.Scripted.Talk(game.Context, new TalkRequest { Player = player.Id, Villager = "finn", Said = "See you around.", Ticket = 1 }).Choices.ShouldBeEmpty();
+        game.Services.Scripted.Talk(game.Context, new TalkRequest { Player = player.Id, Villager = "finn", Said = "Do you need anything?", Ticket = 1 }).Choices.ShouldBe(["How are you settling in?", "See you around."]);
+        game.Services.Scripted.Talk(game.Context, new TalkRequest { Player = player.Id, Villager = "finn", Said = "How are you settling in?", Ticket = 1 }).Choices.ShouldBe(["Do you need anything?", "See you around."]);
     }
 
     /// <summary>The digest tells the director the state of the town.</summary>
