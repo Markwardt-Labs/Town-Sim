@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of bounties, the causeway to the coast, the animal buildings and the newest neighbors.</summary>
+/// <summary>Tests of prey, the causeway to the coast, the animal buildings and the newest neighbors.</summary>
 internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
 {
     private TestGame game = null!;
@@ -14,32 +14,7 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
-    /// <summary>A bounty needs a resident, a real monster and room on the board.</summary>
-    [Test]
-    public void BountiesArePostedWithLimits()
-    {
-        IDirectorActions actions = game.Services.Director;
-        actions.PostBounty(game.Context, "sable", "slime", 3, "x").ShouldBe("No such villager lives here.");
-        game.Arrive("sable", "rowan", "marigold", "bram", "finn");
-        actions.PostBounty(game.Context, "sable", "golem", 1, "x").ShouldStartWith("There is no bounty on that.");
-        actions.PostBounty(game.Context, "sable", "dragon", 1, "x").ShouldStartWith("There is no bounty on that.");
-        actions.PostBounty(game.Context, "sable", "slime", 99, "x").ShouldBe("Posted.");
-        RequestState bounty = game.World.Requests.ShouldHaveSingleItem();
-        bounty.Count.ShouldBe(8);
-        bounty.Reward.ShouldBe(24 * 8 * 2);
-        actions.PostBounty(game.Context, "sable", "slime", 1, "x").ShouldStartWith("The board is full");
-
-        foreach (string villager in (string[])["rowan", "marigold", "bram"])
-        {
-            actions.PostBounty(game.Context, villager, "slime", 0, "x").ShouldBe("Posted.");
-        }
-
-        game.World.Requests[^1].Count.ShouldBe(1);
-        game.World.Requests[^1].Reward.ShouldBe(100);
-        actions.PostBounty(game.Context, "finn", "slime", 1, "x").ShouldStartWith("The board is full");
-    }
-
-    /// <summary>Bounties only name monsters that live somewhere the players can get to.</summary>
+    /// <summary>Only monsters that live somewhere the players can get to are prey.</summary>
     [Test]
     public void PreyFollowsTheWaysOpened()
     {
@@ -55,86 +30,6 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
         Prey().ShouldContain("spider");
         game.World.Cleared.UnionWith(["bramble", "causeway"]);
         Prey().ShouldBe(["slime", "boar", "sporeling", "bat", "spider", "wisp", "skeleton", "ghost", "crab"], true);
-    }
-
-    /// <summary>Felling the monsters fills a bounty, which is then claimed at the board without items.</summary>
-    [Test]
-    public void ABountyIsFilledAndClaimed()
-    {
-        game.Arrive("sable");
-        game.Services.Director.PostBounty(game.Context, "sable", "slime", 2, "Slimes!");
-        RequestState bounty = game.World.Requests[0];
-        game.Clear(game.Farm, TestAt.Of("settlement", 14, 34));
-        game.Stand(player, TestAt.Of("settlement", 13, 34));
-        player.Facing = Direction.Right;
-
-        game.Send(player, CommandKind.Fulfill, number: bounty.Id);
-        game.Messages.ShouldContain("Still to fell: slime x2.");
-
-        for (int number = 0; number < 3; number++)
-        {
-            Fell("slime");
-        }
-
-        Fell("bat");
-        bounty.Progress.ShouldBe(2);
-        game.Messages.Count(message => message == "A bounty is done. Claim it at the board.").ShouldBe(1);
-        int money = game.World.Money;
-
-        game.Send(player, CommandKind.Fulfill, number: bounty.Id);
-
-        game.World.Requests.ShouldBeEmpty();
-        game.World.Money.ShouldBe(money + bounty.Reward);
-        game.World.Total("requests").ShouldBe(1);
-        player.Relationship("sable").Points.ShouldBe(150);
-        game.Messages.ShouldContain($"Ada claimed Sable's bounty ({bounty.Reward}g).");
-        game.State.Villagers["sable"].Memories.ShouldContain("Day 1: Ada claimed my bounty on slimes.");
-    }
-
-    /// <summary>The authored story pins one bounty at a time for the warden.</summary>
-    [Test]
-    public void TheWardenPostsBounties()
-    {
-        game.Arrive("sable");
-        game.World.Cleared.UnionWith(["rockslide", "log", "bramble", "causeway"]);
-        HashSet<string> hunted = [];
-
-        for (int day = 0; day < 200; day++)
-        {
-            game.Services.Scripted.PlanDay(game.Context);
-            game.World.Requests.Count(request => request.Enemy is not null).ShouldBeLessThanOrEqualTo(1);
-
-            foreach (RequestState bounty in game.World.Requests.Where(request => request.Enemy is not null))
-            {
-                hunted.Add(bounty.Enemy!);
-            }
-
-            game.World.Requests.Clear();
-        }
-
-        hunted.ShouldContain("crab");
-        hunted.ShouldContain("skeleton");
-        hunted.ShouldNotContain("golem");
-    }
-
-    /// <summary>Before the ways are opened no bounty names what lives beyond them.</summary>
-    [Test]
-    public void BountiesStayWithinReach()
-    {
-        game.Arrive("sable");
-        game.World.Cleared.Add("log");
-
-        for (int day = 0; day < 200; day++)
-        {
-            game.Services.Scripted.PlanDay(game.Context);
-
-            foreach (RequestState bounty in game.World.Requests.Where(request => request.Enemy is not null))
-            {
-                bounty.Enemy.ShouldBeOneOf("slime", "boar", "sporeling");
-            }
-
-            game.World.Requests.Clear();
-        }
     }
 
     /// <summary>The fisher helps clear the causeway, which opens the coast and its fishing.</summary>
@@ -247,14 +142,4 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
 
     private void Eligible(string villager, bool expected)
         => game.Services.Settlement.IsEligible(game.Context, villager).ShouldBe(expected, villager);
-
-    private void Fell(string kind)
-    {
-        game.State.Enemies.Clear();
-        game.Services.Combat.Spawn(game.Context, kind, game.Farm, TestAt.Of("settlement", 14, 34));
-        EnemyState enemy = game.State.Enemies[0];
-        enemy.X = player.X + 1;
-        enemy.Y = player.Y;
-        game.Services.Combat.Strike(game.Context, player, 999);
-    }
 }

@@ -31,7 +31,6 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         game.World.Count("wood", 12);
         game.World.Projects.Add("well");
         game.World.Cleared.Add("log");
-        game.World.Requests.Add(new RequestState { Id = 5, Villager = "rowan", Item = "wood", Count = 2 });
         player.Relationship("rowan").Points = 700;
         game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 14, 34))] = new SoilState { Crop = "parsnip", Days = 2, Watered = true };
         game.Cottage().Objects.Values.Single(found => found.Contents is not null).Contents![3] = new ItemStack { Item = "coal", Count = 7 };

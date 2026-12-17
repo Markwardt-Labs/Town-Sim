@@ -14,14 +14,13 @@ internal sealed class DirectorNewerSystemsTests(Node testScene) : TestClass(test
         player = game.Player;
     }
 
-    /// <summary>A rare dye needs a bred flower: it is not mailed or asked for until the settlement has one, but the common ones are.</summary>
+    /// <summary>A rare dye needs a bred flower: it is not mailed until the settlement has one, but the common ones are.</summary>
     [Test]
     public void RareDyesWaitForABredFlower()
     {
         game.Arrive("rowan");
         game.Services.Director.SendLetter(game.Context, "Rowan", "A gift.", "dye_crimson").ShouldStartWith("Sent without the gift");
         game.World.Letters[^1].Gift.ShouldBeNull();
-        game.Services.Director.PostRequest(game.Context, "rowan", "dye_crimson", 1, "x").ShouldBe("That item cannot be requested.");
 
         game.Services.Director.SendLetter(game.Context, "Rowan", "A gift.", "dye_red").ShouldBe("Sent.");
         game.World.Letters[^1].Gift.ShouldBe("dye_red");
@@ -29,8 +28,6 @@ internal sealed class DirectorNewerSystemsTests(Node testScene) : TestClass(test
         game.World.Hybrids.Add("flame_tulip");
         game.Services.Director.SendLetter(game.Context, "Rowan", "A gift.", "dye_crimson").ShouldBe("Sent.");
         game.World.Letters[^1].Gift.ShouldBe("dye_crimson");
-        game.Player.Inventory[20] = new ItemStack { Item = "dye_crimson", Count = 1 };
-        game.Services.Director.PostRequest(game.Context, "rowan", "dye_crimson", 1, "x").ShouldBe("Posted.");
     }
 
     /// <summary>The storyteller cannot send monsters, treasure or anything else into the arena or the dining room.</summary>

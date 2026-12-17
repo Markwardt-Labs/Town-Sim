@@ -96,47 +96,6 @@ internal sealed class LeftBehindTests(Node testScene) : TestClass(testScene)
         game.World.Total("mown").ShouldBe(mown + 1);
     }
 
-    /// <summary>No settlement order asks for a crop nobody sells the seed of.</summary>
-    [Test]
-    public void OrdersAskOnlyForWhatCanBeHad()
-    {
-        game.Arrive("juniper", "rowan");
-
-        List<string> before = Posted();
-
-        before.ShouldContain("beams");
-        before.ShouldNotContain("flour");
-        before.ShouldNotContain("sauce");
-
-        game.Arrive("marigold");
-
-        List<string> after = Posted();
-
-        after.ShouldContain("flour");
-        after.ShouldContain("sauce");
-    }
-
-    // Every order that can go up on the first morning of a summer, one for each way the draw can fall.
-    private List<string> Posted()
-    {
-        List<string> posted = [];
-
-        for (int roll = 0; roll < game.Services.Catalog.Orders.Count; roll++)
-        {
-            game.World.Day = 29;
-            game.World.Order = null;
-            game.World.SetAside.Clear();
-            game.Services.Orders.NewDay(new SimContext(game.State, game.Services.Catalog, new RiggedRandom(roll)));
-
-            if (game.World.Order is { } order)
-            {
-                posted.Add(order.Id);
-            }
-        }
-
-        return posted;
-    }
-
     /// <summary>Forage and ore in the hollow can be walked to, whatever bamboo came up around them.</summary>
     [Test]
     public void NothingIsWalledInDownTheHollow()
@@ -187,7 +146,7 @@ internal sealed class LeftBehindTests(Node testScene) : TestClass(testScene)
         {
             game.World.Day = 32;
             game.World.Commission = null;
-            game.Services.Orders.NewDay(game.Context);
+            game.Services.Sewing.NewDay(game.Context);
 
             if (game.World.Commission is { } commission)
             {

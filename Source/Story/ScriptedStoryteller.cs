@@ -15,7 +15,7 @@ internal interface IScriptedStoryteller
 }
 
 /// <inheritdoc />
-internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands errands, IProvisions provisions) : IScriptedStoryteller
+internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands errands) : IScriptedStoryteller
 {
     /// <inheritdoc />
     public void PlanDay(ISimContext context)
@@ -29,24 +29,6 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
 
         VillagerState someone = residents[context.Random.Next(residents.Count)];
         VillagerInfo info = context.Catalog.Villager(someone.Id)!;
-
-        if (context.State.Villagers["sable"].Arrived && context.State.World.Requests.All(request => request.Enemy is null) && context.Random.Next(3) == 0)
-        {
-            IReadOnlyList<string> prey = actions.Prey(context);
-            string kind = prey[context.Random.Next(prey.Count)];
-            actions.PostBounty(context, "sable", kind, context.Random.Next(3, 7), $"Too many {context.Catalog.Enemies[kind].Plural.ToLowerInvariant()} about. Thin them out and I will pay.");
-        }
-
-        if (context.State.World.Requests.Count(request => request.Enemy is null) < 3 && context.Random.Next(3) == 0)
-        {
-            List<string> wanted = [.. info.Liked.Where(liked => context.Catalog.Items[liked].Price > 0 && provisions.Requestable(context, liked))];
-
-            if (wanted.Count > 0)
-            {
-                string item = wanted[context.Random.Next(wanted.Count)];
-                actions.PostRequest(context, someone.Id, item, context.Random.Next(2, 8), $"Could someone bring me a few of these: {context.Catalog.Items[item].Name.ToLowerInvariant()}? I would be grateful.");
-            }
-        }
 
         switch (context.Random.Next(12))
         {
@@ -85,9 +67,7 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
         }
         else if (request.Said.Contains("need", StringComparison.OrdinalIgnoreCase))
         {
-            RequestState? open = context.State.World.Requests.FirstOrDefault(wanted => wanted.Villager == request.Villager);
-            line = open?.Text
-                ?? errands.Open(context.Catalog, player, request.Villager)?.Ask
+            line = errands.Open(context.Catalog, player, request.Villager)?.Ask
                 ?? (context.State.World.LostBy == request.Villager && context.State.World.LostFound
                     ? "Is that my lost thing you have been carrying about? I would dearly like it back."
                     : context.State.World.LostBy == request.Villager

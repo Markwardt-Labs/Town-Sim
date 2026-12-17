@@ -23,7 +23,7 @@ internal sealed class DayTally : IDayTally
         ("item_wild_mushroom", "wild find", "wild finds", ["forage"]),
         ("item_sword", "monster seen off", "monsters seen off", ["slain"]),
         ("item_bread", "dish cooked", "dishes cooked", ["meals"]),
-        ("heart", "neighbor helped", "neighbors helped", ["requests", "errands"]),
+        ("heart", "neighbor helped", "neighbors helped", ["errands"]),
     ];
 
     private Dictionary<string, int>? start;

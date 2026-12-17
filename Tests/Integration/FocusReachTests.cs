@@ -274,13 +274,10 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
         world.Dyes.UnionWith(screens.Catalog.Dyes.Select(dye => dye.Id));
         world.Bottles = screens.Catalog.Bottles.Count;
         world.Pages = screens.Catalog.Pages.Count;
-        world.CupDay = world.Day;
         world.Wares.AddRange(screens.Catalog.Villager("marigold")!.Stock.Take(5));
-        world.Order = new OrderState { Id = screens.Catalog.Orders[0].Id };
 
         for (int index = 1; index <= 5; index++)
         {
-            world.Requests.Add(new RequestState { Id = index, Villager = "rowan", Item = "wood", Count = 1, Reward = 60, Text = "Please, as much as you can spare for the new roof." });
             world.Letters.Add(new Letter { Id = index, From = "Rowan", Day = world.Day, Text = "A long letter about nothing in particular, which goes on for a while so that the mail scrolls well past the foot of the page.", Gift = "wood" });
         }
 

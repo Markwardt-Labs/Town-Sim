@@ -117,34 +117,6 @@ internal sealed class GamepadScreensTests(Node testScene) : TestClass(testScene)
         session.Sent.ShouldContain(command => command.Kind == CommandKind.Brew);
     }
 
-    /// <summary>The focus stays with its request when another player's takes one above it off the board.</summary>
-    /// <returns>A task for the frames.</returns>
-    [Test]
-    public async Task TheFocusStaysWithItsRequest()
-    {
-        await Show();
-
-        foreach ((int id, string villager, string item) in ((int, string, string)[])[(4, "rowan", "wood"), (5, "bram", "stone"), (6, "marigold", "bread")])
-        {
-            game.World.Requests.Add(new RequestState { Id = id, Villager = villager, Item = item, Count = 1, Reward = 60, Text = "Please." });
-            player.Inventory[20 + id] = new ItemStack { Item = item, Count = 1 };
-        }
-
-        session.Pending.Add(new SimEvent { Kind = SimEventKind.OpenBoard });
-        await Pad(JoyButton.LeftStick);
-        await TestScene.Frames();
-        screen!.Menu.Press("Requests");
-        await TestScene.Frames(2);
-        List<Button> deliver = screen!.Menu.Buttons("Deliver");
-        deliver[1].GrabFocus();
-
-        game.World.Requests.RemoveAt(0);
-        await TestScene.Frames(4);
-        await Pad(JoyButton.A);
-
-        session.Sent.Where(command => command.Kind == CommandKind.Fulfill).ShouldHaveSingleItem().Number.ShouldBe(5);
-    }
-
     /// <summary>In the wardrobe the close button keeps the focus it is given, and closes.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

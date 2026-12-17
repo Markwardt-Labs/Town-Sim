@@ -63,6 +63,15 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the projects built.</summary>
     public HashSet<string> Projects { get; set; } = [];
 
+    /// <summary>Gets or sets the favors done.</summary>
+    public HashSet<string> Tasks { get; set; } = [];
+
+    /// <summary>Gets or sets what has been brought toward each favor not yet done, by favor and then item.</summary>
+    public Dictionary<string, Dictionary<string, int>> Brought { get; set; } = [];
+
+    /// <summary>Gets or sets the door of each villager's home that was put up where a player chose, by villager.</summary>
+    public Dictionary<string, Cell> Homes { get; set; } = [];
+
     /// <summary>Gets or sets the obstacles cleared.</summary>
     public HashSet<string> Cleared { get; set; } = [];
 
@@ -71,9 +80,6 @@ internal sealed class WorldFacts
 
     /// <summary>Gets or sets the day's courses laid from starting posts, each under its map and tile.</summary>
     public Dictionary<string, CourseState> Courses { get; set; } = [];
-
-    /// <summary>Gets or sets the open requests.</summary>
-    public List<RequestState> Requests { get; set; } = [];
 
     /// <summary>Gets or sets the mail, newest last.</summary>
     public List<Letter> Letters { get; set; } = [];
@@ -270,12 +276,6 @@ internal sealed class WorldFacts
 
     /// <summary>Gets or sets the longest of each kind of fish landed so far.</summary>
     public Dictionary<string, FishRecord> Records { get; set; } = [];
-
-    /// <summary>Gets or sets the settlement order pinned up, or null.</summary>
-    public OrderState? Order { get; set; }
-
-    /// <summary>Gets or sets how much was brought toward each settlement order waiting for its season to come round, by order.</summary>
-    public Dictionary<string, int> SetAside { get; set; } = [];
 
     /// <summary>Gets or sets the trade run that is away, or null.</summary>
     public ExpeditionState? Expedition { get; set; }

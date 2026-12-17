@@ -156,9 +156,9 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         actions.SendLetter(game.Context, "A", "hello", "silk_rug").ShouldStartWith("Sent without the gift", customMessage: "the trade runs bring those");
     }
 
-    /// <summary>A prize that is won once is neither sent as a present nor asked for on the board.</summary>
+    /// <summary>A prize that is won once is not sent as a present.</summary>
     [Test]
-    public void PrizesAreNeitherSentNorAskedFor()
+    public void PrizesAreNotSent()
     {
         game.NewsDay();
         game.Arrive("rowan");
@@ -167,34 +167,7 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         {
             actions.SendLetter(game.Context, "A", "hello", prize).ShouldStartWith("Sent without the gift");
             game.World.Letters[^1].Gift.ShouldBeNull();
-            actions.PostRequest(game.Context, "rowan", prize, 1, "Please.").ShouldBe("That item cannot be requested.");
         }
-    }
-
-    /// <summary>Requests need a resident and a sellable item, one each and four in all.</summary>
-    [Test]
-    public void RequestsAreBounded()
-    {
-        actions.PostRequest(game.Context, "finn", "wood", 1, "x").ShouldBe("No such villager lives here.");
-        actions.PostRequest(game.Context, "rowan", "hoe", 1, "x").ShouldBe("That item cannot be requested.");
-        actions.PostRequest(game.Context, "rowan", "unicorn", 1, "x").ShouldBe("That item cannot be requested.");
-        actions.PostRequest(game.Context, "rowan", "moon_aster", 1, "x").ShouldBe("That item cannot be requested.");
-        actions.PostRequest(game.Context, "rowan", "ironjaw", 1, "x").ShouldBe("That item cannot be requested.");
-        actions.PostRequest(game.Context, "rowan", "wood", 500, "x").ShouldBe("Posted.");
-        actions.PostRequest(game.Context, "rowan", "stone", 1, "x").ShouldStartWith("The board is full");
-
-        RequestState request = game.World.Requests[0];
-        request.Count.ShouldBe(15);
-        request.Reward.ShouldBe(60);
-
-        game.Arrive("marigold", "bram", "sable", "finn");
-        actions.PostRequest(game.Context, "marigold", "golem_core", 9, "x").ShouldStartWith("Nobody");
-        game.World.Cleared.Add("bramble");
-        actions.PostRequest(game.Context, "marigold", "golem_core", 9, "x").ShouldBe("Posted.");
-        game.World.Requests[1].Count.ShouldBe(2);
-        actions.PostRequest(game.Context, "bram", "coal", 0, "x");
-        actions.PostRequest(game.Context, "sable", "bone", 1, "x");
-        actions.PostRequest(game.Context, "finn", "carp", 1, "x").ShouldStartWith("The board is full");
     }
 
     /// <summary>Encounters do what their kind says, only outdoors, and monsters spare the daytime town.</summary>

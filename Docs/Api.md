@@ -28,7 +28,7 @@ Until a joined game has arrived, a session whose `NeedsCharacter` is set has the
 
 ## Commands
 
-A `PlayerCommand` is a `CommandKind` with a few general fields (position or direction, two numbers, a text, a target) whose meaning depends on the kind. They cover walking, riding, gestures, changing appearance, wearing a ring, hat, tackle or boots, using and interacting with a tile, the inventory and chests, crafting, trading, upgrading, setting gems, building, buying animals, adopting pets, giving to the collection, making offerings, choosing perks, running errands, talking, asking a villager along or sending them home, asking the astronomer about the sky, playing a song, reporting a catch, requests, bounties and the settlement order, mail, writing on a signpost, filling a cauldron, chat and whether a menu is open.
+A `PlayerCommand` is a `CommandKind` with a few general fields (position or direction, two numbers, a text, a target) whose meaning depends on the kind. They cover walking, riding, gestures, changing appearance, wearing a ring, hat, tackle or boots, using and interacting with a tile, the inventory and chests, crafting, trading, upgrading, setting gems, building, buying animals, adopting pets, giving to the collection, making offerings, choosing perks, running errands, talking, asking a villager along or sending them home, asking the astronomer about the sky, playing a song, reporting a catch, mail, writing on a signpost, filling a cauldron, chat and whether a menu is open.
 
 Commands are requests, not changes. The simulation ignores one that its rules do not allow, and tells the player why with an event where that helps.
 
@@ -46,8 +46,6 @@ The AI changes a game only through these tools. Each answers in words, saying wh
 | `set_schedule` | Where a resident spends the parts of the day: up to two named places for each of the morning, afternoon and evening, and a part left out keeps its plan. A festival's evening cannot be planned over. |
 | `say` | A speech bubble of up to 70 characters. |
 | `send_letter` | Up to 3 a day, with an optional gift worth at most 160g, never a treasure map, a prize or a rare dye whose flower the settlement has not bred. |
-| `post_request` | The board holds 4 notices, one per resident, bounties included, and requests take at most 3 of them so a place is always left for a bounty; the reward and the most that can be asked follow from the item's price, and the reward never exceeds what a shop charges for the goods; hybrids, legendary fish, prizes and unbred rare dyes cannot be asked for. |
-| `post_bounty` | Up to 8 of one kind of monster the players can reach, never the golem or those of the deep mine; the reward follows from its health. |
 | `start_encounter` | `monsters`, `treasure`, `forage` or `meteor` on an outdoor map, up to 3 a day; areas behind an obstacle only once it is cleared, and monsters reach the settlement only in the evening, and not on a festival day. |
 | `start_festival` | At most once every 14 days, never on a calendar festival day, before the evening, with at least two residents. Everyone playing is refreshed with 60 energy as they gather. |
 | `set_forecast` | Tomorrow's weather, within what the season allows. |

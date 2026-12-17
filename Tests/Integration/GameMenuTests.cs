@@ -38,7 +38,6 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.Arrive("rowan", "marigold", "bram");
         game.World.Money = 100_000;
         game.World.Tier = 3;
-        game.World.Requests.Add(new RequestState { Id = 4, Villager = "rowan", Item = "wood", Count = 5, Reward = 60, Text = "Planks, please." });
         game.World.Letters.Add(new Letter { Id = 9, From = "Marigold", Text = "A little something.", Gift = "bread", Day = 1 });
         player.Relationship("rowan").Points = 600;
         player.Relationship("rowan").Status = RelationshipStatus.Married;
@@ -105,7 +104,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
             (MenuPage.Shop, "rowan", "Rowan's wares"),
             (MenuPage.Shop, "marigold", "Marigold's wares"),
             (MenuPage.Shop, "bram", "Tool upgrades"),
-            (MenuPage.Board, "", "Planks, please."),
+            (MenuPage.Board, "", "Your neighbors"),
             (MenuPage.Post, "pell", "A little something."),
             (MenuPage.Pause, "", "A test status."),
         ];
@@ -114,12 +113,6 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         {
             menu.Open(page, subject);
             Refresh();
-
-            if (page == MenuPage.Board)
-            {
-                menu.Press("Requests");
-                Refresh();
-            }
 
             await TestScene.Frames(1);
             menu.Words().ShouldContain(expected, Case.Sensitive, page.ToString());
@@ -335,32 +328,22 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
         menu.Buttons("All").Last().EmitSignal(BaseButton.SignalName.Pressed);
 
-        menu.Open(MenuPage.Board);
-        Refresh();
-        menu.Press("Requests");
-        Refresh();
-        menu.Press("Deliver");
-
-        sent.Select(command => command.Kind).ShouldBe([CommandKind.Buy, CommandKind.Sell, CommandKind.Sell, CommandKind.Upgrade, CommandKind.Craft, CommandKind.Deposit, CommandKind.Fulfill]);
-        sent.Last().Number.ShouldBe(4);
+        sent.Select(command => command.Kind).ShouldBe([CommandKind.Buy, CommandKind.Sell, CommandKind.Sell, CommandKind.Upgrade, CommandKind.Craft, CommandKind.Deposit]);
     }
 
     /// <summary>The page is redrawn when what it shows changes.</summary>
     [Test]
     public void ThePageFollowsTheGame()
     {
-        game.World.Requests.Clear();
+        game.State.Villagers["bram"].Arrived = false;
         menu.Open(MenuPage.Board);
         Refresh();
-        menu.Press("Requests");
-        Refresh();
-        menu.Words().ShouldContain("Nothing pinned up today.");
+        menu.Words().ShouldNotContain("Sable", Case.Sensitive);
 
-        game.World.Requests.Add(new RequestState { Id = 8, Villager = "bram", Item = "coal", Count = 2, Text = "Coal!" });
+        game.State.Villagers["bram"].Arrived = true;
         Refresh();
 
-        menu.Words().ShouldContain("Coal!");
-        menu.Words().ShouldNotContain("Nothing pinned up today.");
+        menu.Words().ShouldContain("Sable");
     }
 
     /// <summary>A pick is dropped once its slot is emptied, so the next click selects rather than moves.</summary>
@@ -620,45 +603,6 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldContain("Collection 1: Ruby");
     }
 
-    /// <summary>A board with nothing pinned is still a board of cork, not a single note on bare parchment.</summary>
-    [Test]
-    public void AnEmptyBoardStillFillsWithCork()
-    {
-        game.World.Requests.Clear();
-        menu.Open(MenuPage.Board);
-        Refresh();
-        menu.Press("Requests");
-        Refresh();
-
-        menu.Words().ShouldContain("Nothing pinned up today.");
-        PanelContainer cork = menu.All<PanelContainer>().First(panel => panel.ThemeTypeVariation == "Cork");
-        cork.CustomMinimumSize.Y.ShouldBeGreaterThanOrEqualTo(150f);
-    }
-
-    /// <summary>A bounty is claimed from the board once it is filled.</summary>
-    [Test]
-    public void ABountyIsClaimedOnTheBoard()
-    {
-        game.World.Requests.Clear();
-        RequestState bounty = new() { Id = 12, Villager = "rowan", Enemy = "slime", Count = 3, Reward = 144, Text = "Slimes!" };
-        game.World.Requests.Add(bounty);
-        menu.Open(MenuPage.Board);
-        Refresh();
-        menu.Press("Requests");
-        Refresh();
-        menu.Words().ShouldContain("Bounty on Slime (0/3)");
-        menu.Words().ShouldContain("144");
-        menu.Buttons("Claim").Single().Disabled.ShouldBeTrue();
-
-        bounty.Progress = 3;
-        Refresh();
-        Button claim = menu.Buttons("Claim").Single();
-        claim.Disabled.ShouldBeFalse();
-        claim.EmitSignal(BaseButton.SignalName.Pressed);
-
-        sent.ShouldContain(command => command.Kind == CommandKind.Fulfill && command.Number == 12);
-    }
-
     /// <summary>The journal tells of skills and animals.</summary>
     [Test]
     public void TheJournalTellsOfSkillsAndAnimals()
@@ -843,7 +787,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldNotContain("Sunpetals");
     }
 
-    /// <summary>The board's first tab lists the neighbors who could join once those before them live here, and asks for them to be recruited and fed.</summary>
+    /// <summary>The board lists the neighbors who could join once those before them live here, and asks for them to be recruited and fed.</summary>
     [Test]
     public void TheBoardRecruitsAndFeedsNeighbors()
     {
@@ -858,10 +802,10 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         menu.Words().ShouldContain("Sable");
-        menu.Words().ShouldContain("Tent needs: Wood x20");
+        menu.Words().ShouldContain("Home needs: Wood x20");
         menu.Words().ShouldContain("Needs: Ancient fallen log cleared.");
         menu.Words().ShouldNotContain("Juniper", Case.Sensitive, "later villagers are not listed yet");
-        menu.Buttons("Build tent").ShouldNotBeEmpty();
+        menu.Buttons("Build Home").ShouldNotBeEmpty();
         menu.Buttons("Recruit").ShouldBeEmpty("a villager is recruited once their tent stands");
         menu.Words().ShouldContain("Your neighbors");
 
@@ -882,31 +826,48 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         sent.ShouldContain(command => command.Kind == CommandKind.Feed && command.Text == "rowan");
     }
 
-    /// <summary>The board puts the neighbors still to come above those who live here, and shows what each resident asks before their home is raised.</summary>
+    /// <summary>The board puts the neighbors still to come above those who live here, and shows each resident's favors with what has been brought.</summary>
     [Test]
-    public void TheBoardTracksEachNeighborsRequest()
+    public void TheBoardTracksEachNeighborsFavors()
     {
         game.State.Villagers["bram"].Arrived = false;
-        game.World.Cleared.Add("log");
-        VillagerRequestInfo request = game.Services.Catalog.VillagerRequests.First(known => known.Villager == "rowan" && known.Level == 0);
-        string asked = game.Services.Catalog.Items[request.Item].Name;
-        player.Inventory.Remove(request.Item, player.Inventory.CountOf(request.Item));
+        TaskInfo task = game.Services.Catalog.Task("rowan_bridge")!;
+        game.World.Tasks.Remove(task.Id);
+        foreach (string item in task.Needs.Keys)
+        {
+            player.Inventory.Remove(item, player.Inventory.CountOf(item));
+        }
+
         menu.Open(MenuPage.Board);
         Refresh();
 
         string words = menu.Words();
-        words.ShouldContain($"Request: {asked} 0/{request.Count}");
+        words.ShouldContain(task.Title);
+        words.ShouldContain($"{game.Services.Catalog.Items[task.Needs.Keys.First()].Name} 0/{task.Needs.Values.First()}");
+        words.ShouldNotContain("Requests");
         words.IndexOf("Looking for a home", StringComparison.Ordinal).ShouldBeLessThan(words.IndexOf("Your neighbors", StringComparison.Ordinal));
         menu.Buttons("Deliver").ShouldAllBe(button => button.Disabled);
+        menu.Buttons("Build Home").ShouldNotBeEmpty();
 
-        player.Inventory.Add(game.Services.Catalog.Items[request.Item], 1);
+        player.Inventory.Add(game.Services.Catalog.Items[task.Needs.Keys.First()], 1);
         Refresh();
         menu.Press("Deliver");
-        sent.ShouldContain(command => command.Kind == CommandKind.Provide && command.Text == "rowan");
+        sent.ShouldContain(command => command.Kind == CommandKind.Provide && command.Text.StartsWith("rowan_", StringComparison.Ordinal));
 
-        game.State.Villagers["rowan"].RequestGiven = request.Count;
+        game.World.Tasks.Add(task.Id);
         Refresh();
-        menu.Words().ShouldNotContain("Request: " + asked);
+        menu.Words().ShouldNotContain(task.Title);
+    }
+
+    /// <summary>Building a home for a villager asks to place its construction area.</summary>
+    [Test]
+    public void BuildingAHomeAsksForAPlace()
+    {
+        game.State.Villagers["bram"].Arrived = false;
+        menu.Open(MenuPage.Board);
+        Refresh();
+        menu.Press("Build Home");
+        sent.ShouldContain(command => command.Kind == CommandKind.Plan && command.Text.StartsWith("tent_", StringComparison.Ordinal));
     }
 
     /// <summary>The relationships tab lists every neighbor with their hearts, puts those with something to teach first, and says what it is.</summary>

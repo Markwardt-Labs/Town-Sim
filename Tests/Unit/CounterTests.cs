@@ -36,7 +36,6 @@ internal sealed class CounterTests(Node testScene) : TestClass(testScene)
 
         game.World.Letters.Clear();
         game.World.Letters.Add(new Letter { Id = 900, From = "a friend", Text = "Hello.", Gift = "bread", Day = 1 });
-        game.World.Requests.Add(new RequestState { Id = 901, Villager = "juniper", Item = "wood", Count = 1, Reward = 50, Text = "Wood, please." });
         string before = game.Services.Json.Fingerprint(game.State);
 
         Ask(CommandKind.Buy, target: "juniper", text: game.Services.Catalog.Villager("juniper")!.Stock[0].Item);
@@ -45,8 +44,6 @@ internal sealed class CounterTests(Node testScene) : TestClass(testScene)
         Ask(CommandKind.Upgrade, number: 0);
         Ask(CommandKind.Errand, text: "rowan");
         Ask(CommandKind.Expedition, text: game.Services.Catalog.Routes[0].Id);
-        Ask(CommandKind.Fulfill, number: 901);
-        Ask(CommandKind.TakeDown, number: 901);
         Ask(CommandKind.ReadMail);
         Ask(CommandKind.Supper);
 
@@ -112,12 +109,9 @@ internal sealed class CounterTests(Node testScene) : TestClass(testScene)
         (int index, MapObject _) = farm.Objects.First(pair => pair.Value.Kind == ObjectKind.Board);
         Cell board = farm.CellAt(index);
         game.Stand(player, new Cell(board.X, board.Y + 1));
-        game.World.Requests.Add(new RequestState { Id = 901, Villager = "juniper", Item = "wood", Count = 1, Reward = 50, Text = "Wood, please." });
         Ask(CommandKind.Interact, board);
 
-        Ask(CommandKind.TakeDown, number: 901);
-
-        game.World.Requests.ShouldNotContain(request => request.Id == 901);
+        player.Visiting.ShouldBe("board");
     }
 
     // Sent as it comes off the network, with nothing taken to be open.

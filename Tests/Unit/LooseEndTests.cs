@@ -121,21 +121,6 @@ internal sealed class LooseEndTests(Node testScene) : TestClass(testScene)
         player.StrideUntil.ShouldBe(0);
     }
 
-    /// <summary>The storyteller leaves a place on the board for a bounty.</summary>
-    [Test]
-    public void TheBoardAsksForThreeThingsAtMost()
-    {
-        game.Arrive("rowan", "marigold", "bram", "finn");
-
-        foreach (string villager in (string[])["rowan", "marigold", "bram"])
-        {
-            game.Services.Director.PostRequest(game.Context, villager, "wood", 1, "Please.").ShouldBe("Posted.");
-        }
-
-        game.Services.Director.PostRequest(game.Context, "finn", "wood", 1, "Please.").ShouldStartWith("The board is full");
-        game.World.Requests.Count.ShouldBe(3);
-    }
-
     /// <summary>No child is put where a grown-up would be reached instead of them.</summary>
     [Test]
     public void ChildrenKeepClearOfTheGrownUps()

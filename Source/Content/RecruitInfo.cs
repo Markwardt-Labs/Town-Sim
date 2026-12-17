@@ -9,6 +9,9 @@ internal sealed record RecruitInfo
     /// <summary>Gets the villagers who have to live here before the board lists them, or an empty list for one listed from the start.</summary>
     public IReadOnlyList<string> After { get; init; } = [];
 
+    /// <summary>Gets the favor that must be done for the board to list them, or null when none is asked.</summary>
+    public string? Task { get; init; }
+
     /// <summary>Gets what the tent they will live in costs to put up.</summary>
     public required IReadOnlyDictionary<string, int> Tent { get; init; }
 

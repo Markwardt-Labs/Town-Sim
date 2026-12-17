@@ -37,7 +37,6 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
         for (int day = 0; day < 60; day++)
         {
             game.NewsDay();
-            game.World.Requests.Clear();
             game.Services.Scripted.PlanDay(game.Context);
         }
 
@@ -61,8 +60,6 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
         Say(gift: "old_boot").ShouldContain("thought");
         Say(gift: "carp").ShouldContain("kind of you");
         Say("Do you need anything?").ShouldContain("home upgrades");
-        game.World.Requests.Add(new RequestState { Villager = "rowan", Text = "Bring wood." });
-        Say("What do you need?").ShouldBe("Bring wood.");
         Say("How are you settling in?").ShouldStartWith("One day at a time");
         player.Relationship("rowan").Points = 1000;
         Say("How are you settling in?").ShouldStartWith("Honestly?");

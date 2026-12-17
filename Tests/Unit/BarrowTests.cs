@@ -324,7 +324,7 @@ internal sealed class BarrowTests(Node testScene) : TestClass(testScene)
         game.Services.Actions.Map(game.Context, "barrow5").Objects.Values.ShouldContain(found => found.Kind == ObjectKind.Treasure);
     }
 
-    /// <summary>Nothing can be raised down there, the storyteller may send trouble, and bounties wait for the door.</summary>
+    /// <summary>Nothing can be raised down there, the storyteller may send trouble, and its monsters are prey only once the door is open.</summary>
     [Test]
     public void TheBarrowIsADungeon()
     {

@@ -230,7 +230,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         offered.ShouldNotContain("board");
         offered.ShouldContain("tent_rowan");
         offered.ShouldContain("tent_marigold");
-        offered.ShouldContain("well");
+        offered.ShouldNotContain("well", "the well waits for a favor");
         offered.ShouldNotContain("tent_pell");
         offered.ShouldNotContain("tent_bram");
         offered.ShouldNotContain("tavern");
@@ -239,6 +239,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         offered = [.. settlement.Plots(game.Context).Select(plot => plot.Id)];
         offered.ShouldContain("tent_pell");
         offered.ShouldContain("tent_bram");
+        offered.ShouldContain("well");
     }
 
     /// <summary>The first neighbors ask only for what the first steps can supply: wood, stone, fiber and the parsnips the starting seeds grow.</summary>
@@ -522,6 +523,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ProjectsAreBuiltInOrder()
     {
+        game.World.Tasks.UnionWith(["rowan_well", "rowan_tavern", "rowan_market"]);
         Supply();
         game.World.Money = 10;
         game.Send(player, CommandKind.Build, text: "well");

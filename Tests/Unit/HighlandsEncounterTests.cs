@@ -61,15 +61,15 @@ internal sealed class HighlandsEncounterTests(Node testScene) : TestClass(testSc
         highlands.Objects.Values.Count(found => found.Kind == ObjectKind.Ore).ShouldBe(2);
     }
 
-    /// <summary>Bounties may ask for rams and hawks once the way is open.</summary>
+    /// <summary>Rams and hawks once the way is open.</summary>
     [Test]
     public void RamsAndHawksBecomePrey()
     {
         game.Arrive("rowan");
-        game.Services.Director.PostBounty(game.Context, "rowan", "ram", 2, "x").ShouldNotBe("Posted.");
+        game.Services.Director.Prey(game.Context).ShouldNotContain("ram");
         game.World.Cleared.Add("rockfall");
 
-        game.Services.Director.PostBounty(game.Context, "rowan", "ram", 2, "x").ShouldBe("Posted.");
+        game.Services.Director.Prey(game.Context).ShouldContain("ram");
     }
 
     private string Encounter(string kind)

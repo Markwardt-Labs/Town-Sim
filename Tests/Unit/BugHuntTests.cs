@@ -14,21 +14,6 @@ internal sealed class BugHuntTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
-    /// <summary>A request or bounty posted without words still says what is wanted, on the board and in a talk.</summary>
-    [Test]
-    public void AWordlessNoticeStillSaysWhatIsWanted()
-    {
-        game.Arrive("rowan", "sable");
-
-        game.Services.Director.PostRequest(game.Context, "rowan", "wood", 5, null!).ShouldBe("Posted.");
-        game.Services.Director.PostBounty(game.Context, "sable", "slime", 3, " \n ").ShouldBe("Posted.");
-
-        game.World.Requests[0].Text.ShouldContain("wood x5");
-        game.World.Requests[1].Text.ShouldContain("slimes");
-        TalkRequest request = new() { Player = player.Id, Villager = "rowan", Said = "Do you need anything?", Ticket = 1 };
-        game.Services.Scripted.Talk(game.Context, request).Line.ShouldContain("wood x5");
-    }
-
     /// <summary>A letter with no sender and a festival with no invitation are not left with a gap where the words go.</summary>
     [Test]
     public void AWordlessLetterAndFestivalAreFilledIn()

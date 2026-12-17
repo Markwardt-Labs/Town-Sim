@@ -24,9 +24,9 @@ internal sealed class DirectorLimitTests(Node testScene) : TestClass(testScene)
         game.Services.Director.Announce(game.Context, "More.").ShouldBe("Announced.");
     }
 
-    /// <summary>A letter carries nothing dear to come by, however little it sells for, and a notice never words one number and asks for another.</summary>
+    /// <summary>A letter carries nothing dear to come by, however little it sells for.</summary>
     [Test]
-    public void GiftsAndNoticesKeepToTheLimits()
+    public void GiftsKeepToTheLimits()
     {
         TestGame game = new();
         IDirectorActions director = game.Services.Director;
@@ -34,14 +34,9 @@ internal sealed class DirectorLimitTests(Node testScene) : TestClass(testScene)
         director.Giftable(game.Context, "cauldron").ShouldBeFalse("a shop asks far more than it sells for");
         director.Giftable(game.Context, "gem_nursery").ShouldBeFalse("it takes much to build");
         director.Giftable(game.Context, "bread").ShouldBeTrue();
-
-        game.Arrive("rowan");
-        director.PostRequest(game.Context, "rowan", "wood", 30, "Bring me thirty lengths of wood.").ShouldBe("Posted.");
-        game.World.Requests.Single().Count.ShouldBe(15);
-        game.World.Requests.Single().Text.ShouldContain("wood x15");
     }
 
-    /// <summary>One chest waits to be found at a time, only a few notes are taken a day and a prize is never asked for.</summary>
+    /// <summary>One chest waits to be found at a time, only a few notes are taken a day and a note is capped.</summary>
     [Test]
     public void WhatTheDirectorLeavesBehindIsBounded()
     {
@@ -62,8 +57,5 @@ internal sealed class DirectorLimitTests(Node testScene) : TestClass(testScene)
         director.Remember(game.Context, "One more.").ShouldBe("Nothing more is noted today.");
         game.Services.Days.Advance(game.Context);
         director.Remember(game.Context, "One more.").ShouldBe("Noted.");
-
-        game.Arrive("rowan");
-        director.PostRequest(game.Context, "rowan", "star_lantern", 1, "Please.").ShouldBe("That item cannot be requested.");
     }
 }

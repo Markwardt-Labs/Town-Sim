@@ -694,7 +694,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         context.State.Enemies.Remove(enemy);
         context.Effect("defeat", enemy.Map, enemy.X, enemy.Y - 0.4f);
 
-        // Sable's beasts leave nothing behind and count toward no bounty or tally, so a bout can never be farmed.
+        // Sable's beasts leave nothing behind and count toward no tally, so a bout can never be farmed.
         if (enemy.Map == "arena")
         {
             Feed(player);
@@ -704,16 +704,6 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         if (player is not null)
         {
             skills.Practice(context, player, SkillKind.Combat, Math.Max(2, context.Catalog.Enemies[enemy.Kind].Health / 5));
-        }
-
-        foreach (RequestState bounty in context.State.World.Requests.Where(request => request.Enemy == enemy.Kind && request.Progress < request.Count))
-        {
-            bounty.Progress++;
-
-            if (bounty.Progress == bounty.Count)
-            {
-                context.Toast(null, "A bounty is done. Claim it at the board.");
-            }
         }
 
         library.Seek(context, player, "bestiary");

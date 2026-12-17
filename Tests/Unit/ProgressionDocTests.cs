@@ -5,7 +5,7 @@ internal sealed class ProgressionDocTests(Node testScene) : TestClass(testScene)
 {
     private readonly Catalog catalog = new();
 
-    /// <summary>Every villager, mission, obstacle, building, home upgrade and great work is named in Docs/Progression.md.</summary>
+    /// <summary>Every villager, mission, obstacle, building, home upgrade, great work and favor is named in Docs/Progression.md.</summary>
     [Test]
     public void EverythingThatGatesProgressIsListed()
     {
@@ -16,7 +16,8 @@ internal sealed class ProgressionDocTests(Node testScene) : TestClass(testScene)
             .Concat(catalog.Obstacles.Select(obstacle => obstacle.Name))
             .Concat(catalog.Projects.Select(project => project.Name))
             .Concat(catalog.Upgrades.Select(upgrade => upgrade.Name))
-            .Concat(catalog.Works.Select(work => work.Name));
+            .Concat(catalog.Works.Select(work => work.Name))
+            .Concat(catalog.Tasks.Select(task => task.Title));
 
         named.Where(name => !document.Contains(name, StringComparison.OrdinalIgnoreCase)).ShouldBeEmpty();
     }

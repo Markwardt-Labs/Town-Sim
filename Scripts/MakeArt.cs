@@ -24899,6 +24899,7 @@ static partial class Art
         Add("ui_fern", Fern());
         Add("ui_cork", Cork());
         Add("ui_note", Note());
+        Add("ui_flyer", Flyer());
         Add("ui_pin_red", Pin("d8341f", "ff9a82"));
         Add("ui_pin_blue", Pin("2f6fd0", "9cc4ff"));
         Add("ui_pin_gold", Pin("e8a420", "fff0a0"));
@@ -25299,6 +25300,19 @@ static partial class Art
         Canvas c = New(12, 12);
         c.Rect(1, 1, 11, 11, Rgba.Hex("3a1b07", 70));
         c.Rect(0, 0, 11, 11, "a8793c").Rect(1, 1, 9, 9, "fff3d2").Rect(1, 9, 9, 1, "ecd09a").Rect(9, 1, 1, 9, "ecd09a");
+        c.Clear(0, 0);
+        c.Clear(10, 0);
+        c.Clear(0, 10);
+        c.Clear(10, 10);
+        return c;
+    }
+
+    // A bright flyer: a red border and header band round yellow paper, to stand out among the plain notes.
+    private static Canvas Flyer()
+    {
+        Canvas c = New(12, 12);
+        c.Rect(1, 1, 11, 11, Rgba.Hex("3a1b07", 70));
+        c.Rect(0, 0, 11, 11, "9c2a1a").Rect(1, 1, 9, 9, "ffe27a").Rect(1, 1, 9, 2, "e2482c").Rect(1, 9, 9, 1, "f0bc48").Rect(9, 3, 1, 7, "f0bc48");
         c.Clear(0, 0);
         c.Clear(10, 0);
         c.Clear(0, 10);

@@ -39,7 +39,7 @@ internal enum ObjectKind
     /// <summary>The way down to the next floor of the mine or the barrow.</summary>
     LadderDown,
 
-    /// <summary>The board with the neighbors' requests.</summary>
+    /// <summary>The message board.</summary>
     Board,
 
     /// <summary>A chest of finds that opens once.</summary>

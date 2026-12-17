@@ -20,7 +20,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, IOrders orders, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek, IPost post, IInventions inventions, IBalloons balloons, ITidePools tidePools) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, ISewingCircle sewing, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek, IPost post, IInventions inventions, IBalloons balloons, ITidePools tidePools) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context)
@@ -99,7 +99,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         settlement.CheckArrivals(context);
         settlement.Grow(context);
         post.Deliver(context);
-        orders.NewDay(context);
+        sewing.NewDay(context);
         expeditions.NewDay(context);
 
         foreach (PlayerState player in context.Active.Where(player => world.Letters.Any(letter => !letter.Read && (letter.To is null || letter.To == player.Id))))

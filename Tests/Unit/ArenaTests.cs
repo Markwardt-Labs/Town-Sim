@@ -343,11 +343,10 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         Bout.Pot.ShouldBe(40);
     }
 
-    /// <summary>Sable's beasts drop nothing, count toward no tally or bounty and cannot be jarred.</summary>
+    /// <summary>Sable's beasts drop nothing, count toward no tally and cannot be jarred.</summary>
     [Test]
     public void TheBeastsCannotBeFarmed()
     {
-        game.World.Requests.Add(new RequestState { Id = 1, Villager = "sable", Enemy = "slime", Count = 3 });
         game.Hold(player, "slime_jar");
         Ring();
 
@@ -368,7 +367,6 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         game.State.Drops.ShouldBeEmpty();
         game.World.Total("slain").ShouldBe(0);
         game.World.Total("slain_slime").ShouldBe(0);
-        game.World.Requests.Single(request => request.Id == 1).Progress.ShouldBe(0);
         player.Inventory.CountOf("slime_jar").ShouldBe(1);
     }
 

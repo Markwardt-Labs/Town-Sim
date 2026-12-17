@@ -150,8 +150,6 @@ internal sealed class DirectorFuzzTests(Node testScene) : TestClass(testScene)
         GameState state = game.State;
         WorldFacts world = state.World;
 
-        world.Requests.Count.ShouldBeLessThanOrEqualTo(4);
-        world.Requests.ShouldAllBe(request => request.Count >= 1 && request.Reward > 0 && request.Text.Length > 0 && request.Text.Length <= 200 && !request.Text.Contains('\n'));
         world.Letters.ShouldAllBe(letter => letter.Text.Length <= 500 && letter.From.Length > 0);
         world.Festival.Length.ShouldBeLessThanOrEqualTo(40);
         state.Villagers.Values.ShouldAllBe(villager => villager.Bubble.Length <= 120 && !villager.Bubble.Contains('\n') && villager.Schedule.Count <= 6);
@@ -202,8 +200,6 @@ internal sealed class DirectorFuzzTests(Node testScene) : TestClass(testScene)
             "set_schedule" => ["villager", "entries"],
             "say" or "welcome_villager" => ["villager", "text"],
             "send_letter" => ["from", "text", "gift"],
-            "post_request" => ["villager", "item", "count", "text"],
-            "post_bounty" => ["villager", "enemy", "count", "text"],
             "start_encounter" => ["kind", "map", "count", "text"],
             "start_festival" => ["name", "invitation"],
             "set_forecast" => ["weather"],
@@ -237,8 +233,7 @@ internal sealed class DirectorFuzzTests(Node testScene) : TestClass(testScene)
         string? fitting = random.Next(4) == 0 ? null : name switch
         {
             "villager" => Any<string>([.. catalog.Villagers.Select(villager => villager.Id)]),
-            "item" or "gift" => Any<string>([.. catalog.Items.Keys]),
-            "enemy" => Any<string>([.. game.Services.Director.Prey(game.Context)]),
+            "gift" => Any<string>([.. catalog.Items.Keys]),
             "kind" => Any(["monsters", "treasure", "forage", "meteor"]),
             "map" => Any<string>([.. game.State.Maps.Keys]),
             "phase" => Any(["morning", "afternoon", "evening"]),

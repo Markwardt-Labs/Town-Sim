@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of what neighbors ask before their homes are raised, and of lessons learned by talking.</summary>
-internal sealed class VillagerRequestTests(Node testScene) : TestClass(testScene)
+/// <summary>Tests of lessons learned by talking to neighbors.</summary>
+internal sealed class LessonTests(Node testScene) : TestClass(testScene)
 {
     private TestGame game = null!;
     private PlayerState player = null!;
@@ -15,68 +15,6 @@ internal sealed class VillagerRequestTests(Node testScene) : TestClass(testScene
     {
         game = new TestGame();
         player = game.Player;
-    }
-
-    /// <summary>Every neighbor asks for something that exists at each of the three home levels.</summary>
-    [Test]
-    public void EveryNeighborAsksForSomethingAtEveryLevel()
-    {
-        ICatalog catalog = game.Services.Catalog;
-
-        foreach (VillagerInfo info in catalog.Villagers)
-        {
-            catalog.VillagerRequests.Where(request => request.Villager == info.Id).Select(request => request.Level).Order().ToList().ShouldBe([0, 1, 2], info.Id);
-        }
-
-        catalog.VillagerRequests.Where(request => !catalog.Items.ContainsKey(request.Item) || request.Count <= 0).ShouldBeEmpty();
-    }
-
-    /// <summary>A request is taken from the pack up to what is asked, and the home plot waits until it is met.</summary>
-    [Test]
-    public void AHomeIsOfferedOnceTheRequestIsMet()
-    {
-        game.Arrive("rowan");
-        VillagerRequestInfo request = Settlement.RequestOf(game.Context, "rowan")!;
-        request.Level.ShouldBe(0);
-        Settlement.Plots(game.Context).ShouldNotContain(plot => plot.Id == "upgrade_rowan");
-
-        player.Inventory.Add(game.Services.Catalog.Items[request.Item], request.Count + 3);
-        Settlement.Provide(game.Context, player, "rowan", 1);
-        game.State.Villagers["rowan"].RequestGiven.ShouldBe(1);
-        player.Inventory.CountOf(request.Item).ShouldBe(request.Count + 2);
-
-        Settlement.Provide(game.Context, player, "rowan", 0);
-        game.State.Villagers["rowan"].RequestGiven.ShouldBe(request.Count);
-        player.Inventory.CountOf(request.Item).ShouldBe(3);
-        Settlement.Plots(game.Context).ShouldContain(plot => plot.Id == "upgrade_rowan");
-
-        Settlement.Provide(game.Context, player, "rowan", 0);
-        player.Inventory.CountOf(request.Item).ShouldBe(3);
-    }
-
-    /// <summary>Raising the home clears what was given, and the next level asks for something else.</summary>
-    [Test]
-    public void AnUpgradeStartsTheNextRequest()
-    {
-        game.Arrive("rowan");
-        game.Upgrade("rowan");
-
-        VillagerState rowan = game.State.Villagers["rowan"];
-        rowan.HomeTier.ShouldBe(1);
-        rowan.RequestGiven.ShouldBe(0);
-        Settlement.RequestOf(game.Context, "rowan")!.Level.ShouldBe(1);
-        Settlement.Plots(game.Context).ShouldNotContain(plot => plot.Id == "upgrade_rowan");
-    }
-
-    /// <summary>Nothing is asked of a neighbor who has not moved in, or who has the finest home.</summary>
-    [Test]
-    public void OnlyResidentsWithRoomToGrowAsk()
-    {
-        Settlement.RequestOf(game.Context, "rowan").ShouldBeNull();
-
-        game.Arrive("rowan");
-        game.State.Villagers["rowan"].HomeTier = 3;
-        Settlement.RequestOf(game.Context, "rowan").ShouldBeNull();
     }
 
     /// <summary>A recipe from a neighbor is unknown until the neighbor is talked to, and a better home means more to learn.</summary>

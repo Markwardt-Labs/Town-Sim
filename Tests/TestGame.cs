@@ -16,7 +16,7 @@ internal sealed class TestGame
         Context = new SimContext(state, Services.Catalog, new Random(seed));
         Services.Villagers.Plan(Context);
         Simulation = new Simulation(Context, Services.Movement, Services.Actions, Services.Combat, Services.Fishing, Services.Settlement,
-            Services.Social, Services.Economy, Services.Villagers, Services.Days, Services.Ranch, Services.Museum, Services.Festivals, Services.Bombs, Services.Achievements, Services.Pets, Services.Critters, Services.Archery, Services.Shrine, Services.Skills, Services.Errands, Services.Orders, Services.Expeditions, Services.Waystones, Services.Neighbors, Services.Sunpetals, Services.Sky, Services.Companions, Services.Stand, Services.Songs, Services.Keepsakes, Services.Dash, Services.Displays, Services.Alchemy, Services.Hutch, Services.Arena, Services.Supper, Services.Birds, Services.Weaving, Services.Bathhouse, Services.Seating, Services.Shoals, Services.Recital, Services.Roasting, Services.Tabletop, Services.Boating, Services.Wonders, Services.Easels, Services.HideAndSeek, Services.Post, Services.Pastimes, Services.Inventions, Services.Skyward, Services.Motors, Services.Balloons);
+            Services.Social, Services.Economy, Services.Villagers, Services.Days, Services.Ranch, Services.Museum, Services.Festivals, Services.Bombs, Services.Achievements, Services.Pets, Services.Critters, Services.Archery, Services.Shrine, Services.Skills, Services.Errands, Services.Sewing, Services.Expeditions, Services.Waystones, Services.Neighbors, Services.Sunpetals, Services.Sky, Services.Companions, Services.Stand, Services.Songs, Services.Keepsakes, Services.Dash, Services.Displays, Services.Alchemy, Services.Hutch, Services.Arena, Services.Supper, Services.Birds, Services.Weaving, Services.Bathhouse, Services.Seating, Services.Shoals, Services.Recital, Services.Roasting, Services.Tabletop, Services.Boating, Services.Wonders, Services.Easels, Services.HideAndSeek, Services.Post, Services.Pastimes, Services.Inventions, Services.Skyward, Services.Motors, Services.Balloons);
 
         foreach (string name in players.Length == 0 ? ["Ada"] : players)
         {
@@ -45,13 +45,13 @@ internal sealed class TestGame
         player.Seen.UnionWith(Services.Catalog.Items.Keys);
     }
 
-    /// <summary>Gives a neighbor everything they currently ask for before their home can be raised.</summary>
+    /// <summary>Does every favor a neighbor asks, so that what they open up is open.</summary>
     /// <param name="villager">The neighbor.</param>
     public void Fulfil(string villager)
     {
-        if (Services.Settlement.RequestOf(Context, villager) is { } request)
+        foreach (TaskInfo task in Services.Catalog.Tasks.Where(task => task.Villager == villager))
         {
-            State.Villagers[villager].RequestGiven = request.Count;
+            World.Tasks.Add(task.Id);
         }
     }
 
@@ -197,7 +197,8 @@ internal sealed class TestGame
         player.Visiting = kind switch
         {
             CommandKind.Build or CommandKind.Deposit => "site",
-            CommandKind.Plan => "rowan",
+            CommandKind.Plan => text.StartsWith("tent_", StringComparison.Ordinal) ? "board" : "rowan",
+            CommandKind.Provide => "board",
             CommandKind.Begin => text.StartsWith("tent_", StringComparison.Ordinal) || text.StartsWith("upgrade_", StringComparison.Ordinal) ? "board" : "rowan",
             CommandKind.Buy => target,
             CommandKind.Sell => "marigold",
@@ -208,7 +209,6 @@ internal sealed class TestGame
             CommandKind.Supper => "juniper",
             CommandKind.Expedition => "samira",
             CommandKind.Errand => text,
-            CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder => "board",
             CommandKind.ReadMail => "pell",
             CommandKind.Steer or CommandKind.Ascend => "airship",
             _ => player.Visiting,
@@ -270,6 +270,7 @@ internal sealed class TestGame
             villager.X = door.X + 0.5f;
             villager.Y = door.Y + 1.6f;
             Player.Lessons[id] = int.MaxValue;
+            Fulfil(id);
         }
     }
 

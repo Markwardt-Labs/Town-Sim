@@ -62,18 +62,25 @@ internal interface ISettlement
     /// <param name="villager">The villager.</param>
     void Feed(ISimContext context, PlayerState player, string villager);
 
-    /// <summary>Gets what a villager asks for before their home is raised to the next level.</summary>
+    /// <summary>Gets the favors a villager asks for now: those whose earlier favors are done, that suit how grand their home is and are not done yet.</summary>
     /// <param name="context">The game.</param>
     /// <param name="villager">The villager.</param>
-    /// <returns>The request, or null when the home is as fine as it gets or they have not come.</returns>
-    VillagerRequestInfo? RequestOf(ISimContext context, string villager);
+    /// <returns>The favors, none when they have not come or have nothing more to ask.</returns>
+    IReadOnlyList<TaskInfo> Asked(ISimContext context, string villager);
 
-    /// <summary>Gives a villager what they have asked for, from the pack.</summary>
+    /// <summary>Puts into words what doing a favor opens up.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="task">The favor.</param>
+    /// <returns>The words, or null when it opens up nothing but a better home, which is told apart.</returns>
+    string? Gives(ISimContext context, TaskInfo task);
+
+    /// <summary>Gives a villager some of what a favor of theirs needs, from the pack, and marks the favor done when it is all there.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who gives it.</param>
-    /// <param name="villager">The villager.</param>
+    /// <param name="task">The favor.</param>
+    /// <param name="item">The item to give, or an empty string for all that are wanted.</param>
     /// <param name="count">How many to give, or 0 for as many as are wanted.</param>
-    void Provide(ISimContext context, PlayerState player, string villager, int count);
+    void Provide(ISimContext context, PlayerState player, string task, string item, int count);
 
     /// <summary>Gets the recipes a villager could show a player now that the player has not yet been shown.</summary>
     /// <param name="context">The game.</param>
@@ -120,6 +127,12 @@ internal interface ISettlement
     /// <param name="at">The tile of the top left corner of the construction area, or null to take the first free place near where the building is usually put. Tents and homes ignore it.</param>
     /// <returns>False when it could not be started: it is not on offer, it is started already or the area is not free.</returns>
     bool Begin(ISimContext context, string plot, Cell? at = null);
+
+    /// <summary>Gets how wide and how tall the construction area of a plot is.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="plot">The plot.</param>
+    /// <returns>The width and height, or null when the plot is not one that a player places.</returns>
+    (int Width, int Height)? AreaSize(ISimContext context, string plot);
 
     /// <summary>Works out what a construction area needs to be free and which of its tiles are not.</summary>
     /// <param name="context">The game.</param>
@@ -198,10 +211,14 @@ internal interface ISettlement
 /// <inheritdoc />
 internal sealed class Settlement(IMapGenerator generator) : ISettlement
 {
+    private readonly int tentWidth = 8;
+    private readonly int tentHeight = 5;
+
     /// <inheritdoc />
     public bool IsListed(ISimContext context, string villager)
         => context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit
-            && recruit.After.All(before => context.State.Villagers[before].Arrived);
+            && recruit.After.All(before => context.State.Villagers[before].Arrived)
+            && (recruit.Task is null || context.State.World.Tasks.Contains(recruit.Task));
 
     /// <inheritdoc />
     public bool CanMoveIn(ISimContext context, string villager)
@@ -295,7 +312,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
 
         VillagerInfo info = context.Catalog.Villager(villager)!;
-        Cell door = generator.DoorOf(villager);
+        Cell door = generator.DoorOf(context.State.World, villager);
         state.Arrived = true;
         state.ArrivalDay = context.State.World.Day;
         state.FedDay = context.State.World.Day;
@@ -351,29 +368,71 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     }
 
     /// <inheritdoc />
-    public VillagerRequestInfo? RequestOf(ISimContext context, string villager)
+    public IReadOnlyList<TaskInfo> Asked(ISimContext context, string villager)
         => context.State.Villagers.TryGetValue(villager, out VillagerState? state) && state.Arrived
-            ? context.Catalog.VillagerRequests.FirstOrDefault(request => request.Villager == villager && request.Level == state.HomeTier)
-            : null;
+            ? [.. context.Catalog.Tasks.Where(task => task.Villager == villager && task.Home <= state.HomeTier && !context.State.World.Tasks.Contains(task.Id) && task.After.All(context.State.World.Tasks.Contains))]
+            : [];
 
     /// <inheritdoc />
-    public void Provide(ISimContext context, PlayerState player, string villager, int count)
+    public string? Gives(ISimContext context, TaskInfo task)
     {
-        if (RequestOf(context, villager) is not { } request || context.State.Villagers[villager] is not { } state || state.RequestGiven >= request.Count)
+        List<string> opens = [];
+        opens.AddRange(context.Catalog.Recruits.Where(recruit => recruit.Task == task.Id).Select(recruit => $"{context.Catalog.Villager(recruit.Villager)!.Name} may be asked to move in"));
+        opens.AddRange(context.Catalog.Obstacles.Where(obstacle => obstacle.Task == task.Id).Select(obstacle => $"{obstacle.Name} can be cleared"));
+        opens.AddRange(context.Catalog.Projects.Where(project => project.Task == task.Id).Select(project => $"{project.Name} can be built"));
+
+        if (task.Raises > 0)
+        {
+            opens.Add($"{context.Catalog.Villager(task.Villager)!.Name}'s {context.Catalog.Upgrades[task.Raises - 1].Name.ToLowerInvariant()} can be built");
+        }
+
+        return opens.Count == 0 ? null : string.Join(", ", opens) + ".";
+    }
+
+    /// <inheritdoc />
+    public void Provide(ISimContext context, PlayerState player, string task, string item, int count)
+    {
+        if (context.Catalog.Task(task) is not { } favor || !Asked(context, favor.Villager).Contains(favor))
         {
             return;
         }
 
-        int given = Math.Min(Math.Min(request.Count - state.RequestGiven, player.Inventory.CountOf(request.Item)), count > 0 ? count : int.MaxValue);
+        WorldFacts world = context.State.World;
+        Dictionary<string, int> brought = world.Brought.TryGetValue(task, out Dictionary<string, int>? found) ? found : [];
+        int left = count > 0 ? count : int.MaxValue;
+        bool gave = false;
 
-        if (given <= 0)
+        foreach ((string needed, int wanted) in favor.Needs.Where(need => item.Length == 0 || need.Key == item))
+        {
+            int given = Math.Min(Math.Min(wanted - brought.GetValueOrDefault(needed), player.Inventory.CountOf(needed)), left);
+
+            if (given <= 0)
+            {
+                continue;
+            }
+
+            player.Inventory.Remove(needed, given);
+            brought[needed] = brought.GetValueOrDefault(needed) + given;
+            left -= given;
+            gave = true;
+        }
+
+        if (!gave)
         {
             return;
         }
 
-        player.Inventory.Remove(request.Item, given);
-        state.RequestGiven += given;
         context.Sound("gift", player.Map, player.X, player.Y);
+
+        if (favor.Needs.All(need => brought.GetValueOrDefault(need.Key) >= need.Value))
+        {
+            world.Brought.Remove(task);
+            world.Tasks.Add(task);
+            world.Count("favors");
+            return;
+        }
+
+        world.Brought[task] = brought;
     }
 
     /// <inheritdoc />
@@ -491,6 +550,12 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             return;
         }
 
+        if (info.Task is { } favor && !context.State.World.Tasks.Contains(favor))
+        {
+            context.Toast(player.Id, $"{helper.Name} asks for \"{context.Catalog.Task(favor)!.Title.ToLowerInvariant()}\" first.");
+            return;
+        }
+
         if (!Pay(context, player, info.Materials, info.Gold))
         {
             context.Toast(player.Id, $"{helper.Name} needs {Price(context, info.Materials, info.Gold)}.");
@@ -604,7 +669,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         MapState map = context.State.MapOf("settlement")!;
         Footprint area;
 
-        if (context.Catalog.Projects.FirstOrDefault(known => known.Id == plot) is { Site: not null } project)
+        if (AreaSize(context, plot) is not null)
         {
             Cell? corner = at ?? Suggest(context, plot);
 
@@ -614,6 +679,11 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             }
 
             area = layout.Area;
+
+            if (plot.StartsWith("tent_", StringComparison.Ordinal))
+            {
+                Place(context, map, plot[5..], new Cell(layout.Building.X + 1, layout.Building.Y + 1));
+            }
         }
         else
         {
@@ -626,35 +696,69 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     }
 
     /// <inheritdoc />
+    public (int Width, int Height)? AreaSize(ISimContext context, string plot)
+        => plot.StartsWith("tent_", StringComparison.Ordinal) ? (tentWidth, tentHeight)
+            : context.Catalog.Projects.FirstOrDefault(known => known.Id == plot) is { Site: not null } project ? (project.AreaWidth, project.AreaHeight)
+            : null;
+
+    /// <inheritdoc />
     public PlacementInfo? Layout(ISimContext context, string plot, Cell at)
     {
-        if (context.Catalog.Projects.FirstOrDefault(known => known.Id == plot) is not { Site: not null } project)
+        if (AreaSize(context, plot) is not var (width, height))
         {
             return null;
         }
 
         MapState map = context.State.MapOf("settlement")!;
+        Footprint area = new(at.X, at.Y, width, height);
+
+        if (plot.StartsWith("tent_", StringComparison.Ordinal))
+        {
+            HashSet<string> mine = ["site_" + plot];
+
+            return new PlacementInfo
+            {
+                Area = area,
+                Building = new Footprint(at.X + 2, at.Y + 2, 3, 2),
+                Blocked = new HashSet<Cell>(area.Cells.Where(cell => !Free(context, map, cell, mine, plot[5..]))),
+                Sprites = ["house_" + plot[5..] + "_0"],
+            };
+        }
+
+        ProjectInfo project = context.Catalog.Projects.First(known => known.Id == plot);
         HashSet<string> own = [.. Pieces(plot), "site_" + plot];
-        Footprint area = new(at.X, at.Y, project.AreaWidth, project.AreaHeight);
 
         return new PlacementInfo
         {
             Area = area,
             Building = new Footprint(at.X + project.Wings, at.Y, project.BuildingWidth, project.BuildingHeight),
-            Blocked = new HashSet<Cell>(area.Cells.Where(cell => !Free(context, map, cell, own))),
+            Blocked = new HashSet<Cell>(area.Cells.Where(cell => !Free(context, map, cell, own, ""))),
+            Sprites = plot == "market" ? ["market_stall", "market_stall_b"] : [plot],
         };
     }
 
     /// <inheritdoc />
     public Cell? Suggest(ISimContext context, string plot)
     {
-        if (context.Catalog.Projects.FirstOrDefault(known => known.Id == plot) is not { Site: { } site } project)
+        if (AreaSize(context, plot) is null)
         {
             return null;
         }
 
         MapState map = context.State.MapOf("settlement")!;
-        Cell usual = new(map.Origin("settlement").X + site.X - project.Wings, map.Origin("settlement").Y + site.Y);
+        Cell usual;
+
+        if (plot.StartsWith("tent_", StringComparison.Ordinal))
+        {
+            Cell door = generator.DoorOf(plot[5..]);
+            usual = new Cell(door.X - 3, door.Y - 3);
+        }
+        else
+        {
+            ProjectInfo project = context.Catalog.Projects.First(known => known.Id == plot);
+            usual = new Cell(map.Origin("settlement").X + project.Site!.Value.X - project.Wings, map.Origin("settlement").Y + project.Site.Value.Y);
+        }
+
         RegionInfo region = context.Catalog.Region("settlement")!;
 
         return (from y in Enumerable.Range(region.Y, region.Height)
@@ -820,7 +924,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         => project == "market" ? ["market_a", "market_b"] : [project];
 
     // Whether a tile may be part of a construction area: ordinary open ground inside the settlement with nothing on it but weeds, away from the doorways of homes and the ways out, and with nobody standing on it. The pieces of the one being moved do not count.
-    private bool Free(ISimContext context, MapState map, Cell cell, HashSet<string> own)
+    private bool Free(ISimContext context, MapState map, Cell cell, HashSet<string> own, string owner)
     {
         RegionInfo region = context.Catalog.Region("settlement")!;
 
@@ -831,13 +935,13 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             && map.ObjectAt(cell) is null or { Kind: ObjectKind.Weed or ObjectKind.Forage }
             && map.SoilAt(cell) is null
             && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 3)
-            && !Lot(context, map, cell)
+            && !Lot(context, cell, owner)
             && !context.Occupied(map, cell);
     }
 
     // The ground round each home's door is kept for its tent and its signs.
-    private bool Lot(ISimContext context, MapState map, Cell cell)
-        => context.Catalog.Villagers.Select(villager => villager.Id).Append("player").Any(owner => generator.DoorOf(owner) is var door && cell.X >= door.X - 4 && cell.X <= door.X + 4 && cell.Y >= door.Y - 5 && cell.Y <= door.Y + 2);
+    private bool Lot(ISimContext context, Cell cell, string except)
+        => context.Catalog.Villagers.Select(villager => villager.Id).Append("player").Where(owner => owner != except).Any(owner => generator.DoorOf(context.State.World, owner) is var door && cell.X >= door.X - 4 && cell.X <= door.X + 4 && cell.Y >= door.Y - 5 && cell.Y <= door.Y + 2);
 
     // Fences a construction area off: it becomes an obstacle of its own, which keeps everything else out of it, and the weeds in it are cleared.
     private void Stake(ISimContext context, MapState map, string plot, Footprint area)
@@ -868,7 +972,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
             return context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit && IsListed(context, villager)
                 && !context.State.Villagers[villager].Arrived && !HasHouse(context, villager)
-                    ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent, Gold = recruit.TentGold, Delivered = delivered, Paid = paid, Started = started, Area = area, Site = Beside(generator.DoorOf(villager), -1) }
+                    ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent, Gold = recruit.TentGold, Delivered = delivered, Paid = paid, Started = started, Area = area, Site = area?.Sign ?? Beside(generator.DoorOf(context.State.World, villager), -1) }
                     : null;
         }
 
@@ -876,7 +980,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         {
             string villager = id[8..];
 
-            return context.State.Villagers.TryGetValue(villager, out VillagerState? home) && home is { Arrived: true, Unhappy: false, HomeTier: < 3 } && (RequestOf(context, villager) is not { } asked || home.RequestGiven >= asked.Count) && context.Catalog.Upgrades[home.HomeTier] is { } upgrade
+            return context.State.Villagers.TryGetValue(villager, out VillagerState? home) && home is { Arrived: true, Unhappy: false, HomeTier: < 3 } && context.Catalog.Tasks.Any(task => task.Villager == villager && task.Raises == home.HomeTier + 1 && world.Tasks.Contains(task.Id)) && context.Catalog.Upgrades[home.HomeTier] is { } upgrade
                 ? new PlotInfo
                 {
                     Id = id,
@@ -889,7 +993,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                     Paid = paid,
                     Started = started,
                     Area = area,
-                    Site = Beside(generator.DoorOf(villager), 2),
+                    Site = Beside(generator.DoorOf(context.State.World, villager), 2),
                 }
                 : null;
         }
@@ -901,7 +1005,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             return null;
         }
 
-        if ((project.Requires is not null && !world.Projects.Contains(project.Requires)) || (project.Needs is not null && !context.State.Villagers[project.Needs].Arrived))
+        if ((project.Requires is not null && !world.Projects.Contains(project.Requires)) || (project.Needs is not null && !context.State.Villagers[project.Needs].Arrived) || (project.Task is not null && !world.Tasks.Contains(project.Task)))
         {
             return null;
         }
@@ -926,6 +1030,14 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     private Cell Beside(Cell door, int across)
         => new(door.X + across, door.Y + 1);
 
+    // A home put up where a player chose has its door there, so that everyone who goes to it goes there.
+    private void Place(ISimContext context, MapState map, string villager, Cell door)
+    {
+        context.State.World.Homes[villager] = door;
+        map.Places[map.PlaceKey("settlement", "door_" + villager)] = new Cell(door.X, door.Y + 1);
+        map.Places[map.PlaceKey("settlement", "work_" + villager)] = new Cell(door.X + 3, door.Y + 1);
+    }
+
     private bool HasHouse(ISimContext context, string villager)
         => context.State.MapOf("settlement")!.Buildings.Any(building => building.Id == "house_" + villager);
 
@@ -937,7 +1049,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         if (plot.StartsWith("tent_", StringComparison.Ordinal))
         {
             string villager = plot[5..];
-            Raise(context, map, generator.House("house_" + villager, "house_" + villager, 0, generator.DoorOf(villager)));
+            Raise(context, map, generator.House("house_" + villager, "house_" + villager, 0, generator.DoorOf(world, villager)));
             world.Count("tents");
             context.Sound("build", map.Id, player.X, player.Y);
             context.Announce($"{info.Name} is up. Recruit them at the message board.");
@@ -949,9 +1061,8 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             string villager = plot[8..];
             VillagerState home = context.State.Villagers[villager];
             home.HomeTier++;
-            home.RequestGiven = 0;
             world.Count("upgrades");
-            Raise(context, map, generator.House("house_" + villager, "house_" + villager, home.HomeTier, generator.DoorOf(villager)));
+            Raise(context, map, generator.House("house_" + villager, "house_" + villager, home.HomeTier, generator.DoorOf(world, villager)));
             Vacate(context, map, villager);
             context.Sound("build", map.Id, player.X, player.Y);
             context.Announce($"{context.Catalog.Villager(villager)!.Name}'s home has been improved.");

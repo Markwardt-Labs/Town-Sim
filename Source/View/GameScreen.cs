@@ -610,18 +610,17 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private void Place(GameState state, PlayerState self, MapState map, float seconds)
     {
         string plot = placing is null ? "" : placing.StartsWith("move:", StringComparison.Ordinal) ? placing[5..] : placing;
+        SimContext reading = new(state, services.Catalog, Random.Shared);
 
-        if (placing is null || services.Catalog.Projects.FirstOrDefault(known => known.Id == plot) is not { Site: not null } project || map != state.MapOf("settlement") || menu.IsOpen || self.Conversation is not null)
+        if (placing is null || services.Settlement.AreaSize(reading, plot) is not var (width, height) || map != state.MapOf("settlement") || menu.IsOpen || self.Conversation is not null)
         {
             held = null;
-            world.Hold(null, null);
+            world.Hold(null);
             return;
         }
 
         heldSeconds -= seconds;
         Cell here = map.Underfoot(self.X, self.Y);
-        int width = project.AreaWidth;
-        int height = project.AreaHeight;
         Cell at = self.Facing switch
         {
             Direction.Left => new Cell(here.X - width, here.Y - (height / 2)),
@@ -632,11 +631,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (held is null || held.Area.X != at.X || held.Area.Y != at.Y || heldSeconds <= 0)
         {
-            held = services.Settlement.Layout(new SimContext(state, services.Catalog, Random.Shared), plot, at);
+            held = services.Settlement.Layout(reading, plot, at);
             heldSeconds = 0.25f;
-            world.Hold(held, project);
+            world.Hold(held);
         }
-
     }
 
     private void Settle()
@@ -656,7 +654,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     {
         placing = null;
         held = null;
-        world.Hold(null, null);
+        world.Hold(null);
 
         if (tell)
         {

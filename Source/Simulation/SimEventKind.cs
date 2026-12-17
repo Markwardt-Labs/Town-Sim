@@ -21,7 +21,7 @@ internal enum SimEventKind
     /// <summary>Open the shop of the villager in Text.</summary>
     OpenShop,
 
-    /// <summary>Open the request board.</summary>
+    /// <summary>Open the message board.</summary>
     OpenBoard,
 
     /// <summary>Open the chest at (X, Y).</summary>

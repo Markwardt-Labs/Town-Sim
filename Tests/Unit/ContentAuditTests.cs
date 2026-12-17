@@ -138,7 +138,7 @@ internal sealed class ContentAuditTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>A bounty names more than one of a monster the way it is said.</summary>
+    /// <summary>A monster is named in the plural the way it is said.</summary>
     [Test]
     public void MonstersArePluralizedProperly()
     {

@@ -51,8 +51,8 @@ internal interface ICatalog
     /// <summary>Gets the three levels a villager's home can be raised to.</summary>
     IReadOnlyList<UpgradeInfo> Upgrades { get; }
 
-    /// <summary>Gets what each villager asks for before their home is raised, a request for each level.</summary>
-    IReadOnlyList<VillagerRequestInfo> VillagerRequests { get; }
+    /// <summary>Gets the favors villagers ask for, which open up the settlement and the world.</summary>
+    IReadOnlyList<TaskInfo> Tasks { get; }
 
     /// <summary>Gets how many neighbors have to live here before each tier of the board is listed, from the first.</summary>
 
@@ -145,9 +145,6 @@ internal interface ICatalog
 
     /// <summary>Gets the pages of the founders' journal, in order.</summary>
     IReadOnlyList<string> Pages { get; }
-
-    /// <summary>Gets what the settlement may be asked to raise together.</summary>
-    IReadOnlyList<OrderInfo> Orders { get; }
 
     /// <summary>Gets the monster tallies that earn a present.</summary>
     IReadOnlyList<HuntInfo> Hunts { get; }
@@ -258,6 +255,11 @@ internal interface ICatalog
     /// <param name="id">The identifier.</param>
     /// <returns>The villager, or null.</returns>
     VillagerInfo? Villager(string id);
+
+    /// <summary>Finds a favor a villager asks for.</summary>
+    /// <param name="id">The identifier.</param>
+    /// <returns>The favor, or null.</returns>
+    TaskInfo? Task(string id);
 
     /// <summary>Finds where a place was laid out.</summary>
     /// <param name="area">The identifier of the area.</param>
@@ -1777,40 +1779,40 @@ internal sealed class Catalog : ICatalog
         [
             new() { Id = "home_1", Name = "Cabin", Description = "Turns your tent into a wooden cabin, which can hold a spouse.", Gold = 500, Materials = Cost(("wood", 60), ("stone", 20)) },
             new() { Id = "home_2", Name = "Farmhouse", Description = "A roomy farmhouse with a fireplace.", Gold = 3000, Materials = Cost(("wood", 150), ("stone", 100)), Requires = "home_1" },
-            new() { Id = "well", Name = "Village Well", Description = "Clean water in the square. A village needs one.", Gold = 600, Materials = Cost(("stone", 60), ("wood", 20)), Site = (27, 26, 2, 2) },
-            new() { Id = "tavern", Name = "Tavern", Description = "A place to gather in the evenings and hold festivals.", Gold = 2000, Materials = Cost(("wood", 160), ("stone", 80)), Requires = "well", Site = (41, 29, 7, 4) },
+            new() { Id = "well", Name = "Village Well", Description = "Clean water in the square. A village needs one.", Task = "rowan_well", Gold = 600, Materials = Cost(("stone", 60), ("wood", 20)), Site = (27, 26, 2, 2) },
+            new() { Id = "tavern", Name = "Tavern", Description = "A place to gather in the evenings and hold festivals.", Task = "rowan_tavern", Gold = 2000, Materials = Cost(("wood", 160), ("stone", 80)), Requires = "well", Site = (41, 29, 7, 4) },
             new() { Id = "home_3", Name = "Manor", Description = "The finest home in the valley.", Gold = 12000, Materials = Cost(("wood", 300), ("stone", 200), ("gold_bar", 5)), Requires = "home_2" },
-            new() { Id = "coop", Name = "Coop", Description = "Room for six birds and rabbits.", Gold = 800, Materials = Cost(("wood", 80), ("stone", 40)), Needs = "hazel", Site = (51, 39, 4, 3), Yard = 3 },
-            new() { Id = "barn", Name = "Barn", Description = "Room for six larger beasts, from cows to yaks.", Gold = 2500, Materials = Cost(("wood", 150), ("stone", 80)), Requires = "coop", Needs = "hazel", Site = (56, 39, 5, 3), Yard = 3 },
-            new() { Id = "market", Name = "Market Square", Description = "Stalls that raise the price of everything you sell, and call for one crop each week.", Gold = 4000, Materials = Cost(("wood", 100), ("stone", 100), ("iron_bar", 5)), Requires = "tavern", Site = (35, 28, 6, 2) },
-            new() { Id = "greenhouse", Name = "Greenhouse", Description = "Grows crops of any season, out of reach of the weather.", Gold = 3000, Materials = Cost(("wood", 120), ("stone", 100)), Needs = "marigold", Site = (2, 28, 5, 3) },
-            new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Gold = 4000, Materials = Cost(("wood", 100), ("iron_bar", 5)), Needs = "hazel", Site = (2, 36, 4, 3), Yard = 2 },
-            new() { Id = "hutch", Name = "Slime Hutch", Description = "A damp little house and pen for eight slimes, caught alive with a slime jar.", Gold = 1500, Materials = Cost(("wood", 100), ("stone", 80), ("slime_gel", 10)), Needs = "hazel", Site = (34, 31, 5, 3), Yard = 4, Wings = 2 },
-            new() { Id = "workshop", Name = "Tinker's Workshop", Description = "Benches and a crane, where the great works of the Aurel can be built anew.", Gold = 1200, Materials = Cost(("wood", 80), ("stone", 40), ("copper_bar", 3)), Needs = "tamsin", Site = (57, 18, 5, 3) },
+            new() { Id = "coop", Name = "Coop", Description = "Room for six birds and rabbits.", Task = "hazel_coop", Gold = 800, Materials = Cost(("wood", 80), ("stone", 40)), Needs = "hazel", Site = (51, 39, 4, 3), Yard = 3 },
+            new() { Id = "barn", Name = "Barn", Description = "Room for six larger beasts, from cows to yaks.", Task = "hazel_barn", Gold = 2500, Materials = Cost(("wood", 150), ("stone", 80)), Requires = "coop", Needs = "hazel", Site = (56, 39, 5, 3), Yard = 3 },
+            new() { Id = "market", Name = "Market Square", Description = "Stalls that raise the price of everything you sell, and call for one crop each week.", Task = "rowan_market", Gold = 4000, Materials = Cost(("wood", 100), ("stone", 100), ("iron_bar", 5)), Requires = "tavern", Site = (35, 28, 6, 2) },
+            new() { Id = "greenhouse", Name = "Greenhouse", Description = "Grows crops of any season, out of reach of the weather.", Task = "marigold_glass", Gold = 3000, Materials = Cost(("wood", 120), ("stone", 100)), Needs = "marigold", Site = (2, 28, 5, 3) },
+            new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Task = "hazel_stable", Gold = 4000, Materials = Cost(("wood", 100), ("iron_bar", 5)), Needs = "hazel", Site = (2, 36, 4, 3), Yard = 2 },
+            new() { Id = "hutch", Name = "Slime Hutch", Description = "A damp little house and pen for eight slimes, caught alive with a slime jar.", Task = "hazel_hutch", Gold = 1500, Materials = Cost(("wood", 100), ("stone", 80), ("slime_gel", 10)), Needs = "hazel", Site = (34, 31, 5, 3), Yard = 4, Wings = 2 },
+            new() { Id = "workshop", Name = "Tinker's Workshop", Description = "Benches and a crane, where the great works of the Aurel can be built anew.", Task = "tamsin_workshop", Gold = 1200, Materials = Cost(("wood", 80), ("stone", 40), ("copper_bar", 3)), Needs = "tamsin", Site = (57, 18, 5, 3) },
         ];
 
         Recruits =
         [
-            new() { Villager = "pell", After = ["rowan"], Tent = Cost(("wood", 10), ("fiber", 5)), Supplies = Cost(("parsnip", 3)) },
+            new() { Villager = "pell", After = ["rowan"], Task = "rowan_word", Tent = Cost(("wood", 10), ("fiber", 5)), Supplies = Cost(("parsnip", 3)) },
             new() { Villager = "rowan", Tent = Cost(("wood", 12), ("stone", 4)), Supplies = Cost(("wood", 20), ("parsnip", 3)) },
             new() { Villager = "marigold", Tent = Cost(("wood", 10), ("fiber", 8)), Supplies = Cost(("fiber", 10), ("parsnip", 3)), Brings = Cost(("parsnip_seeds", 12)) },
-            new() { Villager = "bram", After = ["rowan"], Tent = Cost(("wood", 20), ("stone", 8)), TentGold = 50, Supplies = Cost(("stone", 30), ("bread", 3)) },
-            new() { Villager = "sable", After = ["bram"], Tent = Cost(("wood", 20), ("fiber", 10)), TentGold = 50, Supplies = Cost(("wood", 20), ("bread", 3)) },
-            new() { Villager = "finn", After = ["pell"], Tent = Cost(("wood", 20), ("fiber", 10)), TentGold = 50, Supplies = Cost(("fiber", 15), ("bread", 3)) },
-            new() { Villager = "elowen", After = ["marigold"], Tent = Cost(("wood", 20), ("fiber", 12)), TentGold = 50, Supplies = Cost(("fiber", 20), ("bread", 3)) },
-            new() { Villager = "hazel", After = ["marigold"], Tent = Cost(("wood", 25), ("fiber", 10)), TentGold = 50, Supplies = Cost(("wood", 25), ("fiber", 15), ("bread", 3)) },
-            new() { Villager = "juniper", After = ["hazel"], Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("wood", 30), ("stone", 20), ("bread", 4)) },
-            new() { Villager = "cassius", After = ["elowen"], Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("stone", 40), ("bread", 4)) },
-            new() { Villager = "tamsin", After = ["bram"], Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("copper_bar", 2), ("bread", 4)) },
-            new() { Villager = "wren", After = ["hazel"], Tent = Cost(("wood", 30), ("fiber", 20)), TentGold = 150, Supplies = Cost(("wood", 30), ("fiber", 20), ("bread", 4)) },
-            new() { Villager = "orrin", After = ["bram"], Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("iron_bar", 1), ("bread", 4)) },
-            new() { Villager = "samira", After = ["finn"], Tent = Cost(("wood", 30), ("fiber", 20)), TentGold = 150, Supplies = Cost(("fiber", 30), ("bread", 4)) },
-            new() { Villager = "ione", After = ["cassius"], Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("iron_bar", 2), ("bread", 5)) },
-            new() { Villager = "lark", After = ["juniper"], Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("wood", 50), ("bread", 5)) },
-            new() { Villager = "odile", After = ["elowen"], Tent = Cost(("wood", 40), ("fiber", 25)), TentGold = 300, Supplies = Cost(("fiber", 40), ("bread", 5)) },
-            new() { Villager = "teasel", After = ["tamsin"], Tent = Cost(("wood", 40), ("fiber", 25)), TentGold = 300, Supplies = Cost(("cloth", 2), ("bread", 5)) },
-            new() { Villager = "halvard", After = ["finn"], Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("stone", 50), ("bread", 5)) },
-            new() { Villager = "yarrow", After = ["orrin"], Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("stone", 60), ("bread", 5)) },
+            new() { Villager = "bram", After = ["rowan"], Task = "rowan_forge", Tent = Cost(("wood", 20), ("stone", 8)), TentGold = 50, Supplies = Cost(("stone", 30), ("bread", 3)) },
+            new() { Villager = "sable", After = ["bram"], Task = "bram_arms", Tent = Cost(("wood", 20), ("fiber", 10)), TentGold = 50, Supplies = Cost(("wood", 20), ("bread", 3)) },
+            new() { Villager = "finn", After = ["pell"], Task = "pell_letter", Tent = Cost(("wood", 20), ("fiber", 10)), TentGold = 50, Supplies = Cost(("fiber", 15), ("bread", 3)) },
+            new() { Villager = "elowen", After = ["marigold"], Task = "marigold_herbs", Tent = Cost(("wood", 20), ("fiber", 12)), TentGold = 50, Supplies = Cost(("fiber", 20), ("bread", 3)) },
+            new() { Villager = "hazel", After = ["marigold"], Task = "marigold_pasture", Tent = Cost(("wood", 25), ("fiber", 10)), TentGold = 50, Supplies = Cost(("wood", 25), ("fiber", 15), ("bread", 3)) },
+            new() { Villager = "juniper", After = ["hazel"], Task = "hazel_larder", Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("wood", 30), ("stone", 20), ("bread", 4)) },
+            new() { Villager = "cassius", After = ["elowen"], Task = "elowen_scrolls", Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("stone", 40), ("bread", 4)) },
+            new() { Villager = "tamsin", After = ["bram"], Task = "bram_gears", Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("copper_bar", 2), ("bread", 4)) },
+            new() { Villager = "wren", After = ["hazel"], Task = "hazel_kennel", Tent = Cost(("wood", 30), ("fiber", 20)), TentGold = 150, Supplies = Cost(("wood", 30), ("fiber", 20), ("bread", 4)) },
+            new() { Villager = "orrin", After = ["bram"], Task = "bram_ore", Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("iron_bar", 1), ("bread", 4)) },
+            new() { Villager = "samira", After = ["finn"], Task = "finn_roads", Tent = Cost(("wood", 30), ("fiber", 20)), TentGold = 150, Supplies = Cost(("fiber", 30), ("bread", 4)) },
+            new() { Villager = "ione", After = ["cassius"], Task = "cassius_stars", Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("iron_bar", 2), ("bread", 5)) },
+            new() { Villager = "lark", After = ["juniper"], Task = "juniper_songs", Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("wood", 50), ("bread", 5)) },
+            new() { Villager = "odile", After = ["elowen"], Task = "elowen_cauldron", Tent = Cost(("wood", 40), ("fiber", 25)), TentGold = 300, Supplies = Cost(("fiber", 40), ("bread", 5)) },
+            new() { Villager = "teasel", After = ["tamsin"], Task = "tamsin_loom", Tent = Cost(("wood", 40), ("fiber", 25)), TentGold = 300, Supplies = Cost(("cloth", 2), ("bread", 5)) },
+            new() { Villager = "halvard", After = ["finn"], Task = "finn_light", Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("stone", 50), ("bread", 5)) },
+            new() { Villager = "yarrow", After = ["orrin"], Task = "orrin_springs", Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("stone", 60), ("bread", 5)) },
         ];
 
         Missions =
@@ -1823,16 +1825,16 @@ internal sealed class Catalog : ICatalog
             new() { Title = "Make a watering can", Text = "Use the workbench by your tent: make a watering can.", Counter = "crafted_watering_can", Target = 1 },
             new() { Title = "Plant parsnips", Text = "Till the soil by your tent with the hoe, plant parsnip seeds and water them: plant 6 seeds.", Counter = "planted", Target = 6 },
             new() { Title = "Harvest parsnips", Text = "Keep them watered, and harvest 6 parsnips once they are ripe.", Counter = "harvest", Target = 6 },
-            new() { Title = "Put up a tent", Text = "Use Build tent on the message board for the neighbor you want first, then bring materials to the sign that goes up.", Counter = "tents", Target = 1 },
-            new() { Title = "Recruit a neighbor", Text = "Once a tent stands, hand over the supplies listed on the board to recruit its villager. They move in the next day.", Counter = "recruited", Target = 1 },
-            new() { Title = "Welcome three neighbors", Text = "Keep recruiting from the board, and keep your neighbors fed.", Counter = "residents", Target = 3 },
-            new() { Title = "Build a thriving settlement", Text = "Keep recruiting: the board lists new names as neighbors move in.", Counter = "residents", Target = 8 },
-            new() { Title = "Better homes", Text = "Raise a neighbor's tent into a cottage: start it at the message board, then bring materials to the sign.", Counter = "upgrades", Target = 1 },
+            new() { Title = "Put up a home", Text = "Use Build Home on the message board for the neighbor you want first: choose where it goes, then bring materials to the sign that goes up.", Counter = "tents", Target = 1 },
+            new() { Title = "Recruit a neighbor", Text = "Once a home stands, hand over the supplies listed on the board to recruit its villager. They move in the next day.", Counter = "recruited", Target = 1 },
+            new() { Title = "Welcome three neighbors", Text = "Keep recruiting from the board, and keep your neighbors fed. Neighbors who live here ask favors on it.", Counter = "residents", Target = 3 },
+            new() { Title = "Build a thriving settlement", Text = "Do the favors your neighbors ask on the board: they bring new names to it.", Counter = "residents", Target = 8 },
+            new() { Title = "Better homes", Text = "Do the favor a neighbor asks for a cottage, then start it from the message board and bring materials to the sign.", Counter = "upgrades", Target = 1 },
             new() { Title = "Feed the town", Text = "Give your neighbors 30 meals from the board: anything they like, or love, warms them to you.", Counter = "fed", Target = 30 },
-            new() { Title = "Raise the tavern", Text = "Build the well, then have Rowan start the tavern and bring materials to its sign: it is where the town gathers of an evening.", Counter = "built_tavern", Target = 1 },
-            new() { Title = "Welcome twelve neighbors", Text = "Keep recruiting: more neighbors come as the valley opens up.", Counter = "residents", Target = 12 },
+            new() { Title = "Raise the tavern", Text = "Do Rowan's favors for a well and a tavern, build the well, then have Rowan start the tavern and bring materials to its sign: it is where the town gathers of an evening.", Counter = "built_tavern", Target = 1 },
+            new() { Title = "Welcome twelve neighbors", Text = "Keep doing favors and recruiting: more neighbors come as the valley opens up.", Counter = "residents", Target = 12 },
             new() { Title = "Open the market", Text = "With the tavern standing, have Rowan start the market and bring gold and materials to its sign: its stalls raise what everything sells for.", Counter = "built_market", Target = 1 },
-            new() { Title = "Five finer homes", Text = "Raise five neighbors' homes above a tent from the message board.", Counter = "upgrades", Target = 5 },
+            new() { Title = "Five finer homes", Text = "Raise five neighbors' homes above a tent: each asks a favor first, then is started from the message board.", Counter = "upgrades", Target = 5 },
             new() { Title = "A home for everyone", Text = "Every villager in the valley living here.", Counter = "residents", Target = 20 },
         ];
 
@@ -1843,68 +1845,110 @@ internal sealed class Catalog : ICatalog
             new() { Level = 3, Name = "Villa", Materials = Cost(("wood", 150), ("stone", 100), ("iron_bar", 3)), Gold = 4000, Meal = 180 },
         ];
 
-        VillagerRequests =
+        Tasks =
         [
-            new() { Villager = "rowan", Level = 0, Item = "wood", Count = 30 },
-            new() { Villager = "rowan", Level = 1, Item = "omelet", Count = 4 },
-            new() { Villager = "rowan", Level = 2, Item = "iron_bar", Count = 4 },
-            new() { Villager = "marigold", Level = 0, Item = "parsnip", Count = 12 },
-            new() { Villager = "marigold", Level = 1, Item = "strawberry", Count = 8 },
-            new() { Villager = "marigold", Level = 2, Item = "melon", Count = 5 },
-            new() { Villager = "bram", Level = 0, Item = "copper_bar", Count = 5 },
-            new() { Villager = "bram", Level = 1, Item = "iron_bar", Count = 5 },
-            new() { Villager = "bram", Level = 2, Item = "gold_bar", Count = 2 },
-            new() { Villager = "sable", Level = 0, Item = "blackberry", Count = 8 },
-            new() { Villager = "sable", Level = 1, Item = "bone", Count = 6 },
-            new() { Villager = "sable", Level = 2, Item = "boar_hide", Count = 3 },
-            new() { Villager = "finn", Level = 0, Item = "trout", Count = 3 },
-            new() { Villager = "finn", Level = 1, Item = "tuna", Count = 2 },
-            new() { Villager = "finn", Level = 2, Item = "catfish", Count = 2 },
-            new() { Villager = "elowen", Level = 0, Item = "watercress", Count = 6 },
-            new() { Villager = "elowen", Level = 1, Item = "honey", Count = 3 },
-            new() { Villager = "elowen", Level = 2, Item = "glowcap", Count = 3 },
-            new() { Villager = "juniper", Level = 0, Item = "tomato", Count = 6 },
-            new() { Villager = "juniper", Level = 1, Item = "cheese", Count = 3 },
-            new() { Villager = "juniper", Level = 2, Item = "pumpkin_pie", Count = 2 },
-            new() { Villager = "cassius", Level = 0, Item = "geode", Count = 3 },
-            new() { Villager = "cassius", Level = 1, Item = "fossil", Count = 2 },
-            new() { Villager = "cassius", Level = 2, Item = "crystal", Count = 2 },
-            new() { Villager = "hazel", Level = 0, Item = "egg", Count = 6 },
-            new() { Villager = "hazel", Level = 1, Item = "milk", Count = 4 },
-            new() { Villager = "hazel", Level = 2, Item = "large_milk", Count = 3 },
-            new() { Villager = "tamsin", Level = 0, Item = "copper_bar", Count = 4 },
-            new() { Villager = "tamsin", Level = 1, Item = "brass_cog", Count = 3 },
-            new() { Villager = "tamsin", Level = 2, Item = "aether_cell", Count = 1 },
-            new() { Villager = "wren", Level = 0, Item = "egg", Count = 6 },
-            new() { Villager = "wren", Level = 1, Item = "milk", Count = 4 },
-            new() { Villager = "wren", Level = 2, Item = "honey_cake", Count = 2 },
-            new() { Villager = "orrin", Level = 0, Item = "stone", Count = 60 },
-            new() { Villager = "orrin", Level = 1, Item = "iron_bar", Count = 4 },
-            new() { Villager = "orrin", Level = 2, Item = "gold_bar", Count = 2 },
-            new() { Villager = "samira", Level = 0, Item = "cactus_fruit", Count = 4 },
-            new() { Villager = "samira", Level = 1, Item = "saffron", Count = 2 },
-            new() { Villager = "samira", Level = 2, Item = "black_pearl", Count = 1 },
-            new() { Villager = "ione", Level = 0, Item = "lavender", Count = 4 },
-            new() { Villager = "ione", Level = 1, Item = "firefly", Count = 3 },
-            new() { Villager = "ione", Level = 2, Item = "star_shard", Count = 2 },
-            new() { Villager = "lark", Level = 0, Item = "honey", Count = 3 },
-            new() { Villager = "lark", Level = 1, Item = "cherry", Count = 5 },
-            new() { Villager = "lark", Level = 2, Item = "maple_candy", Count = 2 },
-            new() { Villager = "odile", Level = 0, Item = "slime_gel", Count = 6 },
-            new() { Villager = "odile", Level = 1, Item = "bat_wing", Count = 3 },
-            new() { Villager = "odile", Level = 2, Item = "wisp_dust", Count = 2 },
-            new() { Villager = "teasel", Level = 0, Item = "wool", Count = 5 },
-            new() { Villager = "teasel", Level = 1, Item = "cloth", Count = 3 },
-            new() { Villager = "teasel", Level = 2, Item = "dye_crimson", Count = 1 },
-            new() { Villager = "halvard", Level = 0, Item = "cod", Count = 4 },
-            new() { Villager = "halvard", Level = 1, Item = "sea_salt", Count = 3 },
-            new() { Villager = "halvard", Level = 2, Item = "moonstone", Count = 1 },
-            new() { Villager = "yarrow", Level = 0, Item = "mint_herb", Count = 4 },
-            new() { Villager = "yarrow", Level = 1, Item = "steamed_bun", Count = 2 },
-            new() { Villager = "yarrow", Level = 2, Item = "onsen_egg", Count = 2 },
-            new() { Villager = "pell", Level = 0, Item = "carrot", Count = 5 },
-            new() { Villager = "pell", Level = 1, Item = "cherry", Count = 4 },
-            new() { Villager = "pell", Level = 2, Item = "coffee_cup", Count = 2 },
+            new() { Id = "rowan_word", Villager = "rowan", Title = "Word for the post rider", Needs = Cost(("fiber", 10)) },
+            new() { Id = "rowan_forge", Villager = "rowan", Title = "Stone for a forge", Needs = Cost(("stone", 20)) },
+            new() { Id = "rowan_bridge", Villager = "rowan", Title = "Timber for the bridge", Needs = Cost(("wood", 20), ("fiber", 10)) },
+            new() { Id = "rowan_log", Villager = "rowan", Title = "Wedges for the fallen log", Needs = Cost(("wood", 30), ("stone", 10)), After = ["rowan_bridge"] },
+            new() { Id = "rowan_well", Villager = "rowan", Title = "Stone for a well", Needs = Cost(("stone", 30), ("wood", 20)) },
+            new() { Id = "rowan_tavern", Villager = "rowan", Title = "Beams for a tavern", Needs = Cost(("wood", 60), ("stone", 30)), After = ["rowan_well"] },
+            new() { Id = "rowan_market", Villager = "rowan", Title = "Stalls for a market", Needs = Cost(("iron_bar", 2), ("wood", 40)), After = ["rowan_tavern"], Home = 1 },
+            new() { Id = "rowan_stair", Villager = "rowan", Title = "Timber for the sea stair", Needs = Cost(("wood", 40), ("iron_bar", 2)), After = ["rowan_log"], Home = 1 },
+            new() { Id = "marigold_pasture", Villager = "marigold", Title = "Seed for a pasture", Needs = Cost(("parsnip", 6), ("fiber", 10)) },
+            new() { Id = "marigold_herbs", Villager = "marigold", Title = "Herbs for a healer", Needs = Cost(("fiber", 15), ("parsnip", 6)) },
+            new() { Id = "marigold_glass", Villager = "marigold", Title = "Glass for a greenhouse", Needs = Cost(("stone", 30), ("copper_bar", 2)), After = ["marigold_pasture"] },
+            new() { Id = "pell_letter", Villager = "pell", Title = "Supplies for a letter press", Needs = Cost(("fiber", 10), ("stone", 5)) },
+            new() { Id = "bram_rockslide", Villager = "bram", Title = "Tools for the rockslide", Needs = Cost(("wood", 30), ("stone", 20)) },
+            new() { Id = "bram_arms", Villager = "bram", Title = "Metal for a warden's kit", Needs = Cost(("stone", 30), ("copper_bar", 2)), After = ["bram_rockslide"] },
+            new() { Id = "bram_gears", Villager = "bram", Title = "Copper for gears", Needs = Cost(("copper_bar", 4)), After = ["bram_rockslide"] },
+            new() { Id = "bram_ore", Villager = "bram", Title = "Coal for the ore carts", Needs = Cost(("coal", 10)), After = ["bram_arms"] },
+            new() { Id = "bram_ice", Villager = "bram", Title = "Fuel to thaw the icefall", Needs = Cost(("iron_bar", 3), ("coal", 20)), After = ["bram_ore"], Home = 1 },
+            new() { Id = "hazel_coop", Villager = "hazel", Title = "Boards for a coop", Needs = Cost(("fiber", 20), ("wood", 20)) },
+            new() { Id = "hazel_barn", Villager = "hazel", Title = "Boards for a barn", Needs = Cost(("wood", 40), ("stone", 20)), After = ["hazel_coop"] },
+            new() { Id = "hazel_stable", Villager = "hazel", Title = "Boards for a stable", Needs = Cost(("wood", 40), ("iron_bar", 2)), After = ["hazel_barn"] },
+            new() { Id = "hazel_hutch", Villager = "hazel", Title = "Gel for a slime hutch", Needs = Cost(("slime_gel", 10), ("fiber", 20)), After = ["hazel_coop"] },
+            new() { Id = "hazel_larder", Villager = "hazel", Title = "Bread for the larder", Needs = Cost(("bread", 4)) },
+            new() { Id = "hazel_kennel", Villager = "hazel", Title = "Hay for a kennel", Needs = Cost(("wood", 30), ("hay", 10)) },
+            new() { Id = "elowen_boardwalk", Villager = "elowen", Title = "Planks for the boardwalk", Needs = Cost(("wood", 40), ("fiber", 20)) },
+            new() { Id = "elowen_scrolls", Villager = "elowen", Title = "Herbs for the old scrolls", Needs = Cost(("mint_herb", 5), ("wild_mushroom", 3)) },
+            new() { Id = "elowen_cauldron", Villager = "elowen", Title = "Herbs for the cauldron", Needs = Cost(("mint_herb", 8), ("glowcap", 3)), After = ["elowen_scrolls"], Home = 1 },
+            new() { Id = "tamsin_hatch", Villager = "tamsin", Title = "Parts for the brass hatch", Needs = Cost(("copper_bar", 2), ("coal", 10)) },
+            new() { Id = "tamsin_workshop", Villager = "tamsin", Title = "Parts for a workshop", Needs = Cost(("copper_bar", 3), ("iron_bar", 2)), After = ["tamsin_hatch"] },
+            new() { Id = "tamsin_loom", Villager = "tamsin", Title = "Parts for a loom", Needs = Cost(("wood", 30), ("copper_bar", 1), ("fiber", 30)) },
+            new() { Id = "finn_causeway", Villager = "finn", Title = "Timber for the causeway", Needs = Cost(("wood", 30), ("fiber", 20)) },
+            new() { Id = "finn_boat", Villager = "finn", Title = "Cloth for the boat", Needs = Cost(("linen_bolt", 4), ("wood", 20)), After = ["finn_causeway"] },
+            new() { Id = "finn_roads", Villager = "finn", Title = "Stone for the roads", Needs = Cost(("fiber", 20), ("stone", 20)) },
+            new() { Id = "finn_light", Villager = "finn", Title = "Fuel for the harbor light", Needs = Cost(("coal", 10), ("sap", 10)) },
+            new() { Id = "orrin_rockfall", Villager = "orrin", Title = "Coal for the rockfall", Needs = Cost(("coal", 10), ("stone", 30)) },
+            new() { Id = "orrin_road", Villager = "orrin", Title = "Iron for the caravan road", Needs = Cost(("iron_bar", 3), ("wood", 20)), After = ["orrin_rockfall"] },
+            new() { Id = "orrin_crater", Villager = "orrin", Title = "Iron for the crater path", Needs = Cost(("iron_bar", 4), ("coal", 20)), After = ["orrin_road"] },
+            new() { Id = "orrin_hollow", Villager = "orrin", Title = "Iron for the hollow", Needs = Cost(("iron_bar", 2), ("stone", 40)), After = ["orrin_rockfall"] },
+            new() { Id = "orrin_springs", Villager = "orrin", Title = "Stone for the springs", Needs = Cost(("stone", 30), ("wood", 20)) },
+            new() { Id = "cassius_barrow", Villager = "cassius", Title = "Stones for the barrow door", Needs = Cost(("geode", 3)) },
+            new() { Id = "cassius_thorns", Villager = "cassius", Title = "Tools for the thorns", Needs = Cost(("iron_bar", 2), ("wood", 20)) },
+            new() { Id = "cassius_stars", Villager = "cassius", Title = "Glass for the stars", Needs = Cost(("crystal", 1), ("geode", 2)) },
+            new() { Id = "juniper_songs", Villager = "juniper", Title = "Timber for a stage", Needs = Cost(("wood", 30), ("copper_bar", 1)) },
+            new() { Id = "rowan_cottage", Villager = "rowan", Title = "Fixings for a cottage", Needs = Cost(("wood", 30)), Raises = 1 },
+            new() { Id = "rowan_house", Villager = "rowan", Title = "Fixings for a house", Needs = Cost(("omelet", 4)), Raises = 2, Home = 1 },
+            new() { Id = "rowan_villa", Villager = "rowan", Title = "Fixings for a villa", Needs = Cost(("iron_bar", 4)), Raises = 3, Home = 2 },
+            new() { Id = "marigold_cottage", Villager = "marigold", Title = "Fixings for a cottage", Needs = Cost(("parsnip", 12)), Raises = 1 },
+            new() { Id = "marigold_house", Villager = "marigold", Title = "Fixings for a house", Needs = Cost(("strawberry", 8)), Raises = 2, Home = 1 },
+            new() { Id = "marigold_villa", Villager = "marigold", Title = "Fixings for a villa", Needs = Cost(("melon", 5)), Raises = 3, Home = 2 },
+            new() { Id = "bram_cottage", Villager = "bram", Title = "Fixings for a cottage", Needs = Cost(("copper_bar", 5)), Raises = 1 },
+            new() { Id = "bram_house", Villager = "bram", Title = "Fixings for a house", Needs = Cost(("iron_bar", 5)), Raises = 2, Home = 1 },
+            new() { Id = "bram_villa", Villager = "bram", Title = "Fixings for a villa", Needs = Cost(("gold_bar", 2)), Raises = 3, Home = 2 },
+            new() { Id = "sable_cottage", Villager = "sable", Title = "Fixings for a cottage", Needs = Cost(("blackberry", 8)), Raises = 1 },
+            new() { Id = "sable_house", Villager = "sable", Title = "Fixings for a house", Needs = Cost(("bone", 6)), Raises = 2, Home = 1 },
+            new() { Id = "sable_villa", Villager = "sable", Title = "Fixings for a villa", Needs = Cost(("boar_hide", 3)), Raises = 3, Home = 2 },
+            new() { Id = "finn_cottage", Villager = "finn", Title = "Fixings for a cottage", Needs = Cost(("trout", 3)), Raises = 1 },
+            new() { Id = "finn_house", Villager = "finn", Title = "Fixings for a house", Needs = Cost(("tuna", 2)), Raises = 2, Home = 1 },
+            new() { Id = "finn_villa", Villager = "finn", Title = "Fixings for a villa", Needs = Cost(("catfish", 2)), Raises = 3, Home = 2 },
+            new() { Id = "elowen_cottage", Villager = "elowen", Title = "Fixings for a cottage", Needs = Cost(("watercress", 6)), Raises = 1 },
+            new() { Id = "elowen_house", Villager = "elowen", Title = "Fixings for a house", Needs = Cost(("honey", 3)), Raises = 2, Home = 1 },
+            new() { Id = "elowen_villa", Villager = "elowen", Title = "Fixings for a villa", Needs = Cost(("glowcap", 3)), Raises = 3, Home = 2 },
+            new() { Id = "juniper_cottage", Villager = "juniper", Title = "Fixings for a cottage", Needs = Cost(("tomato", 6)), Raises = 1 },
+            new() { Id = "juniper_house", Villager = "juniper", Title = "Fixings for a house", Needs = Cost(("cheese", 3)), Raises = 2, Home = 1 },
+            new() { Id = "juniper_villa", Villager = "juniper", Title = "Fixings for a villa", Needs = Cost(("pumpkin_pie", 2)), Raises = 3, Home = 2 },
+            new() { Id = "cassius_cottage", Villager = "cassius", Title = "Fixings for a cottage", Needs = Cost(("geode", 3)), Raises = 1 },
+            new() { Id = "cassius_house", Villager = "cassius", Title = "Fixings for a house", Needs = Cost(("fossil", 2)), Raises = 2, Home = 1 },
+            new() { Id = "cassius_villa", Villager = "cassius", Title = "Fixings for a villa", Needs = Cost(("crystal", 2)), Raises = 3, Home = 2 },
+            new() { Id = "hazel_cottage", Villager = "hazel", Title = "Fixings for a cottage", Needs = Cost(("egg", 6)), Raises = 1 },
+            new() { Id = "hazel_house", Villager = "hazel", Title = "Fixings for a house", Needs = Cost(("milk", 4)), Raises = 2, Home = 1 },
+            new() { Id = "hazel_villa", Villager = "hazel", Title = "Fixings for a villa", Needs = Cost(("large_milk", 3)), Raises = 3, Home = 2 },
+            new() { Id = "tamsin_cottage", Villager = "tamsin", Title = "Fixings for a cottage", Needs = Cost(("copper_bar", 4)), Raises = 1 },
+            new() { Id = "tamsin_house", Villager = "tamsin", Title = "Fixings for a house", Needs = Cost(("brass_cog", 3)), Raises = 2, Home = 1 },
+            new() { Id = "tamsin_villa", Villager = "tamsin", Title = "Fixings for a villa", Needs = Cost(("aether_cell", 1)), Raises = 3, Home = 2 },
+            new() { Id = "wren_cottage", Villager = "wren", Title = "Fixings for a cottage", Needs = Cost(("egg", 6)), Raises = 1 },
+            new() { Id = "wren_house", Villager = "wren", Title = "Fixings for a house", Needs = Cost(("milk", 4)), Raises = 2, Home = 1 },
+            new() { Id = "wren_villa", Villager = "wren", Title = "Fixings for a villa", Needs = Cost(("honey_cake", 2)), Raises = 3, Home = 2 },
+            new() { Id = "orrin_cottage", Villager = "orrin", Title = "Fixings for a cottage", Needs = Cost(("stone", 60)), Raises = 1 },
+            new() { Id = "orrin_house", Villager = "orrin", Title = "Fixings for a house", Needs = Cost(("iron_bar", 4)), Raises = 2, Home = 1 },
+            new() { Id = "orrin_villa", Villager = "orrin", Title = "Fixings for a villa", Needs = Cost(("gold_bar", 2)), Raises = 3, Home = 2 },
+            new() { Id = "samira_cottage", Villager = "samira", Title = "Fixings for a cottage", Needs = Cost(("cactus_fruit", 4)), Raises = 1 },
+            new() { Id = "samira_house", Villager = "samira", Title = "Fixings for a house", Needs = Cost(("saffron", 2)), Raises = 2, Home = 1 },
+            new() { Id = "samira_villa", Villager = "samira", Title = "Fixings for a villa", Needs = Cost(("black_pearl", 1)), Raises = 3, Home = 2 },
+            new() { Id = "ione_cottage", Villager = "ione", Title = "Fixings for a cottage", Needs = Cost(("lavender", 4)), Raises = 1 },
+            new() { Id = "ione_house", Villager = "ione", Title = "Fixings for a house", Needs = Cost(("firefly", 3)), Raises = 2, Home = 1 },
+            new() { Id = "ione_villa", Villager = "ione", Title = "Fixings for a villa", Needs = Cost(("star_shard", 2)), Raises = 3, Home = 2 },
+            new() { Id = "lark_cottage", Villager = "lark", Title = "Fixings for a cottage", Needs = Cost(("honey", 3)), Raises = 1 },
+            new() { Id = "lark_house", Villager = "lark", Title = "Fixings for a house", Needs = Cost(("cherry", 5)), Raises = 2, Home = 1 },
+            new() { Id = "lark_villa", Villager = "lark", Title = "Fixings for a villa", Needs = Cost(("maple_candy", 2)), Raises = 3, Home = 2 },
+            new() { Id = "odile_cottage", Villager = "odile", Title = "Fixings for a cottage", Needs = Cost(("slime_gel", 6)), Raises = 1 },
+            new() { Id = "odile_house", Villager = "odile", Title = "Fixings for a house", Needs = Cost(("bat_wing", 3)), Raises = 2, Home = 1 },
+            new() { Id = "odile_villa", Villager = "odile", Title = "Fixings for a villa", Needs = Cost(("wisp_dust", 2)), Raises = 3, Home = 2 },
+            new() { Id = "teasel_cottage", Villager = "teasel", Title = "Fixings for a cottage", Needs = Cost(("wool", 5)), Raises = 1 },
+            new() { Id = "teasel_house", Villager = "teasel", Title = "Fixings for a house", Needs = Cost(("cloth", 3)), Raises = 2, Home = 1 },
+            new() { Id = "teasel_villa", Villager = "teasel", Title = "Fixings for a villa", Needs = Cost(("dye_crimson", 1)), Raises = 3, Home = 2 },
+            new() { Id = "halvard_cottage", Villager = "halvard", Title = "Fixings for a cottage", Needs = Cost(("cod", 4)), Raises = 1 },
+            new() { Id = "halvard_house", Villager = "halvard", Title = "Fixings for a house", Needs = Cost(("sea_salt", 3)), Raises = 2, Home = 1 },
+            new() { Id = "halvard_villa", Villager = "halvard", Title = "Fixings for a villa", Needs = Cost(("moonstone", 1)), Raises = 3, Home = 2 },
+            new() { Id = "yarrow_cottage", Villager = "yarrow", Title = "Fixings for a cottage", Needs = Cost(("mint_herb", 4)), Raises = 1 },
+            new() { Id = "yarrow_house", Villager = "yarrow", Title = "Fixings for a house", Needs = Cost(("steamed_bun", 2)), Raises = 2, Home = 1 },
+            new() { Id = "yarrow_villa", Villager = "yarrow", Title = "Fixings for a villa", Needs = Cost(("onsen_egg", 2)), Raises = 3, Home = 2 },
+            new() { Id = "pell_cottage", Villager = "pell", Title = "Fixings for a cottage", Needs = Cost(("carrot", 5)), Raises = 1 },
+            new() { Id = "pell_house", Villager = "pell", Title = "Fixings for a house", Needs = Cost(("cherry", 4)), Raises = 2, Home = 1 },
+            new() { Id = "pell_villa", Villager = "pell", Title = "Fixings for a villa", Needs = Cost(("coffee_cup", 2)), Raises = 3, Home = 2 },
         ];
 
         Voyages =
@@ -1949,24 +1993,24 @@ internal sealed class Catalog : ICatalog
 
         Obstacles =
         [
-            new() { Id = "bridge", Name = "Broken Bridge", Area = "river", Helper = "rowan", Materials = Cost(("wood", 50), ("stone", 15)) },
-            new() { Id = "rockslide", Name = "Rockslide", Area = "mine1", Helper = "bram", Gold = 150, Materials = Cost(("stone", 40), ("wood", 20)) },
-            new() { Id = "log", Name = "Ancient Fallen Log", Area = "forest", Helper = "rowan", Materials = Cost(("copper_bar", 3), ("wood", 20)) },
-            new() { Id = "causeway", Name = "Washed-out Causeway", Area = "coast", Helper = "finn", Gold = 300, Materials = Cost(("wood", 60), ("stone", 30), ("copper_bar", 2)) },
-            new() { Id = "rockfall", Name = "Mountain Rockfall", Area = "highlands", Helper = "orrin", Gold = 500, Materials = Cost(("stone", 80), ("iron_bar", 3)) },
-            new() { Id = "boardwalk", Name = "Sunken Boardwalk", Area = "marsh", Helper = "elowen", Gold = 200, Materials = Cost(("wood", 60), ("fiber", 30)) },
-            new() { Id = "dunegate", Name = "Buried Caravan Road", Area = "dunes", Helper = "orrin", Gold = 1500, Materials = Cost(("stone", 100), ("iron_bar", 5)) },
-            new() { Id = "skiff", Name = "Holed Sailboat", Area = "isle", Helper = "finn", Gold = 2000, Materials = Cost(("wood", 80), ("iron_bar", 5), ("cloth", 2)) },
-            new() { Id = "craterpath", Name = "Choked Crater Path", Area = "volcano", Helper = "orrin", Gold = 3000, Materials = Cost(("stone", 100), ("iron_bar", 5), ("bomb", 6)), After = "skiff" },
-            new() { Id = "seastair", Name = "Washed-out Sea Stair", Area = "headland", Helper = "rowan", Gold = 1800, Materials = Cost(("wood", 100), ("stone", 120), ("iron_bar", 4)), After = "causeway" },
-            new() { Id = "hollowfall", Name = "Steaming Rockfall", Area = "hollow", Helper = "orrin", Gold = 900, Materials = Cost(("stone", 100), ("wood", 40), ("iron_bar", 2)), After = "rockfall" },
-            new() { Id = "vaultdoor", Name = "Seized Brass Hatch", Area = "vault1", Helper = "tamsin", Gold = 300, Materials = Cost(("copper_bar", 4), ("stone", 40)), After = "log" },
-            new() { Id = "icefall", Name = "Frozen Icefall", Area = "frostpeak", Helper = "bram", Gold = 2500, Materials = Cost(("coal", 40), ("wood", 80), ("gold_bar", 2)), After = "rockfall" },
-            new() { Id = "barrowdoor", Name = "Sealed Barrow Door", Area = "barrow1", Helper = "cassius", Gold = 1200, Materials = Cost(("amethyst", 2), ("topaz", 2), ("ancient_coin", 1)), After = "dunegate" },
-            new() { Id = "bramble", Name = "Thorn Ward", Area = "ruins", Helper = "cassius", Gold = 1000, Materials = Cost(("crystal", 5), ("gold_bar", 2)) },
+            new() { Id = "bridge", Name = "Broken Bridge", Area = "river", Helper = "rowan", Task = "rowan_bridge", Materials = Cost(("wood", 50), ("stone", 15)) },
+            new() { Id = "rockslide", Name = "Rockslide", Area = "mine1", Helper = "bram", Task = "bram_rockslide", Gold = 150, Materials = Cost(("stone", 40), ("wood", 20)) },
+            new() { Id = "log", Name = "Ancient Fallen Log", Area = "forest", Helper = "rowan", Task = "rowan_log", Materials = Cost(("copper_bar", 3), ("wood", 20)) },
+            new() { Id = "causeway", Name = "Washed-out Causeway", Area = "coast", Helper = "finn", Task = "finn_causeway", Gold = 300, Materials = Cost(("wood", 60), ("stone", 30), ("copper_bar", 2)) },
+            new() { Id = "rockfall", Name = "Mountain Rockfall", Area = "highlands", Helper = "orrin", Task = "orrin_rockfall", Gold = 500, Materials = Cost(("stone", 80), ("iron_bar", 3)) },
+            new() { Id = "boardwalk", Name = "Sunken Boardwalk", Area = "marsh", Helper = "elowen", Task = "elowen_boardwalk", Gold = 200, Materials = Cost(("wood", 60), ("fiber", 30)) },
+            new() { Id = "dunegate", Name = "Buried Caravan Road", Area = "dunes", Helper = "orrin", Task = "orrin_road", Gold = 1500, Materials = Cost(("stone", 100), ("iron_bar", 5)) },
+            new() { Id = "skiff", Name = "Holed Sailboat", Area = "isle", Helper = "finn", Task = "finn_boat", Gold = 2000, Materials = Cost(("wood", 80), ("iron_bar", 5), ("cloth", 2)) },
+            new() { Id = "craterpath", Name = "Choked Crater Path", Area = "volcano", Helper = "orrin", Task = "orrin_crater", Gold = 3000, Materials = Cost(("stone", 100), ("iron_bar", 5), ("bomb", 6)), After = "skiff" },
+            new() { Id = "seastair", Name = "Washed-out Sea Stair", Area = "headland", Helper = "rowan", Task = "rowan_stair", Gold = 1800, Materials = Cost(("wood", 100), ("stone", 120), ("iron_bar", 4)), After = "causeway" },
+            new() { Id = "hollowfall", Name = "Steaming Rockfall", Area = "hollow", Helper = "orrin", Task = "orrin_hollow", Gold = 900, Materials = Cost(("stone", 100), ("wood", 40), ("iron_bar", 2)), After = "rockfall" },
+            new() { Id = "vaultdoor", Name = "Seized Brass Hatch", Area = "vault1", Helper = "tamsin", Task = "tamsin_hatch", Gold = 300, Materials = Cost(("copper_bar", 4), ("stone", 40)), After = "log" },
+            new() { Id = "icefall", Name = "Frozen Icefall", Area = "frostpeak", Helper = "bram", Task = "bram_ice", Gold = 2500, Materials = Cost(("coal", 40), ("wood", 80), ("gold_bar", 2)), After = "rockfall" },
+            new() { Id = "barrowdoor", Name = "Sealed Barrow Door", Area = "barrow1", Helper = "cassius", Task = "cassius_barrow", Gold = 1200, Materials = Cost(("amethyst", 2), ("topaz", 2), ("ancient_coin", 1)), After = "dunegate" },
+            new() { Id = "bramble", Name = "Thorn Ward", Area = "ruins", Helper = "cassius", Task = "cassius_thorns", Gold = 1000, Materials = Cost(("crystal", 5), ("gold_bar", 2)) },
         ];
 
-        // Boots, legends, the cask, the way home and the prizes of settlement orders.
+        // Boots, legends, the cask, the way home and some placeables.
         Add("leather_boots", "Leather Boots", ItemKind.Boots, 150);
         Add("springheel_boots", "Springheel Boots", ItemKind.Boots, 300);
         Add("ember_boots", "Ember Boots", ItemKind.Boots, 500);
@@ -2140,25 +2184,6 @@ internal sealed class Catalog : ICatalog
             new() { Villager = "yarrow", Title = "A Boiler and Clean Linen", Hat = "bath_towel", Ask = "The boiler eats wood by the cartload and the linen cupboard is bare as a bone. Wood for the fire, fiber to weave new towels and a few mineral salts for the water. Could you?", Thanks = "Hot water and clean linen: the whole of my trade, and you have just handed it to me. Take this towel. Everyone should own one good towel.", Needs = Cost(("wood", 40), ("fiber", 20), ("mineral_salts", 3)) },
             new() { Villager = "pell", Title = "A Satchel That Keeps the Rain Out", Hat = "courier_cap", Ask = "My satchel has been rained on for six winters and the letters inside have started to run. Linen to line it, fiber to stitch it and a copper buckle to hold the flap down against any weather. Could you?", Thanks = "Dry letters! Do you know how rare that is on a bad day? Take this cap. It has carried a hundred thousand letters, and I would like it to see a hundred thousand more.", Needs = Cost(("linen_bolt", 2), ("fiber", 20), ("copper_bar", 1)) },
         ];
-        Orders =
-        [
-            new() { Id = "beams", Villager = "rowan", Title = "Beams for the Valley", Text = "Every roof here will want mending by and by. Let us lay timber by while we can.", Item = "wood", Count = 150, Reward = 1000, Seasons = all },
-            new() { Id = "sap", Villager = "tamsin", Title = "A Barrel of Glue", Text = "I have a great many things to stick to other things. Sap. All of the sap.", Item = "sap", Count = 40, Reward = 700, Seasons = all },
-            new() { Id = "bedding", Villager = "wren", Title = "Fresh Bedding", Text = "Every animal in the valley wants a clean bed before the weather turns.", Item = "fiber", Count = 100, Reward = 700, Seasons = all },
-            new() { Id = "walls", Villager = "bram", Title = "Stone for the Walls", Text = "The old walls are more gap than wall. Stone, and plenty of it.", Item = "stone", Count = 150, Reward = 1000, Seasons = all },
-            new() { Id = "pipes", Villager = "bram", Title = "Copper for the Pipes", Text = "The water runs brown. New pipes will see to that, if you bring me the copper.", Item = "copper_bar", Count = 10, Reward = 1500, Seasons = all },
-            new() { Id = "smokehouse", Villager = "finn", Title = "A Full Smokehouse", Text = "A dock with an empty smokehouse is a sorry sight. Carp will do nicely.", Item = "carp", Count = 10, Reward = 900, Seasons = all },
-            new() { Id = "remedies", Villager = "elowen", Title = "Remedies for the Cold", Text = "Coughs are going round. I need mushrooms, more than I can gather alone.", Item = "wild_mushroom", Count = 20, Reward = 2000, Seasons = [Season.Spring, Season.Fall] },
-            new() { Id = "market", Villager = "marigold", Title = "The Spring Market", Text = "The first market of the year, and our table should groan under it.", Item = "parsnip", Count = 40, Reward = 3200, Seasons = spring },
-            new() { Id = "crates", Villager = "marigold", Title = "Crates for Downriver", Text = "A boat is coming for cauliflowers. Let us not send it away light.", Item = "cauliflower", Count = 12, Reward = 5000, Seasons = spring },
-            new() { Id = "sauce", Villager = "juniper", Title = "Sauce Season", Text = "I mean to put up enough sauce to see us to next summer.", Item = "tomato", Count = 30, Reward = 4200, Seasons = summer },
-            new() { Id = "flour", Villager = "juniper", Title = "Flour for the Ovens", Text = "The ovens are never cold and the sacks are never full. Wheat, please!", Item = "wheat", Count = 40, Reward = 3000, Seasons = [Season.Summer, Season.Fall] },
-            new() { Id = "pies", Villager = "juniper", Title = "Pies for Everyone", Text = "A pie on every sill! I only need the small matter of the pumpkins.", Item = "pumpkin", Count = 12, Reward = 7000, Seasons = fall },
-            new() { Id = "cellar", Villager = "marigold", Title = "The Root Cellar", Text = "Fill the cellar and nobody goes short before the thaw.", Item = "winterroot", Count = 20, Reward = 4200, Seasons = [Season.Winter] },
-            new() { Id = "rye", Villager = "orrin", Title = "Rye for the Long Nights", Text = "A mountain winter is got through on dark bread. Bring me rye while the snow holds.", Item = "rye", Count = 24, Reward = 3600, Seasons = [Season.Winter] },
-            new() { Id = "eggs", Villager = "hazel", Title = "Eggs by the Basket", Text = "There are bakers in three towns asking after our eggs.", Item = "egg", Count = 20, Reward = 2400, Seasons = all, Project = "coop" },
-            new() { Id = "dairy", Villager = "hazel", Title = "The Milk Run", Text = "The cart leaves with milk or it leaves empty. Let us make it milk.", Item = "milk", Count = 15, Reward = 4200, Seasons = all, Project = "barn" },
-        ];
         Achievements =
         [
             Goal("sketches", "Open Air", "Paint 5 different views between you", "views_painted", 5, 500),
@@ -2202,7 +2227,6 @@ internal sealed class Catalog : ICatalog
             Goal("treats", "Soft Touch", "Hand 40 favorite foods to pets and farm animals", "treats", 40, 500),
             Goal("animals", "Farmhand", "Collect 40 animal goods", "animal_goods", 40, 600),
             Goal("fruit", "Orchardist", "Pick 40 fruit", "fruit", 40, 600),
-            Goal("requests", "Good Neighbor", "Complete 15 requests and bounties", "requests", 15, 800),
             Goal("sold", "Merchant", "Sell 1000 items", "sold", 1000, 3000),
             Goal("giant", "Colossus", "Grow and fell a giant crop", "giant", 1, 1000),
             Goal("geodes", "Rockhound", "Crack 15 geodes", "geodes", 15, 800),
@@ -2219,7 +2243,6 @@ internal sealed class Catalog : ICatalog
             Goal("confidant", "Confidant", "Hear 12 things neighbors only tell friends", "scenes", 12, 1500),
             Goal("founders", "Keeper of the Story", "Find every page of the founders' journal", "pages", 12, 3000),
             Goal("fish_kinds", "Master Angler", "Catch every kind of fish", "fish_kinds", Fish.Count - 1, 5000),
-            Goal("orders", "Pillar of the Valley", "Fill 8 settlement orders", "orders", 8, 4000),
             Goal("hoards", "X Marks the Spot", "Unearth 5 buried treasures", "hoards", 5, 2500),
             Goal("recruits", "Open Door", "Welcome ten neighbors to the settlement", "recruited", 10, 2000),
             Goal("homes", "Hearth and Home", "Raise five neighbors' homes above their tents", "upgrades", 5, 2500),
@@ -2297,9 +2320,6 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlySet<string> Drinks { get; }
-
-    /// <inheritdoc />
-    public IReadOnlyList<OrderInfo> Orders { get; }
 
     /// <inheritdoc />
     public IReadOnlyList<PetInfo> Pets { get; } =
@@ -2819,7 +2839,7 @@ internal sealed class Catalog : ICatalog
     public IReadOnlyList<UpgradeInfo> Upgrades { get; }
 
     /// <inheritdoc />
-    public IReadOnlyList<VillagerRequestInfo> VillagerRequests { get; }
+    public IReadOnlyList<TaskInfo> Tasks { get; }
 
 
     /// <inheritdoc />
@@ -3472,6 +3492,10 @@ internal sealed class Catalog : ICatalog
     /// <inheritdoc />
     public VillagerInfo? Villager(string id)
         => Villagers.FirstOrDefault(villager => villager.Id == id);
+
+    /// <inheritdoc />
+    public TaskInfo? Task(string id)
+        => Tasks.FirstOrDefault(task => task.Id == id);
 
     private Dictionary<string, int> Cost(params (string Item, int Count)[] costs)
         => costs.ToDictionary(cost => cost.Item, cost => cost.Count);

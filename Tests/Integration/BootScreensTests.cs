@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Smoke tests of the screens of the settlement order, boots and the journal of fish.</summary>
-internal sealed class BootAndOrderScreensTests(Node testScene) : TestClass(testScene)
+/// <summary>Smoke tests of the screens of the boots and the journal of fish.</summary>
+internal sealed class BootScreensTests(Node testScene) : TestClass(testScene)
 {
     private readonly List<PlayerCommand> sent = [];
     private ScreenServices screens = null!;
@@ -48,39 +48,6 @@ internal sealed class BootAndOrderScreensTests(Node testScene) : TestClass(testS
     {
         menu.QueueFree();
         await TestScene.Frames();
-    }
-
-    /// <summary>The board shows the order, how far along it is, and offers to bring what is carried.</summary>
-    [Test]
-    public void TheBoardShowsTheOrder()
-    {
-        menu.Open(MenuPage.Board);
-        Refresh();
-        menu.Press("Requests");
-        Refresh();
-        menu.Words().ShouldNotContain("Settlement order");
-
-        game.World.Order = new OrderState { Id = "beams" };
-        Refresh();
-
-        menu.Words().ShouldContain("Settlement order: Beams for the Valley");
-        menu.Words().ShouldContain("Wood 0/150 for 1000g and a prize.");
-        menu.Buttons("Bring").ShouldHaveSingleItem().Disabled.ShouldBeTrue();
-
-        player.Inventory[15] = new ItemStack { Item = "wood", Count = 5 };
-        Refresh();
-        Button bring = menu.Buttons("Bring").ShouldHaveSingleItem();
-        bring.Disabled.ShouldBeFalse();
-        menu.Press("Bring");
-        sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.GiveOrder });
-
-        game.World.Order.Given = 60;
-        Refresh();
-        menu.Words().ShouldContain("Wood 60/150");
-
-        game.World.Order = null;
-        Refresh();
-        menu.Words().ShouldNotContain("Settlement order");
     }
 
     /// <summary>The pack wears boots, says what they do and takes them off.</summary>

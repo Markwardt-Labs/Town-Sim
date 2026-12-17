@@ -54,9 +54,6 @@ internal enum CommandKind
     /// <summary>Say Text to the other players.</summary>
     Chat,
 
-    /// <summary>Fill the request with the identifier in Number.</summary>
-    Fulfill,
-
     /// <summary>Take what came by post, and mark the letters as read. Heeded from whoever is with the courier.</summary>
     ReadMail,
 
@@ -98,9 +95,6 @@ internal enum CommandKind
 
     /// <summary>Show the gesture numbered over their head.</summary>
     Emote,
-
-    /// <summary>Bring what is carried toward the settlement order.</summary>
-    GiveOrder,
 
     /// <summary>Send a trade run along the route named in the text.</summary>
     Expedition,
@@ -152,9 +146,6 @@ internal enum CommandKind
 
     /// <summary>Change how the character looks to the appearance whose code is the text.</summary>
     Customize,
-
-    /// <summary>Take the request or bounty whose identifier is the number off the board, unfulfilled.</summary>
-    TakeDown,
 
     /// <summary>Take on the villager named in the text, or the house, at a table game.</summary>
     Challenge,

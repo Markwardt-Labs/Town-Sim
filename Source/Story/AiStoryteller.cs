@@ -57,7 +57,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
     /// <inheritdoc />
     public Task PlanDay(CancellationToken cancellation = default)
         => Ask(state => "A new day begins. Here is the world: " + state + "\nPlan it with your tools: decide where each resident spends the morning, the afternoon and the evening, in places that fit their character, the weather, their mood and recent events (the day stands still in each phase until the players move on, so each place is where they will be for a good while); "
-            + "add one or two bits of life (a speech bubble, a letter, a request on the board, an encounter, tomorrow's weather, rarely a festival); and welcome a newcomer if one can arrive and the moment feels right. "
+            + "add one or two bits of life (a speech bubble, a letter, an encounter, tomorrow's weather, rarely a festival); and welcome a newcomer if one can arrive and the moment feels right. "
             + "Finish with one sentence on what you did.", cancellation);
 
     /// <inheritdoc />
@@ -219,7 +219,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
             session.Configuration.Instructions =
                 "You are the unseen director of a cozy, cooperative farming village game where fantasy meets steam: spirits, monsters and old shrines stand beside brass, boilers, clockwork and airships. Players farm, keep animals, craft, mine, fish, fight and befriend villagers as their settlement grows. "
                 + "Long ago an advanced people called the Aurel built here. Their ruins, the Undervault, lie under the forest behind a brass hatch; players explore them, sketch the old machines and have villagers build them anew as great works for the settlement. Only the players do that; the world describes how far they have come, and you may speak of the Aurel with wonder, but do not invent what their machines can do. "
-                + "You shape its life: villager schedules, small events, requests, letters, encounters and weather. You act only through your tools, which enforce the rules; read their answers. "
+                + "You shape its life: villager schedules, small events, letters, encounters and weather. You act only through your tools, which enforce the rules; read their answers. "
                 + "The day has three still parts, morning, afternoon and evening, and the world holds each one until the players choose to move on; there is no clock and you cannot move time on or hurry it, so describe things as happening in the morning, the afternoon or the evening, never at an hour. "
                 + "Some things only the players set going and run themselves: the tavern supper, the warden's arena, the sewing circle's dyes, the Valley Show, the birds at feeders, the lost books, and Lantern Night with its fireworks and kites. The world describes how they stand; you may mention them in a letter or a bubble, but you cannot start or change them. "
                 + "The world lists its whole cast: keep their names and trades straight, and do not invent other named villagers. Keep it warm, surprising and coherent: build on past events and relationships, vary your ideas, never overwhelm the players. Write in plain words without emoji or long dashes.";
@@ -340,11 +340,6 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
             (input, cancellation) => Act(context => actions.Say(context, input.Villager, input.Text), cancellation));
         yield return PromptTool.Create<LetterInput, string>("send_letter", "Mails the players a letter, optionally with a small gift item id such as bread, blackberry or parsnip_seeds.",
             (input, cancellation) => Act(context => actions.SendLetter(context, input.From, input.Text, input.Gift), cancellation));
-        yield return PromptTool.Create<RequestInput, string>("post_request", "Pins a resident's request for items (an item id such as wood, parsnip, carp or copper_ore) to the board, with the words they wrote.",
-            (input, cancellation) => Act(context => actions.PostRequest(context, input.Villager, input.Item, input.Count, input.Text), cancellation));
-        yield return PromptTool.Create<BountyInput, string>("post_bounty",
-            "Pins a resident's bounty on monsters to the board (enemy: slime, bat, boar, sporeling, spider, skeleton, wisp, ghost, crab, ram, hawk, toad, mosquito, scorpion, serpent, monkey, magma_slime, cinder_bat, salamander, frost_wolf, yeti, petrel, drowned, wrackling, mummy, scarab_swarm, urn_spirit, vapor_wisp, tuskhog, cog_beetle, brass_sentry, boiler_sprite, gustling, weathercock, jellyfish, moray or shark; count 1 to 8), with the words they wrote. Choose monsters the players can reach.",
-            (input, cancellation) => Act(context => actions.PostBounty(context, input.Villager, input.Enemy, input.Count, input.Text), cancellation));
         yield return PromptTool.Create<EncounterInput, string>("start_encounter",
             "Makes something happen on a map: the settlement, or an area already opened (forest, river, ruins, coast, highlands, marsh, dunes, isle (Gull Isle), frostpeak (the snowbound peak above the highlands), headland (Gannet Head, with the lighthouse, north of the coast), hollow (the steaming hollow of hot pools and a bathhouse, east of the highlands), reef (the sunken reef dived to off Gull Isle), volcano (the lava slopes reached by a causeway from Gull Isle), skyholm (the floating islets the airship's lift balloon goes up to), as listed in areasOpen) or a mine, barrow or Undervault floor listed in floorsToday. Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",
             (input, cancellation) => Act(context => actions.Encounter(context, input.Kind, input.Map, input.Count, input.Text), cancellation));

@@ -72,7 +72,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -171,7 +171,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, orders, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels, hideAndSeek, post, pastimes, inventions, skyward, motors, balloons);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, sewing, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels, hideAndSeek, post, pastimes, inventions, skyward, motors, balloons);
         }
 
         // A name edited into a save that nothing answers to would break the game each time it was looked up.
@@ -189,7 +189,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, IOrders orders, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y, bool Sprint)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -524,7 +524,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 weaving.Dress(context, actor, command.Text);
                 break;
             case CommandKind.Sew:
-                orders.Sew(context, actor);
+                sewing.Sew(context, actor);
                 break;
             case CommandKind.Waystone:
                 waystones.Travel(context, actor, command.Text, command.Cell);
@@ -601,7 +601,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 settlement.Feed(context, actor, command.Text);
                 break;
             case CommandKind.Provide:
-                settlement.Provide(context, actor, command.Text, command.Number);
+                settlement.Provide(context, actor, command.Text, command.Target, command.Number);
                 break;
             case CommandKind.Learn:
                 settlement.Learn(context, actor, command.Text);
@@ -647,9 +647,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.FishDone:
                 fishing.Report(context, actor, command.Number >= 1, command.Number == 2);
                 break;
-            case CommandKind.Fulfill:
-                Fulfill(actor, command.Number);
-                break;
             case CommandKind.Challenge:
                 tabletop.Challenge(context, actor, command.Text);
                 break;
@@ -664,9 +661,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 break;
             case CommandKind.ChangeGame:
                 tabletop.Change(context, actor);
-                break;
-            case CommandKind.TakeDown:
-                TakeDown(actor, command.Number);
                 break;
             case CommandKind.BuyAnimal:
                 ranch.Buy(context, actor, command.Text);
@@ -685,9 +679,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 break;
             case CommandKind.Donate:
                 museum.Donate(context, actor, command.Number);
-                break;
-            case CommandKind.GiveOrder:
-                orders.Give(context, actor);
                 break;
             case CommandKind.ReadMail:
                 ReadMail(actor);
@@ -854,11 +845,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Errand => actor.Visiting == command.Text,
             CommandKind.Build => actor.Visiting == "site",
             CommandKind.Deposit => actor.Visiting == "site",
-            CommandKind.Plan => command.Text.Length == 0 || actor.Visiting == "rowan",
+            CommandKind.Plan => command.Text.Length == 0 || (command.Text.StartsWith("tent_", StringComparison.Ordinal) ? actor.Visiting == "board" : actor.Visiting == "rowan"),
             CommandKind.Relocate => actor.Placing == "move:" + command.Text,
-            CommandKind.Begin => command.Text.StartsWith("tent_", StringComparison.Ordinal) || command.Text.StartsWith("upgrade_", StringComparison.Ordinal) ? actor.Visiting == "board"
-                : command.Other == 1 ? actor.Placing == command.Text : actor.Visiting == "rowan",
-            CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder or CommandKind.Recruit or CommandKind.Feed or CommandKind.Provide => actor.Visiting == "board",
+            CommandKind.Begin => command.Other == 1 ? actor.Placing == command.Text
+                : command.Text.StartsWith("tent_", StringComparison.Ordinal) || command.Text.StartsWith("upgrade_", StringComparison.Ordinal) ? actor.Visiting == "board" : actor.Visiting == "rowan",
+            CommandKind.Recruit or CommandKind.Feed or CommandKind.Provide => actor.Visiting == "board",
             CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo => actor.Visiting == post.Courier,
             CommandKind.Steer or CommandKind.Ascend => actor.Visiting == "airship",
             _ => true,
@@ -1386,58 +1377,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 combat.Scatter(context, "slime", context.State.MapOf("settlement")!, 1, "settlement");
             }
         }
-    }
-
-    // No request runs out on its own, so one nobody cares to meet is cleared away by hand.
-    private void TakeDown(PlayerState actor, int id)
-    {
-        RequestState? request = context.State.World.Requests.FirstOrDefault(open => open.Id == id);
-
-        if (request is not null)
-        {
-            context.State.World.Requests.Remove(request);
-            context.Toast(null, $"{actor.Name} took down {context.Catalog.Villager(request.Villager)!.Name}'s notice.");
-        }
-    }
-
-    private void Fulfill(PlayerState actor, int id)
-    {
-        RequestState? request = context.State.World.Requests.FirstOrDefault(open => open.Id == id);
-
-        if (request is null)
-        {
-            return;
-        }
-
-        if (request.Enemy is { } enemy)
-        {
-            if (request.Progress < request.Count)
-            {
-                context.Toast(actor.Id, $"Still to fell: {context.Catalog.Enemies[enemy].Name.ToLowerInvariant()} x{request.Count - request.Progress}.");
-                return;
-            }
-        }
-        else if (!actor.Inventory.Remove(request.Item, request.Count))
-        {
-            context.Toast(actor.Id, $"You need {context.Catalog.Items[request.Item].Name} x{request.Count}.");
-            return;
-        }
-
-        context.State.World.Requests.Remove(request);
-        context.State.World.Money += request.Reward;
-        context.State.World.Count("requests");
-
-        foreach (PlayerState player in context.Active)
-        {
-            social.Befriend(player, request.Villager, player == actor ? 150 : 60);
-        }
-
-        string name = context.Catalog.Villager(request.Villager)!.Name;
-        string done = request.Enemy is { } felled
-            ? $"{actor.Name} claimed my bounty on {context.Catalog.Enemies[felled].Plural.ToLowerInvariant()}."
-            : $"{actor.Name} brought the {context.Catalog.Items[request.Item].Name} x{request.Count} I asked for.";
-        context.Announce(request.Enemy is null ? $"{actor.Name} delivered {name}'s request ({request.Reward}g)." : $"{actor.Name} claimed {name}'s bounty ({request.Reward}g).");
-        context.State.Villagers[request.Villager].Remember($"Day {context.State.World.Day}: {done}");
     }
 
     private void Decorate(string part, int style)

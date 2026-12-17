@@ -39,24 +39,6 @@ internal interface IDirectorActions
     /// <returns>True when a letter may carry it.</returns>
     bool Giftable(ISimContext context, string item);
 
-    /// <summary>Pins a villager's request to the board.</summary>
-    /// <param name="context">The game.</param>
-    /// <param name="villager">Who asks.</param>
-    /// <param name="item">What for.</param>
-    /// <param name="count">How many.</param>
-    /// <param name="text">The words.</param>
-    /// <returns>What happened.</returns>
-    string PostRequest(ISimContext context, string villager, string item, int count, string text);
-
-    /// <summary>Pins a villager's bounty on a kind of monster to the board.</summary>
-    /// <param name="context">The game.</param>
-    /// <param name="villager">Who asks.</param>
-    /// <param name="enemy">The kind of monster.</param>
-    /// <param name="count">How many to fell.</param>
-    /// <param name="text">The words.</param>
-    /// <returns>What happened.</returns>
-    string PostBounty(ISimContext context, string villager, string enemy, int count, string text);
-
     /// <summary>Gets the monsters the players can get at, and so be asked to fell.</summary>
     /// <param name="context">The game.</param>
     /// <returns>Their kinds.</returns>
@@ -233,153 +215,6 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     // The finer pieces the trade runs bring home are theirs to bring.
     private bool BroughtHome(ISimContext context, string item, ItemInfo info)
         => info.Kind == ItemKind.Placeable && context.Catalog.Routes.Any(route => route.Finds.Contains(item));
-
-    /// <inheritdoc />
-    public string PostRequest(ISimContext context, string villager, string item, int count, string text)
-    {
-        if (!Lives(context, villager, out _))
-        {
-            return "No such villager lives here.";
-        }
-
-        if (!context.Catalog.Items.TryGetValue(item, out ItemInfo? info) || info.Price <= 0 || info.Kind is ItemKind.Tool or ItemKind.Painting || info.IsAward || Unbred(context, item))
-        {
-            return "That item cannot be requested.";
-        }
-
-        // What only comes up by chance cannot be had to order.
-        if ((context.Catalog.Crops.TryGetValue(item, out CropInfo? crop) && crop.IsHybrid) || context.Catalog.Fish.Any(fish => fish.Id == item && fish.Legendary))
-        {
-            return "That item cannot be requested.";
-        }
-
-        if (!provisions.Requestable(context, item))
-        {
-            return "Nobody in the settlement can come by that just now.";
-        }
-
-        // Of the four places, one is always left for a bounty.
-        if (context.State.World.Requests.Count >= 4 || context.State.World.Requests.Count(request => request.Enemy is null) >= 3
-            || context.State.World.Requests.Any(request => request.Villager == villager))
-        {
-            return "The board is full, or they already have a request up.";
-        }
-
-        int wanted = Math.Clamp(count, 1, info.Price > 100 ? 2 : 15);
-        context.State.World.Requests.Add(new RequestState
-        {
-            Id = context.State.World.NextId++,
-            Villager = villager,
-            Item = item,
-            Count = wanted,
-            Reward = Worth(context, info, wanted),
-            // Words written for another number would ask for one thing while the board wants another.
-            Text = Words(wanted == count ? text : "", 200, $"Could someone bring me these: {info.Name.ToLowerInvariant()} x{wanted}? I would be grateful."),
-        });
-        context.Toast(null, $"{context.Catalog.Villager(villager)!.Name} posted a request on the board.");
-        return "Posted.";
-    }
-
-    // Twice what it sells for, but never more than a shop asks for it, or buying to deliver would print money.
-    private int Worth(ISimContext context, ItemInfo info, int count)
-    {
-        int reward = Math.Max(60, info.Price * count * 2);
-        List<int> asked = [.. context.Catalog.Villagers.SelectMany(villager => villager.Stock).Concat(context.Catalog.Caravan).Where(offer => offer.Item == info.Id).Select(offer => offer.Price * count / offer.Count)];
-        if (merchant.PriceOf(info.Id) is { } carted)
-        {
-            asked.Add(carted * count);
-        }
-
-        // Nor more than buying what goes into it, or a shop's milk would come back as dear cheese.
-        if (Makings(context, info.Id, 2) is { } made)
-        {
-            asked.Add((int)MathF.Ceiling(made * count));
-        }
-
-        return asked.Count > 0 ? Math.Min(reward, asked.Min()) : reward;
-    }
-
-    // What one of a thing costs to make from what shops sell, or null when it cannot all be bought.
-    private float? Makings(ISimContext context, string item, int depth)
-    {
-        List<float> ways = [];
-
-        float? Cost(string part)
-        {
-            List<float> shelves = [.. context.Catalog.Villagers.SelectMany(villager => villager.Stock).Concat(context.Catalog.Caravan).Where(offer => offer.Item == part).Select(offer => (float)offer.Price / offer.Count)];
-
-            if (merchant.PriceOf(part) is { } carted)
-            {
-                shelves.Add(carted);
-            }
-
-            float? made = depth > 1 ? Makings(context, part, depth - 1) : null;
-            return made is { } crafted ? shelves.Append(crafted).Min() : shelves.Count > 0 ? shelves.Min() : null;
-        }
-
-        // What a crab pot brings up is caught rather than made of its bait.
-        foreach (MachineRecipe recipe in context.Catalog.Machines.Where(recipe => recipe.Output == item && recipe.Input is not null && recipe.Machine != "crab_pot"))
-        {
-            if (Cost(recipe.Input!) is { } each)
-            {
-                ways.Add(each * recipe.InputCount / recipe.Count);
-            }
-        }
-
-        foreach (RecipeInfo recipe in context.Catalog.Recipes.Where(recipe => recipe.Output == item))
-        {
-            List<(float? Each, int Count)> parts = [.. recipe.Ingredients.Select(part => (Cost(part.Key), part.Value))];
-
-            if (parts.All(part => part.Each is not null))
-            {
-                ways.Add(parts.Sum(part => part.Each!.Value * part.Count) / recipe.Count);
-            }
-        }
-
-        foreach (string raw in context.Catalog.Roasts.Where(roast => roast.Value == item).Select(roast => roast.Key))
-        {
-            if (Cost(raw) is { } each)
-            {
-                ways.Add(each);
-            }
-        }
-
-        return ways.Count > 0 ? ways.Min() : null;
-    }
-
-    /// <inheritdoc />
-    public string PostBounty(ISimContext context, string villager, string enemy, int count, string text)
-    {
-        if (!Lives(context, villager, out _))
-        {
-            return "No such villager lives here.";
-        }
-
-        if (!Prey(context).Contains(enemy))
-        {
-            return "There is no bounty on that. The players can reach: " + string.Join(", ", Prey(context));
-        }
-
-        EnemyInfo info = context.Catalog.Enemies[enemy];
-
-        if (context.State.World.Requests.Count >= 4 || context.State.World.Requests.Any(request => request.Villager == villager))
-        {
-            return "The board is full, or they already have a notice up.";
-        }
-
-        int wanted = Math.Clamp(count, 1, 8);
-        context.State.World.Requests.Add(new RequestState
-        {
-            Id = context.State.World.NextId++,
-            Villager = villager,
-            Enemy = enemy,
-            Count = wanted,
-            Reward = Math.Max(100, info.Health * wanted * 2),
-            Text = Words(wanted == count ? text : "", 200, $"Too many {info.Plural.ToLowerInvariant()} about. Thin them out and I will pay."),
-        });
-        context.Toast(null, $"{context.Catalog.Villager(villager)!.Name} posted a bounty on the board.");
-        return "Posted.";
-    }
 
     /// <inheritdoc />
     public IReadOnlyList<string> Prey(ISimContext context)
@@ -634,7 +469,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     private string Trim(string? text, int length)
         => string.Join(' ', (text ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Clip(length);
 
-    // What players read is never left blank, as a villager asked about a wordless notice would have nothing to say.
+    // What players read is never left blank.
     private string Words(string? text, int length, string otherwise)
         => Trim(text, length) is { Length: > 0 } words ? words : otherwise;
 
@@ -642,7 +477,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
     private string Lines(string text, int length)
         => string.Join('\n', text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)).Clip(length);
 
-    // A rare dye needs a cross-bred flower, so it is neither handed out nor asked for before the settlement has bred one, as the sewing circle never asks for it.
+    // A rare dye needs a cross-bred flower, so it is not handed out before the settlement has bred one, as the sewing circle never asks for it.
     private bool Unbred(ISimContext context, string item)
         => context.Catalog.Dyes.FirstOrDefault(dye => dye.Item == item) is { Rare: true } dye && !dye.Sources.Keys.Any(context.State.World.Hybrids.Contains);
 

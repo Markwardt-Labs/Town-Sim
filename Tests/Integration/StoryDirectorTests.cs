@@ -65,9 +65,6 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         (await Call(tools, "set_schedule", new { villager = "rowan", entries = new object?[] { null } })).ShouldStartWith("No entry was valid.");
         (await Call(tools, "say", new { villager = "rowan", text = "Fine day." })).ShouldBe("Said.");
         (await Call(tools, "send_letter", new { from = "Rowan", text = "For you.", gift = "bread" })).ShouldBe("Sent.");
-        // The new day puts up requests by chance, which would leave no room for the director's.
-        game.World.Requests.Clear();
-        (await Call(tools, "post_request", new { villager = "rowan", item = "wood", count = 4, text = "Wood please." })).ShouldBe("Posted.");
         game.World.Cleared.Add("log");
         (await Call(tools, "start_encounter", new { kind = "forage", map = "forest", count = 2, text = "Look!" })).ShouldBe("It happened.");
         (await Call(tools, "start_festival", new { name = "Fair", invitation = "Come!" })).ShouldStartWith("Declared.");
@@ -81,7 +78,6 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         game.State.Villagers["rowan"].Schedule.ShouldContain(entry => entry.Phase == DayPhase.Morning && entry.Place == "pond");
         game.State.Villagers["rowan"].Bubble.ShouldBe("Fine day.");
         game.World.Forecast.ShouldBe(Weather.Rain);
-        game.World.Requests.ShouldHaveSingleItem().Item.ShouldBe("wood");
         game.World.Festival.ShouldBe("Fair");
     }
 
@@ -381,38 +377,6 @@ internal sealed class StoryDirectorTests(Node testScene) : TestClass(testScene)
         player.Conversation.Line.ShouldNotBeEmpty();
         game.World.PlannedDay.ShouldBe(1);
         prompter.Created.ShouldBeEmpty();
-    }
-
-    /// <summary>The director can put a bounty on the board.</summary>
-    [Test]
-    public async Task TheDirectorPostsBounties()
-    {
-        game.Arrive("rowan");
-        await Planned();
-        game.World.Requests.Clear();
-
-        (await Call(prompter.Sessions[0].Transient.Tools, "post_bounty", new { villager = "rowan", enemy = "slime", text = "Slimes!" })).ShouldBe("Posted.");
-
-        RequestState bounty = game.World.Requests.ShouldHaveSingleItem();
-        bounty.Enemy.ShouldBe("slime");
-        bounty.Count.ShouldBe(4);
-    }
-
-    /// <summary>The director is told of every monster a bounty can name.</summary>
-    [Test]
-    public async Task TheBountyToolNamesEveryPrey()
-    {
-        game.Arrive("rowan");
-        await Planned();
-        game.World.Cleared.UnionWith(game.Services.Catalog.Obstacles.Select(obstacle => obstacle.Id));
-        game.World.Count("depth", 20);
-        game.Player.Inventory.Add(game.Services.Catalog.Items["diving_helmet"]);
-        string told = prompter.Sessions[0].Transient.Tools.Single(tool => tool.Name == "post_bounty").Description;
-
-        foreach (string prey in new DirectorActions(game.Services.Settlement, game.Services.Combat, game.Services.Festivals, game.Services.Merchant, game.Services.Provisions).Prey(game.Context))
-        {
-            told.ShouldContain(prey);
-        }
     }
 
     /// <summary>A conversation whose folder is gone is replaced by a new one rather than failing for good.</summary>

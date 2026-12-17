@@ -24,7 +24,7 @@ A step completes once its counter has reached its target, whatever order things 
 | 6 | Make a watering can | 1 can crafted | |
 | 7 | Plant parsnips | 6 planted | |
 | 8 | Harvest parsnips | 6 harvested | |
-| 9 | Put up a tent | 1 tent built | |
+| 9 | Put up a home | 1 tent built | |
 | 10 | Recruit a neighbor | 1 recruited | Relationships and Calendar tabs; the recruit's followers are listed |
 | 11 | Welcome three neighbors | 3 residents | |
 | 12 | Build a thriving settlement | 8 residents | |
@@ -44,7 +44,7 @@ A step completes once its counter has reached its target, whatever order things 
 | Relationships, Calendar | After the first neighbor is recruited |
 | Map | After the first obstacle is cleared; it draws only the settlement and cleared areas |
 | Crafting panel | At a workbench, furnace or campfire |
-| Message board | At the board: Neighbors and Requests tabs |
+| Message board | At the board |
 
 Journal sections grow only once a record has an entry. Neighbors who have not moved in appear nowhere but on the board.
 
@@ -61,7 +61,7 @@ The tier is checked as things change and announced when it rises. Each tier deco
 
 ## Villagers
 
-A villager is on the board once the neighbors who come before them live here ("Listed after"); Rowan and Marigold are listed from the start. A tent can be put up as soon as they are listed, but they are recruited, and move in the next morning, only once what they wait for ("Moves in once") has happened. Then they need a meal a day.
+A villager is on the board once the neighbors who come before them live here ("Listed after") and the favor that brings them is done (see the favors below); Rowan and Marigold are listed from the start. A home can be put up, wherever the player places it, as soon as they are listed, but they are recruited, and move in the next morning, only once what they wait for ("Moves in once") has happened. Then they need a meal a day.
 
 | Villager | Listed after | Moves in once | Teaches or opens |
 | --- | --- | --- | --- |
@@ -88,7 +88,8 @@ A villager is on the board once the neighbors who come before them live here ("L
 
 ### What a villager asks, and what they teach
 
-- **Home levels.** A tent is raised to a cottage, then a house, then a villa. Each level first needs the villager's **request** (one item in a number, different at every level; delivered from the pack on the board), then materials and gold. Each raises the meal they expect, widens their stock and unlocks their finer recipes.
+- **Favors.** Each resident asks for favors, shown as flyers under their name on the board: some things brought to them from the pack, in as many goes as needed. A favor is shown once the favors before it are done and, for the later ones, once their home has reached a level; a done favor disappears. Favors are the main way the campaign opens up: they list new villagers on the board, let obstacles be cleared, offer shared buildings and offer each better home. The full list is below.
+- **Home levels.** A tent is raised to a cottage, then a house, then a villa. Each level is offered once the villager's favor for it is done (a "Fixings" favor, different at every level), then costs materials and gold. Each raises the meal they expect, widens their stock and unlocks their finer recipes.
 - **Learning.** Whatever a villager can newly teach (after moving in, and again after each upgrade) must be learned by talking to them, with the **Learn** button in the talk. Until then those recipes cannot be crafted. Lessons belong to each player. Songs are learned on talking, as hearts allow. The Relationships tab marks who has something to teach.
 - **Unhappy villagers.** Three days without a meal closes a villager's shop, lessons, errands and services until they are fed.
 
@@ -101,7 +102,7 @@ A villager is on the board once the neighbors who come before them live here ("L
 
 ## Buildings
 
-Built where the player places them, from Rowan's shop (a villager's tent or home is started from the board). Each is listed once its prerequisite stands.
+Built where the player places them, from Rowan's shop (a villager's home is started from the board and placed in the same way). Each is listed once its prerequisite stands.
 
 | Project | Needs first | Opens |
 | --- | --- | --- |
@@ -199,7 +200,6 @@ Four steam vehicles (tractor, strider, and the others on the workshop page) foll
 | Festivals | Once anyone lives here: days 14 and 24 of every season, and Lantern Night (summer 19) |
 | Anglers' Cup | Day 7 of each season, once a neighbor who fishes lives here |
 | Valley Show | Every seventh day: the 7th, 14th, 21st and 28th |
-| Settlement orders | The first day of a week, once two villagers live here |
 | Market's call | Weekly, once the market stands |
 | Lost property | From day 3 |
 | Skylark flights | Every seventh morning after she is built |
@@ -209,3 +209,112 @@ Four steam vehicles (tractor, strider, and the others on the workshop page) foll
 ## Keeping this up to date
 
 Change this file with the change: a new villager, mission, obstacle, building, home upgrade or great work, a changed unlock condition or cost summary, or a new tab or area gate. `ProgressionDocTests` guards that nothing in the catalog goes missing; whether the conditions still read correctly is for the change to check.
+
+## Favors
+
+Done in order down each villager's list. A favor marked "after" waits for the one named, and "once the home is" waits for that home level. Favors for a better home are the "Fixings" ones; a favor that lists a villager has to be done as well as the villagers before them living here.
+
+| Villager | Favor | Brings | Opens |
+| --- | --- | --- | --- |
+| Rowan | Word for the post rider | fiber x10 | Pell is listed on the board |
+| Rowan | Stone for a forge | stone x20 | Bram is listed on the board |
+| Rowan | Timber for the bridge | wood x20, fiber x10 | Broken Bridge |
+| Rowan | Wedges for the fallen log (after timber for the bridge) | wood x30, stone x10 | Ancient Fallen Log |
+| Rowan | Stone for a well | stone x30, wood x20 | Village Well |
+| Rowan | Beams for a tavern (after stone for a well) | wood x60, stone x30 | Tavern |
+| Rowan | Stalls for a market (after beams for a tavern, once the home is a cottage) | iron bar x2, wood x40 | Market Square |
+| Rowan | Timber for the sea stair (after wedges for the fallen log, once the home is a cottage) | wood x40, iron bar x2 | Washed-out Sea Stair |
+| Rowan | Fixings for a cottage | wood x30 | Rowan's cottage |
+| Rowan | Fixings for a house (once the home is a cottage) | omelet x4 | Rowan's house |
+| Rowan | Fixings for a villa (once the home is a house) | iron bar x4 | Rowan's villa |
+| Marigold | Seed for a pasture | parsnip x6, fiber x10 | Hazel is listed on the board |
+| Marigold | Herbs for a healer | fiber x15, parsnip x6 | Elowen is listed on the board |
+| Marigold | Glass for a greenhouse (after seed for a pasture) | stone x30, copper bar x2 | Greenhouse |
+| Marigold | Fixings for a cottage | parsnip x12 | Marigold's cottage |
+| Marigold | Fixings for a house (once the home is a cottage) | strawberry x8 | Marigold's house |
+| Marigold | Fixings for a villa (once the home is a house) | melon x5 | Marigold's villa |
+| Pell | Supplies for a letter press | fiber x10, stone x5 | Finn is listed on the board |
+| Pell | Fixings for a cottage | carrot x5 | Pell's cottage |
+| Pell | Fixings for a house (once the home is a cottage) | cherry x4 | Pell's house |
+| Pell | Fixings for a villa (once the home is a house) | coffee cup x2 | Pell's villa |
+| Bram | Tools for the rockslide | wood x30, stone x20 | Rockslide |
+| Bram | Metal for a warden's kit (after tools for the rockslide) | stone x30, copper bar x2 | Sable is listed on the board |
+| Bram | Copper for gears (after tools for the rockslide) | copper bar x4 | Tamsin is listed on the board |
+| Bram | Coal for the ore carts (after metal for a warden's kit) | coal x10 | Orrin is listed on the board |
+| Bram | Fuel to thaw the icefall (after coal for the ore carts, once the home is a cottage) | iron bar x3, coal x20 | Frozen Icefall |
+| Bram | Fixings for a cottage | copper bar x5 | Bram's cottage |
+| Bram | Fixings for a house (once the home is a cottage) | iron bar x5 | Bram's house |
+| Bram | Fixings for a villa (once the home is a house) | gold bar x2 | Bram's villa |
+| Hazel | Boards for a coop | fiber x20, wood x20 | Coop |
+| Hazel | Boards for a barn (after boards for a coop) | wood x40, stone x20 | Barn |
+| Hazel | Boards for a stable (after boards for a barn) | wood x40, iron bar x2 | Stable |
+| Hazel | Gel for a slime hutch (after boards for a coop) | slime gel x10, fiber x20 | Slime Hutch |
+| Hazel | Bread for the larder | bread x4 | Juniper is listed on the board |
+| Hazel | Hay for a kennel | wood x30, hay x10 | Wren is listed on the board |
+| Hazel | Fixings for a cottage | egg x6 | Hazel's cottage |
+| Hazel | Fixings for a house (once the home is a cottage) | milk x4 | Hazel's house |
+| Hazel | Fixings for a villa (once the home is a house) | large milk x3 | Hazel's villa |
+| Elowen | Planks for the boardwalk | wood x40, fiber x20 | Sunken Boardwalk |
+| Elowen | Herbs for the old scrolls | mint herb x5, wild mushroom x3 | Cassius is listed on the board |
+| Elowen | Herbs for the cauldron (after herbs for the old scrolls, once the home is a cottage) | mint herb x8, glowcap x3 | Odile is listed on the board |
+| Elowen | Fixings for a cottage | watercress x6 | Elowen's cottage |
+| Elowen | Fixings for a house (once the home is a cottage) | honey x3 | Elowen's house |
+| Elowen | Fixings for a villa (once the home is a house) | glowcap x3 | Elowen's villa |
+| Tamsin | Parts for the brass hatch | copper bar x2, coal x10 | Seized Brass Hatch |
+| Tamsin | Parts for a workshop (after parts for the brass hatch) | copper bar x3, iron bar x2 | Tinker's Workshop |
+| Tamsin | Parts for a loom | wood x30, copper bar x1, fiber x30 | Teasel is listed on the board |
+| Tamsin | Fixings for a cottage | copper bar x4 | Tamsin's cottage |
+| Tamsin | Fixings for a house (once the home is a cottage) | brass cog x3 | Tamsin's house |
+| Tamsin | Fixings for a villa (once the home is a house) | aether cell x1 | Tamsin's villa |
+| Finn | Timber for the causeway | wood x30, fiber x20 | Washed-out Causeway |
+| Finn | Cloth for the boat (after timber for the causeway) | linen bolt x4, wood x20 | Holed Sailboat |
+| Finn | Stone for the roads | fiber x20, stone x20 | Samira is listed on the board |
+| Finn | Fuel for the harbor light | coal x10, sap x10 | Halvard is listed on the board |
+| Finn | Fixings for a cottage | trout x3 | Finn's cottage |
+| Finn | Fixings for a house (once the home is a cottage) | tuna x2 | Finn's house |
+| Finn | Fixings for a villa (once the home is a house) | catfish x2 | Finn's villa |
+| Orrin | Coal for the rockfall | coal x10, stone x30 | Mountain Rockfall |
+| Orrin | Iron for the caravan road (after coal for the rockfall) | iron bar x3, wood x20 | Buried Caravan Road |
+| Orrin | Iron for the crater path (after iron for the caravan road) | iron bar x4, coal x20 | Choked Crater Path |
+| Orrin | Iron for the hollow (after coal for the rockfall) | iron bar x2, stone x40 | Steaming Rockfall |
+| Orrin | Stone for the springs | stone x30, wood x20 | Yarrow is listed on the board |
+| Orrin | Fixings for a cottage | stone x60 | Orrin's cottage |
+| Orrin | Fixings for a house (once the home is a cottage) | iron bar x4 | Orrin's house |
+| Orrin | Fixings for a villa (once the home is a house) | gold bar x2 | Orrin's villa |
+| Cassius | Stones for the barrow door | geode x3 | Sealed Barrow Door |
+| Cassius | Tools for the thorns | iron bar x2, wood x20 | Thorn Ward |
+| Cassius | Glass for the stars | crystal x1, geode x2 | Ione is listed on the board |
+| Cassius | Fixings for a cottage | geode x3 | Cassius's cottage |
+| Cassius | Fixings for a house (once the home is a cottage) | fossil x2 | Cassius's house |
+| Cassius | Fixings for a villa (once the home is a house) | crystal x2 | Cassius's villa |
+| Juniper | Timber for a stage | wood x30, copper bar x1 | Lark is listed on the board |
+| Juniper | Fixings for a cottage | tomato x6 | Juniper's cottage |
+| Juniper | Fixings for a house (once the home is a cottage) | cheese x3 | Juniper's house |
+| Juniper | Fixings for a villa (once the home is a house) | pumpkin pie x2 | Juniper's villa |
+| Sable | Fixings for a cottage | blackberry x8 | Sable's cottage |
+| Sable | Fixings for a house (once the home is a cottage) | bone x6 | Sable's house |
+| Sable | Fixings for a villa (once the home is a house) | boar hide x3 | Sable's villa |
+| Wren | Fixings for a cottage | egg x6 | Wren's cottage |
+| Wren | Fixings for a house (once the home is a cottage) | milk x4 | Wren's house |
+| Wren | Fixings for a villa (once the home is a house) | honey cake x2 | Wren's villa |
+| Samira | Fixings for a cottage | cactus fruit x4 | Samira's cottage |
+| Samira | Fixings for a house (once the home is a cottage) | saffron x2 | Samira's house |
+| Samira | Fixings for a villa (once the home is a house) | black pearl x1 | Samira's villa |
+| Ione | Fixings for a cottage | lavender x4 | Ione's cottage |
+| Ione | Fixings for a house (once the home is a cottage) | firefly x3 | Ione's house |
+| Ione | Fixings for a villa (once the home is a house) | star shard x2 | Ione's villa |
+| Lark | Fixings for a cottage | honey x3 | Lark's cottage |
+| Lark | Fixings for a house (once the home is a cottage) | cherry x5 | Lark's house |
+| Lark | Fixings for a villa (once the home is a house) | maple candy x2 | Lark's villa |
+| Odile | Fixings for a cottage | slime gel x6 | Odile's cottage |
+| Odile | Fixings for a house (once the home is a cottage) | bat wing x3 | Odile's house |
+| Odile | Fixings for a villa (once the home is a house) | wisp dust x2 | Odile's villa |
+| Teasel | Fixings for a cottage | wool x5 | Teasel's cottage |
+| Teasel | Fixings for a house (once the home is a cottage) | cloth x3 | Teasel's house |
+| Teasel | Fixings for a villa (once the home is a house) | dye crimson x1 | Teasel's villa |
+| Halvard | Fixings for a cottage | cod x4 | Halvard's cottage |
+| Halvard | Fixings for a house (once the home is a cottage) | sea salt x3 | Halvard's house |
+| Halvard | Fixings for a villa (once the home is a house) | moonstone x1 | Halvard's villa |
+| Yarrow | Fixings for a cottage | mint herb x4 | Yarrow's cottage |
+| Yarrow | Fixings for a house (once the home is a cottage) | steamed bun x2 | Yarrow's house |
+| Yarrow | Fixings for a villa (once the home is a house) | onsen egg x2 | Yarrow's villa |

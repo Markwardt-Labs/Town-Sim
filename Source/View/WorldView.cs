@@ -225,9 +225,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     /// <summary>Holds a construction area over the ground while its place is chosen.</summary>
     /// <param name="info">Where the area lies and what is in its way, or null for none.</param>
-    /// <param name="project">What is being built.</param>
-    public void Hold(PlacementInfo? info, ProjectInfo? project)
-        => placement.Hold(info, project);
+    public void Hold(PlacementInfo? info)
+        => placement.Hold(info);
 
     /// <summary>Shows a short effect.</summary>
     /// <param name="name">The effect.</param>

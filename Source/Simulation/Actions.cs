@@ -913,7 +913,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         else
         {
             string owner = id["house_".Length..];
-            Cell door = generator.DoorOf(owner);
+            Cell door = generator.DoorOf(context.State.World, owner);
             made = generator.Interior(id, context.State.Villagers[owner].HomeTier, new Cell(door.X, door.Y + 1));
 
             if (!made.Tent)

@@ -96,8 +96,6 @@ internal sealed class PanningTests(Node testScene) : TestClass(testScene)
         game.World.Cleared.Add("causeway");
 
         game.Services.Provisions.Requestable(game.Context, "coconut").ShouldBeTrue();
-        game.Services.Director.PostRequest(game.Context, "rowan", "pumpkin", 2, "Please.").ShouldContain("Nobody");
-        game.World.Requests.ShouldBeEmpty();
     }
 
     /// <summary>A machine that now and then turns something up does not make it harder to ask for, and what is not yet to be had still is not.</summary>
@@ -116,29 +114,6 @@ internal sealed class PanningTests(Node testScene) : TestClass(testScene)
 
         game.Services.Provisions.Requestable(game.Context, "coal").ShouldBeTrue();
         game.Services.Provisions.Requestable(game.Context, "cave_fish").ShouldBeTrue();
-    }
-
-    /// <summary>An order left over from a season that has passed is put by, and goes back up with what was brought.</summary>
-    [Test]
-    public void AStaleOrderIsPutBy()
-    {
-        game.World.Order = new OrderState { Id = "crates", Given = 6 };
-        game.World.Day = 30;
-        int money = game.World.Money;
-
-        game.Services.Orders.NewDay(game.Context);
-
-        game.World.Order.ShouldBeNull();
-        game.World.Money.ShouldBe(money);
-        game.World.SetAside["crates"].ShouldBe(6);
-
-        game.Arrive("marigold", "hazel");
-        game.World.Day = 113;
-        game.Services.Orders.NewDay(game.Context);
-
-        game.World.Order!.Id.ShouldBe("crates");
-        game.World.Order.Given.ShouldBe(6);
-        game.World.SetAside.ShouldBeEmpty();
     }
 
     /// <summary>A villager whose usual spot has something on it stands beside it.</summary>

@@ -160,6 +160,12 @@ internal interface IMapGenerator
     /// <param name="owner">"player" or a villager.</param>
     /// <returns>The tile.</returns>
     Cell DoorOf(string owner);
+
+    /// <summary>Gets the door tile of a house in the settlement, which is where the owner's home was put up if a player chose the place.</summary>
+    /// <param name="world">The facts of the world, which say where homes were put.</param>
+    /// <param name="owner">"player" or a villager.</param>
+    /// <returns>The tile.</returns>
+    Cell DoorOf(WorldFacts world, string owner);
 }
 
 /// <inheritdoc />
@@ -193,6 +199,10 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
     /// <inheritdoc />
     public Cell DoorOf(string owner)
         => catalog.Spot("settlement", doors[owner].X, doors[owner].Y);
+
+    /// <inheritdoc />
+    public Cell DoorOf(WorldFacts world, string owner)
+        => world.Homes.TryGetValue(owner, out Cell door) ? door : DoorOf(owner);
 
     /// <inheritdoc />
     public BuildingState House(string id, string sprite, int tier, Cell door)

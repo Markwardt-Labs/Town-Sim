@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests that old faults stay mended: walking, placing, falling, casting, night visitors and request rewards.</summary>
+/// <summary>Tests that old faults stay mended: walking, placing, falling, casting, and night visitors.</summary>
 internal sealed class FixTests(Node testScene) : TestClass(testScene)
 {
     private readonly Cell spot = TestAt.Of("settlement", 14, 34);
@@ -160,48 +160,5 @@ internal sealed class FixTests(Node testScene) : TestClass(testScene)
         player.InMenu = false;
         game.Run(30);
         game.State.Enemies.ShouldContain(enemy => game.State.AreaOf(enemy) == "settlement");
-    }
-
-    /// <summary>A request never pays more than a shop asks for the same goods.</summary>
-    [Test]
-    public void RequestsNeverOutpayTheShop()
-    {
-        game.Arrive("rowan");
-        List<ShopItem> stocked = [.. game.Services.Catalog.Villagers.SelectMany(villager => villager.Stock)];
-        int checkedItems = 0;
-
-        foreach (string item in stocked.Select(offer => offer.Item).Distinct())
-        {
-            ItemInfo info = game.Services.Catalog.Items[item];
-
-            if (info.Price <= 0 || info.Kind == ItemKind.Tool)
-            {
-                continue;
-            }
-
-            game.World.Requests.Clear();
-            // Carried already, so that the board has no reason to refuse it.
-            game.Player.Inventory[20] = new ItemStack { Item = item, Count = 1 };
-            game.Services.Director.PostRequest(game.Context, "rowan", item, 5, "Please.").ShouldBe("Posted.");
-
-            RequestState request = game.World.Requests.Single();
-            int cheapest = stocked.Where(offer => offer.Item == item).Min(offer => offer.Price);
-            request.Reward.ShouldBeLessThanOrEqualTo(cheapest * request.Count, item);
-            checkedItems++;
-        }
-
-        checkedItems.ShouldBeGreaterThan(10);
-    }
-
-    /// <summary>Goods no shop sells still pay twice their price.</summary>
-    [Test]
-    public void UnstockedGoodsPayDouble()
-    {
-        game.Arrive("rowan");
-
-        game.Player.Inventory[20] = new ItemStack { Item = "pumpkin", Count = 1 };
-        game.Services.Director.PostRequest(game.Context, "rowan", "pumpkin", 2, "Please.").ShouldBe("Posted.");
-
-        game.World.Requests.Single().Reward.ShouldBe(game.Services.Catalog.Items["pumpkin"].Price * 4);
     }
 }

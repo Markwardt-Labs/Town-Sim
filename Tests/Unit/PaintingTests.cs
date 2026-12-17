@@ -323,14 +323,13 @@ internal sealed class PaintingTests(Node testScene) : TestClass(testScene)
         game.Services.Catalog.Items["painting_river_winter"].IsGift.ShouldBeTrue();
     }
 
-    /// <summary>Paintings are never asked for or posted by the director.</summary>
+    /// <summary>Paintings are never sent by the director.</summary>
     [Test]
-    public void TheStorytellerNeitherAsksForNorSendsPictures()
+    public void TheStorytellerDoesNotSendPictures()
     {
         TestGame game = Set();
         game.Arrive("rowan");
 
-        game.Services.Director.PostRequest(game.Context, "rowan", "painting_river_winter", 1, "x").ShouldBe("That item cannot be requested.");
         game.Services.Director.SendLetter(game.Context, "A", "hello", "painting_river_winter").ShouldStartWith("Sent without the gift");
     }
 

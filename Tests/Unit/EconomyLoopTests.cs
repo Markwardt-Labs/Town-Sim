@@ -10,34 +10,6 @@ internal sealed class EconomyLoopTests(Node testScene) : TestClass(testScene)
     public void Setup()
         => game = new TestGame();
 
-    /// <summary>An order for something a shop sells pays no more than the shop asks for the lot.</summary>
-    [Test]
-    public void NoOrderPaysMoreThanBuyingWhatItAsksFor()
-    {
-        foreach (OrderInfo order in game.Services.Catalog.Orders)
-        {
-            List<float> shelves = [.. game.Services.Catalog.Villagers.SelectMany(villager => villager.Stock).Where(offer => offer.Item == order.Item).Select(offer => (float)offer.Price / offer.Count)];
-
-            if (shelves.Count > 0)
-            {
-                ((float)order.Reward).ShouldBeLessThanOrEqualTo(shelves.Min() * order.Count, order.Id);
-            }
-        }
-    }
-
-    /// <summary>A request for something made from the merchant's goods pays no more than they cost.</summary>
-    [Test]
-    public void ACartedMakingCapsARequest()
-    {
-        game.Arrive("rowan");
-        game.NewsDay();
-
-        game.Player.Inventory[20] = new ItemStack { Item = "maple_candy", Count = 1 };
-        game.Services.Director.PostRequest(game.Context, "rowan", "maple_candy", 2, "x").ShouldBe("Posted.");
-
-        game.World.Requests.Single().Reward.ShouldBeLessThanOrEqualTo(game.Services.Merchant.PriceOf("maple_syrup")!.Value * 2);
-    }
-
     /// <summary>Nothing the mill takes is for sale, and everything baked from its meal or the new crops needs something grown.</summary>
     [Test]
     public void TheMillAndTheOvenNeedSomethingGrown()

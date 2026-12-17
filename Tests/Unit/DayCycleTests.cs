@@ -105,8 +105,6 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
     {
         game.World.Forecast = Weather.Storm;
         game.World.Festival = "x";
-        game.World.Requests.Add(new RequestState { Id = 1, Villager = "rowan" });
-        game.World.Requests.Add(new RequestState { Id = 2, Villager = "finn" });
 
         for (int letter = 0; letter < 30; letter++)
         {
@@ -121,7 +119,6 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
 
         game.World.Weather.ShouldBe(Weather.Storm);
         game.World.Festival.ShouldBeEmpty();
-        game.World.Requests.Select(request => request.Id).ShouldBe([1, 2], "a request stays posted until it is fulfilled");
         game.World.Letters.Count.ShouldBe(20);
         game.World.Letters[^1].Id.ShouldBe(129);
         game.State.Maps.Keys.ShouldNotContain("mine1");

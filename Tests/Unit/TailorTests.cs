@@ -283,26 +283,26 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
     public void ACommissionIsPostedMidweek()
     {
         game.World.Day = 3;
-        game.Services.Orders.NewDay(game.Context);
+        game.Services.Sewing.NewDay(game.Context);
         game.World.Commission.ShouldBeNull();
 
         game.Arrive("teasel");
         game.World.Day = 5;
-        game.Services.Orders.NewDay(game.Context);
+        game.Services.Sewing.NewDay(game.Context);
         game.World.Commission.ShouldBeNull();
 
         game.World.Day = 4;
-        game.Services.Orders.NewDay(game.Context);
+        game.Services.Sewing.NewDay(game.Context);
         CommissionState posted = game.World.Commission.ShouldNotBeNull();
         posted.Given.ShouldBe(0);
         game.Services.Catalog.Dyes.Single(dye => dye.Id == posted.Dye).Rare.ShouldBeFalse();
 
         game.World.Day = 11;
-        game.Services.Orders.NewDay(game.Context);
+        game.Services.Sewing.NewDay(game.Context);
         game.World.Commission.ShouldBeSameAs(posted);
 
         game.World.Commission = null;
-        game.Services.Orders.NewDay(game.Context);
+        game.Services.Sewing.NewDay(game.Context);
         game.World.Commission.ShouldNotBeNull();
         game.World.Commission.ShouldNotBeSameAs(posted);
     }
@@ -321,7 +321,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
             for (int time = 0; time < 100; time++)
             {
                 game.World.Commission = null;
-                game.Services.Orders.NewDay(game.Context);
+                game.Services.Sewing.NewDay(game.Context);
                 dyes.Add(game.World.Commission.ShouldNotBeNull().Dye);
             }
 
@@ -341,13 +341,13 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         TestGame big = new(7, names);
         big.Arrive("teasel");
         big.World.Day = 4;
-        big.Services.Orders.NewDay(big.Context);
+        big.Services.Sewing.NewDay(big.Context);
         big.World.Commission!.Count.ShouldBe(4 + (2 * 8));
 
         TestGame alone = new(7, "A");
         alone.Arrive("teasel", "marigold");
         alone.World.Day = 4;
-        alone.Services.Orders.NewDay(alone.Context);
+        alone.Services.Sewing.NewDay(alone.Context);
         alone.World.Commission!.Count.ShouldBe(6);
 
         DyeInfo rare = alone.Services.Catalog.Dyes.First(dye => dye.Rare);
@@ -360,7 +360,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         {
             alone.World.Commission = null;
             alone.World.Day = 4 + (7 * week);
-            alone.Services.Orders.NewDay(alone.Context);
+            alone.Services.Sewing.NewDay(alone.Context);
             seen.Add(alone.World.Commission!.Dye);
         }
 
@@ -375,7 +375,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         {
             alone.World.Commission = null;
             alone.World.Day = 4 + (7 * week);
-            alone.Services.Orders.NewDay(alone.Context);
+            alone.Services.Sewing.NewDay(alone.Context);
             seen.Add(alone.World.Commission!.Dye);
         }
 
@@ -390,11 +390,11 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         game.World.Commission = new CommissionState { Dye = "red", Count = 8 };
         game.Hold(player, "dye_red", 5);
 
-        game.Services.Orders.Sew(game.Context, player);
+        game.Services.Sewing.Sew(game.Context, player);
         player.Inventory.CountOf("dye_red").ShouldBe(5);
 
         player.Conversation = new Conversation { Villager = "tamsin" };
-        game.Services.Orders.Sew(game.Context, player);
+        game.Services.Sewing.Sew(game.Context, player);
         player.Inventory.CountOf("dye_red").ShouldBe(5);
 
         player.Conversation = new Conversation { Villager = "teasel" };
@@ -418,7 +418,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         int friendship = second.Relationship("teasel").Points;
         int letters = pair.World.Letters.Count;
 
-        pair.Services.Orders.Sew(pair.Context, first);
+        pair.Services.Sewing.Sew(pair.Context, first);
 
         pair.World.Commission.ShouldBeNull();
         pair.World.Money.ShouldBe(money + (4 * 40 * 2));
@@ -427,7 +427,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         pair.World.Letters.Last().Gift.ShouldBe("flag_garland");
         second.Relationship("teasel").Points.ShouldBeGreaterThan(friendship);
 
-        pair.Services.Orders.Sew(pair.Context, first);
+        pair.Services.Sewing.Sew(pair.Context, first);
         pair.World.Money.ShouldBe(money + (4 * 40 * 2));
     }
 
@@ -443,7 +443,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
         foreach (int day in (int[])[12, 25, 60])
         {
             game.World.Day = day;
-            game.Services.Orders.NewDay(game.Context);
+            game.Services.Sewing.NewDay(game.Context);
         }
 
         game.World.Commission.ShouldBeSameAs(open);

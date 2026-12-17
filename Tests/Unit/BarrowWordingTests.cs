@@ -14,41 +14,6 @@ internal sealed class BarrowWordingTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
-    /// <summary>A bounty on mummies, once claimed, is remembered in good English.</summary>
-    [Test]
-    public void AClaimedBountyNamesMummies()
-    {
-        game.World.Cleared.Add("barrowdoor");
-        game.Arrive("sable");
-        game.Services.Director.PostBounty(game.Context, "sable", "mummy", 2, "x");
-        RequestState bounty = game.World.Requests.Single();
-        bounty.Progress = bounty.Count;
-
-        game.Send(player, CommandKind.Fulfill, number: bounty.Id);
-
-        game.State.Villagers["sable"].Memories.ShouldContain(memory => memory.Contains("barrow mummies."));
-    }
-
-    /// <summary>The authored storyteller's bounty on mummies is in good English.</summary>
-    [Test]
-    public void AnAuthoredBountyNamesMummies()
-    {
-        game.World.Cleared.Add("barrowdoor");
-        game.Arrive("sable");
-        List<string> posted = [];
-
-        for (int day = 0; day < 400; day++)
-        {
-            game.World.Requests.Clear();
-            game.NewsDay();
-            game.Services.Scripted.PlanDay(game.Context);
-            posted.AddRange(game.World.Requests.Where(request => request.Enemy == "mummy").Select(request => request.Text));
-        }
-
-        posted.ShouldNotBeEmpty();
-        posted.ShouldAllBe(text => text.Contains("barrow mummies about"));
-    }
-
     /// <summary>The wardens write of "an" urn spirit.</summary>
     [Test]
     public void TheWardensWriteOfAnUrnSpirit()

@@ -90,6 +90,63 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
         game.Farm.Buildings.Single(building => building.Id == "site_greenhouse").Covers(chosen).ShouldBeTrue();
     }
 
+    /// <summary>A villager's home goes where the player chose, and everything that goes to their door goes there.</summary>
+    [Test]
+    public void AHomeGoesWhereItIsPut()
+    {
+        game.World.Tasks.Add("rowan_word");
+        Settlement.IsListed(game.Context, "pell").ShouldBeTrue();
+        Settlement.AreaSize(game.Context, "tent_pell").ShouldBe((8, 5));
+
+        Cell usual = Settlement.Suggest(game.Context, "tent_pell")!.Value;
+        Cell chosen = Elsewhere("tent_pell", usual);
+        game.Stand(player, new Cell(chosen.X + 3, chosen.Y + 8));
+        game.Send(player, CommandKind.Plan, text: "tent_pell");
+        player.Placing.ShouldBe("tent_pell");
+        game.Send(player, CommandKind.Begin, chosen, other: 1, text: "tent_pell");
+
+        Cell door = new(chosen.X + 3, chosen.Y + 3);
+        game.World.Homes["pell"].ShouldBe(door);
+        game.Services.Generator.DoorOf(game.World, "pell").ShouldBe(door);
+        game.Farm.PlaceOf("settlement", "door_pell").ShouldBe(new Cell(door.X, door.Y + 1));
+        SiteState site = game.World.Sites["tent_pell"];
+        (site.X, site.Y, site.Width, site.Height).ShouldBe((chosen.X, chosen.Y, 8, 5));
+
+        game.Stand(player, new Cell(door.X, door.Y + 6));
+        PlotInfo plot = Settlement.Plots(game.Context).Single(known => known.Id == "tent_pell");
+
+        foreach ((string item, int count) in plot.Materials)
+        {
+            player.Inventory.Add(game.Services.Catalog.Items[item], count);
+        }
+
+        game.Send(player, CommandKind.Build, text: "tent_pell");
+        BuildingState tent = game.Farm.Buildings.Single(building => building.Id == "house_pell");
+        tent.Door.ShouldBe(door);
+
+        Settlement.Welcome(game.Context, "pell");
+        game.State.Villagers["pell"].X.ShouldBe(door.X + 0.5f);
+    }
+
+    /// <summary>A home goes only on free ground, and not on another villager's plot.</summary>
+    [Test]
+    public void AHomeNeedsFreeGroundOfItsOwn()
+    {
+        game.World.Tasks.Add("rowan_word");
+        Cell bram = game.Services.Generator.DoorOf("bram");
+        Settlement.Layout(game.Context, "tent_pell", new Cell(bram.X - 3, bram.Y - 3))!.Valid.ShouldBeFalse();
+
+        foreach (RecruitInfo recruit in game.Services.Catalog.Recruits)
+        {
+            Cell? at = Settlement.Suggest(game.Context, "tent_" + recruit.Villager);
+
+            at.ShouldNotBeNull(recruit.Villager);
+            PlacementInfo layout = Settlement.Layout(game.Context, "tent_" + recruit.Villager, at.Value)!;
+            layout.Valid.ShouldBeTrue(recruit.Villager);
+            layout.Sprites.ShouldBe(["house_" + recruit.Villager + "_0"]);
+        }
+    }
+
     /// <summary>Ground that is not free is refused, and what is wrong is told.</summary>
     [Test]
     public void GroundThatIsNotFreeIsRefused()

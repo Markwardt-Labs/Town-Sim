@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of fishing junk and the recycling machine, notices taken off the board, letters for one player and trophies given once.</summary>
+/// <summary>Tests of fishing junk and the recycling machine, letters for one player and trophies given once.</summary>
 internal sealed class NoticeAndSalvageTests(Node testScene) : TestClass(testScene)
 {
     private TestGame game = null!;
@@ -50,39 +50,6 @@ internal sealed class NoticeAndSalvageTests(Node testScene) : TestClass(testScen
             machine.Age.ShouldBe(1);
             player.Inventory.CountOf(junk).ShouldBe(0);
         }
-    }
-
-    /// <summary>Anyone can take a notice off the board, which pays nothing and costs nothing.</summary>
-    [Test]
-    public void ANoticeCanBeTakenDown()
-    {
-        game.Arrive("rowan");
-        game.Services.Director.PostRequest(game.Context, "rowan", "wood", 5, "Bring wood.").ShouldBe("Posted.");
-        int money = game.World.Money;
-        int id = game.World.Requests.Single().Id;
-
-        game.Send(player, CommandKind.TakeDown, number: id + 100);
-        game.World.Requests.Count.ShouldBe(1);
-        game.Send(player, CommandKind.TakeDown, number: id);
-
-        game.World.Requests.ShouldBeEmpty();
-        game.World.Money.ShouldBe(money);
-        game.Messages.ShouldContain("Ada took down Rowan's notice.");
-    }
-
-    /// <summary>A notice that cannot be met yet does not keep others off the board, and at most three ask for items.</summary>
-    [Test]
-    public void OneHardNoticeDoesNotBlockTheRest()
-    {
-        game.Arrive("rowan", "marigold", "bram", "finn", "elowen");
-
-        for (int day = 0; day < 200; day++)
-        {
-            game.NewsDay();
-            game.Services.Scripted.PlanDay(game.Context);
-        }
-
-        game.World.Requests.Count(request => request.Enemy is null).ShouldBe(3);
     }
 
     /// <summary>A villager known well tells of themselves in their own words, and offers are told without losing their place names.</summary>

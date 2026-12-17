@@ -176,6 +176,7 @@ internal sealed class SoakWorld : IDisposable
             villager.Y = door.Y + 1.6f;
         }
 
+        world.Tasks.UnionWith(Catalog.Tasks.Select(task => task.Id));
         world.Day = 20;
         PlayerState builder = State.Players.Values.First();
 
@@ -355,7 +356,6 @@ internal sealed class SoakWorld : IDisposable
             CommandKind.Supper => "juniper",
             CommandKind.Expedition => "samira",
             CommandKind.Errand => command.Text,
-            CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder => "board",
             CommandKind.ReadMail => "mail",
             CommandKind.Build => "site",
             CommandKind.Begin => command.Text.StartsWith("tent_", StringComparison.Ordinal) || command.Text.StartsWith("upgrade_", StringComparison.Ordinal) ? "board" : "rowan",
@@ -485,7 +485,7 @@ internal sealed class SoakWorld : IDisposable
         string map = Any<string>([.. State.Maps.Keys.Order()]);
         int number = random.Next(-2, 40);
         string words = random.Next(4) == 0 ? new string('w', 2000) : "Hear ye.";
-        int which = random.Next(10);
+        int which = random.Next(8);
         last = $"the storyteller does {which} with {villager.Id} {item} {enemy} {map} {number}";
         List<(object, string, float, float)> open = Open();
         _ = which switch
@@ -493,12 +493,10 @@ internal sealed class SoakWorld : IDisposable
             0 => services.Director.SetForecast(Context, (Weather)random.Next(4)),
             1 => services.Director.Announce(Context, words),
             2 => services.Director.SendLetter(Context, villager.Name, words, random.Next(2) == 0 ? item : null),
-            3 => services.Director.PostRequest(Context, villager.Id, item, number, words),
-            4 => services.Director.PostBounty(Context, villager.Id, enemy, number, words),
-            5 => services.Director.Encounter(Context, random.Next(2) == 0 ? enemy : Any<string>(["forage", "ore", "rock", "treasure", "stars", item]), map, number, words),
-            6 => services.Director.Festival(Context, words, words),
-            7 => services.Director.Welcome(Context, villager.Id),
-            8 => services.Director.Say(Context, villager.Id, words),
+            3 => services.Director.Encounter(Context, random.Next(2) == 0 ? enemy : Any<string>(["forage", "ore", "rock", "treasure", "stars", item]), map, number, words),
+            4 => services.Director.Festival(Context, words, words),
+            5 => services.Director.Welcome(Context, villager.Id),
+            6 => services.Director.Say(Context, villager.Id, words),
             _ => services.Director.SetSchedule(Context, villager.Id, [new ScheduleEntry { Phase = (DayPhase)random.Next(3), Place = Any<string>([.. State.MapOf("settlement")!.Places.Keys.Where(key => key.StartsWith("settlement:", StringComparison.Ordinal)).Select(key => key["settlement:".Length..]).Order()]), Activity = words }]),
         };
         Stepped(open);
@@ -1014,9 +1012,6 @@ internal sealed class SoakWorld : IDisposable
             case CommandKind.BuyAnimal:
                 text = Word("Animals");
                 break;
-            case CommandKind.Fulfill or CommandKind.TakeDown:
-                number = State.World.Requests.Count > 0 ? Any(State.World.Requests).Id : number;
-                break;
             case CommandKind.Decorate:
                 text = random.Next(2) == 0 ? "floor" : "wall";
                 number = random.Next(-1, 8);
@@ -1340,7 +1335,7 @@ internal sealed class SoakWorld : IDisposable
         }
 
         foreach ((string name, int count, int limit) in (ReadOnlySpan<(string, int, int)>)[
-            ("drops", State.Drops.Count, 600), ("letters", world.Letters.Count, 80), ("journal", world.Journal.Count, 400), ("requests", world.Requests.Count, 40),
+            ("drops", State.Drops.Count, 600), ("letters", world.Letters.Count, 80), ("journal", world.Journal.Count, 400),
             ("enemies", State.Enemies.Count, 400), ("critters", State.Critters.Count, 100), ("birds", State.Birds.Count, 60), ("arrows", State.Arrows.Count, 40), ("bombs", State.Bombs.Count, 40),
             ("animals", State.Animals.Count, 40), ("slimes", State.Slimes.Count, 40), ("matches", State.Matches.Count, 8), ("children", world.Children.Count, 8), ("hiders", State.Seek.Hiders.Count, 3), ("maps", State.Maps.Count, 90), ("launches", world.Launches.Count, 100)])
         {
@@ -1420,7 +1415,7 @@ internal sealed class SoakWorld : IDisposable
             }
         }
 
-        List<int> ids = [.. State.Drops.Select(drop => drop.Id), .. State.Enemies.Select(enemy => enemy.Id), .. State.Animals.Select(animal => animal.Id), .. State.Pets.Select(pet => pet.Id), .. State.World.Letters.Select(letter => letter.Id), .. State.World.Requests.Select(request => request.Id)];
+        List<int> ids = [.. State.Drops.Select(drop => drop.Id), .. State.Enemies.Select(enemy => enemy.Id), .. State.Animals.Select(animal => animal.Id), .. State.Pets.Select(pet => pet.Id), .. State.World.Letters.Select(letter => letter.Id)];
 
         foreach (IGrouping<int, int> repeat in ids.GroupBy(id => id).Where(group => group.Count() > 1))
         {

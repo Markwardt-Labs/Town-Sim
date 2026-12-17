@@ -9,11 +9,10 @@ internal sealed partial class PlacementOverlay(IArt art) : Node2D
 
     /// <summary>Holds an area over the ground, or takes it away.</summary>
     /// <param name="info">Where the area lies and what is in its way, or null for none.</param>
-    /// <param name="project">What is being built, whose building is drawn.</param>
-    public void Hold(PlacementInfo? info, ProjectInfo? project)
+    public void Hold(PlacementInfo? info)
     {
         layout = info;
-        sprites = project is null ? [] : project.Id == "market" ? ["market_stall", "market_stall_b"] : [project.Id];
+        sprites = info is null ? [] : [.. info.Sprites];
         Visible = info is not null;
         QueueRedraw();
     }

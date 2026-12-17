@@ -147,11 +147,10 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
 
         Encounter("monsters").ShouldBe("The marsh is still cut off.");
 
-        game.Arrive("rowan");
-        game.Services.Director.PostBounty(game.Context, "rowan", "toad", 2, "x").ShouldNotBe("Posted.");
+        game.Services.Director.Prey(game.Context).ShouldNotContain("toad");
     }
 
-    /// <summary>Once open, monsters there are toads, forage is marsh forage and bounties may ask for its enemies.</summary>
+    /// <summary>Once open, monsters there are toads, forage is marsh forage and its enemies can be reached.</summary>
     [Test]
     public void TheStorytellerActsInAnOpenMarsh()
     {
@@ -166,8 +165,7 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
         Count("toad").ShouldBe(toads + 2);
         Things().Count().ShouldBe(4);
         Things().Select(pair => pair.Value).ShouldAllBe(found => found.Item == "cattail" || found.Item == "lotus" || found.Item == "bog_myrtle");
-        game.Arrive("rowan");
-        game.Services.Director.PostBounty(game.Context, "rowan", "mosquito", 2, "x").ShouldBe("Posted.");
+        game.Services.Director.Prey(game.Context).ShouldContain("mosquito");
     }
 
     /// <summary>The marsh has its own fish and insects.</summary>

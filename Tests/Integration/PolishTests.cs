@@ -116,6 +116,7 @@ internal sealed class PolishTests(Node testScene) : TestClass(testScene)
     public void PlotsAreMarkedWithSigns()
     {
         world.Plotter = state => screens.Settlement.Plots(new SimContext(state, screens.Catalog, new Random(1)));
+        game.World.Tasks.Add("rowan_well");
         int plots = screens.Settlement.Plots(game.Context).Count(plot => plot.Group == "Buildings");
         plots.ShouldBeGreaterThan(1);
 

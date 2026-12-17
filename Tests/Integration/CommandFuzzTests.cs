@@ -61,7 +61,6 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
                         CommandKind.Supper => "juniper",
                         CommandKind.Expedition => "samira",
                         CommandKind.Errand => command.Text,
-                        CommandKind.Fulfill or CommandKind.TakeDown or CommandKind.GiveOrder => "board",
                         CommandKind.ReadMail => "pell",
                         _ => asking.Visiting,
                     };

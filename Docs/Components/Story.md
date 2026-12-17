@@ -8,7 +8,7 @@ AI work runs on other threads and reaches the game only through `StoryWorld.Run`
 
 ## When the AI is asked
 
-- A new day: the authored storyteller adds its bit of life (requests, Sable's bounties, small events), then the AI plans. `WorldFacts.PlannedDay` is saved, so loading does not plan a day twice.
+- A new day: the authored storyteller adds its bit of life (small events), then the AI plans. `WorldFacts.PlannedDay` is saved, so loading does not plan a day twice.
 - News in the event log: after a quiet spell (at least 120 seconds between reactions), the newest entries, at most four, are sent together. Entries the AI's own tool calls write are not news, or it would keep answering itself.
 - Time passing: every 300 seconds (first after 240), when there is no news.
 - A talk: at once, one request per exchange. A villager answers one at a time, since several players may be talking to them, and a talk that has ended or moved on while waiting is not asked.
@@ -31,7 +31,7 @@ Residents are listed with where they are now (`now`) and what they will do in ea
 
 ## What it writes
 
-A letter from the AI may enclose only something small (`IDirectorActions.Giftable`, which the authored storyteller asks too): nothing won as a prize, found only where the way is still shut (`IProvisions.Shut`) or brought home by a trade run, and nothing that sells cheap but is dear to buy or build. A request or bounty whose number has to be cut drops the AI's wording, which would ask for another number. What a voice is sent is written out as JSON while still on the game's thread, since the request leaves from another.
+A letter from the AI may enclose only something small (`IDirectorActions.Giftable`, which the authored storyteller asks too): nothing won as a prize, found only where the way is still shut (`IProvisions.Shut`) or brought home by a trade run, and nothing that sells cheap but is dear to buy or build. What a voice is sent is written out as JSON while still on the game's thread, since the request leaves from another.
 
 What the AI writes lands in labels that grow with their text, so it is cut to length and its line breaks are flattened (a letter keeps its lines, without the empty ones) before it enters the state.
 

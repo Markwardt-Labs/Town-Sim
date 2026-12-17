@@ -218,27 +218,6 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
         game.Services.Economy.UpgradeOf("wood").ShouldBeNull();
     }
 
-    /// <summary>A request pays out, pleases the villager and is gone.</summary>
-    [Test]
-    public void RequestsAreFulfilled()
-    {
-        game.Arrive("rowan");
-        PlayerState friend = game.Simulation.Join("Bo");
-        game.World.Requests.Add(new RequestState { Id = 50, Villager = "rowan", Item = "wood", Count = 8, Reward = 90 });
-
-        game.Send(player, CommandKind.Fulfill, number: 50);
-        game.Messages.ShouldContain("You need Wood x8.");
-        Give("wood", 8);
-        game.Send(player, CommandKind.Fulfill, number: 50);
-        game.Send(player, CommandKind.Fulfill, number: 50);
-
-        game.World.Money.ShouldBe(590);
-        game.World.Requests.ShouldBeEmpty();
-        player.Relationship("rowan").Points.ShouldBe(150);
-        friend.Relationship("rowan").Points.ShouldBe(60);
-        game.State.Villagers["rowan"].Memories.ShouldHaveSingleItem();
-    }
-
     /// <summary>Reading the mail takes what came with it, once.</summary>
     [Test]
     public void MailGiftsAreTakenOnce()

@@ -174,12 +174,11 @@ internal sealed class SeatingTests(Node testScene) : TestClass(testScene)
 
         game.World.Count("harvest", 3);
         game.World.Count("fish");
-        game.World.Count("requests");
         game.World.Count("errands");
         game.World.Money += 1200;
         tally.Watch(game.World);
 
-        tally.Close().Select(line => line.Text).ShouldBe(["+1,200g in the purse", "3 crops harvested", "1 fish landed", "2 neighbors helped"]);
+        tally.Close().Select(line => line.Text).ShouldBe(["+1,200g in the purse", "3 crops harvested", "1 fish landed", "1 neighbor helped"]);
 
         game.World.Money -= 40;
         tally.Watch(game.World);

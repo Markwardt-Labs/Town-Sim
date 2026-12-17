@@ -80,6 +80,12 @@ internal interface IUiKit
     /// <returns>The note.</returns>
     PanelContainer Pinned(int pin, out VBoxContainer body);
 
+    /// <summary>Makes a bright flyer for a cork board, with a pin through its top, that stands out from the notes around it.</summary>
+    /// <param name="pin">Which pin, so that neighboring flyers use different colors.</param>
+    /// <param name="body">The column under the pin, for what is written on the flyer.</param>
+    /// <returns>The flyer.</returns>
+    PanelContainer Flyer(int pin, out VBoxContainer body);
+
     /// <summary>Makes a boxed parchment field, for the description of what is chosen.</summary>
     /// <returns>The box.</returns>
     PanelContainer Inset();
@@ -276,6 +282,18 @@ internal sealed class UiKit(IArt art) : IUiKit
     }
 
     /// <inheritdoc />
+    public PanelContainer Flyer(int pin, out VBoxContainer body)
+    {
+        PanelContainer paper = new() { Theme = Theme, ThemeTypeVariation = "Flyer", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+        body = Column(2);
+        paper.AddChild(body);
+        TextureRect head = Picture(art.Get(pins[Math.Abs(pin) % pins.Length]), new Vector2(9, 10));
+        head.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
+        body.AddChild(head);
+        return paper;
+    }
+
+    /// <inheritdoc />
     public PanelContainer Inset()
         => new() { Theme = Theme, ThemeTypeVariation = "Inset" };
 
@@ -431,6 +449,13 @@ internal sealed class UiKit(IArt art) : IUiKit
         note.ContentMarginLeft = 4;
         note.ContentMarginTop = 3;
         built.SetStylebox("panel", "Note", note);
+        built.SetTypeVariation("Flyer", "PanelContainer");
+        StyleBoxTexture flyer = Frame("ui_flyer", 4, 4);
+        flyer.ContentMarginRight = 5;
+        flyer.ContentMarginBottom = 5;
+        flyer.ContentMarginLeft = 5;
+        flyer.ContentMarginTop = 4;
+        built.SetStylebox("panel", "Flyer", flyer);
         built.SetTypeVariation("Inset", "PanelContainer");
         built.SetStylebox("panel", "Inset", Frame("ui_field", 3, 4));
 
