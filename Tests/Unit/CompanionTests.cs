@@ -456,6 +456,7 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         }
 
         player.Relationship(villager).Points = hearts * 250;
+        player.Relationship(villager).Level = (hearts + 1) / 2;
     }
 
     private void Ask(string villager)

@@ -146,6 +146,9 @@ internal interface ICatalog
     /// <summary>Gets what villagers tell their friends, the lower hearts first for each.</summary>
     IReadOnlyList<SceneInfo> Scenes { get; }
 
+    /// <summary>Gets how well a villager can know a player, from a stranger up.</summary>
+    IReadOnlyList<BondInfo> Bonds { get; }
+
     /// <summary>Gets the pages of the founders' journal, in order.</summary>
     IReadOnlyList<string> Pages { get; }
 
@@ -2390,7 +2393,7 @@ internal sealed class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<PetalInfo> Petals { get; } =
     [
-        new() { Id = "kinship", Deed = "Reach 8 hearts with a neighbor" },
+        new() { Id = "kinship", Deed = "Become a close friend of a neighbor" },
         new() { Id = "mastery", Deed = "Raise a skill to level 10" },
         new() { Id = "errands", Deed = "Run 6 errands" },
         new() { Id = "angler", Deed = "Land 20 kinds of fish between you" },
@@ -3045,6 +3048,17 @@ internal sealed class Catalog : ICatalog
         new() { Villager = "teasel", Opening = "Seven stitches an inch, and not one less. That is how you know it is honest work.", Closing = "Straighten that collar. There. Now you are a person." },
         new() { Villager = "halvard", Opening = "The lamp is lit. It is always lit. That is rather the point.", Closing = "Mind the dark on the way home. And the stairs." },
         new() { Villager = "yarrow", Opening = "Ahh. Do you hear that? That is the sound of a hot spring minding its own business.", Closing = "Come back when you are tired. Which is soon, by the look of you." },
+    ];
+
+    /// <inheritdoc />
+    public IReadOnlyList<BondInfo> Bonds { get; } =
+    [
+        new() { Name = "Stranger", Color = "a8b4c4", Regard = 0 },
+        new() { Name = "Acquaintance", Color = "7cc8e8", Regard = 0 },
+        new() { Name = "Friend", Color = "7cd88c", Regard = 500 },
+        new() { Name = "Good friend", Color = "f0d060", Regard = 1000 },
+        new() { Name = "Close friend", Color = "f09850", Regard = 1500 },
+        new() { Name = "Confidant", Color = "f07ca8", Regard = 2000 },
     ];
 
     /// <inheritdoc />

@@ -169,6 +169,7 @@ internal sealed class ShowTests(Node testScene) : TestClass(testScene)
         Cell villager = game.Meet(player, "rowan");
         ErrandInfo last = game.Services.Catalog.Errands.Single(errand => errand.Villager == "rowan");
         player.Relationship("rowan").Points = 2000;
+        player.Relationship("rowan").Level = 4;
 
         foreach ((string item, int count) in last.Needs)
         {

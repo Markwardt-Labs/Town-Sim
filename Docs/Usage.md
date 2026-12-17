@@ -25,10 +25,10 @@ You begin on day 1 of spring with a tent, an axe and a pickaxe, and nothing else
 2. Gather 20 wood from the trees, 15 stone from the rocks and 10 fiber from weeds and tall grass.
 3. Put up a home for the neighbor you want first: press their flyer on the board. It closes the page and holds the home's construction area on the tile under the mouse (just ahead of you on a gamepad), as for any building, and **E** or a click puts it down where it is free; you then bring everything to its sign: the materials for the tent and the supplies the neighbor asks for, which for the first neighbors (Rowan, Marigold and Pell) are wood, fiber and 4 blackberries, from bushes (picked by hand once a day, or cut with the axe) and from briars that come up in the square every day. Their large flyer gives way to a notice list once the area is placed.
 4. They move into their tent the next morning, and the **People** and **Calendar** tabs appear (the **Map** tab comes with the first obstacle cleared), and the board gains its **Tasks** tab. Keep recruiting and keep your neighbors fed. Each neighbor who moves in has tasks on the board, and finishing the right one, then talking to them about it, brings others (Pell and Bram after Rowan, Hazel and Elowen after Marigold, and so on). Some villagers then wait on something to happen before they will move in, such as a road opened or a mine floor reached, which their notice on the board says.
-5. Farming starts with **Marigold**: once she lives here she teaches the hoe and the watering can (talk to her to learn them, then make them at the workbench in front of your tent), and her 12 parsnip seeds are at her door. Plant 6 in tilled soil and water them, then harvest 6 parsnips (they ripen in three days of watering). Until she comes no one asks for a crop: the other neighbors from Rowan's and Pell's lines ask for berries, where those from Marigold's line ask for bread.
+5. Farming starts with **Marigold**: once she lives here she shows the hoe and the watering can in her first talk (then make them at the workbench in front of your tent), and her 12 parsnip seeds are at her door. Plant 6 in tilled soil and water them, then harvest 6 parsnips (they ripen in three days of watering). Until she comes no one asks for a crop: the other neighbors from Rowan's and Pell's lines ask for berries, where those from Marigold's line ask for bread.
 6. Later steps ask for 3 neighbors living here, a first better home, 30 meals given, the tavern built, twelve neighbors, the market square opened, five finer homes, and finally all twenty neighbors.
 
-Nothing is listed before you have found it. A crafting station lists a recipe once you have held everything it takes (and, for the ones a neighbor teaches, once they live here and you have talked with them to learn it); the journal grows a section for a record only once it has an entry, and lists only the achievements you have earned; neighbors who have not moved in appear nowhere but on the message board, and only once the neighbors who come before them live here.
+Nothing is listed before you have found it. A crafting station lists a recipe once you have held everything it takes (and, for the ones a neighbor teaches, once they live here and have shown it in an event); the journal grows a section for a record only once it has an entry, and lists only the achievements you have earned; neighbors who have not moved in appear nowhere but on the message board, and only once the neighbors who come before them live here.
 
 The game saves when a day ends and when you leave through **Save and quit to the main menu** or close the window. Closing it any other way loses the current day. If a save cannot be written (a full disk, a folder without write access), the game says so and carries on.
 
@@ -480,7 +480,7 @@ A reward you have no room for is handed over the next time you serve with a slot
 
 ## Sunpetals
 
-Great deeds earn each farmer sunpetals, and each is 12 more energy and 5 more health for good. The journal lists the deeds: 8 hearts with a neighbor, a skill at level 10, 6 errands, 20 kinds of fish landed between you, a cave wyrm slain, the barrow's king laid to rest, the collection completed and every offering made at the shrine.
+Great deeds earn each farmer sunpetals, and each is 12 more energy and 5 more health for good. The journal lists the deeds: a close friend among the neighbors, a skill at level 10, 6 errands, 20 kinds of fish landed between you, a cave wyrm slain, the barrow's king laid to rest, the collection completed and every offering made at the shrine.
 
 ## Fighting and the mine
 
@@ -806,7 +806,7 @@ Marigold sells an **Umbrella**. Held in hand out of doors, it opens over you in 
 
 ## Villagers
 
-Villagers are recruited at the **message board** (which stands in the square from the first day). Until the first villager has moved in the board is only villager flyers; after that it has two tabs, **Villagers** and **Tasks**. The Villagers tab lists who could join: Rowan and Marigold from the start, and each other villager once the neighbors who come before them live here, so nobody is listed before it is time. Flyers sit inside a margin and are pinned with gold pins; the whole flyer, border included, lights up under the mouse or focus. Each is a large, fancy flyer with the villager's face, name, role and a short introduction in their own words; pressing it has you choose where the construction area goes, and the sign there lists everything asked: the tent's materials and the neighbor's supplies, and everything else they wait for, each marked done or not (the villager before them having a task done and told of, an open road, a mine floor and the like). A villager is on the board as soon as the one before them lives here. A villager who has to wait for something before moving in, such as an open road or a mine floor, has it written on their sign, and can have a tent put up but is not asked to move in until it has happened. Once a villager has been asked in, their flyer stays, with the introduction replaced by their outstanding notices: what the tent still needs, what they wait for, the move-in, a meal not yet left, a task to talk to them about, something to teach, and what a better home needs (pressing the flyer begins that upgrade once it can be). A task flyer on the Tasks tab describes on hover what it is for (what it opens up, or what the upgrade gives) and what it wants. Once the tent stands with its supplies in and nothing else holds them back, the villager moves in the next morning. With the AI on, it may welcome a recruit sooner.
+Villagers are recruited at the **message board** (which stands in the square from the first day). Until the first villager has moved in the board is only villager flyers; after that it has two tabs, **Villagers** and **Tasks**. The Villagers tab lists who could join: Rowan and Marigold from the start, and each other villager once the neighbors who come before them live here, so nobody is listed before it is time. Flyers sit inside a margin and are pinned with gold pins; the whole flyer, border included, lights up under the mouse or focus. Each is a large, fancy flyer with the villager's face, name, role and a short introduction in their own words; pressing it has you choose where the construction area goes, and the sign there lists everything asked: the tent's materials and the neighbor's supplies, and everything else they wait for, each marked done or not (the villager before them having a task done and told of, an open road, a mine floor and the like). A villager is on the board as soon as the one before them lives here. A villager who has to wait for something before moving in, such as an open road or a mine floor, has it written on their sign, and can have a tent put up but is not asked to move in until it has happened. Once a villager has been asked in, their flyer stays, with the introduction replaced by their outstanding notices: what the tent still needs, what they wait for, the move-in, a meal not yet left, a task to talk to them about, an event waiting for the next talk, and what a better home needs (pressing the flyer begins that upgrade once it can be). A task flyer on the Tasks tab describes on hover what it is for (what it opens up, or what the upgrade gives) and what it wants. Once the tent stands with its supplies in and nothing else holds them back, the villager moves in the next morning. With the AI on, it may welcome a recruit sooner.
 
 Feeding someone a dish they like (or love) warms them to you (+6 or +15), and a favourite is chosen over the cheapest meal unless it would cost far more than the meal is worth. Each day a neighbor is also **craving** one of the dishes they like or love (shown on their flyer on the board, a different one most days): giving that one is chosen before any other favourite and warms them 10 more. Every neighbor needs a **meal a day**, which you leave in the **supply box** outside their home, put there when they move in. It opens a page like a construction sign, with a card for each food in your pack worth at least what their home level asks (any at all for a tent, then 40g, 90g and 180g) and a **Give** button, and an exclamation mark floats over the box until the day's meal is in. Missing a day makes them hungry, shown by a bowl bubble over their head (a cloud once unhappy, a heart for the rest of the day after a favourite, when their first word of the day is worth 10 more friendship, and a small thank-you they love, such as a flower or a fruit, comes in the post overnight); after three days in a row they are unhappy and stop helping out: their shop, lessons, errands and other services are closed and they say so, until you feed them. Each neighbor who lives here has **tasks**, which are the one-time upgrades of the game and are only presented and managed on the board's **Tasks** tab, as compact flyers with no title, only what it unlocks ("For Bram" when it brings a villager, "Rowan's cottage" for a home) beside the face of the villager who asks, and what is wanted as pictures (the name on hover). A task is not on the board until what it opens can be used. Pressing one opens its page, like a construction sign's, where the wanted things are given (**1**, **10**, **All**) in as many goes as you like; nothing else changes when it is complete, apart from the flyer reading that the villager should be talked to. Talking to the villager then shows a button named for the task; it starts the task's **event**, which needs every player who is not resting in bed to be near the villager, and which is a short scene in which the villager makes small talk and tells what the task brought, shown to everyone with a **Continue** that any of them can press. Only then does the task count as done: tasks list new villagers on the board, let a helper clear an obstacle, offer shared buildings and, with each "Fixings" task, offer the next better home. Once that task is done, the home can be **upgraded** by pressing the neighbor's flyer on the board (cottage, house, villa) for materials and money: the better home widens what they sell (a shop's finer goods wait for it), unlocks their finer recipes and raises the meal they expect. Whatever a neighbor can newly teach, after moving in or after an upgrade, has to be learned by talking to them: a **Learn** button (with the number of recipes) shows in the talk, and until then the recipes cannot be made. What one player has learned is not known by another. The **People** tab, which comes with the Calendar, lists everyone who has moved in with their hearts, mood, secrets heard and favorite gifts, puts first those with something to teach (marked, and naming it) and shows what each would teach you now, songs included. Newcomers are never upgraded by themselves.
 
@@ -835,7 +835,7 @@ Villagers live by the parts of the day. Each has a place or two for the morning,
 | Halvard, lighthouse keeper | Winter 20 | On the board once Finn lives here; moves in once the washed-out sea stair is mended | Lamp oil, the beacon and the looking glass on Gannet Head, sea boots, the oilskin hat, harbor lamps, buoys, anchors and starfish mobiles |
 | Yarrow, bathhouse keeper | Winter 12 | On the board once Orrin lives here; moves in once the steaming rockfall is cleared | The bathhouse shop in the Steaming Hollow, steam cookers, bath tubs, bamboo screens, wooden buckets, the bamboo hat and yuzu tea |
 
-At 2 and at 7 hearts a villager has something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other. The journal counts what each has told you.
+As a villager comes to know you as an acquaintance and again as a close friend, they have something to tell you that they only tell friends, the next time you talk. Of the two answers offered, one means more to them than the other. The journal counts what each has told you.
 
 Talk to a villager to chat or ask what they need, choosing from the answers offered; there is nothing to type. The talk shows the villager's face and words with the answers under them, and the amber knob in the corner of its panel ends it, as it closes any page. **Browse wares** opens their shop. Some goods appear only once the villager's home has been upgraded. You can walk into a villager's home in the morning or the afternoon, or at any time once they are a close friend. Each home is furnished to suit its owner, with more in it as it grows.
 
@@ -865,16 +865,16 @@ A neighbor who has been found carries a star bubble for the rest of the day. The
 
 ## Songs
 
-Lark teaches songs to friends, one a talk, as each farmer's own hearts allow. Play a learned song with N, from the journal or with **Play a song** while talking to Lark. Each can be played once a day by each player, and one with nothing to work on is kept for later.
+Lark teaches songs in the personal event after each personal task done for her, as her levels allow; once taught, a song is known to everyone. Play a learned song with N, from the journal or with **Play a song** while talking to Lark. Each can be played once a day by each player, and one with nothing to work on is kept for later.
 
-| Song | Hearts | What it does |
+| Song | Level | What it does |
 | --- | --- | --- |
-| Homeward Tune | 1 | Carries you home |
-| Strider's Reel | 2 | You walk faster for the rest of this part of the day and the next, without adding to a meal's quicker feet |
-| Furrow Song | 3 | Waters the thirsty crops up to five tiles around you |
-| Cradle Lullaby | 4 | Monsters within six tiles doze for 8 seconds, the great ones for 3 |
-| Herding Call | 6 | On the farm or inside the coop or barn, pets every animal not yet petted, and the pets there |
-| Rain Song | 8 | Brings rain tomorrow, unless tomorrow is in winter |
+| Homeward Tune | Acquaintance | Carries you home |
+| Strider's Reel | Acquaintance | You walk faster for the rest of this part of the day and the next, without adding to a meal's quicker feet |
+| Furrow Song | Friend | Waters the thirsty crops up to five tiles around you |
+| Cradle Lullaby | Friend | Monsters within six tiles doze for 8 seconds, the great ones for 3 |
+| Herding Call | Good friend | On the farm or inside the coop or barn, pets every animal not yet petted, and the pets there |
+| Rain Song | Close friend | Brings rain tomorrow, unless tomorrow is in winter |
 
 ## Brewing
 
@@ -899,7 +899,7 @@ Discovering every brew, and bottling 20 that work, are achievements.
 
 ## Kindnesses
 
-A villager at 6 hearts or more will do you a favor. Talk to them and choose **Ask a kindness**; the same one can be asked again after seven days, and each player has their own. A favor with nothing to work on (no dry soil to water, no machine running) is not used up.
+A villager who is a good friend or better will do you a favor. Talk to them and choose **Ask a kindness**; the same one can be asked again after seven days, and each player has their own. A favor with nothing to work on (no dry soil to water, no machine running) is not used up.
 
 | Villager | Does |
 | --- | --- |
@@ -925,7 +925,7 @@ A villager at 6 hearts or more will do you a favor. Talk to them and choose **As
 
 ## Companions
 
-A villager at 5 hearts or more will come out with you for the day. Talk to them and choose **Come along with me**. They walk with you wherever you go until you ask them to **Head on home**, or you go to bed or leave the game; there is no time limit. Each player can have one companion, and each villager can be out with one player. Nobody leaves a supper they are cooking or sitting at to come along.
+A villager who is a good friend or better will come out with you for the day. Talk to them and choose **Come along with me**. They walk with you wherever you go until you ask them to **Head on home**, or you go to bed or leave the game; there is no time limit. Each player can have one companion, and each villager can be out with one player. Nobody leaves a supper they are cooking or sitting at to come along.
 
 | Companion | How they help |
 | --- | --- |
@@ -951,7 +951,7 @@ From the third day, now and then a villager loses something they treasure, and e
 
 ## Errands
 
-At 4 hearts a villager trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 19 is given the valley crown, unless they have it already.
+A villager who is a friend or better trusts you with one errand. Talk to them and choose **Errand** to see what they want and hand it over from your pack. It pays 300g to the shared money, a heart of friendship and their hat. Each player runs their own, listed in the journal, and one who has run all 19 is given the valley crown, unless they have it already.
 
 ## Obstacles
 
@@ -1184,7 +1184,7 @@ Once anyone has moved in, each season's day 14 and day 24 are festivals, and so 
 
 | When | Festival | What to do |
 | --- | --- | --- |
-| Spring, day 14 | Blossom Dance | In the evening, interact with a villager at 4 hearts or more, without a gift in hand, to dance |
+| Spring, day 14 | Blossom Dance | In the evening, interact with a villager who is a friend or better, without a gift in hand, to dance |
 | Summer, day 14 | Fishing Derby | Land the most fish during the day to win 600g and bait when the day ends |
 | Fall, day 14 | Harvest Fair | In the evening, hold produce, an artisan good or an animal good and show it to a villager to win twice its price (you keep it) |
 | Winter, day 14 | Starlight Feast | When the day ends everyone gets a dish and warmer friendships |
@@ -1232,17 +1232,17 @@ Money goes to the shared purse. Taking part warms the neighbors who competed.
 
 ## Friendship and courtship
 
-Each player has their own hearts with each villager, from 0 to 10.
+Each player has their own relationship with each villager, which the People tab shows as a colored label: Stranger, Acquaintance, Friend, Good friend, Close friend and Confidant. A villager's level rises only by doing a **personal task** for them: once they know you well enough for the next level (talks, gifts, meals and the like build that up unseen), talk to them and choose **Personal task**, which names something they like and how many; bring it and choose the same button again. The level rises, and the villager tells that player alone a personal event (more about themselves at each level, and Lark's songs). While a task is asked the People tab says what it wants.
 
 - The first talk of the day counts, and more on festival days. When the AI is voicing a villager, your first three answers of the day can also raise regard.
 - Hold an item and interact to give it: one gift a day, two a week, to each villager. Loved gifts count most and disliked ones earn nothing, though no one minds. The journal lists what each resident loves. Tools, seeds, saplings, placeable things, hats and supplies (hay, fertilizer, bait, bombs, arrows, treasure maps and the like) are not gifts.
 - A gift on a villager's birthday counts three times over and does not use up one of the week's two.
-- At 3, 6 and 9 hearts a villager gives you a present, the next time you talk.
+- As a friend, a good friend and a confidant, a villager gives you a present, the next time you talk.
 
 To marry:
 
-1. At 8 hearts, give a **bouquet** (Marigold sells them) to start courting.
-2. At 10 hearts, with at least a cabin, give a **lantern pendant** (sold by Juniper and Cassius).
+1. As a close friend, give a **bouquet** (Marigold sells them) to start courting.
+2. As a confidant, with at least a cabin, give a **lantern pendant** (sold by Juniper and Cassius).
 
 **By post.** Talk to Pell, the courier, holding a present, choose **Letters and parcels** and send it to any neighbor for 25g. It arrives the next morning with a letter of thanks, in their own words if they love it. A posted present counts half what one handed over does (three times that if it arrives on their birthday) and uses up the day's gift and one of the week's two. A bouquet or a lantern pendant must be given in person.
 

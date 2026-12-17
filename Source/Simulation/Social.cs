@@ -67,7 +67,6 @@ internal sealed class Social : ISocial
 
         Cover(context, player, villager);
         Present(context, player, villager);
-        Teach(context, player, villager);
 
         if (Confide(context, player, villager))
         {
@@ -112,7 +111,7 @@ internal sealed class Social : ISocial
             }
             else if (bond.Status != RelationshipStatus.None || bond.Hearts < 8)
             {
-                context.Toast(player.Id, bond.Status != RelationshipStatus.None ? "You are already courting." : $"{info.Name} is not ready for that yet (8 hearts).");
+                context.Toast(player.Id, bond.Status != RelationshipStatus.None ? "You are already courting." : $"{info.Name} is not ready for that yet (close friend).");
             }
             else
             {
@@ -131,7 +130,7 @@ internal sealed class Social : ISocial
 
             if (bond.Status != RelationshipStatus.Dating || bond.Hearts < 10 || context.State.World.HomeTier < 1 || married)
             {
-                context.Toast(player.Id, married ? "You are already married." : $"A proposal needs courtship, 10 hearts and at least a cabin.");
+                context.Toast(player.Id, married ? "You are already married." : $"A proposal needs courtship, a confidant and at least a cabin.");
             }
             else
             {
@@ -294,21 +293,6 @@ internal sealed class Social : ISocial
         context.Give(player, present.Item, present.Count);
         context.Toast(player.Id, $"{info.Name} gave you {item.Name} x{present.Count}.");
         context.Sound("gift", player.Map, player.X, player.Y);
-    }
-
-    // A song at a time, the next one the friendship has reached, each time they talk.
-    private void Teach(ISimContext context, PlayerState player, string villager)
-    {
-        int hearts = player.Relationship(villager).Hearts;
-
-        if (context.Catalog.Songs.FirstOrDefault(song => song.Teacher == villager && hearts >= song.Hearts && !player.Songs.Contains(song.Id)) is not { } taught)
-        {
-            return;
-        }
-
-        player.Songs.Add(taught.Id);
-        context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} teaches you the {taught.Name}. Play it from your songs (N, or the journal).");
-        context.Sound("song_" + taught.Id, player.Map, player.X, player.Y);
     }
 
     private void Hand(ISimContext context, PlayerState player, VillagerState state, string item)

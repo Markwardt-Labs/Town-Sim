@@ -43,9 +43,13 @@ internal sealed class ErrandTests(Node testScene) : TestClass(testScene)
         Open("rowan").ShouldBeNull();
 
         player.Relationship("rowan").Points = 999;
+
+        player.Relationship("rowan").Level = 1;
         Open("rowan").ShouldBeNull();
 
         player.Relationship("rowan").Points = 1000;
+
+        player.Relationship("rowan").Level = 2;
         Open("rowan")!.Hat.ShouldBe("carpenters_cap");
         Open("nobody").ShouldBeNull();
 
@@ -58,6 +62,7 @@ internal sealed class ErrandTests(Node testScene) : TestClass(testScene)
     public void AnErrandIsRunOnce()
     {
         player.Relationship("rowan").Points = 1000;
+        player.Relationship("rowan").Level = 2;
         Carry("rowan");
         Carry("rowan");
         int money = game.World.Money;
@@ -88,6 +93,7 @@ internal sealed class ErrandTests(Node testScene) : TestClass(testScene)
     public void AShortDeliveryTakesNothing()
     {
         player.Relationship("rowan").Points = 1000;
+        player.Relationship("rowan").Level = 2;
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 100);
 
         Deliver("rowan");
@@ -104,6 +110,7 @@ internal sealed class ErrandTests(Node testScene) : TestClass(testScene)
         Carry("rowan");
         Carry("marigold");
         player.Relationship("marigold").Points = 1000;
+        player.Relationship("marigold").Level = 2;
         game.State.Villagers["marigold"].Arrived = false;
 
         Deliver("rowan");
@@ -121,6 +128,7 @@ internal sealed class ErrandTests(Node testScene) : TestClass(testScene)
     public void AHatWithNoRoomIsDropped()
     {
         player.Relationship("rowan").Points = 1000;
+        player.Relationship("rowan").Level = 2;
 
         for (int slot = 0; slot < player.Inventory.Count; slot++)
         {
@@ -148,6 +156,7 @@ internal sealed class ErrandTests(Node testScene) : TestClass(testScene)
         {
             player.Inventory.CountOf("crown").ShouldBe(0);
             player.Relationship(villager).Points = 1000;
+            player.Relationship(villager).Level = 2;
             Carry(villager);
             Deliver(villager);
         }
@@ -169,6 +178,8 @@ internal sealed class ErrandTests(Node testScene) : TestClass(testScene)
         Told().ShouldNotContain(game.Services.Catalog.Errands.Single(errand => errand.Villager == "rowan").Ask);
 
         player.Relationship("rowan").Points = 1000;
+
+        player.Relationship("rowan").Level = 2;
 
         Told().ShouldContain("I want to frame one house in this valley the old way.");
     }

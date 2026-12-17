@@ -40,6 +40,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.World.Tier = 3;
         game.World.Letters.Add(new Letter { Id = 9, From = "Marigold", Text = "A little something.", Gift = "bread", Day = 1 });
         player.Relationship("rowan").Points = 600;
+        player.Relationship("rowan").Level = 1;
         player.Relationship("rowan").Status = RelationshipStatus.Married;
         game.State.Villagers["marigold"].Partner = "bo";
         player.Inventory[20] = new ItemStack { Item = "wood", Count = 9 };
@@ -1072,9 +1073,9 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         sent.ShouldContain(command => command.Kind == CommandKind.Plan && command.Text.StartsWith("tent_", StringComparison.Ordinal));
     }
 
-    /// <summary>The relationships tab lists every neighbor with their hearts, puts those with something to teach first, and says what it is.</summary>
+    /// <summary>The relationships tab lists every neighbor with a colored label for how well they know the player, and what a personal task asks.</summary>
     [Test]
-    public void ThePeopleTabShowsWhoHasSomethingToTeach()
+    public void ThePeopleTabShowsHowWellEachIsKnown()
     {
         foreach (VillagerState known in game.State.Villagers.Values)
         {
@@ -1085,22 +1086,23 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
         menu.Words().ShouldContain("Nobody has moved in yet.");
 
+        game.World.Lessons.Remove("odile");
         game.Arrive("rowan", "odile");
-        player.Lessons.Remove("odile");
-        player.Relationship("odile").Points = 2500;
+        game.World.Lessons.Remove("odile");
+        player.Relationship("odile").Level = 3;
         menu.Open(MenuPage.People);
         Refresh();
 
         string words = menu.Words();
         words.ShouldContain("Odile");
         words.ShouldContain("Rowan");
-        words.ShouldContain("Can teach: ");
-        words.IndexOf("Odile", StringComparison.Ordinal).ShouldBeLessThan(words.IndexOf("Rowan", StringComparison.Ordinal));
-        words.Split("Can teach").Length.ShouldBe(2, "only the one with a lesson is marked");
+        words.ShouldContain("Acquaintance");
+        words.ShouldContain("Good friend");
+        words.ShouldNotContain("Can teach");
 
-        player.Lessons["odile"] = 1;
+        player.Relationship("rowan").Task = new PersonalTask { Item = "wood", Count = 4 };
         Refresh();
-        menu.Words().ShouldNotContain("Can teach");
+        menu.Words().ShouldContain("Wants 4 wood from you.");
     }
 
     private void Slot(int index)

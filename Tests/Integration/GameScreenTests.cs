@@ -1136,6 +1136,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         game.World.Festival = "Blossom Dance";
         game.State.Phase = DayPhase.Evening;
         player.Relationship("rowan").Points = 1000;
+        player.Relationship("rowan").Level = 2;
         game.Hold(player, null);
         Tick();
         screen.Offered.ShouldContain("E: Dance with Rowan");

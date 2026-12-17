@@ -28,6 +28,8 @@ internal sealed class SunpetalTests(Node testScene) : TestClass(testScene)
         int health = player.MaxHealth;
 
         player.Relationship("rowan").Points = 2000;
+
+        player.Relationship("rowan").Level = 4;
         game.Run(0.3f);
 
         player.Petals.ShouldBe(["kinship"]);
@@ -42,6 +44,7 @@ internal sealed class SunpetalTests(Node testScene) : TestClass(testScene)
     {
         ICatalog catalog = game.Services.Catalog;
         player.Relationship("rowan").Points = 2000;
+        player.Relationship("rowan").Level = 4;
         player.Practice[SkillKind.Mining] = 3300;
 
         foreach (VillagerInfo villager in catalog.Villagers.Take(6))

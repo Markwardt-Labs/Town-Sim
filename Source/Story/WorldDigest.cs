@@ -64,8 +64,8 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
                 name = player.Name,
                 where = player.Map,
                 health = player.Health,
-                songs = context.Catalog.Songs.Where(song => player.Songs.Contains(song.Id)).Select(song => song.Name),
-                hearts = player.Relationships.Where(pair => state.Villagers[pair.Key].Arrived).ToDictionary(pair => pair.Key, pair => pair.Value.Hearts),
+                songs = context.Catalog.Songs.Where(song => context.State.World.Songs.Contains(song.Id)).Select(song => song.Name),
+                bonds = player.Relationships.Where(pair => state.Villagers[pair.Key].Arrived).ToDictionary(pair => pair.Key, pair => context.Catalog.Bonds[pair.Value.Level].Name),
             }),
             // Everyone who lives here or ever will, so that nobody is invented or given the wrong trade.
             cast = context.Catalog.Villagers.Select(info => new { id = info.Id, name = info.Name, role = info.Role, livesHere = state.Villagers[info.Id].Arrived }),
@@ -174,15 +174,15 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             // Only the astronomer reads ahead.
             SkyTomorrow = request.Villager == "ione" ? state.World.SkyTomorrow.Omen : null,
             // Only who teaches songs knows which ones this farmer has.
-            SongsYouHaveTaughtThem = context.Catalog.Songs.Any(song => song.Teacher == request.Villager) ? context.Catalog.Songs.Where(song => player.Songs.Contains(song.Id)).Select(song => song.Name) : null,
-            SongsStillToTeach = context.Catalog.Songs.Where(song => song.Teacher == request.Villager && !player.Songs.Contains(song.Id)).Select(song => $"{song.Name} at {song.Hearts} hearts"),
+            SongsYouHaveTaughtThem = context.Catalog.Songs.Any(song => song.Teacher == request.Villager) ? context.Catalog.Songs.Where(song => context.State.World.Songs.Contains(song.Id)).Select(song => song.Name) : null,
+            SongsStillToTeach = context.Catalog.Songs.Where(song => song.Teacher == request.Villager && !context.State.World.Songs.Contains(song.Id)).Select(song => $"{song.Name} once they know the player as a {context.Catalog.Bonds[(song.Hearts + 1) / 2].Name.ToLowerInvariant()}"),
             // Only who knows brewing is told the mixes still unfound, and only as riddles, so none is given away.
             RiddlesYouMayDrop = context.Catalog.Brews.Any(brew => brew.Teacher == request.Villager) ? context.Catalog.Brews.Where(brew => brew.Teacher == request.Villager && !state.World.Brews.Contains(brew.Id)).Select(brew => brew.Riddle) : null,
             FarmAnimals = state.Animals.Select(animal => $"{animal.Name} the {animal.Kind}").Concat(state.Pets.Select(pet => $"{pet.Name} the {context.Catalog.Pets.First(known => known.Kind == pet.Kind).Species}")).Concat(state.Slimes.Select(slime => Kind(context, slime).WithArticle)),
             YourMood = villager.Mood,
             YourActivity = villager.Following is null ? villager.Stop(state.Phase)?.Activity : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",
             YourDayAhead = Ahead(villager, state.Phase),
-            Friendship = $"{bond.Hearts} of 10 hearts with {player.Name}, {(bond.Status == RelationshipStatus.None ? "not courting" : bond.Status.ToString().ToLowerInvariant())}",
+            Friendship = $"knows {player.Name} as a {context.Catalog.Bonds[bond.Level].Name.ToLowerInvariant()}, {(bond.Status == RelationshipStatus.None ? "not courting" : bond.Status.ToString().ToLowerInvariant())}",
             Partner = villager.Partner is null ? null : state.Players.GetValueOrDefault(villager.Partner)?.Name,
             Neighbors = state.Villagers.Values.Where(other => other.Arrived && other.Id != villager.Id).Select(other => context.Catalog.Villager(other.Id)!.Name + " the " + context.Catalog.Villager(other.Id)!.Role),
             Settlement = $"{state.World.Name}, size {state.World.Tier} of 4",

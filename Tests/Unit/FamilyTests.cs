@@ -97,6 +97,7 @@ internal sealed class FamilyTests(Node testScene) : TestClass(testScene)
         player.Relationship("rowan").Status = RelationshipStatus.None;
         bond.Status = RelationshipStatus.Dating;
         bond.Points = 2500;
+        bond.Level = 5;
         game.Arrive("marigold");
         game.Hold(player, "lantern_pendant");
 
@@ -158,6 +159,7 @@ internal sealed class FamilyTests(Node testScene) : TestClass(testScene)
         ChildState child = Born();
         Relationship bond = player.Relationship("rowan");
         bond.Points = 1000;
+        bond.Level = 2;
 
         Play(player, child);
         bond.Points.ShouldBe(1030);
@@ -172,6 +174,7 @@ internal sealed class FamilyTests(Node testScene) : TestClass(testScene)
         game.Services.Family.NewDay(game.Context, home);
         child.Played.ShouldBeEmpty();
         bond.Points = 2490;
+        bond.Level = 5;
         Play(player, child);
         bond.Points.ShouldBe(2500);
     }

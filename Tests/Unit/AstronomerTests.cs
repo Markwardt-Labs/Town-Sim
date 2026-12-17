@@ -93,6 +93,7 @@ internal sealed class AstronomerTests(Node testScene) : TestClass(testScene)
     {
         game.Meet(player, "ione");
         player.Relationship("ione").Points = 1000;
+        player.Relationship("ione").Level = 2;
 
         foreach ((string item, int count) in game.Services.Catalog.Errands.Single(errand => errand.Villager == "ione").Needs)
         {
@@ -112,6 +113,7 @@ internal sealed class AstronomerTests(Node testScene) : TestClass(testScene)
         List<SceneInfo> scenes = [.. game.Services.Catalog.Scenes.Where(scene => scene.Villager == "ione")];
         Cell cell = game.Meet(player, "ione");
         player.Relationship("ione").Points = 480;
+        player.Relationship("ione").Level = 1;
 
         game.Send(player, CommandKind.Interact, cell);
 
@@ -120,6 +122,7 @@ internal sealed class AstronomerTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Reply, text: scenes[0].Warm);
         game.Send(player, CommandKind.EndTalk);
         player.Relationship("ione").Points = 1750;
+        player.Relationship("ione").Level = 4;
         game.Send(player, CommandKind.Interact, cell);
 
         player.Conversation!.Line.ShouldBe(scenes[1].Line);

@@ -351,6 +351,7 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
     {
         game.Services.Villagers.Plan(game.Context);
         game.Player.Relationship("rowan").Points = 500;
+        game.Player.Relationship("rowan").Level = 1;
 
         using JsonDocument world = JsonDocument.Parse(game.Services.Digest.World(game.Context));
         JsonElement rowan = world.RootElement.GetProperty("residents").EnumerateArray().First(resident => resident.GetProperty("id").GetString() == "rowan");

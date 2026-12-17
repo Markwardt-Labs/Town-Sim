@@ -84,12 +84,15 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
     {
         Hold(14, "Blossom Dance", DayPhase.Afternoon);
         player.Relationship("rowan").Points = 1000;
+        player.Relationship("rowan").Level = 2;
         Join().ShouldBeFalse("the dancing waits for the evening");
 
         game.State.Phase = DayPhase.Evening;
         player.Relationship("rowan").Points = 999;
+        player.Relationship("rowan").Level = 1;
         Join().ShouldBeFalse();
         player.Relationship("rowan").Points = 1000;
+        player.Relationship("rowan").Level = 2;
         game.Hold(player, "wood");
         Join().ShouldBeFalse("a held present is given instead");
         game.Hold(player, "hoe");

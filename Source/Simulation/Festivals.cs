@@ -65,7 +65,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
         string invitation = name switch
         {
-            "Blossom Dance" => "In the evening, dance with a neighbor who has at least four hearts for you.",
+            "Blossom Dance" => "In the evening, dance with a neighbor who is at least a friend.",
             "Fishing Derby" => "Land as many fish as you can during the day. The best angler wins a prize when the day ends.",
             "Harvest Fair" => "In the evening, hold your finest produce, artisan good or animal good and show it to a neighbor.",
             "Starlight Feast" => "In the evening, everyone playing gets a present when the day ends.",

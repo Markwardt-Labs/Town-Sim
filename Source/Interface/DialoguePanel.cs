@@ -175,7 +175,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             services.Ui.Navigate(this, Pad || keys);
         }
 
-        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}:{self.Errands.Count}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Points}:{talk.Line}:{self.Lessons.GetValueOrDefault(talk.Villager)}:{talk.Staged}:{string.Join(',', state.World.Ready)}";
+        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}:{self.Errands.Count}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Points}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Level}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item}:{self.Inventory.CountOf(self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item ?? string.Empty)}:{talk.Line}:{talk.Staged}:{string.Join(',', state.World.Ready)}";
 
         if (now == shown)
         {
@@ -235,6 +235,13 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                     Deed($"Errand: {errand.Title}", () => Errand?.Invoke(talk.Villager));
                 }
 
+                if (services.Errands.Personal(services.Catalog, self, talk.Villager) is { } task)
+                {
+                    ItemInfo needed = services.Catalog.Items[task.Item];
+                    string words = self.Relationships.GetValueOrDefault(talk.Villager)?.Task is null ? $"Personal task: bring {task.Count} {needed.Name.ToLowerInvariant()}" : $"Bring {task.Count} {needed.Name.ToLowerInvariant()}: {Math.Min(self.Inventory.CountOf(task.Item), task.Count)}/{task.Count}";
+                    Deed(words, () => send(new PlayerCommand { Kind = CommandKind.Personal, Text = talk.Villager }));
+                }
+
                 if (services.Neighbors.Open(services.Catalog, self, talk.Villager, state.World.Day) is { } kindness)
                 {
                     Deed($"Ask a kindness: {kindness.Title}", () => send(new PlayerCommand { Kind = CommandKind.Kindness, Text = talk.Villager }));
@@ -256,11 +263,6 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                     Deed(done.Title, () => send(new PlayerCommand { Kind = CommandKind.Tell, Text = done.Id }));
                 }
 
-                if (services.Settlement.Lessons(new SimContext(state, services.Catalog, Random.Shared), self, talk.Villager) is { Count: > 0 } lessons)
-                {
-                    Deed($"Learn {lessons.Count} {(lessons.Count == 1 ? "recipe" : "recipes")}", () => send(new PlayerCommand { Kind = CommandKind.Learn, Text = talk.Villager }));
-                }
-
                 if (services.Catalog.Villager(talk.Villager)!.Stock.Count > 0)
                 {
                     Deed("Browse wares", () => Shop?.Invoke(talk.Villager));
@@ -280,7 +282,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 }
 
                 // Whoever teaches songs is a good one to play them beside.
-                if (services.Catalog.Songs.Any(song => song.Teacher == talk.Villager && self.Songs.Contains(song.Id)))
+                if (services.Catalog.Songs.Any(song => song.Teacher == talk.Villager && state.World.Songs.Contains(song.Id)))
                 {
                     Deed("Play a song", () => Songs?.Invoke());
                 }

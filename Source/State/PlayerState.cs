@@ -97,12 +97,6 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets the day each villager last did them a kindness.</summary>
     public Dictionary<string, int> Kindnesses { get; set; } = [];
 
-    /// <summary>Gets or sets what each villager has taught this player, as the home level they had when last asked, plus one; a villager not listed has taught nothing.</summary>
-    public Dictionary<string, int> Lessons { get; set; } = [];
-
-    /// <summary>Gets or sets the songs learned, by identifier.</summary>
-    public HashSet<string> Songs { get; set; } = [];
-
     /// <summary>Gets or sets the day each song was last played.</summary>
     public Dictionary<string, int> Sung { get; set; } = [];
 

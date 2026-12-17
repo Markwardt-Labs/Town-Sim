@@ -105,7 +105,7 @@ internal sealed class SkyholmTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "skystone", 3);
         game.Services.Skyward.Ring(game.Context, player);
         game.World.Forecast.ShouldBe(Weather.Sunny);
-        player.Songs.Add("rain");
+        game.World.Songs.Add("rain");
         game.Send(player, CommandKind.PlaySong, text: "rain");
         game.World.Forecast.ShouldBe(Weather.Sunny);
         game.Messages.ShouldContain(message => message.Contains("asked once today"));

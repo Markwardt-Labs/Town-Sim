@@ -58,6 +58,7 @@ internal sealed class NoticeAndSalvageTests(Node testScene) : TestClass(testScen
     {
         game.Arrive("finn", "marigold");
         player.Relationship("marigold").Points = 1000;
+        player.Relationship("marigold").Level = 2;
         string Say(string villager, string said)
             => game.Services.Scripted.Talk(game.Context, new TalkRequest { Player = player.Id, Villager = villager, Said = said, Ticket = 1 }).Line;
 

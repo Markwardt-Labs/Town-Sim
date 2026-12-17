@@ -368,6 +368,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
     {
         Cell cell = game.Meet(player, "yarrow");
         player.Relationship("yarrow").Points = 2500;
+        player.Relationship("yarrow").Level = 5;
         game.Send(player, CommandKind.Interact, cell);
 
         game.Send(player, CommandKind.Kindness, text: "yarrow");

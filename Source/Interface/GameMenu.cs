@@ -688,7 +688,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         WorldFacts world = state.World;
         StringBuilder now = new($"{Page}|{villager}|{picked}|{made}|{world.Money}|{world.Day}|{world.Tier}|{world.HomeTier}|{world.Projects.Count}|{world.Cleared.Count}|{world.Tasks.Count}{world.Brought.Values.Sum(brought => brought.Values.Sum())}|{world.Mission}|{self.Seen.Count}|{string.Join(',', world.Sites.Select(site => site.Key + site.Value.Gold + site.Value.Delivered.Values.Sum()))}|");
         now.AppendJoin(',', self.Inventory.Select(slot => slot is null ? "" : slot.Item + slot.Count));
-        now.Append('|').AppendJoin(',', state.Villagers.Values.Select(other => $"{other.Arrived}{other.Mood}{self.Relationships.GetValueOrDefault(other.Id)?.Points}{other.HomeTier}{other.Neglect}{other.FedDay}{self.Lessons.GetValueOrDefault(other.Id)}"));
+        now.Append('|').AppendJoin(',', state.Villagers.Values.Select(other => $"{other.Arrived}{other.Mood}{self.Relationships.GetValueOrDefault(other.Id)?.Points}{self.Relationships.GetValueOrDefault(other.Id)?.Level}{self.Relationships.GetValueOrDefault(other.Id)?.Task?.Item}{other.HomeTier}{other.Neglect}{other.FedDay}{state.World.Lessons.GetValueOrDefault(other.Id)}"));
         now.Append('|').Append($"{Page is MenuPage.Pause or MenuPage.Journal && Pad}|{world.Collection.Count}|{world.Total("hay")}|{self.Ring}|{world.Achievements.Count}|");
         now.AppendJoin(',', state.Animals.Select(animal => $"{animal.Id}:{animal.Affection}{animal.Fed}{animal.Name}{animal.Expecting}{animal.IsYoung(state.World.Day)}")).Append('|');
         now.AppendJoin(',', state.Pets.Select(pet => $"{pet.Id}:{pet.Affection}{pet.Name}")).Append('|');
@@ -719,7 +719,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (Page == MenuPage.Songs)
         {
-            now.Append('|').AppendJoin(',', self.Songs).Append('|').AppendJoin(',', self.Sung.Select(song => $"{song.Key}{song.Value}"));
+            now.Append('|').AppendJoin(',', state.World.Songs).Append('|').AppendJoin(',', self.Sung.Select(song => $"{song.Key}{song.Value}"));
         }
 
         if (Page == MenuPage.Cauldron)
@@ -1258,7 +1258,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Craft(VBoxContainer page, GameState state, PlayerState self)
     {
         List<RecipeInfo> known = [.. services.Catalog.Recipes
-            .Where(recipe => (villager == "" || services.Catalog.StationOf(recipe) == villager) && recipe.Taught(state) && recipe.KnownBy(self) && recipe.Renown <= state.World.Total("supper_renown") && recipe.Ingredients.Keys.All(self.Seen.Contains))
+            .Where(recipe => (villager == "" || services.Catalog.StationOf(recipe) == villager) && recipe.Taught(state) && recipe.KnownBy(state) && recipe.Renown <= state.World.Total("supper_renown") && recipe.Ingredients.Keys.All(self.Seen.Contains))
             .OrderBy(Shelf)];
 
         if (known.Count == 0)
@@ -1369,7 +1369,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         pinned.AddChild(leaves);
         WorldFacts world = state.World;
 
-        if (self.Songs.Count > 0)
+        if (world.Songs.Count > 0)
         {
             page.AddChild(services.Ui.Button(Pad ? "Play a song" : "Play a song (N)", () => Open(MenuPage.Songs)));
         }
@@ -1506,8 +1506,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void People(VBoxContainer page, GameState state, PlayerState self)
     {
-        SimContext reading = new(state, services.Catalog, Random.Shared);
-        List<VillagerInfo> here = [.. services.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived).OrderByDescending(info => services.Settlement.Teaches(reading, self, info.Id))];
+        List<VillagerInfo> here = [.. services.Catalog.Villagers.Where(info => state.Villagers[info.Id].Arrived)];
 
         if (here.Count == 0)
         {
@@ -1519,7 +1518,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             VillagerState other = state.Villagers[info.Id];
             Relationship? bond = self.Relationships.GetValueOrDefault(info.Id);
-            bool teaches = services.Settlement.Teaches(reading, self, info.Id);
             PanelContainer card = services.Ui.Strip();
             page.AddChild(card);
             HBoxContainer row = services.Ui.Row(6);
@@ -1537,29 +1535,22 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             words.AddChild(title);
             title.AddChild(services.Ui.Text(info.Name, 8, services.Ui.Heading));
             title.AddChild(services.Ui.Text(info.Role, 6));
-
-            if (teaches)
-            {
-                title.AddChild(services.Ui.Picture(services.Art.Get("exclaim"), new Vector2(4, 8)));
-            }
-
-            words.AddChild(services.Ui.Hearts(bond?.Hearts ?? 0));
+            BondInfo level = services.Catalog.Bonds[bond?.Level ?? 0];
+            words.AddChild(services.Ui.Text(level.Name, 7, Color.FromHtml(level.Color)));
             string love = bond?.Status switch { RelationshipStatus.Dating => "Courting you", RelationshipStatus.Married => "Married to you", _ => other.Partner is null ? "" : "Spoken for" };
             string told = bond?.Heard > 0 ? $"Secrets {bond.Heard}/{services.Catalog.Scenes.Count(scene => scene.Villager == info.Id)}" : "";
             string today = string.Join(", ", new[] { bond?.TalkedToday == true ? "talked" : "", bond?.GiftedToday == true ? "gift given" : "" }.Where(part => part.Length > 0));
             string facts = string.Join(". ", new[] { love, $"Feeling {other.Mood}", told, today.Length > 0 ? today[..1].ToUpperInvariant() + today[1..] : "" }.Where(part => part.Length > 0)) + ".";
             Note(words, facts, 6, null, 200);
 
-            if (bond is { Hearts: > 0 })
+            if (bond is { Task: { } wanted })
             {
-                Note(words, $"Loves {string.Join(", ", info.Loved.Select(item => services.Catalog.Items[item].Name))}.", 6, null, 200);
+                Note(words, $"Wants {wanted.Count} {services.Catalog.Items[wanted.Item].Name.ToLowerInvariant()} from you.", 6, services.Ui.Heading, 200);
             }
 
-            if (teaches)
+            if (bond is { Level: >= 2 })
             {
-                List<string> shows = [.. services.Settlement.Lessons(reading, self, info.Id).Select(recipe => services.Catalog.Items[recipe.Output].Name.ToLowerInvariant())];
-                shows.AddRange(services.Catalog.Songs.Where(song => song.Teacher == info.Id && (bond?.Hearts ?? 0) >= song.Hearts && !self.Songs.Contains(song.Id)).Select(song => "the " + song.Name.ToLowerInvariant()));
-                Note(words, $"Can teach: {string.Join(", ", shows)}.", 6, new Color(0.95f, 0.7f, 0.3f), 200);
+                Note(words, $"Loves {string.Join(", ", info.Loved.Select(item => services.Catalog.Items[item].Name))}.", 6, null, 200);
             }
         }
     }
@@ -1730,7 +1721,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             bool trusted = (self.Relationships.GetValueOrDefault(brew.Teacher)?.Hearts ?? 0) >= brew.Hearts;
             string clue = trusted
                 ? $"{services.Catalog.Villager(brew.Teacher)!.Name} says one part is {services.Catalog.Items[brew.Ingredients[0]].Name}."
-                : $"({brew.Hearts} hearts with {services.Catalog.Villager(brew.Teacher)!.Name} would tell you more.)";
+                : $"({services.Catalog.Bonds[(brew.Hearts + 1) / 2].Name} with {services.Catalog.Villager(brew.Teacher)!.Name} would tell you more.)";
             Entry(page, "item_murky_draught", $"???: {brew.Riddle} {clue}");
         }
     }
@@ -1784,9 +1775,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         foreach (SongInfo song in services.Catalog.Songs)
         {
-            if (!self.Songs.Contains(song.Id))
+            if (!state.World.Songs.Contains(song.Id))
             {
-                Entry(page, "item_song", $"???: {song.Hearts} {(song.Hearts == 1 ? "heart" : "hearts")} with {services.Catalog.Villager(song.Teacher)!.Name}");
+                Entry(page, "item_song", $"???: {services.Catalog.Bonds[(song.Hearts + 1) / 2].Name} with {services.Catalog.Villager(song.Teacher)!.Name}");
                 continue;
             }
 
@@ -2978,7 +2969,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             outstanding.AddRange(services.Settlement.Asked(reading, info.Id).Where(task => state.World.Ready.Contains(task.Id)).Select(task => ($"Talk to them about {task.Title}", (Color?)services.Ui.Good)));
 
-            if (services.Settlement.Teaches(reading, self, info.Id))
+            if (services.Settlement.Waits(reading, info.Id))
             {
                 outstanding.Add(("Has something to teach", services.Ui.Good));
             }

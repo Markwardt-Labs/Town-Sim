@@ -161,6 +161,7 @@ internal sealed class AlchemyScreensTests(Node testScene) : TestClass(testScene)
         game.Arrive("odile");
         game.World.Brews.Add("wellspring_cordial");
         player.Relationship("odile").Points = 750;
+        player.Relationship("odile").Level = 2;
         screen.Menu.Open(MenuPage.Journal);
         screen._Process(0.05);
         await TestScene.Frames();

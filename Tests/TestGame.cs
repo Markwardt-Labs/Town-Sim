@@ -293,6 +293,29 @@ internal sealed class TestGame
         Simulation.DayEnded.ShouldBeTrue();
     }
 
+    /// <summary>Has a player do the personal tasks for a villager, one level at a time, until they know the player as well as the level.</summary>
+    /// <param name="player">The player.</param>
+    /// <param name="villager">The villager.</param>
+    /// <param name="level">The level to reach.</param>
+    public void Befriend(PlayerState player, string villager, int level)
+    {
+        Relationship bond = player.Relationship(villager);
+
+        while (bond.Level < level)
+        {
+            bond.Points = Math.Max(bond.Points, Services.Catalog.Bonds[bond.Level + 1].Regard);
+            player.Visiting = villager;
+            player.Conversation = new Conversation { Villager = villager, Line = "Hello." };
+            Send(player, CommandKind.Personal, text: villager);
+            PersonalTask task = bond.Task!;
+            player.Inventory.Add(Services.Catalog.Items[task.Item], task.Count);
+            Send(player, CommandKind.Personal, text: villager);
+        }
+
+        player.Conversation = null;
+        player.Visiting = null;
+    }
+
     /// <summary>Moves villagers in without their conditions, and has them teach the player everything they will ever know.</summary>
     /// <param name="villagers">The villagers.</param>
     public void Arrive(params string[] villagers)
@@ -307,7 +330,7 @@ internal sealed class TestGame
             villager.Map = Farm.Id;
             villager.X = door.X + 0.5f;
             villager.Y = door.Y + 1.6f;
-            Player.Lessons[id] = int.MaxValue;
+            World.Lessons[id] = int.MaxValue;
             Fulfil(id);
         }
     }

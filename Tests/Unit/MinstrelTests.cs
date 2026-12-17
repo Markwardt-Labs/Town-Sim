@@ -60,29 +60,23 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>One song is taught at each talk, as far as the friendship has come, and each only once.</summary>
+    /// <summary>Songs are taught as the personal tasks are done, to every player at once, and each only once.</summary>
     [Test]
-    public void SongsAreTaughtOneAtATime()
+    public void SongsAreTaughtAtEachLevel()
     {
         Cell cell = game.Meet(player, "lark");
 
         Talk(cell);
-        player.Songs.ShouldBeEmpty();
+        game.World.Songs.ShouldBeEmpty();
 
-        player.Relationship("lark").Points = 750;
-        Talk(cell);
-        player.Songs.ShouldBe(["homeward"]);
-        Talk(cell);
-        Talk(cell);
-        Talk(cell);
-        player.Songs.ShouldBe(["homeward", "strider", "furrow"], ignoreOrder: true);
-        game.Messages.ShouldContain("Lark teaches you the Homeward Tune. Play it from your songs (N, or the journal).");
+        game.Befriend(player, "lark", 1);
+        game.World.Songs.ShouldBe(["homeward", "strider"], ignoreOrder: true);
 
-        player.Relationship("lark").Points = 2500;
-        Talk(cell);
-        Talk(cell);
-        Talk(cell);
-        player.Songs.Count.ShouldBe(game.Services.Catalog.Songs.Count);
+        game.Befriend(player, "lark", 2);
+        game.World.Songs.ShouldBe(["homeward", "strider", "furrow", "lullaby"], ignoreOrder: true);
+
+        game.Befriend(player, "lark", 4);
+        game.World.Songs.Count.ShouldBe(game.Services.Catalog.Songs.Count);
     }
 
     /// <summary>A song nobody taught, or one that does not exist, does nothing.</summary>
@@ -90,7 +84,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
     public void OnlyLearnedSongsPlay()
     {
         Play("strider");
-        player.Songs.Add("nonsense");
+        game.World.Songs.Add("nonsense");
         Play("nonsense");
         Play("");
 
@@ -102,7 +96,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheReelQuickensTheStep()
     {
-        player.Songs.Add("strider");
+        game.World.Songs.Add("strider");
         float before = player.Speed(game.State.Minutes);
 
         Play("strider");
@@ -127,7 +121,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheTuneCarriesHome()
     {
-        player.Songs.Add("homeward");
+        game.World.Songs.Add("homeward");
         game.Stand(player, TestAt.Of("forest", 10, 16), "forest");
         player.Mounted = true;
 
@@ -147,7 +141,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheFurrowSongWatersNearby()
     {
-        player.Songs.Add("furrow");
+        game.World.Songs.Add("furrow");
         game.Clear(game.Farm, TestAt.Of("settlement", 14, 34), 7);
         game.Stand(player, TestAt.Of("settlement", 14, 34));
 
@@ -169,7 +163,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheLullabyStillsMonsters()
     {
-        player.Songs.Add("lullaby");
+        game.World.Songs.Add("lullaby");
         game.Clear(game.Farm, TestAt.Of("settlement", 14, 34), 8);
         game.Stand(player, TestAt.Of("settlement", 14, 34));
 
@@ -200,7 +194,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheCallPetsTheAnimals()
     {
-        player.Songs.Add("herding");
+        game.World.Songs.Add("herding");
         Play("herding");
         player.Sung.ShouldBeEmpty();
 
@@ -228,7 +222,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheRainSongBringsRain()
     {
-        player.Songs.Add("rain");
+        game.World.Songs.Add("rain");
         game.World.Forecast = Weather.Storm;
         Play("rain");
         player.Sung.ShouldBeEmpty();
@@ -248,15 +242,14 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
         player.Sung.ShouldBeEmpty();
     }
 
-    /// <summary>Each farmer keeps their own songs and their own day's playing, and none can be played mid talk.</summary>
+    /// <summary>A song is known to all, but each farmer has their own day's playing, and none can be played mid talk.</summary>
     [Test]
-    public void SongsAreEachFarmersOwn()
+    public void SongsAreKnownToAllButPlayedByEach()
     {
         TestGame shared = new(7, "Ada", "Bo");
         PlayerState ada = shared.State.Players["ada"];
         PlayerState bo = shared.State.Players["bo"];
-        ada.Songs.Add("strider");
-        bo.Songs.Add("strider");
+        shared.World.Songs.Add("strider");
 
         shared.Send(ada, CommandKind.PlaySong, text: "strider");
 
@@ -278,7 +271,8 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
     {
         Cell cell = game.Meet(player, "lark");
         player.Relationship("lark").Points = 2500;
-        player.Songs.Add("strider");
+        player.Relationship("lark").Level = 5;
+        game.World.Songs.Add("strider");
 
         Talk(cell);
         game.Send(player, CommandKind.Kindness, text: "lark");
@@ -299,7 +293,8 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
     {
         Cell cell = game.Meet(player, "lark");
         player.Relationship("lark").Points = 2500;
-        player.Songs.Add("strider");
+        player.Relationship("lark").Level = 5;
+        game.World.Songs.Add("strider");
         player.Sung["rain"] = game.World.Day;
         player.Sung["strider"] = game.World.Day;
 

@@ -211,6 +211,7 @@ internal sealed class TabletopTests(Node testScene) : TestClass(testScene)
         game.Send(ada, CommandKind.Challenge, text: "finn");
         game.Stand(bea, new Cell(table.X - 1, table.Y + 2));
         bea.Relationship("finn").Points = 1250;
+        bea.Relationship("finn").Level = 3;
         game.Services.Social.Talk(game.Context, bea, "finn");
 
         game.Send(bea, CommandKind.Companion, text: "finn");

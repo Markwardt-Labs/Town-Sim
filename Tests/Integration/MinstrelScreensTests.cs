@@ -57,8 +57,8 @@ internal sealed class MinstrelScreensTests(Node testScene) : TestClass(testScene
     public async Task TheSongPageListsThemAll()
     {
         InputMap.EventIsAction(new InputEventKey { PhysicalKeycode = Key.N, Pressed = true }, "songs").ShouldBeTrue();
-        player.Songs.Add("homeward");
-        player.Songs.Add("strider");
+        game.World.Songs.Add("homeward");
+        game.World.Songs.Add("strider");
         player.Sung["strider"] = game.World.Day;
         screen._Process(0.05);
         screen._UnhandledInput(new InputEventAction { Action = "songs", Pressed = true });
@@ -67,7 +67,7 @@ internal sealed class MinstrelScreensTests(Node testScene) : TestClass(testScene
 
         screen.Menu.Page.ShouldBe(MenuPage.Songs);
         screen.Words().ShouldContain("Homeward Tune: Carries you home.");
-        screen.Words().ShouldContain("???: 8 hearts with Lark");
+        screen.Words().ShouldContain("???: Close friend with Lark");
         screen.All<Button>().ShouldContain(button => button.Text == "Played" && button.Disabled);
         session.Sent.Clear();
 
@@ -82,7 +82,7 @@ internal sealed class MinstrelScreensTests(Node testScene) : TestClass(testScene
     [Test]
     public async Task TheJournalAndTheTalkLeadThere()
     {
-        player.Songs.Add("homeward");
+        game.World.Songs.Add("homeward");
         screen._Process(0.05);
         screen.Menu.Open(MenuPage.Journal);
         screen._Process(0.05);

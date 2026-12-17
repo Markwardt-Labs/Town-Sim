@@ -23,6 +23,7 @@ internal sealed class CounterTests(Node testScene) : TestClass(testScene)
         game.World.Cleared.Add("dunegate");
         game.Hold(player, "wood", 5);
         player.Relationship("rowan").Points = 1000;
+        player.Relationship("rowan").Level = 2;
 
         foreach ((string item, int count) in game.Services.Catalog.Errands.First(errand => errand.Villager == "rowan").Needs)
         {

@@ -267,6 +267,7 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
     {
         Cell cell = game.Meet(player, "halvard");
         player.Relationship("halvard").Points = 2500;
+        player.Relationship("halvard").Level = 5;
         game.Send(player, CommandKind.Interact, cell);
 
         game.Send(player, CommandKind.Kindness, text: "halvard");

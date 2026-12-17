@@ -24,6 +24,12 @@ internal sealed class Conversation
     /// <summary>Gets or sets the number of the newest request, so a late answer to an older one is dropped.</summary>
     public int Ticket { get; set; }
 
+    /// <summary>Gets or sets what a personal event says, in order, to this player alone; empty for a task's event, which everyone in it is told together.</summary>
+    public List<string> Lines { get; set; } = [];
+
+    /// <summary>Gets or sets the line of a personal event now being said.</summary>
+    public int Step { get; set; }
+
     /// <summary>Gets or sets a value indicating whether this is a task's event, told line by line to everyone in it, with nothing else on offer.</summary>
     public bool Staged { get; set; }
 }

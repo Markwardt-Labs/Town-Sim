@@ -96,25 +96,24 @@ internal interface ISettlement
     /// <param name="count">How many to give, or 0 for as many as are wanted.</param>
     void Provide(ISimContext context, PlayerState player, string task, string item, int count);
 
-    /// <summary>Gets the recipes a villager could show a player now that the player has not yet been shown.</summary>
+    /// <summary>Gets the recipes a villager could show the settlement now that it has not yet been shown them.</summary>
     /// <param name="context">The game.</param>
-    /// <param name="player">The player.</param>
     /// <param name="villager">The villager.</param>
     /// <returns>The recipes, none when there is nothing new.</returns>
-    IReadOnlyList<RecipeInfo> Lessons(ISimContext context, PlayerState player, string villager);
+    IReadOnlyList<RecipeInfo> Lessons(ISimContext context, string villager);
 
-    /// <summary>Tells whether a villager has anything to teach a player: recipes not yet shown, or a song their friendship has reached.</summary>
+    /// <summary>Tells whether a villager who lives here has an event of lessons waiting for the next time someone talks to them.</summary>
     /// <param name="context">The game.</param>
-    /// <param name="player">The player.</param>
     /// <param name="villager">The villager.</param>
-    /// <returns>True when talking to them would teach something.</returns>
-    bool Teaches(ISimContext context, PlayerState player, string villager);
+    /// <returns>True before they have introduced themselves, and when their home has a new thing to show.</returns>
+    bool Waits(ISimContext context, string villager);
 
-    /// <summary>Has the villager being talked to show the player everything they now know how to make.</summary>
+    /// <summary>Begins a villager's event of lessons if talking to them has one waiting: their introduction when they first speak after moving in, and the new things they can show once their home is better. Everyone present is told it together, and what it teaches is known to every player afterward.</summary>
     /// <param name="context">The game.</param>
-    /// <param name="player">The player.</param>
+    /// <param name="player">The player who spoke to them.</param>
     /// <param name="villager">The villager.</param>
-    void Learn(ISimContext context, PlayerState player, string villager);
+    /// <returns>True when the event began or its teller waits for everyone to be there, so there is no talk this time.</returns>
+    bool Teach(ISimContext context, PlayerState player, string villager);
 
     /// <summary>Counts a day of meals given or missed, which makes a villager hungry and then unhappy.</summary>
     /// <param name="context">The game.</param>
@@ -480,32 +479,39 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             return;
         }
 
-        List<PlayerState> present = [.. context.Active.Where(other => other.Activity != PlayerActivity.Downed && !(other.Activity == PlayerActivity.Sleeping && other.Resting))];
-
-        if (present.Any(other => other.Map != teller.Map || MathF.Abs(other.X - teller.X) > 7 || MathF.Abs(other.Y - teller.Y) > 7))
-        {
-            context.Toast(player.Id, $"{context.Catalog.Villager(done.Villager)!.Name} waits for everyone to be here.");
-            return;
-        }
-
         VillagerInfo info = context.Catalog.Villager(done.Villager)!;
         ChatInfo? chat = context.Catalog.Chats.FirstOrDefault(known => known.Villager == done.Villager);
         string result = Gives(context, done) is { } opens ? opens : $"{done.Title} is done, and that will be a help to everyone.";
-        context.State.Told = new EventState
+        Convene(context, player, teller, new EventState
         {
             Task = task,
             Villager = done.Villager,
             Lines = [chat?.Opening ?? $"Thank you all for coming, {info.Name} here.", $"That is everything for \"{done.Title}\", with thanks. {result}", chat?.Closing ?? "Now, back to it."],
-        };
+        });
+    }
+
+    // Everyone about is brought to hear a villager together, or the villager waits until they are all near.
+    private bool Convene(ISimContext context, PlayerState player, VillagerState teller, EventState told)
+    {
+        List<PlayerState> present = [.. context.Active.Where(other => other.Conversation is not { Lines.Count: > 0 } && other.Activity != PlayerActivity.Downed && !(other.Activity == PlayerActivity.Sleeping && other.Resting))];
+
+        if (present.Any(other => other.Map != teller.Map || MathF.Abs(other.X - teller.X) > 7 || MathF.Abs(other.Y - teller.Y) > 7))
+        {
+            context.Toast(player.Id, $"{context.Catalog.Villager(told.Villager)!.Name} waits for everyone to be here.");
+            return true;
+        }
+
+        context.State.Told = told;
 
         foreach (PlayerState other in present)
         {
             other.Moving = false;
-            other.Visiting = done.Villager;
-            other.Conversation = new Conversation { Villager = done.Villager, Staged = true };
+            other.Visiting = told.Villager;
+            other.Conversation = new Conversation { Villager = told.Villager, Staged = true };
         }
 
         Say(context);
+        return true;
     }
 
     /// <inheritdoc />
@@ -525,12 +531,21 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
 
         WorldFacts world = context.State.World;
-        world.Ready.Remove(told.Task);
-        world.Tasks.Add(told.Task);
-        world.Count("favors");
+
+        if (told.Lesson)
+        {
+            Learned(context, told.Villager);
+        }
+        else
+        {
+            world.Ready.Remove(told.Task);
+            world.Tasks.Add(told.Task);
+            world.Count("favors");
+        }
+
         context.State.Told = null;
 
-        foreach (PlayerState player in context.Active.Where(player => player.Conversation is { Staged: true }))
+        foreach (PlayerState player in context.Active.Where(player => player.Conversation is { Staged: true, Lines.Count: 0 }))
         {
             player.Conversation = null;
             player.Visiting = null;
@@ -547,10 +562,18 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     /// <inheritdoc />
     public void Stage(ISimContext context)
     {
-        if (context.State.Told is not null && !context.Active.Any(player => player.Conversation is { Staged: true }))
+        if (context.State.Told is not null && !context.Active.Any(player => player.Conversation is { Staged: true, Lines.Count: 0 }))
         {
             context.State.Told = null;
         }
+    }
+
+    // What a lesson event showed is known to every player from then on.
+    private void Learned(ISimContext context, string villager)
+    {
+        WorldFacts world = context.State.World;
+        world.Lessons[villager] = context.State.Villagers[villager].HomeTier + 1;
+        world.Count("lessons");
     }
 
     // Everyone in the event is shown the line now being told.
@@ -559,7 +582,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         EventState told = context.State.Told!;
         int ticket = context.State.World.NextId++;
 
-        foreach (PlayerState player in context.Active.Where(player => player.Conversation is { Staged: true }))
+        foreach (PlayerState player in context.Active.Where(player => player.Conversation is { Staged: true, Lines.Count: 0 }))
         {
             player.Conversation!.Line = told.Lines[told.Step];
             player.Conversation.Choices = [told.Step == told.Lines.Count - 1 ? "Goodbye" : "Continue"];
@@ -585,28 +608,38 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<RecipeInfo> Lessons(ISimContext context, PlayerState player, string villager)
-        => [.. context.Catalog.Recipes.Where(recipe => recipe.Teacher == villager && recipe.Taught(context.State) && !recipe.KnownBy(player))];
+    public IReadOnlyList<RecipeInfo> Lessons(ISimContext context, string villager)
+        => [.. context.Catalog.Recipes.Where(recipe => recipe.Teacher == villager && recipe.Taught(context.State) && !recipe.KnownBy(context.State))];
 
     /// <inheritdoc />
-    public bool Teaches(ISimContext context, PlayerState player, string villager)
-        => context.State.Villagers.GetValueOrDefault(villager) is { Arrived: true }
-            && (Lessons(context, player, villager).Count > 0
-                || context.Catalog.Songs.Any(song => song.Teacher == villager && player.Relationship(villager).Hearts >= song.Hearts && !player.Songs.Contains(song.Id)));
+    public bool Waits(ISimContext context, string villager)
+        => context.State.Villagers.GetValueOrDefault(villager) is { Arrived: true } && (!context.State.World.Lessons.ContainsKey(villager) || Lessons(context, villager).Count > 0);
 
     /// <inheritdoc />
-    public void Learn(ISimContext context, PlayerState player, string villager)
+    public bool Teach(ISimContext context, PlayerState player, string villager)
     {
-        if (player.Conversation?.Villager != villager || Lessons(context, player, villager) is not { Count: > 0 } lessons)
+        WorldFacts world = context.State.World;
+
+        if (!Waits(context, villager) || context.State.Told is not null)
         {
-            return;
+            return false;
         }
 
-        player.Lessons[villager] = context.State.Villagers[villager].HomeTier + 1;
-        player.Conversation.Line = $"{context.Catalog.Villager(villager)!.Name} shows you how to make {string.Join(", ", lessons.Select(recipe => context.Catalog.Items[recipe.Output].Name.ToLowerInvariant()))}.";
-        player.Conversation.Choices = [];
-        player.Conversation.Ticket = context.State.World.NextId++;
-        context.Sound("gift", player.Map, player.X, player.Y);
+        VillagerState teller = context.State.Villagers[villager];
+        bool first = !world.Lessons.ContainsKey(villager);
+        IReadOnlyList<RecipeInfo> lessons = Lessons(context, villager);
+
+        VillagerInfo info = context.Catalog.Villager(villager)!;
+        string shown = string.Join(", ", lessons.Select(recipe => context.Catalog.Items[recipe.Output].Name.ToLowerInvariant()));
+        List<string> lines = first ? [$"Hello, I am {info.Name}, the {info.Role.ToLowerInvariant()}. {info.Story}", $"Here is what I can do for you: {char.ToLowerInvariant(info.Offers[0])}{info.Offers[1..]}"] : [$"Now that my home is finished, I can show you more."];
+
+        if (lessons.Count > 0)
+        {
+            lines.Add($"Let me show you how to make {shown}. Once you have seen it, everyone here knows it.");
+        }
+
+        lines.Add(first ? "Come and find me whenever you need something." : "That is all for now.");
+        return Convene(context, player, teller, new EventState { Villager = villager, Lesson = true, Lines = lines });
     }
 
     /// <inheritdoc />

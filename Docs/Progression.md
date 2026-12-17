@@ -4,7 +4,7 @@ How a campaign opens up, from the first tent to the last unlock: what gates each
 
 ## The shape of a campaign
 
-1. **Start.** A tent, a workbench beside it, an axe and a pickaxe, with no farming: the hoe and watering can are Marigold's to teach and the seeds come with her. Only the Pack, Self and Journal tabs exist. The message board stands in the square.
+1. **Start.** A tent, a workbench beside it, an axe and a pickaxe, with no farming: the hoe and watering can are Marigold's to show and the seeds come with her. Only the Pack, Self and Journal tabs exist. The message board stands in the square.
 2. **Settle.** Recruit villagers from the board as the neighbors before them move in, and feed them. Villagers teach recipes, sell goods, open areas and raise the settlement's tier.
 3. **Open the valley.** Villagers clear obstacles, each opening an area with its own resources, creatures and villager.
 4. **Go deeper.** The mine, the barrow and the Undervault give the materials for great works, which in turn open the sky, vehicles and automation.
@@ -92,7 +92,7 @@ Until Marigold lives here nothing needs a crop: the first neighbors' supplies ar
 
 - **Favors.** Each resident has favors, also called tasks, shown as compact flyers on the board's Tasks tab (the tab comes once somebody lives here): some things brought to the task's page from the pack, in as many goes as needed. A favor is shown once the favors before it are done and, for the later ones, once their home has reached a level. Bringing everything changes nothing by itself: the players talk to the villager and pick the favor in the talk, which starts its event, a scene that needs every player who is not resting in bed to be near the villager, and only then is the favor done and what it opens open. Favors are the main way the campaign opens up: they list new villagers on the board, let obstacles be cleared, offer shared buildings and offer each better home. The full list is below.
 - **Home levels.** A tent is raised to a cottage, then a house, then a villa. Each level is offered once the villager's favor for it is done and told of (a "Fixings" favor, different at every level), then costs materials and gold. Each raises the meal they expect, widens their stock and unlocks their finer recipes.
-- **Learning.** Whatever a villager can newly teach (after moving in, and again after each upgrade) must be learned by talking to them, with the **Learn** button in the talk. Until then those recipes cannot be crafted. Lessons belong to each player. Songs are learned on talking, as hearts allow. The People tab marks who has something to teach.
+- **Learning.** A villager's first talk after moving in is an event for everyone present: they introduce themselves and show what they teach. After each home upgrade that gives more to teach, the next talk is another such event. Until it is over those recipes cannot be crafted, by anyone, and afterwards every player knows them. Songs are taught by Lark in the personal event of a level reached. The board marks a villager with an event waiting.
 - **Unhappy villagers.** Three days without a meal closes a villager's shop, lessons, errands and services until they are fed.
 
 | Level | Home | Materials | Gold | Meal they expect |
@@ -181,17 +181,17 @@ Four steam vehicles (tractor, strider, and the others on the workshop page) foll
 | --- | --- |
 | Skills | Six skills, levels 0 to 10, raised by doing; a choice of two perks at levels 5 and 10 |
 | Tools | Copper, then iron, then gold, at the blacksmith (5 bars and money each) |
-| Hearts | 0 to 10 with each villager, per player; gifts, talks, festivals |
-| Presents | At 3, 6 and 9 hearts |
-| Errands | 4 hearts |
-| Companions | 5 hearts |
-| Kindnesses | 6 hearts |
-| Courtship | 8 hearts and a bouquet |
-| Marriage | 10 hearts, a lantern pendant and at least a cabin |
+| Relationship | Stranger to Confidant with each villager, per player; each level is a personal task asked in a talk, once talks, gifts, meals and festivals have built up enough regard, and it brings a personal event |
+| Presents | Friend, Good friend and Confidant |
+| Errands | Friend |
+| Companions | Good friend |
+| Kindnesses | Good friend |
+| Courtship | Close friend and a bouquet |
+| Marriage | Confidant, a lantern pendant and at least a cabin |
 | Children | A married couple with a farmhouse or manor, a week after the wedding |
-| Recipes | Learned from each teacher by talking, per player, and tied to the teacher's home level |
-| Songs | Lark teaches one a talk as hearts allow |
-| Brews | Odile, by hearts; discovered by trying ingredients in a cauldron |
+| Recipes | Shown by each teacher in an event, for everyone, and tied to the teacher's home level |
+| Songs | Lark teaches them, for everyone, in a player's personal event as levels allow |
+| Brews | Odile, by relationship level; discovered by trying ingredients in a cauldron |
 | Achievements | 113 for the settlement |
 | Lost books and founders' pages | Found through the valley's work; shared by everyone |
 

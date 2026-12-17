@@ -1756,7 +1756,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
             if ((spared || !festivals.Join(context, player, villager.Id)) && (awaited || !social.Give(context, player, villager.Id)))
             {
-                social.Talk(context, player, villager.Id);
+                if (!settlement.Teach(context, player, villager.Id))
+                {
+                    social.Talk(context, player, villager.Id);
+                }
             }
         }
 

@@ -3,8 +3,14 @@ namespace Markwardt.TownSim;
 /// <summary>What one villager thinks of one player.</summary>
 internal sealed class Relationship
 {
-    /// <summary>Gets or sets the friendship, 250 to a heart.</summary>
+    /// <summary>Gets or sets the regard everything done with them builds, 250 to a heart; it decides when they offer the personal task for the next level, which is the only way up.</summary>
     public int Points { get; set; }
+
+    /// <summary>Gets or sets how well they know the player, from 0 (a stranger) to 5, which only a personal task raises.</summary>
+    public int Level { get; set; }
+
+    /// <summary>Gets or sets the personal task they have asked of the player, or null.</summary>
+    public PersonalTask? Task { get; set; }
 
     /// <summary>Gets or sets the courtship.</summary>
     public RelationshipStatus Status { get; set; }
@@ -33,9 +39,9 @@ internal sealed class Relationship
     /// <summary>Gets or sets how many of the villager's confidences have been heard.</summary>
     public int Heard { get; set; }
 
-    /// <summary>Gets the whole hearts, from 0 to 10.</summary>
+    /// <summary>Gets what the level counts for in everything that asks how close they are, from 0 to 10: two to a level.</summary>
     [JsonIgnore]
-    public int Hearts => Math.Clamp(Points / 250, 0, 10);
+    public int Hearts => Math.Clamp(Level, 0, 5) * 2;
 
     /// <summary>Gets a value indicating whether they are close enough to give up a day to come along.</summary>
     [JsonIgnore]

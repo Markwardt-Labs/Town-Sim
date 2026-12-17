@@ -258,26 +258,33 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         farmer.Animation.ShouldNotBe("cheer");
     }
 
-    /// <summary>A neighbor with a recipe to show offers to teach it, and the offer is gone once it is learned.</summary>
+    /// <summary>A neighbor who knows the player well enough offers a personal task, which then shows what is carried toward it.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task ATalkOffersALessonUntilItIsLearned()
+    public async Task ATalkOffersAPersonalTaskWhenTheyAreReady()
     {
-        game.Arrive("odile");
-        player.Lessons.Remove("odile");
+        game.Arrive("rowan");
+        player.Relationship("rowan").Level = 1;
         DialoguePanel panel = new(screens, sent.Add);
         TestScene.AddChild(panel);
-        player.Conversation = new Conversation { Villager = "odile", Line = "Hello.", Choices = [], Ticket = 1 };
+        player.Conversation = new Conversation { Villager = "rowan", Line = "Hello.", Choices = [], Ticket = 1 };
 
         panel.Refresh(game.State, player);
         await TestScene.Frames(3);
-        panel.Press($"Learn {screens.Catalog.Recipes.Count(recipe => recipe.Teacher == "odile" && recipe.Home == 0)} recipes");
-        sent.ShouldContain(command => command.Kind == CommandKind.Learn && command.Text == "odile");
+        panel.All<Button>().Select(button => button.Text).ShouldNotContain(text => text.StartsWith("Personal task", StringComparison.Ordinal));
 
-        player.Lessons["odile"] = 1;
+        player.Relationship("rowan").Points = screens.Catalog.Bonds[2].Regard;
+        PersonalTask task = screens.Errands.Personal(screens.Catalog, player, "rowan")!;
+        string item = screens.Catalog.Items[task.Item].Name.ToLowerInvariant();
         panel.Refresh(game.State, player);
         await TestScene.Frames(3);
-        panel.All<Button>().Select(button => button.Text).ShouldNotContain(text => text.StartsWith("Learn", StringComparison.Ordinal));
+        panel.Press($"Personal task: bring {task.Count} {item}");
+        sent.ShouldContain(command => command.Kind == CommandKind.Personal && command.Text == "rowan");
+
+        player.Relationship("rowan").Task = task;
+        panel.Refresh(game.State, player);
+        await TestScene.Frames(3);
+        panel.All<Button>().Select(button => button.Text).ShouldContain($"Bring {task.Count} {item}: 0/{task.Count}");
 
         panel.QueueFree();
         await TestScene.Frames();
@@ -320,6 +327,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         VillagerInfo info = screens.Catalog.Villagers.First(villager => villager.Stock.Count > 0 && screens.Catalog.Errands.Any(errand => errand.Villager == villager.Id));
         game.Arrive(info.Id);
         player.Relationship(info.Id).Points = 2500;
+        player.Relationship(info.Id).Level = 5;
         SubViewport small = new() { Size = new Vector2I(480, 270) };
         TestScene.AddChild(small);
         DialoguePanel panel = new(screens, sent.Add);

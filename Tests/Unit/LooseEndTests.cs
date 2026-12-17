@@ -112,7 +112,7 @@ internal sealed class LooseEndTests(Node testScene) : TestClass(testScene)
     [Test]
     public void SongsAreNotPlayedSittingDown()
     {
-        player.Songs.Add("strider");
+        game.World.Songs.Add("strider");
         player.Activity = PlayerActivity.Sitting;
 
         game.Send(player, CommandKind.PlaySong, text: "strider");

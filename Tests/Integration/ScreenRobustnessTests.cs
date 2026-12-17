@@ -145,7 +145,7 @@ internal sealed class ScreenRobustnessTests(Node testScene) : TestClass(testScen
     [Test]
     public void TheJournalNamesTheDeviceInHand()
     {
-        player.Songs.Add(screens.Catalog.Songs[0].Id);
+        game.World.Songs.Add(screens.Catalog.Songs[0].Id);
         screen.Menu.Open(MenuPage.Journal);
         Tick();
         screen.Menu.Buttons("Play a song (N)").ShouldHaveSingleItem();

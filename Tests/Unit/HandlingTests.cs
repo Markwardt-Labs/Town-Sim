@@ -69,7 +69,7 @@ internal sealed class HandlingTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ASongWithNothingToAddIsKept()
     {
-        player.Songs.Add("strider");
+        game.World.Songs.Add("strider");
         player.StrideUntil = game.State.Phase.BoostEnds;
 
         game.Send(player, CommandKind.PlaySong, text: "strider");

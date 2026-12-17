@@ -136,6 +136,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         game.Arrive("juniper");
         Begin(52, DayPhase.Evening);
         player.Relationship("juniper").Points = 1000;
+        player.Relationship("juniper").Level = 2;
         Cell beside = game.Meet(player, "juniper");
 
         // Nobody else is to hand, or the bread might be offered to them instead.
@@ -316,6 +317,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
     {
         Begin(108, DayPhase.Evening);
         player.Relationship("rowan").Points = 2000;
+        player.Relationship("rowan").Level = 4;
         game.Hold(player, "bouquet");
 
         Join().ShouldBeFalse();

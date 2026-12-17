@@ -108,6 +108,8 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
         menu.Words().ShouldNotContain("Errands");
 
         player.Relationship("rowan").Points = 1000;
+
+        player.Relationship("rowan").Level = 2;
         Refresh();
         menu.Words().ShouldContain("- Rowan, A Proper Frame:");
         menu.Words().ShouldNotContain("A neighbor at 4 hearts");
@@ -129,6 +131,8 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
         menu.Buttons("Hand it over").ShouldBeEmpty();
 
         player.Relationship("rowan").Points = 1000;
+
+        player.Relationship("rowan").Level = 2;
         player.Inventory[20] = new ItemStack { Item = "wood", Count = 150 };
         Refresh();
         menu.Words().ShouldContain("A Proper Frame");
@@ -161,6 +165,8 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
         panel.Buttons("Errand: A Proper Frame").ShouldBeEmpty();
 
         player.Relationship("rowan").Points = 1000;
+
+        player.Relationship("rowan").Level = 2;
         player.Conversation = new Conversation { Villager = "rowan", Line = "Friend.", Ticket = 2 };
         Tick();
         await TestScene.Frames();

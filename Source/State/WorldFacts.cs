@@ -292,6 +292,12 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the brews discovered, which the whole settlement's brew book shows.</summary>
     public HashSet<string> Brews { get; set; } = [];
 
+    /// <summary>Gets or sets what each villager has taught the settlement in their events, as the home level they had at the time, plus one; a villager not listed has taught nothing, and what they taught is known to every player.</summary>
+    public Dictionary<string, int> Lessons { get; set; } = [];
+
+    /// <summary>Gets or sets the songs the settlement has learned, by identifier.</summary>
+    public HashSet<string> Songs { get; set; } = [];
+
     /// <summary>Gets or sets the colours of dye made at least once, which every farmer may then wear.</summary>
     public HashSet<string> Dyes { get; set; } = [];
 

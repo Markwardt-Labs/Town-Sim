@@ -62,6 +62,7 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
         Say("Do you need anything?").ShouldContain("home upgrades");
         Say("How are you settling in?").ShouldStartWith("One day at a time");
         player.Relationship("rowan").Points = 1000;
+        player.Relationship("rowan").Level = 2;
         Say("How are you settling in?").ShouldStartWith("Honestly?");
         Say("bye").ShouldBe("Take care out there.");
         player.Relationship("rowan").Status = RelationshipStatus.Married;
@@ -94,7 +95,9 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
     {
         game.Arrive("rowan", "pell");
         player.Relationship("rowan").Points = 500;
+        player.Relationship("rowan").Level = 1;
         player.Relationship("finn").Points = 500;
+        player.Relationship("finn").Level = 1;
         game.World.Cleared.Add("log");
         game.World.Recruits.Add("sable");
         game.State.Phase = DayPhase.Evening;
@@ -106,7 +109,7 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
         root.GetProperty("phase").GetString().ShouldBe("Evening");
         root.TryGetProperty("time", out _).ShouldBeFalse();
         root.GetProperty("residents")[0].GetProperty("id").GetString().ShouldBe("rowan");
-        root.GetProperty("players")[0].GetProperty("hearts").EnumerateObject().Select(pair => pair.Name).ShouldBe(["rowan"]);
+        root.GetProperty("players")[0].GetProperty("bonds").EnumerateObject().Select(pair => pair.Name).ShouldBe(["rowan"]);
         root.GetProperty("cast").EnumerateArray().Select(entry => entry.GetProperty("id").GetString()).ShouldContain("rowan");
         root.GetProperty("canArriveToday").EnumerateArray().Select(entry => entry.GetString()).ShouldBe(["sable"]);
         root.GetProperty("areasOpen")[0].GetString().ShouldBe("forest");
@@ -164,6 +167,8 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
         Say().ShouldStartWith("I have lost my");
 
         asked.Player.Relationship("rowan").Points = 1000;
+
+        asked.Player.Relationship("rowan").Level = 2;
         Say().ShouldBe(asked.Services.Catalog.Errands.First(errand => errand.Villager == "rowan").Ask);
     }
 

@@ -30,6 +30,7 @@ internal sealed class NeighborMendTests(Node testScene) : TestClass(testScene)
         player.Hat = "crown";
         player.Errands.UnionWith(game.Services.Catalog.Errands.Select(errand => errand.Villager).Where(villager => villager != "samira"));
         player.Relationship("samira").Points = 1000;
+        player.Relationship("samira").Level = 2;
         int slot = 20;
 
         foreach ((string item, int count) in game.Services.Catalog.Errands.Single(errand => errand.Villager == "samira").Needs)

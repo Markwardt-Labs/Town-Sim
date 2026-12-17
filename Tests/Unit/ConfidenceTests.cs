@@ -18,6 +18,7 @@ internal sealed class ConfidenceTests(Node testScene) : TestClass(testScene)
         rowan = game.Meet(player, "rowan");
         game.Hold(player, null);
         player.Relationship("rowan").Points = 500;
+        player.Relationship("rowan").Level = 1;
         List<SceneInfo> told = [.. game.Services.Catalog.Scenes.Where(scene => scene.Villager == "rowan")];
         first = told[0];
         second = told[1];
@@ -44,6 +45,7 @@ internal sealed class ConfidenceTests(Node testScene) : TestClass(testScene)
     public void StrangersHearNothingPrivate()
     {
         player.Relationship("rowan").Points = 479;
+        player.Relationship("rowan").Level = 0;
 
         Talk();
 
@@ -59,6 +61,7 @@ internal sealed class ConfidenceTests(Node testScene) : TestClass(testScene)
     {
         // The day's first talk is counted before the hearts are.
         player.Relationship("rowan").Points = 480;
+        player.Relationship("rowan").Level = 1;
 
         Talk();
 
@@ -122,6 +125,7 @@ internal sealed class ConfidenceTests(Node testScene) : TestClass(testScene)
     public void EachIsToldOnlyOnce()
     {
         player.Relationship("rowan").Points = 2500;
+        player.Relationship("rowan").Level = 5;
 
         Talk();
         player.Conversation!.Line.ShouldBe(first.Line);
@@ -145,6 +149,7 @@ internal sealed class ConfidenceTests(Node testScene) : TestClass(testScene)
     {
         player.Relationship("rowan").Heard = 1;
         player.Relationship("rowan").Points = 1700;
+        player.Relationship("rowan").Level = 3;
 
         Talk();
 

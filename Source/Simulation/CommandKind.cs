@@ -210,14 +210,14 @@ internal enum CommandKind
     /// <summary>Move the started construction (a tent included) or standing building of the project in Text to the area whose top left corner is the tile at (X, Y), where the player was choosing.</summary>
     Relocate,
 
+    /// <summary>Ask the villager being talked to, in Text, for the personal task that would have them know the player better, or, once asked, hand over what it wants, which raises how well they know the player and begins an event for that player alone.</summary>
+    Personal,
+
     /// <summary>Put some of what the player carries into the construction in Text: the item in Target, or "gold" for the purse, Number of it, or as much as it needs if Number is 0.</summary>
     Deposit,
 
     /// <summary>Give the villager in Text what they ask before their home is raised, from the pack: Number of it, or as many as are wanted if Number is 0. Needs the message board.</summary>
     Provide,
-
-    /// <summary>Have the villager being talked to, in Text, show the player how to make what they have newly come to know.</summary>
-    Learn,
 
     /// <summary>Begin the event of the finished task in Text with the villager being talked to; it starts only when every player who is not resting is by them.</summary>
     Tell,

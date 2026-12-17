@@ -63,10 +63,11 @@ internal sealed class SharedMenuTests(Node testScene) : TestClass(testScene)
     {
         game.Arrive("juniper");
 
+        host.State.World.Lessons["juniper"] = int.MaxValue;
+
         foreach (PlayerState known in host.State.Players.Values)
         {
             known.Seen.UnionWith(game.Services.Catalog.Items.Keys);
-            known.Lessons["juniper"] = int.MaxValue;
         }
 
         Pump();

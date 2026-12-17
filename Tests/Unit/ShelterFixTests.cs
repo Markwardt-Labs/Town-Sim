@@ -65,7 +65,7 @@ internal sealed class ShelterFixTests(Node testScene) : TestClass(testScene)
 
     private void Play()
     {
-        player.Songs.Add("herding");
+        game.World.Songs.Add("herding");
         game.Send(player, CommandKind.PlaySong, text: "herding");
     }
 }

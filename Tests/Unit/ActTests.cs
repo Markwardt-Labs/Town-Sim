@@ -70,7 +70,7 @@ internal sealed class ActTests(Node testScene) : TestClass(testScene)
     [Test]
     public void PlayingASongIsAnActForItsLength()
     {
-        player.Songs.Add("strider");
+        game.World.Songs.Add("strider");
 
         game.Send(player, CommandKind.PlaySong, text: "strider");
 

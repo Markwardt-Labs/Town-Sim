@@ -113,6 +113,7 @@ internal sealed class CaravanMasterTests(Node testScene) : TestClass(testScene)
         List<SceneInfo> scenes = [.. game.Services.Catalog.Scenes.Where(scene => scene.Villager == "samira")];
         Cell cell = game.Meet(player, "samira");
         player.Relationship("samira").Points = 480;
+        player.Relationship("samira").Level = 1;
 
         game.Send(player, CommandKind.Interact, cell);
 
@@ -122,6 +123,7 @@ internal sealed class CaravanMasterTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Reply, text: scenes[0].Warm);
         game.Send(player, CommandKind.EndTalk);
         player.Relationship("samira").Points = 1750;
+        player.Relationship("samira").Level = 4;
         game.Send(player, CommandKind.Interact, cell);
 
         player.Conversation!.Line.ShouldBe(scenes[1].Line);
@@ -134,6 +136,7 @@ internal sealed class CaravanMasterTests(Node testScene) : TestClass(testScene)
     {
         game.Meet(player, "samira");
         player.Relationship("samira").Points = 1000;
+        player.Relationship("samira").Level = 2;
 
         foreach ((string item, int count) in game.Services.Catalog.Errands.Single(errand => errand.Villager == "samira").Needs)
         {

@@ -1,13 +1,10 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of lessons learned by talking to neighbors.</summary>
+/// <summary>Tests of the events in which neighbors introduce themselves and show how to make things.</summary>
 internal sealed class LessonTests(Node testScene) : TestClass(testScene)
 {
     private TestGame game = null!;
     private PlayerState player = null!;
-
-    private ISettlement Settlement
-        => game.Services.Settlement;
 
     /// <summary>Starts a world.</summary>
     [Setup]
@@ -17,46 +14,53 @@ internal sealed class LessonTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
-    /// <summary>A recipe from a neighbor is unknown until the neighbor is talked to, and a better home means more to learn.</summary>
+    /// <summary>A new neighbor introduces themselves on the first talk and shows the first recipes, which then everyone knows.</summary>
     [Test]
-    public void RecipesAreLearnedByTalking()
+    public void TheFirstTalkIsAnIntroductionThatTeachesEveryone()
     {
-        game.Arrive("odile");
-        player.Lessons.Clear();
+        Cell cell = Meet("odile");
+        game.World.Lessons.Remove("odile");
+        PlayerState friend = game.Simulation.Join("Bo");
+        game.Stand(friend, new Cell(cell.X + 1, cell.Y));
         RecipeInfo first = game.Services.Catalog.Recipes.First(recipe => recipe.Teacher == "odile" && recipe.Home == 0);
         RecipeInfo later = game.Services.Catalog.Recipes.First(recipe => recipe.Teacher == "odile" && recipe.Home == 1);
 
-        first.KnownBy(player).ShouldBeFalse();
-        Settlement.Teaches(game.Context, player, "odile").ShouldBeTrue();
-        Settlement.Learn(game.Context, player, "odile");
-        first.KnownBy(player).ShouldBeFalse("a lesson needs a conversation");
+        first.KnownBy(game.State).ShouldBeFalse();
+        game.Send(player, CommandKind.Interact, cell);
 
-        player.Conversation = new Conversation { Villager = "odile", Choices = ["Yes"] };
-        Settlement.Learn(game.Context, player, "odile");
-        first.KnownBy(player).ShouldBeTrue();
-        later.KnownBy(player).ShouldBeFalse();
-        player.Conversation.Choices.ShouldBeEmpty();
-        player.Conversation.Line.ShouldContain("shows you how to make");
-        Settlement.Teaches(game.Context, player, "odile").ShouldBeFalse();
+        player.Conversation!.Staged.ShouldBeTrue();
+        player.Conversation.Line.ShouldContain("Hello, I am Odile");
+        friend.Conversation!.Staged.ShouldBeTrue();
+        first.KnownBy(game.State).ShouldBeFalse("it is known once the event is over");
 
-        game.State.Villagers["odile"].HomeTier = 1;
-        Settlement.Teaches(game.Context, player, "odile").ShouldBeTrue();
-        Settlement.Lessons(game.Context, player, "odile").ShouldContain(later);
-        Settlement.Learn(game.Context, player, "odile");
-        later.KnownBy(player).ShouldBeTrue();
+        Finish();
+
+        first.KnownBy(game.State).ShouldBeTrue();
+        later.KnownBy(game.State).ShouldBeFalse();
+        player.Conversation.ShouldBeNull();
+        friend.Conversation.ShouldBeNull();
+        game.Services.Settlement.Waits(game.Context, "odile").ShouldBeFalse();
     }
 
-    /// <summary>What one player learned is not known to another.</summary>
+    /// <summary>A better home gives a neighbor more to show, in an event of its own, and only once.</summary>
     [Test]
-    public void LessonsBelongToEachPlayer()
+    public void ABetterHomeBringsAnotherLesson()
     {
-        game.Arrive("odile");
-        PlayerState friend = game.Simulation.Join("Bo");
-        friend.Lessons.Clear();
-        RecipeInfo first = game.Services.Catalog.Recipes.First(recipe => recipe.Teacher == "odile" && recipe.Home == 0);
+        Cell cell = Meet("odile");
+        RecipeInfo later = game.Services.Catalog.Recipes.First(recipe => recipe.Teacher == "odile" && recipe.Home == 1);
 
-        first.KnownBy(player).ShouldBeTrue();
-        first.KnownBy(friend).ShouldBeFalse();
+        game.World.Lessons["odile"] = 1;
+        game.Services.Settlement.Waits(game.Context, "odile").ShouldBeFalse();
+        game.State.Villagers["odile"].HomeTier = 1;
+        game.Services.Settlement.Waits(game.Context, "odile").ShouldBeTrue();
+        game.Services.Settlement.Lessons(game.Context, "odile").ShouldContain(later);
+
+        game.Send(player, CommandKind.Interact, cell);
+        player.Conversation!.Line.ShouldContain("my home is finished");
+        Finish();
+
+        later.KnownBy(game.State).ShouldBeTrue();
+        game.Services.Settlement.Waits(game.Context, "odile").ShouldBeFalse();
     }
 
     /// <summary>A dish cannot be made before the neighbor who knows it has shown how.</summary>
@@ -65,16 +69,32 @@ internal sealed class LessonTests(Node testScene) : TestClass(testScene)
     {
         game.Arrive("rowan");
         RecipeInfo chest = game.Services.Catalog.Recipes.First(recipe => recipe.Output == "chest");
-        player.Lessons.Clear();
+        game.World.Lessons.Remove("rowan");
         game.Bench(player);
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 30);
 
         game.Send(player, CommandKind.Craft, number: 1, text: "chest");
         player.Inventory.CountOf("chest").ShouldBe(0);
 
-        player.Lessons["rowan"] = 1;
+        game.World.Lessons["rowan"] = 1;
         game.Send(player, CommandKind.Craft, number: 1, text: "chest");
         player.Inventory.CountOf("chest").ShouldBe(1);
         chest.Teacher.ShouldBe("rowan");
+    }
+
+    private Cell Meet(string villager)
+    {
+        Cell cell = game.Meet(player, villager);
+        game.Send(player, CommandKind.EndTalk);
+        game.Hold(player, null);
+        return cell;
+    }
+
+    private void Finish()
+    {
+        for (int step = 0; step < 20 && player.Conversation is { Staged: true }; step++)
+        {
+            game.Send(player, CommandKind.Reply, text: "Continue");
+        }
     }
 }

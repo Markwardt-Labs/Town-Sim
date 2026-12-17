@@ -171,9 +171,11 @@ internal sealed class SocialTests(Node testScene) : TestClass(testScene)
     {
         Gift("bouquet");
         player.Relationship("rowan").Status.ShouldBe(RelationshipStatus.None);
-        game.Messages.ShouldContain("Rowan is not ready for that yet (8 hearts).");
+        game.Messages.ShouldContain("Rowan is not ready for that yet (close friend).");
 
         player.Relationship("rowan").Points = 2000;
+
+        player.Relationship("rowan").Level = 4;
         game.State.Villagers["rowan"].Partner = "someone";
         Gift("bouquet");
         game.Messages.ShouldContain("Rowan's heart is already spoken for.");
@@ -194,6 +196,7 @@ internal sealed class SocialTests(Node testScene) : TestClass(testScene)
         Relationship bond = player.Relationship("rowan");
         bond.Status = RelationshipStatus.Dating;
         bond.Points = 2500;
+        bond.Level = 5;
 
         Gift("lantern_pendant");
         bond.Status.ShouldBe(RelationshipStatus.Dating);
@@ -211,6 +214,7 @@ internal sealed class SocialTests(Node testScene) : TestClass(testScene)
         Relationship other = player.Relationship("finn");
         other.Status = RelationshipStatus.Dating;
         other.Points = 2500;
+        other.Level = 5;
         game.State.Villagers["rowan"].X = 5;
         Gift("lantern_pendant");
         other.Status.ShouldBe(RelationshipStatus.Dating);
@@ -224,7 +228,7 @@ internal sealed class SocialTests(Node testScene) : TestClass(testScene)
         game.Services.Social.Befriend(player, "rowan", -50);
         player.Relationship("rowan").Points.ShouldBe(0);
         game.Services.Social.Befriend(player, "rowan", 99999);
-        player.Relationship("rowan").Hearts.ShouldBe(10);
+        player.Relationship("rowan").Points.ShouldBe(2500);
 
         game.Meet(player, "finn");
         game.World.Festival = "Gathering";

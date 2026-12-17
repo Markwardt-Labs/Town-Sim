@@ -143,6 +143,7 @@ internal sealed class NeighborsTests(Node testScene) : TestClass(testScene)
     private void Talk(string villager, int points)
     {
         player.Relationship(villager).Points = points;
+        player.Relationship(villager).Level = points / 500;
         player.Conversation = new Conversation { Villager = villager, Line = "Hello.", Ticket = 1 };
     }
 

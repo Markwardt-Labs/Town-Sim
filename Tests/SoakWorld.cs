@@ -272,7 +272,7 @@ internal sealed class SoakWorld : IDisposable
 
         foreach (VillagerInfo info in Catalog.Villagers)
         {
-            player.Lessons[info.Id] = int.MaxValue;
+            State.World.Lessons[info.Id] = int.MaxValue;
         }
 
         Supply(player, recipe.Ingredients);
@@ -812,6 +812,7 @@ internal sealed class SoakWorld : IDisposable
         Hold(player, random.Next(2) == 0 && info.Loved.Count > 0 ? Any<string>([.. info.Loved]) : Any<ItemInfo>([.. Catalog.Items.Values]).Id, random.Next(1, 5));
         player.Stowed = random.Next(2) == 0;
         player.Relationship(friend.Id).Points = Math.Max(player.Relationship(friend.Id).Points, random.Next(0, 2600));
+        player.Relationship(friend.Id).Level = Math.Max(player.Relationship(friend.Id).Level, random.Next(0, 6));
         Act(player, CommandKind.Interact, new Cell((int)friend.X, (int)friend.Y));
 
         for (int reply = 0; reply < 3 && player.Conversation is { Choices.Count: > 0 } talk; reply++)
@@ -1015,7 +1016,7 @@ internal sealed class SoakWorld : IDisposable
                 break;
             case CommandKind.PlaySong:
                 text = Word("Songs");
-                player.Songs.Add(text);
+                State.World.Songs.Add(text);
                 break;
             case CommandKind.ChoosePerk:
                 text = Word("Perks");

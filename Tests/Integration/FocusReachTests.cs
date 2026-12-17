@@ -304,11 +304,11 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
             player.Practice[skill] = 1000000;
         }
 
-        player.Songs.UnionWith(screens.Catalog.Songs.Select(song => song.Id));
+        game.World.Songs.UnionWith(screens.Catalog.Songs.Select(song => song.Id));
 
         foreach (VillagerInfo info in screens.Catalog.Villagers)
         {
-            player.Relationships[info.Id] = new Relationship { Points = 1500 };
+            player.Relationships[info.Id] = new Relationship { Points = 1500, Level = 3 };
         }
 
         (Cell Cell, string Item)[] placed = [(TestAt.Of("settlement", 30, 24), "chest"), (TestAt.Of("settlement", 31, 24), "harvest_golem"), (TestAt.Of("settlement", 32, 24), "signpost"), (TestAt.Of("settlement", 33, 24), "cauldron"), (TestAt.Of("settlement", 34, 24), "waystone"), (TestAt.Of("settlement", 35, 24), "waystone")];

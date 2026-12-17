@@ -29,6 +29,7 @@ internal sealed class NeighborScreensTests(Node testScene) : TestClass(testScene
         PlayerState player = game.Player;
         game.Arrive("rowan");
         player.Relationship("rowan").Points = 2000;
+        player.Relationship("rowan").Level = 4;
         player.Conversation = new Conversation { Villager = "rowan", Line = "Friend.", Ticket = 1 };
         FakeSession session = new() { State = game.State, PlayerId = player.Id, IsHost = true };
         GameScreen screen = new(screens, session, false);

@@ -40,6 +40,7 @@ internal sealed class FriendshipTests(Node testScene) : TestClass(testScene)
     {
         Birthday(game.Services.Catalog.Villager("rowan")!);
         player.Relationship("rowan").Points = 500;
+        player.Relationship("rowan").Level = 1;
         game.Hold(player, "slime_gel");
 
         Give().ShouldBeTrue();
@@ -92,12 +93,14 @@ internal sealed class FriendshipTests(Node testScene) : TestClass(testScene)
         VillagerInfo info = game.Services.Catalog.Villager("rowan")!;
         Relationship bond = player.Relationship("rowan");
         bond.Points = 700;
+        bond.Level = 1;
         Talk();
         bond.Rewarded.ShouldBe(0);
 
         foreach ((int turn, int points) in (ReadOnlySpan<(int, int)>)[(0, 750), (1, 1500), (2, 2250)])
         {
             bond.Points = points;
+            bond.Level = ((points / 250) + 1) / 2;
             int before = player.Inventory.CountOf(info.Presents[turn].Item);
 
             Talk();
@@ -108,6 +111,8 @@ internal sealed class FriendshipTests(Node testScene) : TestClass(testScene)
         }
 
         bond.Points = 2500;
+
+        bond.Level = 5;
         Talk();
         bond.Rewarded.ShouldBe(3);
         game.Messages.ShouldContain("Rowan gave you Wood x50.");
@@ -118,6 +123,7 @@ internal sealed class FriendshipTests(Node testScene) : TestClass(testScene)
     public void TheTalkThatEarnsTheHeartCounts()
     {
         player.Relationship("rowan").Points = 730;
+        player.Relationship("rowan").Level = 2;
 
         Talk();
 
@@ -129,6 +135,7 @@ internal sealed class FriendshipTests(Node testScene) : TestClass(testScene)
     public void OwedPresentsComeOneByOne()
     {
         player.Relationship("rowan").Points = 2500;
+        player.Relationship("rowan").Level = 5;
 
         Talk();
         player.Relationship("rowan").Rewarded.ShouldBe(1);
@@ -146,6 +153,8 @@ internal sealed class FriendshipTests(Node testScene) : TestClass(testScene)
         }
 
         player.Relationship("rowan").Points = 750;
+
+        player.Relationship("rowan").Level = 2;
 
         Talk();
 

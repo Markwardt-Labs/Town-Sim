@@ -22,7 +22,7 @@ internal sealed class Songs(IActions actions) : ISongs
     /// <inheritdoc />
     public void Play(ISimContext context, PlayerState player, string song)
     {
-        if (context.Catalog.Songs.FirstOrDefault(known => known.Id == song) is not { } info || !player.Songs.Contains(info.Id)
+        if (context.Catalog.Songs.FirstOrDefault(known => known.Id == song) is not { } info || !context.State.World.Songs.Contains(info.Id)
             || player.Conversation is not null)
         {
             return;
