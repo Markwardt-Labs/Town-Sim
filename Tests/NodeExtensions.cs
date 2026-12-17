@@ -34,7 +34,7 @@ internal static class NodeExtensions
         /// <param name="text">The words.</param>
         /// <returns>The buttons.</returns>
         public List<Button> Buttons(string text)
-            => [.. node.All<Button>().Where(button => button.Text == text)];
+            => [.. node.All<Button>().Where(button => button.Text == text || (button.Text.Length == 0 && button.TooltipText == text))];
 
         /// <summary>Presses the first button with some words.</summary>
         /// <param name="text">The words.</param>

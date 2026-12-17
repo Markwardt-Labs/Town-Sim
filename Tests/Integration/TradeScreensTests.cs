@@ -107,7 +107,7 @@ internal sealed class TradeScreensTests(Node testScene) : TestClass(testScene)
     {
         menu.Open(MenuPage.Pack);
         Refresh();
-        menu.Press("Sort pack (hotbar stays)");
+        menu.Press("Sort");
         sent.ShouldHaveSingleItem().Kind.ShouldBe(CommandKind.Sort);
 
         Cell post = TestAt.Of("settlement", 15, 34);
@@ -118,7 +118,7 @@ internal sealed class TradeScreensTests(Node testScene) : TestClass(testScene)
         Refresh();
         await TestScene.Frames();
         menu.Press("Add to stacks");
-        menu.Press("Sort chest");
+        menu.Press("Sort");
 
         sent.ShouldContain(command => command.Kind == CommandKind.ChestStack && command.Cell == post);
         sent.ShouldContain(command => command.Kind == CommandKind.Sort && command.Cell == post && command.Number == 1);

@@ -24789,6 +24789,7 @@ static partial class Art
         Add("ui_checked", Check(true));
         Add("ui_lock", Lock(true));
         Add("ui_unlock", Lock(false));
+        Add("ui_sort", Sorting());
         Add("ui_tab", Framed(10, outline, [("b8883a", "5c3c14"), ("9a6c28", "6c4618")], "80581e"));
         Add("ui_tab_hover", Framed(10, outline, [("e0b45c", "5c3c14"), ("c48e3a", "7c5220")], "a67426"));
         Add("ui_tab_selected", Framed(10, outline, [("efcf7a", "a8782a"), ("c8963c", "7e5220")], deep));
@@ -25312,6 +25313,19 @@ static partial class Art
             ? ["........", "..1111..", ".1....1.", ".1....1.", ".222222.", ".233332.", ".234432.", ".233332.", ".222222."]
             : ["..1111..", ".1....1.", ".1......", ".1......", ".222222.", ".233332.", ".234432.", ".233332.", ".222222."];
         c.Stamp(0, 0, With(('1', metal), ('2', rim), ('3', body), ('4', hole)), rows);
+        return c;
+    }
+
+    private static Canvas Sorting()
+    {
+        Canvas c = New(10, 9);
+        int[] lengths = [9, 7, 5, 3];
+
+        for (int bar = 0; bar < lengths.Length; bar++)
+        {
+            c.Rect(0, 1 + (bar * 2), lengths[bar], 1, "f6efd2");
+        }
+
         return c;
     }
 

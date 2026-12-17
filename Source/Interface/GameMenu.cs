@@ -122,7 +122,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         foreach (MenuPage page in Tabbed())
         {
-            Button tab = ui.Tab(page.ToString(), services.Art.Get(TabIcon(page)), () => Open(page));
+            Button tab = ui.Tab(page.ToString(), () => Open(page));
             tabButtons[page] = tab;
             tabs.AddChild(tab);
         }
@@ -719,17 +719,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         return Page == MenuPage.Pause ? now.Append(status).ToString() : now.ToString();
     }
 
-    private string TabIcon(MenuPage page)
-        => page switch
-        {
-            MenuPage.Pack => "item_chest",
-            MenuPage.Self => "heart",
-            MenuPage.Journal => "icon_book",
-            MenuPage.Relationships => "icon_friends",
-            MenuPage.Calendar => "icon_festival",
-            _ => "item_treasure_map",
-        };
-
     // The calendar and map tabs come once a neighbor has come.
     private bool Unlocked(MenuPage page)
         => page switch
@@ -1089,7 +1078,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         // Sorting moves things about, so anything picked up is put down first.
-        Button sort = services.Ui.Button("Sort pack (hotbar stays)", () =>
+        Button sort = services.Ui.IconButton("ui_sort", "Sort", () =>
         {
             picked = -1;
             send(new PlayerCommand { Kind = CommandKind.Sort });
@@ -3190,7 +3179,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Grid(page, self.Inventory, slot => send(new PlayerCommand { Kind = CommandKind.ChestPut, X = chest.X, Y = chest.Y, Number = slot }));
         HBoxContainer tidying = services.Ui.Row();
         tidying.AddChild(services.Ui.Button("Add to stacks", () => send(new PlayerCommand { Kind = CommandKind.ChestStack, X = chest.X, Y = chest.Y })));
-        tidying.AddChild(services.Ui.Button(box.Item == "chest" ? "Sort chest" : "Sort", () => send(new PlayerCommand { Kind = CommandKind.Sort, X = chest.X, Y = chest.Y, Number = 1 })));
+        tidying.AddChild(services.Ui.IconButton("ui_sort", "Sort", () => send(new PlayerCommand { Kind = CommandKind.Sort, X = chest.X, Y = chest.Y, Number = 1 })));
         page.AddChild(tidying);
     }
 

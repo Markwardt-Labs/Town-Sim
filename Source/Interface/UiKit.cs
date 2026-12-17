@@ -90,12 +90,18 @@ internal interface IUiKit
     /// <returns>The box.</returns>
     PanelContainer Inset();
 
-    /// <summary>Makes a wooden tab with a picture beside its name, for a row of pages; its words are shown small.</summary>
+    /// <summary>Makes a wooden tab with only the name of its page, for a row of pages; its words are shown small.</summary>
     /// <param name="text">The name of the page.</param>
-    /// <param name="icon">The picture.</param>
     /// <param name="pressed">What it does.</param>
     /// <returns>The button.</returns>
-    Button Tab(string text, Texture2D icon, Action pressed);
+    Button Tab(string text, Action pressed);
+
+    /// <summary>Makes a button that is only a picture.</summary>
+    /// <param name="icon">The name of the picture in the atlas.</param>
+    /// <param name="name">What the button does, in a word, which a hover shows.</param>
+    /// <param name="pressed">What it does.</param>
+    /// <returns>The button.</returns>
+    Button IconButton(string icon, string name, Action pressed);
 
     /// <summary>Makes a row of small hearts, the first ones full.</summary>
     /// <param name="filled">How many are full.</param>
@@ -298,14 +304,22 @@ internal sealed class UiKit(IArt art) : IUiKit
         => new() { Theme = Theme, ThemeTypeVariation = "Inset" };
 
     /// <inheritdoc />
-    public Button Tab(string text, Texture2D icon, Action pressed)
+    public Button Tab(string text, Action pressed)
     {
         Button tab = Button(text, pressed);
         tab.ThemeTypeVariation = "Tab";
-        tab.Icon = icon;
         tab.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         Letter(tab, 6);
         return tab;
+    }
+
+    /// <inheritdoc />
+    public Button IconButton(string icon, string name, Action pressed)
+    {
+        Button button = Button("", pressed);
+        button.Icon = art.Get(icon);
+        button.TooltipText = name;
+        return button;
     }
 
     /// <inheritdoc />
@@ -465,7 +479,6 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetStylebox("pressed", "Tab", Frame("ui_tab_selected", 3, 2));
         built.SetStylebox("disabled", "Tab", Frame("ui_tab", 3, 2));
         built.SetStylebox("focus", "Tab", Ring(new Color(1, 0.95f, 0.6f), 1, 2));
-        built.SetConstant("icon_max_width", "Tab", 16);
         built.SetConstant("h_separation", "Tab", 2);
         built.SetTypeVariation("TabSelected", "Tab");
         built.SetStylebox("normal", "TabSelected", Frame("ui_tab_selected", 3, 2));
