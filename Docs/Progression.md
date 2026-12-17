@@ -4,7 +4,7 @@ How a campaign opens up, from the first tent to the last unlock: what gates each
 
 ## The shape of a campaign
 
-1. **Start.** A tent, a workbench beside it, an axe, a pickaxe and parsnip seeds. Only the Pack, Self and Journal tabs exist. The message board stands in the square.
+1. **Start.** A tent, a workbench beside it, an axe and a pickaxe, with no farming: the hoe and watering can are Marigold's to teach and the seeds come with her. Only the Pack, Self and Journal tabs exist. The message board stands in the square.
 2. **Settle.** Recruit villagers from the board as the neighbors before them move in, and feed them. Villagers teach recipes, sell goods, open areas and raise the settlement's tier.
 3. **Open the valley.** Villagers clear obstacles, each opening an area with its own resources, creatures and villager.
 4. **Go deeper.** The mine, the barrow and the Undervault give the materials for great works, which in turn open the sky, vehicles and automation.
@@ -20,21 +20,23 @@ A step completes once its counter has reached its target, whatever order things 
 | 2 | Gather wood | 20 wood | |
 | 3 | Break stone | 15 stone | |
 | 4 | Gather fiber | 10 fiber | |
-| 5 | Make a hoe | 1 hoe crafted | |
-| 6 | Make a watering can | 1 can crafted | |
-| 7 | Plant parsnips | 6 planted | |
-| 8 | Harvest parsnips | 6 harvested | |
-| 9 | Put up a home | 1 tent built | |
-| 10 | Recruit a neighbor | 1 recruited | People and Calendar tabs; the recruit's followers are listed |
-| 11 | Welcome three neighbors | 3 residents | |
-| 12 | Build a thriving settlement | 8 residents | |
-| 13 | Better homes | 1 home upgrade | |
-| 14 | Feed the town | 30 meals given | |
-| 15 | Raise the tavern | Tavern built | |
-| 16 | Welcome twelve neighbors | 12 residents | |
-| 17 | Open the market | Market built | |
-| 18 | Five finer homes | 5 home upgrades | |
-| 19 | A home for everyone | 20 residents | |
+| 5 | Put up a home | 1 tent built | |
+| 6 | Gather berries | 6 berries gathered | |
+| 7 | Recruit a neighbor | 1 recruited | People and Calendar tabs; the recruit's followers are listed |
+| 8 | Welcome Marigold | Marigold lives here | Farming: she teaches the hoe and watering can, and brings parsnip seeds |
+| 9 | Make a hoe | 1 hoe crafted | |
+| 10 | Make a watering can | 1 can crafted | |
+| 11 | Plant parsnips | 6 planted | |
+| 12 | Harvest parsnips | 6 harvested | |
+| 13 | Welcome three neighbors | 3 residents | |
+| 14 | Build a thriving settlement | 8 residents | |
+| 15 | Better homes | 1 home upgrade | |
+| 16 | Feed the town | 30 meals given | |
+| 17 | Raise the tavern | Tavern built | |
+| 18 | Welcome twelve neighbors | 12 residents | |
+| 19 | Open the market | Market built | |
+| 20 | Five finer homes | 5 home upgrades | |
+| 21 | A home for everyone | 20 residents | |
 
 ## Tabs and menus
 
@@ -61,7 +63,7 @@ The tier is checked as things change and announced when it rises. Each tier deco
 
 ## Villagers
 
-A villager is on the board once the neighbors who come before them live here ("Listed after") and the favor that brings them is done (see the favors below); Rowan and Marigold are listed from the start. A home can be put up, wherever the player places it, as soon as they are listed, but they are asked to move in, and do so the next morning, only once the sign has its materials and supplies and what they wait for ("Moves in once") has happened. Then they need a meal a day.
+Until Marigold lives here nothing needs a crop: the first neighbors' supplies are blackberries (from bushes cut with the axe and from briars that come up in the square all year), and the later ones that come from Rowan, Pell and their followers ask for berries too, where those from Marigold's line ask for bread. A villager is on the board once the neighbors who come before them live here ("Listed after") and the favor that brings them is done (see the favors below); Rowan and Marigold are listed from the start. A home can be put up, wherever the player places it, as soon as they are listed, but they are asked to move in, and do so the next morning, only once the sign has its materials and supplies and what they wait for ("Moves in once") has happened. Then they need a meal a day.
 
 | Villager | Listed after | Moves in once | Teaches or opens |
 | --- | --- | --- | --- |
@@ -234,7 +236,7 @@ Done in order down each villager's list. A favor marked "after" waits for the on
 | Marigold | Fixings for a house (once the home is a cottage) | strawberry x8 | Marigold's house |
 | Marigold | Fixings for a villa (once the home is a house) | melon x5 | Marigold's villa |
 | Pell | Supplies for a letter press | fiber x10, stone x5 | Finn is listed on the board |
-| Pell | Fixings for a cottage | carrot x5 | Pell's cottage |
+| Pell | Fixings for a cottage | blackberry x5 | Pell's cottage |
 | Pell | Fixings for a house (once the home is a cottage) | cherry x4 | Pell's house |
 | Pell | Fixings for a villa (once the home is a house) | coffee cup x2 | Pell's villa |
 | Bram | Tools for the rockslide | wood x30, stone x20 | Rockslide |

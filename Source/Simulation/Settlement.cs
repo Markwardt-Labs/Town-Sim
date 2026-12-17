@@ -553,7 +553,9 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
     /// <inheritdoc />
     public int Progress(ISimContext context, MissionInfo mission)
-        => mission.Counter == "residents" ? context.State.Villagers.Values.Count(villager => villager.Arrived) : context.State.World.Total(mission.Counter);
+        => mission.Counter == "residents" ? context.State.Villagers.Values.Count(villager => villager.Arrived)
+            : mission.Counter.StartsWith("here_", StringComparison.Ordinal) ? context.State.Villagers.GetValueOrDefault(mission.Counter["here_".Length..]) is { Arrived: true } ? 1 : 0
+            : context.State.World.Total(mission.Counter);
 
     /// <inheritdoc />
     public void Advance(ISimContext context)

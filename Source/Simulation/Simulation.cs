@@ -230,8 +230,6 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 context.Give(player, tool);
             }
 
-            context.Give(player, "parsnip_seeds", 12);
-
             context.State.Players[id] = player;
             MapState farm = context.State.MapOf("settlement")!;
             player.Map = farm.Id;
@@ -1427,6 +1425,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             if (distance < 0.8f)
             {
                 taker.Inventory.Add(info, drop.Count);
+
+                if (drop.Item == "blackberry")
+                {
+                    context.State.World.Count("berries", drop.Count);
+                }
+
                 context.State.Drops.Remove(drop);
                 context.Events.Add(new SimEvent { Kind = SimEventKind.Sound, Player = taker.Id, Text = "pickup", Map = taker.Map, X = taker.X, Y = taker.Y });
             }

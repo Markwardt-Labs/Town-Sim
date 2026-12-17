@@ -183,25 +183,25 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Begin, text: "tent_pell");
         settlement.Plots(game.Context).Single(plot => plot.Id == "tent_pell").Started.ShouldBeTrue();
         game.Send(player, CommandKind.Build, text: "tent_pell");
-        game.Messages.ShouldContain("Tent for Pell still needs wood x6, fiber x5, parsnip x3.");
+        game.Messages.ShouldContain("Tent for Pell still needs wood x6, fiber x5, blackberry x4.");
         game.Farm.Buildings.ShouldNotContain(building => building.Id == "house_pell");
 
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 6);
         player.Inventory.Add(game.Services.Catalog.Items["fiber"], 5);
-        player.Inventory.Remove("parsnip", player.Inventory.CountOf("parsnip"));
+        player.Inventory.Remove("blackberry", player.Inventory.CountOf("blackberry"));
         game.Send(player, CommandKind.Build, text: "tent_pell");
-        game.Messages.ShouldContain("Tent for Pell still needs parsnip x3.");
+        game.Messages.ShouldContain("Tent for Pell still needs blackberry x4.");
         game.Farm.Buildings.ShouldNotContain(building => building.Id == "house_pell");
 
-        player.Inventory.Add(game.Services.Catalog.Items["parsnip"], 3);
+        player.Inventory.Add(game.Services.Catalog.Items["blackberry"], 4);
         game.Send(player, CommandKind.Build, text: "tent_pell");
         game.Farm.Buildings.ShouldContain(building => building.Id == "house_pell");
         player.Visiting = null;
         game.World.Total("tents").ShouldBe(1);
         settlement.Plots(game.Context).ShouldNotContain(plot => plot.Id == "tent_pell");
         game.World.Recruits.ShouldBe(["pell"]);
-        player.Inventory.CountOf("parsnip").ShouldBe(0, "the supplies are put into the site");
-        pell.Supplies.ShouldContainKey("parsnip");
+        player.Inventory.CountOf("blackberry").ShouldBe(0, "the supplies are put into the site");
+        pell.Supplies.ShouldContainKey("blackberry");
 
         game.State.Villagers["pell"].Arrived.ShouldBeFalse();
         game.Sleep();
@@ -240,15 +240,17 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         offered.ShouldContain("well");
     }
 
-    /// <summary>The first neighbors ask only for what the first steps can supply: wood, stone, fiber and the parsnips the starting seeds grow.</summary>
+    /// <summary>The first neighbors ask only for what can be gathered at the start: wood, stone, fiber and blackberries, with no crop at all.</summary>
     [Test]
     public void TheFirstNeighborsAskForWhatTheStartSupplies()
     {
         IEnumerable<RecruitInfo> first = game.Services.Catalog.Recruits.Where(recruit => recruit.Villager is "rowan" or "marigold" or "pell");
 
-        first.SelectMany(recruit => recruit.Supplies.Keys.Concat(recruit.Tent.Keys)).Distinct().ShouldBeSubsetOf(["wood", "stone", "fiber", "parsnip"]);
-        first.ShouldAllBe(recruit => recruit.Supplies.ContainsKey("parsnip"));
-        game.Services.Catalog.Crops["parsnip"].Seasons.ShouldContain(Season.Spring);
+        first.SelectMany(recruit => recruit.Supplies.Keys.Concat(recruit.Tent.Keys)).Distinct().ShouldBeSubsetOf(["wood", "stone", "fiber", "blackberry"]);
+        first.ShouldAllBe(recruit => recruit.Supplies.ContainsKey("blackberry"));
+
+        IEnumerable<string> lineage = ["rowan", "pell", "marigold", "bram", "sable", "finn", "tamsin", "orrin", "samira", "halvard", "yarrow", "teasel"];
+        game.Services.Catalog.Recruits.Where(recruit => lineage.Contains(recruit.Villager)).ShouldAllBe(recruit => !recruit.Supplies.ContainsKey("bread") && !recruit.Supplies.ContainsKey("parsnip"), "nothing before Marigold needs a farmed food");
     }
 
     /// <summary>Using the message board counts as reading it, which is the first mission.</summary>
@@ -454,12 +456,42 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Services.Settlement.Plots(game.Context).ShouldNotContain(plot => plot.Id == "upgrade_bram");
     }
 
+    /// <summary>Blackberries gathered, from the ground or a briar, are counted for the mission, and the square grows more every morning, winter included.</summary>
+    [Test]
+    public void BerriesAreCountedAndAlwaysComeUp()
+    {
+        game.Stand(player, TestAt.Of("settlement", 20, 20));
+        game.Context.Drop("blackberry", 2, player.Map, player.X, player.Y);
+        game.Run(0.5f);
+        game.World.Total("berries").ShouldBe(2);
+
+        game.World.Day = 84;
+        game.Sleep();
+
+        game.World.Season.ShouldBe(Season.Winter);
+        game.Farm.Objects.Values.Count(found => found is { Kind: ObjectKind.Forage, Item: "blackberry" }).ShouldBeGreaterThanOrEqualTo(2);
+    }
+
+    /// <summary>The hoe and the watering can are Marigold's to teach, so no farming starts before she lives here.</summary>
+    [Test]
+    public void FarmingWaitsForMarigold()
+    {
+        RecipeInfo hoe = game.Services.Catalog.Recipes.Single(recipe => recipe.Output == "hoe");
+        hoe.Taught(game.State).ShouldBeFalse();
+        game.Services.Catalog.Recipes.Single(recipe => recipe.Output == "watering_can").Taught(game.State).ShouldBeFalse();
+
+        game.Arrive("marigold");
+
+        hoe.Taught(game.State).ShouldBeTrue();
+        game.Simulation.Join("Cy").Inventory.CountOf("parsnip_seeds").ShouldBe(0, "the seeds come with Marigold");
+    }
+
     /// <summary>The first steps are completed by doing them, in order, and open the tabs as they go.</summary>
     [Test]
     public void MissionsGuideTheFirstSteps()
     {
         IReadOnlyList<MissionInfo> missions = game.Services.Catalog.Missions;
-        missions.Take(10).Select(mission => mission.Counter).ShouldBe(["board_read", "wood", "stone", "fiber", "crafted_hoe", "crafted_watering_can", "planted", "harvest", "tents", "recruited"]);
+        missions.Take(12).Select(mission => mission.Counter).ShouldBe(["board_read", "wood", "stone", "fiber", "tents", "berries", "recruited", "here_marigold", "crafted_hoe", "crafted_watering_can", "planted", "harvest"]);
 
         game.World.Mission = 0;
         game.Services.Settlement.Advance(game.Context);
@@ -472,19 +504,24 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.World.Mission.ShouldBe(3);
 
         game.World.Count("fiber", 10);
-        game.World.Count("crafted_hoe");
-        game.World.Count("crafted_watering_can");
         game.Services.Settlement.Advance(game.Context);
-        game.World.Mission.ShouldBe(6);
-
-        game.World.Count("planted", 6);
-        game.World.Count("harvest", 6);
-        game.Services.Settlement.Advance(game.Context);
-        game.World.Mission.ShouldBe(8, "the tent is next");
+        game.World.Mission.ShouldBe(4, "the tent is next");
 
         game.World.Count("tents");
+        game.World.Count("berries", 6);
         game.World.Count("recruited");
-        game.Arrive("pell", "rowan", "marigold");
+        game.Services.Settlement.Advance(game.Context);
+        game.World.Mission.ShouldBe(7, "farming waits for Marigold");
+
+        game.Arrive("pell", "rowan");
+        game.Services.Settlement.Advance(game.Context);
+        game.World.Mission.ShouldBe(7, "a neighbor other than Marigold does not bring it");
+
+        game.Arrive("marigold");
+        game.World.Count("crafted_hoe");
+        game.World.Count("crafted_watering_can");
+        game.World.Count("planted", 6);
+        game.World.Count("harvest", 6);
         game.Services.Settlement.Advance(game.Context);
         int thriving = missions.ToList().FindIndex(mission => mission.Counter == "residents" && mission.Target == 8);
         game.World.Mission.ShouldBe(thriving);

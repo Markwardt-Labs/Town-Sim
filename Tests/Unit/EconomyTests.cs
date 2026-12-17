@@ -91,11 +91,11 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("bread").ShouldBe(4);
     }
 
-    /// <summary>Only the campfire, the workbench and the farming tools are known from the start: every other recipe comes from a villager.</summary>
+    /// <summary>Only the campfire and the workbench are known from the start: every other recipe, the hoe and watering can included, comes from a villager.</summary>
     [Test]
     public void OnlyTheBasicsAreKnownFromTheStart()
     {
-        game.Services.Catalog.Recipes.Where(recipe => recipe.Teacher is null).Select(recipe => recipe.Output).ShouldBe(["workbench", "hoe", "watering_can", "campfire"], true);
+        game.Services.Catalog.Recipes.Where(recipe => recipe.Teacher is null).Select(recipe => recipe.Output).ShouldBe(["workbench", "campfire"], true);
     }
 
     /// <summary>A recipe of finer things is taught only once the teacher's home has been raised far enough.</summary>

@@ -540,6 +540,13 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
             bool wild = zone.Id != "settlement";
             Sprout(context, zone, wild ? 5 : 3, () => new MapObject { Kind = ObjectKind.Forage, Item = finds[context.Random.Next(finds.Count)], Health = 1 }, 12);
+
+            // The first neighbors are fed from the briars, so there are always berries at hand in every season.
+            if (!wild && zone.Objects.Count(pair => pair.Value is { Kind: ObjectKind.Forage, Item: "blackberry" }) < 6)
+            {
+                Sprout(context, zone, 2, () => new MapObject { Kind = ObjectKind.Forage, Item = "blackberry", Health = 1 }, int.MaxValue);
+            }
+
             // Grown trees count against the room there is, or the woods would close over everything in a year.
             Sprout(context, zone, Math.Min(wild ? 4 : 1, Math.Max(0, map.Woodland(zone.Id) - map.Woods(zone.Id))), () => new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1 }, map.Woodland(zone.Id));
             Sprout(context, zone, wild ? 3 : 2, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 }, 200);
