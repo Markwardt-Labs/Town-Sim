@@ -843,7 +843,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldNotContain("Sunpetals");
     }
 
-    /// <summary>The board's first tab lists the neighbors who could join in tiers, and asks for them to be recruited and fed.</summary>
+    /// <summary>The board's first tab lists the neighbors who could join once those before them live here, and asks for them to be recruited and fed.</summary>
     [Test]
     public void TheBoardRecruitsAndFeedsNeighbors()
     {
@@ -852,14 +852,15 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Board);
         Refresh();
 
-        menu.Words().ShouldNotContain("Sable", Case.Sensitive, "nobody is listed before they are unlocked");
-        game.World.Cleared.Add("log");
+        menu.Words().ShouldNotContain("Sable", Case.Sensitive, "nobody is listed before the neighbors who come before them live here");
+        menu.Words().ShouldContain("Pell");
+        game.State.Villagers["bram"].Arrived = true;
         Refresh();
 
         menu.Words().ShouldContain("Sable");
         menu.Words().ShouldContain("Tent needs: Wood x20");
-        menu.Words().ShouldNotContain("Juniper", Case.Sensitive, "later tiers are not listed yet");
-        menu.Words().ShouldContain("Someone");
+        menu.Words().ShouldContain("Needs: Ancient fallen log cleared.");
+        menu.Words().ShouldNotContain("Juniper", Case.Sensitive, "later villagers are not listed yet");
         menu.Buttons("Build tent").ShouldNotBeEmpty();
         menu.Buttons("Recruit").ShouldBeEmpty("a villager is recruited once their tent stands");
         menu.Words().ShouldContain("Your neighbors");
@@ -872,6 +873,10 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
         menu.Buttons("Recruit").ShouldNotBeEmpty();
         menu.Buttons("Recruit").ShouldAllBe(button => button.Disabled);
+
+        game.World.Cleared.Add("log");
+        Refresh();
+        menu.Words().ShouldNotContain("Needs: Ancient fallen log cleared.");
 
         menu.Press("Feed");
         sent.ShouldContain(command => command.Kind == CommandKind.Feed && command.Text == "rowan");

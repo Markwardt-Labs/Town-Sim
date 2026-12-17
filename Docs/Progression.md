@@ -5,7 +5,7 @@ How a campaign opens up, from the first tent to the last unlock: what gates each
 ## The shape of a campaign
 
 1. **Start.** A tent, a workbench beside it, an axe, a pickaxe and parsnip seeds. Only the Pack, Self and Journal tabs exist. The message board stands in the square.
-2. **Settle.** Recruit villagers from the board, tier by tier, and feed them. Villagers teach recipes, sell goods, open areas and raise the settlement's tier.
+2. **Settle.** Recruit villagers from the board as the neighbors before them move in, and feed them. Villagers teach recipes, sell goods, open areas and raise the settlement's tier.
 3. **Open the valley.** Villagers clear obstacles, each opening an area with its own resources, creatures and villager.
 4. **Go deeper.** The mine, the barrow and the Undervault give the materials for great works, which in turn open the sky, vehicles and automation.
 5. **Fill the town.** Twenty villagers, finer homes, every building, friendship, festivals and achievements.
@@ -16,16 +16,16 @@ A step completes once its counter has reached its target, whatever order things 
 
 | # | Mission | Counter | Reveals |
 | --- | --- | --- | --- |
-| 1 | Read the message board | Board used once | Pell is listed |
-| 2 | Gather wood | 20 wood | Rowan becomes recruitable |
+| 1 | Read the message board | Board used once | Rowan and Marigold are listed |
+| 2 | Gather wood | 20 wood | |
 | 3 | Break stone | 15 stone | |
 | 4 | Gather fiber | 10 fiber | |
-| 5 | Make a hoe | 1 hoe crafted | Marigold becomes recruitable |
+| 5 | Make a hoe | 1 hoe crafted | |
 | 6 | Make a watering can | 1 can crafted | |
 | 7 | Plant parsnips | 6 planted | |
 | 8 | Harvest parsnips | 6 harvested | |
 | 9 | Put up a tent | 1 tent built | |
-| 10 | Recruit a neighbor | 1 recruited | Relationships and Calendar tabs |
+| 10 | Recruit a neighbor | 1 recruited | Relationships and Calendar tabs; the recruit's followers are listed |
 | 11 | Welcome three neighbors | 3 residents | |
 | 12 | Build a thriving settlement | 8 residents | |
 | 13 | Better homes | 1 home upgrade | |
@@ -61,30 +61,30 @@ The tier is checked as things change and announced when it rises. Each tier deco
 
 ## Villagers
 
-The board lists a tier once enough villagers live here (tier 2 from 2, tier 3 from 4, tier 4 from 8); a villager must also be unlocked by the condition below. A villager who is not unlocked is a nameless note on the board. Each is recruited with a tent and supplies, moves in the next morning and then needs a meal a day.
+A villager is on the board once the neighbors who come before them live here ("Listed after"); Rowan and Marigold are listed from the start. A tent can be put up as soon as they are listed, but they are recruited, and move in the next morning, only once what they wait for ("Moves in once") has happened. Then they need a meal a day.
 
-| Villager | Tier | Unlocked by | Teaches or opens |
+| Villager | Listed after | Moves in once | Teaches or opens |
 | --- | --- | --- | --- |
-| Pell | 1 | The start | Letters and parcels by post |
-| Rowan | 1 | 20 wood gathered | Building, the bridge, the log, Gannet Head's stair |
-| Marigold | 1 | A hoe made | Seeds, the greenhouse, the bug net |
-| Bram | 2 | Rowan lives here | Tool upgrades, smelting, rings, the rockslide and icefall |
-| Sable | 2 | The ancient fallen log cleared | The bow, the warden's arena |
-| Finn | 2 | The broken bridge mended | Fishing gear, the causeway, the sailboat, the diving helmet |
-| Elowen | 2 | The ancient fallen log cleared | Herbs, the boardwalk, the mushroom log, pottery |
-| Hazel | 2 | Marigold lives here | Animals, coop, barn, stable and hutch |
-| Juniper | 3 | 4 villagers and the well | Dishes, the supper service |
-| Cassius | 3 | Mine floor 5 reached | Gems, relics, curios, the thorn ward, the barrow door |
-| Tamsin | 3 | Bram lives here | Machines, the hatch to the Undervault, the workshop |
-| Wren | 3 | Hazel lives here and 5 animal goods collected | Pets |
-| Orrin | 3 | Bram lives here and mine floor 8 reached | Geodes, the rockfalls, the dunes road, the crater path |
-| Samira | 3 | The buried caravan road cleared | Trade runs |
-| Ione | 4 | Settlement tier 3 and Cassius lives here | The sky: telescope, moon and stars |
-| Lark | 4 | The tavern built and Juniper lives here | Songs |
-| Odile | 4 | Elowen lives here and mine floor 6 reached | Slimes, brewing |
-| Teasel | 4 | Tamsin lives here and 3 woven goods made | Weaving, dyes |
-| Halvard | 4 | The washed-out sea stair mended | The lighthouse, the seeker's needle |
-| Yarrow | 4 | The steaming rockfall cleared | The bathhouse and hot pools |
+| Rowan | Start | | Building, the bridge, the log, Gannet Head's stair |
+| Marigold | Start | | Seeds, the greenhouse, the bug net |
+| Pell | Rowan | | Letters and parcels by post |
+| Bram | Rowan | | Tool upgrades, smelting, rings, the rockslide and icefall |
+| Hazel | Marigold | | Animals, coop, barn, stable and hutch |
+| Elowen | Marigold | The ancient fallen log cleared | Herbs, the boardwalk, the mushroom log, pottery |
+| Sable | Bram | The ancient fallen log cleared | The bow, the warden's arena |
+| Tamsin | Bram | | Machines, the hatch to the Undervault, the workshop |
+| Orrin | Bram | Mine floor 8 reached | Geodes, the rockfalls, the dunes road, the crater path |
+| Finn | Pell | The broken bridge mended | Fishing gear, the causeway, the sailboat, the diving helmet |
+| Juniper | Hazel | 4 villagers here and the well built | Dishes, the supper service |
+| Wren | Hazel | 5 animal goods collected | Pets |
+| Cassius | Elowen | Mine floor 5 reached | Gems, relics, curios, the thorn ward, the barrow door |
+| Odile | Elowen | Mine floor 6 reached | Slimes, brewing |
+| Teasel | Tamsin | 3 woven goods made | Weaving, dyes |
+| Samira | Finn | The buried caravan road cleared | Trade runs |
+| Halvard | Finn | The washed-out sea stair mended | The lighthouse, the seeker's needle |
+| Yarrow | Orrin | The steaming rockfall cleared | The bathhouse and hot pools |
+| Ione | Cassius | Settlement grown into a village | The sky: telescope, moon and stars |
+| Lark | Juniper | The tavern built | Songs |
 
 ### What a villager asks, and what they teach
 

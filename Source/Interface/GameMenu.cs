@@ -671,7 +671,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             now.Append('|').Append(world.Sites.Count).Append(':').Append(world.Sites.Values.Sum(site => site.Gold + site.Delivered.Values.Sum()));
             SimContext asking = new(state, services.Catalog, Random.Shared);
-            now.Append('|').AppendJoin(',', services.Catalog.Recruits.Where(recruit => services.Settlement.IsEligible(asking, recruit.Villager)).Select(recruit => recruit.Villager));
+            now.Append('|').AppendJoin(',', services.Catalog.Recruits.Select(recruit => recruit.Villager + (services.Settlement.IsListed(asking, recruit.Villager) ? services.Settlement.CanMoveIn(asking, recruit.Villager) ? "+" : "-" : "")));
         }
 
         if (Page == MenuPage.Journal)
@@ -2802,8 +2802,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Recruiting(VBoxContainer page, GameState state, PlayerState self)
     {
         SimContext reading = new(state, services.Catalog, Random.Shared);
-        int listed = services.Settlement.BoardTier(reading);
-        List<RecruitInfo> waiting = [.. services.Catalog.Recruits.Where(recruit => recruit.Tier <= listed && !state.Villagers[recruit.Villager].Arrived)];
+        List<RecruitInfo> waiting = [.. services.Catalog.Recruits.Where(recruit => services.Settlement.IsListed(reading, recruit.Villager) && !state.Villagers[recruit.Villager].Arrived)];
 
         if (waiting.Count > 0)
         {
@@ -2816,23 +2815,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             notes.AddThemeConstantOverride("v_separation", 6);
             cork.AddChild(notes);
 
-            foreach (RecruitInfo recruit in waiting.OrderByDescending(known => services.Settlement.IsEligible(reading, known.Villager)).ThenBy(known => known.Tier))
+            foreach (RecruitInfo recruit in waiting.OrderByDescending(known => services.Settlement.CanMoveIn(reading, known.Villager)))
             {
                 VillagerInfo info = services.Catalog.Villager(recruit.Villager)!;
                 notes.AddChild(services.Ui.Pinned(recruit.Villager.Length, out VBoxContainer body));
-
-                if (!services.Settlement.IsEligible(reading, recruit.Villager))
-                {
-                    body.Modulate = new Color(1, 1, 1, 0.7f);
-                    HBoxContainer unknown = services.Ui.Row(4);
-                    body.AddChild(unknown);
-                    unknown.AddChild(services.Ui.Picture(services.Art.Get("quest_board"), new Vector2(22, 22)));
-                    Label who = services.Ui.Text("Someone", 8, services.Ui.Heading);
-                    who.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-                    unknown.AddChild(who);
-                    body.AddChild(Written(info.ArrivalHint));
-                    continue;
-                }
 
                 bool tent = state.MapOf("settlement")!.Buildings.Any(building => building.Id == "house_" + recruit.Villager);
                 string? refusal = services.Settlement.Refusal(reading, self, recruit.Villager);
@@ -2850,6 +2836,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 name.AddChild(services.Ui.Text(info.Role, 6));
                 body.AddChild(Written(info.Offers));
                 body.AddChild(Written(wants, 6));
+
+                if (!coming && info.ArrivalCondition is { } condition && !services.Settlement.CanMoveIn(reading, recruit.Villager))
+                {
+                    body.AddChild(Written($"Needs: {condition}", 6, services.Ui.Bad));
+                }
+
                 Button join = tent || coming
                     ? services.Ui.Button("Recruit", () => send(new PlayerCommand { Kind = CommandKind.Recruit, Text = recruit.Villager }))
                     : services.Ui.Button("Build tent", () => send(new PlayerCommand { Kind = CommandKind.Begin, Text = "tent_" + recruit.Villager }));

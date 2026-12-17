@@ -98,6 +98,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheKeeperArrivesWhenTheRockfallIsCleared()
     {
+        game.Arrive("orrin");
         game.Services.Settlement.IsEligible(game.Context, "yarrow").ShouldBeFalse();
 
         game.World.Cleared.Add("hollowfall");

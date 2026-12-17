@@ -1,13 +1,13 @@
 namespace Markwardt.TownSim;
 
-/// <summary>What a villager asks of the settlement before they will move in, listed on the message board.</summary>
+/// <summary>What a villager asks of the settlement before they will move in, listed on the message board once those who come before them live here.</summary>
 internal sealed record RecruitInfo
 {
     /// <summary>Gets the villager.</summary>
     public required string Villager { get; init; }
 
-    /// <summary>Gets the board tier they are listed in, from 1.</summary>
-    public required int Tier { get; init; }
+    /// <summary>Gets the villagers who have to live here before the board lists them, or an empty list for one listed from the start.</summary>
+    public IReadOnlyList<string> After { get; init; } = [];
 
     /// <summary>Gets what the tent they will live in costs to put up.</summary>
     public required IReadOnlyDictionary<string, int> Tent { get; init; }

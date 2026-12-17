@@ -18,6 +18,7 @@ internal sealed class CaravanMasterTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ShePitchesUpOnceTheRoadIsOpen()
     {
+        game.Arrive("finn");
         game.Services.Settlement.IsEligible(game.Context, "samira").ShouldBeFalse();
 
         game.World.Cleared.Add("dunegate");

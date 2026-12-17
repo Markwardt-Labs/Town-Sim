@@ -3,16 +3,23 @@ namespace Markwardt.TownSim;
 /// <summary>How the settlement grows: newcomers, obstacles, shared projects and homes.</summary>
 internal interface ISettlement
 {
-    /// <summary>Gets whether what a villager asks beyond a tent and supplies, such as an open road, has happened.</summary>
+    /// <summary>Gets whether a villager is on the message board, which is so once the neighbors who come before them live here.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>True when the board lists them.</returns>
+    bool IsListed(ISimContext context, string villager);
+
+    /// <summary>Gets whether what a villager asks beyond a tent and supplies, such as an open road, has happened, so that they may move in.</summary>
     /// <param name="context">The game.</param>
     /// <param name="villager">The villager.</param>
     /// <returns>True when nothing else holds them back.</returns>
-    bool IsEligible(ISimContext context, string villager);
+    bool CanMoveIn(ISimContext context, string villager);
 
-    /// <summary>Gets the highest tier of villagers the message board lists, which grows with the neighbors who live here.</summary>
+    /// <summary>Gets whether a villager is listed and may move in.</summary>
     /// <param name="context">The game.</param>
-    /// <returns>The tier, from 1.</returns>
-    int BoardTier(ISimContext context);
+    /// <param name="villager">The villager.</param>
+    /// <returns>True when nothing holds them back but a tent and supplies.</returns>
+    bool IsEligible(ISimContext context, string villager);
 
     /// <summary>Gets what stops a player from recruiting a villager now.</summary>
     /// <param name="context">The game.</param>
@@ -192,31 +199,29 @@ internal interface ISettlement
 internal sealed class Settlement(IMapGenerator generator) : ISettlement
 {
     /// <inheritdoc />
-    public bool IsEligible(ISimContext context, string villager)
+    public bool IsListed(ISimContext context, string villager)
+        => context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit
+            && recruit.After.All(before => context.State.Villagers[before].Arrived);
+
+    /// <inheritdoc />
+    public bool CanMoveIn(ISimContext context, string villager)
     {
         WorldFacts world = context.State.World;
-        bool Here(string id) => context.State.Villagers[id].Arrived;
 
         return villager switch
         {
-            "pell" => true,
-            "rowan" => world.Total("wood") >= 20,
-            "marigold" => world.Total("crafted_hoe") >= 1,
-            "bram" => Here("rowan"),
-            "sable" => world.Cleared.Contains("log"),
+            "pell" or "rowan" or "marigold" or "bram" or "hazel" or "tamsin" => true,
+            "sable" or "elowen" => world.Cleared.Contains("log"),
             "finn" => world.Cleared.Contains("bridge"),
-            "elowen" => world.Cleared.Contains("log"),
             "juniper" => context.State.Villagers.Values.Count(other => other.Arrived) >= 4 && world.Projects.Contains("well"),
             "cassius" => world.Total("depth") >= 5,
-            "hazel" => Here("marigold"),
-            "tamsin" => Here("bram"),
-            "wren" => Here("hazel") && world.Total("animal_goods") >= 5,
-            "orrin" => Here("bram") && world.Total("depth") >= 8,
+            "wren" => world.Total("animal_goods") >= 5,
+            "orrin" => world.Total("depth") >= 8,
             "samira" => world.Cleared.Contains("dunegate"),
-            "ione" => world.Tier >= 3 && Here("cassius"),
-            "lark" => world.Projects.Contains("tavern") && Here("juniper"),
-            "odile" => Here("elowen") && world.Total("depth") >= 6,
-            "teasel" => Here("tamsin") && world.Total("woven") >= 3,
+            "ione" => world.Tier >= 3,
+            "lark" => world.Projects.Contains("tavern"),
+            "odile" => world.Total("depth") >= 6,
+            "teasel" => world.Total("woven") >= 3,
             "halvard" => world.Cleared.Contains("seastair"),
             "yarrow" => world.Cleared.Contains("hollowfall"),
             _ => false,
@@ -224,18 +229,15 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     }
 
     /// <inheritdoc />
-    public int BoardTier(ISimContext context)
-    {
-        int here = context.State.Villagers.Values.Count(villager => villager.Arrived);
-        return Math.Max(1, context.Catalog.BoardTiers.Count(needed => here >= needed));
-    }
+    public bool IsEligible(ISimContext context, string villager)
+        => IsListed(context, villager) && CanMoveIn(context, villager);
 
     /// <inheritdoc />
     public string? Refusal(ISimContext context, PlayerState player, string villager)
     {
         RecruitInfo? info = context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager);
 
-        if (info is null || !context.State.Villagers.TryGetValue(villager, out VillagerState? state) || info.Tier > BoardTier(context) || !IsEligible(context, villager))
+        if (info is null || !context.State.Villagers.TryGetValue(villager, out VillagerState? state) || !IsListed(context, villager))
         {
             return "Nobody of that name has come asking.";
         }
@@ -253,6 +255,11 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         if (!HasHouse(context, villager))
         {
             return "Their tent has not been put up.";
+        }
+
+        if (!CanMoveIn(context, villager))
+        {
+            return context.Catalog.Villager(villager)!.ArrivalCondition ?? "They cannot move in yet.";
         }
 
         List<PlayerState> givers = [player, .. context.Active.Where(other => other != player)];
@@ -539,7 +546,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             }
         }
 
-        foreach (RecruitInfo recruit in context.Catalog.Recruits.Where(recruit => recruit.Tier <= BoardTier(context) && world.Total("word_" + recruit.Villager) == 0 && IsEligible(context, recruit.Villager)))
+        foreach (RecruitInfo recruit in context.Catalog.Recruits.Where(recruit => recruit.After.Count > 0 && world.Total("word_" + recruit.Villager) == 0 && IsListed(context, recruit.Villager)))
         {
             world.Count("word_" + recruit.Villager);
             VillagerInfo info = context.Catalog.Villager(recruit.Villager)!;
@@ -859,7 +866,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         {
             string villager = id[5..];
 
-            return context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit && recruit.Tier <= BoardTier(context) && IsEligible(context, villager)
+            return context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit && IsListed(context, villager)
                 && !context.State.Villagers[villager].Arrived && !HasHouse(context, villager)
                     ? new PlotInfo { Id = id, Name = $"Tent for {context.Catalog.Villager(villager)!.Name}", Description = $"Where the {context.Catalog.Villager(villager)!.Role.ToLowerInvariant()} will live.", Group = "Tents", Materials = recruit.Tent, Gold = recruit.TentGold, Delivered = delivered, Paid = paid, Started = started, Area = area, Site = Beside(generator.DoorOf(villager), -1) }
                     : null;

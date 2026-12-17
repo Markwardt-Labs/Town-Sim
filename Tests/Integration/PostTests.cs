@@ -59,7 +59,7 @@ internal sealed class PostTests(Node testScene) : TestClass(testScene)
 
         fresh.Villagers["pell"].Arrived.ShouldBeFalse();
         fresh.Maps["overworld"].Buildings.ShouldNotContain(building => building.Id == "house_pell");
-        new TestServices().Catalog.Recruits.Single(recruit => recruit.Villager == "pell").Tier.ShouldBe(1);
+        new TestServices().Catalog.Recruits.Single(recruit => recruit.Villager == "pell").After.ShouldBe(["rowan"]);
         outside.Places.ShouldContainKey("settlement:post");
         outside.Objects.Values.ShouldNotContain(found => found.Item == "mailbox");
         fresh.World.Letters.Select(letter => letter.From).ShouldBe(["the land office"]);

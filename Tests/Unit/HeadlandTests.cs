@@ -73,6 +73,7 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheKeeperArrivesWhenTheStairIsMended()
     {
+        game.Arrive("finn");
         game.Services.Settlement.IsEligible(game.Context, "halvard").ShouldBeFalse();
 
         game.World.Cleared.Add("seastair");

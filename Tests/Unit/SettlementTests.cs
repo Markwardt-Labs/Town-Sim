@@ -20,37 +20,73 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
-    /// <summary>Nobody is there to start with: the courier can be recruited at once, and the next neighbors are unlocked by gathering wood and making a hoe.</summary>
+    /// <summary>Nobody is there to start with: the carpenter and the seed merchant can be recruited at once, and everyone else waits for the neighbors who come before them.</summary>
     [Test]
-    public void TheFirstNeighborsAreUnlockedByTheFirstSteps()
+    public void TheCarpenterAndTheSeedMerchantAreListedFromTheStart()
     {
         game.State.Villagers.Values.ShouldAllBe(villager => !villager.Arrived);
-        Eligible("pell", true);
-        Eligible("rowan", false);
-        Eligible("marigold", false);
-
-        game.World.Count("wood", 20);
         Eligible("rowan", true);
-        game.World.Count("crafted_hoe");
         Eligible("marigold", true);
+        Eligible("pell", false);
         Eligible("bram", false);
+        Eligible("hazel", false);
+        game.Services.Catalog.Recruits.Where(recruit => recruit.After.Count == 0).Select(recruit => recruit.Villager).ShouldBe(["rowan", "marigold"]);
     }
 
-    /// <summary>Whoever has not been unlocked is not offered a tent and cannot be recruited, and the unlock is announced once.</summary>
+    /// <summary>Everyone but the first two is listed once the neighbors who come before them live here, and each of those is a real, earlier villager.</summary>
     [Test]
-    public void SomeoneWhoIsNotUnlockedCannotBeRecruited()
+    public void AVillagerIsListedWhenThoseBeforeThemLiveHere()
     {
-        game.World.Count("wood", 5);
-        game.Services.Settlement.Plots(game.Context).ShouldNotContain(plot => plot.Id == "tent_rowan");
-        game.Services.Settlement.Refusal(game.Context, player, "rowan").ShouldBe("Nobody of that name has come asking.");
+        ISettlement settlement = game.Services.Settlement;
+        HashSet<string> reached = [];
 
+        while (game.Services.Catalog.Recruits.Where(recruit => !reached.Contains(recruit.Villager) && recruit.After.All(reached.Contains)).Select(recruit => recruit.Villager).ToList() is { Count: > 0 } next)
+        {
+            reached.UnionWith(next);
+        }
+
+        reached.Count.ShouldBe(game.Services.Catalog.Recruits.Count, "everyone can be reached from the first two");
+
+        settlement.IsListed(game.Context, "bram").ShouldBeFalse();
+        game.Arrive("rowan");
+        settlement.IsListed(game.Context, "bram").ShouldBeTrue();
+        settlement.IsListed(game.Context, "sable").ShouldBeFalse();
+        game.Arrive("bram");
+        settlement.IsListed(game.Context, "sable").ShouldBeTrue();
+        settlement.IsListed(game.Context, "nobody-id-that-is-not-listed").ShouldBeFalse();
+    }
+
+    /// <summary>A listed villager can have a tent put up at once, but cannot be recruited until what they ask for has happened.</summary>
+    [Test]
+    public void AListedVillagerMayWaitToMoveIn()
+    {
+        ISettlement settlement = game.Services.Settlement;
+        game.Arrive("rowan", "bram");
+        settlement.Plots(game.Context).ShouldContain(plot => plot.Id == "tent_sable");
+        settlement.CanMoveIn(game.Context, "sable").ShouldBeFalse();
+
+        game.Farm.Buildings.Add(new BuildingState { Id = "house_sable", Sprite = "house_sable", X = 1, Y = 1, Width = 2, Height = 2 });
+        settlement.Refusal(game.Context, player, "sable").ShouldBe(game.Services.Catalog.Villager("sable")!.ArrivalCondition);
+
+        game.World.Cleared.Add("log");
+        settlement.CanMoveIn(game.Context, "sable").ShouldBeTrue();
+        settlement.Refusal(game.Context, player, "sable").ShouldNotBe(game.Services.Catalog.Villager("sable")!.ArrivalCondition);
+    }
+
+    /// <summary>Whoever is not listed is not offered a tent and cannot be recruited, and the listing is announced once.</summary>
+    [Test]
+    public void SomeoneWhoIsNotListedCannotBeRecruited()
+    {
+        game.Services.Settlement.Plots(game.Context).ShouldNotContain(plot => plot.Id == "tent_bram");
+        game.Services.Settlement.Refusal(game.Context, player, "bram").ShouldBe("Nobody of that name has come asking.");
+
+        game.Arrive("rowan");
         game.Context.Events.Clear();
-        game.World.Count("wood", 15);
         game.Services.Settlement.Advance(game.Context);
-        game.Services.Settlement.Plots(game.Context).ShouldContain(plot => plot.Id == "tent_rowan");
-        game.Context.Events.Count(happened => happened.Kind == SimEventKind.Announce && happened.Text.Contains("Rowan")).ShouldBe(1);
+        game.Services.Settlement.Plots(game.Context).ShouldContain(plot => plot.Id == "tent_bram");
+        game.Context.Events.Count(happened => happened.Kind == SimEventKind.Announce && happened.Text.Contains("Bram")).ShouldBe(1);
         game.Services.Settlement.Advance(game.Context);
-        game.Context.Events.Count(happened => happened.Kind == SimEventKind.Announce && happened.Text.Contains("Rowan")).ShouldBe(1);
+        game.Context.Events.Count(happened => happened.Kind == SimEventKind.Announce && happened.Text.Contains("Bram")).ShouldBe(1);
     }
 
     /// <summary>The smith needs the carpenter.</summary>
@@ -66,6 +102,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
     [Test]
     public void SomeWaitForOpenedAreas()
     {
+        game.Arrive("rowan", "marigold", "bram", "pell");
         Eligible("sable", false);
         Eligible("finn", false);
         Eligible("elowen", false);
@@ -81,11 +118,15 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheLastNeighborsWantMore()
     {
-        game.World.Projects.Add("well");
         Eligible("juniper", false);
-        game.Arrive("rowan", "marigold", "bram", "sable");
+        game.Arrive("rowan", "marigold", "hazel");
+        Eligible("juniper", false);
+        game.Arrive("bram");
+        Eligible("juniper", false);
+        game.World.Projects.Add("well");
         Eligible("juniper", true);
 
+        game.Arrive("elowen");
         game.World.Count("depth", 4);
         Eligible("cassius", false);
         game.World.Count("depth");
@@ -126,6 +167,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
     public void AVillagerIsRecruitedIntoTheirTent()
     {
         ISettlement settlement = game.Services.Settlement;
+        game.Arrive("rowan");
         RecruitInfo pell = game.Services.Catalog.Recruits.Single(recruit => recruit.Villager == "pell");
         settlement.Refusal(game.Context, player, "pell").ShouldBe("Their tent has not been put up.");
 
@@ -186,25 +228,24 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         ISettlement settlement = game.Services.Settlement;
         List<string> offered = [.. settlement.Plots(game.Context).Select(plot => plot.Id)];
         offered.ShouldNotContain("board");
-        offered.ShouldContain("tent_pell");
+        offered.ShouldContain("tent_rowan");
+        offered.ShouldContain("tent_marigold");
         offered.ShouldContain("well");
-        offered.ShouldNotContain("tent_rowan");
-        offered.ShouldNotContain("tent_marigold");
+        offered.ShouldNotContain("tent_pell");
         offered.ShouldNotContain("tent_bram");
         offered.ShouldNotContain("tavern");
 
-        game.World.Count("wood", 20);
-        game.World.Count("crafted_hoe");
+        game.Arrive("rowan");
         offered = [.. settlement.Plots(game.Context).Select(plot => plot.Id)];
-        offered.ShouldContain("tent_rowan");
-        offered.ShouldContain("tent_marigold");
+        offered.ShouldContain("tent_pell");
+        offered.ShouldContain("tent_bram");
     }
 
     /// <summary>The first neighbors ask only for what the first steps can supply: wood, stone, fiber and the parsnips the starting seeds grow.</summary>
     [Test]
     public void TheFirstNeighborsAskForWhatTheStartSupplies()
     {
-        IEnumerable<RecruitInfo> first = game.Services.Catalog.Recruits.Where(recruit => recruit.Tier == 1);
+        IEnumerable<RecruitInfo> first = game.Services.Catalog.Recruits.Where(recruit => recruit.Villager is "rowan" or "marigold" or "pell");
 
         first.SelectMany(recruit => recruit.Supplies.Keys.Concat(recruit.Tent.Keys)).Distinct().ShouldBeSubsetOf(["wood", "stone", "fiber", "parsnip"]);
         first.ShouldAllBe(recruit => recruit.Supplies.ContainsKey("parsnip"));
@@ -225,18 +266,18 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.OpenBoard);
     }
 
-    /// <summary>The board lists later villagers only as the settlement fills.</summary>
+    /// <summary>The board lists later villagers only as the neighbors who come before them move in.</summary>
     [Test]
-    public void TheBoardListsVillagersInTiers()
+    public void TheBoardListsVillagersAsTheirPredecessorsMoveIn()
     {
-        game.Services.Settlement.BoardTier(game.Context).ShouldBe(1);
-        game.Arrive("pell", "rowan");
-        game.Services.Settlement.BoardTier(game.Context).ShouldBe(2);
-        game.Arrive("marigold", "bram");
-        game.Services.Settlement.BoardTier(game.Context).ShouldBe(3);
-        game.Arrive("sable", "finn", "elowen", "hazel");
-        game.Services.Settlement.BoardTier(game.Context).ShouldBe(4);
+        ISettlement settlement = game.Services.Settlement;
+        game.Services.Catalog.Recruits.Where(recruit => settlement.IsListed(game.Context, recruit.Villager)).Select(recruit => recruit.Villager).ShouldBe(["rowan", "marigold"]);
 
+        game.Arrive("rowan");
+        game.Services.Catalog.Recruits.Where(recruit => settlement.IsListed(game.Context, recruit.Villager)).Select(recruit => recruit.Villager).ShouldBe(["pell", "rowan", "marigold", "bram"]);
+        game.Arrive("marigold");
+        settlement.IsListed(game.Context, "hazel").ShouldBeTrue();
+        settlement.IsListed(game.Context, "elowen").ShouldBeTrue();
     }
 
     /// <summary>Someone who has not eaten is hungry, then unhappy and not helping out, and a meal sets it right.</summary>
