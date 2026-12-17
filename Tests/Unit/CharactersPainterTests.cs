@@ -568,7 +568,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>A feminine body stands two rows shorter than a masculine one, a row of it in the torso and a row in the legs, with its feet on the same row.</summary>
+    /// <summary>A feminine body stands two rows shorter than a masculine one, all of it in the legs, with the same torso and its feet on the same row.</summary>
     [Test]
     public void AFeminineBodyHasAShorterTorso()
     {
@@ -579,8 +579,8 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Rig feminine = Rig.For(appearance with { Body = BodyType.Feminine });
 
         Top(BodyType.Feminine).ShouldBe(Top(BodyType.Masculine) + 2);
-        feminine.TorsoRows.ShouldBe(masculine.TorsoRows - 1);
-        (feminine.FootY - feminine.HipY).ShouldBe(masculine.FootY - masculine.HipY - 1);
+        feminine.TorsoRows.ShouldBe(masculine.TorsoRows);
+        (feminine.FootY - feminine.HipY).ShouldBe(masculine.FootY - masculine.HipY - 2);
     }
 
     /// <summary>A girl's hanging hands turn out from her arms, standing and seen from the front or behind, while a masculine body's hang straight down (from behind with only the outer column of each past the body) and a grown feminine body's are a column slimmer.</summary>
@@ -625,7 +625,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     {
         Appearance look = appearance with { Body = BodyType.Masculine, Hair = 0 };
         byte[] still = Cell(painter.Paint(look, "idle"), (int)Direction.Down, 0);
-        int[] rows = [.. Enumerable.Range(15, 9)];
+        int[] rows = [.. Enumerable.Range(15, 8)];
         (int left, int right) = (rows.Min(row => Extent(still, row).Left), rows.Max(row => Extent(still, row).Right));
         CharacterStrip sprint = painter.Paint(look, "sprint");
 
@@ -641,7 +641,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>Profile legs are longer than they are from the front: the belt sits higher from the side, by more on an adult, while the head and a dress's hem stay at the same height.</summary>
+    /// <summary>Profile legs are longer than they are from the front: the belt sits a row higher from the side, while the head and a dress's hem stay at the same height.</summary>
     [Test]
     public void ProfileLegsAreLonger()
     {
@@ -656,7 +656,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 CharacterStrip idle = painter.Paint(look, "idle");
                 Rgba leather = new Palette(look, null).Belt.Mid;
 
-                (First(idle, Direction.Down, leather) - First(idle, Direction.Right, leather)).ShouldBe(child || body == BodyType.Feminine ? 1 : 2, $"{body} {child}");
+                (First(idle, Direction.Down, leather) - First(idle, Direction.Right, leather)).ShouldBe(1, $"{body} {child}");
                 idle.Anchors[(int)Direction.Right * idle.Frames].HeadY.ShouldBe(idle.Anchors[(int)Direction.Down * idle.Frames].HeadY, $"{body} {child}");
             }
         }
@@ -1341,7 +1341,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
                 (rig.HeadTop + head.Top + head.Front.Count).ShouldBeInRange(rig.ShoulderY, rig.ShoulderY + (child ? 1 : 0), $"{body} {child}");
                 head.Side.Count.ShouldBe(head.Front.Count, body.ToString());
-                rig.TorsoRows.ShouldBeInRange(child ? 6 : 9, child ? 6 : 10, body.ToString());
+                rig.TorsoRows.ShouldBe(child ? 6 : 9, body.ToString());
                 rig.FootY.ShouldBe(29);
             }
         }
@@ -1820,7 +1820,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             (Extent(cell, row).Left, Extent(cell, row).Right).ShouldBe((2, 13), $"arm {row}");
         }
 
-        (Extent(cell, 22).Left, Extent(cell, 22).Right).ShouldBe((2, 13), "hands");
+        (Extent(cell, 21).Left, Extent(cell, 21).Right).ShouldBe((2, 13), "hands");
         Enumerable.Range(6, 4).Count(x => PixelAt(cell, x, 17) == shirt.Mid || PixelAt(cell, x, 17) == shirt.Dark || PixelAt(cell, x, 17) == shirt.Light).ShouldBe(4);
     }
 

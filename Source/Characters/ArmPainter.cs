@@ -385,7 +385,8 @@ internal sealed class ArmPainter(TopPainter tops)
         // The elbow stays where the arm hangs at rest, and the higher the fist the further it comes in across the chest.
         if (Tucked(s, right))
         {
-            int fist = Math.Max(2, hand - (int)MathF.Round((Target(s, right).U + 4.5f) * 2f));
+            // A broad body keeps the fist below its three rows of shoulder, or it would stick out past them.
+            int fist = Math.Max(s.Rig.Slim || s.Rig.Child ? 2 : 4, hand - (int)MathF.Round((Target(s, right).U + 4.5f) * 2f));
             Sleeve(fist - 1);
 
             if (!s.Rig.Slim)

@@ -83,7 +83,7 @@ internal sealed record Rig
         => body switch
         {
             BodyType.Feminine => Make(HeadShape.Soft, [4, 6, 6, 6, 4, 4, 6, 6, 6], [(5, 5), (5, 5), (5, 6), (5, 6), (5, 4), (4, 6), (4, 6), (5, 5), (5, 5)]) with { Bust = true, HeadTop = 6, ShoulderY = 15, HipY = 23, ProfileRise = 1 },
-            _ => Make(HeadShape.Round, [6, 8, 8, 8, 6, 6, 6, 6, 6, 6], Even(5, 10)),
+            _ => Make(HeadShape.Round, [6, 8, 8, 8, 6, 6, 6, 6, 6], Even(5, 9)) with { HipY = 21, ProfileRise = 1 },
         };
 
     // Every child is built alike, apart from the head they take after.
