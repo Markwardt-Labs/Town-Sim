@@ -141,7 +141,7 @@ internal enum CommandKind
     /// <summary>Hand the tailor, who is being talked to, the dye carried for the sewing circle's commission.</summary>
     Sew,
 
-    /// <summary>Move the world on to the next part of the day, or in the evening to the next morning. Only the host's is heeded.</summary>
+    /// <summary>Move the world on by the number of parts of the day (one to three, and one if none is given), the last of the evening being the next morning. Only the host's is heeded.</summary>
     MoveOn,
 
     /// <summary>Change how the character looks to the appearance whose code is the text.</summary>

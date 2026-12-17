@@ -479,29 +479,44 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         (quits, exits).ShouldBe((1, 1));
     }
 
-    /// <summary>Moving the day on asks first, naming the part of the day that comes next, and only the answer sends the command.</summary>
+    /// <summary>Moving on offers only the parts of the day still ahead, and tomorrow, and the one chosen sends how many parts that is.</summary>
     [Test]
-    public void MovingOnIsAskedFirst()
+    public void MovingOnOffersWhatIsAhead()
     {
         game.State.Phase = DayPhase.Morning;
         menu.Open(MenuPage.MoveOn);
         Refresh();
 
-        menu.Words().ShouldContain("Move on to the afternoon?", Case.Sensitive);
-        Offered().ShouldBe(["Nevermind", "Move on"]);
+        Offered().Where(words => words.Length > 0).ShouldBe(["Afternoon", "Evening", "Tomorrow"]);
+        menu.Words().ShouldBeEmpty();
 
-        menu.Press("Nevermind");
-        menu.IsOpen.ShouldBeFalse();
-        sent.ShouldNotContain(command => command.Kind == CommandKind.MoveOn);
+        game.State.Phase = DayPhase.Afternoon;
+        menu.Open(MenuPage.MoveOn);
+        Refresh();
+        Offered().Where(words => words.Length > 0).ShouldBe(["Evening", "Tomorrow"]);
 
         game.State.Phase = DayPhase.Evening;
         menu.Open(MenuPage.MoveOn);
         Refresh();
-        menu.Words().ShouldContain("End the day?", Case.Sensitive);
+        Offered().Where(words => words.Length > 0).ShouldBe(["Tomorrow"]);
+        sent.ShouldNotContain(command => command.Kind == CommandKind.MoveOn);
 
-        menu.Press("Move on");
+        menu.Press("Tomorrow");
         menu.IsOpen.ShouldBeFalse();
-        sent.Single().Kind.ShouldBe(CommandKind.MoveOn);
+        sent.Single().Number.ShouldBe(1);
+
+        sent.Clear();
+        game.State.Phase = DayPhase.Morning;
+        menu.Open(MenuPage.MoveOn);
+        Refresh();
+        menu.Press("Evening");
+        sent.Single().Number.ShouldBe(2);
+
+        sent.Clear();
+        menu.Open(MenuPage.MoveOn);
+        Refresh();
+        menu.Press("Tomorrow");
+        sent.Single().Number.ShouldBe(3);
     }
 
     /// <summary>A joined player has no multiplayer page, and leaves rather than saves.</summary>

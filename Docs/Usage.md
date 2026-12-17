@@ -17,7 +17,7 @@ The title screen offers:
 | **Settings** | **Music**, **Sounds** and the **AI storyteller** (`Off`, `Claude`, `Codex` or `Local`, with its model and server), all remembered on this computer |
 | **Quit** | Closes the game |
 
-A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen (Esc) offers **Resume**, **Multiplayer** (the host only), **Settings**, the same screen as the title screen's, and **Save and Quit** (**Leave** for a joined player), which asks **Nevermind**, **Main Menu** or **Desktop** once the game is saved. The pause screen is only its buttons, with no close button (Resume and Esc do that) and no status line, and is as big as they are; the line about hosting and the storyteller is at the top of the **Multiplayer** page. The question that moves the day on is the same size.
+A campaign is one settlement and everyone's characters in it, saved under the name you give it when you start it (two cannot share a name). Esc or B goes back from any page to the first. The pause screen (Esc) offers **Resume**, **Multiplayer** (the host only), **Settings**, the same screen as the title screen's, and **Save and Quit** (**Leave** for a joined player), which asks **Nevermind**, **Main Menu** or **Desktop** once the game is saved. The pause screen is only its buttons, with no close button (Resume and Esc do that) and no status line, and is as big as they are; the line about hosting and the storyteller is at the top of the **Multiplayer** page. The choice that moves the day on is the same size and lists only what lies ahead: **Afternoon** and **Evening** while they are still to come, and always **Tomorrow**, which passes the rest of the day at once.
 
 You begin on day 1 of spring with a tent, an axe, a pickaxe and a bag of parsnip seeds, and nothing else: no tabs but the Pack, Self and the Journal, no money and no neighbors. The game opens up as you go. The **Mission** panel in the top left corner, and the Journal's **Mission**, say what to do next, and finishing a step reveals more:
 
@@ -53,7 +53,7 @@ The **Self** tab, after the Pack, shows your character with their health and ene
 | Pick a hotbar slot (again to put it away) | 1-9, 0, -, = or mouse wheel | Shoulder buttons |
 | Pack | I or Tab | Y |
 | Self (character, appearance, skills) | P | Shoulder buttons from another page |
-| Move on to the next part of the day (the next morning, in the evening), host only | T, or click the time of day in the top right corner, then confirm | |
+| Move on to a later part of the day or to the next morning, host only | T, or click the time of day in the top right corner, then choose where to | |
 | Journal | J | Start |
 | People | | Shoulder buttons from another page |
 | Calendar | K | Shoulder buttons from another page |

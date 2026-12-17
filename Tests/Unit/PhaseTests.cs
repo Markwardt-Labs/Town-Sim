@@ -46,6 +46,26 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.PhaseChanged && happened.Value == (int)DayPhase.Afternoon);
     }
 
+    /// <summary>A move can name how many parts of the day to pass at once, up to the next morning, and no more than the day has.</summary>
+    [Test]
+    public void SeveralPartsCanBePassedAtOnce()
+    {
+        game.Send(ada, CommandKind.MoveOn, number: 2);
+        game.Run(0.2f);
+        game.State.Phase.ShouldBe(DayPhase.Evening);
+        game.World.Day.ShouldBe(1);
+
+        game.Send(ada, CommandKind.MoveOn, number: 3);
+        game.Run(0.2f);
+        game.State.Phase.ShouldBe(DayPhase.Morning);
+        game.World.Day.ShouldBe(2);
+
+        game.Send(ada, CommandKind.MoveOn, number: 99);
+        game.Run(0.2f);
+        game.State.Phase.ShouldBe(DayPhase.Morning);
+        game.World.Day.ShouldBe(3);
+    }
+
     /// <summary>Moving on gives back a third of energy and health, and never more than the most.</summary>
     [Test]
     public void MovingOnRestsThem()

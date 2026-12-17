@@ -438,7 +438,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         bool wide = Page == MenuPage.Wardrobe;
         bool compact = Page is MenuPage.Pause or MenuPage.Leave or MenuPage.MoveOn;
         (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : (-160, 160, -132, 132);
-        close.Visible = !compact;
+        close.Visible = Page is not (MenuPage.Pause or MenuPage.Leave);
         // The pack and its neighbors stay open to whoever is down, but the host hears none of their buttons.
         if (self.Activity == PlayerActivity.Downed && Page is MenuPage.Pack or MenuPage.Self or MenuPage.Craft)
         {
@@ -3192,13 +3192,26 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void MovingOn(VBoxContainer page, GameState state)
     {
-        Note(page, state.Phase.Following is { } next ? $"Move on to the {next.Label.ToLowerInvariant()}?" : "End the day?", 8, null, 140).HorizontalAlignment = HorizontalAlignment.Center;
-        page.AddChild(services.Ui.Button("Nevermind", Close));
-        page.AddChild(services.Ui.Button("Move on", () =>
+        DayPhase? next = state.Phase.Following;
+        int steps = 0;
+        // Room under the close knob, which sits over the corner of the first button.
+        page.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
+
+        while (next is { } phase)
         {
-            send(new PlayerCommand { Kind = CommandKind.MoveOn });
-            Close();
-        }));
+            steps++;
+            int taken = steps;
+            page.AddChild(services.Ui.Button(phase.Label, () => MoveOn(taken)));
+            next = phase.Following;
+        }
+
+        page.AddChild(services.Ui.Button("Tomorrow", () => MoveOn(steps + 1)));
+    }
+
+    private void MoveOn(int steps)
+    {
+        send(new PlayerCommand { Kind = CommandKind.MoveOn, Number = steps });
+        Close();
     }
 
     private void Preference(VBoxContainer page)

@@ -197,7 +197,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     private float noted;
     // How many seconds each owes for what everyone else was made to see or hear of them lately, and who has been told to slow down.
     private readonly Dictionary<(string Player, CommandKind Kind), float> chattered = [];
-    private bool moveOn;
+    private int moveOn;
     private readonly HashSet<string> hushed = [];
     private readonly int burst = 5;
     // Far more than ever play together, but a machine that joined under name after name must not swell the game without end.
@@ -471,7 +471,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 actor.Inventory[command.Number] = null;
                 break;
             case CommandKind.MoveOn when actor.Id == context.State.World.Host:
-                moveOn = true;
+                moveOn = Math.Max(moveOn, Math.Clamp(command.Number, 1, 3));
                 break;
             case CommandKind.MoveOn:
                 if (Spend(actor, CommandKind.MoveOn))
@@ -812,17 +812,27 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         bool allAsleep = players.All(player => player.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed) && players.Any(player => player.Activity == PlayerActivity.Sleeping);
 
-        bool move = moveOn;
-        moveOn = false;
+        int moves = moveOn;
+        moveOn = 0;
 
-        if (allAsleep || (move && context.State.Phase == DayPhase.Evening))
+        if (allAsleep)
         {
+            moves = 0;
             days.Advance(context);
             headings.Clear();
             DayEnded = true;
         }
-        else if (move)
+
+        for (; moves > 0; moves--)
         {
+            if (context.State.Phase == DayPhase.Evening)
+            {
+                days.Advance(context);
+                headings.Clear();
+                DayEnded = true;
+                break;
+            }
+
             days.NextPhase(context);
         }
     }

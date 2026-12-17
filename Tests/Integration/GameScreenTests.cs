@@ -267,7 +267,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Menu.Page.ShouldBe(MenuPage.MoveOn);
         session.Sent.ShouldNotContain(command => command.Kind == CommandKind.MoveOn);
 
-        screen.Menu.Press("Move on");
+        screen.Menu.Press("Afternoon");
         session.Sent.ShouldContain(command => command.Kind == CommandKind.MoveOn);
         screen.Menu.IsOpen.ShouldBeFalse();
     }
