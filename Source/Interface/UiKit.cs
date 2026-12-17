@@ -82,7 +82,7 @@ internal interface IUiKit
     /// <returns>The flyer.</returns>
     PanelContainer Flyer(int pin, out VBoxContainer body);
 
-    /// <summary>Makes a large, ornate flyer for a cork board, with a pin through its top and a gilt rule round its words, for what matters most on the board.</summary>
+    /// <summary>Makes a large, ornate flyer for a cork board, with a pin through its top and roomier margins, for what matters most on the board.</summary>
     /// <param name="pin">Which pin, so that neighboring flyers use different colors.</param>
     /// <param name="body">The column under the pin, for what is written on the flyer.</param>
     /// <returns>The flyer.</returns>
@@ -97,13 +97,13 @@ internal interface IUiKit
     /// <returns>The box.</returns>
     PanelContainer Inset();
 
-    /// <summary>Makes a wooden tab with only the name of its page, for a row of pages; its words are shown small.</summary>
+    /// <summary>Makes a steel tab with only the name of its page, for a row of pages; its words are shown small.</summary>
     /// <param name="text">The name of the page.</param>
     /// <param name="pressed">What it does.</param>
     /// <returns>The button.</returns>
     Button Tab(string text, Action pressed);
 
-    /// <summary>Makes the brass bolt, set into the corner of a panel's frame, that closes the panel.</summary>
+    /// <summary>Makes the amber bolt, set into the corner of a panel's frame, that closes the panel.</summary>
     /// <param name="pressed">What it does.</param>
     /// <returns>The button, eleven pixels across.</returns>
     Button CloseKnob(Action pressed);
@@ -306,11 +306,9 @@ internal sealed class UiKit(IArt art) : IUiKit
     /// <inheritdoc />
     public PanelContainer Fancy(int pin, out VBoxContainer body)
     {
-        PanelContainer paper = new() { Theme = Theme, ThemeTypeVariation = "Flyer", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
-        PanelContainer rule = new() { Theme = Theme, ThemeTypeVariation = "Rule", MouseFilter = Control.MouseFilterEnum.Ignore };
-        paper.AddChild(rule);
+        PanelContainer paper = new() { Theme = Theme, ThemeTypeVariation = "FlyerFancy", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
         body = Column(3);
-        rule.AddChild(body);
+        paper.AddChild(body);
         body.AddChild(Pin(pin));
         return paper;
     }
@@ -514,10 +512,13 @@ internal sealed class UiKit(IArt art) : IUiKit
         flyer.ContentMarginLeft = 5;
         flyer.ContentMarginTop = 4;
         built.SetStylebox("panel", "Flyer", flyer);
-        built.SetTypeVariation("Rule", "PanelContainer");
-        StyleBoxFlat rule = new() { BgColor = new Color(1, 1, 1, 0), BorderColor = new Color(0.78f, 0.58f, 0.2f), ContentMarginLeft = 5, ContentMarginRight = 5, ContentMarginTop = 3, ContentMarginBottom = 5 };
-        rule.SetBorderWidthAll(1);
-        built.SetStylebox("panel", "Rule", rule);
+        built.SetTypeVariation("FlyerFancy", "Flyer");
+        StyleBoxTexture fancy = Frame("ui_flyer", 4, 4);
+        fancy.ContentMarginRight = 10;
+        fancy.ContentMarginBottom = 9;
+        fancy.ContentMarginLeft = 10;
+        fancy.ContentMarginTop = 6;
+        built.SetStylebox("panel", "FlyerFancy", fancy);
         built.SetTypeVariation("Cover", "Button");
         built.SetStylebox("normal", "Cover", new StyleBoxEmpty());
         built.SetStylebox("hover", "Cover", new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.12f) });

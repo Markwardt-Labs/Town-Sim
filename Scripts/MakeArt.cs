@@ -24784,50 +24784,50 @@ static partial class Art
     }
 }
 
-// Nine-patch frames and small widgets of the interface: riveted brass and iron, verdigris buttons and ivory paper.
+// Nine-patch frames and small widgets of the interface: riveted blue steel with amber accents, cobalt buttons and ivory paper.
 static partial class Art
 {
     private static void Interface()
     {
-        // Soot-dark iron outlines, brass rims, verdigris buttons and ivory paper: the machine room of the old works under the hill.
-        Rgba outline = "172428";
+        // Navy iron outlines, blue steel rims, cobalt buttons, amber for what is chosen and ivory paper: the machine room of the old works under the hill.
+        Rgba outline = "0f1a2c";
         // Every panel is backed by the same soft dark blue as the hotbar and the mission board; only a few things stay pale: speech balloons and key caps.
         Rgba deep = "2e4246";
-        Add("ui_panel", Rivet(Framed(16, outline, [("efcf7a", "a8782a"), ("c8963c", "7e5220"), ("46605e", "2a3c3e"), ("1c2a2e", "1c2a2e"), ("1a282c", "4c686c")], deep), 3, "f6e4a0", "6c4816"));
-        Add("ui_plank", Rivet(Framed(14, outline, [("c8963c", "7a4c18"), ("52706e", "2c3e40"), ("3e5456", "26363a")], deep), 2, "e8d088", "1a262a"));
-        Add("ui_well", Framed(8, "0c1418", [("1a282c", "6c8888")], "22343a"));
-        Add("ui_button", Framed(10, outline, [("6cc4b2", "1c4a48"), ("3c968a", "266660")], "2e807a"));
-        Add("ui_button_hover", Framed(10, outline, [("96e0cc", "1c4a48"), ("56b4a4", "2e766e")], "42968c"));
-        Add("ui_button_pressed", Framed(10, outline, [("12302e", "56a498"), ("1a4442", "2e766e")], "1e5652"));
-        Add("ui_button_disabled", Framed(10, "58625e", [("a0aaa0", "58625e"), ("8a948a", "6a746e")], "7c867e"));
-        Add("ui_slot", Framed(10, outline, [("141f23", "587478")], "22343a"));
-        Add("ui_slot_hover", Framed(10, outline, [("141f23", "587478")], "30484e"));
-        Add("ui_slot_pressed", Framed(10, outline, [("0e171a", "4a6468")], "1a2a2e"));
+        Add("ui_panel", Rivet(Framed(16, outline, [("d4e0f2", "6e86ae"), ("94acd0", "485f8c"), ("46605e", "2a3c3e"), ("1c2a2e", "1c2a2e"), ("1a282c", "4c686c")], deep), 3, "f4f8ff", "3a4c72"));
+        Add("ui_plank", Rivet(Framed(14, outline, [("94acd0", "485f8c"), ("52706e", "2c3e40"), ("3e5456", "26363a")], deep), 2, "e8f0fc", "1a2640"));
+        Add("ui_well", Framed(8, "0a121e", [("1a2830", "6c88a8")], "22343a"));
+        Add("ui_button", Framed(10, outline, [("8cc0ff", "1c3c78"), ("4a86e0", "2a5cb0")], "3c74cc"));
+        Add("ui_button_hover", Framed(10, outline, [("b4d8ff", "1c3c78"), ("6aa2f0", "3c70c8")], "5a90e4"));
+        Add("ui_button_pressed", Framed(10, outline, [("102448", "5a8ad8"), ("183468", "3c70c8")], "20468c"));
+        Add("ui_button_disabled", Framed(10, "56606e", [("a0a8b6", "56606e"), ("8a92a0", "6a727e")], "7c8492"));
+        Add("ui_slot", Framed(10, outline, [("141f23", "5a769c")], "22343a"));
+        Add("ui_slot_hover", Framed(10, outline, [("141f23", "5a769c")], "30484e"));
+        Add("ui_slot_pressed", Framed(10, outline, [("0e171a", "4a6488")], "1a2a2e"));
         Add("ui_slot_selected", Framed(12, outline, [("f0a820", "f0a820"), ("fff6cc", "fff6cc")], "22343a"));
-        Add("ui_tooltip", Framed(8, outline, [("b88a3c", "b88a3c")], "26363a"));
+        Add("ui_tooltip", Framed(8, outline, [("8aa4cc", "8aa4cc")], "26363a"));
         Add("ui_bubble", Framed(10, outline, [("fffcee", "d4c898")], "f8f2de"));
         // The balloon's tail covers the rim it hangs from.
         Canvas tail = New(5, 5).Rect(1, 0, 3, 3, "f8f2de").Px(0, 2, outline).Px(4, 2, outline).Px(1, 3, outline).Px(2, 3, "f8f2de").Px(3, 3, outline).Px(2, 4, outline);
         Add("ui_bubble_tail", tail);
-        Add("ui_field", Framed(8, outline, [("141f23", "587478")], "1a272b"));
+        Add("ui_field", Framed(8, outline, [("141f23", "5a769c")], "1a272b"));
         Add("ui_check", Check(false));
         Add("ui_checked", Check(true));
         Add("ui_lock", Lock(true));
         Add("ui_unlock", Lock(false));
         Add("ui_sort", Sorting());
         Add("ui_random", Dice());
-        Add("ui_close", Knob(outline, "efcf7a", "9a6a22", "1e2c30", "f6efd2"));
-        Add("ui_close_hover", Knob(outline, "fff4c4", "c48e3a", "34505a", "ffffff"));
+        Add("ui_close", Knob(outline, "f4d880", "b8842c", "1e2c30", "f6efd2"));
+        Add("ui_close_hover", Knob(outline, "fff4c4", "d8a43c", "34505a", "ffffff"));
         Add("ui_close_pressed", Knob(outline, "9a6c28", "5c3c14", "141f23", "c8c0a0"));
-        Add("ui_tab", Framed(10, outline, [("b8883a", "5c3c14"), ("9a6c28", "6c4618")], "80581e"));
-        Add("ui_tab_hover", Framed(10, outline, [("e0b45c", "5c3c14"), ("c48e3a", "7c5220")], "a67426"));
-        Add("ui_tab_selected", Framed(10, outline, [("efcf7a", "a8782a"), ("c8963c", "7e5220")], deep));
+        Add("ui_tab", Framed(10, outline, [("8aa4cc", "2c4068"), ("6a88b8", "34507c")], "4a6898"));
+        Add("ui_tab_hover", Framed(10, outline, [("b4cae8", "2c4068"), ("8aa8d4", "40608c")], "5e80b4"));
+        Add("ui_tab_selected", Framed(10, outline, [("f4d880", "b8842c"), ("d8a43c", "8a5c1c")], deep));
         Add("ui_row", Framed(8, "1c2a2e", [("5c7c86", "2a4046")], "3a5258"));
-        Add("ui_row_hover", Framed(8, "c8963c", [("8cb0b8", "4a6e78")], "4c6c78"));
+        Add("ui_row_hover", Framed(8, "94b4e8", [("8cb0b8", "4a6e78")], "4c6c78"));
         Add("ui_day_today", Framed(8, "c8963c", [("f0a820", "f0a820")], "4c6c78"));
         Add("ui_logo", Logo());
         Add("ui_coin", Coin());
-        Add("ui_toast", Framed(8, outline, [("b88a3c", "7a4c18")], "26363a"));
+        Add("ui_toast", Framed(8, outline, [("8aa4cc", "485f8c")], "26363a"));
         Add("ui_key", Framed(13, outline, [("fcf6d8", "a8863e")], "ece2bc"));
         Add("ui_morning", Sunrise());
         Add("ui_afternoon", Sun());
@@ -25203,11 +25203,11 @@ static partial class Art
                 bool lit = Math.Min(x, y) < Math.Min(25 - x, 25 - y);
                 Rgba tone = ring switch
                 {
-                    0 => "4a2008",
-                    1 => lit ? "e8a458" : "a85a22",
-                    2 or 3 => lit ? "c8742f" : "8a4418",
-                    4 => lit ? "5c3414" : "d9a86a",
-                    _ => "c8935a",
+                    0 => "0a1220",
+                    1 => lit ? "7c98c8" : "34507c",
+                    2 or 3 => lit ? "56729e" : "2c4468",
+                    4 => lit ? "141e30" : "5a78a8",
+                    _ => "26364f",
                 };
                 c.Px(x, y, tone);
             }
@@ -25217,7 +25217,7 @@ static partial class Art
         {
             int x = 5 + rng.Next(16);
             int y = 5 + rng.Next(16);
-            Rgba tone = rng.Next(4) switch { 0 => "dcaa72", 1 => "b27c47", 2 => "a87240", _ => "d4a068" };
+            Rgba tone = rng.Next(4) switch { 0 => "34496a", 1 => "1f2d44", 2 => "2e4260", _ => "3a5076" };
             c.Px(x, y, tone);
 
             if (rng.Next(3) == 0)
@@ -25228,13 +25228,13 @@ static partial class Art
 
         for (int hole = 0; hole < 6; hole++)
         {
-            c.Px(5 + rng.Next(16), 5 + rng.Next(16), "8a5a30");
+            c.Px(5 + rng.Next(16), 5 + rng.Next(16), "18243a");
         }
 
         foreach ((int x, int y) in new[] { (0, 0), (25, 0), (0, 25), (25, 25) })
         {
             c.Clear(x, y);
-            c.Px(x == 0 ? 1 : 24, y == 0 ? 1 : 24, "4a2008");
+            c.Px(x == 0 ? 1 : 24, y == 0 ? 1 : 24, "0a1220");
         }
 
         return c;
@@ -25253,12 +25253,12 @@ static partial class Art
         return c;
     }
 
-    // A flyer: a brass border and a copper header band round blueprint paper, to stand out among the plain notes.
+    // A flyer: an amber border and header band round blueprint paper, to stand out among the plain notes.
     private static Canvas Flyer()
     {
         Canvas c = New(12, 12);
         c.Rect(1, 1, 11, 11, Rgba.Hex("3a1b07", 70));
-        c.Rect(0, 0, 11, 11, "e0b04c").Rect(1, 1, 9, 9, "3e5c70").Rect(1, 1, 9, 2, "c8642c").Rect(1, 9, 9, 1, "2c4458").Rect(9, 3, 1, 7, "2c4458");
+        c.Rect(0, 0, 11, 11, "f0c860").Rect(1, 1, 9, 9, "3e5c70").Rect(1, 1, 9, 2, "d8a03a").Rect(1, 9, 9, 1, "2c4458").Rect(9, 3, 1, 7, "2c4458");
         c.Clear(0, 0);
         c.Clear(10, 0);
         c.Clear(0, 10);
