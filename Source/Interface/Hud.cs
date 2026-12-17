@@ -31,7 +31,6 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private Control missionKey = null!;
     private Control missionSpacer = null!;
     private Label missionTitle = null!;
-    private Label missionText = null!;
     private int missionAt = -1;
     private float missionSeconds;
     private bool missionShut;
@@ -125,12 +124,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         missionHead.AddChild(missionSpacer);
         missionTitle = ui.Text("", 7, ui.Gold);
         missionTitle.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        missionTitle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        missionTitle.CustomMinimumSize = new Vector2(missionWidth - 16, 0);
         missionHead.AddChild(missionTitle);
         missionBody.AddChild(missionHead);
-        missionText = ui.Text("", 7, ui.Light);
-        missionText.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        missionText.CustomMinimumSize = new Vector2(missionWidth, 0);
-        missionBody.AddChild(missionText);
         Pin(mission, 0, 0, new Vector2(4, 4), Vector2.Zero);
 
         string key = InputMap.ActionGetEvents("mission").OfType<InputEventKey>().Select(press => OS.GetKeycodeString(press.PhysicalKeycode)).FirstOrDefault() ?? "";
@@ -343,7 +340,6 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             MissionInfo info = services.Catalog.Missions[at];
             int done = Math.Min(services.Settlement.Progress(new SimContext(state, services.Catalog, Random.Shared), info), info.Target);
             missionTitle.Text = $"{info.Title} ({done}/{info.Target})";
-            missionText.Text = info.Text;
             missionSeconds = 0.5f;
         }
 

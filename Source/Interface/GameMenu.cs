@@ -718,7 +718,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (Page == MenuPage.Journal)
         {
             // A mission can change with a total that nothing else here shows, such as the wood gathered.
-            now.Append('|').Append(world.Mission).Append(world.Mission < services.Catalog.Missions.Count ? services.Settlement.Progress(new SimContext(state, services.Catalog, Random.Shared), services.Catalog.Missions[world.Mission]) : 0).AppendJoin(',', world.Recruits);
             now.Append('|').Append(world.Total("hiders_found")).Append('|').AppendJoin(',', state.Villagers.Values.Select(other => other.Partner));
             now.Append('|').AppendJoin(',', services.Catalog.Achievements.Select(goal => world.Total(goal.Total)));
             now.Append('|').AppendJoin(',', services.Catalog.Hunts.Select(hunt => world.Total("slain_" + hunt.Enemy)));
@@ -1310,20 +1309,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         HBoxContainer leaves = services.Ui.Row(2);
         pinned.AddChild(leaves);
         WorldFacts world = state.World;
-        Section(leaves, page, "Mission");
-        Note(page, "Mission", 8, services.Ui.Heading);
-
-        if (world.Mission < services.Catalog.Missions.Count)
-        {
-            MissionInfo mission = services.Catalog.Missions[world.Mission];
-            Note(page, $"{mission.Title} ({Math.Min(services.Settlement.Progress(reading, mission), mission.Target)}/{mission.Target})", 8);
-            Note(page, mission.Text);
-        }
-
-        foreach (string moving in world.Recruits)
-        {
-            Note(page, $"- {services.Catalog.Villager(moving)!.Name} moves in tomorrow.");
-        }
 
         if (self.Songs.Count > 0)
         {
@@ -1452,6 +1437,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             {
                 Note(page, $"* {goal.Name}: {goal.Description} (done)", 7, services.Ui.Good);
             }
+        }
+
+        if (page.GetChildCount() == 0)
+        {
+            Note(page, "Nothing recorded yet.");
         }
     }
 

@@ -580,7 +580,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         while (world.Mission < context.Catalog.Missions.Count && Progress(context, context.Catalog.Missions[world.Mission]) >= context.Catalog.Missions[world.Mission].Target)
         {
-            context.Announce($"Done: {context.Catalog.Missions[world.Mission].Title}.{(world.Mission + 1 < context.Catalog.Missions.Count ? $" Next: {context.Catalog.Missions[world.Mission + 1].Text}" : "")}");
+            context.Announce($"Done: {context.Catalog.Missions[world.Mission].Title}.{(world.Mission + 1 < context.Catalog.Missions.Count ? $" Next: {context.Catalog.Missions[world.Mission + 1].Title}" : "")}");
             world.Mission++;
         }
     }

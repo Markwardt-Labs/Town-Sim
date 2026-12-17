@@ -38,7 +38,6 @@ internal sealed class MissionPanelTests(Node testScene) : TestClass(testScene)
         Control key = hud.GetChildren().OfType<Control>().Single(child => child.Name == "MissionKey");
 
         hud.Words().ShouldContain($"{mission.Title} (7/{mission.Target})");
-        hud.Words().ShouldContain(mission.Text);
         key.All<Label>().Single().Text.ShouldBe("Q");
         key.GetGlobalRect().Position.X.ShouldBeLessThan(12);
         key.GetGlobalRect().Position.Y.ShouldBeLessThan(12);

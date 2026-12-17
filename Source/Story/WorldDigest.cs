@@ -27,7 +27,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
         if (world.Mission < context.Catalog.Missions.Count)
         {
             MissionInfo mission = context.Catalog.Missions[world.Mission];
-            goals.Add($"{mission.Text} ({Math.Min(settlement.Progress(context, mission), mission.Target)}/{mission.Target})");
+            goals.Add($"{mission.Title} ({Math.Min(settlement.Progress(context, mission), mission.Target)}/{mission.Target})");
         }
 
         goals.AddRange(world.Recruits.Select(id => $"{context.Catalog.Villager(id)!.Name} moves in tomorrow."));

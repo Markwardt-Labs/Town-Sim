@@ -77,7 +77,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         [
             (MenuPage.Pack, "", "100,000"),
             (MenuPage.Craft, "", "Kitchen"),
-            (MenuPage.Journal, "", "Mission"),
+            (MenuPage.Journal, "", "Nothing recorded yet."),
             (MenuPage.Workshop, "", "Great works"),
             (MenuPage.Shop, "rowan", "Fence"),
             (MenuPage.Shop, "marigold", "Seeds"),
@@ -778,8 +778,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("Read the message board (0/1)");
-        menu.Words().ShouldContain("Walk to the message board in the square");
+        menu.Words().ShouldNotContain("Read the message board");
 
         menu.Buttons("Build").ShouldBeEmpty("building has no tab");
 

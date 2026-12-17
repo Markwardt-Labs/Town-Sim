@@ -3,11 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>One step of the guide that leads a new player through the first days.</summary>
 internal sealed record MissionInfo
 {
-    /// <summary>Gets the short name.</summary>
+    /// <summary>Gets the objective, in a few words.</summary>
     public required string Title { get; init; }
-
-    /// <summary>Gets what to do, in a sentence.</summary>
-    public required string Text { get; init; }
 
     /// <summary>Gets the running total, or one of the derived counts, that measures it.</summary>
     public required string Counter { get; init; }
