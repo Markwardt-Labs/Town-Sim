@@ -95,7 +95,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         layer.AddChild(vignette);
         curtain.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         weather = new WeatherOverlay { Art = services.Art, Thundered = () => services.Sounds.Play("thunder") };
-        hud = new Hud(services, session.Send) { IsHost = session.IsHost, MarkerToggled = () => Marker = !Marker };
+        hud = new Hud(services, session.Send) { IsHost = session.IsHost, MarkerToggled = () => Marker = !Marker, MoveOnAsked = AskToMoveOn };
         dialogue = new DialoguePanel(services, session.Send);
         menu = new GameMenu(services, session.Send) { IsHost = session.IsHost, IsShared = session.IsShared };
         fishing = new FishingPanel(services.Ui);
@@ -195,7 +195,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         // A shop, chest or board is left behind by whoever is knocked down or carried elsewhere, so its page is shut.
-        if ((self.Map != stood || self.Activity == PlayerActivity.Downed) && menu.IsOpen && menu.Page > MenuPage.Map && menu.Page is not (MenuPage.Pause or MenuPage.Multiplayer or MenuPage.Settings or MenuPage.Leave or MenuPage.Songs or MenuPage.Bottle or MenuPage.Wardrobe))
+        if ((self.Map != stood || self.Activity == PlayerActivity.Downed) && menu.IsOpen && menu.Page > MenuPage.Map && menu.Page is not (MenuPage.Pause or MenuPage.Multiplayer or MenuPage.Settings or MenuPage.Leave or MenuPage.MoveOn or MenuPage.Songs or MenuPage.Bottle or MenuPage.Wardrobe))
         {
             menu.Close();
         }
@@ -478,7 +478,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             if (session.IsHost)
             {
-                session.Send(new PlayerCommand { Kind = CommandKind.MoveOn });
+                AskToMoveOn();
             }
 
             GetViewport().SetInputAsHandled();
@@ -721,6 +721,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         if (tell)
         {
             session.Send(new PlayerCommand { Kind = CommandKind.Plan });
+        }
+    }
+
+    private void AskToMoveOn()
+    {
+        if (!menu.IsOpen && Self is { Conversation: null })
+        {
+            menu.Open(MenuPage.MoveOn);
         }
     }
 

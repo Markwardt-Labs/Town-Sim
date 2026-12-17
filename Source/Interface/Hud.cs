@@ -52,6 +52,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <summary>Gets or sets what the tile marker's key does when it is clicked.</summary>
     public Action? MarkerToggled { get; set; }
 
+    /// <summary>Gets or sets what is done when the host clicks the time of day, which is to ask whether to move the day on.</summary>
+    public Action? MoveOnAsked { get; set; }
+
     /// <summary>Gets or sets a value indicating whether a menu page is open.</summary>
     public bool Paged { get; set; }
 
@@ -107,7 +110,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             {
                 if (pressed is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
                 {
-                    send(new PlayerCommand { Kind = CommandKind.MoveOn });
+                    MoveOnAsked?.Invoke();
                     dial.AcceptEvent();
                 }
             };

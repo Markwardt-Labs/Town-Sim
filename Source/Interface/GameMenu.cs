@@ -520,6 +520,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Leave:
                 Leaving(page);
                 break;
+            case MenuPage.MoveOn:
+                MovingOn(page, state);
+                break;
             case MenuPage.Wardrobe:
                 Dressing(page, self);
                 break;
@@ -3210,6 +3213,17 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         page.AddChild(services.Ui.Button("Nevermind", () => Open(MenuPage.Pause)));
         page.AddChild(services.Ui.Button("Main Menu", () => Quit?.Invoke()));
         page.AddChild(services.Ui.Button("Desktop", () => Exit?.Invoke()));
+    }
+
+    private void MovingOn(VBoxContainer page, GameState state)
+    {
+        Note(page, state.Phase.Following is { } next ? $"Move on to the {next.Label.ToLowerInvariant()}?" : "End the day?", 8);
+        page.AddChild(services.Ui.Button("Nevermind", Close));
+        page.AddChild(services.Ui.Button("Move on", () =>
+        {
+            send(new PlayerCommand { Kind = CommandKind.MoveOn });
+            Close();
+        }));
     }
 
     private void Preference(VBoxContainer page)

@@ -477,6 +477,31 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         (quits, exits).ShouldBe((1, 1));
     }
 
+    /// <summary>Moving the day on asks first, naming the part of the day that comes next, and only the answer sends the command.</summary>
+    [Test]
+    public void MovingOnIsAskedFirst()
+    {
+        game.State.Phase = DayPhase.Morning;
+        menu.Open(MenuPage.MoveOn);
+        Refresh();
+
+        menu.Words().ShouldContain("Move on to the afternoon?", Case.Sensitive);
+        Offered().ShouldBe(["Nevermind", "Move on", "X"]);
+
+        menu.Press("Nevermind");
+        menu.IsOpen.ShouldBeFalse();
+        sent.ShouldNotContain(command => command.Kind == CommandKind.MoveOn);
+
+        game.State.Phase = DayPhase.Evening;
+        menu.Open(MenuPage.MoveOn);
+        Refresh();
+        menu.Words().ShouldContain("End the day?", Case.Sensitive);
+
+        menu.Press("Move on");
+        menu.IsOpen.ShouldBeFalse();
+        sent.Single().Kind.ShouldBe(CommandKind.MoveOn);
+    }
+
     /// <summary>A joined player has no multiplayer page, and leaves rather than saves.</summary>
     [Test]
     public void AJoinedPlayerCanOnlyLeave()

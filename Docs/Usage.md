@@ -53,7 +53,7 @@ The **Self** tab, after the Pack, shows your character with their health and ene
 | Pick a hotbar slot (again to put it away) | 1-9, 0, -, = or mouse wheel | Shoulder buttons |
 | Pack | I or Tab | Y |
 | Self (character, appearance, skills) | P | Shoulder buttons from another page |
-| Move on to the next part of the day (the next morning, in the evening), host only | T, or click the time of day in the top right corner | |
+| Move on to the next part of the day (the next morning, in the evening), host only | T, or click the time of day in the top right corner, then confirm | |
 | Journal | J | Start |
 | Relationships | | Shoulder buttons from another page |
 | Calendar | K | Shoulder buttons from another page |

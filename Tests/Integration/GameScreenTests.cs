@@ -255,6 +255,23 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         left.ShouldBe(["The connection to the host was lost."]);
     }
 
+    /// <summary>The key that moves time on opens the question first, and sends nothing until it is answered.</summary>
+    [Test]
+    public void MovingTimeOnIsConfirmed()
+    {
+        session.Sent.Clear();
+        Press("move_on");
+        Tick();
+
+        screen.Menu.IsOpen.ShouldBeTrue();
+        screen.Menu.Page.ShouldBe(MenuPage.MoveOn);
+        session.Sent.ShouldNotContain(command => command.Kind == CommandKind.MoveOn);
+
+        screen.Menu.Press("Move on");
+        session.Sent.ShouldContain(command => command.Kind == CommandKind.MoveOn);
+        screen.Menu.IsOpen.ShouldBeFalse();
+    }
+
     /// <summary>Walking, using, interacting and choosing slots are sent to the host.</summary>
     [Test]
     public void ControlsAreSent()

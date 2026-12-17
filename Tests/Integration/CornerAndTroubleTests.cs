@@ -89,13 +89,14 @@ internal sealed class CornerAndTroubleTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
-    /// <summary>Clicking the time of day moves the day on for the host, and does nothing for anyone else.</summary>
+    /// <summary>Clicking the time of day asks to move the day on for the host, sending nothing itself, and does nothing for anyone else.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task ClickingTheTimeOfDayMovesItOnForTheHost()
+    public async Task ClickingTheTimeOfDayAsksToMoveItOnForTheHost()
     {
         List<PlayerCommand> sent = [];
-        Hud host = new(screens, sent.Add) { IsHost = true };
+        int asked = 0;
+        Hud host = new(screens, sent.Add) { IsHost = true, MoveOnAsked = () => asked++ };
         Hud guest = new(screens, sent.Add);
         TestScene.AddChild(host);
         TestScene.AddChild(guest);
@@ -107,8 +108,8 @@ internal sealed class CornerAndTroubleTests(Node testScene) : TestClass(testScen
         dial.MouseFilter.ShouldBe(Control.MouseFilterEnum.Stop);
         dial.EmitSignal(Control.SignalName.GuiInput, click);
 
-        sent.Count.ShouldBe(1);
-        sent[0].Kind.ShouldBe(CommandKind.MoveOn);
+        asked.ShouldBe(1);
+        sent.ShouldBeEmpty();
         host.QueueFree();
         guest.QueueFree();
         await TestScene.Frames();

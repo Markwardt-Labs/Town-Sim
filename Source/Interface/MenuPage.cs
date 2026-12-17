@@ -45,6 +45,9 @@ internal enum MenuPage
     /// <summary>The page that asks where to go once the game is saved.</summary>
     Leave,
 
+    /// <summary>The page that asks whether to move the day on, opened by the host's click on the time of day or the key for it.</summary>
+    MoveOn,
+
     /// <summary>The shrine's offerings.</summary>
     Shrine,
 
