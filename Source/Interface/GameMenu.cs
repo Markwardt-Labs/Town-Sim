@@ -92,7 +92,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         ZIndex = 2;
 
         // The world is dimmed behind a page, which sets it apart and quiets what peeks out beside it.
-        ColorRect dim = new() { Color = new Color(0.08f, 0.04f, 0.02f, 0.35f), MouseFilter = MouseFilterEnum.Ignore };
+        ColorRect dim = new() { Color = new Color(0.03f, 0.06f, 0.08f, 0.4f), MouseFilter = MouseFilterEnum.Ignore };
         dim.SetAnchorsPreset(LayoutPreset.FullRect);
         AddChild(dim);
         panel = ui.Panel();
@@ -1789,9 +1789,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         for (int rung = 0; rung < 10; rung++)
         {
-            ColorRect frame = new() { Color = new Color(0.42f, 0.2f, 0.08f), CustomMinimumSize = new Vector2(8, 8) };
+            ColorRect frame = new() { Color = new Color(0.1f, 0.16f, 0.18f), CustomMinimumSize = new Vector2(8, 8) };
             float filled = rung < level ? 1 : rung == level ? toward : 0;
-            frame.AddChild(new ColorRect { Color = new Color(0.86f, 0.68f, 0.45f), Position = new Vector2(1, 1), Size = new Vector2(6, 6) });
+            frame.AddChild(new ColorRect { Color = new Color(0.78f, 0.74f, 0.58f), Position = new Vector2(1, 1), Size = new Vector2(6, 6) });
 
             if (filled > 0)
             {
@@ -2391,7 +2391,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private ProgressBar Meter(double value, double most, Color fill, int height)
     {
         ProgressBar bar = new() { ShowPercentage = false, MinValue = 0, MaxValue = Math.Max(1, most), Value = value, CustomMinimumSize = new Vector2(0, height), SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore };
-        bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color(0.25f, 0.14f, 0.07f, 0.85f), BorderColor = new Color(0.12f, 0.06f, 0.03f), BorderWidthTop = 1, BorderWidthBottom = 1, BorderWidthLeft = 1, BorderWidthRight = 1 });
+        bar.AddThemeStyleboxOverride("background", new StyleBoxFlat { BgColor = new Color(0.1f, 0.16f, 0.18f, 0.9f), BorderColor = new Color(0.04f, 0.07f, 0.08f), BorderWidthTop = 1, BorderWidthBottom = 1, BorderWidthLeft = 1, BorderWidthRight = 1 });
         bar.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = fill, BorderColor = fill.Lightened(0.35f), BorderWidthTop = 1 });
         return bar;
     }

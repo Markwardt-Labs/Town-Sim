@@ -24759,44 +24759,45 @@ static partial class Art
     }
 }
 
-// Nine-patch frames and small widgets of the interface: wood, parchment and inset slots in one warm palette.
+// Nine-patch frames and small widgets of the interface: riveted brass and iron, verdigris buttons and ivory paper.
 static partial class Art
 {
     private static void Interface()
     {
-        Rgba outline = "5b2b0c";
-        Rgba[] wood = ["e8a458", "b86a2c", "c8742f", "8a4418"];
-        Add("ui_panel", Framed(16, outline, [("f2b05a", "c4672a"), ("d9863a", "b4561f"), ("d9863a", "b4561f"), ("7a3e12", "7a3e12"), ("dca25e", "fbe3b0")], "f9d398"));
-        Add("ui_plank", Framed(14, outline, [(wood[0], wood[1]), (wood[2], wood[3]), ("b8662a", "93491b")], "a05424"));
-        Add("ui_well", Framed(8, "3a1b07", [("5a2c0e", "c47a3a")], "6e3813"));
-        Add("ui_button", Framed(10, outline, [("e8a458", "7e3b14"), ("c4702e", "8e4518")], "a8561f"));
-        Add("ui_button_hover", Framed(10, outline, [("f4bb6c", "7e3b14"), ("d98536", "a05020")], "bc6a2a"));
-        Add("ui_button_pressed", Framed(10, outline, [("5e2c0c", "d9863a"), ("7a3a12", "b4561f")], "8a4418"));
-        Add("ui_button_disabled", Framed(10, "6e5a46", [("a89479", "6e5a46"), ("94805f", "7a6650")], "86735a"));
-        Add("ui_slot", Framed(10, outline, [("b8803f", "f6d596")], "e6b86f"));
-        Add("ui_slot_hover", Framed(10, outline, [("b8803f", "f6d596")], "f4cd88"));
-        Add("ui_slot_pressed", Framed(10, outline, [("a06a30", "ecc682")], "d6a45a"));
-        Add("ui_slot_selected", Framed(12, outline, [("ff8c1a", "ff8c1a"), ("fff3c4", "fff3c4")], "e6b86f"));
-        Add("ui_tooltip", Framed(8, outline, [("d9a45e", "d9a45e")], "fdeabb"));
-        Add("ui_bubble", Framed(10, outline, [("fff8e4", "e8c888")], "fdf0cc"));
+        // Soot-dark iron outlines, brass rims, verdigris buttons and ivory paper: the machine room of the old works under the hill.
+        Rgba outline = "172428";
+        Rgba paper = "ece4c8";
+        Add("ui_panel", Rivet(Framed(16, outline, [("efcf7a", "a8782a"), ("c8963c", "7e5220"), ("46605e", "2a3c3e"), ("1c2a2e", "1c2a2e"), ("cfc5a4", "f8f2dc")], paper), 3, "f6e4a0", "6c4816"));
+        Add("ui_plank", Rivet(Framed(14, outline, [("c8963c", "7a4c18"), ("52706e", "2c3e40"), ("3e5456", "26363a")], "2e4246"), 2, "e8d088", "1a262a"));
+        Add("ui_well", Framed(8, "0c1418", [("1a282c", "6c8888")], "22343a"));
+        Add("ui_button", Framed(10, outline, [("6cc4b2", "1c4a48"), ("3c968a", "266660")], "2e807a"));
+        Add("ui_button_hover", Framed(10, outline, [("96e0cc", "1c4a48"), ("56b4a4", "2e766e")], "42968c"));
+        Add("ui_button_pressed", Framed(10, outline, [("12302e", "56a498"), ("1a4442", "2e766e")], "1e5652"));
+        Add("ui_button_disabled", Framed(10, "58625e", [("a0aaa0", "58625e"), ("8a948a", "6a746e")], "7c867e"));
+        Add("ui_slot", Framed(10, outline, [("3c4e50", "c8bc94")], "ddd3ae"));
+        Add("ui_slot_hover", Framed(10, outline, [("3c4e50", "c8bc94")], "ece2bc"));
+        Add("ui_slot_pressed", Framed(10, outline, [("2a3a3c", "b8ac84")], "cdc298"));
+        Add("ui_slot_selected", Framed(12, outline, [("f0a820", "f0a820"), ("fff6cc", "fff6cc")], "ddd3ae"));
+        Add("ui_tooltip", Framed(8, outline, [("b88a3c", "b88a3c")], "f4eed4"));
+        Add("ui_bubble", Framed(10, outline, [("fffcee", "d4c898")], "f8f2de"));
         // The balloon's tail covers the rim it hangs from.
-        Canvas tail = New(5, 5).Rect(1, 0, 3, 3, "fdf0cc").Px(0, 2, outline).Px(4, 2, outline).Px(1, 3, outline).Px(2, 3, "fdf0cc").Px(3, 3, outline).Px(2, 4, outline);
+        Canvas tail = New(5, 5).Rect(1, 0, 3, 3, "f8f2de").Px(0, 2, outline).Px(4, 2, outline).Px(1, 3, outline).Px(2, 3, "f8f2de").Px(3, 3, outline).Px(2, 4, outline);
         Add("ui_bubble_tail", tail);
-        Add("ui_field", Framed(8, outline, [("c9944f", "fff4d6")], "ffefc9"));
+        Add("ui_field", Framed(8, outline, [("8c7c48", "fffae6")], "fbf6e2"));
         Add("ui_check", Check(false));
         Add("ui_checked", Check(true));
         Add("ui_lock", Lock(true));
         Add("ui_unlock", Lock(false));
-        Add("ui_tab", Framed(10, outline, [("b8662a", "7e3b14"), ("a8561f", "8e4518")], "93491b"));
-        Add("ui_tab_hover", Framed(10, outline, [("d98536", "7e3b14"), ("c4702e", "8e4518")], "a8561f"));
-        Add("ui_tab_selected", Framed(10, outline, [("ffd98a", "e0a450"), ("fbe3b0", "f2c880")], "fbe3b0"));
-        Add("ui_row", Framed(8, "a8793c", [("fff0c8", "e0b068")], "fbe3b0"));
-        Add("ui_row_hover", Framed(8, "c4672a", [("fff4c0", "f2c060")], "ffe29a"));
-        Add("ui_day_today", Framed(8, "c4672a", [("ff8c1a", "ff8c1a")], "ffe29a"));
+        Add("ui_tab", Framed(10, outline, [("b8883a", "5c3c14"), ("9a6c28", "6c4618")], "80581e"));
+        Add("ui_tab_hover", Framed(10, outline, [("e0b45c", "5c3c14"), ("c48e3a", "7c5220")], "a67426"));
+        Add("ui_tab_selected", Framed(10, outline, [("fbf2cc", "d0c490"), ("f0e8c8", "dcd0a0")], paper));
+        Add("ui_row", Framed(8, "8c7c48", [("fbf6e0", "d4c88c")], "f1e9cc"));
+        Add("ui_row_hover", Framed(8, "a8742a", [("fff8d8", "ecc870")], "fbeab0"));
+        Add("ui_day_today", Framed(8, "a8742a", [("f0a820", "f0a820")], "fbeab0"));
         Add("ui_logo", Logo());
         Add("ui_coin", Coin());
-        Add("ui_toast", Framed(8, outline, [("d9863a", "a05020")], "7a3e12"));
-        Add("ui_key", Framed(13, outline, [("fff6d8", "b8803f")], "f4d9a0"));
+        Add("ui_toast", Framed(8, outline, [("b88a3c", "7a4c18")], "26363a"));
+        Add("ui_key", Framed(13, outline, [("fcf6d8", "a8863e")], "ece2bc"));
         Add("ui_morning", Sunrise());
         Add("ui_afternoon", Sun());
         Add("ui_evening", Moon());
@@ -25012,16 +25013,17 @@ static partial class Art
             x += Glyph(mask, "FERNHOLLOW"[index], x, 5 + rise[index]) + 3;
         }
 
-        for (int ray = 0; ray < 13; ray++)
+        // A brass cog rises where the sun did, its teeth fanned above the land and its hub drilled through.
+        for (int tooth = 0; tooth < 11; tooth++)
         {
-            float angle = MathF.PI + (ray * MathF.PI / 12);
-            float far = ray % 2 == 0 ? 20f : 17f;
-            (int X, int Y) from = ((int)MathF.Round(88 + (MathF.Cos(angle) * 14f)), (int)MathF.Round(41 + (MathF.Sin(angle) * 14f)));
-            (int X, int Y) to = ((int)MathF.Round(88 + (MathF.Cos(angle) * far)), (int)MathF.Round(41 + (MathF.Sin(angle) * far)));
-            c.Line(from.X, from.Y, to.X, to.Y, "4a2008").Line(from.X + 1, from.Y, to.X + 1, to.Y, "f4a41c");
+            float angle = MathF.PI + (tooth * MathF.PI / 10);
+            int tx = (int)MathF.Round(88 + (MathF.Cos(angle) * 15.5f));
+            int ty = (int)MathF.Round(41 + (MathF.Sin(angle) * 15.5f));
+            c.Rect(tx - 3, ty - 3, 6, 6, "172428").Rect(tx - 2, ty - 2, 4, 4, tooth % 2 == 0 ? "d8aa48" : "b8883a").Px(tx - 2, ty - 2, "f6e4a0");
         }
 
-        c.Ellipse(88, 41, 13.5f, 13.5f, "4a2008").Ellipse(88, 41, 12, 12, "e8941c").Ellipse(88, 42, 10.5f, 10.5f, "f8c830").Ellipse(88, 43, 7.5f, 7.5f, "fce87a").Px(82, 33, "fffbd0").Px(83, 32, "fffbd0").Px(81, 34, "fffbd0").Px(82, 32, "fffbd0");
+        c.Ellipse(88, 41, 13.5f, 13.5f, "172428").Ellipse(88, 41, 12, 12, "9a6c28").Ellipse(88, 42, 10.5f, 10.5f, "c8963c").Ellipse(88, 43, 8.5f, 8.5f, "e6c068");
+        c.Ellipse(88, 41, 6.5f, 6.5f, "172428").Ellipse(88, 41, 5, 5, "3e5456").Ellipse(88, 41, 2.5f, 2.5f, "172428").Px(82, 33, "fff4c0").Px(83, 32, "fff4c0").Px(81, 34, "fff4c0").Px(82, 32, "fff4c0");
 
         for (int y = 46; y < 50; y++)
         {
@@ -25036,7 +25038,7 @@ static partial class Art
         {
             int y = 41 + (int)MathF.Round(MathF.Sin(step / 9f) * 1.6f);
             c.Px(step, y - 1, "6bb04a").Px(step, y, "2f6b24").Px(step, y + 1, "2f6b24");
-            c.Px(step, y + 2, "4a2008");
+            c.Px(step, y + 2, "172428");
         }
 
         for (int leaf = 0; leaf < 17; leaf++)
@@ -25062,7 +25064,7 @@ static partial class Art
             }
         }
 
-        Rgba shadow = Rgba.Hex("2a1408", 150);
+        Rgba shadow = Rgba.Hex("0c1418", 150);
         for (int y = 0; y < 50; y++)
         {
             for (int px = 0; px < 176; px++)
@@ -25085,7 +25087,7 @@ static partial class Art
                 {
                     foreach ((int dx, int dy) in halo)
                     {
-                        c.Px(px + dx, y + dy, "4a2008");
+                        c.Px(px + dx, y + dy, "172428");
                     }
                 }
             }
@@ -25104,11 +25106,11 @@ static partial class Art
                 bool left = !mask.Solid(px - 1, y);
                 bool bottom = !mask.Solid(px, y + 1);
                 bool right = !mask.Solid(px + 1, y);
-                Rgba tone = top || left ? "ffe2a0"
-                    : bottom || right ? "9a4a18"
-                    : !mask.Solid(px, y - 2) || !mask.Solid(px - 2, y) ? "f4bb6c"
-                    : (y + (px / 7)) % 4 == 0 ? "d68c3a"
-                    : "e8a458";
+                Rgba tone = top || left ? "f6e4a0"
+                    : bottom || right ? "7a4c18"
+                    : !mask.Solid(px, y - 2) || !mask.Solid(px - 2, y) ? "e6c068"
+                    : (y + (px / 7)) % 4 == 0 ? "b8883a"
+                    : "cc9c40";
                 c.Px(px, y, tone);
             }
         }
@@ -25287,6 +25289,19 @@ static partial class Art
         return c;
     }
 
+    // A pixel of brass in each corner, set in the frame's rim like the rivets of a boiler plate.
+    private static Canvas Rivet(Canvas c, int inset, Rgba lit, Rgba shade)
+    {
+        int far = c.W - 1 - inset;
+
+        foreach ((int x, int y) in new[] { (inset, inset), (far, inset), (inset, far), (far, far) })
+        {
+            c.Px(x, y, lit).Px(x + 1, y + 1, shade);
+        }
+
+        return c;
+    }
+
     // A padlock: shut and gold for a choice that is kept, open and grey for one left to chance.
     private static Canvas Lock(bool shut)
     {
@@ -25301,7 +25316,7 @@ static partial class Art
 
     private static Canvas Check(bool on)
     {
-        Canvas c = Framed(10, "5b2b0c", [("c9944f", "fff4d6")], "ffefc9");
+        Canvas c = Framed(10, "172428", [("8c7c48", "fffae6")], "fbf6e2");
         if (on)
         {
             c.Px(2, 5, "3c7a1c").Px(3, 6, "3c7a1c").Px(4, 7, "3c7a1c").Px(5, 6, "3c7a1c").Px(6, 5, "3c7a1c").Px(7, 4, "3c7a1c").Px(8, 3, "3c7a1c");

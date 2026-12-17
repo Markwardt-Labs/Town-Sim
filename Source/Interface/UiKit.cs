@@ -152,7 +152,7 @@ internal interface IUiKit
 /// <inheritdoc />
 internal sealed class UiKit(IArt art) : IUiKit
 {
-    private readonly Color ink = new(0.29f, 0.13f, 0.03f);
+    private readonly Color ink = new(0.09f, 0.14f, 0.16f);
     private readonly Color cream = new(1, 0.95f, 0.84f);
     private readonly string[] pins = ["ui_pin_red", "ui_pin_blue", "ui_pin_gold"];
     private Theme? theme;
@@ -161,19 +161,19 @@ internal sealed class UiKit(IArt art) : IUiKit
     public Theme Theme => theme ??= Build();
 
     /// <inheritdoc />
-    public Color Heading { get; } = new(0.55f, 0.2f, 0.05f);
+    public Color Heading { get; } = new(0.62f, 0.26f, 0.08f);
 
     /// <inheritdoc />
-    public Color Good { get; } = new(0.18f, 0.45f, 0.1f);
+    public Color Good { get; } = new(0.12f, 0.45f, 0.2f);
 
     /// <inheritdoc />
-    public Color Bad { get; } = new(0.72f, 0.14f, 0.1f);
+    public Color Bad { get; } = new(0.74f, 0.14f, 0.12f);
 
     /// <inheritdoc />
     public Color Light => cream;
 
     /// <inheritdoc />
-    public Color Gold { get; } = new(1, 0.85f, 0.35f);
+    public Color Gold { get; } = new(0.98f, 0.8f, 0.32f);
 
     /// <inheritdoc />
     public Label Text(string text, int size = 8, Color? color = null)
@@ -483,8 +483,8 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetColor("font_hover_color", "Button", Colors.White);
         built.SetColor("font_hover_pressed_color", "Button", Colors.White);
         built.SetColor("font_focus_color", "Button", cream);
-        built.SetColor("font_pressed_color", "Button", new Color(0.95f, 0.85f, 0.7f));
-        built.SetColor("font_disabled_color", "Button", new Color(0.78f, 0.7f, 0.58f));
+        built.SetColor("font_pressed_color", "Button", new Color(0.78f, 0.9f, 0.86f));
+        built.SetColor("font_disabled_color", "Button", new Color(0.82f, 0.85f, 0.8f));
 
         built.SetTypeVariation("Slot", "Button");
         built.SetStylebox("normal", "Slot", Frame("ui_slot", 2, 0));
@@ -523,10 +523,10 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetStylebox("read_only", "LineEdit", Padded(Frame("ui_field", 2, 3), 4));
         built.SetColor("font_color", "LineEdit", ink);
         built.SetColor("font_selected_color", "LineEdit", ink);
-        built.SetColor("font_uneditable_color", "LineEdit", new Color(0.45f, 0.3f, 0.18f));
-        built.SetColor("font_placeholder_color", "LineEdit", new Color(0.5f, 0.35f, 0.2f, 0.75f));
+        built.SetColor("font_uneditable_color", "LineEdit", new Color(0.36f, 0.4f, 0.38f));
+        built.SetColor("font_placeholder_color", "LineEdit", new Color(0.4f, 0.45f, 0.42f, 0.75f));
         built.SetColor("caret_color", "LineEdit", ink);
-        built.SetColor("selection_color", "LineEdit", new Color(0.85f, 0.5f, 0.2f, 0.45f));
+        built.SetColor("selection_color", "LineEdit", new Color(0.24f, 0.6f, 0.55f, 0.4f));
 
         built.SetIcon("checked", "CheckBox", art.Get("ui_checked"));
         built.SetIcon("unchecked", "CheckBox", art.Get("ui_check"));
@@ -542,7 +542,7 @@ internal sealed class UiKit(IArt art) : IUiKit
             built.SetStylebox(state, "CheckBox", plain);
         }
 
-        built.SetStylebox("focus", "CheckBox", Ring(new Color(0.55f, 0.2f, 0.05f), 1, 2));
+        built.SetStylebox("focus", "CheckBox", Ring(Heading, 1, 2));
 
         foreach (string name in (string[])["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"])
         {
@@ -556,10 +556,10 @@ internal sealed class UiKit(IArt art) : IUiKit
 
         foreach (string bar in (string[])["VScrollBar", "HScrollBar"])
         {
-            built.SetStylebox("scroll", bar, Groove(new Color(0.45f, 0.22f, 0.08f, 0.45f), new Color(0.45f, 0.22f, 0.08f)));
-            built.SetStylebox("grabber", bar, Groove(new Color(0.78f, 0.45f, 0.17f), new Color(0.36f, 0.17f, 0.05f)));
-            built.SetStylebox("grabber_highlight", bar, Groove(new Color(0.9f, 0.58f, 0.25f), new Color(0.36f, 0.17f, 0.05f)));
-            built.SetStylebox("grabber_pressed", bar, Groove(new Color(0.65f, 0.35f, 0.12f), new Color(0.36f, 0.17f, 0.05f)));
+            built.SetStylebox("scroll", bar, Groove(new Color(0.1f, 0.16f, 0.18f, 0.5f), new Color(0.09f, 0.14f, 0.16f)));
+            built.SetStylebox("grabber", bar, Groove(new Color(0.72f, 0.54f, 0.22f), new Color(0.15f, 0.12f, 0.06f)));
+            built.SetStylebox("grabber_highlight", bar, Groove(new Color(0.9f, 0.72f, 0.34f), new Color(0.15f, 0.12f, 0.06f)));
+            built.SetStylebox("grabber_pressed", bar, Groove(new Color(0.5f, 0.37f, 0.15f), new Color(0.15f, 0.12f, 0.06f)));
         }
 
         return built;
