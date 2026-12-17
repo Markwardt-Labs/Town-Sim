@@ -121,7 +121,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Node2D wild = new() { YSortEnabled = true, Name = "Wildlife" };
     private Sprite2D? idleHorse;
     private readonly List<PointLight2D> lamps = [];
-    private readonly List<PointLight2D> carried = [];
     private readonly List<(Sprite2D Node, Texture2D[] Frames, float Pace)> stirring = [];
     // Chests standing open for a moment, by the tile, with the seconds left.
     private readonly Dictionary<Cell, float> lids = [];
@@ -2030,7 +2029,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 continue;
             }
 
-            Carry(actor);
             string name = connected > 1 ? player.Name : "";
             string status = player.Activity == PlayerActivity.Sleeping ? "Zzz" : player.Activity == PlayerActivity.Sitting && player.Seat is { } bed && state.Maps[shownMap].ObjectAt(bed)?.Item == "hammock" ? "z z" : player.Activity == PlayerActivity.Soaking ? "Ahh..." : player.Activity == PlayerActivity.Downed ? "Help!" : "";
             Vector2 stands = new(player.X * 16, (player.Y * 16) + 2);
@@ -4044,19 +4042,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private Color Sheltered()
         => (new Color(1, 0.95f, 0.87f) * Colors.White.Lerp(outdoors, 0.35f)).Lerp(new Color(0.55f, 0.43f, 0.46f), Math.Clamp((0.9f - outdoors.Luminance) * 2.5f, 0, 1));
 
-    // Each farmer carries a faint pool of light, so that none is lost in the dark of the evening.
-    private void Carry(ActorSprite actor)
-    {
-        if (actor.HasNode("Glow"))
-        {
-            return;
-        }
-
-        PointLight2D lamp = new() { Name = "Glow", Texture = glow, TextureScale = 0.8f, Position = new Vector2(0, -12), Energy = 0 };
-        actor.AddChild(lamp);
-        carried.Add(lamp);
-    }
-
     private void Shade(GameState state, MapState map, float delta)
     {
         Color color;
@@ -4163,12 +4148,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         Night = map.IsIndoors ? 0 : Math.Clamp((dark - 0.4f) * 3, 0, 1);
-        carried.RemoveAll(lamp => !IsInstanceValid(lamp));
-
-        foreach (PointLight2D lamp in carried)
-        {
-            lamp.Energy = Night * 0.4f;
-        }
 
         // The fires themselves lick about, and the few other things that stir do so at their own pace, neighbours out of step.
         stirring.RemoveAll(thing => !IsInstanceValid(thing.Node));

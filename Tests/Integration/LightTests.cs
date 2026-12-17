@@ -64,26 +64,23 @@ internal sealed class LightTests(Node testScene) : TestClass(testScene)
         wet.Luminance.ShouldBeGreaterThan(0.2f);
     }
 
-    /// <summary>Lamps stay unlit by day, and only after dark does a farmer out of doors carry a pool of light.</summary>
+    /// <summary>Night falls out of doors in the evening only, and a farmer gives off no light of their own in it.</summary>
     [Test]
-    public void FarmersCarryALightAfterDark()
+    public void FarmersGiveOffNoLightAfterDark()
     {
         Light(DayPhase.Morning);
         world.Night.ShouldBe(0f);
-        Glow().Energy.ShouldBe(0f);
 
         Light(DayPhase.Afternoon);
         world.Night.ShouldBe(0f);
-        Glow().Energy.ShouldBe(0f);
 
         Light(DayPhase.Evening);
         world.Night.ShouldBeGreaterThan(0.8f);
-        Glow().Energy.ShouldBeGreaterThan(0.2f);
+        world.All<PointLight2D>().Where(lamp => lamp.Name == "Glow").ShouldBeEmpty();
 
         game.Stand(game.Player, new Cell(3, 4), "home");
         Light(DayPhase.Evening);
         world.Night.ShouldBe(0f);
-        Glow().Energy.ShouldBe(0f);
     }
 
     /// <summary>A room is bright by day and left to its lamps and hearth in the evening.</summary>
@@ -98,9 +95,6 @@ internal sealed class LightTests(Node testScene) : TestClass(testScene)
         morning.Luminance.ShouldBeGreaterThan(0.85f);
         evening.Luminance.ShouldBeLessThan(0.5f);
     }
-
-    private PointLight2D Glow()
-        => world.All<PointLight2D>().Single(lamp => lamp.Name == "Glow");
 
     // Long steps, so that the light has arrived; the second one sets what was made during the first.
     private Color Light(DayPhase phase)
