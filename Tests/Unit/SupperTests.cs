@@ -321,8 +321,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Interact, Seat(diner));
         int money = game.World.Money;
 
-        game.Send(player, CommandKind.MoveOn);
-        game.Run(0.2f);
+        game.Retire();
 
         Supper.Running.ShouldBeFalse();
         Supper.Diners.ShouldBeEmpty();

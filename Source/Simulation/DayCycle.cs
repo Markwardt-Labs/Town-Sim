@@ -145,6 +145,13 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 }
             }
 
+            if (player is { Activity: PlayerActivity.Sleeping, Resting: true })
+            {
+                player.Health = player.MaxHealth;
+                player.Energy = player.MaxEnergy;
+                continue;
+            }
+
             player.Conversation = null;
             player.Visiting = null;
             player.Hooked = null;

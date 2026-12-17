@@ -74,4 +74,12 @@ internal enum SimEventKind
 
     /// <summary>Opens the airship's chart for the player.</summary>
     OpenVoyage,
+    /// <summary>Opens the choice between sleeping and resting in the bed.</summary>
+    OpenBed,
+
+    /// <summary>Asks the player to agree to moving the day on: Text is who asked and Value how many parts of the day.</summary>
+    AskMoveOn,
+
+    /// <summary>The asking to move the day on is over, agreed or not.</summary>
+    MoveOnEnded,
 }

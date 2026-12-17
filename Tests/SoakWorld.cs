@@ -464,12 +464,7 @@ internal sealed class SoakWorld : IDisposable
 
         if (turn % 97 == 96)
         {
-            foreach (PlayerState ready in Context.Active.ToList())
-            {
-                Send(ready, new PlayerCommand { Kind = CommandKind.Menu });
-                State.World.Host = ready.Id;
-                Send(ready, new PlayerCommand { Kind = CommandKind.MoveOn });
-            }
+            Turn();
 
             if (State.Phase != DayPhase.Evening)
             {
@@ -1425,19 +1420,39 @@ internal sealed class SoakWorld : IDisposable
         }
     }
 
+    private void Turn()
+    {
+        List<PlayerState> everyone = [.. Context.Active];
+
+        foreach (PlayerState player in everyone)
+        {
+            Send(player, new PlayerCommand { Kind = CommandKind.Menu });
+        }
+
+        if (State.Phase == DayPhase.Evening)
+        {
+            foreach (PlayerState player in everyone.Where(player => player.Activity != PlayerActivity.Downed))
+            {
+                player.Activity = PlayerActivity.Sleeping;
+                player.Resting = false;
+            }
+
+            return;
+        }
+
+        foreach (PlayerState player in everyone)
+        {
+            Send(player, new PlayerCommand { Kind = player == everyone[0] ? CommandKind.MoveOn : CommandKind.Vote, Number = player == everyone[0] ? 3 : 1 });
+        }
+    }
+
     private void End(int day)
     {
         int today = State.World.Day;
 
         for (int attempt = 0; attempt < 8 && State.World.Day == today; attempt++)
         {
-            foreach (PlayerState player in Context.Active.ToList())
-            {
-                Send(player, new PlayerCommand { Kind = CommandKind.Menu });
-                State.World.Host = player.Id;
-                Send(player, new PlayerCommand { Kind = CommandKind.MoveOn });
-            }
-
+            Turn();
             Run(0.1f);
         }
 

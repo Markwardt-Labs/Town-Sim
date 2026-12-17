@@ -7,6 +7,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private FocusHint hint = null!;
     private HBoxContainer tabs = null!;
     private Button close = null!;
+    private bool answered;
     private readonly Dictionary<MenuPage, Button> tabButtons = [];
     private ScrollContainer scroll = null!;
     private VBoxContainer pinned = null!;
@@ -127,9 +128,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             tabButtons[page] = tab;
             tabs.AddChild(tab);
         }
-
-        // The close knob sits over the corner of the frame, which the last tab must not reach under.
-        tabs.AddChild(new Control { CustomMinimumSize = new Vector2(3, 0), MouseFilter = MouseFilterEnum.Ignore });
 
         // What has to stay in view however far the page is scrolled.
         pinned = ui.Column(3);
@@ -281,6 +279,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             dressedFrom = Page;
         }
 
+        answered = false;
         Page = page;
         villager = subject;
         chest = cell;
@@ -341,6 +340,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     public void Close()
     {
         Settle();
+
+        // Putting the question away without an answer is a refusal.
+        if (Visible && Page == MenuPage.Agree && !answered)
+        {
+            send(new PlayerCommand { Kind = CommandKind.Vote });
+        }
+
         Visible = false;
         keys = false;
     }
@@ -355,6 +361,16 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         settingsPanel = null;
+    }
+
+    /// <summary>Puts away the question about moving the day on, if it is showing, without answering it.</summary>
+    public void Withdraw()
+    {
+        if (Visible && Page == MenuPage.Agree)
+        {
+            answered = true;
+            Close();
+        }
     }
 
     /// <summary>Redraws the page when what it shows has changed.</summary>
@@ -436,9 +452,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         // The board is a cork board all over, with the flyers pinned to it.
         panel.ThemeTypeVariation = Page == MenuPage.Board ? "Cork" : "";
         bool wide = Page == MenuPage.Wardrobe;
-        bool compact = Page is MenuPage.Pause or MenuPage.Leave or MenuPage.MoveOn;
+        bool compact = Page is MenuPage.Pause or MenuPage.Leave or MenuPage.MoveOn or MenuPage.Agree or MenuPage.Bed;
         (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : (-160, 160, -132, 132);
-        close.Visible = Page is not (MenuPage.Pause or MenuPage.Leave);
+        close.Visible = Page is not (MenuPage.Pause or MenuPage.Leave or MenuPage.Agree);
         // The pack and its neighbors stay open to whoever is down, but the host hears none of their buttons.
         if (self.Activity == PlayerActivity.Downed && Page is MenuPage.Pack or MenuPage.Self or MenuPage.Craft)
         {
@@ -530,6 +546,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 break;
             case MenuPage.MoveOn:
                 MovingOn(page, state);
+                break;
+            case MenuPage.Agree:
+                Agreeing(page);
+                break;
+            case MenuPage.Bed:
+                Lying(page);
                 break;
             case MenuPage.Wardrobe:
                 Dressing(page, self);
@@ -3165,8 +3187,6 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         DayPhase? next = state.Phase.Following;
         int steps = 0;
-        // Room under the close knob, which sits over the corner of the first button.
-        page.AddChild(new Control { CustomMinimumSize = new Vector2(0, 4) });
 
         while (next is { } phase)
         {
@@ -3175,13 +3195,44 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             page.AddChild(services.Ui.Button(phase.Label, () => MoveOn(taken)));
             next = phase.Following;
         }
-
-        page.AddChild(services.Ui.Button("Tomorrow", () => MoveOn(steps + 1)));
     }
 
     private void MoveOn(int steps)
     {
         send(new PlayerCommand { Kind = CommandKind.MoveOn, Number = steps });
+        Close();
+    }
+
+    // The subject is who asked and the part of the day, divided by a bar.
+    private void Agreeing(VBoxContainer page)
+    {
+        string[] asked = villager.Split('|');
+
+        if (asked.Length == 2)
+        {
+            Note(page, $"{asked[0]}: {asked[1]}", 8, services.Ui.Heading);
+        }
+
+        page.AddChild(services.Ui.Button("Accept", () => Answer(true)));
+        page.AddChild(services.Ui.Button("Decline", () => Answer(false)));
+    }
+
+    private void Answer(bool agreed)
+    {
+        answered = true;
+        send(new PlayerCommand { Kind = CommandKind.Vote, Number = agreed ? 1 : 0 });
+        Close();
+    }
+
+    private void Lying(VBoxContainer page)
+    {
+        page.AddChild(services.Ui.Button("Sleep", () => Lie(0)));
+        page.AddChild(services.Ui.Button("Rest", () => Lie(1)));
+    }
+
+    private void Lie(int resting)
+    {
+        send(new PlayerCommand { Kind = CommandKind.Sleep, Number = resting });
         Close();
     }
 

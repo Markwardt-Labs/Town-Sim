@@ -45,13 +45,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     /// <summary>Gets or sets a value indicating whether a held tool aims at a tile, which shows the key of the tile marker beside the hotbar.</summary>
     public bool Aiming { get; set; }
 
-    /// <summary>Gets a value indicating whether this is the host's screen, where the time of day can be clicked to move it on.</summary>
-    public bool IsHost { get; init; }
-
     /// <summary>Gets or sets what the tile marker's key does when it is clicked.</summary>
     public Action? MarkerToggled { get; set; }
 
-    /// <summary>Gets or sets what is done when the host clicks the time of day, which is to ask whether to move the day on.</summary>
+    /// <summary>Gets or sets what is done when the time of day is clicked, which is to ask which part of the day to move on to.</summary>
     public Action? MoveOnAsked { get; set; }
 
     /// <summary>Gets or sets a value indicating whether a menu page is open.</summary>
@@ -101,19 +98,16 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         dial.Name = "TimeOfDay";
         Pin(dial, 1, 0, new Vector2(-20, 4), new Vector2(16, 16));
 
-        if (IsHost)
+        dial.MouseFilter = MouseFilterEnum.Stop;
+        dial.MouseDefaultCursorShape = CursorShape.PointingHand;
+        dial.GuiInput += pressed =>
         {
-            dial.MouseFilter = MouseFilterEnum.Stop;
-            dial.MouseDefaultCursorShape = CursorShape.PointingHand;
-            dial.GuiInput += pressed =>
+            if (pressed is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
             {
-                if (pressed is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
-                {
-                    MoveOnAsked?.Invoke();
-                    dial.AcceptEvent();
-                }
-            };
-        }
+                MoveOnAsked?.Invoke();
+                dial.AcceptEvent();
+            }
+        };
 
         mission = ui.Plank();
         mission.MouseFilter = MouseFilterEnum.Ignore;

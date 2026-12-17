@@ -204,6 +204,7 @@ internal sealed class TestGame
         player.Visiting = kind switch
         {
             CommandKind.Build or CommandKind.Deposit => "site",
+            CommandKind.Sleep => "bed",
             CommandKind.Plan => text.StartsWith("tent_", StringComparison.Ordinal) ? "board" : "rowan",
             CommandKind.Begin => text.StartsWith("tent_", StringComparison.Ordinal) || text.StartsWith("upgrade_", StringComparison.Ordinal) ? "board" : "rowan",
             CommandKind.Buy => target,
@@ -248,6 +249,34 @@ internal sealed class TestGame
         Run(0.4f);
     }
 
+    /// <summary>Has a player ask for the day to move on and everyone else agree, then lets the world run a moment.</summary>
+    /// <param name="asker">The player who asks.</param>
+    /// <param name="steps">How many parts of the day.</param>
+    public void MoveOn(PlayerState asker, int steps = 1)
+    {
+        Send(asker, CommandKind.MoveOn, number: steps);
+
+        foreach (PlayerState other in Context.Active.Where(other => other != asker).ToList())
+        {
+            Send(other, CommandKind.Vote, number: 1);
+        }
+
+        Run(0.2f);
+    }
+
+    /// <summary>Has everyone who is not knocked down fall asleep where they stand, which ends the day.</summary>
+    public void Retire()
+    {
+        foreach (PlayerState player in Context.Active.Where(player => player.Activity != PlayerActivity.Downed).ToList())
+        {
+            player.Activity = PlayerActivity.Sleeping;
+            player.Resting = false;
+            player.Moving = false;
+        }
+
+        Run(0.2f);
+    }
+
     /// <summary>Puts every player to bed, which ends the day.</summary>
     public void Sleep()
     {
@@ -255,6 +284,7 @@ internal sealed class TestGame
         {
             Stand(player, new Cell(2, 3), "home");
             Send(player, CommandKind.Interact, new Cell(2, 2));
+            Send(player, CommandKind.Sleep);
         }
 
         Simulation.Step(0.05f);

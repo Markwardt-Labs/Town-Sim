@@ -389,6 +389,9 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         Stand("bo", new Cell(2, 3), "home");
         host.Send(new PlayerCommand { Kind = CommandKind.Interact, X = 2, Y = 2 });
         client.Send(new PlayerCommand { Kind = CommandKind.Interact, X = 2, Y = 2 });
+        Pump(4);
+        host.Send(new PlayerCommand { Kind = CommandKind.Sleep });
+        client.Send(new PlayerCommand { Kind = CommandKind.Sleep });
         Pump(10);
 
         host.State.World.Day.ShouldBe(2);

@@ -54,6 +54,7 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
     {
         game.Stand(player, new Cell(2, 3), "home");
         game.Send(player, CommandKind.Interact, new Cell(2, 2));
+        game.Send(player, CommandKind.Sleep);
         player.Activity.ShouldBe(PlayerActivity.Sleeping);
         game.Run(1);
         game.World.Day.ShouldBe(1);
@@ -87,12 +88,7 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(20000);
         player.Energy.ShouldBe(100);
 
-        foreach (PlayerState each in game.State.Players.Values)
-        {
-            game.Send(each, CommandKind.MoveOn);
-        }
-
-        game.Run(0.2f);
+        game.Retire();
 
         game.World.Day.ShouldBe(2);
         game.World.Money.ShouldBe(20000);

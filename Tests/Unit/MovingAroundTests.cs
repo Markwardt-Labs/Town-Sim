@@ -295,6 +295,7 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         game.Services.Movement.Fits(home, 2.5f, 3.6f).ShouldBeFalse();
 
         game.Send(player, CommandKind.Interact, new Cell(2, 3));
+        game.Send(player, CommandKind.Sleep);
 
         player.Activity.ShouldBe(PlayerActivity.Sleeping);
     }

@@ -141,8 +141,14 @@ internal enum CommandKind
     /// <summary>Hand the tailor, who is being talked to, the dye carried for the sewing circle's commission.</summary>
     Sew,
 
-    /// <summary>Move the world on by the number of parts of the day (one to three, and one if none is given), the last of the evening being the next morning. Only the host's is heeded.</summary>
+    /// <summary>Ask everyone to move the world on by the number of parts of the day in the number (one if none is given, and no more than the day has left): it happens once all have agreed. The next morning comes only with everyone in bed.</summary>
     MoveOn,
+
+    /// <summary>Answer the asking to move on: the number is 1 to agree, and 0 to refuse.</summary>
+    Vote,
+
+    /// <summary>Lie down in the bed just used: the number is 0 to sleep until the day turns, with the others, or 1 to rest in it, outside the votes.</summary>
+    Sleep,
 
     /// <summary>Change how the character looks to the appearance whose code is the text.</summary>
     Customize,

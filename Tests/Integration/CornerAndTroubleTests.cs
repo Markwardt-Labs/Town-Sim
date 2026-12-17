@@ -89,29 +89,25 @@ internal sealed class CornerAndTroubleTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
-    /// <summary>Clicking the time of day asks to move the day on for the host, sending nothing itself, and does nothing for anyone else.</summary>
+    /// <summary>Clicking the time of day asks to move the day on, for any player, sending nothing itself.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task ClickingTheTimeOfDayAsksToMoveItOnForTheHost()
+    public async Task ClickingTheTimeOfDayAsksToMoveItOn()
     {
         List<PlayerCommand> sent = [];
         int asked = 0;
-        Hud host = new(screens, sent.Add) { IsHost = true, MoveOnAsked = () => asked++ };
-        Hud guest = new(screens, sent.Add);
-        TestScene.AddChild(host);
-        TestScene.AddChild(guest);
+        Hud hud = new(screens, sent.Add) { MoveOnAsked = () => asked++ };
+        TestScene.AddChild(hud);
         await TestScene.Frames();
         InputEventMouseButton click = new() { ButtonIndex = MouseButton.Left, Pressed = true };
 
-        guest.GetChildren().OfType<TextureRect>().First().MouseFilter.ShouldBe(Control.MouseFilterEnum.Ignore);
-        TextureRect dial = host.GetChildren().OfType<TextureRect>().First();
+        TextureRect dial = hud.GetChildren().OfType<TextureRect>().First();
         dial.MouseFilter.ShouldBe(Control.MouseFilterEnum.Stop);
         dial.EmitSignal(Control.SignalName.GuiInput, click);
 
         asked.ShouldBe(1);
         sent.ShouldBeEmpty();
-        host.QueueFree();
-        guest.QueueFree();
+        hud.QueueFree();
         await TestScene.Frames();
     }
 

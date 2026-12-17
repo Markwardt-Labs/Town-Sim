@@ -51,7 +51,11 @@ internal sealed class VolcanoSessionTests(Node testScene) : TestClass(testScene)
 
         host.State.Phase = DayPhase.Evening;
 
-        host.Send(new PlayerCommand { Kind = CommandKind.MoveOn });
+        foreach (PlayerState sleeper in host.State.Players.Values)
+        {
+            sleeper.Activity = PlayerActivity.Sleeping;
+        }
+
         Pump(6);
 
         host.State.MapOf("volcano")!.GroundAt(lava).ShouldBe(Ground.Lava);

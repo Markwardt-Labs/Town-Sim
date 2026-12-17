@@ -5,6 +5,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 {
     private readonly CanvasLayer layer = new();
     private readonly List<SimEvent> pending = [];
+    private (string Who, int Steps)? asking;
     private readonly Label waiting = new() { Text = "Connecting to the host..." };
     private WorldView world = null!;
     private readonly TextureRect vignette = new()
@@ -95,7 +96,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         layer.AddChild(vignette);
         curtain.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         weather = new WeatherOverlay { Art = services.Art, Thundered = () => services.Sounds.Play("thunder") };
-        hud = new Hud(services, session.Send) { IsHost = session.IsHost, MarkerToggled = () => Marker = !Marker, MoveOnAsked = AskToMoveOn };
+        hud = new Hud(services, session.Send) { MarkerToggled = () => Marker = !Marker, MoveOnAsked = AskToMoveOn };
         dialogue = new DialoguePanel(services, session.Send);
         menu = new GameMenu(services, session.Send) { IsHost = session.IsHost, IsShared = session.IsShared };
         fishing = new FishingPanel(services.Ui);
@@ -195,7 +196,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         // A shop, chest or board is left behind by whoever is knocked down or carried elsewhere, so its page is shut.
-        if ((self.Map != stood || self.Activity == PlayerActivity.Downed) && menu.IsOpen && menu.Page > MenuPage.Map && menu.Page is not (MenuPage.Pause or MenuPage.Multiplayer or MenuPage.Settings or MenuPage.Leave or MenuPage.MoveOn or MenuPage.Songs or MenuPage.Bottle or MenuPage.Wardrobe))
+        if ((self.Map != stood || self.Activity == PlayerActivity.Downed) && menu.IsOpen && menu.Page > MenuPage.Map && menu.Page is not (MenuPage.Pause or MenuPage.Multiplayer or MenuPage.Settings or MenuPage.Leave or MenuPage.MoveOn or MenuPage.Agree or MenuPage.Songs or MenuPage.Bottle or MenuPage.Wardrobe))
         {
             menu.Close();
         }
@@ -214,6 +215,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         Steer(self, seconds);
+
+        // Asked in the middle of something else, the question waits until the screen is free.
+        if (asking is { } question && !menu.IsOpen && self.Conversation is null && self.Activity != PlayerActivity.Downed)
+        {
+            asking = null;
+            menu.Open(MenuPage.Agree, $"{question.Who}|{PhaseAfter(state.Phase, question.Steps).Label}");
+        }
+
         world.Covered = dialogue.Covering;
         hud.Under = dialogue.Covering;
         world.Refresh(state, session.PlayerId, session.MapRevision, seconds);
@@ -476,11 +485,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (@event.IsActionPressed("move_on"))
         {
-            if (session.IsHost)
-            {
-                AskToMoveOn();
-            }
-
+            AskToMoveOn();
             GetViewport().SetInputAsHandled();
         }
         else if (@event.IsActionPressed("mount"))
@@ -726,10 +731,20 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
     private void AskToMoveOn()
     {
-        if (!menu.IsOpen && Self is { Conversation: null })
+        if (!menu.IsOpen && Self is { Conversation: null, Activity: not (PlayerActivity.Downed or PlayerActivity.Sleeping) } && session.State?.Phase.Following is not null)
         {
             menu.Open(MenuPage.MoveOn);
         }
+    }
+
+    private DayPhase PhaseAfter(DayPhase phase, int steps)
+    {
+        for (int step = 0; step < steps && phase.Following is { } next; step++)
+        {
+            phase = next;
+        }
+
+        return phase;
     }
 
     private Cell? Pointed()
@@ -1331,6 +1346,16 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenBoard:
                 menu.Open(MenuPage.Board);
+                break;
+            case SimEventKind.OpenBed:
+                menu.Open(MenuPage.Bed);
+                break;
+            case SimEventKind.AskMoveOn:
+                asking = (happened.Text, happened.Value);
+                break;
+            case SimEventKind.MoveOnEnded:
+                asking = null;
+                menu.Withdraw();
                 break;
             case SimEventKind.OpenShrine:
                 menu.Open(MenuPage.Shrine);

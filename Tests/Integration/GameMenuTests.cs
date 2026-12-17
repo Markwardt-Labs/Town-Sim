@@ -479,7 +479,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         (quits, exits).ShouldBe((1, 1));
     }
 
-    /// <summary>Moving on offers only the parts of the day still ahead, and tomorrow, and the one chosen sends how many parts that is.</summary>
+    /// <summary>Moving on offers only the parts of the day still ahead, never tomorrow, and the one chosen sends how many parts that is.</summary>
     [Test]
     public void MovingOnOffersWhatIsAhead()
     {
@@ -487,21 +487,16 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.MoveOn);
         Refresh();
 
-        Offered().Where(words => words.Length > 0).ShouldBe(["Afternoon", "Evening", "Tomorrow"]);
+        Offered().Where(words => words.Length > 0).ShouldBe(["Afternoon", "Evening"]);
         menu.Words().ShouldBeEmpty();
 
         game.State.Phase = DayPhase.Afternoon;
         menu.Open(MenuPage.MoveOn);
         Refresh();
-        Offered().Where(words => words.Length > 0).ShouldBe(["Evening", "Tomorrow"]);
-
-        game.State.Phase = DayPhase.Evening;
-        menu.Open(MenuPage.MoveOn);
-        Refresh();
-        Offered().Where(words => words.Length > 0).ShouldBe(["Tomorrow"]);
+        Offered().Where(words => words.Length > 0).ShouldBe(["Evening"]);
         sent.ShouldNotContain(command => command.Kind == CommandKind.MoveOn);
 
-        menu.Press("Tomorrow");
+        menu.Press("Evening");
         menu.IsOpen.ShouldBeFalse();
         sent.Single().Number.ShouldBe(1);
 
@@ -511,12 +506,58 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
         menu.Press("Evening");
         sent.Single().Number.ShouldBe(2);
+    }
+
+    /// <summary>Being asked to move on shows who asked and the part of the day, and answering sends the vote; putting it away is a refusal.</summary>
+    [Test]
+    public void BeingAskedToMoveOnIsAnswered()
+    {
+        menu.Open(MenuPage.Agree, "Bo|Evening");
+        Refresh();
+        menu.Words().ShouldContain("Bo: Evening");
+        menu.Buttons("Close").ShouldAllBe(button => !button.Visible);
+
+        menu.Press("Accept");
+        sent.Single().ShouldBe(new PlayerCommand { Kind = CommandKind.Vote, Number = 1 });
+        menu.IsOpen.ShouldBeFalse();
 
         sent.Clear();
-        menu.Open(MenuPage.MoveOn);
+        menu.Open(MenuPage.Agree, "Bo|Evening");
         Refresh();
-        menu.Press("Tomorrow");
-        sent.Single().Number.ShouldBe(3);
+        menu.Press("Decline");
+        sent.Single().Number.ShouldBe(0);
+
+        sent.Clear();
+        menu.Open(MenuPage.Agree, "Bo|Evening");
+        Refresh();
+        menu.Close();
+        sent.Single().ShouldBe(new PlayerCommand { Kind = CommandKind.Vote, Number = 0 });
+
+        sent.Clear();
+        menu.Open(MenuPage.Agree, "Bo|Evening");
+        Refresh();
+        menu.Withdraw();
+        sent.ShouldBeEmpty();
+        menu.IsOpen.ShouldBeFalse();
+    }
+
+    /// <summary>A bed offers sleeping and resting, and the choice is sent.</summary>
+    [Test]
+    public void ABedOffersSleepAndRest()
+    {
+        menu.Open(MenuPage.Bed);
+        Refresh();
+        Offered().Where(words => words.Length > 0).ShouldBe(["Sleep", "Rest"]);
+
+        menu.Press("Rest");
+        sent.Single().ShouldBe(new PlayerCommand { Kind = CommandKind.Sleep, Number = 1 });
+        menu.IsOpen.ShouldBeFalse();
+
+        sent.Clear();
+        menu.Open(MenuPage.Bed);
+        Refresh();
+        menu.Press("Sleep");
+        sent.Single().Number.ShouldBe(0);
     }
 
     /// <summary>A joined player has no multiplayer page, and leaves rather than saves.</summary>

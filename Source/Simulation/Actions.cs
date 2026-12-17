@@ -439,10 +439,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Effect(map.GroundAt(target) == Ground.Water ? "splash" : "pluck", map.Id, target.X + 0.5f, target.Y + 0.5f);
                 break;
             case ObjectKind.Bed:
-                player.Mounted = false;
-                player.Activity = PlayerActivity.Sleeping;
-                player.Moving = false;
-                context.Toast(null, $"{player.Name} is ready to sleep.");
+                Open(context, player, SimEventKind.OpenBed, target);
                 break;
             case ObjectKind.Board:
                 context.State.World.Count("board_read");

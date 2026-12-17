@@ -180,6 +180,34 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Menu.IsOpen.ShouldBeFalse();
     }
 
+    /// <summary>A bed asks whether to sleep or rest, and being asked to move on shows the question once the screen is free, until it is over.</summary>
+    [Test]
+    public void TheBedAndTheAskingToMoveOnOpenTheirPages()
+    {
+        Happen(new SimEvent { Kind = SimEventKind.OpenBed });
+        screen.Menu.Page.ShouldBe(MenuPage.Bed);
+        screen.Menu.Close();
+
+        Press("inventory");
+        Happen(new SimEvent { Kind = SimEventKind.AskMoveOn, Text = "Bo", Value = 2 });
+        screen.Menu.Page.ShouldBe(MenuPage.Pack, "the question waits until the pack is shut");
+        screen.Menu.Close();
+        Tick();
+
+        screen.Menu.Page.ShouldBe(MenuPage.Agree);
+        screen.Menu.Words().ShouldContain("Bo: Evening");
+
+        session.Sent.Clear();
+        Happen(new SimEvent { Kind = SimEventKind.MoveOnEnded });
+        screen.Menu.IsOpen.ShouldBeFalse();
+        session.Sent.ShouldNotContain(command => command.Kind == CommandKind.Vote);
+
+        Happen(new SimEvent { Kind = SimEventKind.AskMoveOn, Text = "Bo", Value = 1 });
+        Happen(new SimEvent { Kind = SimEventKind.MoveOnEnded });
+        Tick();
+        screen.Menu.IsOpen.ShouldBeFalse("a question that is over is not shown");
+    }
+
     /// <summary>A crafting station's panel stands alone, with none of the tabs, and is left behind with its station.</summary>
     [Test]
     public void TheCraftingPanelHasNoTabs()
@@ -255,7 +283,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         left.ShouldBe(["The connection to the host was lost."]);
     }
 
-    /// <summary>The key that moves time on opens the question first, and sends nothing until it is answered.</summary>
+    /// <summary>The key that moves time on opens the choice first, and sends nothing until a part of the day is chosen.</summary>
     [Test]
     public void MovingTimeOnIsConfirmed()
     {

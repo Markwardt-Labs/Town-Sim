@@ -61,6 +61,7 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
     {
         game.Stand(bo, new Cell(2, 3), "home");
         game.Send(bo, CommandKind.Interact, new Cell(2, 2));
+        game.Send(bo, CommandKind.Sleep);
         bo.Activity.ShouldBe(PlayerActivity.Sleeping);
         game.State.Phase = DayPhase.Evening;
         ada.Energy = 10;
@@ -68,7 +69,9 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         game.Run(0.2f);
         game.World.Day.ShouldBe(1);
 
-        game.Send(ada, CommandKind.MoveOn);
+        game.Stand(ada, new Cell(3, 3), "home");
+        game.Send(ada, CommandKind.Interact, new Cell(2, 2));
+        game.Send(ada, CommandKind.Sleep);
         game.Run(0.2f);
 
         game.World.Day.ShouldBe(2);

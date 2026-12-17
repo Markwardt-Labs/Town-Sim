@@ -53,7 +53,7 @@ The **Self** tab, after the Pack, shows your character with their health and ene
 | Pick a hotbar slot (again to put it away) | 1-9, 0, -, = or mouse wheel | Shoulder buttons |
 | Pack | I or Tab | Y |
 | Self (character, appearance, skills) | P | Shoulder buttons from another page |
-| Move on to a later part of the day or to the next morning, host only | T, or click the time of day in the top right corner, then choose where to | |
+| Ask to move on to a later part of the day, once all agree | T, or click the time of day in the top right corner, then choose where to | |
 | Journal | J | Start |
 | People | | Shoulder buttons from another page |
 | Calendar | K | Shoulder buttons from another page |
@@ -79,7 +79,7 @@ Everyone is drawn doing what they do: each tool has its own swing, swords chop, 
 
 ## A day
 
-A day has three parts, morning, afternoon and evening, shown by an icon in the top right corner of the screen (a rising sun, a high sun or a moon). There is no clock: a part of the day holds for as long as the players like, until the host moves it on (T, or a click on the icon): only the host can move time forward, and it moves at once, with nobody else's agreement asked. Then the day moves to the next part and everyone gets back a third of their energy and health (half once the aether lamps are lit). In the evening, moving on ends the day and a new morning begins. A bed also works at any time, and the day ends when everyone is asleep (or knocked out, with at least one asleep). Staying up costs nothing. The world's own movement holds still only while every player has a menu or a talk open. Overnight, what was left on the ground stays there, and whatever lay in the mine or the barrow turns up on your doorstep; only the newest 60 stacks are kept, though nothing that does not stack is ever lost.
+A day has three parts, morning, afternoon and evening, shown by an icon in the top right corner of the screen (a rising sun, a high sun or a moon). There is no clock: a part of the day holds for as long as the players like, until a player asks to move it on (T, or a click on the icon, for anyone playing): the choice lists only the parts still ahead (**Afternoon**, **Evening**) and never the next day. Every other player is then asked to **Accept** or **Decline**, and the day moves to that part only when all accept; a refusal, a player leaving or half a minute without an answer drops it. Someone knocked out is not asked, and someone asleep has already agreed. The day then moves to the next part and everyone gets back a third of their energy and health (half once the aether lamps are lit). The next morning comes only from bed: interacting with a bed offers **Sleep** and **Rest**. Sleeping ends the day once everyone is asleep (or knocked out, with at least one asleep), at any time of day. Resting lies in the bed outside every vote: a rester is not asked, is not waited for, and stays in bed through the part of the day or the night turning, with energy and health restored, until they walk off. Staying up costs nothing. The world's own movement holds still only while every player has a menu or a talk open. Overnight, what was left on the ground stays there, and whatever lay in the mine or the barrow turns up on your doorstep; only the newest 60 stacks are kept, though nothing that does not stack is ever lost.
 
 As you stand or move about, whatever you have in hand that is not a tool, a gold pan, a hat or the umbrella is carried over your head for everyone to see.
 

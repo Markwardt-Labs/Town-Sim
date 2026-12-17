@@ -197,7 +197,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     private float noted;
     // How many seconds each owes for what everyone else was made to see or hear of them lately, and who has been told to slow down.
     private readonly Dictionary<(string Player, CommandKind Kind), float> chattered = [];
-    private int moveOn;
+    private readonly Dictionary<string, bool> answers = [];
+    private string? asker;
+    private int asked;
+    private float askedFor;
+    private readonly float patience = 30;
     private readonly HashSet<string> hushed = [];
     private readonly int burst = 5;
     // Far more than ever play together, but a machine that joined under name after name must not swell the game without end.
@@ -431,6 +435,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 {
                     bathhouse.Rise(actor);
                     actor.Activity = PlayerActivity.Idle;
+                    actor.Resting = false;
                 }
 
                 if (x != 0 || y != 0)
@@ -470,13 +475,22 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Trash when Slot(command.Number) && actor.Inventory[command.Number] is { } waste && context.Catalog.Items[waste.Item].Stacks:
                 actor.Inventory[command.Number] = null;
                 break;
-            case CommandKind.MoveOn when actor.Id == context.State.World.Host:
-                moveOn = Math.Max(moveOn, Math.Clamp(command.Number, 1, 3));
-                break;
             case CommandKind.MoveOn:
-                if (Spend(actor, CommandKind.MoveOn))
+                Ask(actor, command.Number);
+                break;
+            case CommandKind.Vote when asker is not null && Voters().Contains(actor):
+                answers[actor.Id] = command.Number != 0;
+                break;
+            case CommandKind.Sleep when actor.Activity == PlayerActivity.Idle:
+                actor.Mounted = false;
+                actor.Activity = PlayerActivity.Sleeping;
+                actor.Moving = false;
+                actor.Resting = command.Number == 1;
+                actor.Visiting = null;
+
+                if (!actor.Resting)
                 {
-                    context.Toast(actor.Id, "Only the host moves time on.");
+                    context.Toast(null, $"{actor.Name} is ready to sleep.");
                 }
 
                 break;
@@ -807,14 +821,14 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
 
 
-        bool allAsleep = players.All(player => player.Activity is PlayerActivity.Sleeping or PlayerActivity.Downed) && players.Any(player => player.Activity == PlayerActivity.Sleeping);
-
-        int moves = moveOn;
-        moveOn = 0;
+        List<PlayerState> turning = [.. Voters()];
+        bool allAsleep = turning.Count > 0 && turning.All(player => player.Activity == PlayerActivity.Sleeping);
+        int moves = Tally(seconds);
 
         if (allAsleep)
         {
             moves = 0;
+            End();
             days.Advance(context);
             headings.Clear();
             DayEnded = true;
@@ -822,15 +836,80 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         for (; moves > 0; moves--)
         {
-            if (context.State.Phase == DayPhase.Evening)
-            {
-                days.Advance(context);
-                headings.Clear();
-                DayEnded = true;
-                break;
-            }
-
             days.NextPhase(context);
+        }
+    }
+
+    // Someone lying in bed to rest, or knocked down, takes no part in deciding anything.
+    private IEnumerable<PlayerState> Voters()
+        => context.Active.Where(player => player.Activity != PlayerActivity.Downed && !(player.Activity == PlayerActivity.Sleeping && player.Resting));
+
+    private void Ask(PlayerState actor, int steps)
+    {
+        int left = 0;
+
+        for (DayPhase? next = context.State.Phase.Following; next is { } phase; next = phase.Following)
+        {
+            left++;
+        }
+
+        if (asker is not null || left == 0 || !Voters().Contains(actor))
+        {
+            return;
+        }
+
+        asker = actor.Id;
+        asked = Math.Clamp(steps, 1, left);
+        askedFor = 0;
+        answers.Clear();
+
+        foreach (PlayerState voter in Voters())
+        {
+            if (voter == actor || voter.Activity == PlayerActivity.Sleeping)
+            {
+                answers[voter.Id] = true;
+            }
+            else
+            {
+                context.Events.Add(new SimEvent { Kind = SimEventKind.AskMoveOn, Player = voter.Id, Text = actor.Name, Value = asked });
+            }
+        }
+    }
+
+    private int Tally(float seconds)
+    {
+        if (asker is null)
+        {
+            return 0;
+        }
+
+        askedFor += seconds;
+        List<PlayerState> voters = [.. Voters()];
+        bool refused = voters.Any(voter => answers.TryGetValue(voter.Id, out bool agreed) && !agreed);
+
+        if (refused || askedFor > patience || voters.All(voter => voter.Id != asker))
+        {
+            End();
+            return 0;
+        }
+
+        if (voters.All(voter => answers.TryGetValue(voter.Id, out bool agreed) && agreed))
+        {
+            int steps = asked;
+            End();
+            return steps;
+        }
+
+        return 0;
+    }
+
+    private void End()
+    {
+        if (asker is not null)
+        {
+            asker = null;
+            answers.Clear();
+            context.Events.Add(new SimEvent { Kind = SimEventKind.MoveOnEnded });
         }
     }
 
@@ -859,6 +938,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Begin => command.Other == 1 ? actor.Placing == command.Text
                 : command.Text.StartsWith("tent_", StringComparison.Ordinal) || command.Text.StartsWith("upgrade_", StringComparison.Ordinal) ? actor.Visiting == "board" : actor.Visiting == "rowan",
             CommandKind.Feed => actor.Visiting == "board",
+            CommandKind.Sleep => actor.Visiting == "bed",
             CommandKind.Provide => context.Catalog.Task(command.Text) is { } favor && actor.Conversation?.Villager == favor.Villager,
             CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo => actor.Visiting == post.Courier,
             CommandKind.Steer or CommandKind.Ascend => actor.Visiting == "airship",

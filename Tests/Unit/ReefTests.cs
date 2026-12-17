@@ -82,7 +82,7 @@ internal sealed class ReefTests(Node testScene) : TestClass(testScene)
         game.State.Phase = DayPhase.Evening;
         game.Stand(player, new Cell(21, 10), "reef");
 
-        game.Send(player, CommandKind.MoveOn);
+        game.Retire();
         game.Run(0.5f);
 
         player.Map.ShouldBe("home");

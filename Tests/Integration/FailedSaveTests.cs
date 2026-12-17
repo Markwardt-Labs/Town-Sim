@@ -31,7 +31,7 @@ internal sealed class FailedSaveTests(Node testScene) : TestClass(testScene)
         host.Trouble.ShouldBeEmpty();
         game.State.Phase = DayPhase.Evening;
 
-        host.Send(new PlayerCommand { Kind = CommandKind.MoveOn });
+        game.State.Players.Values.Single().Activity = PlayerActivity.Sleeping;
         host.Update(0.1f);
 
         host.Update(0.1f).ShouldContain(happened => happened.Kind == SimEventKind.Toast && happened.Text == told);

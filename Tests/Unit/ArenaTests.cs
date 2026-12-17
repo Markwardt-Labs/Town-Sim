@@ -546,6 +546,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         PlayerState bo = game.Simulation.Join("Bo");
         game.Stand(bo, new Cell(2, 3), "home");
         game.Send(bo, CommandKind.Interact, new Cell(2, 2));
+        game.Send(bo, CommandKind.Sleep);
         Ring();
         Knock(player);
         game.Send(player, CommandKind.Menu, number: 1);
@@ -560,9 +561,7 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
     private void EndDay()
     {
         game.State.Phase = DayPhase.Evening;
-
-        game.World.Host = game.Context.Active.First().Id;
-        game.Send(game.Context.Active.First(), CommandKind.MoveOn);
+        game.Retire();
 
         Pass(0.5f);
     }

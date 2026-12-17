@@ -58,6 +58,9 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets what they are doing.</summary>
     public PlayerActivity Activity { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the player lies in bed only to rest, which leaves them out of every vote and lets the day turn without them, until they get up.</summary>
+    public bool Resting { get; set; }
+
     /// <summary>Gets or sets the seconds left of the activity.</summary>
     public float ActivitySeconds { get; set; }
 
