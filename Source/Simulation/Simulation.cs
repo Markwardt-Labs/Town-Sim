@@ -609,7 +609,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 settlement.Contribute(context, actor, command.Text);
                 break;
             case CommandKind.Feed:
-                settlement.Feed(context, actor, command.Text);
+                settlement.Feed(context, actor, command.Text, command.Target);
+                break;
+            case CommandKind.Tell:
+                settlement.Tell(context, actor, command.Text);
                 break;
             case CommandKind.Provide:
                 settlement.Provide(context, actor, command.Text, command.Target, command.Number);
@@ -648,6 +651,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 break;
             case CommandKind.Commission:
                 inventions.Commission(context, actor, command.Text);
+                break;
+            case CommandKind.Reply when actor.Conversation is { Staged: true }:
+                settlement.Carry(context);
                 break;
             case CommandKind.Reply:
                 social.Reply(context, actor, command.Text);
@@ -747,6 +753,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         }
 
         context.Rouse();
+        settlement.Stage(context);
         noted += seconds;
 
         if (noted >= 0.5f)
@@ -930,9 +937,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Relocate => actor.Placing == "move:" + command.Text,
             CommandKind.Begin => command.Other == 1 ? actor.Placing == command.Text
                 : command.Text.StartsWith("tent_", StringComparison.Ordinal) || command.Text.StartsWith("upgrade_", StringComparison.Ordinal) ? actor.Visiting == "board" : actor.Visiting == "rowan",
-            CommandKind.Feed => actor.Visiting == "board",
+            CommandKind.Feed => actor.Visiting == "supplies",
+            CommandKind.Tell => context.Catalog.Task(command.Text) is { } told && actor.Conversation?.Villager == told.Villager,
             CommandKind.Sleep => actor.Visiting == "bed",
-            CommandKind.Provide => context.Catalog.Task(command.Text) is { } favor && actor.Conversation?.Villager == favor.Villager,
+            CommandKind.Provide => actor.Visiting == "board",
             CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo => actor.Visiting == post.Courier,
             CommandKind.Steer or CommandKind.Ascend => actor.Visiting == "airship",
             _ => true,

@@ -20,6 +20,10 @@ internal sealed class GameState
     [JsonIgnore]
     public float TrapSeconds { get; set; }
 
+    /// <summary>Gets or sets the task event being told, which only the host runs: its lines reach everyone in it as their talk, and a saved game starts with none.</summary>
+    [JsonIgnore]
+    public EventState? Told { get; set; }
+
     /// <summary>Gets or sets the instruments sounding now, which are over too soon to be worth saving or sending.</summary>
     [JsonIgnore]
     public List<NoteState> Sounding { get; set; } = [];

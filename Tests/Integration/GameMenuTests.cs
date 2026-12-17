@@ -917,12 +917,11 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldNotContain("Sunpetals");
     }
 
-    /// <summary>The board lists the neighbors who could join once those before them live here, each as a flyer with only a face, name, role and a button to build their home, and a flyer is gone once its construction area is placed.</summary>
+    /// <summary>The board lists the neighbors who could join once those before them live here, each as a large flyer with a face, name, role and a self written introduction, and a flyer gives way to a notice for the neighbor once its construction area is placed.</summary>
     [Test]
-    public void TheBoardOffersHomesAndFeedsNeighbors()
+    public void TheBoardOffersHomesToNeighbors()
     {
         game.State.Villagers["bram"].Arrived = false;
-        player.Inventory.Add(game.Services.Catalog.Items["bread"], 2);
         menu.Open(MenuPage.Board);
         Refresh();
 
@@ -933,32 +932,48 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         menu.Words().ShouldContain("Sable");
         menu.Words().ShouldContain("Warden");
-        menu.Words().ShouldNotContain("Home needs", Case.Sensitive);
-        menu.Words().ShouldNotContain("Needs: Ancient fallen log cleared.", Case.Sensitive);
+        menu.Words().ShouldContain(game.Services.Catalog.Recruits.First(known => known.Villager == "sable").Intro, Case.Sensitive);
         menu.Words().ShouldNotContain("Juniper", Case.Sensitive, "later villagers are not listed yet");
-        menu.Buttons("Build Home").Count.ShouldBeGreaterThan(1);
-        menu.Buttons("Recruit").ShouldBeEmpty("a villager moves in once what their sign asks for is in");
-        menu.Words().ShouldNotContain("Your neighbors", Case.Sensitive);
-        menu.Buttons("Feed").ShouldNotBeEmpty();
+        menu.Buttons("Build Home").ShouldBeEmpty();
+        menu.Buttons("Feed").ShouldBeEmpty();
+        menu.Buttons("Recruit").ShouldBeEmpty();
 
         player.Visiting = "board";
         game.Send(player, CommandKind.Begin, text: "tent_sable");
         game.World.Sites.ShouldContainKey("tent_sable");
         Refresh();
-        menu.Words().ShouldNotContain("Sable", Case.Sensitive, "the flyer is gone once its construction area is placed");
         menu.Words().ShouldContain("Pell");
-
-        menu.Press("Feed");
-        sent.ShouldContain(command => command.Kind == CommandKind.Feed && command.Text == "rowan");
+        menu.Words().ShouldNotContain(game.Services.Catalog.Recruits.First(known => known.Villager == "sable").Intro, Case.Sensitive, "a neighbor with a home underway shows notices rather than an introduction");
     }
 
-    /// <summary>A favor is a note with the neighbor's face and name and what is wanted as pictures with the names on hover, and has no button, since it is handed over in a talk.</summary>
+    /// <summary>The two tabs of the board only appear once somebody has moved in, and until then it is only flyers.</summary>
     [Test]
-    public void TheBoardShowsEachNeighborsFavorsAsPictures()
+    public void TheBoardTabsWaitForTheFirstNeighbor()
     {
-        game.State.Villagers["bram"].Arrived = false;
+        foreach (VillagerState known in game.State.Villagers.Values)
+        {
+            known.Arrived = false;
+        }
+
+        menu.Open(MenuPage.Board);
+        Refresh();
+        menu.Buttons("Tasks").ShouldBeEmpty();
+        menu.Buttons("Villagers").ShouldBeEmpty();
+
+        game.Arrive("rowan");
+        Refresh();
+        menu.Buttons("Tasks").ShouldNotBeEmpty();
+        menu.Buttons("Villagers").ShouldNotBeEmpty();
+    }
+
+    /// <summary>A task is a compact flyer naming what it unlocks and what it needs as pictures with the names on hover, and pressing it opens its page, where it is handed over.</summary>
+    [Test]
+    public void TheBoardShowsEachTaskAsAFlyer()
+    {
+        game.Arrive("rowan");
         TaskInfo task = game.Services.Catalog.Task("rowan_bridge")!;
         game.World.Tasks.Remove(task.Id);
+        game.World.Ready.Remove(task.Id);
         foreach (string item in task.Needs.Keys)
         {
             player.Inventory.Remove(item, player.Inventory.CountOf(item));
@@ -966,30 +981,36 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         menu.Open(MenuPage.Board);
         Refresh();
+        menu.Press("Tasks");
+        Refresh();
 
         string words = menu.Words();
-        words.ShouldNotContain(task.Title, Case.Sensitive);
+        words.ShouldContain(task.Title);
         words.ShouldContain($"0/{task.Needs.Values.First()}");
-        words.ShouldNotContain("Requests");
-        words.ShouldNotContain("Looking for a home", Case.Sensitive);
-        words.ShouldNotContain("Your neighbors", Case.Sensitive);
         menu.Buttons("Deliver").ShouldBeEmpty();
-        menu.Buttons("Build Home").ShouldNotBeEmpty();
-        menu.All<VBoxContainer>().ShouldContain(need => need.TooltipText == game.Services.Catalog.Items[task.Needs.Keys.First()].Name);
+        menu.All<HBoxContainer>().ShouldContain(need => need.TooltipText == game.Services.Catalog.Items[task.Needs.Keys.First()].Name);
 
-        game.World.Tasks.Add(task.Id);
+        menu.All<Button>().Where(button => button.ThemeTypeVariation == "Cover").ShouldNotBeEmpty();
+        menu.Open(MenuPage.Task, task.Id);
         Refresh();
-        menu.All<VBoxContainer>().ShouldNotContain(need => need.TooltipText == game.Services.Catalog.Items[task.Needs.Keys.First()].Name && need.GetParent() is HFlowContainer);
+        menu.Words().ShouldContain(task.Title);
+
+        game.World.Ready.Add(task.Id);
+        menu.Open(MenuPage.Board);
+        Refresh();
+        menu.Press("Tasks");
+        Refresh();
+        menu.Words().ShouldContain("Talk to Rowan");
     }
 
-    /// <summary>Building a home for a villager asks to place its construction area.</summary>
+    /// <summary>Pressing a recruit's flyer asks to place their construction area.</summary>
     [Test]
-    public void BuildingAHomeAsksForAPlace()
+    public void PressingAFlyerAsksForAPlace()
     {
         game.State.Villagers["bram"].Arrived = false;
         menu.Open(MenuPage.Board);
         Refresh();
-        menu.Press("Build Home");
+        menu.All<Button>().First(button => button.ThemeTypeVariation == "Cover").EmitSignal(BaseButton.SignalName.Pressed);
         sent.ShouldContain(command => command.Kind == CommandKind.Plan && command.Text.StartsWith("tent_", StringComparison.Ordinal));
     }
 

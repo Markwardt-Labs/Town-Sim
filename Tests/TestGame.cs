@@ -189,8 +189,8 @@ internal sealed class TestGame
     /// <param name="target">Whom it concerns.</param>
     public void Send(PlayerState player, CommandKind kind, Cell cell = default, int number = 0, int other = 0, string text = "", string target = "")
     {
-        // A favor is handed over in a talk with whoever asked for it.
-        if (kind == CommandKind.Provide && Services.Catalog.Task(text) is { } favor)
+        // A finished task is told of in a talk with whoever asked for it.
+        if (kind == CommandKind.Tell && Services.Catalog.Task(text) is { } favor)
         {
             player.Conversation = new Conversation { Villager = favor.Villager };
         }
@@ -205,6 +205,8 @@ internal sealed class TestGame
         {
             CommandKind.Build or CommandKind.Deposit => "site",
             CommandKind.Sleep => "bed",
+            CommandKind.Provide => "board",
+            CommandKind.Feed => "supplies",
             CommandKind.Plan => text.StartsWith("tent_", StringComparison.Ordinal) ? "board" : "rowan",
             CommandKind.Begin => text.StartsWith("tent_", StringComparison.Ordinal) || text.StartsWith("upgrade_", StringComparison.Ordinal) ? "board" : "rowan",
             CommandKind.Buy => target,

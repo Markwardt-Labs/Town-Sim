@@ -713,6 +713,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawShows(map, self);
         DrawTanks(map);
         DrawVases(map);
+        DrawSupplyMarks(state, map);
         DrawCanvases(state, map);
         DrawSpreads(state, map);
         PlayOn(map, delta);
@@ -3476,6 +3477,35 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         if (canvases.Remove(index, out Sprite2D? wet) && IsInstanceValid(wet))
         {
             wet.QueueFree();
+        }
+    }
+
+    // A supply box with nothing yet in it for the day wears an alarm over its lid.
+    private void DrawSupplyMarks(GameState state, MapState map)
+    {
+        foreach ((int index, MapObject found) in map.Objects)
+        {
+            if (found.Kind != ObjectKind.Supplies || !objects.TryGetValue(index, out (string Sprite, Sprite2D Node) box))
+            {
+                continue;
+            }
+
+            bool empty = state.Villagers.TryGetValue(found.Text ?? "", out VillagerState? owner) && owner.Arrived && (owner.FedDay < state.World.Day || owner.Neglect > 0);
+            Sprite2D? notice = box.Node.GetNodeOrNull<Sprite2D>("Notice");
+
+            if (!empty)
+            {
+                notice?.QueueFree();
+                continue;
+            }
+
+            if (notice is null)
+            {
+                notice = new Sprite2D { Name = "Notice", Texture = art.Get("fx_alert"), Material = unshaded, ZIndex = 20 };
+                box.Node.AddChild(notice);
+            }
+
+            notice.Position = new Vector2(0, -art.Region(found.Item).Size.Y - 5 + MathF.Round(MathF.Sin((clock * 4f) + index)));
         }
     }
 

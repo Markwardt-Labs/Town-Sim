@@ -77,6 +77,9 @@ internal enum SimEventKind
     /// <summary>Opens the choice between sleeping and resting in the bed.</summary>
     OpenBed,
 
+    /// <summary>Opens the box outside a neighbor's home, whose id is in Text.</summary>
+    OpenSupplies,
+
     /// <summary>Asks the player to agree to moving the day on: Text is who asked and Value how many parts of the day.</summary>
     AskMoveOn,
 

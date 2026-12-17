@@ -161,7 +161,7 @@ internal sealed class SoakMirror(TestServices services) : IDisposable
     private bool Unsent(JsonNode? ours, JsonNode? theirs, List<string> path)
     {
         // The day's insect quota and what is sounding are only ever asked by the host, and a bubble is taken down by the host's clock.
-        if (path is [nameof(GameState.Netted) or nameof(GameState.Sounding), ..]
+        if (path is [nameof(GameState.Netted) or nameof(GameState.Told) or nameof(GameState.Sounding), ..]
             or ["Villagers", _, "BubbleSeconds"])
         {
             return true;

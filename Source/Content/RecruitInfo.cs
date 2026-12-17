@@ -9,6 +9,9 @@ internal sealed record RecruitInfo
     /// <summary>Gets the villagers who have to live here before the board lists them, or an empty list for one listed from the start.</summary>
     public IReadOnlyList<string> After { get; init; } = [];
 
+    /// <summary>Gets the few words the villager has pinned to the board to introduce themselves.</summary>
+    public required string Intro { get; init; }
+
     /// <summary>Gets the favor that must be done for the board to list them, or null when none is asked.</summary>
     public string? Task { get; init; }
 

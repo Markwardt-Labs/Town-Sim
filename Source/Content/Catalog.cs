@@ -54,6 +54,9 @@ internal interface ICatalog
     /// <summary>Gets the favors villagers ask for, which open up the settlement and the world.</summary>
     IReadOnlyList<TaskInfo> Tasks { get; }
 
+    /// <summary>Gets what each villager says around a task's event.</summary>
+    IReadOnlyList<ChatInfo> Chats { get; }
+
     /// <summary>Gets how many neighbors have to live here before each tier of the board is listed, from the first.</summary>
 
     /// <summary>Gets the obstacles.</summary>
@@ -1801,26 +1804,26 @@ internal sealed class Catalog : ICatalog
 
         Recruits =
         [
-            new() { Villager = "pell", After = ["rowan"], Task = "rowan_word", Tent = Cost(("wood", 10), ("fiber", 5)), Supplies = Cost(("blackberry", 4)) },
-            new() { Villager = "rowan", Tent = Cost(("wood", 12), ("stone", 4)), Supplies = Cost(("wood", 20), ("blackberry", 4)) },
-            new() { Villager = "marigold", Tent = Cost(("wood", 10), ("fiber", 8)), Supplies = Cost(("fiber", 10), ("blackberry", 4)), Brings = Cost(("parsnip_seeds", 12)) },
-            new() { Villager = "bram", After = ["rowan"], Task = "rowan_forge", Tent = Cost(("wood", 20), ("stone", 8)), TentGold = 50, Supplies = Cost(("stone", 30), ("blackberry", 6)) },
-            new() { Villager = "sable", After = ["bram"], Task = "bram_arms", Tent = Cost(("wood", 20), ("fiber", 10)), TentGold = 50, Supplies = Cost(("wood", 20), ("blackberry", 6)) },
-            new() { Villager = "finn", After = ["pell"], Task = "pell_letter", Tent = Cost(("wood", 20), ("fiber", 10)), TentGold = 50, Supplies = Cost(("fiber", 15), ("blackberry", 6)) },
-            new() { Villager = "elowen", After = ["marigold"], Task = "marigold_herbs", Tent = Cost(("wood", 20), ("fiber", 12)), TentGold = 50, Supplies = Cost(("fiber", 20), ("bread", 3)) },
-            new() { Villager = "hazel", After = ["marigold"], Task = "marigold_pasture", Tent = Cost(("wood", 25), ("fiber", 10)), TentGold = 50, Supplies = Cost(("wood", 25), ("fiber", 15), ("bread", 3)) },
-            new() { Villager = "juniper", After = ["hazel"], Task = "hazel_larder", Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("wood", 30), ("stone", 20), ("bread", 4)) },
-            new() { Villager = "cassius", After = ["elowen"], Task = "elowen_scrolls", Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("stone", 40), ("bread", 4)) },
-            new() { Villager = "tamsin", After = ["bram"], Task = "bram_gears", Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("copper_bar", 2), ("blackberry", 8)) },
-            new() { Villager = "wren", After = ["hazel"], Task = "hazel_kennel", Tent = Cost(("wood", 30), ("fiber", 20)), TentGold = 150, Supplies = Cost(("wood", 30), ("fiber", 20), ("bread", 4)) },
-            new() { Villager = "orrin", After = ["bram"], Task = "bram_ore", Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("iron_bar", 1), ("blackberry", 8)) },
-            new() { Villager = "samira", After = ["finn"], Task = "finn_roads", Tent = Cost(("wood", 30), ("fiber", 20)), TentGold = 150, Supplies = Cost(("fiber", 30), ("blackberry", 8)) },
-            new() { Villager = "ione", After = ["cassius"], Task = "cassius_stars", Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("iron_bar", 2), ("bread", 5)) },
-            new() { Villager = "lark", After = ["juniper"], Task = "juniper_songs", Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("wood", 50), ("bread", 5)) },
-            new() { Villager = "odile", After = ["elowen"], Task = "elowen_cauldron", Tent = Cost(("wood", 40), ("fiber", 25)), TentGold = 300, Supplies = Cost(("fiber", 40), ("bread", 5)) },
-            new() { Villager = "teasel", After = ["tamsin"], Task = "tamsin_loom", Tent = Cost(("wood", 40), ("fiber", 25)), TentGold = 300, Supplies = Cost(("cloth", 2), ("blackberry", 10)) },
-            new() { Villager = "halvard", After = ["finn"], Task = "finn_light", Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("stone", 50), ("blackberry", 10)) },
-            new() { Villager = "yarrow", After = ["orrin"], Task = "orrin_springs", Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("stone", 60), ("blackberry", 10)) },
+            new() { Villager = "pell", Intro = "Letters, parcels, gossip: I carry them all, and I am quick on my feet. A roof to come home to would be lovely.", After = ["rowan"], Task = "rowan_word", Tent = Cost(("wood", 10), ("fiber", 5)), Supplies = Cost(("blackberry", 4)) },
+            new() { Villager = "rowan", Intro = "Carpenter, bridge mender, keeper of one very good pencil. Give me a tent and a bench and I will build you a town.", Tent = Cost(("wood", 12), ("stone", 4)), Supplies = Cost(("wood", 20), ("blackberry", 4)) },
+            new() { Villager = "marigold", Intro = "Seeds, soil and sunshine are my whole trade. Find me a patch of ground and I will bring the parsnips.", Tent = Cost(("wood", 10), ("fiber", 8)), Supplies = Cost(("fiber", 10), ("blackberry", 4)), Brings = Cost(("parsnip_seeds", 12)) },
+            new() { Villager = "bram", Intro = "I hammer iron and I do not talk much. Put up a forge and a tent beside it, and I will mend what you break.", After = ["rowan"], Task = "rowan_forge", Tent = Cost(("wood", 20), ("stone", 8)), TentGold = 50, Supplies = Cost(("stone", 30), ("blackberry", 6)) },
+            new() { Villager = "sable", Intro = "I have watched many borders. Give me a tent near the forest edge and nothing will bother your fields again.", After = ["bram"], Task = "bram_arms", Tent = Cost(("wood", 20), ("fiber", 10)), TentGold = 50, Supplies = Cost(("wood", 20), ("blackberry", 6)) },
+            new() { Villager = "finn", Intro = "Fish are patient and so am I. A tent near the water, a bridge to cross, and supper is on me.", After = ["pell"], Task = "pell_letter", Tent = Cost(("wood", 20), ("fiber", 10)), TentGold = 50, Supplies = Cost(("fiber", 15), ("blackberry", 6)) },
+            new() { Villager = "elowen", Intro = "Mint for the nerves, nettle for the blood. I would like a small place at the edge of the green.", After = ["marigold"], Task = "marigold_herbs", Tent = Cost(("wood", 20), ("fiber", 12)), TentGold = 50, Supplies = Cost(("fiber", 20), ("bread", 3)) },
+            new() { Villager = "hazel", Intro = "Hens, cows and one very opinionated goat. All we need is a fence and a bit of hay.", After = ["marigold"], Task = "marigold_pasture", Tent = Cost(("wood", 25), ("fiber", 10)), TentGold = 50, Supplies = Cost(("wood", 25), ("fiber", 15), ("bread", 3)) },
+            new() { Villager = "juniper", Intro = "Good food is the best welcome there is. Build me a hearth and I will keep it burning for everyone.", After = ["hazel"], Task = "hazel_larder", Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("wood", 30), ("stone", 20), ("bread", 4)) },
+            new() { Villager = "cassius", Intro = "I study ruins, tablets and old coins. A quiet tent and a lamp will do me very well.", After = ["elowen"], Task = "elowen_scrolls", Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("stone", 40), ("bread", 4)) },
+            new() { Villager = "tamsin", Intro = "Cogs, springs and things that were not meant to be opened. Give me a bench and a tent and I will make it hum.", After = ["bram"], Task = "bram_gears", Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("copper_bar", 2), ("blackberry", 8)) },
+            new() { Villager = "wren", Intro = "Every stray deserves a bed, and so does their keeper. I will bring the pets if you bring the tent.", After = ["hazel"], Task = "hazel_kennel", Tent = Cost(("wood", 30), ("fiber", 20)), TentGold = 150, Supplies = Cost(("wood", 30), ("fiber", 20), ("bread", 4)) },
+            new() { Villager = "orrin", Intro = "Stone has a grain, like wood, if you listen. Give me a quarry and a roof and I will cut you a village.", After = ["bram"], Task = "bram_ore", Tent = Cost(("wood", 30), ("stone", 15)), TentGold = 150, Supplies = Cost(("iron_bar", 1), ("blackberry", 8)) },
+            new() { Villager = "samira", Intro = "Spices, coffee and long roads. Clear the way and my wagons will visit your settlement every week.", After = ["finn"], Task = "finn_roads", Tent = Cost(("wood", 30), ("fiber", 20)), TentGold = 150, Supplies = Cost(("fiber", 30), ("blackberry", 8)) },
+            new() { Villager = "ione", Intro = "The sky keeps a calendar older than ours. I would like a tent under it, far from the lamps.", After = ["cassius"], Task = "cassius_stars", Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("iron_bar", 2), ("bread", 5)) },
+            new() { Villager = "lark", Intro = "I know a song for every season and a few for no season at all. A hearth with an audience will do nicely.", After = ["juniper"], Task = "juniper_songs", Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("wood", 50), ("bread", 5)) },
+            new() { Villager = "odile", Intro = "Flasks, tinctures and the occasional small explosion. A tent with a draught, if you please, for the fumes.", After = ["elowen"], Task = "elowen_cauldron", Tent = Cost(("wood", 40), ("fiber", 25)), TentGold = 300, Supplies = Cost(("fiber", 40), ("bread", 5)) },
+            new() { Villager = "teasel", Intro = "Every hem straight, every button counted. Bring me cloth and a tent and the whole village will be dressed.", After = ["tamsin"], Task = "tamsin_loom", Tent = Cost(("wood", 40), ("fiber", 25)), TentGold = 300, Supplies = Cost(("cloth", 2), ("blackberry", 10)) },
+            new() { Villager = "halvard", Intro = "I keep a light for those at sea. A tent by the shore and plenty of lamp oil, and no ship will be lost.", After = ["finn"], Task = "finn_light", Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("stone", 50), ("blackberry", 10)) },
+            new() { Villager = "yarrow", Intro = "Hot water mends most things. Find me a spring and a roof and I will run the baths.", After = ["orrin"], Task = "orrin_springs", Tent = Cost(("wood", 40), ("stone", 25)), TentGold = 300, Supplies = Cost(("stone", 60), ("blackberry", 10)) },
         ];
 
         Missions =
@@ -3018,6 +3021,31 @@ internal sealed class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyList<ErrandInfo> Errands { get; }
+
+    /// <inheritdoc />
+    public IReadOnlyList<ChatInfo> Chats { get; } =
+    [
+        new() { Villager = "rowan", Opening = "Sit down a moment. I measured this place twice and it still surprises me.", Closing = "Mind the sawdust on your way out. It follows people." },
+        new() { Villager = "marigold", Opening = "Oh, good, a visitor! The soil is in a mood today, but it likes you.", Closing = "Come back when the beds need watching. I could use the company." },
+        new() { Villager = "pell", Opening = "Hold still, I have been running since dawn. There. Now, where was I?", Closing = "Letters wait for no one. Off I go!" },
+        new() { Villager = "bram", Opening = "Hmph. The forge is warm, at least. Stand clear of the sparks.", Closing = "That will do. Do not tell anyone I smiled." },
+        new() { Villager = "sable", Opening = "The forest is quiet tonight. Too quiet, which is the best kind.", Closing = "Stay near the lamps, all of you. I will be about." },
+        new() { Villager = "finn", Opening = "The river was generous today. I always say thank you, you know. Out loud.", Closing = "The fish will not wait, and neither should you." },
+        new() { Villager = "elowen", Opening = "Smell that? Nettle and rain. The garden is very pleased with itself.", Closing = "Drink something warm tonight. Doctor's orders." },
+        new() { Villager = "hazel", Opening = "The cows have opinions about the weather. I have started taking notes.", Closing = "Mind the goat on your way out. It watches." },
+        new() { Villager = "juniper", Opening = "Come in, come in. Is that a hungry face? I know a hungry face.", Closing = "There is always a bowl at my table. Always." },
+        new() { Villager = "cassius", Opening = "Fascinating. Simply fascinating. Where were we? Ah, yes: you.", Closing = "Do write it all down. I shall want to cite you." },
+        new() { Villager = "tamsin", Opening = "Hold this. No, the other end. Good. Do not let go.", Closing = "If it ticks, do not worry. If it stops, do." },
+        new() { Villager = "wren", Opening = "The little ones were all asking after you. Mostly the one with one ear.", Closing = "Bring treats next time. For them, I mean. Mostly." },
+        new() { Villager = "orrin", Opening = "A good wall is patient. So am I, up to a point.", Closing = "Well, that is that. Solid as stone." },
+        new() { Villager = "samira", Opening = "Sit, sit. Coffee? It is not a question, it is a custom.", Closing = "A friend never leaves empty-handed. Take a handful of something." },
+        new() { Villager = "ione", Opening = "The sky is clear tonight. I have been counting, and I think there are more.", Closing = "Look up sometime. It is free." },
+        new() { Villager = "lark", Opening = "I wrote a verse about this very moment. It rhymes, mostly.", Closing = "Hum it on your way home. Then it is yours too." },
+        new() { Villager = "odile", Opening = "Do not touch that. Or that. That one is fine, actually. Probably.", Closing = "If anything glows, do mention it." },
+        new() { Villager = "teasel", Opening = "Seven stitches an inch, and not one less. That is how you know it is honest work.", Closing = "Straighten that collar. There. Now you are a person." },
+        new() { Villager = "halvard", Opening = "The lamp is lit. It is always lit. That is rather the point.", Closing = "Mind the dark on the way home. And the stairs." },
+        new() { Villager = "yarrow", Opening = "Ahh. Do you hear that? That is the sound of a hot spring minding its own business.", Closing = "Come back when you are tired. Which is soon, by the look of you." },
+    ];
 
     /// <inheritdoc />
     public IReadOnlyList<SceneInfo> Scenes { get; } =

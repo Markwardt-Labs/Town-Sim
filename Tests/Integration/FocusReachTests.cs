@@ -168,6 +168,8 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
                 MenuPage.Site => [("upgrade_rowan", default)],
                 MenuPage.Errand => [("rowan", default)],
                 MenuPage.Post => [("pell", default)],
+                MenuPage.Task => [("rowan_bridge", default)],
+                MenuPage.Supplies => [("rowan", default)],
                 _ => [("", default)],
             };
 

@@ -218,4 +218,7 @@ internal enum CommandKind
 
     /// <summary>Have the villager being talked to, in Text, show the player how to make what they have newly come to know.</summary>
     Learn,
+
+    /// <summary>Begin the event of the finished task in Text with the villager being talked to; it starts only when every player who is not resting is by them.</summary>
+    Tell,
 }

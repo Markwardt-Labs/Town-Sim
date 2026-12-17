@@ -27781,6 +27781,15 @@ static partial class Art
 // Seats a farmer can take, and the parts of a chair that pass in front of whoever sits in it.
 static partial class Art
 {
+    private static Canvas SupplyBox()
+    {
+        Canvas c = New(16, 24);
+        Part(c, l => l.Rect(2, 15, 12, 8, Wood.Mid).Rect(2, 15, 2, 8, Wood.Light).Rect(12, 15, 2, 8, Wood.Dark).Rect(2, 22, 12, 1, Wood.Dark).Rect(2, 18, 12, 1, Wood.Dark).Rect(7, 15, 1, 8, Wood.Dark));
+        Part(c, l => l.Rect(1, 13, 14, 3, PaleWood.Mid).Rect(1, 13, 14, 1, PaleWood.Light).Rect(1, 15, 14, 1, PaleWood.Dark).Rect(3, 12, 10, 1, PaleWood.Light));
+        c.Ellipse(8, 19.5f, 3f, 1.2f, "e8dcc4").Ellipse(8, 19.2f, 2f, 0.7f, "f8f0dc").Px(4, 20, "6c8c5c").Px(12, 20, "6c8c5c").Px(8, 14, "8c6c48");
+        return Grounded(c.Outline(), 2, 2, 70);
+    }
+
     private static Canvas LogStool()
     {
         Canvas c = New(16, 24);
@@ -28318,6 +28327,7 @@ static partial class Art
             c.Px(3, 1, "68ac48").Px(4, 2, "f4a8c0").Px(12, 1, "68ac48");
         });
         Add("log_stool", LogStool());
+        Add("supply_box", SupplyBox());
         Add("rocking_chair", RockingChair());
         Add("deck_chair", DeckChair());
 

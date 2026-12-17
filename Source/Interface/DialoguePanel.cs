@@ -17,6 +17,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     private Button farewell = null!;
     private readonly List<string> offered = [];
     private string shown = "";
+    private Button say = null!;
     private bool thinking;
     private float dots;
     private (bool Pad, bool Keys) navigated;
@@ -98,7 +99,8 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         line = new LineEdit { PlaceholderText = "Say anything...", MaxLength = 200, SizeFlagsHorizontal = SizeFlags.ExpandFill }.ShutMenuOnBack();
         line.TextSubmitted += Say;
         input.AddChild(line);
-        input.AddChild(ui.Button("Say", () => Say(line.Text)));
+        say = ui.Button("Say", () => Say(line.Text));
+        input.AddChild(say);
         farewell = ui.Button("Goodbye", () => send(new PlayerCommand { Kind = CommandKind.EndTalk }));
         input.AddChild(farewell);
     }
@@ -182,7 +184,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             services.Ui.Navigate(this, Pad || keys);
         }
 
-        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}:{self.Errands.Count}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Points}:{talk.Line}:{self.Lessons.GetValueOrDefault(talk.Villager)}:{string.Join(',', services.Settlement.Asked(new SimContext(state, services.Catalog, Random.Shared), talk.Villager).Select(favor => $"{favor.Id}{state.World.Brought.GetValueOrDefault(favor.Id)?.Values.Sum()}{favor.Needs.Keys.Sum(item => self.Inventory.CountOf(item))}"))}";
+        string now = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}:{self.Errands.Count}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Points}:{talk.Line}:{self.Lessons.GetValueOrDefault(talk.Villager)}:{talk.Staged}:{string.Join(',', state.World.Ready)}";
 
         if (now == shown)
         {
@@ -214,6 +216,8 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         }
 
         standing.AddChild(services.Ui.Hearts(bond?.Hearts ?? 0));
+        line.Visible = !talk.Staged;
+        say.Visible = !talk.Staged;
         words.Text = thinking ? "..." : talk.Line;
         offered.Clear();
 
@@ -237,14 +241,14 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 choices.AddChild(button);
             }
 
-            if (state.Villagers.GetValueOrDefault(talk.Villager) is { Unhappy: true })
+            if (!talk.Staged && state.Villagers.GetValueOrDefault(talk.Villager) is { Unhappy: true })
             {
-                Label glum = services.Ui.Text($"{services.Catalog.Villager(talk.Villager)!.Name} has gone without too long to help out. Feed them at the message board.", 7);
+                Label glum = services.Ui.Text($"{services.Catalog.Villager(talk.Villager)!.Name} has gone without too long to help out. Leave a meal in the box outside their home.", 7);
                 glum.AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 glum.CustomMinimumSize = new Vector2(310, 0);
                 deeds.AddChild(glum);
             }
-            else
+            else if (!talk.Staged)
             {
                 if (services.Errands.Open(services.Catalog, self, talk.Villager) is { } errand)
                 {
@@ -267,10 +271,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                     Deed(friend.Following == self.Id ? "Head on home" : "Come along with me", () => send(new PlayerCommand { Kind = CommandKind.Companion, Text = talk.Villager }));
                 }
 
-                foreach (TaskInfo favor in services.Settlement.Asked(new SimContext(state, services.Catalog, Random.Shared), talk.Villager))
+                foreach (TaskInfo done in services.Settlement.Asked(new SimContext(state, services.Catalog, Random.Shared), talk.Villager).Where(task => state.World.Ready.Contains(task.Id)))
                 {
-                    Dictionary<string, int> brought = state.World.Brought.GetValueOrDefault(favor.Id) ?? [];
-                    Deed($"Favor: {favor.Title}", () => send(new PlayerCommand { Kind = CommandKind.Provide, Text = favor.Id })).Disabled = !favor.Needs.Any(need => brought.GetValueOrDefault(need.Key) < need.Value && self.Inventory.CountOf(need.Key) > 0);
+                    Deed(done.Title, () => send(new PlayerCommand { Kind = CommandKind.Tell, Text = done.Id }));
                 }
 
                 if (services.Settlement.Lessons(new SimContext(state, services.Catalog, Random.Shared), self, talk.Villager) is { Count: > 0 } lessons)

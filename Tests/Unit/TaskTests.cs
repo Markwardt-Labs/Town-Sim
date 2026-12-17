@@ -121,7 +121,8 @@ internal sealed class TaskTests(Node testScene) : TestClass(testScene)
         Settlement.Provide(game.Context, player, "rowan_bridge", "", 0);
         player.Inventory.CountOf("fiber").ShouldBe(14);
         player.Inventory.CountOf("wood").ShouldBe(5);
-        game.World.Tasks.ShouldContain("rowan_bridge");
+        game.World.Ready.ShouldContain("rowan_bridge");
+        game.World.Tasks.ShouldNotContain("rowan_bridge");
         game.World.Brought.ShouldNotContainKey("rowan_bridge");
 
         int left = player.Inventory.CountOf("fiber");

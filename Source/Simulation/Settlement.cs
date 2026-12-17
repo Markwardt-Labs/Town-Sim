@@ -43,11 +43,12 @@ internal interface ISettlement
     /// <returns>The dish, or null when none of their favourites is a dish good enough for what they expect.</returns>
     string? Craving(ISimContext context, string villager);
 
-    /// <summary>Gives a villager a meal from the pack, the cheapest one good enough for them.</summary>
+    /// <summary>Gives a villager a meal from the pack.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who feeds them.</param>
     /// <param name="villager">The villager.</param>
-    void Feed(ISimContext context, PlayerState player, string villager);
+    /// <param name="item">The dish to give, or an empty string for the best one they carry that is good enough.</param>
+    void Feed(ISimContext context, PlayerState player, string villager, string item = "");
 
     /// <summary>Gets the favors a villager asks for now: those whose earlier favors are done, that suit how grand their home is and are not done yet.</summary>
     /// <param name="context">The game.</param>
@@ -61,7 +62,27 @@ internal interface ISettlement
     /// <returns>The words, or null when it opens up nothing but a better home, which is told apart.</returns>
     string? Gives(ISimContext context, TaskInfo task);
 
-    /// <summary>Gives a villager some of what a favor of theirs needs, from the pack, and marks the favor done when it is all there.</summary>
+    /// <summary>Gets the names of what doing a task opens up: villagers who may be asked to move in, obstacles, buildings, a better home or, failing those, the tasks that follow.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="task">The task.</param>
+    /// <returns>The names, never empty.</returns>
+    IReadOnlyList<string> Unlocks(ISimContext context, TaskInfo task);
+
+    /// <summary>Starts the event of a finished task, with the villager the player is talking to, if everyone who is not resting is there.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player who asked.</param>
+    /// <param name="task">The task.</param>
+    void Tell(ISimContext context, PlayerState player, string task);
+
+    /// <summary>Moves a task's event on to its next line, and ends it, with what it opens up taking effect, after the last.</summary>
+    /// <param name="context">The game.</param>
+    void Carry(ISimContext context);
+
+    /// <summary>Calls off the event being told when nobody is left in it.</summary>
+    /// <param name="context">The game.</param>
+    void Stage(ISimContext context);
+
+    /// <summary>Gives a villager some of what a favor of theirs needs, from the pack, and marks the favor ready to be told of when it is all there.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who gives it.</param>
     /// <param name="task">The favor.</param>
@@ -275,6 +296,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         }
 
         context.State.World.Recruits.Remove(villager);
+        Shelve(context, map, villager, door);
 
         if (context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit)
         {
@@ -345,7 +367,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     /// <inheritdoc />
     public void Provide(ISimContext context, PlayerState player, string task, string item, int count)
     {
-        if (context.Catalog.Task(task) is not { } favor || !Asked(context, favor.Villager).Contains(favor))
+        if (context.Catalog.Task(task) is not { } favor || !Asked(context, favor.Villager).Contains(favor) || context.State.World.Ready.Contains(task))
         {
             return;
         }
@@ -377,22 +399,149 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
 
         context.Sound("gift", player.Map, player.X, player.Y);
 
-        if (player.Conversation is { } talk && talk.Villager == favor.Villager)
-        {
-            talk.Line = $"{context.Catalog.Villager(favor.Villager)!.Name} takes it with thanks.";
-            talk.Choices = [];
-            talk.Ticket = context.State.World.NextId++;
-        }
-
         if (favor.Needs.All(need => brought.GetValueOrDefault(need.Key) >= need.Value))
         {
             world.Brought.Remove(task);
-            world.Tasks.Add(task);
-            world.Count("favors");
+            world.Ready.Add(task);
             return;
         }
 
         world.Brought[task] = brought;
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Unlocks(ISimContext context, TaskInfo task)
+    {
+        List<string> names = [];
+        names.AddRange(context.Catalog.Recruits.Where(recruit => recruit.Task == task.Id).Select(recruit => context.Catalog.Villager(recruit.Villager)!.Name));
+        names.AddRange(context.Catalog.Obstacles.Where(obstacle => obstacle.Task == task.Id).Select(obstacle => obstacle.Name));
+        names.AddRange(context.Catalog.Projects.Where(project => project.Task == task.Id).Select(project => project.Name));
+
+        if (task.Raises > 0)
+        {
+            names.Add(context.Catalog.Upgrades[task.Raises - 1].Name);
+        }
+
+        if (names.Count == 0)
+        {
+            names.AddRange(context.Catalog.Tasks.Where(next => next.After.Contains(task.Id)).Select(next => next.Title));
+        }
+
+        return names.Count == 0 ? [task.Title] : names;
+    }
+
+    /// <inheritdoc />
+    public void Tell(ISimContext context, PlayerState player, string task)
+    {
+        WorldFacts world = context.State.World;
+
+        if (context.Catalog.Task(task) is not { } done || !world.Ready.Contains(task) || context.State.Told is not null || !context.State.Villagers.TryGetValue(done.Villager, out VillagerState? teller))
+        {
+            return;
+        }
+
+        List<PlayerState> present = [.. context.Active.Where(other => other.Activity != PlayerActivity.Downed && !(other.Activity == PlayerActivity.Sleeping && other.Resting))];
+
+        if (present.Any(other => other.Map != teller.Map || MathF.Abs(other.X - teller.X) > 7 || MathF.Abs(other.Y - teller.Y) > 7))
+        {
+            context.Toast(player.Id, $"{context.Catalog.Villager(done.Villager)!.Name} waits for everyone to be here.");
+            return;
+        }
+
+        VillagerInfo info = context.Catalog.Villager(done.Villager)!;
+        ChatInfo? chat = context.Catalog.Chats.FirstOrDefault(known => known.Villager == done.Villager);
+        string result = Gives(context, done) is { } opens ? opens : $"{done.Title} is done, and that will be a help to everyone.";
+        context.State.Told = new EventState
+        {
+            Task = task,
+            Villager = done.Villager,
+            Lines = [chat?.Opening ?? $"Thank you all for coming, {info.Name} here.", $"That is everything for \"{done.Title}\", with thanks. {result}", chat?.Closing ?? "Now, back to it."],
+        };
+
+        foreach (PlayerState other in present)
+        {
+            other.Moving = false;
+            other.Visiting = done.Villager;
+            other.Conversation = new Conversation { Villager = done.Villager, Staged = true };
+        }
+
+        Say(context);
+    }
+
+    /// <inheritdoc />
+    public void Carry(ISimContext context)
+    {
+        if (context.State.Told is not { } told)
+        {
+            return;
+        }
+
+        told.Step++;
+
+        if (told.Step < told.Lines.Count)
+        {
+            Say(context);
+            return;
+        }
+
+        WorldFacts world = context.State.World;
+        world.Ready.Remove(told.Task);
+        world.Tasks.Add(told.Task);
+        world.Count("favors");
+        context.State.Told = null;
+
+        foreach (PlayerState player in context.Active.Where(player => player.Conversation is { Staged: true }))
+        {
+            player.Conversation = null;
+            player.Visiting = null;
+        }
+
+        if (context.State.Villagers.TryGetValue(told.Villager, out VillagerState? teller))
+        {
+            context.Effect("heart", teller.Map, teller.X, teller.Y - 1.4f);
+        }
+
+        context.Sound("gift", context.State.Villagers[told.Villager].Map, context.State.Villagers[told.Villager].X, context.State.Villagers[told.Villager].Y);
+    }
+
+    /// <inheritdoc />
+    public void Stage(ISimContext context)
+    {
+        if (context.State.Told is not null && !context.Active.Any(player => player.Conversation is { Staged: true }))
+        {
+            context.State.Told = null;
+        }
+    }
+
+    // Everyone in the event is shown the line now being told.
+    private void Say(ISimContext context)
+    {
+        EventState told = context.State.Told!;
+        int ticket = context.State.World.NextId++;
+
+        foreach (PlayerState player in context.Active.Where(player => player.Conversation is { Staged: true }))
+        {
+            player.Conversation!.Line = told.Lines[told.Step];
+            player.Conversation.Choices = [told.Step == told.Lines.Count - 1 ? "Goodbye" : "Continue"];
+            player.Conversation.Ticket = ticket;
+        }
+    }
+
+    // A box where the neighbor's daily meal is left, on the open ground in front of their door.
+    private void Shelve(ISimContext context, MapState map, string villager, Cell door)
+    {
+        Cell[] spots = [new(door.X - 1, door.Y + 1), new(door.X + 1, door.Y + 1), new(door.X - 2, door.Y + 1), new(door.X + 2, door.Y + 1), new(door.X - 1, door.Y + 2), new(door.X + 1, door.Y + 2)];
+
+        if (map.Objects.Values.Any(found => found is { Kind: ObjectKind.Supplies } && found.Text == villager))
+        {
+            return;
+        }
+
+        foreach (Cell spot in spots.Where(spot => map.Contains(spot) && !map.IsBlocked(spot) && map.ObjectAt(spot) is null && map.BuildingAt(spot) is null && map.SoilAt(spot) is null).Take(1))
+        {
+            map.Objects[map.Index(spot)] = new MapObject { Kind = ObjectKind.Supplies, Item = "supply_box", Text = villager, Health = 1 };
+            context.Touch(map, spot);
+        }
     }
 
     /// <inheritdoc />
@@ -421,7 +570,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
     }
 
     /// <inheritdoc />
-    public void Feed(ISimContext context, PlayerState player, string villager)
+    public void Feed(ISimContext context, PlayerState player, string villager, string item = "")
     {
         if (!context.State.Villagers.TryGetValue(villager, out VillagerState? state) || !state.Arrived)
         {
@@ -441,10 +590,10 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         // A favourite will do in place of the cheapest meal, unless it would cost a great deal more than the meal is worth.
         string? meal = player.Inventory.OfType<ItemStack>()
             .Select(stack => context.Catalog.Items[stack.Item])
-            .Where(item => item.IsEdible && item.Kind != ItemKind.Brew && item.Price >= worth)
-            .OrderByDescending(item => item.Id == craving ? 3 : item.Price <= Math.Max(worth * 3, 60) ? taste.Loved.Contains(item.Id) ? 2 : taste.Liked.Contains(item.Id) ? 1 : 0 : 0)
-            .ThenBy(item => item.Price)
-            .Select(item => item.Id)
+            .Where(dish => dish.IsEdible && dish.Kind != ItemKind.Brew && dish.Price >= worth && (item.Length == 0 || dish.Id == item))
+            .OrderByDescending(dish => dish.Id == craving ? 3 : dish.Price <= Math.Max(worth * 3, 60) ? taste.Loved.Contains(dish.Id) ? 2 : taste.Liked.Contains(dish.Id) ? 1 : 0 : 0)
+            .ThenBy(dish => dish.Price)
+            .Select(dish => dish.Id)
             .FirstOrDefault();
 
         if (meal is null)
@@ -1269,7 +1418,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
                 // The treeline around the map is its wall, and stays whole.
                 bool border = column <= left || row <= top || column >= left + across - 1 || row >= top + down - 1;
 
-                if (!border && map.ObjectAt(cell) is { Kind: not (ObjectKind.Board or ObjectKind.Obstacle) } found && found.Item is not "aether_lamp"
+                if (!border && map.ObjectAt(cell) is { Kind: not (ObjectKind.Board or ObjectKind.Obstacle or ObjectKind.Supplies) } found && found.Item is not "aether_lamp"
                     && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Treasure) || building.Covers(cell) || (cell == front && map.IsBlocked(cell))))
                 {
                     map.Objects.Remove(map.Index(cell));

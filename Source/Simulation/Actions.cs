@@ -451,6 +451,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.State.World.Count("board_read");
                 Open(context, player, SimEventKind.OpenBoard, target);
                 break;
+            case ObjectKind.Supplies:
+                context.Show(player, new SimEvent { Kind = SimEventKind.OpenSupplies, Player = player.Id, Map = player.Map, X = target.X, Y = target.Y, Text = found.Text ?? "" });
+                break;
             case ObjectKind.Figure:
                 if (!pastimes.Dress(context, player, map, target, found) && !Share(context, player, target) && !Greet(context, player, along))
                 {

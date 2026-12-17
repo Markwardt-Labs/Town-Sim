@@ -77,4 +77,7 @@ internal enum ObjectKind
 
     /// <summary>A pool the tide left behind, with something living in it.</summary>
     TidePool,
+
+    /// <summary>The box outside a neighbor's home where their daily meal is left; the item is the box and the text the neighbor.</summary>
+    Supplies,
 }

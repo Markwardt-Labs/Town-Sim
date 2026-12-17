@@ -63,8 +63,11 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the projects built.</summary>
     public HashSet<string> Projects { get; set; } = [];
 
-    /// <summary>Gets or sets the favors done.</summary>
+    /// <summary>Gets or sets the tasks whose events have been told, which is when what they open takes effect.</summary>
     public HashSet<string> Tasks { get; set; } = [];
+
+    /// <summary>Gets or sets the tasks with everything brought, waiting for the villager to tell their event.</summary>
+    public HashSet<string> Ready { get; set; } = [];
 
     /// <summary>Gets or sets what has been brought toward each favor not yet done, by favor and then item.</summary>
     public Dictionary<string, Dictionary<string, int>> Brought { get; set; } = [];

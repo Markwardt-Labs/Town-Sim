@@ -1355,6 +1355,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             case SimEventKind.OpenBed:
                 menu.Open(MenuPage.Bed);
                 break;
+            case SimEventKind.OpenSupplies:
+                menu.Open(MenuPage.Supplies, happened.Text);
+                break;
             case SimEventKind.AskMoveOn:
                 asking = (happened.Text, happened.Value);
                 break;

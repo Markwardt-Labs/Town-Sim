@@ -82,6 +82,17 @@ internal interface IUiKit
     /// <returns>The flyer.</returns>
     PanelContainer Flyer(int pin, out VBoxContainer body);
 
+    /// <summary>Makes a large, ornate flyer for a cork board, with a pin through its top and a gilt rule round its words, for what matters most on the board.</summary>
+    /// <param name="pin">Which pin, so that neighboring flyers use different colors.</param>
+    /// <param name="body">The column under the pin, for what is written on the flyer.</param>
+    /// <returns>The flyer.</returns>
+    PanelContainer Fancy(int pin, out VBoxContainer body);
+
+    /// <summary>Makes a button with nothing of its own to see, to lay over a flyer so that the whole of it can be pressed or reached with a pad.</summary>
+    /// <param name="pressed">What it does.</param>
+    /// <returns>The button.</returns>
+    Button Cover(Action pressed);
+
     /// <summary>Makes a boxed parchment field, for the description of what is chosen.</summary>
     /// <returns>The box.</returns>
     PanelContainer Inset();
@@ -278,9 +289,7 @@ internal sealed class UiKit(IArt art) : IUiKit
         PanelContainer paper = new() { Theme = Theme, ThemeTypeVariation = "Note", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
         body = Column(2);
         paper.AddChild(body);
-        TextureRect head = Picture(art.Get(pins[Math.Abs(pin) % pins.Length]), new Vector2(9, 10));
-        head.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        body.AddChild(head);
+        body.AddChild(Pin(pin));
         return paper;
     }
 
@@ -290,10 +299,38 @@ internal sealed class UiKit(IArt art) : IUiKit
         PanelContainer paper = new() { Theme = Theme, ThemeTypeVariation = "Flyer", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
         body = Column(2);
         paper.AddChild(body);
-        TextureRect head = Picture(art.Get(pins[Math.Abs(pin) % pins.Length]), new Vector2(9, 10));
-        head.SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter;
-        body.AddChild(head);
+        body.AddChild(Pin(pin));
         return paper;
+    }
+
+    /// <inheritdoc />
+    public PanelContainer Fancy(int pin, out VBoxContainer body)
+    {
+        PanelContainer paper = new() { Theme = Theme, ThemeTypeVariation = "Flyer", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ShrinkBegin };
+        PanelContainer rule = new() { Theme = Theme, ThemeTypeVariation = "Rule", MouseFilter = Control.MouseFilterEnum.Ignore };
+        paper.AddChild(rule);
+        body = Column(3);
+        rule.AddChild(body);
+        body.AddChild(Pin(pin));
+        return paper;
+    }
+
+    /// <inheritdoc />
+    public Button Cover(Action pressed)
+    {
+        Button cover = new() { Theme = Theme, ThemeTypeVariation = "Cover", FocusMode = Control.FocusModeEnum.All, SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        cover.Pressed += pressed;
+        return cover;
+    }
+
+    // The pin sits high, its head standing clear of the paper's top edge.
+    private Control Pin(int pin)
+    {
+        Control holder = new() { CustomMinimumSize = new Vector2(9, 3), SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter, MouseFilter = Control.MouseFilterEnum.Ignore };
+        TextureRect head = Picture(art.Get(pins[Math.Abs(pin) % pins.Length]), new Vector2(9, 10));
+        head.Position = new Vector2(0, -7);
+        holder.AddChild(head);
+        return holder;
     }
 
     /// <inheritdoc />
@@ -477,6 +514,16 @@ internal sealed class UiKit(IArt art) : IUiKit
         flyer.ContentMarginLeft = 5;
         flyer.ContentMarginTop = 4;
         built.SetStylebox("panel", "Flyer", flyer);
+        built.SetTypeVariation("Rule", "PanelContainer");
+        StyleBoxFlat rule = new() { BgColor = new Color(1, 1, 1, 0), BorderColor = new Color(0.78f, 0.58f, 0.2f), ContentMarginLeft = 5, ContentMarginRight = 5, ContentMarginTop = 3, ContentMarginBottom = 5 };
+        rule.SetBorderWidthAll(1);
+        built.SetStylebox("panel", "Rule", rule);
+        built.SetTypeVariation("Cover", "Button");
+        built.SetStylebox("normal", "Cover", new StyleBoxEmpty());
+        built.SetStylebox("hover", "Cover", new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.12f) });
+        built.SetStylebox("pressed", "Cover", new StyleBoxFlat { BgColor = new Color(1, 1, 1, 0.25f) });
+        built.SetStylebox("disabled", "Cover", new StyleBoxEmpty());
+        built.SetStylebox("focus", "Cover", Ring(new Color(1, 0.95f, 0.6f), 2, 0));
         built.SetTypeVariation("Inset", "PanelContainer");
         built.SetStylebox("panel", "Inset", Frame("ui_field", 3, 4));
 

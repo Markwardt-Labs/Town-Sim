@@ -283,18 +283,15 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         await TestScene.Frames();
     }
 
-    /// <summary>A neighbor's favor is handed over in a talk with them, with a button that is only there to press when something wanted is carried.</summary>
+    /// <summary>A task is not handed over in a talk: once it is complete the talk has a button named for it, which tells the villager to hold its event.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task ATalkTakesWhatAFavorAsksFor()
+    public async Task ATalkOffersAFinishedTask()
     {
         game.Arrive("rowan");
         TaskInfo favor = screens.Catalog.Task("rowan_bridge")!;
         game.World.Tasks.Remove(favor.Id);
-        foreach (string item in favor.Needs.Keys)
-        {
-            player.Inventory.Remove(item, player.Inventory.CountOf(item));
-        }
+        game.World.Ready.Remove(favor.Id);
 
         DialoguePanel panel = new(screens, sent.Add);
         TestScene.AddChild(panel);
@@ -302,15 +299,14 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
 
         panel.Refresh(game.State, player);
         await TestScene.Frames(3);
-        panel.Buttons($"Favor: {favor.Title}").ShouldHaveSingleItem().Disabled.ShouldBeTrue();
+        panel.Buttons(favor.Title).ShouldBeEmpty();
+        panel.Buttons($"Favor: {favor.Title}").ShouldBeEmpty();
 
-        player.Inventory.Add(screens.Catalog.Items[favor.Needs.Keys.First()], 1);
+        game.World.Ready.Add(favor.Id);
         panel.Refresh(game.State, player);
         await TestScene.Frames(3);
-        Button give = panel.Buttons($"Favor: {favor.Title}").Single();
-        give.Disabled.ShouldBeFalse();
-        panel.Press($"Favor: {favor.Title}");
-        sent.ShouldContain(command => command.Kind == CommandKind.Provide && command.Text == favor.Id);
+        panel.Press(favor.Title);
+        sent.ShouldContain(command => command.Kind == CommandKind.Tell && command.Text == favor.Id);
 
         panel.QueueFree();
         await TestScene.Frames();

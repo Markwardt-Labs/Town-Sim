@@ -149,6 +149,7 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
             SimEventKind.OpenSite => "site",
             SimEventKind.OpenVoyage => "airship",
             SimEventKind.OpenBed => "bed",
+            SimEventKind.OpenSupplies => "supplies",
             _ => player.Visiting,
         };
         Events.Add(screen);

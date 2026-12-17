@@ -27,6 +27,12 @@ internal enum MenuPage
     /// <summary>The request board.</summary>
     Board,
 
+    /// <summary>One task from the board: what it wants, and the putting of it in.</summary>
+    Task,
+
+    /// <summary>The box outside a neighbor's home, where their daily meal is left.</summary>
+    Supplies,
+
     /// <summary>The courier's post.</summary>
     Post,
 
