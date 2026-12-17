@@ -54,7 +54,8 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
     public void ThePickedRecipeIsLaidOut()
     {
         RecipeInfo chest = screens.Catalog.Recipes.Single(recipe => recipe.Output == "chest");
-        RecipeInfo cooked = screens.Catalog.Recipes.First(recipe => recipe.Teacher is null && screens.Catalog.Items[recipe.Output].Kind == ItemKind.Food);
+        RecipeInfo cooked = screens.Catalog.Recipes.First(recipe => recipe.Output == "bread");
+        game.Arrive("rowan", "marigold");
         player.Inventory.Add(screens.Catalog.Items["wood"], 7);
         menu.Open(MenuPage.Craft, "workbench");
         Refresh();
@@ -70,7 +71,7 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
 
         menu.Open(MenuPage.Craft, "campfire");
         Refresh();
-        menu.All<SlotButton>().First().Name.ToString().ShouldBe(cooked.Output, "the kitchen comes first");
+        screens.Catalog.Items[menu.All<SlotButton>().First().Name.ToString()].Kind.ShouldBe(ItemKind.Food, "the kitchen comes first");
         menu.All<SlotButton>().Single(slot => slot.Name == cooked.Output).EmitSignal(BaseButton.SignalName.Pressed);
         Refresh();
         menu.Words().ShouldContain("Not yet in the cookbook.");

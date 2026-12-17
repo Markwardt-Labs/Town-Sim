@@ -701,17 +701,17 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldContain("Gather wood (0/20)");
-        menu.Words().ShouldContain("Swing your axe at the trees");
+        menu.Words().ShouldContain("Read the message board (0/1)");
+        menu.Words().ShouldContain("Walk to the message board in the square");
 
         menu.Buttons("Build").ShouldBeEmpty("building has no tab");
 
-        game.World.Mission = 5;
+        game.World.Mission = screens.Catalog.Missions.ToList().FindIndex(mission => mission.Counter == "recruited");
         Refresh();
         menu.Open(MenuPage.Map);
         menu.Page.ShouldBe(MenuPage.Journal);
 
-        game.World.Mission = 6;
+        game.World.Mission++;
         Refresh();
         menu.Open(MenuPage.Map);
         menu.Page.ShouldBe(MenuPage.Map);
@@ -738,6 +738,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     [Test]
     public void CraftingListsWhatHasBeenSeen()
     {
+        game.Arrive("finn");
         player.Seen.Clear();
         player.Seen.UnionWith(["wood", "stone"]);
         menu.Open(MenuPage.Craft, "workbench");

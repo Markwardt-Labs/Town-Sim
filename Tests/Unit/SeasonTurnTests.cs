@@ -53,7 +53,8 @@ internal sealed class SeasonTurnTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AThriftyCookWithAFullPackStillGetsTheDish()
     {
-        RecipeInfo bread = game.Services.Catalog.Recipes.First(recipe => recipe.Teacher is null && game.Services.Catalog.Items[recipe.Output].Kind == ItemKind.Food);
+        RecipeInfo bread = game.Services.Catalog.Recipes.First(recipe => recipe.Output == "bread");
+        game.Arrive("marigold");
         game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "campfire", Health = 1 };
         player.Perks.Add("thrifty");
 

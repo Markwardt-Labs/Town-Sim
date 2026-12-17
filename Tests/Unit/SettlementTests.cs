@@ -151,17 +151,17 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.World.Total("tents").ShouldBe(1);
         settlement.Plots(game.Context).ShouldNotContain(plot => plot.Id == "tent_pell");
 
-        player.Inventory.Remove("bread", player.Inventory.CountOf("bread"));
+        player.Inventory.Remove("parsnip", player.Inventory.CountOf("parsnip"));
         settlement.Refusal(game.Context, player, "pell")!.ShouldStartWith("They want");
         game.Send(player, CommandKind.Recruit, text: "pell");
         game.World.Recruits.ShouldBeEmpty("recruiting is done at the message board");
 
         player.Visiting = "board";
-        player.Inventory.Add(game.Services.Catalog.Items["bread"], 2);
+        player.Inventory.Add(game.Services.Catalog.Items["parsnip"], 3);
         game.Send(player, CommandKind.Recruit, text: "pell");
         game.World.Recruits.ShouldBe(["pell"]);
-        player.Inventory.CountOf("bread").ShouldBe(0, "the supplies are handed over");
-        pell.Supplies.ShouldContainKey("bread");
+        player.Inventory.CountOf("parsnip").ShouldBe(0, "the supplies are handed over");
+        pell.Supplies.ShouldContainKey("parsnip");
 
         game.State.Villagers["pell"].Arrived.ShouldBeFalse();
         game.Sleep();
@@ -198,6 +198,31 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         offered = [.. settlement.Plots(game.Context).Select(plot => plot.Id)];
         offered.ShouldContain("tent_rowan");
         offered.ShouldContain("tent_marigold");
+    }
+
+    /// <summary>The first neighbors ask only for what the first steps can supply: wood, stone, fiber and the parsnips the starting seeds grow.</summary>
+    [Test]
+    public void TheFirstNeighborsAskForWhatTheStartSupplies()
+    {
+        IEnumerable<RecruitInfo> first = game.Services.Catalog.Recruits.Where(recruit => recruit.Tier == 1);
+
+        first.SelectMany(recruit => recruit.Supplies.Keys.Concat(recruit.Tent.Keys)).Distinct().ShouldBeSubsetOf(["wood", "stone", "fiber", "parsnip"]);
+        first.ShouldAllBe(recruit => recruit.Supplies.ContainsKey("parsnip"));
+        game.Services.Catalog.Crops["parsnip"].Seasons.ShouldContain(Season.Spring);
+    }
+
+    /// <summary>Using the message board counts as reading it, which is the first mission.</summary>
+    [Test]
+    public void ReadingTheBoardIsCounted()
+    {
+        Cell board = game.Farm.At("settlement", 35, 21);
+        game.Stand(player, new Cell(board.X, board.Y + 1));
+        game.World.Total("board_read").ShouldBe(0);
+
+        game.Send(player, CommandKind.Interact, board);
+
+        game.World.Total("board_read").ShouldBe(1);
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.OpenBoard);
     }
 
     /// <summary>The board lists later villagers only as the settlement fills.</summary>
@@ -392,23 +417,36 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
     [Test]
     public void MissionsGuideTheFirstSteps()
     {
+        IReadOnlyList<MissionInfo> missions = game.Services.Catalog.Missions;
+        missions.Take(10).Select(mission => mission.Counter).ShouldBe(["board_read", "wood", "stone", "fiber", "crafted_hoe", "crafted_watering_can", "planted", "harvest", "tents", "recruited"]);
+
         game.World.Mission = 0;
+        game.Services.Settlement.Advance(game.Context);
+        game.World.Mission.ShouldBe(0, "the board has not been read");
+
+        game.World.Count("board_read");
         game.World.Count("wood", 20);
         game.World.Count("stone", 15);
         game.Services.Settlement.Advance(game.Context);
-        game.World.Mission.ShouldBe(2);
+        game.World.Mission.ShouldBe(3);
 
+        game.World.Count("fiber", 10);
         game.World.Count("crafted_hoe");
         game.World.Count("crafted_watering_can");
         game.Services.Settlement.Advance(game.Context);
-        game.World.Mission.ShouldBe(4);
+        game.World.Mission.ShouldBe(6);
+
+        game.World.Count("planted", 6);
+        game.World.Count("harvest", 6);
+        game.Services.Settlement.Advance(game.Context);
+        game.World.Mission.ShouldBe(8, "the tent is next");
 
         game.World.Count("tents");
         game.World.Count("recruited");
         game.Arrive("pell", "rowan", "marigold");
         game.Services.Settlement.Advance(game.Context);
-        game.World.Mission.ShouldBe(7);
-        game.Services.Catalog.Missions[7].Counter.ShouldBe("residents");
+        int thriving = missions.ToList().FindIndex(mission => mission.Counter == "residents" && mission.Target == 8);
+        game.World.Mission.ShouldBe(thriving);
     }
 
     /// <summary>Clearing an obstacle needs its helper and the materials of everyone playing.</summary>

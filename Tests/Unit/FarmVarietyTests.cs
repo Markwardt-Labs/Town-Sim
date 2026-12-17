@@ -105,6 +105,10 @@ internal sealed class FarmVarietyTests(Node testScene) : TestClass(testScene)
 
         game.Arrive("cassius");
         game.Send(player, CommandKind.Craft, text: "gem_nursery");
+        player.Inventory.CountOf("gem_nursery").ShouldBe(0, "he teaches it once his home is grand enough");
+
+        game.State.Villagers["cassius"].HomeTier = 3;
+        game.Send(player, CommandKind.Craft, text: "gem_nursery");
         player.Inventory.CountOf("gem_nursery").ShouldBe(1);
     }
 

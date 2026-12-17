@@ -709,7 +709,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private bool Unlocked(MenuPage page)
         => page switch
         {
-            MenuPage.Calendar or MenuPage.Map => revealed >= 6,
+            MenuPage.Calendar or MenuPage.Map => revealed > services.Catalog.Missions.ToList().FindIndex(mission => mission.Counter == "recruited"),
             _ => true,
         };
 
@@ -1171,7 +1171,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Craft(VBoxContainer page, GameState state, PlayerState self)
     {
         List<RecipeInfo> known = [.. services.Catalog.Recipes
-            .Where(recipe => (villager == "" || services.Catalog.StationOf(recipe) == villager) && (recipe.Teacher is null || state.Villagers[recipe.Teacher].Arrived) && recipe.Renown <= state.World.Total("supper_renown") && recipe.Ingredients.Keys.All(self.Seen.Contains))
+            .Where(recipe => (villager == "" || services.Catalog.StationOf(recipe) == villager) && recipe.Taught(state) && recipe.Renown <= state.World.Total("supper_renown") && recipe.Ingredients.Keys.All(self.Seen.Contains))
             .OrderBy(Shelf)];
 
         if (known.Count == 0)

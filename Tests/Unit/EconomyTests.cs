@@ -19,6 +19,7 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
     public void EverythingIsMadeAtAStation()
     {
         game.Farm.Objects.Values.ShouldContain(found => found.Item == "workbench");
+        game.Arrive("rowan");
         Give("wood", 38);
         game.Stand(player, TestAt.Of("settlement", 45, 5));
 
@@ -49,6 +50,7 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void CraftingUsesIngredients()
     {
+        game.Arrive("rowan");
         game.Send(player, CommandKind.Craft, text: "chest");
         player.Inventory.CountOf("chest").ShouldBe(0);
         game.Messages.ShouldContain("You cannot make that yet.");
@@ -80,12 +82,43 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("copper_bar").ShouldBe(1);
 
         Give("wheat", 2);
+        game.Arrive("marigold");
         game.Stand(player, TestAt.Of("settlement", 14, 34));
         game.Send(player, CommandKind.Craft, text: "bread");
         game.Messages.ShouldContain("Stand by a campfire or fireplace to cook.");
         game.Stand(player, TestAt.Of("settlement", 25, 19));
         game.Send(player, CommandKind.Craft, text: "bread");
         player.Inventory.CountOf("bread").ShouldBe(4);
+    }
+
+    /// <summary>Only the campfire, the workbench and the farming tools are known from the start: every other recipe comes from a villager.</summary>
+    [Test]
+    public void OnlyTheBasicsAreKnownFromTheStart()
+    {
+        game.Services.Catalog.Recipes.Where(recipe => recipe.Teacher is null).Select(recipe => recipe.Output).ShouldBe(["workbench", "hoe", "watering_can", "campfire"], true);
+    }
+
+    /// <summary>A recipe of finer things is taught only once the teacher's home has been raised far enough.</summary>
+    [Test]
+    public void ATeacherWithAHumbleHomeKeepsFinerRecipesBack()
+    {
+        RecipeInfo rod = game.Services.Catalog.Recipes.Single(recipe => recipe.Output == "lightning_rod");
+        rod.Teacher.ShouldBe("tamsin");
+        rod.Home.ShouldBeGreaterThan(0);
+        game.Bench(player);
+        Give("iron_bar", 2);
+        Give("copper_bar", 1);
+
+        game.Send(player, CommandKind.Craft, text: "lightning_rod");
+        player.Inventory.CountOf("lightning_rod").ShouldBe(0, "she has not come");
+
+        game.Arrive("tamsin");
+        game.Send(player, CommandKind.Craft, text: "lightning_rod");
+        player.Inventory.CountOf("lightning_rod").ShouldBe(0, "her home is still a tent");
+
+        game.State.Villagers["tamsin"].HomeTier = rod.Home;
+        game.Send(player, CommandKind.Craft, text: "lightning_rod");
+        player.Inventory.CountOf("lightning_rod").ShouldBe(1);
     }
 
     /// <summary>Villagers sell what the settlement's size allows, from the shared purse.</summary>

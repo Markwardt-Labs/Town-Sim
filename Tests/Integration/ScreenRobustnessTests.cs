@@ -182,7 +182,8 @@ internal sealed class ScreenRobustnessTests(Node testScene) : TestClass(testScen
             player.Inventory[slot] = null;
         }
 
-        List<RecipeInfo> open = [.. screens.Catalog.Recipes.Where(recipe => recipe.Teacher is null && recipe.Renown == 0)];
+        List<RecipeInfo> open = [.. screens.Catalog.Recipes.Where(recipe => recipe.Teacher is "marigold" or "rowan" && recipe.Home == 0 && recipe.Renown == 0)];
+        game.Arrive("marigold", "rowan");
         // Food is listed first on the page, and gear last.
         RecipeInfo food = open.First(recipe => screens.Catalog.Items[recipe.Output].Kind == ItemKind.Food);
         RecipeInfo gear = open.First(recipe => screens.Catalog.Items[recipe.Output].Kind is not (ItemKind.Food or ItemKind.Placeable));

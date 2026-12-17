@@ -271,7 +271,7 @@ internal sealed class Provisions : IProvisions
         => Obtainable(context, item, growable, hopeful, depth + 1) || (hopeful && Requestable(context, item, depth + 1));
 
     private bool Known(ISimContext context, RecipeInfo recipe, int renown)
-        => recipe.Renown <= renown && (recipe.Teacher is null || context.State.Villagers[recipe.Teacher].Arrived);
+        => recipe.Renown <= renown && recipe.Taught(context.State);
 
     private bool Stored(ISimContext context, string item)
         => context.Active.Any(player => player.Inventory.CountOf(item) > 0)

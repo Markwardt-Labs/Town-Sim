@@ -25,6 +25,7 @@ internal sealed class FarmingTests(Node testScene) : TestClass(testScene)
         Plant("parsnip");
         game.Farm.SoilAt(plot)!.Crop.ShouldBe("parsnip");
         player.Inventory.CountOf("parsnip_seeds").ShouldBe(15);
+        game.World.Total("planted").ShouldBe(1);
 
         // A dry day adds nothing.
         Night();

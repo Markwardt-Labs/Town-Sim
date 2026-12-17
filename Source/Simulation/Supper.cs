@@ -313,7 +313,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
     }
 
     private bool Known(ISimContext context, RecipeInfo recipe, int renown)
-        => recipe.Renown <= renown && (recipe.Teacher is null || context.State.Villagers[recipe.Teacher].Arrived);
+        => recipe.Renown <= renown && recipe.Taught(context.State);
 
     private void Place(VillagerState villager, Cell cell, Direction facing)
     {

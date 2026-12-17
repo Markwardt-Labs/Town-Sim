@@ -57,7 +57,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
     {
         RecipeInfo? recipe = context.Catalog.Recipes.FirstOrDefault(known => known.Output == item);
 
-        if (recipe is null || (recipe.Teacher is not null && !context.State.Villagers[recipe.Teacher].Arrived) || recipe.Renown > context.State.World.Total("supper_renown"))
+        if (recipe is null || !recipe.Taught(context.State) || recipe.Renown > context.State.World.Total("supper_renown"))
         {
             return;
         }

@@ -97,7 +97,7 @@ internal interface ISimulation
                 state.Villagers[info.Id] = new VillagerState { Id = info.Id, Map = "overworld" };
             }
 
-            state.World.Letters.Add(new Letter { Id = state.World.NextId++, From = "the land office", Day = 1, Text = "The valley of Fernhollow is yours to settle. There is a tent, an axe, a pickaxe and a patch of land. The Aurel built in brass here long ago, and it is said their works still tick at night. Gather what you can and build a message board in the square, and others may follow." });
+            state.World.Letters.Add(new Letter { Id = state.World.NextId++, From = "the land office", Day = 1, Text = "The valley of Fernhollow is yours to settle. There is a tent, an axe, a pickaxe, a bag of parsnip seeds and a patch of land. The Aurel built in brass here long ago, and it is said their works still tick at night. Gather what you can, read the message board in the square, and others may follow." });
             state.World.Record("The settlement of Fernhollow was founded with a single tent.");
             SimContext context = new(state, catalog, new Random(seed));
             combat.Scatter(context, "slime", context.State.MapOf("forest")!, 6, "forest");
@@ -225,6 +225,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             {
                 context.Give(player, tool);
             }
+
+            context.Give(player, "parsnip_seeds", 12);
 
             context.State.Players[id] = player;
             MapState farm = context.State.MapOf("settlement")!;

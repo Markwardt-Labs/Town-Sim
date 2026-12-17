@@ -455,6 +455,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheBoardAsksOnlyForWhatCanBeMade()
     {
+        game.Arrive("marigold");
         player.Inventory = [.. Enumerable.Repeat<ItemStack?>(null, 36)];
         IReadOnlyList<string> bare = game.Services.Supper.Choices(game.Context, false);
         bare.ShouldContain("mushroom_soup");

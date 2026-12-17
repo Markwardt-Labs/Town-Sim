@@ -65,6 +65,7 @@ internal sealed class LooseEndTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AFullPackStillCraftsWhatItsOwnMaterialsMakeRoomFor()
     {
+        game.Arrive("rowan");
         Fill();
         player.Inventory[0] = new ItemStack { Item = "wood", Count = 30 };
         game.Bench(player);
@@ -79,6 +80,7 @@ internal sealed class LooseEndTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AFullPackSaysSo()
     {
+        game.Arrive("rowan");
         Fill();
         player.Inventory[0] = new ItemStack { Item = "wood", Count = 31 };
         game.Bench(player);

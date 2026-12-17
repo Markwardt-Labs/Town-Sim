@@ -14,6 +14,7 @@ internal sealed class CookingTests(Node testScene) : TestClass(testScene)
     {
         game = new TestGame();
         player = game.Player;
+        game.Arrive("marigold");
         game.Clear(game.Farm, here, 5);
         game.Stand(player, here);
         game.Farm.Objects[game.Farm.Index(fire)] = new MapObject { Kind = ObjectKind.Placed, Item = "campfire", Health = 1 };

@@ -445,6 +445,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Toast(null, $"{player.Name} is ready to sleep.");
                 break;
             case ObjectKind.Board:
+                context.State.World.Count("board_read");
                 Open(context, player, SimEventKind.OpenBoard, target);
                 break;
             case ObjectKind.Figure:
@@ -1308,7 +1309,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             else
             {
                 Break(context, map, cell, "weed_cut");
-                context.Drop("fiber", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
+                Cut(context, "fiber", map, cell.X + 0.5f, cell.Y + 0.7f);
             }
 
             return true;
@@ -1379,7 +1380,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 return true;
             case ObjectKind.Weed:
                 Break(context, map, cell, "weed_cut");
-                context.Drop(found.Item == "kelp" ? "kelp" : "fiber", 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
+                Cut(context, found.Item == "kelp" ? "kelp" : "fiber", map, cell.X + 0.5f, cell.Y + 0.7f);
                 return true;
             case ObjectKind.Urn:
                 combat.Smash(context, player, map, cell);
@@ -1560,7 +1561,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (found is { Kind: ObjectKind.Weed })
         {
             Break(context, map, target, "weed_cut");
-            context.Drop(found.Item == "kelp" ? "kelp" : "fiber", 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
+            Cut(context, found.Item == "kelp" ? "kelp" : "fiber", map, target.X + 0.5f, target.Y + 0.7f);
             return;
         }
 
@@ -1910,7 +1911,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             case ObjectKind.Bush:
                 map.Objects.Remove(map.Index(target));
-                context.Drop("fiber", 3, map.Id, x, y);
+                Cut(context, "fiber", map, x, y, 3);
 
                 if (context.State.World.Season != Season.Winter)
                 {
@@ -2092,6 +2093,16 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Sound("chop", map.Id, target.X, target.Y);
     }
 
+    private void Cut(ISimContext context, string item, MapState map, float x, float y, int count = 1)
+    {
+        if (item == "fiber")
+        {
+            context.State.World.Count("fiber", count);
+        }
+
+        context.Drop(item, count, map.Id, x, y);
+    }
+
     private void Gather(ISimContext context, string item, int count, MapState map, float x, float y)
     {
         context.State.World.Count(item, count);
@@ -2121,6 +2132,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         player.Inventory.Remove(crop + "_seeds");
+        context.State.World.Count("planted");
         soil.Crop = crop;
         soil.Days = 0;
         soil.Harvested = false;
