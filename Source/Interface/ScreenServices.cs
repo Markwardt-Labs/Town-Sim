@@ -53,4 +53,7 @@ internal sealed record ScreenServices
 
     /// <summary>Gets the progression, for goals.</summary>
     public required ISettlement Settlement { get; init; }
+
+    /// <summary>Gets this machine's settings, which remember what a player chose for their character.</summary>
+    public required ISettingsStore Preferences { get; init; }
 }

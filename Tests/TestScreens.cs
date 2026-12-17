@@ -10,6 +10,6 @@ internal static class TestScreens
         TestServices services = new();
         Art art = new(new FileAsset<Texture2D>("res://Assets/Atlas.png"), new FileAsset<Json>("res://Assets/Atlas.json"), new FileAsset<FontFile>("res://Assets/PixelFont.ttf"), new FileAsset<FontFile>("res://Assets/SmallPixelFont.ttf"), new FileAsset<FontFile>("res://Assets/BoldPixelFont.ttf"), new FileAsset<Texture2D>("res://Assets/Title.png"));
         await art.Load();
-        return new ScreenServices { Art = art, Characters = new CharacterArt(services.Painter), Catalog = services.Catalog, Ui = new UiKit(art), Sounds = new SoundBank(), Economy = services.Economy, Settlement = services.Settlement, Ranch = services.Ranch, Pets = services.Pets, Merchant = services.Merchant, Shrine = services.Shrine, Errands = services.Errands, Neighbors = services.Neighbors, Alchemy = services.Alchemy, Hutch = services.Hutch, Supper = services.Supper, Displays = services.Displays };
+        return new ScreenServices { Art = art, Characters = new CharacterArt(services.Painter), Catalog = services.Catalog, Ui = new UiKit(art), Sounds = new SoundBank(), Economy = services.Economy, Settlement = services.Settlement, Ranch = services.Ranch, Pets = services.Pets, Merchant = services.Merchant, Shrine = services.Shrine, Errands = services.Errands, Neighbors = services.Neighbors, Alchemy = services.Alchemy, Hutch = services.Hutch, Supper = services.Supper, Displays = services.Displays, Preferences = new MemorySettings() };
     }
 }

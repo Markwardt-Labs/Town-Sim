@@ -91,7 +91,7 @@ internal sealed partial class Main : Node
     [Inject]
     public required ISettingsStore Preferences { get; init; }
 
-    private ScreenServices Screens => new() { Art = Art, Characters = Characters, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands, Neighbors = Neighbors, Alchemy = Alchemy, Hutch = Hutch, Supper = Supper, Displays = Displays };
+    private ScreenServices Screens => new() { Art = Art, Characters = Characters, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands, Neighbors = Neighbors, Alchemy = Alchemy, Hutch = Hutch, Supper = Supper, Displays = Displays, Preferences = Preferences };
 
     /// <inheritdoc />
     public override async void _Ready()

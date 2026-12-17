@@ -8,4 +8,7 @@ internal sealed record HairInfo
 
     /// <summary>Gets the ways of wearing it, the first being the usual one.</summary>
     public required IReadOnlyList<HairVariant> Variants { get; init; }
+
+    /// <summary>Gets which body types randomizing draws it for.</summary>
+    public Presentation Fit { get; init; } = Presentation.Both;
 }

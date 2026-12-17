@@ -80,13 +80,12 @@ internal static class Appearances
         return made;
     }
 
-    /// <summary>Draws every part of a look again by chance but those kept. The eyebrows are always normal or long, the facial hair and anything worn in the hair more often none than not, the skin is never the colour of the outfit's first colour, the hair never that colour or the skin's, the outfit's colours differ from each other, and the eyebrows take the hair's colour.</summary>
+    /// <summary>Draws every part of a look again by chance but those kept. The eyebrows are always normal or long, the facial hair and anything worn in the hair more often none than not, the skin is never the colour of the outfit's first colour, the hair never that colour or the skin's, the outfit's colours differ from each other, and the eyebrows take the hair's colour. When the body is kept, only what suits it is drawn: feminine bodies get no facial hair and only feminine hairstyles, hair variants and outfits, masculine bodies only masculine ones, with no hair accessories, skirts, pinks, purples or cyans.</summary>
     /// <param name="random">The chance.</param>
     /// <param name="look">The look to change.</param>
     /// <param name="kept">The parts left as they are.</param>
-    /// <param name="bodies">Which body types may be drawn, unless the body is kept.</param>
     /// <returns>The changed look.</returns>
-    public static Appearance Reroll(Random random, Appearance look, AppearancePart kept = AppearancePart.None, BodyPool bodies = BodyPool.Both)
+    public static Appearance Reroll(Random random, Appearance look, AppearancePart kept = AppearancePart.None)
     {
         bool Drawn(AppearancePart part)
             => !kept.HasFlag(part);
@@ -94,14 +93,27 @@ internal static class Appearances
         int Any(int count)
             => random.Next(count);
 
+        T Pick<T>(IReadOnlyList<T> options)
+            => options[Any(options.Count)];
+
+        Presentation shown = Drawn(AppearancePart.Body) ? Presentation.Both : look.Body.Shown;
+        bool Fits(Presentation fit)
+            => (fit & shown) != Presentation.None;
+
+        bool Colored(IReadOnlyList<int> unsuited, int color)
+            => shown != Presentation.Masculine || !unsuited.Contains(color);
+
         int clothes = Wardrobe.ClothColors.Count;
         string skinNow = Wardrobe.SkinTones[look.Skin];
         // A padlocked color is kept clear of by those drawn around it.
         bool Free(AppearancePart part, int held, int color)
             => Drawn(part) || color != held;
 
-        int[] firsts = [.. Enumerable.Range(0, clothes).Where(color => (Drawn(AppearancePart.Skin) || !Near(Wardrobe.ClothColors[color], skinNow)) && Free(AppearancePart.OutfitColor2, look.OutfitColor2, color) && Free(AppearancePart.OutfitColor3, look.OutfitColor3, color))];
-        int first = Drawn(AppearancePart.OutfitColor) ? firsts[Any(firsts.Length)] : look.OutfitColor;
+        bool Dressy(int color)
+            => Colored(Wardrobe.FeminineClothColors, color);
+
+        int[] firsts = [.. Enumerable.Range(0, clothes).Where(color => Dressy(color) && (Drawn(AppearancePart.Skin) || !Near(Wardrobe.ClothColors[color], skinNow)) && Free(AppearancePart.OutfitColor2, look.OutfitColor2, color) && Free(AppearancePart.OutfitColor3, look.OutfitColor3, color))];
+        int first = Drawn(AppearancePart.OutfitColor) && firsts.Length > 0 ? firsts[Any(firsts.Length)] : look.OutfitColor;
         string top = Wardrobe.ClothColors[first];
 
         int[] skins = [.. Enumerable.Range(0, Wardrobe.SkinTones.Count).Where(tone => !Near(Wardrobe.SkinTones[tone], top))];
@@ -110,33 +122,38 @@ internal static class Appearances
         // The last four hair colors are the unnatural ones, which turn up now and then.
         int natural = Wardrobe.HairColors.Count - 4;
         bool fantasy = random.Next(12) == 0;
-        int[] colors = [.. Enumerable.Range(fantasy ? natural : 0, fantasy ? 4 : natural).Where(color => !Near(Wardrobe.HairColors[color], top) && !Near(Wardrobe.HairColors[color], Wardrobe.SkinTones[skin]))];
+        int[] colors = [.. Enumerable.Range(fantasy ? natural : 0, fantasy ? 4 : natural).Where(color => Colored(Wardrobe.FeminineHairColors, color) && !Near(Wardrobe.HairColors[color], top) && !Near(Wardrobe.HairColors[color], Wardrobe.SkinTones[skin]))];
         int hairColor = Drawn(AppearancePart.HairColor) && colors.Length > 0 ? colors[Any(colors.Length)] : look.HairColor;
-        int[] seconds = [.. Enumerable.Range(0, clothes).Where(color => color != first && Free(AppearancePart.OutfitColor3, look.OutfitColor3, color))];
-        int second = Drawn(AppearancePart.OutfitColor2) ? seconds[Any(seconds.Length)] : look.OutfitColor2;
-        int[] thirds = [.. Enumerable.Range(0, clothes).Where(color => color != first && color != second)];
+        int[] seconds = [.. Enumerable.Range(0, clothes).Where(color => Dressy(color) && color != first && Free(AppearancePart.OutfitColor3, look.OutfitColor3, color))];
+        int second = Drawn(AppearancePart.OutfitColor2) && seconds.Length > 0 ? seconds[Any(seconds.Length)] : look.OutfitColor2;
+        int[] thirds = [.. Enumerable.Range(0, clothes).Where(color => Dressy(color) && color != first && color != second)];
+        int[] accents = [.. Enumerable.Range(0, clothes).Where(Dressy)];
 
-        int hair = Drawn(AppearancePart.Hair) ? (random.Next(20) == 0 ? 0 : random.Next(1, Wardrobe.Hairs.Count)) : look.Hair;
-        int hairVariants = Wardrobe.Hairs[hair].Variants.Count;
+        int[] styles = [.. Enumerable.Range(1, Wardrobe.Hairs.Count - 1).Where(index => Fits(Wardrobe.Hairs[index].Fit))];
+        int hair = Drawn(AppearancePart.Hair) ? (styles.Length == 0 || (random.Next(20) == 0 && Fits(Wardrobe.Hairs[0].Fit)) ? 0 : styles[Any(styles.Length)]) : look.Hair;
+        int[] hairVariants = [.. Enumerable.Range(1, Wardrobe.Hairs[hair].Variants.Count - 1).Where(index => Fits(Wardrobe.Hairs[hair].Variants[index].Fit))];
         // Mostly worn the usual way, otherwise any of the rest.
-        int hairVariant = !Drawn(AppearancePart.Hair) ? look.HairVariant : hairVariants > 1 && random.Next(5) < 2 ? random.Next(1, hairVariants) : 0;
-        int outfit = Drawn(AppearancePart.Outfit) ? Any(Wardrobe.Outfits.Count) : look.Outfit;
+        int hairVariant = !Drawn(AppearancePart.Hair) ? look.HairVariant : hairVariants.Length > 0 && random.Next(5) < 2 ? hairVariants[Any(hairVariants.Length)] : 0;
+
+        int[] outfits = [.. Enumerable.Range(0, Wardrobe.Outfits.Count).Where(index => Fits(Wardrobe.Outfits[index].Fit) && Wardrobe.Outfits[index].Variants.Any(variant => Fits(variant.Fit)))];
+        int outfit = Drawn(AppearancePart.Outfit) ? outfits[Any(outfits.Length)] : look.Outfit;
+        int[] cuts = [.. Enumerable.Range(0, Wardrobe.Outfits[outfit].Variants.Count).Where(index => Fits(Wardrobe.Outfits[outfit].Variants[index].Fit))];
 
         return look with
         {
-            Body = !Drawn(AppearancePart.Body) ? look.Body : bodies switch { BodyPool.Masculine => BodyType.Masculine, BodyPool.Feminine => BodyType.Feminine, _ => (BodyType)Any(Wardrobe.Bodies.Count) },
+            Body = Drawn(AppearancePart.Body) ? (BodyType)Any(Wardrobe.Bodies.Count) : look.Body,
             Skin = skin,
             Hair = hair,
             HairVariant = hairVariant,
             HairColor = hairColor,
-            HairAccent = Drawn(AppearancePart.HairAccent) ? Any(clothes) : look.HairAccent,
+            HairAccent = Drawn(AppearancePart.HairAccent) ? Pick(accents) : look.HairAccent,
             Eyes = Drawn(AppearancePart.Eyes) ? Any(Wardrobe.EyeColors.Count) : look.Eyes,
-            Beard = Drawn(AppearancePart.Beard) ? (random.Next(5) < 2 ? random.Next(1, Wardrobe.Beards.Count) : 0) : look.Beard,
+            Beard = !Drawn(AppearancePart.Beard) ? look.Beard : shown != Presentation.Feminine && random.Next(5) < 2 ? random.Next(1, Wardrobe.Beards.Count) : 0,
             Outfit = outfit,
-            OutfitVariant = Drawn(AppearancePart.Outfit) ? Any(Wardrobe.Outfits[outfit].Variants.Count) : look.OutfitVariant,
+            OutfitVariant = Drawn(AppearancePart.Outfit) ? Pick(cuts) : look.OutfitVariant,
             OutfitColor = first,
             OutfitColor2 = second,
-            OutfitColor3 = Drawn(AppearancePart.OutfitColor3) ? thirds[Any(thirds.Length)] : look.OutfitColor3,
+            OutfitColor3 = Drawn(AppearancePart.OutfitColor3) && thirds.Length > 0 ? thirds[Any(thirds.Length)] : look.OutfitColor3,
         };
     }
 

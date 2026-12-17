@@ -14,4 +14,7 @@ internal sealed record OutfitInfo
 
     /// <summary>Gets the ways of wearing it, the first being the usual one.</summary>
     public required IReadOnlyList<OutfitVariant> Variants { get; init; }
+
+    /// <summary>Gets which body types randomizing draws it for.</summary>
+    public Presentation Fit { get; init; } = Presentation.Both;
 }

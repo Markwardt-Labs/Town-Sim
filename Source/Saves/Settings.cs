@@ -26,6 +26,9 @@ internal sealed record Settings
     /// <summary>Gets whether sound effects play.</summary>
     public bool Sounds { get; init; } = true;
 
+    /// <summary>Gets the parts of a character's look that randomizing leaves as they are, which with a locked body also keeps it to what suits that body.</summary>
+    public AppearancePart Locks { get; init; }
+
     /// <summary>Gets the secret that marks the characters played from this machine as its own.</summary>
     public string Key
     {

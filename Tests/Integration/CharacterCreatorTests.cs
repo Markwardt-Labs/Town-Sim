@@ -12,6 +12,11 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     public async Task Load()
         => screens = await TestScreens.Load();
 
+    /// <summary>Forgets what an earlier test locked.</summary>
+    [Setup]
+    public void Forget()
+        => screens.Preferences.Save(new Settings());
+
     /// <summary>Lets the art go while the engine is still up, which otherwise may crash as it quits.</summary>
     [CleanupAll]
     public void Release()
@@ -227,40 +232,45 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
-    /// <summary>The draws button steps through both, masculine and feminine, and Randomize then draws only those bodies, unless the body is locked.</summary>
+    /// <summary>There is no button for which bodies Randomize draws: it draws any, and keeps to a locked body's kind.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task RandomizeCanBeHeldToOneBody()
+    public async Task RandomizeFollowsTheLockedBody()
     {
         CharacterCreator creator = await Open();
-        creator.Editor.Bodies.ShouldBe(BodyPool.Both);
-        creator.Buttons("Draws: Both").ShouldHaveSingleItem();
-
-        creator.Press("Draws: Both");
-        creator.Editor.Bodies.ShouldBe(BodyPool.Masculine);
-        creator.Buttons("Draws: Masculine").ShouldHaveSingleItem();
-
-        for (int press = 0; press < 30; press++)
-        {
-            creator.Press("Randomize");
-            creator.Editor.Look.Body.ShouldBe(BodyType.Masculine);
-        }
-
-        creator.Press("Draws: Masculine");
-        creator.Editor.Bodies.ShouldBe(BodyPool.Feminine);
-
-        for (int press = 0; press < 30; press++)
-        {
-            creator.Press("Randomize");
-            creator.Editor.Look.Body.ShouldBe(BodyType.Feminine);
-        }
+        creator.Buttons("Draws: Both").ShouldBeEmpty();
+        creator.FindChild("RandomBodies", true, false).ShouldBeNull();
 
         creator.Editor.Toggle(AppearancePart.Body);
-        creator.Press("Randomize");
-        creator.Editor.Look.Body.ShouldBe(BodyType.Feminine);
-        creator.Press("Draws: Feminine");
-        creator.Editor.Bodies.ShouldBe(BodyPool.Both);
+        BodyType kept = creator.Editor.Look.Body;
+
+        for (int press = 0; press < 30; press++)
+        {
+            creator.Press("Randomize");
+            creator.Editor.Look.Body.ShouldBe(kept);
+            creator.Editor.Look.Hairstyle.Fit.HasFlag(kept.Shown).ShouldBeTrue();
+            creator.Editor.Look.Outfitting.Fit.HasFlag(kept.Shown).ShouldBeTrue();
+        }
+
         await Close(creator);
+    }
+
+    /// <summary>The locks are remembered with the settings, so that the next editor starts with them.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task LocksAreRemembered()
+    {
+        CharacterCreator creator = await Open();
+        creator.Editor.Locked.ShouldBe(AppearancePart.None);
+        creator.Editor.Toggle(AppearancePart.Body);
+        creator.Editor.Toggle(AppearancePart.Eyes);
+        creator.Editor.Toggle(AppearancePart.Eyes);
+        screens.Preferences.Load().Locks.ShouldBe(AppearancePart.Body);
+        await Close(creator);
+
+        CharacterCreator again = await Open();
+        again.Editor.Locked.ShouldBe(AppearancePart.Body);
+        await Close(again);
     }
 
     /// <summary>Randomize draws every part of the look again, never with no eyebrows or one joined across, and Back leaves without one.</summary>

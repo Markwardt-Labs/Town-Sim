@@ -9,3 +9,13 @@ internal enum BodyType
     /// <summary>A soft face, a bust, a narrow waist and legs a row shorter.</summary>
     Feminine,
 }
+
+/// <summary>What a body type is drawn with.</summary>
+internal static class BodyTypeExtensions
+{
+    extension(BodyType body)
+    {
+        /// <summary>Gets which presentation randomizing draws for a body that is kept.</summary>
+        public Presentation Shown => body == BodyType.Feminine ? Presentation.Feminine : Presentation.Masculine;
+    }
+}

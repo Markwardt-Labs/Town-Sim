@@ -173,18 +173,58 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearances.Reroll(random, all, everything).ShouldBe(all);
     }
 
-    /// <summary>Drawing a look again can be held to one body type or left open, and a locked body is kept whatever is allowed.</summary>
+    /// <summary>With the body free, drawing a look again picks either body type.</summary>
     [Test]
-    public void RerollingFollowsTheBodiesAllowed()
+    public void RerollingDrawsEitherBodyUnlessItIsLocked()
     {
         Random random = new(3);
         Appearance first = Appearances.Starting;
-        List<Appearance> both = [.. Enumerable.Range(0, 100).Select(_ => Appearances.Reroll(random, first))];
 
-        both.Select(look => look.Body).Distinct().Count().ShouldBe(2);
-        Enumerable.Range(0, 100).Select(_ => Appearances.Reroll(random, first, AppearancePart.None, BodyPool.Masculine)).ShouldAllBe(look => look.Body == BodyType.Masculine);
-        Enumerable.Range(0, 100).Select(_ => Appearances.Reroll(random, first, AppearancePart.None, BodyPool.Feminine)).ShouldAllBe(look => look.Body == BodyType.Feminine);
-        Enumerable.Range(0, 20).Select(_ => Appearances.Reroll(random, first, AppearancePart.Body, BodyPool.Feminine)).ShouldAllBe(look => look.Body == first.Body);
+        Enumerable.Range(0, 100).Select(_ => Appearances.Reroll(random, first).Body).Distinct().Count().ShouldBe(2);
+        Enumerable.Range(0, 100).Select(_ => Appearances.Reroll(random, first, AppearancePart.Body).Body).ShouldAllBe(body => body == first.Body);
+    }
+
+    /// <summary>A locked feminine body is drawn no facial hair and only feminine hairstyles, hair variants, outfits and outfit variants.</summary>
+    [Test]
+    public void ALockedFeminineBodyIsDrawnFeminine()
+    {
+        Random random = new(11);
+        Appearance first = Appearances.Starting with { Body = BodyType.Feminine };
+        List<Appearance> made = [.. Enumerable.Range(0, 800).Select(_ => Appearances.Reroll(random, first, AppearancePart.Body))];
+
+        made.ShouldAllBe(look => look.Body == BodyType.Feminine && look.Beard == 0 && Appearances.Valid(look));
+        made.All(look => look.Hairstyle.Fit.HasFlag(Presentation.Feminine) && look.Hairdo.Fit.HasFlag(Presentation.Feminine)).ShouldBeTrue();
+        made.All(look => look.Outfitting.Fit.HasFlag(Presentation.Feminine) && look.Clothes.Fit.HasFlag(Presentation.Feminine)).ShouldBeTrue();
+        made.Select(look => look.Hair).Distinct().Count().ShouldBeGreaterThan(8);
+        made.Select(look => look.Hairdo.Accessory).Distinct().Count().ShouldBeGreaterThan(3);
+    }
+
+    /// <summary>A locked masculine body is drawn no hair accessories, skirts or pinks, purples and cyans in its hair or clothes.</summary>
+    [Test]
+    public void ALockedMasculineBodyIsDrawnMasculine()
+    {
+        Random random = new(12);
+        Appearance first = Appearances.Starting;
+        List<Appearance> made = [.. Enumerable.Range(0, 800).Select(_ => Appearances.Reroll(random, first, AppearancePart.Body))];
+
+        made.ShouldAllBe(look => look.Body == BodyType.Masculine && Appearances.Valid(look));
+        made.All(look => look.Hairstyle.Fit.HasFlag(Presentation.Masculine) && look.Hairdo.Fit.HasFlag(Presentation.Masculine) && look.Hairdo.Accessory == HairAccessory.None).ShouldBeTrue();
+        made.All(look => look.Outfitting.Fit.HasFlag(Presentation.Masculine) && look.Clothes.Fit.HasFlag(Presentation.Masculine) && look.Clothes.Bottom is not (2 or 3 or 7)).ShouldBeTrue();
+        made.ShouldAllBe(look => !Wardrobe.FeminineHairColors.Contains(look.HairColor));
+        made.ShouldAllBe(look => !Wardrobe.FeminineClothColors.Contains(look.HairAccent) && !Wardrobe.FeminineClothColors.Contains(look.OutfitColor) && !Wardrobe.FeminineClothColors.Contains(look.OutfitColor2) && !Wardrobe.FeminineClothColors.Contains(look.OutfitColor3));
+        made.Select(look => look.Beard).Distinct().Count().ShouldBeGreaterThan(2);
+    }
+
+    /// <summary>The rules of a locked body never touch a part that is locked itself.</summary>
+    [Test]
+    public void TheRulesOfALockedBodyLeaveLockedPartsAlone()
+    {
+        Random random = new(13);
+        Appearance first = Appearances.Starting with { Body = BodyType.Feminine, Hair = 9, HairVariant = 2, Beard = 3, Outfit = 7, OutfitVariant = 1, HairColor = 15, OutfitColor = 16 };
+        AppearancePart keeps = AppearancePart.Body | AppearancePart.Hair | AppearancePart.Outfit | AppearancePart.Beard | AppearancePart.HairColor | AppearancePart.OutfitColor;
+        Appearance masculine = first with { Body = BodyType.Masculine };
+
+        Enumerable.Range(0, 100).Select(_ => Appearances.Reroll(random, masculine, keeps)).ShouldAllBe(look => look.Hair == 9 && look.HairVariant == 2 && look.Beard == 3 && look.Outfit == 7 && look.OutfitVariant == 1 && look.HairColor == 15 && look.OutfitColor == 16);
     }
 
     /// <summary>Drawing a look again with nothing locked changes every part of it, but never with two of the outfit's colours alike.</summary>

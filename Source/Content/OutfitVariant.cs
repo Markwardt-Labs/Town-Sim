@@ -38,4 +38,7 @@ internal sealed record OutfitVariant
 
     /// <summary>Gets where the print's colour comes from.</summary>
     public ClothSource PrintCloth { get; init; } = ClothSource.Third;
+
+    /// <summary>Gets which body types randomizing draws it for.</summary>
+    public Presentation Fit { get; init; } = Presentation.Both;
 }
