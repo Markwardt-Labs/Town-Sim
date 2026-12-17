@@ -161,7 +161,7 @@ internal interface ISettlement
     /// <returns>The top left corner of the area, or null when there is no room.</returns>
     Cell? Suggest(ISimContext context, string plot);
 
-    /// <summary>Moves a construction area that has been started, or a building that stands, to another free place.</summary>
+    /// <summary>Moves a construction area that has been started (a tent's with its door), or a building that stands, to another free place.</summary>
     /// <param name="context">The game.</param>
     /// <param name="plot">The project.</param>
     /// <param name="at">The tile of the top left corner of the new area.</param>
@@ -926,13 +926,18 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
         WorldFacts world = context.State.World;
         MapState map = context.State.MapOf("settlement")!;
 
-        if (context.Catalog.Projects.FirstOrDefault(known => known.Id == plot) is not { Site: not null } project || Layout(context, plot, at) is not { Valid: true } layout)
+        if (AreaSize(context, plot) is null || Layout(context, plot, at) is not { Valid: true } layout)
         {
             return false;
         }
 
         if (world.Sites.TryGetValue(plot, out SiteState? site))
         {
+            if (plot.StartsWith("tent_", StringComparison.Ordinal))
+            {
+                Place(context, map, plot[5..], new Cell(layout.Building.X + 1, layout.Building.Y + 1));
+            }
+
             map.Buildings.RemoveAll(building => building.Id == "site_" + plot);
             site.X = layout.Area.X;
             site.Y = layout.Area.Y;
@@ -940,7 +945,7 @@ internal sealed class Settlement(IMapGenerator generator) : ISettlement
             return true;
         }
 
-        if (!world.Projects.Contains(plot) || !map.Buildings.Any(building => building.Id == Pieces(plot)[0]))
+        if (context.Catalog.Projects.FirstOrDefault(known => known.Id == plot) is not { Site: not null } project || !world.Projects.Contains(plot) || !map.Buildings.Any(building => building.Id == Pieces(plot)[0]))
         {
             return false;
         }

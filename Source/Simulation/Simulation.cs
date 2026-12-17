@@ -933,7 +933,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Errand => actor.Visiting == command.Text,
             CommandKind.Build => actor.Visiting == "site",
             CommandKind.Deposit => actor.Visiting == "site",
-            CommandKind.Plan => command.Text.Length == 0 || (command.Text.StartsWith("tent_", StringComparison.Ordinal) ? actor.Visiting == "board" : actor.Visiting == "rowan"),
+            CommandKind.Plan => command.Text.Length == 0 || (actor.Visiting == "site" && command.Text.StartsWith("move:", StringComparison.Ordinal)) || (command.Text.StartsWith("tent_", StringComparison.Ordinal) ? actor.Visiting == "board" : actor.Visiting == "rowan"),
             CommandKind.Relocate => actor.Placing == "move:" + command.Text,
             CommandKind.Begin => command.Other == 1 ? actor.Placing == command.Text
                 : command.Text.StartsWith("tent_", StringComparison.Ordinal) || command.Text.StartsWith("upgrade_", StringComparison.Ordinal) ? actor.Visiting == "board" : actor.Visiting == "rowan",

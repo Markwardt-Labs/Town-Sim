@@ -392,6 +392,23 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         (sent.Last().Text, sent.Last().Target, sent.Last().Number).ShouldBe(("well", "stone", 10));
     }
 
+    /// <summary>A construction's sign has an icon button that has the player choose a new place for its area.</summary>
+    [Test]
+    public void ASignOffersToMoveTheConstruction()
+    {
+        game.Services.Settlement.Begin(game.Context, "well");
+        menu.Open(MenuPage.Site, "well");
+        Refresh();
+
+        Button move = menu.All<Button>().Single(button => button.TooltipText == "Move");
+        move.Icon.ShouldNotBeNull();
+        move.Text.ShouldBeEmpty();
+        move.EmitSignal(BaseButton.SignalName.Pressed);
+        sent.Last().Kind.ShouldBe(CommandKind.Plan);
+        sent.Last().Text.ShouldBe("move:well");
+        menu.IsOpen.ShouldBeFalse();
+    }
+
     /// <summary>The carpenter offers to move a construction that has begun and a building that stands.</summary>
     [Test]
     public void TheCarpenterMovesWhatIsBuilt()

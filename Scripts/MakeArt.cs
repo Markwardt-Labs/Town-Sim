@@ -24815,6 +24815,7 @@ static partial class Art
         Add("ui_lock", Lock(true));
         Add("ui_unlock", Lock(false));
         Add("ui_sort", Sorting());
+        Add("ui_move", Moving());
         Add("ui_random", Dice());
         Add("ui_close", Knob(outline, "f4d880", "b8842c", "1e2c30", "f6efd2"));
         Add("ui_close_hover", Knob(outline, "fff4c4", "d8a43c", "34505a", "ffffff"));
@@ -25383,6 +25384,20 @@ static partial class Art
         for (int bar = 0; bar < lengths.Length; bar++)
         {
             c.Rect(0, 1 + (bar * 2), lengths[bar], 1, "f6efd2");
+        }
+
+        return c;
+    }
+
+    private static Canvas Moving()
+    {
+        Canvas c = New(9, 9);
+        c.Rect(4, 0, 1, 9, "f6efd2");
+        c.Rect(0, 4, 9, 1, "f6efd2");
+
+        foreach ((int x, int y) in new[] { (3, 1), (5, 1), (3, 7), (5, 7), (1, 3), (1, 5), (7, 3), (7, 5) })
+        {
+            c.Px(x, y, "f6efd2");
         }
 
         return c;

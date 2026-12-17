@@ -2361,7 +2361,23 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         words.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         top.AddChild(words);
-        words.AddChild(services.Ui.Text(plot.Name, 9, services.Ui.Heading));
+        HBoxContainer name = services.Ui.Row(4);
+        words.AddChild(name);
+        Label heading = services.Ui.Text(plot.Name, 9, services.Ui.Heading);
+        heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        name.AddChild(heading);
+
+        if (services.Settlement.AreaSize(reading, plot.Id) is not null)
+        {
+            Button move = services.Ui.IconButton("ui_move", "Move", () =>
+            {
+                send(new PlayerCommand { Kind = CommandKind.Plan, Text = "move:" + plot.Id });
+                Close();
+            });
+            move.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            name.AddChild(move);
+        }
+
         Label description = services.Ui.Text(plot.Description, 7);
         description.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         words.AddChild(description);

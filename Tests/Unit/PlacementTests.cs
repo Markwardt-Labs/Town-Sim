@@ -270,6 +270,29 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
         game.Farm.BuildingAt(now.Sign)!.Id.ShouldBe("site_greenhouse");
     }
 
+    /// <summary>A home's tent can be moved from its own sign before it is built, and its door goes with it.</summary>
+    [Test]
+    public void AStartedTentCanBeMovedFromItsSign()
+    {
+        game.World.Tasks.Add("rowan_word");
+        Cell first = Elsewhere("tent_pell", Settlement.Suggest(game.Context, "tent_pell")!.Value);
+        game.Stand(player, new Cell(first.X + 3, first.Y + 8));
+        game.Send(player, CommandKind.Plan, text: "tent_pell");
+        game.Send(player, CommandKind.Begin, first, other: 1, text: "tent_pell");
+        Cell chosen = Elsewhere("tent_pell", first);
+
+        game.Stand(player, new Cell(chosen.X + 3, chosen.Y + 8));
+        player.Visiting = "site";
+        game.Send(player, CommandKind.Plan, text: "move:tent_pell");
+        player.Placing.ShouldBe("move:tent_pell");
+        player.Visiting = null;
+        game.Send(player, CommandKind.Relocate, chosen, text: "tent_pell");
+
+        (game.World.Sites["tent_pell"].X, game.World.Sites["tent_pell"].Y).ShouldBe((chosen.X, chosen.Y));
+        game.World.Homes["pell"].ShouldBe(new Cell(chosen.X + 3, chosen.Y + 3));
+        game.Farm.Buildings.Single(building => building.Id == "site_tent_pell").X.ShouldBe(chosen.X);
+    }
+
     /// <summary>A building that stands can be moved, and the doors, places and yards that belong to it go with it.</summary>
     [Test]
     public void ABuiltBuildingCanBeMoved()
