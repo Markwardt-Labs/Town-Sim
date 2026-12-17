@@ -226,7 +226,7 @@ internal static class SimContextExtensions
         /// <returns>Whether something solid coming up there would bury them.</returns>
         public bool Occupied(MapState map, Cell cell)
             => context.Active.Any(player => player.Map == map.Id && player.Stands(cell))
-                || context.State.Villagers.Values.Any(villager => villager.Arrived && villager.Following is null && villager.Map == map.Id && new Cell((int)villager.X, (int)villager.Y) == cell)
+                || context.State.HasVillagerOn(map, cell)
                 || context.State.Seek.Hiders.Any(hider => hider.Map == map.Id && hider.Spot == cell)
                 || context.State.HasBeastOn(map, cell);
 

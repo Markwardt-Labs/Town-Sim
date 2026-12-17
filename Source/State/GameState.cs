@@ -155,6 +155,14 @@ internal static class GameStateExtensions
                 || (map.AreaAt(cell) == "settlement" && state.Slimes.Any(slime => On(slime.X, slime.Y)));
         }
 
+        /// <summary>Tells whether any of a neighbor's feet are on a tile, so that nothing solid may be put there. One at a farmer's side moves along with them.</summary>
+        /// <param name="map">The map.</param>
+        /// <param name="cell">The tile.</param>
+        /// <returns>Whether a neighbor on their own is on it.</returns>
+        public bool HasVillagerOn(MapState map, Cell cell)
+            => state.Villagers.Values.Any(villager => villager.Arrived && villager.Following is null && villager.Map == map.Id
+                && cell.X >= (int)MathF.Floor(villager.X - 0.3f) && cell.X <= (int)MathF.Floor(villager.X + 0.3f) && cell.Y >= (int)MathF.Floor(villager.Y - 0.3f) && cell.Y <= (int)MathF.Floor(villager.Y + 0.15f));
+
         /// <summary>Tells whether a farmer has the wind-up owl at their side, wound for the day.</summary>
         /// <param name="player">The farmer.</param>
         /// <returns>Whether it lights their way and draws things to them.</returns>

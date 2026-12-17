@@ -36,6 +36,30 @@ internal sealed class BeastFootingTests(Node testScene) : TestClass(testScene)
         game.Farm.ObjectAt(cell)?.Item.ShouldBe("chest", "a pet at heel moves along, so it bars nothing");
     }
 
+    /// <summary>Nothing solid goes on a neighbor either, even one with only a foot on the tile.</summary>
+    [Test]
+    public void NothingSolidGoesOnANeighbor()
+    {
+        TestGame game = new();
+        PlayerState player = game.Player;
+        Cell cell = TestAt.Of("settlement", 20, 20);
+        game.Clear(game.Farm, cell);
+        game.Stand(player, TestAt.Of("settlement", 19, 20));
+        game.Arrive("rowan");
+        VillagerState neighbor = game.State.Villagers["rowan"];
+        neighbor.Map = game.Farm.Id;
+        neighbor.X = cell.X + 1.1f;
+        neighbor.Y = cell.Y + 0.6f;
+        game.State.HasVillagerOn(game.Farm, cell).ShouldBeTrue();
+
+        game.Hold(player, "chest");
+        game.Send(player, CommandKind.Use, cell);
+        game.Farm.ObjectAt(cell).ShouldBeNull();
+
+        neighbor.X = cell.X + 1.5f;
+        game.State.HasVillagerOn(game.Farm, cell).ShouldBeFalse();
+    }
+
     /// <summary>What the storyteller drops from the sky comes down only where no beast is.</summary>
     [Test]
     public void NothingFromTheStorytellerLandsOnABeast()

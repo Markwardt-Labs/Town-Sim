@@ -2170,7 +2170,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     // Whether someone or something stands on a tile, so that nothing solid may be put there.
     private bool Taken(ISimContext context, MapState map, Cell target)
         => context.Active.Any(other => other.Map == map.Id && other.Stands(target))
-            || context.State.Villagers.Values.Any(villager => villager.Arrived && villager.Following is null && villager.Map == map.Id && new Cell((int)villager.X, (int)villager.Y) == target)
+            || context.State.HasVillagerOn(map, target)
             || context.State.Seek.Hiders.Any(hider => hider.Map == map.Id && hider.Spot == target)
             || (map.Id == "home" && context.State.World.Children.Any(child => new Cell((int)child.X, (int)child.Y) == target))
             || context.State.HasBeastOn(map, target);

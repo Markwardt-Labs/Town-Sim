@@ -1444,7 +1444,14 @@ internal sealed class SoakWorld : IDisposable
 
         foreach (PlayerState player in standing)
         {
-            Send(player, new PlayerCommand { Kind = player == standing[0] ? CommandKind.MoveOn : CommandKind.Vote, Number = player == standing[0] ? 3 : 1 });
+            Send(player, new PlayerCommand { Kind = CommandKind.Vote, Number = 1 });
+        }
+
+        Send(standing[0], new PlayerCommand { Kind = CommandKind.MoveOn, Number = 3 });
+
+        foreach (PlayerState player in standing.Skip(1))
+        {
+            Send(player, new PlayerCommand { Kind = CommandKind.Vote, Number = 1 });
         }
     }
 
