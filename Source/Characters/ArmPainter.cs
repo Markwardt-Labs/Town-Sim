@@ -6,7 +6,7 @@ internal sealed class ArmPainter(TopPainter tops)
     // Profile arms pumping in a run, from the shoulder: digits are how far along the arm a pixel is, which the sleeve goes by, the letters from a the same on its shaded side, h the fist and j its shade. Columns count from the column given, relative to the back of the torso. Every profile arm, these and the hanging ones, starts with the same two rows of shoulder in the same place, so that only the arm below it moves.
     private readonly Dictionary<ArmPump, (int Column, string[] Rows)> pumps = new()
     {
-        [ArmPump.Back] = (-4, ["....a0", "....b1", "...c2.", ".d33..", ".e4...", ".hh...", ".jj..."]),
+        [ArmPump.Back] = (-4, ["....a0", "....b1", "...c2.", "...d..", "..e...", "..h...", "..j..."]),
         [ArmPump.Passing] = (0, ["a0...", "b1...", "c2...", ".d3..", ".e4..", "..5hh", "...jj"]),
         [ArmPump.Forward] = (0, ["a0.....", "b1.....", "c2.....", ".d3....", "..e4.hh", "...55jj"]),
         [ArmPump.JogForward] = (-1, [".a0..", ".b1..", ".c2..", "d3...", "e4...", ".f5hh", "...jj"]),
@@ -16,7 +16,7 @@ internal sealed class ArmPainter(TopPainter tops)
     private readonly Dictionary<int, (int Column, string[] Rows)> hung = new()
     {
         // Swinging, the whole arm leans from the shoulder, as a sprinter's does, rather than bending at the elbow.
-        [-1] = (-2, ["..a0", "..b1", "..c2", ".d3.", ".e4.", ".f5.", "g6..", "jh..", "jj.."]),
+        [-1] = (-2, ["..a0", "..b1", "..c2", ".d3.", ".e4.", ".f5.", "g6..", "h...", "j..."]),
         // At rest it hangs straight down the back of the torso, curving in only over the shoulder.
         [0] = (-1, [".a0.", ".b1.", ".c2.", ".d3.", ".e4.", ".f5.", ".g6.", ".hj.", ".jj."]),
         [1] = (-2, ["..a0.....", "..b1.....", "...c2....", "....d3...", "....e4...", ".....f5..", "......g6.", ".......jh", ".......jj"]),
@@ -518,7 +518,7 @@ internal sealed class ArmPainter(TopPainter tops)
             }
 
             (int column, string[] rows) = pumps[pump];
-            int wider = right ? 0 : pump switch { ArmPump.Forward => 1, ArmPump.Back => -1, _ => 0 };
+            int wider = right ? 0 : pump switch { ArmPump.Forward => 1, _ => 0 };
 
             // A child's shorter arm leaves out the top row of the shoulder.
             return (x + column + wider, s.TorsoTop + 1, pump == ArmPump.Back ? Pulled(s, s.Rig.Child ? rows[1..] : rows, x + column + wider, x - 2) : s.Rig.Child ? rows[1..] : rows);

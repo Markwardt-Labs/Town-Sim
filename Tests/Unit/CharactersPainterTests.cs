@@ -560,7 +560,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         CharacterStrip sprint = painter.Paint(appearance, "sprint");
         FrameAnchors[] right = [.. sprint.Anchors.Skip((int)Direction.Right * sprint.Frames).Take(sprint.Frames)];
 
-        (right[2].HandX - right[0].HandX).ShouldBeGreaterThanOrEqualTo(8);
+        (right[2].HandX - right[0].HandX).ShouldBeGreaterThanOrEqualTo(7);
         right[3].HandX.ShouldBe(right[2].HandX);
 
         bool Grounded(int frame)
