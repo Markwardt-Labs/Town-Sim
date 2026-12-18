@@ -24,7 +24,6 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
 {
     private readonly int chance = 55;
     private readonly int another = 20;
-    private readonly int rest = 12;
     private readonly int firstDay = 2;
     private readonly int most = 3;
 
@@ -72,7 +71,7 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
             return false;
         }
 
-        if (world.Happened.TryGetValue(happening.Id, out int last) && world.Day - last < rest)
+        if (world.Happened.TryGetValue(happening.Id, out int last) && world.Day - last < happening.Rest)
         {
             return false;
         }

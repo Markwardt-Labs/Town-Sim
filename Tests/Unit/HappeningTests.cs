@@ -130,6 +130,18 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         game.State.Villagers["finn"].Bubble.ShouldBeEmpty();
     }
 
+    /// <summary>A rare happening waits much longer than an ordinary one to come again.</summary>
+    [Test]
+    public void ARareOneWaitsLonger()
+    {
+        game.World.Weather = Weather.Sunny;
+        game.Services.Happenings.Run(game.Context, "comet_night").ShouldBeTrue();
+        game.World.Day = 30;
+        game.Services.Happenings.Run(game.Context, "comet_night").ShouldBeFalse();
+        game.World.Day = 44;
+        game.Services.Happenings.Run(game.Context, "comet_night").ShouldBeTrue();
+    }
+
     /// <summary>A parcel happening has the courier bring a letter with its gift, once.</summary>
     [Test]
     public void AParcelBringsALetter()

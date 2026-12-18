@@ -15,6 +15,9 @@ internal sealed record HappeningInfo
     /// <summary>Gets how likely it is next to the others that can happen.</summary>
     public int Weight { get; init; } = 2;
 
+    /// <summary>Gets how many days must pass before it can happen again.</summary>
+    public int Rest { get; init; } = 12;
+
     /// <summary>Gets the seasons it may happen in, or none for any.</summary>
     public IReadOnlyList<Season> Seasons { get; init; } = [];
 
