@@ -40,6 +40,10 @@ internal sealed class Wildlife(IArt art) : IWildlife
         ["ruins"] = ["lizard", "cogmouse"],
         ["reef"] = ["angelfish", "bluetang", "seahorse", "turtle"],
         ["volcano"] = ["lizard"],
+        ["corsair"] = ["gull", "crab", "parrot"],
+        ["mangrove"] = ["frog", "heron", "duck"],
+        ["cinder"] = ["lizard"],
+        ["glacier"] = ["penguin", "seal"],
     };
 
     // The shyer ones are never seen in a crowd.
@@ -197,7 +201,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
     // The hare and the fox turn white where there is snow to hide in.
     private static string Dressed(string kind, GameState state, string map)
     {
-        bool snowy = state.World.Season == Season.Winter || map == "frostpeak";
+        bool snowy = state.World.Season == Season.Winter || map is "frostpeak" or "glacier";
         return kind switch { "rabbit" when snowy => "snowrabbit", "fox" when snowy => "snowfox", _ => kind };
     }
 

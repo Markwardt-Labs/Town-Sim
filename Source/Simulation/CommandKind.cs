@@ -189,6 +189,9 @@ internal enum CommandKind
     /// <summary>Go up from the airship's mast to Skyholm.</summary>
     Ascend,
 
+    /// <summary>Sail from a ship at the coast to the island named by the text.</summary>
+    Sail,
+
     /// <summary>Choose what to get on, named by the text, or the next one when it is empty.</summary>
     PickRide,
 

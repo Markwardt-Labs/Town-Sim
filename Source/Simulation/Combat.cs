@@ -128,7 +128,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             Cell cell = area is null ? new Cell(context.Random.Next(1, map.Width - 1), context.Random.Next(1, map.Height - 1)) : within[context.Random.Next(within.Count)];
 
             // Whoever is on the way down counts as much as whoever is there, so nothing comes up by the way in to a mine or the reef.
-            bool doorstep = (map.Id.IsUnderground || map.Id is "reef" or "skyholm") && map.Places.TryGetValue("spawn", out Cell way) && Math.Abs(way.X - cell.X) + Math.Abs(way.Y - cell.Y) < 8;
+            bool doorstep = (map.Id.IsUnderground || map.Id is "reef" or "skyholm" || context.Catalog.Islands.Any(island => island.Id == map.Id)) && map.Places.TryGetValue("spawn", out Cell way) && Math.Abs(way.X - cell.X) + Math.Abs(way.Y - cell.Y) < 8;
 
             if (!doorstep && !map.IsBlocked(cell) && !context.Active.Any(player => player.Map == map.Id && MathF.Abs(player.X - cell.X) + MathF.Abs(player.Y - cell.Y) < 9))
             {

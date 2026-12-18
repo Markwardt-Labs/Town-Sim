@@ -92,6 +92,10 @@ internal enum MenuPage
 
     /// <summary>The airship's chart, where her course is set.</summary>
     Voyage,
+
+    /// <summary>The sea chart of a ship at the coast, where an island to sail to is chosen.</summary>
+    Chart,
+
     /// <summary>The workshop's great works and vehicles.</summary>
     Workshop,
 

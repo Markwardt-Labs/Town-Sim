@@ -925,7 +925,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         bool deep = map!.Id.IsMine && map.Id.FloorNumber > 10;
 
         // The tracks and banks of the peak are snow and ice, not earth.
-        bool frozen = map.AreaAt(cell) == "frostpeak";
+        bool frozen = map.AreaAt(cell) is "frostpeak" or "glacier";
 
         return ground switch
         {
@@ -1290,14 +1290,14 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Onsen => season == Season.Winter ? ShoreKind.SnowBath : ShoreKind.Bath,
             _ when map!.Id.IsMine => map.Id.FloorNumber > 10 ? ShoreKind.DeepRock : ShoreKind.Rock,
             _ when map!.Id is "seacave" || map.Id.IsUnderground => ShoreKind.Rock,
-            _ when map!.AreaAt(cell) == "frostpeak" || Snowy(cell) => ShoreKind.Frozen,
+            _ when map!.AreaAt(cell) is "frostpeak" or "glacier" || Snowy(cell) => ShoreKind.Frozen,
             _ => ShoreKind.Earth,
         };
 
     private Func<int, int, float> Drift(Cell cell, Ground liquid)
     {
-        bool sea = map!.AreaAt(cell) is "coast" or "headland" or "isle";
-        return Wander(cell, liquid != Ground.Water || map.IsIndoors || map.AreaAt(cell) == "frostpeak" ? 0 : sea ? 20 : 11);
+        bool sea = map!.AreaAt(cell) is "coast" or "headland" or "isle" or "corsair" or "cinder" or "glacier";
+        return Wander(cell, liquid != Ground.Water || map.IsIndoors || map.AreaAt(cell) is "frostpeak" or "glacier" ? 0 : sea ? 20 : 11);
     }
 
     // Ripples everywhere and slow bays as wide as asked, dying away beside paths and decks, whose edges stay true.
@@ -1626,7 +1626,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             return;
         }
 
-        if (ground == Ground.Path && !map!.IsIndoors && map.AreaAt(cell) != "frostpeak")
+        if (ground == Ground.Path && !map!.IsIndoors && map.AreaAt(cell) is not ("frostpeak" or "glacier"))
         {
             if (PathDecor(Scramble(cell.X, cell.Y)) is { } worn)
             {

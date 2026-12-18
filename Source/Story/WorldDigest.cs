@@ -92,7 +92,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             brewsDiscovered = context.Catalog.Brews.Where(brew => world.Brews.Contains(brew.Id)).Select(brew => context.Catalog.Items[brew.Id].Name),
             shrineBlessings = context.Catalog.Offerings.Where(offering => world.Boons.Contains(offering.Id)).Select(offering => offering.Boon),
             children = world.Children.Select(child => new { name = child.Name, parents = new[] { state.Players.GetValueOrDefault(child.Player)?.Name, context.Catalog.Villager(child.Villager)?.Name }, daysOld = world.Day - child.Born, helpsAround = child.IsHelper(world.Day) }),
-            areasOpen = world.Cleared.Select(id => context.Catalog.Obstacles.First(obstacle => obstacle.Id == id).Area).Concat(state.CanDive ? ["reef"] : []).Concat(world.Works.Contains("airship") ? ["skyholm"] : []),
+            areasOpen = world.Cleared.Select(id => context.Catalog.Obstacles.First(obstacle => obstacle.Id == id).Area).Where(area => !area.IsUnderground && context.Catalog.Islands.All(island => island.Id != area)).Concat(state.CanDive ? ["reef"] : []).Concat(world.Works.Contains("airship") ? ["skyholm"] : []),
             // The players cook and carry for it; nothing but they can open it.
             tavernSupper = world.Projects.Contains("tavern")
                 ? new

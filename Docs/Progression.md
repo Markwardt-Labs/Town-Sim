@@ -7,7 +7,7 @@ How a campaign opens up, from the first tent to the last unlock: what gates each
 1. **Start.** A tent, a workbench beside it, an axe and a pickaxe, with no farming: the hoe and watering can are Marigold's to show and the seeds come with her. Only the Pack, Self and Journal tabs exist. The message board stands in the square.
 2. **Settle.** Recruit villagers from the board as the neighbors before them move in, and feed them. Villagers teach recipes, sell goods, open areas and raise the settlement's tier.
 3. **Open the valley.** Villagers clear obstacles, each opening an area with its own resources, creatures and villager.
-4. **Go deeper.** The mine, the barrow and the Undervault give the materials for great works, which in turn open the sky, vehicles and automation.
+4. **Go deeper.** The mine, the barrow and the Undervault give the materials for great works, which in turn open the sky, vehicles and automation. Ships built on the coast sail to far islands, and shafts open strata of the mine far below, each giving a finer material than the last.
 5. **Fill the town.** Twenty villagers, finer homes, every building, friendship, festivals and achievements.
 
 ## First steps (the mission list, in order)
@@ -104,7 +104,7 @@ Until Marigold lives here nothing needs a crop: the first neighbors' supplies ar
 
 ## Material tiers
 
-The campaign climbs five tiers of materials. A tier is not one gate to pass but a stretch of its own: it opens with the first thing built from its materials, runs through several areas, villagers, buildings and upgrades that each ask for more of them, and ends only when the refined form of the next tier's raw material is within reach. Every area, villager, building and upgrade is asked for in the materials of exactly one tier, and those materials can only come from places and stations that the tier before it opened, so the loop is: work the newest area's resources, refine them at the newest station, spend them on upgrades and the next gate, and work what that opens.
+The campaign climbs six tiers of materials. A tier is not one gate to pass but a stretch of its own: it opens with the first thing built from its materials, runs through several areas, villagers, buildings and upgrades that each ask for more of them, and ends only when the refined form of the next tier's raw material is within reach. Every area, villager, building and upgrade is asked for in the materials of exactly one tier, and those materials can only come from places and stations that the tier before it opened, so the loop is: work the newest area's resources, refine them at the newest station, spend them on upgrades and the next gate, and work what that opens.
 
 | Tier | Materials | Where they come from |
 | --- | --- | --- |
@@ -113,6 +113,7 @@ The campaign climbs five tiers of materials. A tier is not one gate to pass but 
 | 3 Fine | Hardwood, granite; beams, slabs | Hardwood: trees of the coast, highlands, Gull Isle, Gannet Head and Frostpeak. Granite: plain rock of the highlands, hollow, Frostpeak, Gannet Head, the dunes and the volcano. Beams: hardwood at the sawmill. Slabs: granite cut at a workbench (Orrin, once his home is a cottage) |
 | 4 Tempered | Steel bars, steel plates | Steel: iron bars, coal and sea salt from Gannet Head at the furnace (Bram, once his home is a cottage). Plates: steel bars and coal at the furnace (once it is a house) |
 | 5 Rare | Frost bars, frost plates | Frost bars: Frostpeak's ore, a steel bar and coal at the furnace (Bram, once his home is a house). Plates: frost bars, a steel plate and coal (once it is a villa) |
+| 6 Deep | Mythril bars, mythril plates; crocodile hide, cinder cores, rime shards | Mythril ore: seams from floor 20 of the mine down, and rare seams on the Cinder Isles and the Glacier Floes. Bars: ore, coal and a cinder core at the furnace (Bram, once his home is a villa). Plates: mythril bars, a frost plate and coal (once it is a manor). Hide from Mangrove Reach's crocodiles, cores from the Cinder Isles' magma creatures, shards from the Glacier Floes' wraiths |
 
 What each tier holds, in the order it is worked through:
 
@@ -120,11 +121,12 @@ What each tier holds, in the order it is worked through:
 | --- | --- | --- | --- | --- |
 | 1 Camp | The river, the mine, the forest, the marsh | Rowan, Marigold, Pell, Bram, Hazel, Elowen, Sable, Finn | Cabin, well, coop, the cottage level | |
 | 2 Worked | The coast, then the highlands | Tamsin, Orrin, Juniper, Wren, Cassius | Farmhouse, tavern, barn, market, greenhouse, slime hutch, workshop, the house level | |
-| 3 Fine | The dunes, then the steaming hollow; Gannet Head, then Gull Isle; the barrow; the ruins | Samira, Yarrow, Halvard, Lark, Odile, Teasel | Stable, the villa level | Aether lamps |
-| 4 Tempered | The volcano, Frostpeak | Ione | Manor | Steam drill, foundry, pump, boiler house; velocipede, tractor, strider |
-| 5 Rare | Skyholm | | | Clockwork tower, the Skylark; gyrocopter |
+| 3 Fine | The dunes, then the steaming hollow; Gannet Head, then Gull Isle; the barrow; the ruins; Corsair Cove by sloop | Samira, Yarrow, Halvard, Lark, Odile, Teasel | Stable, the villa level | Aether lamps |
+| 4 Tempered | The volcano, Frostpeak; Mangrove Reach by brigantine | Ione | Manor | Steam drill, foundry, pump, boiler house; velocipede, tractor, strider |
+| 5 Rare | Skyholm; the Cinder Isles by galleon; the Ember Depths below the mine's floor 20 | | | Clockwork tower, the Skylark; gyrocopter |
+| 6 Deep | The Glacier Floes by icebreaker; the Rime Deeps from floor 30 and the Abyss from floor 40 | | | |
 
-Within a tier the gates are chained so each is a step up: the causeway before the rockfall, the rockfall before the dunes road, the dunes road before the steaming rockfall, the sea stair before the sailboat and the icefall, the sailboat before the crater path. A favor that opens an area or a villager asks for the same tier's materials, and a villager's tent asks for the tier they belong to. Brass, obsidian, sulfur, skystone and the Aurel's parts stay the stuff of great works and vehicles.
+Within a tier the gates are chained so each is a step up: the causeway before the rockfall, the rockfall before the dunes road, the dunes road before the steaming rockfall, the sea stair before the sailboat and the icefall, the sailboat before the crater path, and the sailboat before the sloop, the sloop before the brigantine, the brigantine before the galleon, the galleon before the icebreaker. The icefall comes before the first deep shaft, and each shaft before the next. A favor that opens an area or a villager asks for the same tier's materials, and a villager's tent asks for the tier they belong to. Brass, obsidian, sulfur, skystone and the Aurel's parts stay the stuff of great works and vehicles.
 
 ## Buildings
 
@@ -166,6 +168,13 @@ An obstacle is cleared by interacting with it, once a villager who can help alre
 | Seized Brass Hatch | 1 | Tamsin | Ancient Fallen Log | The Undervault |
 | Frozen Icefall | 4 | Bram | Washed-out Sea Stair | Frostpeak |
 | Sealed Barrow Door | 3 | Cassius | Buried Caravan Road | The Sunken Barrow |
+| Sloop on the Slip | 3 | Finn | Holed Sailboat | Corsair Cove |
+| Brigantine on the Slip | 4 | Finn | Sloop on the Slip | Mangrove Reach |
+| Galleon on the Slip | 5 | Halvard | Brigantine on the Slip | The Cinder Isles |
+| Icebreaker on the Slip | 6 | Rowan | Galleon on the Slip | The Glacier Floes |
+| Collapsed Deep Shaft | 5 | Bram | Frozen Icefall | The Ember Depths, mine floors 20 to 29 |
+| Frozen Pressure Hatch | 6 | Orrin | Collapsed Deep Shaft | The Rime Deeps, mine floors 30 to 39 |
+| Sealed Abyssal Door | 6 | Tamsin | Frozen Pressure Hatch | The Abyss, mine floors 40 and below |
 
 Other places have their own gate:
 
@@ -180,6 +189,8 @@ Other places have their own gate:
 ## Deeper places
 
 - **The mine.** Floors go down as rocks uncover ladders; copper everywhere, iron from floor 4, gold from floor 8, crystal from floor 10. Floors below 3 wait for the steam drill, below 6 for the steam pump. Special floors and champions appear from floor 3.
+- **The deep strata.** The ladder from floor 19 asks for the Collapsed Deep Shaft to be cleared, floor 29 for the Frozen Pressure Hatch, floor 39 for the Sealed Abyssal Door. The Ember Depths pool lava and are lived in by embers, magma slimes, cinder bats and shades; the Rime Deeps by frost wolves, shades, ghosts and magma slimes; the Abyss by shades, ghosts, salamanders and wisps. Mythril seams grow more common with each stratum, and the chests below floor 20 hold mythril ore.
+- **The far islands.** Each built ship takes a farmer from the coast to an island that is laid out once and then kept: the pirate-haunted Corsair Cove, the crocodile-ridden Mangrove Reach, the volcanic Cinder Isles and the frozen Glacier Floes. Each has its own beasts set out afresh every morning, a champion among them, hardwood and granite to quarry, and chests that are laid again a week after they are opened. Everyone is sent home at nightfall as ever.
 - **The Sunken Barrow.** Ten floors, laid out afresh each day. The Barrow King drops the seal for the khopesh.
 - **The Undervault.** Ten floors, one old machine to sketch on each of floors 1 to 9, and the Brass Colossus at the bottom. Its salvage and sketches feed the great works.
 

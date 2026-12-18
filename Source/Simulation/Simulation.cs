@@ -72,7 +72,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons, IIslands islands) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -156,7 +156,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, sewing, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels, hideAndSeek, post, pastimes, inventions, skyward, motors, balloons);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, sewing, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels, hideAndSeek, post, pastimes, inventions, skyward, motors, balloons, islands);
         }
 
         // A name edited into a save that nothing answers to would break the game each time it was looked up.
@@ -174,7 +174,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons, IIslands islands) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y, bool Sprint)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -610,6 +610,13 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 }
 
                 break;
+            case CommandKind.Sail:
+                if (islands.Sail(context, actor, command.Text))
+                {
+                    actions.Travel(context, actor, command.Text, null);
+                }
+
+                break;
             case CommandKind.Paint:
                 if (motors.Paint(context, actor, command.Text, command.Target) && Spend(actor, CommandKind.Paint))
                 {
@@ -929,6 +936,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Provide => actor.Visiting == "board",
             CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo => actor.Visiting == post.Courier,
             CommandKind.Steer or CommandKind.Ascend => actor.Visiting == "airship",
+            CommandKind.Sail => actor.Visiting == "chart",
             _ => true,
         };
 

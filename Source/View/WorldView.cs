@@ -1143,7 +1143,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     continue;
                 }
 
-                float middle = (cell.X * 16) + 8;
+                float middle = (cell.X * 16) + 8 + (found.Kind == ObjectKind.Scenery && catalog.Islands.Any(island => found.Item == "ship_" + island.Hull) ? 8 : 0);
 
                 // The trees walling the sides and foot of a map stand a little off the middles of their tiles, so that they do not line up like posts.
                 if (found.Kind == ObjectKind.Scenery && !map.IsIndoors && (cell.X == 0 || cell.X == map.Width - 1 || cell.Y == map.Height - 1) && map.Tall(found))
@@ -1743,6 +1743,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             ObjectKind.TidePool => "tidepool_" + found.Item,
             ObjectKind.Figure => $"{found.Item}_{Math.Clamp(found.Health, 1, 3)}",
             ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap => null,
+            ObjectKind.Scenery when found.Item == "ship_berth" => null,
             ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,
             ObjectKind.FruitTree => found.Age < catalog.Fruits[found.Item].Days ? "fruit_sapling" : found.Fruit > 0 ? "tree_" + found.Item : found.Item == "tea" ? "bush_tea" : season switch { Season.Spring => "tree_fruit_spring", Season.Winter => "tree_fruit_winter", _ => "tree_fruit" },
             ObjectKind.Placed when found.Item.IsFlooring => null,

@@ -38,6 +38,12 @@ Floors one to nine are a middle chamber ringed by five rooms and a landing, each
 
 Skyholm is four islets in open sky (`Ground.Chasm`, drawn as sky here), made from the world seed the first time anyone goes up and kept from then on, so a campaign needs nothing added to reach it. Its updrafts are warps whose target is the map they are on: each sets a traveller down beside the warp that blows back, never on one, so nobody is bounced to and fro. The pier's two warps are the way down, as is the balloon beside it. Nothing solid is scattered on a path, a rim, a bank of the tarn or beside an updraft, and `MapGenerator.Unwall` opens whatever is walled in anyway.
 
+## Far islands
+
+Each `IslandInfo` in the catalog is one map (its id is the map's and its area's), made by `MapGenerator.Island` from the world seed the first time a ship sails there and kept from then on, like Skyholm. The land is a radial blob with a wobbling edge, ringed by the island's shore ground, with ridges, pools and patches laid by its `GrowthInfo` and its scatter sown the way `MapGrower` sows a region, except that nothing is sown on the way up from the pier to the middle, which is always open ground. The pier is two warps back to the coast beside the ship's slip. Chests (`Bury`) are only put on tiles that can be walked to from the landing and at least fourteen steps from it, ten apart. Whether land or sea is meant by a tile is just its ground, so none of the region machinery (biomes, borders, stitching) applies, and the map carries no biome entry.
+
+The slip is part of the coast: two beach tiles of one hull obstacle, which clearing turns into the `ship_<hull>` scenery on the first tile and an invisible `ship_berth` on the second, so the finished ship is one 2 tile wide thing to interact with.
+
 ## Frostpeak ground
 
 Snow, ice and spring water are grounds of their own, all walkable. Ice fishing needs no rule of its own: the holes in the lake are ordinary water tiles. A tile warms (`MapState.Warms`) when it or one of the eight around it is spring water, so the hot spring is only a matter of ground, with no object to keep.

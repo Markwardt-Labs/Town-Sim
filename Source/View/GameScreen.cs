@@ -617,9 +617,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : map.Id.IsVault ? "vault"
             : state.World.Festival.Length > 0 && state.Phase == DayPhase.Evening && area == "settlement" ? "festival"
             : area is "reef" or "volcano" or "arena" ? area
+            : area == "cinder" ? "volcano"
             : map.Id == "seacave" ? "mine"
             : state.Phase == DayPhase.Evening ? "night"
             : area is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "hollow" or "skyholm" ? area
+            : area is "corsair" or "mangrove" ? "isle"
+            : area == "glacier" ? "frostpeak"
             : state.World.Season.ToString().ToLowerInvariant();
 
     private void Leave(string reason)
@@ -1299,6 +1302,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "workbench" or "furnace" or "campfire" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "fireplace" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "tavern_counter" } => "Visit the counter",
+            { Kind: ObjectKind.Scenery } ship when ship.Item == "ship_berth" || services.Catalog.Islands.Any(island => ship.Item == "ship_" + island.Hull) => "Board",
             { Kind: ObjectKind.Scenery, Item: "lookout_glass" } => "Look out through the glass",
             { Kind: ObjectKind.Scenery, Item: "war_gong" } => !state.Arena.Running ? "Strike the gong to start a bout" : state.Arena.Fighting ? "" : $"Call the next wave now ({state.Arena.Pot}g stays at stake)",
             { Kind: ObjectKind.Scenery, Item: "prize_chest" } => !state.Arena.Running ? "Look in Sable's strongbox" : state.Arena.Fighting ? "" : state.Arena.Pot > 0 ? $"Take the pot ({state.Arena.Pot}g) and end the bout" : "Call the bout off",
@@ -1379,6 +1383,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenVoyage:
                 menu.Open(MenuPage.Voyage);
+                break;
+            case SimEventKind.OpenChart:
+                menu.Open(MenuPage.Chart);
                 break;
             case SimEventKind.OpenWorkshop:
                 menu.Open(MenuPage.Workshop);

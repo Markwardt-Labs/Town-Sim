@@ -274,8 +274,8 @@ internal sealed class MapState
     /// <param name="area">The area.</param>
     /// <returns>The weather as it is felt there.</returns>
     public Weather Falling(Weather weather, string area)
-        => IsIndoors || Id == "skyholm" || (area is "dunes" or "isle" or "volcano" && weather == Weather.Snow) ? Weather.Sunny
-            : area == "frostpeak" && weather is Weather.Rain or Weather.Storm ? Weather.Snow
+        => IsIndoors || Id == "skyholm" || (area is "dunes" or "isle" or "volcano" or "corsair" or "mangrove" or "cinder" && weather == Weather.Snow) ? Weather.Sunny
+            : area is "frostpeak" or "glacier" && weather is Weather.Rain or Weather.Storm ? Weather.Snow
             : weather;
 
     /// <summary>Tells whether snow lies on a tile, to be gathered and built with.</summary>
@@ -283,7 +283,7 @@ internal sealed class MapState
     /// <param name="season">The season.</param>
     /// <returns>Whether the ground there is under snow.</returns>
     public bool SnowLies(Cell cell, Season season)
-        => !IsIndoors && AreaAt(cell) is not ("dunes" or "isle" or "skyholm") && GroundAt(cell) switch
+        => !IsIndoors && AreaAt(cell) is not ("dunes" or "isle" or "skyholm" or "corsair" or "mangrove" or "cinder") && GroundAt(cell) switch
         {
             Ground.Snow => true,
             Ground.Grass or Ground.Alpine => season == Season.Winter,
@@ -295,14 +295,14 @@ internal sealed class MapState
     /// <param name="season">The season.</param>
     /// <returns>Whether a castle can be heaped there.</returns>
     public bool SandLies(Cell cell, Season season)
-        => !IsIndoors && GroundAt(cell) == Ground.Sand && (season != Season.Winter || AreaAt(cell) == "isle");
+        => !IsIndoors && GroundAt(cell) == Ground.Sand && (season != Season.Winter || AreaAt(cell) is "isle" or "corsair");
 
     /// <summary>Gets whether snow lies on the map: always on the peak, and everywhere else out of doors in winter but the warm south.</summary>
     /// <param name="season">The season.</param>
     /// <param name="area">The area.</param>
     /// <returns>Whether the ground is under snow.</returns>
     public bool Snowbound(Season season, string area)
-        => !IsIndoors && (area == "frostpeak" || (season == Season.Winter && area is not ("dunes" or "isle" or "skyholm")));
+        => !IsIndoors && (area is "frostpeak" or "glacier" || (season == Season.Winter && area is not ("dunes" or "isle" or "skyholm" or "corsair" or "mangrove" or "cinder")));
 
     /// <summary>Gets whether one standing on a tile is in or beside a hot spring.</summary>
     /// <param name="cell">The tile stood on.</param>
@@ -580,6 +580,10 @@ internal static class MapStateExtensions
                 "seacave" => "in the sea cave",
                 "hollow" => "in the Steaming Hollow",
                 "skyholm" => "on Skyholm",
+                "corsair" => "at Corsair Cove",
+                "mangrove" => "in Mangrove Reach",
+                "cinder" => "on the Cinder Isles",
+                "glacier" => "on the Glacier Floes",
                 _ when area.IsMine => "in the mine",
                 _ when area.IsBarrow => "in the Sunken Barrow",
                 _ when area.IsVault => "in the Undervault",

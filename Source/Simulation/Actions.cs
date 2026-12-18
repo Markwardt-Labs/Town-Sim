@@ -66,7 +66,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist, IEasels easels, IHideAndSeek hideAndSeek, IInventions inventions, ISkyward skyward, ITidePools tidePools, IHappenings happenings) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist, IEasels easels, IHideAndSeek hideAndSeek, IInventions inventions, ISkyward skyward, ITidePools tidePools, IHappenings happenings, IIslands islands) : IActions
 {
     private readonly int tugsToUproot = 3;
 
@@ -593,6 +593,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Scenery when found.Item == "lift_balloon":
                 Travel(context, player, "overworld", context.State.MapOf("settlement")!.At("settlement", 59, 31));
                 break;
+            case ObjectKind.Scenery when found.Item == "ship_berth" || context.Catalog.Islands.Any(island => found.Item == "ship_" + island.Hull):
+                context.Show(player, new SimEvent { Kind = SimEventKind.OpenChart, Player = player.Id });
+                break;
             case ObjectKind.Placed when found.Item == "storm_bell":
                 skyward.Ring(context, player);
                 break;
@@ -681,7 +684,20 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     {
         if (!from.IsVault)
         {
-            Travel(context, player, from.IsBarrow ? $"barrow{from.FloorNumber + 1}" : $"mine{from.FloorNumber + 1}", null);
+            string below = from.IsBarrow ? $"barrow{from.FloorNumber + 1}" : $"mine{from.FloorNumber + 1}";
+
+            // The way into each deep stratum is shut until the one who knows the rock has cleared it.
+            if (context.Catalog.Obstacles.FirstOrDefault(shaft => shaft.Area == below) is { } shut && !context.State.World.Cleared.Contains(shut.Id))
+            {
+                settlement.Clear(context, player, shut.Id);
+
+                if (!context.State.World.Cleared.Contains(shut.Id))
+                {
+                    return;
+                }
+            }
+
+            Travel(context, player, below, null);
             return;
         }
 
@@ -794,9 +810,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 "flooded" => ": a flooded gallery",
                 "clockwork" => ": the Aurel's clockwork breaks through the rock",
                 "infested" when context.State.Enemies.Any(enemy => enemy.Map == map) => ": it is crawling! Clear it out",
+                _ when context.Catalog.Depths.LastOrDefault(depth => floor >= depth.From) is { } stratum => $": {stratum.Name}, {stratum.Sight}",
                 _ => "",
             };
             context.Toast(player.Id, $"Mine floor {floor}{sight}");
+        }
+        else if (context.Catalog.Islands.FirstOrDefault(island => island.Id == map) is { } wild)
+        {
+            context.Toast(player.Id, wild.Name);
         }
         else if (target.AreaAt(arrive) == "volcano")
         {
@@ -839,7 +860,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 : floor < 11 ? ["skeleton", "wisp", "spider", "ghost"]
                 : floor < 13 ? ["skeleton", "ember", "spider", "ghost"]
                 : floor < 20 ? ["ember", "shade", "spider", "ghost"]
-                : ["ember", "shade", "ghost", "magma_slime", "cinder_bat"];
+                : [.. context.Catalog.Depths.Last(depth => floor >= depth.From).Beasts];
 
             int monsters = Math.Min(floor < 20 ? 8 : 10, 2 + (floor / 2));
 
@@ -908,6 +929,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             made = generator.Skyholm(context.State.World.Seed);
             combat.Scatter(context, "gustling", made, 4);
             combat.Scatter(context, "weathercock", made, 2);
+        }
+        else if (context.Catalog.Islands.FirstOrDefault(island => island.Id == id) is { } island)
+        {
+            made = islands.Make(context, island);
         }
         else if (id == "greenhouse")
         {
@@ -1463,6 +1488,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         library.Seek(context, player, "rest");
 
         // A dungeon floor is laid out afresh each day, so its chest is only filled again a week later.
+        if (context.Catalog.Islands.Any(island => island.Id == map.Id))
+        {
+            context.State.World.Count($"looted_{map.Id}", context.State.World.Day - context.State.World.Total($"looted_{map.Id}"));
+        }
+
         if (map.Id.IsUnderground && !stray)
         {
             string looted = (map.Id.IsBarrow ? "looted_barrow_" : map.Id.IsVault ? "looted_vault_" : "looted_") + map.Id.FloorNumber;
@@ -1470,7 +1500,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         // The barrow's chests hold what was buried with its dead, and the king's is the richest.
-        string[] finds = kings ? ["diamond"] : map.Id.IsVault ? (map.Id.FloorNumber > 6 ? ["aether_cell", "logic_drum"] : ["pressure_valve", "piston_rod", "brass_bar"]) : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : map.Id == "reef" && !stray ? ["pearl", "doubloon", "gold_bar"] : map.Id == "volcano" && !stray ? ["fire_opal", "diamond", "gold_bar"] : map.Id == "skyholm" && !stray ? ["skystone", "diamond", "gold_bar"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
+        string[] finds = kings ? ["diamond"] : map.Id.IsVault ? (map.Id.FloorNumber > 6 ? ["aether_cell", "logic_drum"] : ["pressure_valve", "piston_rod", "brass_bar"]) : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : map.Id == "reef" && !stray ? ["pearl", "doubloon", "gold_bar"] : map.Id == "volcano" && !stray ? ["fire_opal", "diamond", "gold_bar"] : map.Id == "skyholm" && !stray ? ["skystone", "diamond", "gold_bar"] : context.Catalog.Islands.FirstOrDefault(island => island.Id == map.Id) is { } wild ? (string[])[.. wild.Loot, "gold_bar"] : map.Id.IsMine && map.Id.FloorNumber >= 20 ? ["mythril_ore", "mythril_ore", "diamond", "gold_bar"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
         string item = finds[context.Random.Next(finds.Length)];
         int money = kings ? context.Random.Next(600, 1000) : context.Random.Next(100, 400);
         context.State.World.Money += money;

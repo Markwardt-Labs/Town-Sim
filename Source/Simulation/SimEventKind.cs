@@ -74,6 +74,10 @@ internal enum SimEventKind
 
     /// <summary>Opens the airship's chart for the player.</summary>
     OpenVoyage,
+
+    /// <summary>Opens the sea chart of a moored ship, where an island to sail to is chosen.</summary>
+    OpenChart,
+
     /// <summary>Opens the choice between sleeping and resting in the bed.</summary>
     OpenBed,
 

@@ -238,6 +238,12 @@ internal interface ICatalog
     /// <summary>Gets the enemies that roam each area every day.</summary>
     IReadOnlyList<PopulationInfo> Populations { get; }
 
+    /// <summary>Gets the dangerous islands that ships reach, in the order their ships can be built.</summary>
+    IReadOnlyList<IslandInfo> Islands { get; }
+
+    /// <summary>Gets the strata far down the mine, from the shallowest.</summary>
+    IReadOnlyList<DepthInfo> Depths { get; }
+
     /// <summary>Gets where the finer materials come from when trees are felled and rocks are broken.</summary>
     IReadOnlyList<SourceInfo> Sources { get; }
 
@@ -435,6 +441,12 @@ internal sealed partial class Catalog : ICatalog
         Add("beam", "Beam", ItemKind.Resource, 40);
         Add("slab", "Slab", ItemKind.Resource, 28);
         Add("steel_plate", "Steel Plate", ItemKind.Resource, 700);
+        Add("mythril_ore", "Mythril Ore", ItemKind.Resource, 110);
+        Add("mythril_bar", "Mythril Bar", ItemKind.Resource, 1100);
+        Add("mythril_plate", "Mythril Plate", ItemKind.Resource, 1800);
+        Add("croc_hide", "Croc Hide", ItemKind.Resource, 70);
+        Add("cinder_core", "Cinder Core", ItemKind.Resource, 260);
+        Add("rime_shard", "Rime Shard", ItemKind.Resource, 190);
         Add("frost_plate", "Frost Plate", ItemKind.Resource, 1100);
         Add("slime_gel", "Slime Gel", ItemKind.Resource, 8);
         Add("bat_wing", "Bat Wing", ItemKind.Resource, 15);
@@ -1570,6 +1582,8 @@ internal sealed partial class Catalog : ICatalog
             new() { Output = "steel_bar", Ingredients = Cost(("iron_bar", 2), ("coal", 4), ("sea_salt", 2)), Teacher = "bram", Home = 1 },
             new() { Output = "steel_plate", Count = 2, Ingredients = Cost(("steel_bar", 3), ("coal", 3)), Teacher = "bram", Home = 2 },
             new() { Output = "frost_bar", Ingredients = Cost(("frost_ore", 5), ("steel_bar", 1), ("coal", 3)), Teacher = "bram", Home = 2 },
+            new() { Output = "mythril_bar", Ingredients = Cost(("mythril_ore", 6), ("coal", 6), ("cinder_core", 1)), Teacher = "bram", Home = 2 },
+            new() { Output = "mythril_plate", Count = 2, Ingredients = Cost(("mythril_bar", 3), ("frost_plate", 1), ("coal", 4)), Teacher = "bram", Home = 3 },
             new() { Output = "frost_plate", Count = 2, Ingredients = Cost(("frost_bar", 3), ("steel_plate", 1), ("coal", 3)), Teacher = "bram", Home = 3 },
             new() { Output = "bait", Count = 5, Ingredients = Cost(("slime_gel", 1), ("fiber", 2)), Teacher = "finn" },
             new() { Output = "health_potion", Ingredients = Cost(("mint_herb", 2), ("slime_gel", 2)), Teacher = "elowen" },
@@ -1812,10 +1826,13 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "jellyfish", Name = "Jellyfish", Health = 50, Damage = 14, Speed = 1.2f, Drops = Loot(("glow_jelly", 0.7f)) },
             new() { Id = "moray", Name = "Moray Eel", Health = 90, Damage = 17, Speed = 2.2f, Drops = Loot(("sea_urchin", 0.4f), ("pearl", 0.05f)) },
             new() { Id = "shark", Name = "Reef Shark", Health = 200, Damage = 24, Speed = 2.7f, Move = EnemyMove.Charge, Drops = Loot(("shark_tooth", 0.8f)) },
-            new() { Id = "magma_slime", Name = "Magma Slime", Health = 130, Damage = 21, Speed = 1.5f, Move = EnemyMove.Spit, Shot = "ember", Drops = Loot(("sulfur", 0.5f), ("ember_shard", 0.3f), ("coal", 0.4f)) },
+            new() { Id = "magma_slime", Name = "Magma Slime", Health = 130, Damage = 21, Speed = 1.5f, Move = EnemyMove.Spit, Shot = "ember", Drops = Loot(("sulfur", 0.5f), ("ember_shard", 0.3f), ("coal", 0.4f), ("cinder_core", 0.12f)) },
             new() { Id = "cinder_bat", Name = "Cinder Bat", Health = 80, Damage = 19, Speed = 3.1f, Drops = Loot(("sulfur", 0.5f), ("bat_wing", 0.4f)) },
-            new() { Id = "salamander", Name = "Lava Salamander", Health = 180, Damage = 25, Speed = 2.3f, Move = EnemyMove.Spit, Shot = "ember", Drops = Loot(("salamander_hide", 0.8f), ("obsidian", 0.4f), ("fire_opal", 0.03f)) },
+            new() { Id = "salamander", Name = "Lava Salamander", Health = 180, Damage = 25, Speed = 2.3f, Move = EnemyMove.Spit, Shot = "ember", Drops = Loot(("salamander_hide", 0.8f), ("obsidian", 0.4f), ("fire_opal", 0.03f), ("cinder_core", 0.3f)) },
             new() { Id = "petrel", Name = "Storm Petrel", Health = 60, Damage = 14, Speed = 3.2f, Drops = Loot(("petrel_feather", 0.7f), ("gannet_egg", 0.15f)) },
+            new() { Id = "buccaneer", Name = "Buccaneer", Health = 140, Damage = 22, Speed = 2f, Move = EnemyMove.Charge, Drops = Loot(("bone", 0.5f), ("ancient_coin", 0.2f), ("sea_salt", 0.3f), ("iron_ore", 0.3f)) },
+            new() { Id = "bog_croc", Name = "Bog Croc", Health = 210, Damage = 26, Speed = 2.2f, Move = EnemyMove.Pounce, Drops = Loot(("croc_hide", 0.7f), ("toad_skin", 0.2f)) },
+            new() { Id = "rime_wraith", Name = "Rime Wraith", Health = 170, Damage = 28, Speed = 2.3f, Move = EnemyMove.Spit, Shot = "snow", Drops = Loot(("rime_shard", 0.5f), ("wisp_dust", 0.4f)) },
             new() { Id = "drowned", Name = "Drowned Sailor", Health = 150, Damage = 21, Speed = 1.4f, Drops = Loot(("barnacle", 0.7f), ("sea_salt", 0.4f), ("lamp_oil", 0.1f)) },
             new() { Id = "wrackling", Name = "Wrackling", Health = 125, Damage = 18, Speed = 1.7f, Drops = Loot(("sea_salt", 0.6f), ("barnacle", 0.4f), ("moonstone", 0.03f)) },
             new() { Id = "vapor_wisp", Name = "Vapor Wisp", Health = 55, Damage = 13, Speed = 2.8f, Drops = Loot(("mineral_salts", 0.6f), ("sulfur", 0.2f)) },
@@ -2075,6 +2092,13 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "vaultdoor", Name = "Seized Brass Hatch", Area = "vault1", Helper = "tamsin", Task = "tamsin_hatch", Gold = 300, Materials = Cost(("copper_bar", 4), ("stone", 40)), After = "log" },
             new() { Id = "icefall", Name = "Frozen Icefall", Area = "frostpeak", Helper = "bram", Task = "bram_ice", Gold = 2500, Materials = Cost(("coal", 40), ("beam", 30), ("steel_bar", 6), ("gold_bar", 2)), After = "seastair" },
             new() { Id = "barrowdoor", Name = "Sealed Barrow Door", Area = "barrow1", Helper = "cassius", Task = "cassius_barrow", Gold = 1200, Materials = Cost(("amethyst", 2), ("topaz", 2), ("ancient_coin", 1)), After = "dunegate" },
+            new() { Id = "sloop", Name = "Sloop on the Slip", Area = "corsair", Helper = "finn", Gold = 3000, Materials = Cost(("plank", 120), ("beam", 40), ("hardwood", 30), ("rope", 50), ("iron_bar", 10), ("slab", 10), ("cloth", 8)), After = "skiff" },
+            new() { Id = "brigantine", Name = "Brigantine on the Slip", Area = "mangrove", Helper = "finn", Gold = 6000, Materials = Cost(("plank", 150), ("beam", 80), ("hardwood", 40), ("rope", 80), ("steel_bar", 10), ("steel_plate", 6), ("cloth", 16)), After = "sloop" },
+            new() { Id = "galleon", Name = "Galleon on the Slip", Area = "cinder", Helper = "halvard", Gold = 12000, Materials = Cost(("plank", 200), ("beam", 120), ("rope", 100), ("steel_plate", 12), ("frost_bar", 10), ("frost_plate", 6), ("croc_hide", 20), ("cloth", 30)), After = "brigantine" },
+            new() { Id = "icebreaker", Name = "Icebreaker on the Slip", Area = "glacier", Helper = "rowan", Gold = 25000, Materials = Cost(("beam", 100), ("rope", 60), ("steel_plate", 16), ("frost_plate", 8), ("mythril_bar", 12), ("mythril_plate", 10), ("cinder_core", 6)), After = "galleon" },
+            new() { Id = "shaft20", Name = "Collapsed Deep Shaft", Area = "mine20", Helper = "bram", Gold = 8000, Materials = Cost(("beam", 40), ("steel_plate", 8), ("frost_bar", 8), ("coal", 60)), After = "icefall" },
+            new() { Id = "shaft30", Name = "Frozen Pressure Hatch", Area = "mine30", Helper = "orrin", Gold = 15000, Materials = Cost(("mythril_bar", 10), ("mythril_plate", 6), ("frost_plate", 6), ("rime_shard", 10)), After = "shaft20" },
+            new() { Id = "shaft40", Name = "Sealed Abyssal Door", Area = "mine40", Helper = "tamsin", Gold = 30000, Materials = Cost(("mythril_plate", 14), ("frost_plate", 10), ("steel_plate", 20), ("rime_shard", 20), ("cinder_core", 10), ("croc_hide", 20)), After = "shaft30" },
             new() { Id = "bramble", Name = "Thorn Ward", Area = "ruins", Helper = "cassius", Task = "cassius_thorns", Gold = 1000, Materials = Cost(("crystal", 5), ("gold_bar", 2)) },
         ];
 
@@ -4100,7 +4124,7 @@ internal static class CatalogExtensions
         /// <param name="recipe">The recipe.</param>
         /// <returns>The item of the station, which for a campfire stands for a fireplace as well.</returns>
         public string StationOf(RecipeInfo recipe)
-            => recipe.Output.EndsWith("_bar", StringComparison.Ordinal) || recipe.Output is "brick" or "steel_plate" or "frost_plate" ? "furnace" : catalog.Items[recipe.Output].Kind == ItemKind.Food ? "campfire" : "workbench";
+            => recipe.Output.EndsWith("_bar", StringComparison.Ordinal) || recipe.Output is "brick" or "steel_plate" or "frost_plate" or "mythril_plate" ? "furnace" : catalog.Items[recipe.Output].Kind == ItemKind.Food ? "campfire" : "workbench";
 
         /// <summary>Describes an item for someone looking it over: its name, then what it is good for and what it is worth.</summary>
         /// <param name="item">The item.</param>

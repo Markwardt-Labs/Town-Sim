@@ -109,6 +109,10 @@ internal sealed class MaterialTierTests(Node testScene) : TestClass(testScene)
             "slab" => Areas("granite"),
             "steel_bar" or "steel_plate" => ["headland"],
             "frost_bar" or "frost_plate" => ["frostpeak"],
+            "mythril_ore" or "mythril_bar" or "mythril_plate" => ["mine20", "cinder", "glacier"],
+            "croc_hide" => ["mangrove"],
+            "cinder_core" => ["cinder"],
+            "rime_shard" => ["glacier"],
             _ => game.Services.Catalog.Sources.Where(source => source.Item == item).Select(source => source.Area),
         };
 

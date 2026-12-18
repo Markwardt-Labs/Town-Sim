@@ -548,6 +548,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Voyage:
                 Voyages(page, state);
                 break;
+            case MenuPage.Chart:
+                Chart(page, state);
+                break;
             case MenuPage.Expedition:
                 Expeditions(page, state);
                 break;
@@ -3302,6 +3305,22 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             choose.Disabled = world.Voyage == voyage.Id;
             choose.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             row.AddChild(choose);
+        }
+    }
+
+    private void Chart(VBoxContainer page, GameState state)
+    {
+        foreach (IslandInfo island in services.Catalog.Islands.Where(island => state.World.Cleared.Contains(island.Hull)))
+        {
+            string picture = island.Id switch { "corsair" => "item_ancient_coin", "mangrove" => "item_croc_hide", "cinder" => "item_cinder_core", _ => "item_rime_shard" };
+            HBoxContainer row = Entry(page, picture, island.Name);
+            Button go = services.Ui.Button("Sail", () =>
+            {
+                send(new PlayerCommand { Kind = CommandKind.Sail, Text = island.Id });
+                Close();
+            });
+            go.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            row.AddChild(go);
         }
     }
 

@@ -712,6 +712,15 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
             context.Touch(coast);
         }
 
+        // The finished ship is left riding at its slip, and takes both tiles of its berth.
+        if (context.Catalog.Islands.FirstOrDefault(island => island.Hull == obstacle) is { } island)
+        {
+            MapState coast = context.State.MapOf("coast")!;
+            coast.Objects[coast.Index(coast.At("coast", island.Slip.X, island.Slip.Y))] = new MapObject { Kind = ObjectKind.Scenery, Item = "ship_" + obstacle, Health = 1 };
+            coast.Objects[coast.Index(coast.At("coast", island.Slip.X + 1, island.Slip.Y))] = new MapObject { Kind = ObjectKind.Scenery, Item = "ship_berth", Health = 1 };
+            context.Touch(coast);
+        }
+
         context.Sound("build", player.Map, player.X, player.Y);
         context.Announce($"{helper.Name} helped deal with the {info.Name.ToLowerInvariant()}. A new area is open!");
     }

@@ -303,6 +303,11 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "Nobody has been up to Skyholm yet.";
         }
 
+        if (context.Catalog.Islands.Any(island => island.Id == map))
+        {
+            return "Nobody lives on the far islands to hear of it.";
+        }
+
         if (context.State.ZoneOf(map) is not { } zone || zone.Map.IsIndoors && !map.IsUnderground && map != "reef")
         {
             return "Unknown outdoor map. Use settlement, forest, river, ruins, coast, highlands, marsh, dunes, isle, frostpeak, headland, hollow, volcano, reef or skyholm.";

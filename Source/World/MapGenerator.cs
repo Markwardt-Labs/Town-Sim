@@ -83,6 +83,18 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Skyholm(int seed);
 
+    /// <summary>Lays out an island across the sea: a coast of its own round a wild interior, a pier on its south shore where the ship ties up, and chests hidden where only the brave go.</summary>
+    /// <param name="island">The island.</param>
+    /// <param name="seed">The world's seed.</param>
+    /// <returns>The map.</returns>
+    MapState Island(IslandInfo island, int seed);
+
+    /// <summary>Buries chests on an island, each where one can be walked to from the pier and well away from it.</summary>
+    /// <param name="map">The island's map.</param>
+    /// <param name="count">How many to bury.</param>
+    /// <param name="seed">What decides where.</param>
+    void Bury(MapState map, int count, int seed);
+
     /// <summary>Lays out the sunken reef that lies off Gull Isle.</summary>
     /// <param name="seed">The world's seed.</param>
     /// <returns>The map.</returns>
@@ -486,9 +498,17 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         Exit(map, [new(20, 28), new(21, 28)], "isle", new Cell(23, 2), [new(20, 27), new(21, 27)], "skiff");
         Exit(map, [new(20, 0), new(21, 0)], "headland", new Cell(20, 33), [new(20, 1), new(21, 1)], "seastair");
         Put(map, new Cell(17, 20), ObjectKind.Scenery, "boat");
+
+        // Each hull on its slip is two beach tiles of one obstacle.
+        foreach (IslandInfo island in catalog.Islands)
+        {
+            map.Objects[map.Index(island.Slip)] = new MapObject { Kind = ObjectKind.Obstacle, Item = island.Hull, Health = 1 };
+            map.Objects[map.Index(new Cell(island.Slip.X + 1, island.Slip.Y))] = new MapObject { Kind = ObjectKind.Obstacle, Item = island.Hull, Health = 0 };
+        }
+
         Put(map, new Cell(29, 7), ObjectKind.Scenery, "driftwood");
         Put(map, new Cell(13, 19), ObjectKind.Scenery, "driftwood");
-        bool Reserved(Cell cell) => map.GroundAt(cell) is not (Ground.Sand or Ground.Grass) || (cell.X < 8 && cell.Y is >= 13 and <= 18) || (cell.X is >= 19 and <= 22 && cell.Y >= 17);
+        bool Reserved(Cell cell) => map.GroundAt(cell) is not (Ground.Sand or Ground.Grass) || (cell.X < 8 && cell.Y is >= 13 and <= 18) || (cell.X is >= 19 and <= 22 && cell.Y >= 17) || (cell.X is >= 9 and <= 34 && cell.Y >= 18);
         Scatter(map, random, 34, Reserved, () => new MapObject { Kind = ObjectKind.Tree, Item = Native(map), Health = 6 });
         Scatter(map, random, 18, Reserved, () => new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 });
         Scatter(map, random, 30, Reserved, () => new MapObject { Kind = ObjectKind.Weed, Item = "weed", Health = 1 });
@@ -1188,6 +1208,165 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
     }
 
     /// <inheritdoc />
+    public MapState Island(IslandInfo island, int seed)
+    {
+        Random random = new(seed + 77 + island.Id.Sum(letter => letter));
+        GrowthInfo style = island.Land;
+        MapState map = Blank(island.Id, island.Width, island.Height, Ground.Water);
+        double[] phase = [.. Enumerable.Range(0, 5).Select(_ => random.NextDouble() * Math.PI * 2)];
+        (float centreX, float centreY) = (island.Width / 2f, island.Height * 0.42f);
+        (float radiusX, float radiusY) = (island.Width * 0.36f, island.Height * 0.3f);
+
+        for (int y = 2; y < island.Height - 2; y++)
+        {
+            for (int x = 2; x < island.Width - 2; x++)
+            {
+                double across = (x + 0.5 - centreX) / radiusX;
+                double down = (y + 0.5 - centreY) / radiusY;
+                double angle = Math.Atan2(down, across);
+                double reach = 1 + (0.12 * Math.Sin((3 * angle) + phase[0])) + (0.08 * Math.Sin((5 * angle) + phase[1])) + (0.04 * Math.Sin((8 * angle) + phase[2]));
+
+                if (Math.Sqrt((across * across) + (down * down)) <= reach)
+                {
+                    map.SetGround(new Cell(x, y), style.Land);
+                }
+            }
+        }
+
+        if (island.Shore is { } shore)
+        {
+            foreach (Cell cell in Enumerable.Range(0, map.Tiles.Length).Select(map.CellAt).Where(cell => map.GroundAt(cell) == style.Land && Beside(map, cell, Ground.Water, 2)).ToList())
+            {
+                map.SetGround(cell, shore);
+            }
+        }
+
+        bool Inland(Cell cell) => map.GroundAt(cell) == style.Land && !Beside(map, cell, Ground.Water, 4);
+
+        for (int ridge = 0; style.Hills is { } hills && ridge < 3; ridge++)
+        {
+            Cell middle = new(random.Next(8, island.Width - 8), (int)(centreY - (radiusY * 0.5f)) + random.Next(-3, 4));
+
+            if (Inland(middle))
+            {
+                Oval(map, middle.X, middle.Y, random.Next(3, 6), random.Next(2, 4), hills);
+            }
+        }
+
+        for (int pond = 0; style.Pond is { } water && pond < 3; pond++)
+        {
+            Cell middle = new(random.Next(8, island.Width - 8), (int)centreY + random.Next(-6, 5));
+
+            if (Inland(middle))
+            {
+                Oval(map, middle.X, middle.Y, random.Next(2, 5), random.Next(2, 4), water);
+            }
+        }
+
+        for (int patch = 0; style.Patch is { } ground && patch < 4; patch++)
+        {
+            Cell middle = new(random.Next(6, island.Width - 6), (int)centreY + random.Next(-8, 9));
+
+            if (map.GroundAt(middle) == style.Land)
+            {
+                Oval(map, middle.X, middle.Y, random.Next(3, 6), random.Next(2, 4), ground);
+            }
+        }
+
+        int landing = (int)centreX;
+        int shoreRow = Enumerable.Range(0, island.Height).Last(row => map.GroundAt(new Cell(landing, row)) != Ground.Water);
+        int middleRow = (int)centreY;
+
+        // The way up from the pier to the middle is always open ground.
+        Fill(map, landing - 1, middleRow, 4, shoreRow - middleRow + 1, style.Land);
+        Fill(map, landing - 1, shoreRow - 1, 4, 2, island.Shore ?? style.Land);
+        Fill(map, landing, shoreRow + 1, 2, 4, Ground.Bridge);
+        map.Warps.Add(Way(new Cell(landing, shoreRow + 4), "coast", new Cell(island.Slip.X, island.Slip.Y - 1)));
+        map.Warps.Add(Way(new Cell(landing + 1, shoreRow + 4), "coast", new Cell(island.Slip.X + 1, island.Slip.Y - 1)));
+        map.Places["spawn"] = new Cell(landing, shoreRow - 1);
+
+        bool Kept(Cell cell) => Math.Abs(cell.X - landing - 0.5) < 3 && cell.Y >= middleRow - 2;
+
+        foreach (GrowthScatter scatter in style.Scatter)
+        {
+            Ground on = scatter.On ?? style.Land;
+
+            for (int index = 0; index < map.Tiles.Length; index++)
+            {
+                Cell cell = map.CellAt(index);
+
+                if ((Ground)map.Tiles[index] != on || Kept(cell) || map.Objects.ContainsKey(index) || (scatter.Near is { } near && !Beside(map, cell, near, 1)))
+                {
+                    continue;
+                }
+
+                double density = scatter.Per / 1000.0;
+
+                if (scatter.Clustered)
+                {
+                    density *= Math.Sin((cell.X * 0.37) + phase[3]) * Math.Sin((cell.Y * 0.33) + phase[4]) > 0.15 ? 2.2 : 0.3;
+                }
+
+                if (random.NextDouble() >= density)
+                {
+                    continue;
+                }
+
+                MapObject made = new() { Kind = scatter.Kind, Item = scatter.Items[random.Next(scatter.Items.Count)], Health = scatter.Health };
+
+                if (made.Kind == ObjectKind.Tree && (map.Crowded(cell) || Shades(map, cell, Ground.Cliff) || Shades(map, cell, Ground.Water)))
+                {
+                    continue;
+                }
+
+                map.Objects[index] = made;
+            }
+        }
+
+        Unwall(map);
+        Bury(map, island.Chests, seed);
+        return map;
+    }
+
+    /// <inheritdoc />
+    public void Bury(MapState map, int count, int seed)
+    {
+        Random random = new(seed + 91 + map.Objects.Count);
+        Cell spawn = map.Places["spawn"];
+        HashSet<Cell> reached = [spawn];
+        Queue<Cell> next = new([spawn]);
+
+        while (next.TryDequeue(out Cell at))
+        {
+            foreach (Cell side in (Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)])
+            {
+                if (map.Contains(side) && !map.IsBlocked(side) && reached.Add(side))
+                {
+                    next.Enqueue(side);
+                }
+            }
+        }
+
+        List<Cell> chests = [.. map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Treasure).Select(pair => map.CellAt(pair.Key))];
+        List<Cell> far = [.. reached.Where(cell => map.ObjectAt(cell) is null && map.GroundAt(cell) != Ground.Bridge && Math.Abs(cell.X - spawn.X) + Math.Abs(cell.Y - spawn.Y) >= 14)];
+
+        for (int attempt = 0; attempt < 400 && count > 0 && far.Count > 0; attempt++)
+        {
+            Cell cell = far[random.Next(far.Count)];
+
+            // A chest is solid, and two are never found together.
+            if (map.ObjectAt(cell) is not null || chests.Any(other => Math.Abs(other.X - cell.X) + Math.Abs(other.Y - cell.Y) < 10) || Beside(map, cell, Ground.Water, 1))
+            {
+                continue;
+            }
+
+            Put(map, cell, ObjectKind.Treasure, "chest");
+            chests.Add(cell);
+            count--;
+        }
+    }
+
+    /// <inheritdoc />
     public MapState Mine(int floor, int seed)
     {
         Random random = new(seed);
@@ -1215,7 +1394,14 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         map.Theme = Theme(floor, new Random(unchecked(seed * 31 + 17)));
 
         // Poured before anything is strewn about, so that no rock or ladder ends up standing in it.
-        if (floor >= 3)
+        DepthInfo? stratum = catalog.Depths.LastOrDefault(depth => floor >= depth.From);
+
+        if (stratum?.Pools is { } molten)
+        {
+            Oval(map, 25, 18, 3, 2, molten);
+            Oval(map, 6, 19, 2, 1, molten);
+        }
+        else if (floor >= 3)
         {
             Pool(map, 25, 18, 3, 2);
         }
@@ -2197,6 +2383,12 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
     private MapObject Ore(int floor, Random random)
     {
         int roll = random.Next(100);
+
+        if (catalog.Depths.LastOrDefault(depth => floor >= depth.From) is { } stratum && random.Next(100) < stratum.Mythril)
+        {
+            return new MapObject { Kind = ObjectKind.Ore, Item = "ore_mythril", Health = 8 };
+        }
+
         string ore = floor switch
         {
             > 10 when roll < 30 => "ore_crystal",
