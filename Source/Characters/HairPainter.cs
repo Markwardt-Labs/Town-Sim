@@ -47,7 +47,7 @@ internal sealed class HairPainter
             return null;
         }
 
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int hair = l.Register(s.Palette.Hair);
         int shine = l.Register(Ramp.Flat(s.Palette.HairHighlight) with { Line = s.Palette.Hair.Line });
         int tie = l.Register(s.Palette.Accent);

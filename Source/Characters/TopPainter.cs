@@ -34,7 +34,7 @@ internal sealed class TopPainter
     public Layer Torso(Scene s)
     {
         Palette p = s.Palette;
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int top = s.Clothes.Top;
         int skin = l.Register(p.Skin);
         int main = l.Register(p.Top);

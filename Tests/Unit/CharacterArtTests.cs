@@ -34,7 +34,7 @@ internal sealed class CharacterArtTests(Node testScene) : TestClass(testScene)
     {
         Texture2D strip = art.Strip(look, "walk", out CharacterStrip data);
 
-        strip.GetWidth().ShouldBe(data.Frames * 16);
+        strip.GetWidth().ShouldBe(data.Frames * CharacterStrip.CellWidth);
         strip.GetHeight().ShouldBe(128);
         data.Anchors.Length.ShouldBe(data.Frames * 4);
     }

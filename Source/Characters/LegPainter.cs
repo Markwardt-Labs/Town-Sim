@@ -52,7 +52,7 @@ internal sealed class LegPainter
         Palette p = s.Palette;
         OutfitVariant clothes = s.Clothes;
         bool dress = clothes.Top == 11;
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int bottomStyle = dress ? 2 : clothes.Bottom;
         float pantLen = dress ? 0f : pantLengths[bottomStyle];
         int skin = l.Register(far ? p.Skin.Dimmed() : p.Skin);
@@ -202,7 +202,7 @@ internal sealed class LegPainter
         }
 
         Palette p = s.Palette;
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int mat = l.Register(p.Bottom);
         int rise = s.Rig.TorsoRows - s.TorsoRows;
         int rows = (a.Bottom == 3 ? 4 : 3) + rise;

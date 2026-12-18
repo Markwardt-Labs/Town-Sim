@@ -2061,8 +2061,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             bool gesturing = gestures.TryGetValue(player.Id, out (string Kind, float Seconds) shown);
 
-            // Walking off leaves the angel where it was made rather than carrying on with it somewhere else.
-            if (gesturing && shown.Kind == "angel" && player.Moving)
+            // Moving or turning to a task ends a gesture, which would otherwise start up again once they stopped; walking off leaves an angel where it was made.
+            if (gesturing && (player.Moving || player.Act != PlayerAct.None || player.Activity != PlayerActivity.Idle))
             {
                 gestures.Remove(player.Id);
                 gesturing = false;
@@ -2121,6 +2121,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             bool joining = !seated && !villager.Moving && !Talking(state, villager.Id) && Dancing(state, villager.X, villager.Y);
             (Direction turned, float hop) = joining ? Step(villager.Id.Length) : (villager.Facing, 0);
             actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), turned, near && !seated && villager.Bubble.Length == 0 ? resident.Info.Name : "", villager.Bubble, delta);
+            if (villager.Moving)
+            {
+                gestures.Remove("v:" + villager.Id);
+            }
+
             // A scene has them gesture, which is drawn the way a farmer's is; a dance has them step to the beat.
             if (gestures.TryGetValue("v:" + villager.Id, out (string Kind, float Seconds) acted))
             {

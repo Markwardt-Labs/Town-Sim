@@ -60,7 +60,8 @@ internal sealed class CharacterPainter : ICharacterPainter
         frames ??= poses.Frames("idle")!;
 
         Figure figure = new(dye, appearance, heads, face, hair, tops, legs, new ArmPainter(tops), details);
-        Pixmap sheet = new(info.Frames * 16, 128);
+        Pixmap sheet = new(info.Frames * CharacterStrip.CellWidth, 128);
+        Pixmap bare = new(info.Frames * 16, 128);
         FrameAnchors[] anchors = new FrameAnchors[4 * info.Frames];
         Pixmap? held = toolPainter.Has(tool) ? new Pixmap(info.Frames * toolPainter.CellWidth, 4 * toolPainter.CellHeight) : null;
         (float X, float Y)[]? tips = held is null ? null : new (float X, float Y)[4 * info.Frames];
@@ -73,10 +74,14 @@ internal sealed class CharacterPainter : ICharacterPainter
             // Facing left is facing right turned around, but for hair or a hair accessory that differs from side to side, which shows its other side.
             FigureFrame left = hair.Sided(appearance.Hair) || details.Sided(appearance) ? figure.Draw(pose, Facing.Side, held is null ? null : tool, true) : side;
             FigureFrame back = figure.Draw(pose, Facing.Back, held is null ? null : tool);
-            front.Image.CopyTo(sheet, f * 16, 0);
-            left.Image.Mirrored().CopyTo(sheet, f * 16, 32);
-            side.Image.CopyTo(sheet, f * 16, 64);
-            back.Image.CopyTo(sheet, f * 16, 96);
+            front.Image.CopyTo(sheet, f * CharacterStrip.CellWidth, 0);
+            left.Image.Mirrored().CopyTo(sheet, f * CharacterStrip.CellWidth, 32);
+            side.Image.CopyTo(sheet, f * CharacterStrip.CellWidth, 64);
+            back.Image.CopyTo(sheet, f * CharacterStrip.CellWidth, 96);
+            front.Image.Cropped(CharacterStrip.Margin, 16).CopyTo(bare, f * 16, 0);
+            left.Image.Mirrored().Cropped(CharacterStrip.Margin, 16).CopyTo(bare, f * 16, 32);
+            side.Image.Cropped(CharacterStrip.Margin, 16).CopyTo(bare, f * 16, 64);
+            back.Image.Cropped(CharacterStrip.Margin, 16).CopyTo(bare, f * 16, 96);
             int cw = toolPainter.CellWidth;
             int ch = toolPainter.CellHeight;
             front.Tool?.CopyTo(held!, f * cw, 0);
@@ -97,7 +102,7 @@ internal sealed class CharacterPainter : ICharacterPainter
             }
         }
 
-        return new CharacterStrip { Info = info, Pixels = sheet.Pixels, Tools = held?.Pixels, Tips = tips, ToolWidth = toolPainter.CellWidth, ToolHeight = toolPainter.CellHeight, Anchors = anchors };
+        return new CharacterStrip { Info = info, Pixels = bare.Pixels, Wide = sheet.Pixels, Tools = held?.Pixels, Tips = tips, ToolWidth = toolPainter.CellWidth, ToolHeight = toolPainter.CellHeight, Anchors = anchors };
     }
 
     /// <inheritdoc />

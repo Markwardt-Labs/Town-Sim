@@ -13,7 +13,7 @@ internal sealed class DetailPainter
             return null;
         }
 
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int hair = l.Register(s.Palette.Hair);
         int style = s.Appearance.Beard;
         int x0 = s.HeadX + (s.View == Facing.Side ? 1 : 2);
@@ -136,7 +136,7 @@ internal sealed class DetailPainter
             return null;
         }
 
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int line = l.Register(Ramp.Flat(Ramp.Outline));
         int x0 = s.HeadX + 2;
         int eyeY = s.HeadY + s.Rig.EyeRow;
@@ -178,7 +178,7 @@ internal sealed class DetailPainter
             return null;
         }
 
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int accent = l.Register(s.Palette.Accent);
         int center = l.Register(Ramp.From("f8dc6c"));
         int row = 2 + Math.Min(0, s.Head.Top);
@@ -235,7 +235,7 @@ internal sealed class DetailPainter
             return null;
         }
 
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int cloth = l.Register(s.Palette.Neck);
         int y = s.TorsoTop;
 
@@ -261,7 +261,7 @@ internal sealed class DetailPainter
     // Wound thick under the chin, with its fringed end hanging in front, or behind from the side and the back.
     private Layer Muffler(Scene s)
     {
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int wool = l.Register(s.Palette.Neck);
         int y = s.TorsoTop;
 

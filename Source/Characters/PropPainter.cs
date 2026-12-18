@@ -51,7 +51,7 @@ internal sealed class PropPainter(ArmPainter arms)
     // A thin board with its blobs of colour, resting on the left hand.
     private Layer Palette(Scene s)
     {
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int wood = l.Register(Ramp.From("d8a868"));
         int red = l.Register(Ramp.Flat(Rgba.Parse("d8403c")));
         int blue = l.Register(Ramp.Flat(Rgba.Parse("3c78d0")));
@@ -73,7 +73,7 @@ internal sealed class PropPainter(ArmPainter arms)
     // The brush stands up out of the right hand toward the canvas, a dab of a new colour on it now and then.
     private Layer Brush(Scene s)
     {
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int handle = l.Register(Ramp.Flat(Rgba.Parse("8a5430")));
         int band = l.Register(Ramp.Flat(Rgba.Parse("c4c8d4")));
         string[] paints = ["d8403c", "3c78d0", "f4d040", "4ca048"];
@@ -97,7 +97,7 @@ internal sealed class PropPainter(ArmPainter arms)
 
     private static Layer Lute(Scene s)
     {
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int wood = l.Register(Ramp.From("b0743c"));
         int neck = l.Register(Ramp.From("6c4428"));
         int hole = l.Register(Ramp.Flat(Rgba.Parse("3a2018")));
@@ -123,7 +123,7 @@ internal sealed class PropPainter(ArmPainter arms)
     // Held upright between the hands: a wooden mug with a band near the top and another near the foot.
     private Layer Mug(Scene s)
     {
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int wood = l.Register(Ramp.From("a85c30"));
         int band = l.Register(Ramp.Flat(Rgba.Parse("e8943c")));
         int brim = l.Register(Ramp.Flat(Rgba.Parse("3a1c0c")));
@@ -141,7 +141,7 @@ internal sealed class PropPainter(ArmPainter arms)
     // Tipped back over the face, so that the viewer sees up to its foot.
     private Layer Tipped(Scene s)
     {
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int wood = l.Register(Ramp.From("a85c30"));
         int band = l.Register(Ramp.Flat(Rgba.Parse("e8943c")));
         int foot = l.Register(Ramp.Flat(Rgba.Parse("6c3018")));
@@ -156,7 +156,7 @@ internal sealed class PropPainter(ArmPainter arms)
     // The pan goes round as it is swilled, which the pose's phase says how far.
     private Layer Pan(Scene s)
     {
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int rim = l.Register(Ramp.From("e0a830"));
         int bed = l.Register(Ramp.Flat(Rgba.Parse("8c5418")));
         int water = l.Register(Ramp.Flat(Rgba.Parse("3c90d0")));
@@ -199,7 +199,7 @@ internal sealed class PropPainter(ArmPainter arms)
 
     private Layer Bow(Scene s)
     {
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int wood = l.Register(Ramp.Flat(Rgba.Parse("c87a2c")));
         int rim = l.Register(Ramp.Flat(Rgba.Parse("6a3c24")));
         int cord = l.Register(Ramp.Flat(Rgba.Parse("fff6e0")));

@@ -101,7 +101,7 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         }
 
         body.RegionRect.Position.X.ShouldNotBe(first);
-        body.RegionRect.Size.ShouldBe(new Vector2(16, 32));
+        body.RegionRect.Size.ShouldBe(new Vector2(CharacterStrip.CellWidth, 32));
     }
 
     /// <summary>A sprint plays its own run, whose frames follow the ground covered.</summary>
@@ -133,7 +133,7 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         for (int step = 1; step <= 66; step++)
         {
             Step(running, new Vector2(step * 0.8f, 0), 0.01f);
-            frames.Add((int)(body.RegionRect.Position.X / 16));
+            frames.Add((int)(body.RegionRect.Position.X / CharacterStrip.CellWidth));
         }
 
         frames.Distinct().Order().ShouldBe(Enumerable.Range(0, 10));
@@ -186,7 +186,7 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         }
 
         Body().RegionRect.Position.X.ShouldBeGreaterThanOrEqualTo(early);
-        ((int)(Body().RegionRect.Position.X / 16)).ShouldBeLessThan(screens.Characters.Strip(look, "hoe", out CharacterStrip data).GetWidth() / 16);
+        ((int)(Body().RegionRect.Position.X / CharacterStrip.CellWidth)).ShouldBeLessThan(screens.Characters.Strip(look, "hoe", out CharacterStrip data).GetWidth() / CharacterStrip.CellWidth);
         data.Info.Loops.ShouldBeFalse();
     }
 
@@ -533,7 +533,7 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
     }
 
     private Sprite2D Body()
-        => actor.GetChildren().OfType<Sprite2D>().Single(sprite => sprite.RegionEnabled && sprite.Texture is ImageTexture && sprite.RegionRect.Size == new Vector2(16, 32));
+        => actor.GetChildren().OfType<Sprite2D>().Single(sprite => sprite.RegionEnabled && sprite.Texture is ImageTexture && sprite.RegionRect.Size == new Vector2(CharacterStrip.CellWidth, 32));
 
     private void Step(ActorStatus status, Vector2 at, float delta)
     {

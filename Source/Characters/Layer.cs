@@ -3,17 +3,19 @@ namespace Markwardt.TownSim;
 /// <summary>One part of the figure being painted: a grid of material numbers that is shaded, outlined and put onto the canvas as a whole, so every part gets the same lighting and a one pixel line around it.</summary>
 /// <param name="width">The width in pixels, the same as the canvas.</param>
 /// <param name="height">The height in pixels, the same as the canvas.</param>
-internal sealed class Layer(int width, int height)
+/// <param name="margin">How many columns the part may reach past each side of its width, which the canvas has room for too: its width is the part's plus twice this.</param>
+internal sealed class Layer(int width, int height, int margin = 0)
 {
     private readonly List<Ramp> ramps = [default];
-    private readonly byte[] material = new byte[width * height];
-    private readonly sbyte[] tone = new sbyte[width * height];
-    private int minX = width;
+    private readonly int stride = width + (2 * margin);
+    private readonly byte[] material = new byte[(width + (2 * margin)) * height];
+    private readonly sbyte[] tone = new sbyte[(width + (2 * margin)) * height];
+    private int minX = width + (2 * margin);
     private int maxX = -1;
     private int minY = height;
     private int maxY = -1;
 
-    /// <summary>Gets the width in pixels.</summary>
+    /// <summary>Gets the width in pixels, not counting the margins.</summary>
     public int Width { get; } = width;
 
     /// <summary>Gets the height in pixels.</summary>
@@ -44,14 +46,14 @@ internal sealed class Layer(int width, int height)
     /// <param name="y">The row.</param>
     /// <returns>True when the part covers it.</returns>
     public bool Has(int x, int y)
-        => x >= 0 && y >= 0 && x < Width && y < Height && material[(y * Width) + x] != 0;
+        => Covers(x + margin, y);
 
     /// <summary>Gets the material at a pixel.</summary>
     /// <param name="x">The column.</param>
     /// <param name="y">The row.</param>
     /// <returns>The material number, 0 when there is none.</returns>
     public int At(int x, int y)
-        => x >= 0 && y >= 0 && x < Width && y < Height ? material[(y * Width) + x] : 0;
+        => Material(x + margin, y);
 
     /// <summary>Paints one pixel.</summary>
     /// <param name="x">The column.</param>
@@ -60,13 +62,15 @@ internal sealed class Layer(int width, int height)
     /// <param name="pixelTone">The tone, or <see cref="Tone.Auto" /> to shade it by its place.</param>
     public void Set(int x, int y, int mat, Tone pixelTone = Tone.Auto)
     {
-        if (x < 0 || y < 0 || x >= Width || y >= Height)
+        x += margin;
+
+        if (x < 0 || y < 0 || x >= stride || y >= Height)
         {
             return;
         }
 
-        material[(y * Width) + x] = (byte)mat;
-        tone[(y * Width) + x] = (sbyte)pixelTone;
+        material[(y * stride) + x] = (byte)mat;
+        tone[(y * stride) + x] = (sbyte)pixelTone;
 
         if (mat != 0)
         {
@@ -308,9 +312,9 @@ internal sealed class Layer(int width, int height)
         {
             for (int y = Math.Max(0, minY - 1); y <= Math.Min(Height - 1, maxY + 1); y++)
             {
-                for (int x = Math.Max(0, minX - 1); x <= Math.Min(Width - 1, maxX + 1); x++)
+                for (int x = Math.Max(0, minX - 1); x <= Math.Min(stride - 1, maxX + 1); x++)
                 {
-                    if (y == Seam || Has(x, y) || !(Has(x - 1, y) || Has(x + 1, y) || Has(x, y - 1) || Has(x, y + 1)))
+                    if (y == Seam || Covers(x, y) || !(Covers(x - 1, y) || Covers(x + 1, y) || Covers(x, y - 1) || Covers(x, y + 1)))
                     {
                         continue;
                     }
@@ -326,19 +330,19 @@ internal sealed class Layer(int width, int height)
         {
             for (int x = minX; x <= maxX; x++)
             {
-                int mat = material[(y * Width) + x];
+                int mat = material[(y * stride) + x];
 
                 if (mat == 0)
                 {
                     continue;
                 }
 
-                Tone pixelTone = (Tone)tone[(y * Width) + x];
+                Tone pixelTone = (Tone)tone[(y * stride) + x];
 
                 if (pixelTone == Tone.Auto)
                 {
-                    bool lit = !Has(x - 1, y) || !Has(x, y - 1);
-                    bool shaded = !Has(x + 1, y) || !Has(x, y + 1);
+                    bool lit = !Covers(x - 1, y) || !Covers(x, y - 1);
+                    bool shaded = !Covers(x + 1, y) || !Covers(x, y + 1);
                     pixelTone = !bevel || lit == shaded ? Tone.Mid : lit ? Tone.Light : Tone.Dark;
                 }
 
@@ -347,10 +351,16 @@ internal sealed class Layer(int width, int height)
         }
     }
 
+    private bool Covers(int x, int y)
+        => Material(x, y) != 0;
+
+    private int Material(int x, int y)
+        => x >= 0 && y >= 0 && x < stride && y < Height ? material[(y * stride) + x] : 0;
+
     private Rgba EdgeAt(int x, int y)
     {
-        int shaded = Has(x, y - 1) ? At(x, y - 1) : At(x - 1, y);
+        int shaded = Covers(x, y - 1) ? Material(x, y - 1) : Material(x - 1, y);
 
-        return shaded != 0 ? ramps[shaded].Line : ramps[Has(x, y + 1) ? At(x, y + 1) : At(x + 1, y)].Soft;
+        return shaded != 0 ? ramps[shaded].Line : ramps[Covers(x, y + 1) ? Material(x, y + 1) : Material(x + 1, y)].Soft;
     }
 }

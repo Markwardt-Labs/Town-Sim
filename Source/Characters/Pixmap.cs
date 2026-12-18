@@ -65,6 +65,22 @@ internal sealed class Pixmap(int width, int height)
         return result;
     }
 
+    /// <summary>Makes a copy of some columns of the canvas.</summary>
+    /// <param name="left">The first column.</param>
+    /// <param name="columns">How many columns.</param>
+    /// <returns>The copy, as high as this canvas.</returns>
+    public Pixmap Cropped(int left, int columns)
+    {
+        Pixmap result = new(columns, Height);
+
+        for (int y = 0; y < Height; y++)
+        {
+            Buffer.BlockCopy(Pixels, ((y * Width) + left) * 4, result.Pixels, y * columns * 4, columns * 4);
+        }
+
+        return result;
+    }
+
     /// <summary>Copies the whole canvas into a larger one.</summary>
     /// <param name="target">The canvas to copy into.</param>
     /// <param name="left">The column in the target of this canvas's left edge.</param>

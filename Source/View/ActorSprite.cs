@@ -400,10 +400,10 @@ internal sealed partial class ActorSprite : Node2D
         bool tucked = current == "sleep" && status.Tucked;
 
         body.Texture = strip;
-        body.RegionRect = new Rect2(frame * 16, (int)view * 32, 16, 32);
+        body.RegionRect = new Rect2(frame * CharacterStrip.CellWidth, (int)view * 32, CharacterStrip.CellWidth, 32);
 
         // A knocked out or sleeping figure is painted standing and laid on its side, head to the left, about the middle of its cell.
-        body.Offset = lying ? new Vector2(-8, -16) : new Vector2(-8, -31 - rise);
+        body.Offset = lying ? new Vector2(-8 - CharacterStrip.Margin, -16) : new Vector2(-8 - CharacterStrip.Margin, -31 - rise);
         body.Position = lying ? new Vector2(0, -8 - status.Lift) : Vector2.Zero;
         body.RotationDegrees = lying ? -90 : 0;
 
@@ -411,8 +411,8 @@ internal sealed partial class ActorSprite : Node2D
         if (tucked)
         {
             int shown = anchors.HeadY + 12;
-            body.RegionRect = new Rect2(frame * 16, 0, 16, shown);
-            body.Offset = new Vector2(-8, -14 - shown);
+            body.RegionRect = new Rect2(frame * CharacterStrip.CellWidth, 0, CharacterStrip.CellWidth, shown);
+            body.Offset = new Vector2(-8 - CharacterStrip.Margin, -14 - shown);
             body.Position = Vector2.Zero;
             body.RotationDegrees = 0;
         }

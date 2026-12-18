@@ -159,7 +159,7 @@ internal sealed class ArmPainter(TopPainter tops)
     {
         Ramp cloth = tops.SleeveRamp(s);
         Ramp skinRamp = far ? s.Palette.Skin.Dimmed() : s.Palette.Skin;
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int skin = l.Register(skinRamp);
         int sleeve = l.Register(far ? cloth.Dimmed() : cloth);
         int cuff = l.Register(Ramp.Flat(far ? cloth.Line : cloth.Dark) with { Line = cloth.Line });

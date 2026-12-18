@@ -8,7 +8,7 @@ internal sealed class FacePainter
     /// <returns>The head layer.</returns>
     public Layer Head(Scene s)
     {
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int skin = l.Register(s.Palette.Skin);
         l.Stamp(s.View == Facing.Side ? s.Head.Side : s.Head.Front, s.HeadX, s.HeadY + s.Head.Top, _ => (skin, Tone.Mid));
 
@@ -43,7 +43,7 @@ internal sealed class FacePainter
             return null;
         }
 
-        Layer l = new(16, 32);
+        Layer l = new(16, 32, CharacterStrip.Margin);
         int eyeY = s.HeadY + s.Rig.EyeRow;
         int brow = l.Register(Ramp.Flat(s.Palette.Brow));
 

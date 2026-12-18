@@ -50,7 +50,7 @@ internal sealed class Figure
     public FigureFrame Draw(Pose pose, Facing view, string? tool = null, bool turned = false)
     {
         Scene s = new(appearance, rig, palette, pose, view, heads, turned);
-        Pixmap canvas = new(16, 32);
+        Pixmap canvas = new(CharacterStrip.CellWidth, 32);
         bool side = view == Facing.Side;
         bool back = view == Facing.Back;
 
@@ -136,7 +136,7 @@ internal sealed class Figure
             {
                 for (int x = fx; x <= fx + 1; x++)
                 {
-                    Rgba fist = canvas.Get(x, y);
+                    Rgba fist = canvas.Get(x + CharacterStrip.Margin, y);
 
                     if (!fist.IsClear)
                     {

@@ -283,6 +283,31 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         farmer.Animation.ShouldNotBe("cheer");
     }
 
+    /// <summary>Walking or turning to a task ends a gesture for good, so it does not start up again once they stop.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task MovingOrActingEndsAGesture()
+    {
+        game.Stand(player, TestAt.Of("settlement", 14, 34));
+        await Settle();
+        ActorSprite farmer = screen.All<ActorSprite>().Single(actor => actor.Position.DistanceTo(new Vector2(player.X * 16, (player.Y * 16) + 2)) < 1);
+
+        foreach (Action<bool> interrupt in new Action<bool>[] { on => player.Moving = on, on => player.Act = on ? PlayerAct.Using : PlayerAct.None, on => player.Activity = on ? PlayerActivity.Swinging : PlayerActivity.Idle })
+        {
+            session.Pending.Add(new SimEvent { Kind = SimEventKind.Emote, Text = player.Id, Value = 0 });
+            Tick();
+            farmer.Animation.ShouldBe("wave");
+
+            interrupt(true);
+            Tick();
+            farmer.Animation.ShouldNotBe("wave");
+
+            interrupt(false);
+            Pass(0.5f);
+            farmer.Animation.ShouldNotBe("wave", "it is over, not paused");
+        }
+    }
+
     /// <summary>In a scene the talk shows whoever speaks, is out of the way while people walk and gesture, and offers gestures to answer a question.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

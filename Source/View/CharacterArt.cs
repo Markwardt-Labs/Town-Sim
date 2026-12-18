@@ -62,7 +62,7 @@ internal sealed class CharacterArt(ICharacterPainter painter) : ICharacterArt
         if (!strips.TryGetValue(key, out (ImageTexture Texture, CharacterStrip Data) made))
         {
             CharacterStrip strip = painter.Paint(appearance, name, dye);
-            Image image = Image.CreateFromData(strip.Frames * 16, 4 * 32, false, Image.Format.Rgba8, strip.Pixels);
+            Image image = Image.CreateFromData(strip.Frames * CharacterStrip.CellWidth, 4 * 32, false, Image.Format.Rgba8, strip.Wide);
             strips[key] = made = (ImageTexture.CreateFromImage(image), strip);
         }
 

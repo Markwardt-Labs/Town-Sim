@@ -32,6 +32,33 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>No animation reaches the outermost column of its cell, so nothing a pose throws out wide is cut off.</summary>
+    [Test]
+    public void NoPoseIsCutOffAtTheSides()
+    {
+        int width = CharacterStrip.CellWidth;
+
+        foreach (AnimationInfo info in painter.Animations)
+        {
+            CharacterStrip strip = painter.Paint(appearance, info.Name);
+            int widest = 0;
+
+            for (int y = 0; y < 128; y++)
+            {
+                for (int x = 0; x < strip.Frames * width; x++)
+                {
+                    if (strip.Wide[(((y * strip.Frames * width) + x) * 4) + 3] != 0)
+                    {
+                        int column = x % width;
+                        widest = Math.Max(widest, Math.Max(CharacterStrip.Margin - column, column - (CharacterStrip.Margin + 15)));
+                    }
+                }
+            }
+
+            widest.ShouldBeLessThan(CharacterStrip.Margin, info.Name + " reaches the edge of its cell");
+        }
+    }
+
     /// <summary>The catalog has every animation with the frame count, rate and looping it was specified with.</summary>
     [Test]
     public void CatalogMatchesTheSpecification()
