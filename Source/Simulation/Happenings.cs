@@ -30,6 +30,8 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
     /// <inheritdoc />
     public void NewDay(ISimContext context)
     {
+        Linger(context);
+
         if (context.State.World.Day < firstDay || context.Random.Next(100) >= chance)
         {
             return;
@@ -81,6 +83,45 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
             && !context.Catalog.Obstacles.Any(obstacle => obstacle.Area == happening.Area && !world.Cleared.Contains(obstacle.Id));
     }
 
+    private int Bring(ISimContext context, HappeningInfo happening, Zone zone)
+    {
+        int found = 0;
+
+        foreach (HappeningBeast beast in happening.Beasts)
+        {
+            int came = combat.Scatter(context, beast.Kind, zone.Map, beast.Count, zone.Id);
+            found += came;
+
+            if (beast.Champion && came > 0)
+            {
+                combat.Promote(context.State.Enemies[^1]);
+            }
+        }
+
+        return found;
+    }
+
+    private void Linger(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+
+        foreach ((string id, int until) in world.Lingering.ToList())
+        {
+            HappeningInfo? happening = context.Catalog.Happenings.FirstOrDefault(found => found.Id == id);
+
+            if (happening is null || until < world.Day)
+            {
+                world.Lingering.Remove(id);
+                continue;
+            }
+
+            if (world.Happened.GetValueOrDefault(id) != world.Day && context.State.ZoneOf(happening.Area) is { } zone && Bring(context, happening, zone) > 0)
+            {
+                context.Announce(happening.Lingering ?? happening.Text);
+            }
+        }
+    }
+
     private bool Happen(ISimContext context, HappeningInfo happening)
     {
         if (context.State.ZoneOf(happening.Area) is not { } zone)
@@ -95,16 +136,7 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
             found += landing.Place(context, zone, spawn.Count, () => new MapObject { Kind = spawn.Kind, Item = spawn.Items[context.Random.Next(spawn.Items.Count)], Health = spawn.Health }, happening.Clustered);
         }
 
-        foreach (HappeningBeast beast in happening.Beasts)
-        {
-            int came = combat.Scatter(context, beast.Kind, zone.Map, beast.Count, zone.Id);
-            found += came;
-
-            if (beast.Champion && came > 0)
-            {
-                combat.Promote(context.State.Enemies[^1]);
-            }
-        }
+        found += Bring(context, happening, zone);
 
         if (happening.Parcel is { } parcel && context.State.World.LettersToday < 3)
         {
@@ -126,6 +158,12 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
         }
 
         context.State.World.Happened[happening.Id] = context.State.World.Day;
+
+        if (happening.Lingers > 0)
+        {
+            context.State.World.Lingering[happening.Id] = context.State.World.Day + happening.Lingers;
+        }
+
         context.State.World.EncountersToday++;
         context.Announce(happening.Text);
         return true;

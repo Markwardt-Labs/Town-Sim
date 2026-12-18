@@ -29,6 +29,9 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
             happening.Text.Contains('\u2014').ShouldBeFalse(happening.Id);
             (happening.Spawns.Count + happening.Beasts.Count + (happening.Parcel is null ? 0 : 1)).ShouldBeGreaterThan(0, happening.Id);
 
+            (happening.Lingers > 0).ShouldBe(happening.Lingering is not null, happening.Id);
+            (happening.Lingers == 0 || happening.Beasts.Count > 0).ShouldBeTrue(happening.Id);
+
             if (happening.Voice is { } voice)
             {
                 catalog.Villagers.ShouldContain(villager => villager.Id == voice.Villager, happening.Id);
@@ -140,6 +143,31 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         game.Services.Happenings.Run(game.Context, "comet_night").ShouldBeFalse();
         game.World.Day = 44;
         game.Services.Happenings.Run(game.Context, "comet_night").ShouldBeTrue();
+    }
+
+    /// <summary>A pack lingers: its enemies come again on the next mornings, then no more, without counting as new happenings.</summary>
+    [Test]
+    public void APackLingersForDays()
+    {
+        game.World.Day = 90;
+        game.World.Weather = Weather.Sunny;
+        game.State.Enemies.Clear();
+        game.Services.Happenings.Run(game.Context, "wolf_pack").ShouldBeTrue();
+        game.World.Lingering["wolf_pack"].ShouldBe(93);
+
+        int wolves = game.State.Enemies.Count(enemy => enemy.Kind == "frost_wolf");
+        game.State.Enemies.Clear();
+        game.World.Day = 91;
+        game.World.EncountersToday = 0;
+        game.Services.Happenings.NewDay(game.Context);
+        game.State.Enemies.Count(enemy => enemy.Kind == "frost_wolf").ShouldBeGreaterThanOrEqualTo(wolves);
+        game.Messages.ShouldContain("The wolf pack still prowls Frostpeak.");
+
+        game.State.Enemies.Clear();
+        game.World.Day = 94;
+        game.Services.Happenings.NewDay(game.Context);
+        game.World.Lingering.ShouldNotContainKey("wolf_pack");
+        game.State.Enemies.Count(enemy => enemy.Kind == "frost_wolf").ShouldBe(0);
     }
 
     /// <summary>A parcel happening has the courier bring a letter with its gift, once.</summary>

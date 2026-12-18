@@ -15,6 +15,12 @@ internal sealed record HappeningInfo
     /// <summary>Gets how likely it is next to the others that can happen.</summary>
     public int Weight { get; init; } = 2;
 
+    /// <summary>Gets for how many more mornings its enemies come again after the first, or none.</summary>
+    public int Lingers { get; init; }
+
+    /// <summary>Gets the news when its enemies come again, or null for a happening that does not linger.</summary>
+    public string? Lingering { get; init; }
+
     /// <summary>Gets how many days must pass before it can happen again.</summary>
     public int Rest { get; init; } = 12;
 
