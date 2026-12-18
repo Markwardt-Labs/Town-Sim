@@ -114,6 +114,9 @@ internal sealed record Pose
     /// <summary>Gets a value indicating whether the feet are stepping, so that seen from the front or behind a foot moving toward the viewer comes down and shows more of itself, and one moving away rises.</summary>
     public bool Steps { get; init; }
 
+    /// <summary>Gets a value indicating whether this is a step of a walk, run or sprint, whose body never sinks toward its feet, since that would draw the legs up into the torso.</summary>
+    public bool Gait { get; init; }
+
     /// <summary>Gets a value indicating whether hanging arms that swing do so gently, as in a walk, seen from the front or behind.</summary>
     public bool Stroll { get; init; }
 

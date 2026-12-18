@@ -26,6 +26,7 @@ internal sealed class Scene
         Pose = pose;
         View = view;
         Crouch = (int)MathF.Round((view == Facing.Side ? pose.ProfileCrouch : null) ?? pose.Crouch);
+        Crouch = pose.Gait && pose.Mode != BodyMode.Sitting ? Math.Min(Crouch, 0) : Crouch;
         float depth = view switch { Facing.Front => 0.5f, Facing.Back => -0.5f, _ => 0f };
         // A profile's legs are longer than a front view's. A sitter's hips stay on the seat, so there the upper body comes down instead.
         int rise = view == Facing.Side ? rig.ProfileRise : 0;

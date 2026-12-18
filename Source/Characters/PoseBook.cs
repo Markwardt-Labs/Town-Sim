@@ -102,16 +102,17 @@ internal sealed class PoseBook
     private Pose Passing()
         => new() { FootR = V(0f, 0f), FootL = V(0f, 0f) };
 
-    // Seen from the front and behind the feet step forward and back, and each arm swings whole from the shoulder against its leg.
+    // Seen from the front and behind the feet step forward and back, and each arm swings whole from the shoulder against its leg. The body rises a row on each stride, as far as the foot that comes up, so that no leg is drawn up into the torso.
     private Pose Stride(float lead)
         => new()
         {
             FootR = V(3f * lead, 0f),
             FootL = V(-3f * lead, 0f),
             Steps = true,
+            Gait = true,
             HandR = V(-3f * lead, -5f),
             HandL = V(3f * lead, -5f),
-            Crouch = 1f,
+            Crouch = -1f,
             Sway = -lead,
         };
 
@@ -179,14 +180,14 @@ internal sealed class PoseBook
 
         Pose spring = Stride(lead) with
         {
-            Crouch = 2f,
+            Crouch = -1f,
             // The arm nearer the viewer is the one tucked up with its fist at the hip: the forward one from the front.
             TuckR = !right,
             TuckL = right,
         };
 
         // Seen from behind the spring is off the ground, with the body a pixel higher than from the front, and the arms swing at the sides, never in over the back.
-        return spring with { FromBehind = spring with { Crouch = 1f, FootR = Airborne(spring.FootR), FootL = Airborne(spring.FootL), TuckR = false, TuckL = false } };
+        return spring with { FromBehind = spring with { Crouch = -1f, FootR = Airborne(spring.FootR), FootL = Airborne(spring.FootL), TuckR = false, TuckL = false } };
     }
 
     // The foot that was bearing the weight comes a little off the ground, and the other is tucked higher.
@@ -239,7 +240,7 @@ internal sealed class PoseBook
         };
 
     private Pose Running(Vec3 footR, Vec3 footL, float crouch, float sway)
-        => new() { FootR = footR, FootL = footL, Crouch = crouch, Lean = 1f, ProfileLean = 2f, HeadF = 1f, Sway = sway };
+        => new() { FootR = footR, FootL = footL, Crouch = crouch, Gait = true, Lean = 1f, ProfileLean = 2f, HeadF = 1f, Sway = sway };
 
     // A foot planted to take a blow, set out to the side of where it stands.
     private static Vec3 Planted(float forward, float spread)

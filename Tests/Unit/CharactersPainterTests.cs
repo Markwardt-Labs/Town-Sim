@@ -96,6 +96,54 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>In a walk, run or sprint the body never sinks toward its feet, so no leg is drawn up into the torso, and when it rises a row nothing of it, hair included, is cut off at the top of the cell.</summary>
+    [Test]
+    public void AGaitNeverSinksTheBodyAndNothingIsCutOffAbove()
+    {
+        int tunic = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Tunic");
+
+        foreach (BodyType body in Enum.GetValues<BodyType>())
+        {
+            foreach (bool child in (bool[])[false, true])
+            {
+                for (int style = 0; style < Wardrobe.Hairs.Count; style++)
+                {
+                    Appearance look = appearance with { Body = body, Child = child, Hair = style, Outfit = tunic, OutfitVariant = 0 };
+                    CharacterStrip idle = painter.Paint(look, "idle");
+
+                    int Top(CharacterStrip strip, Direction direction, int frame)
+                    {
+                        byte[] cell = Cell(strip, (int)direction, frame);
+
+                        return Enumerable.Range(0, 32).First(y => Enumerable.Range(0, 16).Any(x => !PixelAt(cell, x, y).IsClear));
+                    }
+
+                    foreach (string animation in (string[])["walk", "run", "sprint"])
+                    {
+                        CharacterStrip strip = painter.Paint(look, animation);
+
+                        foreach (Direction direction in Enum.GetValues<Direction>())
+                        {
+                            int stand = idle.Anchors[(int)direction * idle.Frames].HeadY;
+
+                            for (int frame = 0; frame < strip.Frames; frame++)
+                            {
+                                int rise = stand - strip.Anchors[((int)direction * strip.Frames) + frame].HeadY;
+                                string where = $"{body} {child} hair {style} {animation} {direction} {frame}";
+                                rise.ShouldBeGreaterThanOrEqualTo(0, where);
+
+                                if (rise > 0 && direction != Direction.Right && direction != Direction.Left)
+                                {
+                                    Top(strip, direction, frame).ShouldBe(Top(idle, direction, 0) - rise, where);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>No animation reaches the outermost column of its cell, so nothing a pose throws out wide is cut off.</summary>
     [Test]
     public void NoPoseIsCutOffAtTheSides()
@@ -1542,11 +1590,11 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
                     for (int frame = 0; frame < strip.Frames; frame++)
                     {
-                        // A stride dips the body a row.
+                        // A stride raises the body a row from the front.
                         int y = eyeY + (frame % 2);
                         byte[] front = Cell(strip, (int)Direction.Down, frame);
-                        PixelAt(front, 5, y).ShouldBe(Rgba.Parse("ffffff"), $"hair {style} {body} {frame}");
-                        PixelAt(front, 10, y).ShouldBe(Rgba.Parse("ffffff"), $"hair {style} {body} {frame}");
+                        PixelAt(front, 5, eyeY - (frame % 2)).ShouldBe(Rgba.Parse("ffffff"), $"hair {style} {body} {frame}");
+                        PixelAt(front, 10, eyeY - (frame % 2)).ShouldBe(Rgba.Parse("ffffff"), $"hair {style} {body} {frame}");
                         PixelAt(Cell(strip, (int)Direction.Right, frame), 8, y).ShouldBe(Rgba.Parse("ffffff"), $"hair {style} {body} {frame}");
                     }
                 }

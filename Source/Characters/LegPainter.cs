@@ -38,6 +38,9 @@ internal sealed class LegPainter
         // Going away the foot only comes up a little, or the leg looks kicked back behind the body.
         lift = s.View == Facing.Back ? MathF.Min(lift, 2f) : lift;
 
+        // The body never sinks toward its feet in a gait, so a foot comes up only as far as the body rises, or the leg would be drawn up into the torso.
+        lift = s.Pose.Gait && !seated ? MathF.Min(lift, -s.Crouch) : lift;
+
         return ((x, hipY), (x + (sign * foot.S), groundY - lift));
     }
 
