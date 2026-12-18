@@ -210,6 +210,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the day each happening last took place on, by identifier.</summary>
     public Dictionary<string, int> Happened { get; set; } = [];
 
+    /// <summary>Gets or sets what the underground floors are like today, by identifier, or empty for nothing in particular.</summary>
+    public string Delve { get; set; } = "";
+
     /// <summary>Gets or sets the last morning each lingering happening's enemies come on, by identifier.</summary>
     public Dictionary<string, int> Lingering { get; set; } = [];
 

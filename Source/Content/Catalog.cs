@@ -232,6 +232,9 @@ internal interface ICatalog
     /// <summary>Gets everything that may turn up on a random day.</summary>
     IReadOnlyList<HappeningInfo> Happenings { get; }
 
+    /// <summary>Gets what the underground floors may be like on a given day.</summary>
+    IReadOnlyList<DelveInfo> Delves { get; }
+
     /// <summary>Gets the enemies that roam each area every day.</summary>
     IReadOnlyList<PopulationInfo> Populations { get; }
 

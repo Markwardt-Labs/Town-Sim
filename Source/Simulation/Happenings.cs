@@ -7,6 +7,11 @@ internal interface IHappenings
     /// <param name="context">The game.</param>
     void NewDay(ISimContext context);
 
+    /// <summary>Lays the day's condition over an underground floor as it is made: extra ore or enemies on the floors it touches.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="floor">The new floor.</param>
+    void Delve(ISimContext context, MapState floor);
+
     /// <summary>Lists what could happen today: what the season, the weather, the places the players can get to and how long ago it last happened allow.</summary>
     /// <param name="context">The game.</param>
     /// <returns>The happenings.</returns>
@@ -24,6 +29,7 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
 {
     private readonly int chance = 55;
     private readonly int another = 20;
+    private readonly int delveChance = 40;
     private readonly int firstDay = 2;
     private readonly int most = 3;
 
@@ -31,6 +37,7 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
     public void NewDay(ISimContext context)
     {
         Linger(context);
+        Choose(context);
 
         if (context.State.World.Day < firstDay || context.Random.Next(100) >= chance)
         {
@@ -54,6 +61,32 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
             happened++;
         }
         while (happened < 2 && context.Random.Next(100) < another);
+    }
+
+    /// <inheritdoc />
+    public void Delve(ISimContext context, MapState floor)
+    {
+        string kind = floor.Id.IsMine ? "mine" : floor.Id.IsBarrow ? "barrow" : "vault";
+
+        if (context.Catalog.Delves.FirstOrDefault(found => found.Id == context.State.World.Delve && found.Floors == kind) is not { } delve)
+        {
+            return;
+        }
+
+        Zone zone = new(floor, floor.Id);
+
+        foreach (HappeningSpawn spawn in delve.Spawns)
+        {
+            landing.Place(context, zone, spawn.Count, () => new MapObject { Kind = spawn.Kind, Item = spawn.Items[context.Random.Next(spawn.Items.Count)], Health = spawn.Health }, true);
+        }
+
+        foreach (HappeningBeast beast in delve.Beasts)
+        {
+            if (combat.Scatter(context, beast.Kind, floor, beast.Count, floor.Id) > 0 && beast.Champion)
+            {
+                combat.Promote(context.State.Enemies[^1]);
+            }
+        }
     }
 
     /// <inheritdoc />
@@ -81,6 +114,23 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
         // News of something where nobody can get to would only puzzle the players.
         return context.State.ZoneOf(happening.Area) is not null
             && !context.Catalog.Obstacles.Any(obstacle => obstacle.Area == happening.Area && !world.Cleared.Contains(obstacle.Id));
+    }
+
+    private void Choose(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+        world.Delve = "";
+
+        if (world.Day < firstDay || context.Random.Next(100) >= delveChance)
+        {
+            return;
+        }
+
+        IReadOnlyList<DelveInfo> delves = context.Catalog.Delves;
+        int pick = context.Random.Next(delves.Sum(delve => delve.Weight));
+        DelveInfo chosen = delves.First(delve => (pick -= delve.Weight) < 0);
+        world.Delve = chosen.Id;
+        context.Announce(chosen.Text);
     }
 
     private int Bring(ISimContext context, HappeningInfo happening, Zone zone)

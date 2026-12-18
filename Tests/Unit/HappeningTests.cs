@@ -170,6 +170,56 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         game.State.Enemies.Count(enemy => enemy.Kind == "frost_wolf").ShouldBe(0);
     }
 
+    /// <summary>Every underground condition names real ore, enemies and floors.</summary>
+    [Test]
+    public void EveryDelveIsSound()
+    {
+        catalog.Delves.Select(delve => delve.Id).ShouldBeUnique();
+
+        foreach (DelveInfo delve in catalog.Delves)
+        {
+            delve.Floors.ShouldBeOneOf("mine", "barrow", "vault");
+            (delve.Spawns.Count + delve.Beasts.Count).ShouldBeGreaterThan(0, delve.Id);
+            delve.Beasts.ShouldAllBe(beast => catalog.Enemies.ContainsKey(beast.Kind), delve.Id);
+            delve.Text.Contains('\u2014').ShouldBeFalse(delve.Id);
+        }
+
+        catalog.Delves.Select(delve => delve.Floors).Distinct().Count().ShouldBe(3);
+    }
+
+    /// <summary>The day's condition shapes the floors it touches as they are made, and leaves the others alone.</summary>
+    [Test]
+    public void ADelveShapesTheFloorsItTouches()
+    {
+        game.World.Delve = "restless_tombs";
+        MapState barrow = game.Services.Actions.Map(game.Context, "barrow1");
+        game.State.Enemies.Count(enemy => enemy.Map == barrow.Id && enemy.Kind == "mummy").ShouldBeGreaterThanOrEqualTo(4);
+        game.State.Enemies.ShouldContain(enemy => enemy.Map == barrow.Id && enemy.Kind == "mummy" && enemy.Champion);
+
+        game.World.Delve = "rich_seam";
+        MapState mine = game.Services.Actions.Map(game.Context, "mine1");
+        mine.Objects.Count(pair => pair.Value.Kind == ObjectKind.Ore && pair.Value.Item is "ore_gold" or "ore_iron").ShouldBeGreaterThan(5);
+    }
+
+    /// <summary>Some mornings the underground has a condition, announced, and others it has none.</summary>
+    [Test]
+    public void SomeMorningsTheDeepsAreDifferent()
+    {
+        HashSet<string> seen = [];
+        int none = 0;
+
+        for (int day = 3; day < 200; day++)
+        {
+            game.World.Day = day;
+            game.Services.Happenings.NewDay(game.Context);
+            seen.Add(game.World.Delve);
+            none += game.World.Delve.Length == 0 ? 1 : 0;
+        }
+
+        seen.Count.ShouldBeGreaterThanOrEqualTo(8);
+        none.ShouldBeGreaterThan(40);
+    }
+
     /// <summary>A parcel happening has the courier bring a letter with its gift, once.</summary>
     [Test]
     public void AParcelBringsALetter()
