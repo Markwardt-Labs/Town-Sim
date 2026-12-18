@@ -74,9 +74,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         game.Arrive("orrin");
         game.World.Cleared.Add("rockfall");
         game.World.Money = 900;
-        player.Inventory.Add(game.Services.Catalog.Items["stone"], 100);
-        player.Inventory.Add(game.Services.Catalog.Items["wood"], 40);
-        player.Inventory.Add(game.Services.Catalog.Items["iron_bar"], 2);
+        game.Stock(player, "hollowfall");
         game.Send(player, CommandKind.Interact, TestAt.Edge("highlands", 42, 20));
 
         game.World.Cleared.ShouldContain("hollowfall");

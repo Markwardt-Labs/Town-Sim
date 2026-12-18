@@ -45,9 +45,7 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
         game.World.Cleared.Add("rockfall");
 
         game.World.Money = 2500;
-        Carry("coal", 40);
-        Carry("wood", 80);
-        Carry("gold_bar", 2);
+        game.Stock(player, "icefall");
         game.Stand(player, TestAt.Edge("highlands", 21, 2), "highlands");
         game.Send(player, CommandKind.Interact, ice);
 

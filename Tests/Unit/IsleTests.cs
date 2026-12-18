@@ -84,9 +84,7 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
 
         game.Arrive("finn");
         game.World.Money = 2000;
-        player.Inventory.Add(game.Services.Catalog.Items["wood"], 80);
-        player.Inventory.Add(game.Services.Catalog.Items["iron_bar"], 5);
-        player.Inventory.Add(game.Services.Catalog.Items["cloth"], 2);
+        game.Stock(player, "skiff");
         game.Send(player, CommandKind.Interact, hull);
 
         game.World.Cleared.ShouldContain("skiff");

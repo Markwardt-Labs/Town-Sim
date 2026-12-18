@@ -1919,6 +1919,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 Gather(context, "wood", (player.Enchanted("heartwood") ? wood * 3 / 2 : wood) + (context.State.World.Books.Contains("almanac") ? 2 : 0), map, x, y);
                 library.Seek(context, player, "almanac");
                 skills.Practice(context, player, SkillKind.Foraging, 12);
+                context.Windfall(map, ObjectKind.Tree, x, y);
 
                 bool forester = player.Perks.Contains("forester");
 

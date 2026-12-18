@@ -231,6 +231,8 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
         ProjectInfo project = game.Services.Catalog.Projects.Single(known => known.Id == "greenhouse");
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 500);
         player.Inventory.Add(game.Services.Catalog.Items["stone"], 500);
+        player.Inventory.Add(game.Services.Catalog.Items["plank"], 500);
+        player.Inventory.Add(game.Services.Catalog.Items["brick"], 500);
 
         game.Send(player, CommandKind.Deposit, text: "greenhouse", target: "wood", number: 5);
         game.World.Sites["greenhouse"].Delivered["wood"].ShouldBe(5);
@@ -242,6 +244,8 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
 
         game.Send(player, CommandKind.Deposit, text: "greenhouse", target: "gold");
         game.Send(player, CommandKind.Deposit, text: "greenhouse", target: "stone");
+        game.Send(player, CommandKind.Deposit, text: "greenhouse", target: "plank");
+        game.Send(player, CommandKind.Deposit, text: "greenhouse", target: "brick");
 
         game.World.Projects.ShouldContain("greenhouse");
         game.World.Sites.ShouldNotContainKey("greenhouse");
@@ -301,8 +305,12 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
         Begin("tavern");
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 999);
         player.Inventory.Add(game.Services.Catalog.Items["stone"], 999);
+        player.Inventory.Add(game.Services.Catalog.Items["plank"], 999);
+        player.Inventory.Add(game.Services.Catalog.Items["brick"], 999);
         game.Send(player, CommandKind.Deposit, text: "tavern", target: "wood");
         game.Send(player, CommandKind.Deposit, text: "tavern", target: "stone");
+        game.Send(player, CommandKind.Deposit, text: "tavern", target: "plank");
+        game.Send(player, CommandKind.Deposit, text: "tavern", target: "brick");
         game.Send(player, CommandKind.Deposit, text: "tavern", target: "gold");
         BuildingState tavern = game.Farm.Buildings.Single(building => building.Id == "tavern");
         Cell chosen = Elsewhere("tavern", new Cell(tavern.X, tavern.Y));

@@ -39,9 +39,7 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
 
         game.Arrive("orrin");
         game.World.Money = 3000;
-        game.Context.Give(player, "stone", 100);
-        game.Context.Give(player, "iron_bar", 5);
-        game.Context.Give(player, "bomb", 6);
+        game.Stock(player, "craterpath");
         game.Stand(player, TestAt.Edge("isle", 41, 18), "isle");
         game.Send(player, CommandKind.Interact, barrier);
 

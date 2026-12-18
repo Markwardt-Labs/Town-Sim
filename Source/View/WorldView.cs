@@ -21,7 +21,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, (string Text, Node2D Node)> shows = [];
     private readonly Dictionary<int, (string Sprite, Sprite2D Node)> objects = [];
     // The machines with pictures of themselves at work.
-    private readonly HashSet<string> workshops = ["keg", "preserves_jar", "cheese_press", "mayo_maker", "loom", "seed_maker", "kiln", "fish_smoker", "oil_press", "mill", "cask", "recycling_machine", "potters_wheel", "dye_vat", "steam_cooker", "worm_bin", "compost_bin", "bee_house", "flower_press", "aether_condenser", "salvage_sorter", "drying_rack", "fish_pond", "gem_nursery", "tapper", "mushroom_log", "crab_pot", "bird_house"];
+    private readonly HashSet<string> workshops = ["keg", "preserves_jar", "cheese_press", "mayo_maker", "loom", "seed_maker", "kiln", "sawmill", "fish_smoker", "oil_press", "mill", "cask", "recycling_machine", "potters_wheel", "dye_vat", "steam_cooker", "worm_bin", "compost_bin", "bee_house", "flower_press", "aether_condenser", "salvage_sorter", "drying_rack", "fish_pond", "gem_nursery", "tapper", "mushroom_log", "crab_pot", "bird_house"];
     private readonly Dictionary<string, int> looks = [];
     private readonly Dictionary<int, Sprite2D> floating = [];
     private readonly HashSet<int> tufts = [];

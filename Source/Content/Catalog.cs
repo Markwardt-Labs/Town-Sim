@@ -238,6 +238,9 @@ internal interface ICatalog
     /// <summary>Gets the enemies that roam each area every day.</summary>
     IReadOnlyList<PopulationInfo> Populations { get; }
 
+    /// <summary>Gets where the finer materials come from when trees are felled and rocks are broken.</summary>
+    IReadOnlyList<SourceInfo> Sources { get; }
+
     /// <summary>Gets the kind of country each area where trees grow wild is, by the area's identifier.</summary>
     IReadOnlyDictionary<string, BiomeInfo> Biomes { get; }
 
@@ -422,6 +425,13 @@ internal sealed partial class Catalog : ICatalog
         Add("copper_bar", "Copper Bar", ItemKind.Resource, 60);
         Add("iron_bar", "Iron Bar", ItemKind.Resource, 120);
         Add("gold_bar", "Gold Bar", ItemKind.Resource, 250);
+        Add("plank", "Plank", ItemKind.Resource, 8);
+        Add("brick", "Brick", ItemKind.Resource, 10);
+        Add("rope", "Rope", ItemKind.Resource, 12);
+        Add("hardwood", "Hardwood", ItemKind.Resource, 24);
+        Add("granite", "Granite", ItemKind.Resource, 14);
+        Add("steel_bar", "Steel Bar", ItemKind.Resource, 260);
+        Add("frost_bar", "Frost Bar", ItemKind.Resource, 420);
         Add("slime_gel", "Slime Gel", ItemKind.Resource, 8);
         Add("bat_wing", "Bat Wing", ItemKind.Resource, 15);
         Add("bone", "Bone", ItemKind.Resource, 18);
@@ -675,6 +685,7 @@ internal sealed partial class Catalog : ICatalog
             new() { Machine = "tapper", Output = "maple_syrup", Days = 4 },
             new() { Machine = "kiln", Input = "wood", InputCount = 10, Output = "coal", Days = 1 },
             new() { Machine = "kiln", Input = "clay", InputCount = 4, Output = "terracotta_tile", Count = 4, Days = 1 },
+            new() { Machine = "sawmill", Input = "wood", InputCount = 20, Output = "plank", Count = 15, Days = 1 },
             new() { Machine = "potters_wheel", Input = "clay", InputCount = 3, Output = "clay_pot", Days = 1 },
             new() { Machine = "potters_wheel", Input = "kaolin", InputCount = 3, Output = "tea_set", Days = 2 },
         ]);
@@ -699,6 +710,7 @@ internal sealed partial class Catalog : ICatalog
         Add("crab_pot", "Crab Pot", ItemKind.Placeable, 60);
         Add("seed_maker", "Seed Maker", ItemKind.Placeable, 60);
         Add("kiln", "Charcoal Kiln", ItemKind.Placeable, 50);
+        Add("sawmill", "Sawmill", ItemKind.Placeable, 120);
         Add("fish_smoker", "Fish Smoker", ItemKind.Placeable, 70);
         Add("tapper", "Tapper", ItemKind.Placeable, 40);
         Add("flower_bed", "Flower Bed", ItemKind.Placeable, 15);
@@ -1549,6 +1561,9 @@ internal sealed partial class Catalog : ICatalog
             new() { Output = "copper_bar", Ingredients = Cost(("copper_ore", 5), ("coal", 1)), Teacher = "bram" },
             new() { Output = "iron_bar", Ingredients = Cost(("iron_ore", 5), ("coal", 1)), Teacher = "bram" },
             new() { Output = "gold_bar", Ingredients = Cost(("gold_ore", 5), ("coal", 1)), Teacher = "bram" },
+            new() { Output = "brick", Count = 6, Ingredients = Cost(("clay", 6), ("coal", 1)), Teacher = "bram" },
+            new() { Output = "steel_bar", Ingredients = Cost(("iron_bar", 2), ("coal", 4)), Teacher = "bram", Home = 1 },
+            new() { Output = "frost_bar", Ingredients = Cost(("frost_ore", 5), ("steel_bar", 1), ("coal", 3)), Teacher = "bram", Home = 2 },
             new() { Output = "bait", Count = 5, Ingredients = Cost(("slime_gel", 1), ("fiber", 2)), Teacher = "finn" },
             new() { Output = "health_potion", Ingredients = Cost(("mint_herb", 2), ("slime_gel", 2)), Teacher = "elowen" },
             new() { Output = "energy_tonic", Ingredients = Cost(("mint_herb", 1), ("blackberry", 3)), Teacher = "elowen" },
@@ -1602,6 +1617,8 @@ internal sealed partial class Catalog : ICatalog
             new() { Output = "bee_house", Ingredients = Cost(("wood", 30), ("sap", 8), ("iron_bar", 1)), Teacher = "tamsin", Home = 1 },
             new() { Output = "seed_maker", Ingredients = Cost(("wood", 25), ("iron_bar", 1), ("coal", 2)), Teacher = "tamsin", Home = 1 },
             new() { Output = "kiln", Ingredients = Cost(("stone", 40), ("copper_bar", 1)), Teacher = "tamsin" },
+            new() { Output = "rope", Count = 5, Ingredients = Cost(("fiber", 15)), Teacher = "rowan" },
+            new() { Output = "sawmill", Ingredients = Cost(("wood", 40), ("stone", 20), ("copper_bar", 2)), Teacher = "rowan" },
             new() { Output = "tapper", Ingredients = Cost(("wood", 20), ("copper_bar", 2)), Teacher = "tamsin" },
             new() { Output = "fish_smoker", Ingredients = Cost(("wood", 20), ("stone", 20), ("iron_bar", 1)), Teacher = "finn", Home = 1 },
             new() { Output = "crab_pot", Ingredients = Cost(("wood", 25), ("copper_bar", 1)), Teacher = "finn" },
@@ -1819,17 +1836,17 @@ internal sealed partial class Catalog : ICatalog
         Projects =
         [
             new() { Id = "home_1", Name = "Cabin", Description = "Turns your tent into a wooden cabin, which can hold a spouse.", Gold = 500, Materials = Cost(("wood", 60), ("stone", 20)) },
-            new() { Id = "home_2", Name = "Farmhouse", Description = "A roomy farmhouse with a fireplace.", Gold = 3000, Materials = Cost(("wood", 150), ("stone", 100)), Requires = "home_1" },
+            new() { Id = "home_2", Name = "Farmhouse", Description = "A roomy farmhouse with a fireplace.", Gold = 3000, Materials = Cost(("wood", 60), ("plank", 60), ("stone", 40), ("brick", 40)), Requires = "home_1" },
             new() { Id = "well", Name = "Village Well", Description = "Clean water in the square. A village needs one.", Task = "rowan_well", Gold = 600, Materials = Cost(("stone", 60), ("wood", 20)), Site = (27, 26, 2, 2) },
-            new() { Id = "tavern", Name = "Tavern", Description = "A place to gather in the evenings and hold festivals.", Task = "rowan_tavern", Gold = 2000, Materials = Cost(("wood", 160), ("stone", 80)), Requires = "well", Site = (41, 29, 7, 4) },
-            new() { Id = "home_3", Name = "Manor", Description = "The finest home in the valley.", Gold = 12000, Materials = Cost(("wood", 300), ("stone", 200), ("gold_bar", 5)), Requires = "home_2" },
+            new() { Id = "tavern", Name = "Tavern", Description = "A place to gather in the evenings and hold festivals.", Task = "rowan_tavern", Gold = 2000, Materials = Cost(("wood", 80), ("plank", 50), ("stone", 40), ("brick", 30)), Requires = "well", Site = (41, 29, 7, 4) },
+            new() { Id = "home_3", Name = "Manor", Description = "The finest home in the valley.", Gold = 12000, Materials = Cost(("plank", 120), ("brick", 80), ("hardwood", 60), ("granite", 60), ("gold_bar", 5), ("steel_bar", 4)), Requires = "home_2" },
             new() { Id = "coop", Name = "Coop", Description = "Room for six birds and rabbits.", Task = "hazel_coop", Gold = 800, Materials = Cost(("wood", 80), ("stone", 40)), Needs = "hazel", Site = (51, 39, 4, 3), Yard = 3 },
-            new() { Id = "barn", Name = "Barn", Description = "Room for six larger beasts, from cows to yaks.", Task = "hazel_barn", Gold = 2500, Materials = Cost(("wood", 150), ("stone", 80)), Requires = "coop", Needs = "hazel", Site = (56, 39, 5, 3), Yard = 3 },
-            new() { Id = "market", Name = "Market Square", Description = "Stalls that raise the price of everything you sell, and call for one crop each week.", Task = "rowan_market", Gold = 4000, Materials = Cost(("wood", 100), ("stone", 100), ("iron_bar", 5)), Requires = "tavern", Site = (35, 28, 6, 2) },
-            new() { Id = "greenhouse", Name = "Greenhouse", Description = "Grows crops of any season, out of reach of the weather.", Task = "marigold_glass", Gold = 3000, Materials = Cost(("wood", 120), ("stone", 100)), Needs = "marigold", Site = (2, 28, 5, 3) },
-            new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Task = "hazel_stable", Gold = 4000, Materials = Cost(("wood", 100), ("iron_bar", 5)), Needs = "hazel", Site = (2, 36, 4, 3), Yard = 2 },
-            new() { Id = "hutch", Name = "Slime Hutch", Description = "A damp little house and pen for eight slimes, caught alive with a slime jar.", Task = "hazel_hutch", Gold = 1500, Materials = Cost(("wood", 100), ("stone", 80), ("slime_gel", 10)), Needs = "hazel", Site = (34, 31, 5, 3), Yard = 4, Wings = 2 },
-            new() { Id = "workshop", Name = "Tinker's Workshop", Description = "Benches and a crane, where the great works of the Aurel can be built anew.", Task = "tamsin_workshop", Gold = 1200, Materials = Cost(("wood", 80), ("stone", 40), ("copper_bar", 3)), Needs = "tamsin", Site = (57, 18, 5, 3) },
+            new() { Id = "barn", Name = "Barn", Description = "Room for six larger beasts, from cows to yaks.", Task = "hazel_barn", Gold = 2500, Materials = Cost(("wood", 70), ("plank", 50), ("stone", 40), ("brick", 20)), Requires = "coop", Needs = "hazel", Site = (56, 39, 5, 3), Yard = 3 },
+            new() { Id = "market", Name = "Market Square", Description = "Stalls that raise the price of everything you sell, and call for one crop each week.", Task = "rowan_market", Gold = 4000, Materials = Cost(("plank", 70), ("brick", 60), ("rope", 10), ("iron_bar", 5)), Requires = "tavern", Site = (35, 28, 6, 2) },
+            new() { Id = "greenhouse", Name = "Greenhouse", Description = "Grows crops of any season, out of reach of the weather.", Task = "marigold_glass", Gold = 3000, Materials = Cost(("wood", 60), ("plank", 50), ("stone", 50), ("brick", 30)), Needs = "marigold", Site = (2, 28, 5, 3) },
+            new() { Id = "stable", Name = "Stable", Description = "A horse for everyone: whistle for it outdoors to ride.", Task = "hazel_stable", Gold = 4000, Materials = Cost(("plank", 60), ("hardwood", 12), ("rope", 10), ("iron_bar", 5)), Needs = "hazel", Site = (2, 36, 4, 3), Yard = 2 },
+            new() { Id = "hutch", Name = "Slime Hutch", Description = "A damp little house and pen for eight slimes, caught alive with a slime jar.", Task = "hazel_hutch", Gold = 1500, Materials = Cost(("wood", 50), ("plank", 20), ("stone", 80), ("slime_gel", 10)), Needs = "hazel", Site = (34, 31, 5, 3), Yard = 4, Wings = 2 },
+            new() { Id = "workshop", Name = "Tinker's Workshop", Description = "Benches and a crane, where the great works of the Aurel can be built anew.", Task = "tamsin_workshop", Gold = 1200, Materials = Cost(("plank", 40), ("brick", 30), ("stone", 20), ("copper_bar", 3)), Needs = "tamsin", Site = (57, 18, 5, 3) },
         ];
 
         Recruits =
@@ -1884,8 +1901,8 @@ internal sealed partial class Catalog : ICatalog
         Upgrades =
         [
             new() { Level = 1, Name = "Cottage", Materials = Cost(("wood", 50), ("stone", 20)), Gold = 300, Meal = 40 },
-            new() { Level = 2, Name = "House", Materials = Cost(("wood", 100), ("stone", 60)), Gold = 1200, Meal = 90 },
-            new() { Level = 3, Name = "Villa", Materials = Cost(("wood", 150), ("stone", 100), ("iron_bar", 3)), Gold = 4000, Meal = 180 },
+            new() { Level = 2, Name = "House", Materials = Cost(("wood", 40), ("plank", 50), ("stone", 20), ("brick", 40)), Gold = 1200, Meal = 90 },
+            new() { Level = 3, Name = "Villa", Materials = Cost(("plank", 80), ("brick", 60), ("hardwood", 30), ("granite", 30), ("steel_bar", 2)), Gold = 4000, Meal = 180 },
         ];
 
         Tasks =
@@ -2018,12 +2035,12 @@ internal sealed partial class Catalog : ICatalog
         Works =
         [
             new() { Id = "lamps", Name = "Aether Lamps", Villager = "tamsin", Studies = ["filament"], Gold = 1200, Days = 1, Materials = Cost(("brass_cog", 6), ("brass_bar", 3), ("copper_bar", 5)), Boon = "Tall lamps light the roads, and each part of the day gives back half your energy and health instead of a third.", Thanks = "Every one of them lit at the first try. Well, at the fourth. Come and see the roads tonight!" },
-            new() { Id = "drill", Name = "Steam Drill", Villager = "bram", Studies = ["flywheel"], Gold = 1800, Days = 2, Materials = Cost(("brass_cog", 8), ("coil_spring", 6), ("iron_bar", 5)), Boon = "Clears the rockfall on the third floor of the Undervault, and every ore vein gives one more.", Thanks = "She bites like nothing I ever forged. The way below the third floor is clear." },
-            new() { Id = "foundry", Name = "Steam Foundry", Villager = "bram", Studies = ["crucible"], Gold = 2000, Days = 2, Materials = Cost(("brass_bar", 6), ("coil_spring", 4), ("stone", 80)), Boon = "Every smelting of bars gives one bar more.", Thanks = "The crucible pours itself, and not a drop wasted. I have been doing this wrong for thirty years." },
-            new() { Id = "pump", Name = "Steam Pump", Villager = "finn", Studies = ["bellows"], Gold = 3000, Days = 2, Materials = Cost(("pressure_valve", 4), ("piston_rod", 2), ("brass_bar", 5)), Boon = "Waters every tilled bed on the farm each morning, and drains the sixth floor of the Undervault.", Thanks = "I know water, and this thing knows it better. Your beds will never go thirsty, and the low floors are dry." },
-            new() { Id = "boiler", Name = "Boiler House", Villager = "orrin", Studies = ["hearth"], Gold = 4000, Days = 3, Materials = Cost(("pressure_valve", 5), ("piston_rod", 3), ("brass_bar", 5), ("stone", 150)), Boon = "Warm pipes run under the fields: out of doors, no crop rests for the season, and any seed may be sown.", Thanks = "Stone I have laid all my life, but never stone that was warm underfoot. Plant what you like." },
-            new() { Id = "tower", Name = "Clockwork Tower", Villager = "cassius", Studies = ["escapement"], Gold = 5000, Days = 3, Materials = Cost(("brass_cog", 20), ("coil_spring", 10), ("piston_rod", 4)), Boon = "Every machine on the farm finishes a day sooner, though never in less than one.", Thanks = "It strikes true. The Aurel measured time far more finely than we do, and now so may we." },
-            new() { Id = "airship", Name = "The Skylark", Villager = "rowan", Studies = ["envelope", "helm", "orrery"], Gold = 10000, Days = 4, Materials = Cost(("aurel_heart", 1), ("aether_cell", 4), ("logic_drum", 3), ("cloth", 6), ("wood", 200)), Boon = "The settlement's own airship, which flies home every seventh morning with gold and goods in her hold.", Thanks = "I have built a great many roofs and never one that floated. Look up, neighbor. She is ours, and her lift balloon will carry you up to the floating isles of Skyholm from the mast." },
+            new() { Id = "drill", Name = "Steam Drill", Villager = "bram", Studies = ["flywheel"], Gold = 1800, Days = 2, Materials = Cost(("brass_cog", 8), ("coil_spring", 6), ("iron_bar", 5), ("steel_bar", 4)), Boon = "Clears the rockfall on the third floor of the Undervault, and every ore vein gives one more.", Thanks = "She bites like nothing I ever forged. The way below the third floor is clear." },
+            new() { Id = "foundry", Name = "Steam Foundry", Villager = "bram", Studies = ["crucible"], Gold = 2000, Days = 2, Materials = Cost(("brass_bar", 6), ("coil_spring", 4), ("stone", 80), ("brick", 60)), Boon = "Every smelting of bars gives one bar more.", Thanks = "The crucible pours itself, and not a drop wasted. I have been doing this wrong for thirty years." },
+            new() { Id = "pump", Name = "Steam Pump", Villager = "finn", Studies = ["bellows"], Gold = 3000, Days = 2, Materials = Cost(("pressure_valve", 4), ("piston_rod", 2), ("brass_bar", 5), ("hardwood", 20)), Boon = "Waters every tilled bed on the farm each morning, and drains the sixth floor of the Undervault.", Thanks = "I know water, and this thing knows it better. Your beds will never go thirsty, and the low floors are dry." },
+            new() { Id = "boiler", Name = "Boiler House", Villager = "orrin", Studies = ["hearth"], Gold = 4000, Days = 3, Materials = Cost(("pressure_valve", 5), ("piston_rod", 3), ("brass_bar", 5), ("stone", 150), ("brick", 100), ("granite", 40)), Boon = "Warm pipes run under the fields: out of doors, no crop rests for the season, and any seed may be sown.", Thanks = "Stone I have laid all my life, but never stone that was warm underfoot. Plant what you like." },
+            new() { Id = "tower", Name = "Clockwork Tower", Villager = "cassius", Studies = ["escapement"], Gold = 5000, Days = 3, Materials = Cost(("brass_cog", 20), ("coil_spring", 10), ("piston_rod", 4), ("hardwood", 30), ("steel_bar", 4), ("frost_bar", 2)), Boon = "Every machine on the farm finishes a day sooner, though never in less than one.", Thanks = "It strikes true. The Aurel measured time far more finely than we do, and now so may we." },
+            new() { Id = "airship", Name = "The Skylark", Villager = "rowan", Studies = ["envelope", "helm", "orrery"], Gold = 10000, Days = 4, Materials = Cost(("aurel_heart", 1), ("aether_cell", 4), ("logic_drum", 3), ("cloth", 6), ("wood", 200), ("hardwood", 40), ("rope", 30), ("frost_bar", 4)), Boon = "The settlement's own airship, which flies home every seventh morning with gold and goods in her hold.", Thanks = "I have built a great many roofs and never one that floated. Look up, neighbor. She is ours, and her lift balloon will carry you up to the floating isles of Skyholm from the mast." },
         ];
 
         Vehicles =
@@ -2039,16 +2056,16 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "bridge", Name = "Broken Bridge", Area = "river", Helper = "rowan", Task = "rowan_bridge", Materials = Cost(("wood", 50), ("stone", 15)) },
             new() { Id = "rockslide", Name = "Rockslide", Area = "mine1", Helper = "bram", Task = "bram_rockslide", Gold = 150, Materials = Cost(("stone", 40), ("wood", 20)) },
             new() { Id = "log", Name = "Ancient Fallen Log", Area = "forest", Helper = "rowan", Task = "rowan_log", Materials = Cost(("copper_bar", 3), ("wood", 20)) },
-            new() { Id = "causeway", Name = "Washed-out Causeway", Area = "coast", Helper = "finn", Task = "finn_causeway", Gold = 300, Materials = Cost(("wood", 60), ("stone", 30), ("copper_bar", 2)) },
-            new() { Id = "rockfall", Name = "Mountain Rockfall", Area = "highlands", Helper = "orrin", Task = "orrin_rockfall", Gold = 500, Materials = Cost(("stone", 80), ("iron_bar", 3)) },
+            new() { Id = "causeway", Name = "Washed-out Causeway", Area = "coast", Helper = "finn", Task = "finn_causeway", Gold = 300, Materials = Cost(("wood", 30), ("plank", 30), ("stone", 30), ("copper_bar", 2), ("rope", 6)) },
+            new() { Id = "rockfall", Name = "Mountain Rockfall", Area = "highlands", Helper = "orrin", Task = "orrin_rockfall", Gold = 500, Materials = Cost(("stone", 60), ("brick", 30), ("iron_bar", 3)) },
             new() { Id = "boardwalk", Name = "Sunken Boardwalk", Area = "marsh", Helper = "elowen", Task = "elowen_boardwalk", Gold = 200, Materials = Cost(("wood", 60), ("fiber", 30)) },
-            new() { Id = "dunegate", Name = "Buried Caravan Road", Area = "dunes", Helper = "orrin", Task = "orrin_road", Gold = 1500, Materials = Cost(("stone", 100), ("iron_bar", 5)) },
-            new() { Id = "skiff", Name = "Holed Sailboat", Area = "isle", Helper = "finn", Task = "finn_boat", Gold = 2000, Materials = Cost(("wood", 80), ("iron_bar", 5), ("cloth", 2)) },
-            new() { Id = "craterpath", Name = "Choked Crater Path", Area = "volcano", Helper = "orrin", Task = "orrin_crater", Gold = 3000, Materials = Cost(("stone", 100), ("iron_bar", 5), ("bomb", 6)), After = "skiff" },
-            new() { Id = "seastair", Name = "Washed-out Sea Stair", Area = "headland", Helper = "rowan", Task = "rowan_stair", Gold = 1800, Materials = Cost(("wood", 100), ("stone", 120), ("iron_bar", 4)), After = "causeway" },
-            new() { Id = "hollowfall", Name = "Steaming Rockfall", Area = "hollow", Helper = "orrin", Task = "orrin_hollow", Gold = 900, Materials = Cost(("stone", 100), ("wood", 40), ("iron_bar", 2)), After = "rockfall" },
+            new() { Id = "dunegate", Name = "Buried Caravan Road", Area = "dunes", Helper = "orrin", Task = "orrin_road", Gold = 1500, Materials = Cost(("stone", 60), ("granite", 30), ("iron_bar", 5)) },
+            new() { Id = "skiff", Name = "Holed Sailboat", Area = "isle", Helper = "finn", Task = "finn_boat", Gold = 2000, Materials = Cost(("plank", 40), ("hardwood", 20), ("rope", 10), ("iron_bar", 3), ("cloth", 2)) },
+            new() { Id = "craterpath", Name = "Choked Crater Path", Area = "volcano", Helper = "orrin", Task = "orrin_crater", Gold = 3000, Materials = Cost(("granite", 40), ("steel_bar", 2), ("bomb", 6)), After = "skiff" },
+            new() { Id = "seastair", Name = "Washed-out Sea Stair", Area = "headland", Helper = "rowan", Task = "rowan_stair", Gold = 1800, Materials = Cost(("plank", 50), ("granite", 60), ("hardwood", 20), ("iron_bar", 4)), After = "causeway" },
+            new() { Id = "hollowfall", Name = "Steaming Rockfall", Area = "hollow", Helper = "orrin", Task = "orrin_hollow", Gold = 900, Materials = Cost(("granite", 40), ("plank", 30), ("iron_bar", 2)), After = "rockfall" },
             new() { Id = "vaultdoor", Name = "Seized Brass Hatch", Area = "vault1", Helper = "tamsin", Task = "tamsin_hatch", Gold = 300, Materials = Cost(("copper_bar", 4), ("stone", 40)), After = "log" },
-            new() { Id = "icefall", Name = "Frozen Icefall", Area = "frostpeak", Helper = "bram", Task = "bram_ice", Gold = 2500, Materials = Cost(("coal", 40), ("wood", 80), ("gold_bar", 2)), After = "rockfall" },
+            new() { Id = "icefall", Name = "Frozen Icefall", Area = "frostpeak", Helper = "bram", Task = "bram_ice", Gold = 2500, Materials = Cost(("coal", 40), ("plank", 50), ("steel_bar", 3), ("gold_bar", 2)), After = "rockfall" },
             new() { Id = "barrowdoor", Name = "Sealed Barrow Door", Area = "barrow1", Helper = "cassius", Task = "cassius_barrow", Gold = 1200, Materials = Cost(("amethyst", 2), ("topaz", 2), ("ancient_coin", 1)), After = "dunegate" },
             new() { Id = "bramble", Name = "Thorn Ward", Area = "ruins", Helper = "cassius", Task = "cassius_thorns", Gold = 1000, Materials = Cost(("crystal", 5), ("gold_bar", 2)) },
         ];
@@ -4075,7 +4092,7 @@ internal static class CatalogExtensions
         /// <param name="recipe">The recipe.</param>
         /// <returns>The item of the station, which for a campfire stands for a fireplace as well.</returns>
         public string StationOf(RecipeInfo recipe)
-            => recipe.Output.EndsWith("_bar", StringComparison.Ordinal) ? "furnace" : catalog.Items[recipe.Output].Kind == ItemKind.Food ? "campfire" : "workbench";
+            => recipe.Output.EndsWith("_bar", StringComparison.Ordinal) || recipe.Output == "brick" ? "furnace" : catalog.Items[recipe.Output].Kind == ItemKind.Food ? "campfire" : "workbench";
 
         /// <summary>Describes an item for someone looking it over: its name, then what it is good for and what it is worth.</summary>
         /// <param name="item">The item.</param>

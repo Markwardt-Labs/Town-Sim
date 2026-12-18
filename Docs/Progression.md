@@ -99,27 +99,40 @@ Until Marigold lives here nothing needs a crop: the first neighbors' supplies ar
 | --- | --- | --- | --- | --- |
 | 0 | Tent | Wood and fiber or stone | Up to 300 | Any food |
 | 1 | Cottage | 50 wood, 20 stone | 300 | 40g |
-| 2 | House | 100 wood, 60 stone | 1200 | 90g |
-| 3 | Villa | 150 wood, 100 stone, 3 iron bars | 4000 | 180g |
+| 2 | House | 40 wood, 50 planks, 20 stone, 40 bricks | 1200 | 90g |
+| 3 | Villa | 80 planks, 60 bricks, 30 hardwood, 30 granite, 2 steel bars | 4000 | 180g |
+
+## Material tiers
+
+The campaign starts on wood, stone and fiber, which fund tents, early favors, the cabin, the well, the first bridges and the cottage. Everything later asks for a finer grade of them, and each finer grade comes from a new area, a new station, or both. Every area's gate asks only for materials that the areas opened before it can give, so the loop runs: work the newest area's resources, spend them on upgrades and the next gate, and work what that opens.
+
+| Tier | Materials | Where they come from | Asked for by |
+| --- | --- | --- | --- |
+| Camp | Wood, stone, fiber | Everywhere from the start | Tents, early favors, cabin, well, bridge, rockslide, boardwalk, cottage, coop |
+| Worked | Planks, bricks, rope | Planks: wood at the sawmill (Rowan's recipe). Bricks: clay from the river and marsh, fired with coal at the furnace (Bram). Rope: fiber twisted at a workbench (Rowan) | Farmhouse, tavern, barn, market, greenhouse, stable, workshop, house, causeway, rockfall, skiff |
+| Fine | Hardwood, granite, steel bars | Hardwood: trees of the marsh, coast, isle, headland, highlands and frostpeak. Granite: plain rock of the highlands, hollow, frostpeak, headland, dunes, volcano and mine floors 5 down. Steel: iron bars and coal at the furnace once Bram's home is a cottage | Manor, villa, stable, sea stair, caravan road, skiff, crater path, hollow rockfall, icefall, drill, pump, tower, boiler, airship |
+| Rare | Frost bars | Frostpeak's ore with a steel bar and coal at the furnace once Bram's home is a house | Clockwork Tower, the Skylark |
+
+Brass, obsidian, sulfur, skystone and the Aurel's parts stay the stuff of great works and vehicles.
 
 ## Buildings
 
 Built where the player places them, from Rowan's shop (a villager's home is started from the board and placed in the same way). Each is listed once its prerequisite stands.
 
-| Project | Needs first | Opens |
-| --- | --- | --- |
-| Cabin | | Marriage; hamlet tier |
-| Farmhouse | Cabin | A fireplace; children |
-| Manor | Farmhouse | The finest player home |
-| Village Well | | Village tier; wishes; Juniper |
-| Tavern | Well | Evenings and festivals; Lark |
-| Market Square | Tavern | 15% more for everything sold; weekly crop call; town tier |
-| Coop | Hazel | Birds and rabbits |
-| Barn | Coop, Hazel | Cows, sheep, goats, pigs, alpacas, yaks |
-| Slime Hutch | Hazel | Slimes |
-| Greenhouse | Marigold | Crops of any season |
-| Stable | Hazel | A horse to ride |
-| Tinker's Workshop | Tamsin | Great works and steam vehicles |
+| Project | Needs first | Tier of its materials | Opens |
+| --- | --- | --- | --- |
+| Cabin | | Camp | Marriage; hamlet tier |
+| Farmhouse | Cabin | Worked | A fireplace; children |
+| Manor | Farmhouse | Fine | The finest player home |
+| Village Well | | Camp | Village tier; wishes; Juniper |
+| Tavern | Well | Worked | Evenings and festivals; Lark |
+| Market Square | Tavern | Worked | 15% more for everything sold; weekly crop call; town tier |
+| Coop | Hazel | Camp | Birds and rabbits |
+| Barn | Coop, Hazel | Worked | Cows, sheep, goats, pigs, alpacas, yaks |
+| Slime Hutch | Hazel | Worked | Slimes |
+| Greenhouse | Marigold | Worked | Crops of any season |
+| Stable | Hazel | Fine | A horse to ride |
+| Tinker's Workshop | Tamsin | Worked | Great works and steam vehicles |
 
 ## Areas and obstacles
 

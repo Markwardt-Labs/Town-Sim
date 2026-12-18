@@ -15,8 +15,7 @@ internal sealed class GreenhouseTests(Node testScene) : TestClass(testScene)
         player = game.Player;
         game.Arrive("rowan");
         game.World.Money = 10_000;
-        player.Inventory[20] = new ItemStack { Item = "wood", Count = 120 };
-        player.Inventory[21] = new ItemStack { Item = "stone", Count = 100 };
+        game.Stock(player, "greenhouse");
     }
 
     /// <summary>The project waits for the seed merchant.</summary>

@@ -25,8 +25,7 @@ internal sealed class StableTests(Node testScene) : TestClass(testScene)
         game.World.Projects.Clear();
         game.Arrive("rowan", "hazel");
         game.World.Money = 10_000;
-        player.Inventory[20] = new ItemStack { Item = "wood", Count = 100 };
-        player.Inventory[21] = new ItemStack { Item = "iron_bar", Count = 5 };
+        game.Stock(player, "stable");
 
         game.Send(player, CommandKind.Build, text: "stable");
 

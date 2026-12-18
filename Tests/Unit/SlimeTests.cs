@@ -142,9 +142,7 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
         farm.Objects[farm.Index(TestAt.Of("settlement", 39, 36))] = new MapObject { Kind = ObjectKind.Placed, Item = "torch" };
         farm.Objects[farm.Index(TestAt.Of("settlement", 35, 35))] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
         game.World.Money = 5000;
-        player.Inventory.Add(game.Services.Catalog.Items["wood"], 100);
-        player.Inventory.Add(game.Services.Catalog.Items["stone"], 80);
-        player.Inventory.Add(game.Services.Catalog.Items["slime_gel"], 10);
+        game.Stock(player, "hutch");
 
         game.Send(player, CommandKind.Build, text: "hutch");
 

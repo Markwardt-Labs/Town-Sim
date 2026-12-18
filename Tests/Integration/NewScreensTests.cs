@@ -199,7 +199,7 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
     public void TheNewPicturesExist()
     {
         string[] names = ["horse", "bomb", "fx_blast", "greenhouse", "stable", "icon_festival", "icon_birthday", "deep_floor0", "deep_floor1", "deep_wall",
-            "enemy_ember", "enemy_shade", "enemy_wyrm", "lamp_post", "crab_pot", "seed_maker", "kiln", "fish_smoker", "tapper"];
+            "enemy_ember", "enemy_shade", "enemy_wyrm", "lamp_post", "crab_pot", "seed_maker", "kiln", "sawmill", "fish_smoker", "tapper"];
 
         names.Where(name => !screens.Art.Has(name)).ShouldBeEmpty();
     }

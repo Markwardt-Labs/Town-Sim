@@ -54,9 +54,7 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
         game.Arrive("rowan");
         game.World.Cleared.Add("causeway");
         game.World.Money = 1800;
-        player.Inventory.Add(game.Services.Catalog.Items["wood"], 100);
-        player.Inventory.Add(game.Services.Catalog.Items["stone"], 120);
-        player.Inventory.Add(game.Services.Catalog.Items["iron_bar"], 4);
+        game.Stock(player, "seastair");
         game.Send(player, CommandKind.Interact, TestAt.Edge("coast", 20, 1));
 
         game.World.Cleared.ShouldContain("seastair");

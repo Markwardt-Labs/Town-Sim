@@ -73,6 +73,19 @@ internal sealed class TestGame
         Services.Settlement.Contribute(Context, Player, plot.Id);
     }
 
+    /// <summary>Puts what an obstacle or a project costs in materials in a player's pack, exactly.</summary>
+    /// <param name="player">The player.</param>
+    /// <param name="id">The obstacle or project.</param>
+    public void Stock(PlayerState player, string id)
+    {
+        IReadOnlyDictionary<string, int> materials = Services.Catalog.Obstacles.FirstOrDefault(obstacle => obstacle.Id == id)?.Materials ?? Services.Catalog.Projects.Single(project => project.Id == id).Materials;
+
+        foreach ((string item, int count) in materials)
+        {
+            Context.Give(player, item, count);
+        }
+    }
+
     /// <summary>Forgets what the director has done today, as a new day would.</summary>
     public void NewsDay()
         => World.LettersToday = World.EncountersToday = World.AnnouncementsToday = World.NotesToday = 0;

@@ -447,6 +447,7 @@ static partial class Art
         MonsterMoves();
         Scenery();
         Frontier();
+        Tiers();
         Highlands();
         Keepsakes();
         Wardrobe();
@@ -11100,6 +11101,79 @@ static partial class Art
             "..344433......",
             "...333........",
             "..............");
+    }
+
+    private static void Tiers()
+    {
+        Drawn("plank", c =>
+        {
+            c.Rect(1, 10, 14, 3, PaleWood.Mid).Rect(1, 10, 14, 1, PaleWood.Light).Rect(1, 12, 14, 1, PaleWood.Dark).Line(4, 11, 7, 11, PaleWood.Dark).Line(10, 11, 12, 11, PaleWood.Dark);
+            c.Rect(2, 7, 13, 3, PaleWood.Mid).Rect(2, 7, 13, 1, PaleWood.Light).Rect(2, 9, 13, 1, PaleWood.Dark).Line(5, 8, 8, 8, PaleWood.Dark).Px(12, 8, PaleWood.Dark);
+            c.Rect(1, 4, 13, 3, PaleWood.Mid).Rect(1, 4, 13, 1, PaleWood.Light).Rect(1, 6, 13, 1, PaleWood.Dark).Line(3, 5, 6, 5, PaleWood.Dark);
+        });
+        Drawn("brick", c =>
+        {
+            Ramp clay = new("8c3c34", "bc6448", "e09068");
+            c.Rect(1, 10, 7, 4, clay.Mid).Rect(1, 10, 7, 1, clay.Light).Rect(1, 13, 7, 1, clay.Dark).Rect(8, 10, 7, 4, clay.Mid).Rect(8, 10, 7, 1, clay.Light).Rect(8, 13, 7, 1, clay.Dark).Rect(8, 10, 1, 4, "d8c8b0");
+            c.Rect(4, 6, 8, 4, clay.Mid).Rect(4, 6, 8, 1, clay.Light).Rect(4, 9, 8, 1, clay.Dark).Rect(11, 6, 1, 4, clay.Dark).Rect(4, 6, 1, 4, "d8c8b0");
+        });
+        Drawn("rope", c =>
+        {
+            Ramp hemp = new("8c6a3a", "c89c58", "e8c88c");
+            c.Ellipse(8, 9, 6.5f, 5, hemp.Mid).Ellipse(8, 9, 6.5f, 5, hemp.Mid).Ellipse(8, 9, 2.6f, 2, "2c1c10").Rect(2, 7, 12, 1, hemp.Light).Rect(2, 11, 12, 1, hemp.Dark);
+            c.Line(3, 9, 5, 12, hemp.Dark).Line(11, 6, 13, 9, hemp.Dark).Line(10, 12, 13, 13, hemp.Mid).Line(13, 13, 14, 15, hemp.Mid);
+        });
+        Drawn("hardwood", c =>
+        {
+            Ramp dark = new("2c1c18", "4c3028", "6e4a3c");
+            c.Rect(1, 4, 12, 9, dark.Mid).Rect(1, 4, 12, 1, dark.Light).Rect(1, 12, 12, 1, dark.Dark);
+            c.Ellipse(12, 8.5f, 3, 4.5f, "9a6a48").Ellipse(12, 8.5f, 1.8f, 3, "7a4c34").Ellipse(12, 8.5f, 0.8f, 1.4f, "4c2c20");
+            c.Line(2, 6, 9, 6, dark.Dark).Line(2, 9, 8, 9, dark.Dark).Line(3, 11, 9, 11, dark.Dark);
+        });
+        Drawn("granite", c =>
+        {
+            Ramp rock = new("5a5460", "8c8794", "bfbac4");
+            c.Poly(rock.Mid, (2, 12), (1, 8), (4, 4), (11, 3), (15, 7), (14, 12), (10, 14), (4, 14)).Poly(rock.Light, (4, 4), (11, 3), (13, 6), (7, 7), (3, 8)).Poly(rock.Dark, (14, 12), (10, 14), (4, 14), (2, 12), (8, 11));
+            c.Px(5, 6, "e0aab0").Px(9, 5, "e0aab0").Px(11, 9, "2c2830").Px(6, 10, "e0aab0").Px(8, 8, "2c2830").Px(4, 11, "2c2830");
+        });
+        foreach ((string name, Ramp metal) in new[] { ("steel_bar", new Ramp("505c78", "8a98b4", "f0f4fa")), ("frost_bar", new Ramp("3a78b4", "78c8ec", "f0fcff")) })
+        {
+            Drawn(name, c =>
+            {
+                c.Poly(metal.Mid, (2, 12), (4, 6), (14, 6), (13, 12)).Poly(metal.Light, (4, 6), (14, 6), (13, 8), (3, 8)).Poly(metal.Dark, (2, 12), (13, 12), (13, 10), (3, 10));
+                c.Rect(5, 7, 4, 1, "ffffff").Px(11, 9, metal.Light);
+            });
+        }
+
+        Drawn("sawmill", c =>
+        {
+            c.Rect(1, 12, 14, 3, Wood.Mid).Rect(1, 12, 14, 1, Wood.Light).Rect(2, 8, 2, 4, Wood.Dark).Rect(12, 8, 2, 4, Wood.Dark);
+            c.Ellipse(8, 7, 5.5f, 5.5f, Iron.Light).Ellipse(8, 7, 4.2f, 4.2f, Iron.Mid).Ellipse(8, 7, 1.2f, 1.2f, Iron.Dark);
+            c.Px(8, 1, Iron.Light).Px(2, 7, Iron.Light).Px(14, 7, Iron.Light).Px(4, 3, Iron.Light).Px(12, 3, Iron.Light);
+        });
+        Add("sawmill", Sawmill());
+        Frames3("sawmill", "sawmill", (c, f) =>
+        {
+            Part(c, l => l.Ellipse(8, 14, 3.4f, 3.4f, Iron.Mid).Rect(4 + (f * 3), 14, 2, 1, Iron.Light).Rect(10 - (f * 3), 13, 2, 1, Iron.Light), 0.6f);
+            c.Px(3 + f, 23, "e8bc7c").Px(11 - f, 24, "e8bc7c").Px(7 + (f % 2), 26, "c89458");
+        });
+    }
+
+    private static Canvas Sawmill()
+    {
+        Canvas c = New(16, 32);
+        Part(c, l => l.Rect(0, 29, 16, 3, Stone.Mid).Rect(0, 29, 16, 1, Stone.Light));
+        Part(c, l => l.Box(1, 11, 14, 4, Wood).Rect(2, 15, 2, 14, Wood.Dark).Rect(12, 15, 2, 14, Wood.Dark).Rect(2, 15, 1, 14, Wood.Mid).Rect(12, 15, 1, 14, Wood.Mid));
+        Part(c, l => l.Rect(1, 22, 14, 2, Iron.Mid).Rect(1, 22, 14, 1, Iron.Light));
+        Part(c, l => l.Rect(2, 24, 12, 4, PaleWood.Mid).Rect(2, 24, 12, 1, PaleWood.Light).Rect(2, 27, 12, 1, PaleWood.Dark).Line(4, 25, 8, 25, PaleWood.Dark).Line(9, 26, 12, 26, PaleWood.Dark));
+        Part(c, l => l.Ellipse(8, 14, 6.5f, 6.5f, Iron.Mid).Ellipse(8, 14, 5.2f, 5.2f, Iron.Light).Ellipse(8, 14, 1.6f, 1.6f, Iron.Dark));
+        foreach ((int x, int y) in new[] { (8, 7), (3, 9), (13, 9), (2, 14), (14, 14), (3, 19), (13, 19) })
+        {
+            c.Px(x, y, Iron.Light);
+        }
+
+        c.Rect(7, 3, 2, 5, Iron.Mid).Rect(6, 2, 4, 2, Iron.Dark).Px(13, 25, "e8bc7c").Px(2, 27, "c89458");
+        return c;
     }
 
     private static void FrontierIcons()

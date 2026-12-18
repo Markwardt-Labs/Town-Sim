@@ -68,13 +68,12 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
 
         game.Arrive("orrin");
         game.World.Money = 1500;
-        player.Inventory.Add(game.Services.Catalog.Items["stone"], 100);
-        player.Inventory.Add(game.Services.Catalog.Items["iron_bar"], 5);
+        game.Stock(player, "dunegate");
         game.Send(player, CommandKind.Interact, sand);
 
         game.World.Cleared.ShouldContain("dunegate");
         game.World.Money.ShouldBe(0);
-        player.Inventory.CountOf("stone").ShouldBe(0);
+        player.Inventory.CountOf("granite").ShouldBe(0);
         player.Inventory.CountOf("iron_bar").ShouldBe(0);
         coast.ObjectAt(sand).ShouldBeNull();
 

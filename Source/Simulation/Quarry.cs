@@ -68,6 +68,11 @@ internal sealed class Quarry(ISkills skills, ILibrary library) : IQuarry
 
         Glint(context, map, x, y, player?.Perks.Contains("prospector") == true);
 
+        if (rock.Kind == ObjectKind.Rock)
+        {
+            context.Windfall(map, ObjectKind.Rock, x, y);
+        }
+
         // Geodes lie in the high country, under the sea and well down the mine.
         if ((map.AreaAt(x, y) is "highlands" or "frostpeak" or "reef" or "volcano" || (map.Id.StartsWith("mine", StringComparison.Ordinal) && int.Parse(map.Id[4..]) >= 6)) && context.Random.Next(14) == 0)
         {

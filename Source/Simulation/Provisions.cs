@@ -40,6 +40,8 @@ internal sealed class Provisions : IProvisions
         ["seaweed"] = ["coast"],
         ["kelp"] = ["reef"],
         ["clay"] = ["river", "marsh"],
+        ["hardwood"] = ["marsh", "coast", "isle", "headland", "highlands", "frostpeak"],
+        ["granite"] = ["highlands", "hollow", "frostpeak", "headland", "dunes", "volcano"],
         ["kaolin"] = ["coast", "isle"],
         ["crystal"] = ["ruins", "dunes"],
         ["geode"] = ["highlands", "frostpeak", "reef", "volcano"],

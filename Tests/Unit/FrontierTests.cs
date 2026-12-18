@@ -47,9 +47,7 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
 
         game.Arrive("finn");
         game.World.Money = 1000;
-        player.Inventory[20] = new ItemStack { Item = "wood", Count = 60 };
-        player.Inventory[21] = new ItemStack { Item = "stone", Count = 30 };
-        player.Inventory[22] = new ItemStack { Item = "copper_bar", Count = 2 };
+        game.Stock(player, "causeway");
         game.Send(player, CommandKind.Interact, TestAt.Edge("river", 46, 10));
 
         game.World.Cleared.ShouldContain("causeway");
@@ -84,8 +82,8 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
     {
         game.Arrive("rowan");
         game.World.Money = 100_000;
-        player.Inventory[20] = new ItemStack { Item = "wood", Count = 500 };
-        player.Inventory[21] = new ItemStack { Item = "stone", Count = 500 };
+        game.Stock(player, "coop");
+        game.Stock(player, "barn");
 
         game.Send(player, CommandKind.Build, text: "coop");
         game.World.Projects.ShouldNotContain("coop");
