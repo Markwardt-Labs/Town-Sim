@@ -107,6 +107,13 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
             }
         }
 
+        if (happening.Parcel is { } parcel && context.State.World.LettersToday < 3)
+        {
+            context.State.World.LettersToday++;
+            context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = parcel.From, Text = parcel.Text, Gift = parcel.Gift, Day = context.State.World.Day });
+            found++;
+        }
+
         // Nothing is announced or counted that nobody would find.
         if (found == 0)
         {

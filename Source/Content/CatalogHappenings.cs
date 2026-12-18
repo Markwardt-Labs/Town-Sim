@@ -84,6 +84,15 @@ internal sealed partial class Catalog
         new() { Id = "storm_petrels", Area = "headland", Text = "Storm petrels have been blown onto the headland.", Weathers = [Weather.Storm], Beasts = [new() { Kind = "petrel", Count = 6 }] },
         new() { Id = "coconut_rain", Area = "isle", Text = "The wind has shaken the coconuts down all over Gull Isle.", Seasons = [Season.Spring, Season.Summer, Season.Fall], Weathers = [Weather.Storm], Spawns = [new() { Kind = ObjectKind.Forage, Items = ["coconut"], Count = 8 }], Clustered = true },
         new() { Id = "isle_crabs", Area = "isle", Text = "Crabs are scuttling up the beaches of Gull Isle.", Beasts = [new() { Kind = "crab", Count = 6 }] },
+        new() { Id = "drovers_thanks", Area = "highlands", Text = "A passing shepherd has left word at the courier.", Weight = 1, Parcel = new() { From = "A passing shepherd", Text = "Your fence kept my flock safe on the pass. Take this from the high meadows.", Gift = "edelweiss" } },
+        new() { Id = "charcoal_parcel", Area = "forest", Text = "The charcoal burner has sent word from the forest.", Weight = 1, Parcel = new() { From = "The charcoal burner", Text = "The forest road was clear this week. A little something for your stove.", Gift = "coal" } },
+        new() { Id = "sailors_parcel", Area = "coast", Text = "A sailor has sent word from the coast.", Weight = 1, Parcel = new() { From = "A sailor", Text = "We saw your lamp from the water. Salt and thanks.", Gift = "coral" } },
+        new() { Id = "trapper_note", Area = "frostpeak", Text = "A trapper has sent word from Frostpeak.", Weight = 1, Parcel = new() { From = "A trapper", Text = "Left word at the cairn that the pass is open again. These keep well.", Gift = "pine_nut" } },
+        new() { Id = "guides_gift", Area = "dunes", Text = "A caravan guide has sent word from the dunes.", Weight = 1, Parcel = new() { From = "A caravan guide", Text = "The road through the dunes is kind to us now. For the cook.", Gift = "cactus_fruit" } },
+        new() { Id = "bathers_thanks", Area = "hollow", Text = "A bather has sent word from the Steaming Hollow.", Weight = 1, Parcel = new() { From = "A bather", Text = "The hollow was warm and quiet. This grows by the pools.", Gift = "yuzu" } },
+        new() { Id = "anglers_note", Area = "river", Text = "An angler has sent word from the river.", Weight = 1, Parcel = new() { From = "An angler", Text = "The river gave me more than I could carry. Have one.", Gift = "trout" } },
+        new() { Id = "keepers_letter", Area = "headland", Text = "The beacon keeper has sent word from Gannet Head.", Weight = 1, Parcel = new() { From = "The beacon keeper", Text = "The light burns bright and the rocks are kind. Samphire off the cliffs.", Gift = "samphire" } },
+        new() { Id = "islanders_parcel", Area = "isle", Text = "An islander has sent word from Gull Isle.", Weight = 1, Parcel = new() { From = "An islander", Text = "The palms were generous this year. Share them.", Gift = "coconut" } },
     ];
 
     /// <inheritdoc />

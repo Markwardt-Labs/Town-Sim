@@ -27,7 +27,13 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
             catalog.Regions.ShouldContain(region => region.Area == happening.Area, happening.Id);
             happening.Text.ShouldNotBeNullOrWhiteSpace(happening.Id);
             happening.Text.Contains('\u2014').ShouldBeFalse(happening.Id);
-            (happening.Spawns.Count + happening.Beasts.Count).ShouldBeGreaterThan(0, happening.Id);
+            (happening.Spawns.Count + happening.Beasts.Count + (happening.Parcel is null ? 0 : 1)).ShouldBeGreaterThan(0, happening.Id);
+
+            if (happening.Parcel is { } parcel)
+            {
+                catalog.Items.ShouldContainKey(parcel.Gift, happening.Id);
+                catalog.Items[parcel.Gift].Price.ShouldBeLessThanOrEqualTo(160, happening.Id);
+            }
 
             foreach (HappeningBeast beast in happening.Beasts)
             {
@@ -104,6 +110,16 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         game.World.EncountersToday = 3;
         game.Services.Happenings.Options(game.Context).ShouldBeEmpty();
         game.Services.Happenings.Run(game.Context, "mushroom_flush").ShouldBeFalse();
+    }
+
+    /// <summary>A parcel happening has the courier bring a letter with its gift, once.</summary>
+    [Test]
+    public void AParcelBringsALetter()
+    {
+        game.Services.Happenings.Run(game.Context, "anglers_note").ShouldBeTrue();
+
+        game.World.Letters.ShouldContain(letter => letter.From == "An angler" && letter.Gift == "trout");
+        game.Services.Happenings.Run(game.Context, "anglers_note").ShouldBeFalse();
     }
 
     /// <summary>A pack arrives in its area, with one champion among it.</summary>
