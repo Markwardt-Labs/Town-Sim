@@ -31,7 +31,7 @@ internal sealed class PlayContentTests(Node testScene) : TestClass(testScene)
         faults.ShouldBeEmpty();
     }
 
-    /// <summary>A scene has enough in it to be a scene: its length, the villager doing most of the talking, and as much happening as saying.</summary>
+    /// <summary>A scene has enough in it to be a scene: its length, the villager doing most of the talking, and no more happening than the words call for.</summary>
     [Test]
     public void EveryScenePlaysOutRichly()
     {
@@ -42,11 +42,12 @@ internal sealed class PlayContentTests(Node testScene) : TestClass(testScene)
             bool intro = play.Id.EndsWith("_intro", StringComparison.Ordinal);
             bool bond = play.Id.Contains("_bond", StringComparison.Ordinal);
             int most = bond ? 24 : 16;
-            int least = intro || bond ? 9 : 7;
+            int least = intro || bond ? 6 : 4;
             IEnumerable<BeatInfo> all = Flatten(play.Beats);
             int says = all.Count(beat => beat.Kind == BeatKind.Say);
             int own = all.Count(beat => beat.Kind == BeatKind.Say && beat.Who == play.Villager);
-            int doing = play.Beats.Count(beat => beat.Kind is BeatKind.Emote or BeatKind.Walk or BeatKind.Face or BeatKind.Pause or BeatKind.Spark or BeatKind.Ask);
+            int acting = play.Beats.Count(beat => beat.Kind is BeatKind.Emote or BeatKind.Walk or BeatKind.Face or BeatKind.Pause or BeatKind.Spark);
+            int gestures = play.Beats.Count(beat => beat.Kind == BeatKind.Emote);
 
             if (play.Beats.Count < least || play.Beats.Count > most)
             {
@@ -58,9 +59,14 @@ internal sealed class PlayContentTests(Node testScene) : TestClass(testScene)
                 faults.Add($"{play.Id}: the villager says {own} of {says} lines");
             }
 
-            if (doing * 4 < play.Beats.Count)
+            if (acting * 5 > says * 3)
             {
-                faults.Add($"{play.Id}: only {doing} of {play.Beats.Count} beats are not words");
+                faults.Add($"{play.Id}: {acting} beats of acting between {says} lines");
+            }
+
+            if (gestures * 5 > says * 2)
+            {
+                faults.Add($"{play.Id}: {gestures} gestures between {says} lines");
             }
 
             if (play.Beats.FirstOrDefault(beat => beat.Kind is BeatKind.Say or BeatKind.Teach)?.Who is { } first && first != play.Villager)

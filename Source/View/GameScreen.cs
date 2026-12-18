@@ -223,7 +223,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             menu.Open(MenuPage.Agree, $"{question.Who}|{PhaseAfter(state.Phase, question.Steps).Label}");
         }
 
-        world.Covered = dialogue.Covering;
+        world.Covered = dialogue.Shift;
         hud.Under = dialogue.Covering;
         world.Refresh(state, session.PlayerId, session.MapRevision, seconds);
 

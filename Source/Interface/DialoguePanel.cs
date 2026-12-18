@@ -13,7 +13,11 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     private VBoxContainer talked = null!;
     private readonly List<string> offered = [];
     private string shown = "";
+    private Button close = null!;
     private bool thinking;
+    private bool stepping;
+    private bool talking;
+    private bool sent;
     private float dots;
     private (bool Pad, bool Keys) navigated;
     private bool keys;
@@ -24,6 +28,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
     /// <summary>Gets or sets a value indicating whether a menu page lies over the talk, which has the focus and the keys.</summary>
     public bool Beneath { get; set; }
+
+    /// <summary>Gets how far the view is held up while anyone talks, the height of a talk's usual panel whatever is said, so that the view does not move between lines.</summary>
+    public float Shift => talking ? 130 : 0;
 
     /// <summary>Gets how much of the foot of the screen the panel lies over, or nothing while it is put away.</summary>
     public float Covering => Visible ? Size.Y - holder.Position.Y : 0;
@@ -64,7 +71,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         HBoxContainer row = ui.Row(6);
         row.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         inside.AddChild(row);
-        Button close = ui.CloseKnob(() => send(new PlayerCommand { Kind = CommandKind.EndTalk }));
+        close = ui.CloseKnob(() => send(new PlayerCommand { Kind = CommandKind.EndTalk }));
         close.FocusMode = FocusModeEnum.None;
         close.AnchorLeft = close.AnchorRight = 1;
         close.AnchorTop = close.AnchorBottom = 0;
@@ -102,6 +109,14 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     /// <inheritdoc />
     public override void _Input(InputEvent @event)
     {
+        if (Visible && stepping && !Beneath && !thinking && !sent && Advances(@event))
+        {
+            sent = true;
+            Say(offered[0]);
+            GetViewport().SetInputAsHandled();
+            return;
+        }
+
         if (@event is InputEventMouseButton)
         {
             keys = false;
@@ -129,7 +144,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     public override void _Process(double delta)
     {
         // As tall as what is in it, up to what leaves those talking in sight above; wrapped text settles a frame late.
-        scroll.CustomMinimumSize = new Vector2(310, MathF.Min(talked.GetCombinedMinimumSize().Y, Math.Clamp(Size.Y - 142, 96, 200)));
+        scroll.CustomMinimumSize = new Vector2(310, MathF.Min(talked.GetCombinedMinimumSize().Y, stepping ? 80 : Math.Clamp(Size.Y - 142, 96, 200)));
 
         // Walking back up to the first answer brings what was said back into view with it.
         if ((Pad || keys) && choices.GetChildCount() > 0 && choices.GetChild<Control>(0) is { } top && top.HasFocus() && choices.Position.Y + top.Position.Y + top.Size.Y <= scroll.Size.Y)
@@ -149,6 +164,8 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     /// <param name="self">This machine's player.</param>
     public void Refresh(GameState state, PlayerState self)
     {
+        talking = self.Conversation is not null;
+
         if (self.Conversation is not { } talk || (talk.Staged && talk.Line.Length == 0))
         {
             if (Visible)
@@ -183,6 +200,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         }
 
         shown = now;
+        sent = false;
         // The same answers drawn again, as when a friend joins in on a task, leave the hand where it was.
         string asked = $"{talk.Villager}:{talk.Ticket}:{talk.Thinking}";
         int held = asked == turn ? services.Ui.Focused(this) : -1;
@@ -194,6 +212,10 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
         turn = asked;
         thinking = talk.Thinking;
+        // A line in a scene with nothing but "Continue" to answer it is stepped past by a click anywhere, so it has no button and takes as little of the screen as it can.
+        stepping = talk.Staged && talk.Choices.Count == 1 && talk.Choices[0] == "Continue";
+        face.CustomMinimumSize = stepping ? new Vector2(40, 40) : new Vector2(64, 64);
+        holder.OffsetTop = stepping ? -72 : -130;
         VillagerInfo info = services.Catalog.Villager(talk.Villager)!;
         Relationship? bond = self.Relationships.GetValueOrDefault(talk.Villager);
         string speaker = talk.Speaker.Length > 0 && services.Catalog.Villager(talk.Speaker) is not null ? talk.Speaker : talk.Villager;
@@ -215,6 +237,12 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             foreach (string choice in talk.Choices)
             {
                 offered.Add(choice);
+
+                if (stepping)
+                {
+                    continue;
+                }
+
                 Button button = services.Ui.Choice($"{offered.Count}. {choice}", () => Say(choice));
                 button.Alignment = HorizontalAlignment.Left;
                 button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -352,6 +380,15 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             Say(offered[number]);
         }
     }
+
+    private bool Advances(InputEvent @event)
+        => @event switch
+        {
+            InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click => !close.GetGlobalRect().HasPoint(click.Position),
+            InputEventKey { Pressed: true, Echo: false } => @event.IsActionPressed("interact") || @event.IsActionPressed("ui_accept"),
+            InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.A } => true,
+            _ => false,
+        };
 
     private Button Deed(string words, Action pressed)
     {

@@ -328,10 +328,17 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         panel.Visible.ShouldBeTrue();
         panel.Words().ShouldContain("Bram");
         panel.Words().ShouldContain("Mind the hammer.");
+        panel.Shift.ShouldBe(130, "the view is held the same for every line");
+        panel.Covering.ShouldBeLessThan(130, "a line with nothing to answer takes less of the screen");
+        panel.All<Button>().Select(button => button.Text).ShouldNotContain(text => text.Contains("Continue", StringComparison.Ordinal));
+        panel._Input(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = new Vector2(3, 3) });
+        panel._Input(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = new Vector2(4, 4) });
+        sent.Count(command => command.Kind == CommandKind.Reply && command.Text == "Continue").ShouldBe(1, "a click anywhere steps on, once for each line");
 
         player.Conversation = new Conversation { Villager = "rowan", Staged = true, Line = "Well?", Choices = ["Heart", "Laugh"], Ticket = 3 };
         panel.Refresh(game.State, player);
         await TestScene.Frames(3);
+        panel.Shift.ShouldBe(130);
         panel.Press("1. Heart");
         sent.ShouldContain(command => command.Kind == CommandKind.Reply && command.Text == "Heart");
 
