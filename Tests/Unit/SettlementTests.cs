@@ -809,7 +809,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
 
     private void Supply()
     {
-        foreach ((string item, int count) in (ReadOnlySpan<(string, int)>)[("wood", 300), ("stone", 200), ("iron_bar", 5), ("gold_bar", 5), ("plank", 300), ("brick", 300), ("hardwood", 100), ("granite", 100), ("steel_bar", 10), ("rope", 20)])
+        foreach ((string item, int count) in (ReadOnlySpan<(string, int)>)[("wood", 300), ("stone", 200), ("iron_bar", 10), ("gold_bar", 10), ("plank", 300), ("brick", 300), ("hardwood", 100), ("granite", 100), ("steel_bar", 10), ("rope", 20), ("beam", 100), ("slab", 100), ("steel_plate", 10)])
         {
             player.Inventory.Remove(item, player.Inventory.CountOf(item));
             player.Inventory.Add(game.Services.Catalog.Items[item], count);

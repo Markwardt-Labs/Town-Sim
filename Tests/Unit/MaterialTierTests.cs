@@ -34,27 +34,30 @@ internal sealed class MaterialTierTests(Node testScene) : TestClass(testScene)
         catalog.Recipes.Single(recipe => recipe.Output == "brick").Ingredients.ShouldContainKey("clay");
         catalog.StationOf(catalog.Recipes.Single(recipe => recipe.Output == "rope")).ShouldBe("workbench");
         catalog.Recipes.Single(recipe => recipe.Output == "rope").Ingredients.ShouldContainKey("fiber");
-        catalog.Recipes.Single(recipe => recipe.Output == "steel_bar").Ingredients.ShouldContainKey("iron_bar");
+        catalog.Recipes.Single(recipe => recipe.Output == "steel_bar").Ingredients.ShouldContainKey("sea_salt");
+        catalog.Machines.ShouldContain(recipe => recipe.Machine == "sawmill" && recipe.Input == "hardwood" && recipe.Output == "beam");
+        catalog.Recipes.Single(recipe => recipe.Output == "slab").Ingredients.ShouldContainKey("granite");
+        catalog.StationOf(catalog.Recipes.Single(recipe => recipe.Output == "steel_plate")).ShouldBe("furnace");
         catalog.Recipes.Single(recipe => recipe.Output == "frost_bar").Ingredients.ShouldContainKey("frost_ore");
         catalog.Recipes.ShouldContain(recipe => recipe.Output == "sawmill");
     }
 
-    /// <summary>A felled tree in the marsh gives hardwood and one on the farm never does.</summary>
+    /// <summary>A felled tree on the coast gives hardwood and one on the farm or in the marsh never does.</summary>
     [Test]
     public void TreesInWetWoodsGiveHardwood()
     {
-        Windfall("marsh", ObjectKind.Tree, "hardwood").ShouldBeGreaterThan(0);
+        Windfall("coast", ObjectKind.Tree, "hardwood").ShouldBeGreaterThan(0);
         Windfall("settlement", ObjectKind.Tree, "hardwood").ShouldBe(0);
-        Windfall("marsh", ObjectKind.Rock, "hardwood").ShouldBe(0);
+        Windfall("marsh", ObjectKind.Tree, "hardwood").ShouldBe(0);
+        Windfall("coast", ObjectKind.Rock, "hardwood").ShouldBe(0);
     }
 
-    /// <summary>Broken rock in the high country and deep in the mine gives granite, and the near mine and the farm do not.</summary>
+    /// <summary>Broken rock in the high country gives granite, and the mine and the farm do not.</summary>
     [Test]
     public void RocksInHighCountryGiveGranite()
     {
         Windfall("highlands", ObjectKind.Rock, "granite").ShouldBeGreaterThan(0);
-        Windfall("mine6", ObjectKind.Rock, "granite").ShouldBeGreaterThan(0);
-        Windfall("mine2", ObjectKind.Rock, "granite").ShouldBe(0);
+        Windfall("mine6", ObjectKind.Rock, "granite").ShouldBe(0);
         Windfall("settlement", ObjectKind.Rock, "granite").ShouldBe(0);
     }
 
@@ -82,9 +85,9 @@ internal sealed class MaterialTierTests(Node testScene) : TestClass(testScene)
 
         foreach (ObstacleInfo obstacle in catalog.Obstacles)
         {
-            foreach (string item in new[] { "hardwood", "granite" }.Where(obstacle.Materials.ContainsKey))
+            foreach (string item in obstacle.Materials.Keys.Where(key => Areas(key).Any()))
             {
-                catalog.Sources.Where(source => source.Item == item).ShouldContain(source => !Behind(source.Area, obstacle), $"{obstacle.Id} asks for {item}");
+                Areas(item).ShouldContain(area => !Behind(area, obstacle), $"{obstacle.Id} asks for {item}");
             }
         }
     }
@@ -96,7 +99,18 @@ internal sealed class MaterialTierTests(Node testScene) : TestClass(testScene)
         ICatalog catalog = game.Services.Catalog;
         catalog.Works.Single(work => work.Id == "airship").Materials.ShouldContainKey("frost_bar");
         catalog.Obstacles.Single(obstacle => obstacle.Area == "frostpeak").Materials.ShouldContainKey("steel_bar");
+        catalog.Obstacles.Single(obstacle => obstacle.Area == "volcano").Materials.ShouldContainKey("steel_bar");
     }
+
+    private IEnumerable<string> Areas(string item)
+        => item switch
+        {
+            "beam" => Areas("hardwood"),
+            "slab" => Areas("granite"),
+            "steel_bar" or "steel_plate" => ["headland"],
+            "frost_bar" or "frost_plate" => ["frostpeak"],
+            _ => game.Services.Catalog.Sources.Where(source => source.Item == item).Select(source => source.Area),
+        };
 
     private bool Behind(string area, ObstacleInfo obstacle)
     {

@@ -929,7 +929,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Buttons("Craft").ShouldBeEmpty("crafting has no tab");
         menu.Open(MenuPage.Craft, "furnace");
         Refresh();
-        menu.All<SlotButton>().ShouldAllBe(slot => slot.Name.ToString().EndsWith("_bar", StringComparison.Ordinal));
+        menu.All<SlotButton>().ShouldAllBe(slot => game.Services.Catalog.Recipes.Any(recipe => recipe.Output == slot.Name.ToString() && game.Services.Catalog.StationOf(recipe) == "furnace"));
         menu.All<SlotButton>().ShouldContain(slot => slot.Name == "copper_bar");
 
         menu.Open(MenuPage.Craft, "workbench");

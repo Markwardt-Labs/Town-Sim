@@ -12,12 +12,11 @@ internal static class Windfalls
         /// <param name="y">Where it stood.</param>
         public void Windfall(MapState map, ObjectKind kind, float x, float y)
         {
-            string area = map.Id.IsMine ? "mine" : map.AreaAt(x, y);
-            int floor = map.Id.IsMine ? map.Id.FloorNumber : 0;
+            string area = map.AreaAt(x, y);
 
             foreach (SourceInfo source in context.Catalog.Sources)
             {
-                if (source.Kind == kind && source.Area == area && floor >= source.Floor && context.Random.Next(100) < source.Chance)
+                if (source.Kind == kind && source.Area == area && context.Random.Next(100) < source.Chance)
                 {
                     context.Drop(source.Item, context.Random.Next(1, source.Most + 1), map.Id, x + 0.2f, y + 0.2f);
                 }

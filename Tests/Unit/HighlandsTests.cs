@@ -32,11 +32,12 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
         game.State.Villagers["orrin"].Map = "overworld";
         game.World.Money = 500;
         player.Inventory.Add(game.Services.Catalog.Items["stone"], 60);
-        player.Inventory.Add(game.Services.Catalog.Items["brick"], 30);
+        player.Inventory.Add(game.Services.Catalog.Items["brick"], 60);
         game.Send(player, CommandKind.Interact, rocks);
-        game.Messages.ShouldContain("Orrin needs stone x60, brick x30, iron bar x3, 500g.");
+        game.Messages.ShouldContain("Orrin needs stone x60, plank x40, brick x60, iron bar x5, 500g.");
 
-        player.Inventory.Add(game.Services.Catalog.Items["iron_bar"], 3);
+        player.Inventory.Add(game.Services.Catalog.Items["plank"], 40);
+        player.Inventory.Add(game.Services.Catalog.Items["iron_bar"], 5);
         game.Send(player, CommandKind.Interact, rocks);
 
         game.World.Cleared.ShouldContain("rockfall");

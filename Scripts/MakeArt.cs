@@ -11145,6 +11145,27 @@ static partial class Art
             });
         }
 
+        Drawn("beam", c =>
+        {
+            Ramp oak = new("5a3c24", "8c5e3a", "bc8a5c");
+            c.Rect(1, 9, 14, 4, oak.Mid).Rect(1, 9, 14, 1, oak.Light).Rect(1, 12, 14, 1, oak.Dark).Rect(13, 9, 2, 4, "d8a870").Line(3, 10, 8, 10, oak.Dark).Line(9, 11, 11, 11, oak.Dark);
+            c.Rect(2, 4, 14, 4, oak.Mid).Rect(2, 4, 14, 1, oak.Light).Rect(2, 7, 14, 1, oak.Dark).Rect(14, 4, 2, 4, "d8a870").Line(4, 5, 9, 5, oak.Dark).Line(10, 6, 12, 6, oak.Dark);
+        });
+        Drawn("slab", c =>
+        {
+            Ramp stone = new("6c6874", "a4a0ac", "d4d0dc");
+            c.Poly(stone.Mid, (1, 9), (4, 6), (15, 6), (15, 12), (12, 14), (1, 14)).Poly(stone.Light, (1, 9), (4, 6), (15, 6), (12, 9)).Poly(stone.Dark, (12, 9), (15, 6), (15, 12), (12, 14));
+            c.Rect(1, 9, 11, 1, "e8e4f0").Px(4, 11, stone.Dark).Px(8, 12, stone.Dark).Px(6, 10, "d8a0a8");
+        });
+        foreach ((string name, Ramp metal) in new[] { ("steel_plate", new Ramp("505c78", "8a98b4", "f0f4fa")), ("frost_plate", new Ramp("3a78b4", "78c8ec", "f0fcff")) })
+        {
+            Drawn(name, c =>
+            {
+                c.Poly(metal.Dark, (1, 12), (3, 4), (15, 4), (14, 13)).Poly(metal.Mid, (1, 11), (3, 4), (14, 4), (13, 11)).Poly(metal.Light, (3, 4), (14, 4), (14, 6), (3, 6));
+                c.Px(3, 8, metal.Dark).Px(13, 8, metal.Dark).Px(3, 10, metal.Dark).Px(12, 10, metal.Dark).Rect(5, 7, 5, 1, "ffffff");
+            });
+        }
+
         Drawn("sawmill", c =>
         {
             c.Rect(1, 12, 14, 3, Wood.Mid).Rect(1, 12, 14, 1, Wood.Light).Rect(2, 8, 2, 4, Wood.Dark).Rect(12, 8, 2, 4, Wood.Dark);

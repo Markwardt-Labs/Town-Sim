@@ -63,30 +63,30 @@ The tier is checked as things change and announced when it rises. Each tier deco
 
 ## Villagers
 
-Until Marigold lives here nothing needs a crop: the first neighbors' supplies are blackberries (from bushes, picked by hand once a day or cut with the axe, and from briars that come up in the square all year), and the later ones that come from Rowan, Pell and their followers ask for berries too, where those from Marigold's line ask for bread. A villager is on the board once the neighbors who come before them live here ("Listed after") (see the favors below); Rowan and Marigold are listed from the start. A home can be put up, wherever the player places it, as soon as they are listed, but they are asked to move in, and do so the next morning, only once the sign has its materials and supplies, the villager before them has had their task for them done and told of, and what they wait for ("Moves in once") has happened; the sign lists all of that. A task is not on the board until what it opens can be used (a building that needs another first, a way behind another). Then they need a meal a day.
+Until Marigold lives here nothing needs a crop: the first neighbors' supplies are blackberries (from bushes, picked by hand once a day or cut with the axe, and from briars that come up in the square all year), and the later ones that come from Rowan, Pell and their followers ask for berries too, where those from Marigold's line ask for bread. A villager is on the board once the neighbors who come before them live here ("Listed after") (see the favors below); Rowan and Marigold are listed from the start. A home can be put up, wherever the player places it, as soon as they are listed, but they are asked to move in, and do so the next morning, only once the sign has its materials and supplies, the villager before them has had their task for them done and told of, and what they wait for ("Moves in once") has happened; the sign lists all of that. A task is not on the board until what it opens can be used (a building that needs another first, a way behind another). The tent and the favor before it ask for the materials of the villager's tier. Then they need a meal a day.
 
-| Villager | Listed after | Moves in once | Teaches or opens |
-| --- | --- | --- | --- |
-| Rowan | Start | | Building, the bridge, the log, Gannet Head's stair |
-| Marigold | Start | | Seeds, the greenhouse, the bug net |
-| Pell | Rowan | | Letters and parcels by post |
-| Bram | Rowan | | Tool upgrades, smelting, rings, the rockslide and icefall |
-| Hazel | Marigold | | Animals, coop, barn, stable and hutch |
-| Elowen | Marigold | The ancient fallen log cleared | Herbs, the boardwalk, the mushroom log, pottery |
-| Sable | Bram | The ancient fallen log cleared | The bow, the warden's arena |
-| Tamsin | Bram | | Machines, the hatch to the Undervault, the workshop |
-| Orrin | Bram | Mine floor 8 reached | Geodes, the rockfalls, the dunes road, the crater path |
-| Finn | Pell | The broken bridge mended | Fishing gear, the causeway, the sailboat, the diving helmet |
-| Juniper | Hazel | 4 villagers here and the well built | Dishes, the supper service |
-| Wren | Hazel | 5 animal goods collected | Pets |
-| Cassius | Elowen | Mine floor 5 reached | Gems, relics, curios, the thorn ward, the barrow door |
-| Odile | Elowen | Mine floor 6 reached | Slimes, brewing |
-| Teasel | Tamsin | 3 woven goods made | Weaving, dyes |
-| Samira | Finn | The buried caravan road cleared | Trade runs |
-| Halvard | Finn | The washed-out sea stair mended | The lighthouse, the seeker's needle |
-| Yarrow | Orrin | The steaming rockfall cleared | The bathhouse and hot pools |
-| Ione | Cassius | Settlement grown into a village | The sky: telescope, moon and stars |
-| Lark | Juniper | The tavern built | Songs |
+| Villager | Tier | Listed after | Moves in once | Teaches or opens |
+| --- | --- | --- | --- | --- |
+| Rowan | 1 | Start | | Building, the bridge, the log, Gannet Head's stair |
+| Marigold | 1 | Start | | Seeds, the greenhouse, the bug net |
+| Pell | 1 | Rowan | | Letters and parcels by post |
+| Bram | 1 | Rowan | | Tool upgrades, smelting, rings, the rockslide and icefall |
+| Hazel | 1 | Marigold | | Animals, coop, barn, stable and hutch |
+| Elowen | 1 | Marigold | The ancient fallen log cleared | Herbs, the boardwalk, the mushroom log, pottery |
+| Sable | 1 | Bram | The ancient fallen log cleared | The bow, the warden's arena |
+| Tamsin | 2 | Bram | | Machines, the hatch to the Undervault, the workshop |
+| Orrin | 2 | Bram | Mine floor 8 reached | Geodes, the rockfalls, the dunes road, the crater path |
+| Finn | 1 | Pell | The broken bridge mended | Fishing gear, the causeway, the sailboat, the diving helmet |
+| Juniper | 2 | Hazel | 4 villagers here and the well built | Dishes, the supper service |
+| Wren | 2 | Hazel | 5 animal goods collected | Pets |
+| Cassius | 2 | Elowen | Mine floor 5 reached | Gems, relics, curios, the thorn ward, the barrow door |
+| Odile | 3 | Elowen | Mine floor 6 reached | Slimes, brewing |
+| Teasel | 3 | Tamsin | 3 woven goods made | Weaving, dyes |
+| Samira | 3 | Finn | The buried caravan road cleared | Trade runs |
+| Halvard | 3 | Finn | The washed-out sea stair mended | The lighthouse, the seeker's needle |
+| Yarrow | 3 | Orrin | The steaming rockfall cleared | The bathhouse and hot pools |
+| Ione | 4 | Cassius | Settlement grown into a village | The sky: telescope, moon and stars |
+| Lark | 3 | Juniper | The tavern built | Songs |
 
 ### What a villager asks, and what they teach
 
@@ -99,62 +99,73 @@ Until Marigold lives here nothing needs a crop: the first neighbors' supplies ar
 | --- | --- | --- | --- | --- |
 | 0 | Tent | Wood and fiber or stone | Up to 300 | Any food |
 | 1 | Cottage | 50 wood, 20 stone | 300 | 40g |
-| 2 | House | 40 wood, 50 planks, 20 stone, 40 bricks | 1200 | 90g |
-| 3 | Villa | 80 planks, 60 bricks, 30 hardwood, 30 granite, 2 steel bars | 4000 | 180g |
+| 2 | House | 40 wood, 70 planks, 20 stone, 60 bricks | 1200 | 90g |
+| 3 | Villa | 100 planks, 60 bricks, 40 beams, 30 slabs | 4000 | 180g |
 
 ## Material tiers
 
-The campaign starts on wood, stone and fiber, which fund tents, early favors, the cabin, the well, the first bridges and the cottage. Everything later asks for a finer grade of them, and each finer grade comes from a new area, a new station, or both. Every area's gate asks only for materials that the areas opened before it can give, so the loop runs: work the newest area's resources, spend them on upgrades and the next gate, and work what that opens.
+The campaign climbs five tiers of materials. A tier is not one gate to pass but a stretch of its own: it opens with the first thing built from its materials, runs through several areas, villagers, buildings and upgrades that each ask for more of them, and ends only when the refined form of the next tier's raw material is within reach. Every area, villager, building and upgrade is asked for in the materials of exactly one tier, and those materials can only come from places and stations that the tier before it opened, so the loop is: work the newest area's resources, refine them at the newest station, spend them on upgrades and the next gate, and work what that opens.
 
-| Tier | Materials | Where they come from | Asked for by |
-| --- | --- | --- | --- |
-| Camp | Wood, stone, fiber | Everywhere from the start | Tents, early favors, cabin, well, bridge, rockslide, boardwalk, cottage, coop |
-| Worked | Planks, bricks, rope | Planks: wood at the sawmill (Rowan's recipe). Bricks: clay from the river and marsh, fired with coal at the furnace (Bram). Rope: fiber twisted at a workbench (Rowan) | Farmhouse, tavern, barn, market, greenhouse, stable, workshop, house, causeway, rockfall, skiff |
-| Fine | Hardwood, granite, steel bars | Hardwood: trees of the marsh, coast, isle, headland, highlands and frostpeak. Granite: plain rock of the highlands, hollow, frostpeak, headland, dunes, volcano and mine floors 5 down. Steel: iron bars and coal at the furnace once Bram's home is a cottage | Manor, villa, stable, sea stair, caravan road, skiff, crater path, hollow rockfall, icefall, drill, pump, tower, boiler, airship |
-| Rare | Frost bars | Frostpeak's ore with a steel bar and coal at the furnace once Bram's home is a house | Clockwork Tower, the Skylark |
+| Tier | Materials | Where they come from |
+| --- | --- | --- |
+| 1 Camp | Wood, stone, fiber; copper bars | Everywhere from the start; copper bars from the mine, smelted at the furnace |
+| 2 Worked | Planks, bricks, rope; iron bars | Planks: wood at the sawmill (Rowan's recipe, built with copper bars). Bricks: clay from the river and marsh, fired with coal at the furnace (Bram). Rope: fiber twisted at a workbench (Rowan). Iron bars from the mine, smelted |
+| 3 Fine | Hardwood, granite; beams, slabs | Hardwood: trees of the coast, highlands, Gull Isle, Gannet Head and Frostpeak. Granite: plain rock of the highlands, hollow, Frostpeak, Gannet Head, the dunes and the volcano. Beams: hardwood at the sawmill. Slabs: granite cut at a workbench (Orrin, once his home is a cottage) |
+| 4 Tempered | Steel bars, steel plates | Steel: iron bars, coal and sea salt from Gannet Head at the furnace (Bram, once his home is a cottage). Plates: steel bars and coal at the furnace (once it is a house) |
+| 5 Rare | Frost bars, frost plates | Frost bars: Frostpeak's ore, a steel bar and coal at the furnace (Bram, once his home is a house). Plates: frost bars, a steel plate and coal (once it is a villa) |
 
-Brass, obsidian, sulfur, skystone and the Aurel's parts stay the stuff of great works and vehicles.
+What each tier holds, in the order it is worked through:
+
+| Tier | Areas | Villagers | Buildings and upgrades | Great works and vehicles |
+| --- | --- | --- | --- | --- |
+| 1 Camp | The river, the mine, the forest, the marsh | Rowan, Marigold, Pell, Bram, Hazel, Elowen, Sable, Finn | Cabin, well, coop, the cottage level | |
+| 2 Worked | The coast, then the highlands | Tamsin, Orrin, Juniper, Wren, Cassius | Farmhouse, tavern, barn, market, greenhouse, slime hutch, workshop, the house level | |
+| 3 Fine | The dunes, then the steaming hollow; Gannet Head, then Gull Isle; the barrow; the ruins | Samira, Yarrow, Halvard, Lark, Odile, Teasel | Stable, the villa level | Aether lamps |
+| 4 Tempered | The volcano, Frostpeak | Ione | Manor | Steam drill, foundry, pump, boiler house; velocipede, tractor, strider |
+| 5 Rare | Skyholm | | | Clockwork tower, the Skylark; gyrocopter |
+
+Within a tier the gates are chained so each is a step up: the causeway before the rockfall, the rockfall before the dunes road, the dunes road before the steaming rockfall, the sea stair before the sailboat and the icefall, the sailboat before the crater path. A favor that opens an area or a villager asks for the same tier's materials, and a villager's tent asks for the tier they belong to. Brass, obsidian, sulfur, skystone and the Aurel's parts stay the stuff of great works and vehicles.
 
 ## Buildings
 
 Built where the player places them, from Rowan's shop (a villager's home is started from the board and placed in the same way). Each is listed once its prerequisite stands.
 
-| Project | Needs first | Tier of its materials | Opens |
+| Project | Needs first | Tier | Opens |
 | --- | --- | --- | --- |
-| Cabin | | Camp | Marriage; hamlet tier |
-| Farmhouse | Cabin | Worked | A fireplace; children |
-| Manor | Farmhouse | Fine | The finest player home |
-| Village Well | | Camp | Village tier; wishes; Juniper |
-| Tavern | Well | Worked | Evenings and festivals; Lark |
-| Market Square | Tavern | Worked | 15% more for everything sold; weekly crop call; town tier |
-| Coop | Hazel | Camp | Birds and rabbits |
-| Barn | Coop, Hazel | Worked | Cows, sheep, goats, pigs, alpacas, yaks |
-| Slime Hutch | Hazel | Worked | Slimes |
-| Greenhouse | Marigold | Worked | Crops of any season |
-| Stable | Hazel | Fine | A horse to ride |
-| Tinker's Workshop | Tamsin | Worked | Great works and steam vehicles |
+| Cabin | | 1 | Marriage; hamlet tier |
+| Farmhouse | Cabin | 2 | A fireplace; children |
+| Manor | Farmhouse | 4 | The finest player home |
+| Village Well | | 1 | Village tier; wishes; Juniper |
+| Tavern | Well | 2 | Evenings and festivals; Lark |
+| Market Square | Tavern | 2 | 15% more for everything sold; weekly crop call; town tier |
+| Coop | Hazel | 1 | Birds and rabbits |
+| Barn | Coop, Hazel | 2 | Cows, sheep, goats, pigs, alpacas, yaks |
+| Slime Hutch | Hazel | 2 | Slimes |
+| Greenhouse | Marigold | 2 | Crops of any season |
+| Stable | Hazel | 3 | A horse to ride |
+| Tinker's Workshop | Tamsin | 2 | Great works and steam vehicles |
 
 ## Areas and obstacles
 
 An obstacle is cleared by interacting with it, once a villager who can help already lives here, with materials from every pack and money from the shared purse. Cleared areas also unlock the villagers listed above.
 
-| Obstacle | Helper | After | Opens |
-| --- | --- | --- | --- |
-| Broken Bridge | Rowan | | The river; Finn |
-| Rockslide | Bram | | The mine |
-| Ancient Fallen Log | Rowan | | The forest; Sable and Elowen; the forest shrine |
-| Thorn Ward | Cassius | | The ruins and the Ruin Golem |
-| Washed-out Causeway | Finn | | The coast |
-| Mountain Rockfall | Orrin | | The highlands |
-| Sunken Boardwalk | Elowen | | The marsh |
-| Buried Caravan Road | Orrin | | The dunes; Samira |
-| Holed Sailboat | Finn | | Gull Isle and the sunken reef |
-| Choked Crater Path | Orrin | Holed Sailboat | The volcano |
-| Washed-out Sea Stair | Rowan | Washed-out Causeway | Gannet Head and its sea cave; Halvard |
-| Steaming Rockfall | Orrin | Mountain Rockfall | The Steaming Hollow; Yarrow |
-| Seized Brass Hatch | Tamsin | Ancient Fallen Log | The Undervault |
-| Frozen Icefall | Bram | Mountain Rockfall | Frostpeak |
-| Sealed Barrow Door | Cassius | Buried Caravan Road | The Sunken Barrow |
+| Obstacle | Tier | Helper | After | Opens |
+| --- | --- | --- | --- | --- |
+| Broken Bridge | 1 | Rowan | | The river; Finn |
+| Rockslide | 1 | Bram | | The mine |
+| Ancient Fallen Log | 1 | Rowan | | The forest; Sable and Elowen; the forest shrine |
+| Thorn Ward | 3 | Cassius | | The ruins and the Ruin Golem |
+| Washed-out Causeway | 2 | Finn | | The coast |
+| Mountain Rockfall | 2 | Orrin | Washed-out Causeway | The highlands |
+| Sunken Boardwalk | 1 | Elowen | | The marsh |
+| Buried Caravan Road | 3 | Orrin | Mountain Rockfall | The dunes; Samira |
+| Holed Sailboat | 3 | Finn | Washed-out Sea Stair | Gull Isle and the sunken reef |
+| Choked Crater Path | 4 | Orrin | Holed Sailboat | The volcano |
+| Washed-out Sea Stair | 3 | Rowan | Mountain Rockfall | Gannet Head and its sea cave; Halvard |
+| Steaming Rockfall | 3 | Orrin | Buried Caravan Road | The Steaming Hollow; Yarrow |
+| Seized Brass Hatch | 1 | Tamsin | Ancient Fallen Log | The Undervault |
+| Frozen Icefall | 4 | Bram | Washed-out Sea Stair | Frostpeak |
+| Sealed Barrow Door | 3 | Cassius | Buried Caravan Road | The Sunken Barrow |
 
 Other places have their own gate:
 
@@ -176,17 +187,17 @@ Other places have their own gate:
 
 Built at the Tinker's Workshop, one at a time, by a villager who lives here, from a sketch of an old machine found in the Undervault (the floor is in brackets).
 
-| Great work | Builder | Sketch needed | Gives |
-| --- | --- | --- | --- |
-| Aether Lamps | Tamsin | Ever-Lamp (1) | Lit roads; more energy back each part of the day |
-| Steam Drill | Bram | Flywheel (2) | Mine floors below 3; extra ore |
-| Steam Foundry | Bram | Crucible (3) | An extra bar per smelting |
-| Steam Pump | Finn | Bellows (4) | Beds watered each morning; mine floors below 6 |
-| Boiler House | Orrin | Hearth (5) | Outdoor crops ignore the season |
-| Clockwork Tower | Cassius | Escapement (6) | Machines finish a day sooner |
-| The Skylark | Rowan | Sky-Bag, Helm, Orrery (7 to 9) | An airship: trade flights and Skyholm |
+| Great work | Tier | Builder | Sketch needed | Gives |
+| --- | --- | --- | --- | --- |
+| Aether Lamps | 3 | Tamsin | Ever-Lamp (1) | Lit roads; more energy back each part of the day |
+| Steam Drill | 4 | Bram | Flywheel (2) | Mine floors below 3; extra ore |
+| Steam Foundry | 4 | Bram | Crucible (3) | An extra bar per smelting |
+| Steam Pump | 4 | Finn | Bellows (4) | Beds watered each morning; mine floors below 6 |
+| Boiler House | 4 | Orrin | Hearth (5) | Outdoor crops ignore the season |
+| Clockwork Tower | 5 | Cassius | Escapement (6) | Machines finish a day sooner |
+| The Skylark | 5 | Rowan | Sky-Bag, Helm, Orrery (7 to 9) | An airship: trade flights and Skyholm |
 
-Four steam vehicles (tractor, strider, and the others on the workshop page) follow once their great works stand.
+Four steam vehicles follow once their great works stand: the velocipede, tractor and strider are tier 4 and the gyrocopter is tier 5.
 
 ## The player
 
@@ -236,100 +247,100 @@ Done in order down each villager's list. A favor marked "after" waits for the on
 | Rowan | Timber for the bridge | wood x20, fiber x10 | Broken Bridge |
 | Rowan | Wedges for the fallen log (after timber for the bridge) | wood x30, stone x10 | Ancient Fallen Log |
 | Rowan | Stone for a well | stone x30, wood x20 | Village Well |
-| Rowan | Beams for a tavern (after stone for a well) | wood x60, stone x30 | Tavern |
-| Rowan | Stalls for a market (after beams for a tavern, once the home is a cottage) | iron bar x2, wood x40 | Market Square |
-| Rowan | Timber for the sea stair (after wedges for the fallen log, once the home is a cottage) | wood x40, iron bar x2 | Washed-out Sea Stair |
+| Rowan | Beams for a tavern (after stone for a well) | plank x30, stone x30 | Tavern |
+| Rowan | Stalls for a market (after beams for a tavern, once the home is a cottage) | iron bar x4, plank x40 | Market Square |
+| Rowan | Timber for the sea stair (after wedges for the fallen log, once the home is a cottage) | beam x10, plank x30, iron bar x3 | Washed-out Sea Stair |
 | Rowan | Fixings for a cottage | wood x30 | Rowan's cottage |
-| Rowan | Fixings for a house (once the home is a cottage) | omelet x4 | Rowan's house |
-| Rowan | Fixings for a villa (once the home is a house) | iron bar x4 | Rowan's villa |
+| Rowan | Fixings for a house (once the home is a cottage) | omelet x4, plank x15 | Rowan's house |
+| Rowan | Fixings for a villa (once the home is a house) | iron bar x4, beam x10 | Rowan's villa |
 | Marigold | Seed for a pasture | parsnip x6, fiber x10 | Hazel may move in |
 | Marigold | Herbs for a healer | fiber x15, parsnip x6 | Elowen may move in |
 | Marigold | Glass for a greenhouse (after seed for a pasture) | stone x30, copper bar x2 | Greenhouse |
 | Marigold | Fixings for a cottage | parsnip x12 | Marigold's cottage |
-| Marigold | Fixings for a house (once the home is a cottage) | strawberry x8 | Marigold's house |
-| Marigold | Fixings for a villa (once the home is a house) | melon x5 | Marigold's villa |
+| Marigold | Fixings for a house (once the home is a cottage) | strawberry x8, plank x10 | Marigold's house |
+| Marigold | Fixings for a villa (once the home is a house) | melon x5, beam x6 | Marigold's villa |
 | Pell | Supplies for a letter press | fiber x10, stone x5 | Finn may move in |
 | Pell | Fixings for a cottage | blackberry x5 | Pell's cottage |
-| Pell | Fixings for a house (once the home is a cottage) | cherry x4 | Pell's house |
-| Pell | Fixings for a villa (once the home is a house) | coffee cup x2 | Pell's villa |
+| Pell | Fixings for a house (once the home is a cottage) | cherry x4, plank x10 | Pell's house |
+| Pell | Fixings for a villa (once the home is a house) | coffee cup x2, beam x6 | Pell's villa |
 | Bram | Tools for the rockslide | wood x30, stone x20 | Rockslide |
 | Bram | Metal for a warden's kit (after tools for the rockslide) | stone x30, copper bar x2 | Sable may move in |
 | Bram | Copper for gears (after tools for the rockslide) | copper bar x4 | Tamsin may move in |
 | Bram | Coal for the ore carts (after metal for a warden's kit) | coal x10 | Orrin may move in |
-| Bram | Fuel to thaw the icefall (after coal for the ore carts, once the home is a cottage) | iron bar x3, coal x20 | Frozen Icefall |
+| Bram | Fuel to thaw the icefall (after coal for the ore carts, once the home is a cottage) | steel bar x2, coal x20 | Frozen Icefall |
 | Bram | Fixings for a cottage | copper bar x5 | Bram's cottage |
-| Bram | Fixings for a house (once the home is a cottage) | iron bar x5 | Bram's house |
-| Bram | Fixings for a villa (once the home is a house) | gold bar x2 | Bram's villa |
+| Bram | Fixings for a house (once the home is a cottage) | iron bar x5, brick x15 | Bram's house |
+| Bram | Fixings for a villa (once the home is a house) | gold bar x2, slab x8 | Bram's villa |
 | Hazel | Boards for a coop | fiber x20, wood x20 | Coop |
-| Hazel | Boards for a barn (after boards for a coop) | wood x40, stone x20 | Barn |
-| Hazel | Boards for a stable (after boards for a barn) | wood x40, iron bar x2 | Stable |
+| Hazel | Boards for a barn (after boards for a coop) | plank x30, stone x20 | Barn |
+| Hazel | Boards for a stable (after boards for a barn) | beam x8, iron bar x3 | Stable |
 | Hazel | Gel for a slime hutch (after boards for a coop) | slime gel x10, fiber x20 | Slime Hutch |
 | Hazel | Bread for the larder | bread x4 | Juniper may move in |
 | Hazel | Hay for a kennel | wood x30, hay x10 | Wren may move in |
 | Hazel | Fixings for a cottage | egg x6 | Hazel's cottage |
-| Hazel | Fixings for a house (once the home is a cottage) | milk x4 | Hazel's house |
-| Hazel | Fixings for a villa (once the home is a house) | large milk x3 | Hazel's villa |
+| Hazel | Fixings for a house (once the home is a cottage) | milk x4, plank x12 | Hazel's house |
+| Hazel | Fixings for a villa (once the home is a house) | large milk x3, beam x8 | Hazel's villa |
 | Elowen | Planks for the boardwalk | wood x40, fiber x20 | Sunken Boardwalk |
 | Elowen | Herbs for the old scrolls | mint herb x5, wild mushroom x3 | Cassius may move in |
-| Elowen | Herbs for the cauldron (after herbs for the old scrolls, once the home is a cottage) | mint herb x8, glowcap x3 | Odile may move in |
+| Elowen | Herbs for the cauldron (after herbs for the old scrolls, once the home is a cottage) | mint herb x8, glowcap x3, granite x8 | Odile may move in |
 | Elowen | Fixings for a cottage | watercress x6 | Elowen's cottage |
-| Elowen | Fixings for a house (once the home is a cottage) | honey x3 | Elowen's house |
-| Elowen | Fixings for a villa (once the home is a house) | glowcap x3 | Elowen's villa |
+| Elowen | Fixings for a house (once the home is a cottage) | honey x3, plank x10 | Elowen's house |
+| Elowen | Fixings for a villa (once the home is a house) | glowcap x3, beam x6 | Elowen's villa |
 | Tamsin | Parts for the brass hatch | copper bar x2, coal x10 | Seized Brass Hatch |
-| Tamsin | Parts for a workshop (after parts for the brass hatch) | copper bar x3, iron bar x2 | Tinker's Workshop |
-| Tamsin | Parts for a loom | wood x30, copper bar x1, fiber x30 | Teasel may move in |
+| Tamsin | Parts for a workshop (after parts for the brass hatch) | plank x20, copper bar x3, iron bar x2 | Tinker's Workshop |
+| Tamsin | Parts for a loom | rope x10, hardwood x4, copper bar x1, fiber x30 | Teasel may move in |
 | Tamsin | Fixings for a cottage | copper bar x4 | Tamsin's cottage |
-| Tamsin | Fixings for a house (once the home is a cottage) | brass cog x3 | Tamsin's house |
-| Tamsin | Fixings for a villa (once the home is a house) | aether cell x1 | Tamsin's villa |
-| Finn | Timber for the causeway | wood x30, fiber x20 | Washed-out Causeway |
-| Finn | Cloth for the boat (after timber for the causeway) | linen bolt x4, wood x20 | Holed Sailboat |
-| Finn | Stone for the roads | fiber x20, stone x20 | Samira may move in |
-| Finn | Fuel for the harbor light | coal x10, sap x10 | Halvard may move in |
+| Tamsin | Fixings for a house (once the home is a cottage) | brass cog x3, plank x12 | Tamsin's house |
+| Tamsin | Fixings for a villa (once the home is a house) | aether cell x1, slab x6 | Tamsin's villa |
+| Finn | Timber for the causeway | plank x20, rope x8 | Washed-out Causeway |
+| Finn | Cloth for the boat (after timber for the causeway) | linen bolt x4, beam x6 | Holed Sailboat |
+| Finn | Stone for the roads | rope x10, hardwood x10 | Samira may move in |
+| Finn | Fuel for the harbor light | coal x10, granite x10 | Halvard may move in |
 | Finn | Fixings for a cottage | trout x3 | Finn's cottage |
-| Finn | Fixings for a house (once the home is a cottage) | tuna x2 | Finn's house |
-| Finn | Fixings for a villa (once the home is a house) | catfish x2 | Finn's villa |
-| Orrin | Coal for the rockfall | coal x10, stone x30 | Mountain Rockfall |
-| Orrin | Iron for the caravan road (after coal for the rockfall) | iron bar x3, wood x20 | Buried Caravan Road |
-| Orrin | Iron for the crater path (after iron for the caravan road) | iron bar x4, coal x20 | Choked Crater Path |
-| Orrin | Iron for the hollow (after coal for the rockfall) | iron bar x2, stone x40 | Steaming Rockfall |
-| Orrin | Stone for the springs | stone x30, wood x20 | Yarrow may move in |
+| Finn | Fixings for a house (once the home is a cottage) | tuna x2, rope x8 | Finn's house |
+| Finn | Fixings for a villa (once the home is a house) | catfish x2, beam x8 | Finn's villa |
+| Orrin | Coal for the rockfall | coal x10, brick x20 | Mountain Rockfall |
+| Orrin | Iron for the caravan road (after coal for the rockfall) | iron bar x3, granite x15 | Buried Caravan Road |
+| Orrin | Iron for the crater path (after iron for the caravan road) | steel bar x2, coal x20 | Choked Crater Path |
+| Orrin | Iron for the hollow (after coal for the rockfall) | iron bar x2, granite x15 | Steaming Rockfall |
+| Orrin | Stone for the springs | granite x15, wood x20 | Yarrow may move in |
 | Orrin | Fixings for a cottage | stone x60 | Orrin's cottage |
-| Orrin | Fixings for a house (once the home is a cottage) | iron bar x4 | Orrin's house |
-| Orrin | Fixings for a villa (once the home is a house) | gold bar x2 | Orrin's villa |
+| Orrin | Fixings for a house (once the home is a cottage) | iron bar x4, brick x15 | Orrin's house |
+| Orrin | Fixings for a villa (once the home is a house) | gold bar x2, slab x10 | Orrin's villa |
 | Cassius | Stones for the barrow door | geode x3 | Sealed Barrow Door |
 | Cassius | Tools for the thorns | iron bar x2, wood x20 | Thorn Ward |
-| Cassius | Glass for the stars | crystal x1, geode x2 | Ione may move in |
+| Cassius | Glass for the stars | crystal x1, geode x2, steel bar x2 | Ione may move in |
 | Cassius | Fixings for a cottage | geode x3 | Cassius's cottage |
-| Cassius | Fixings for a house (once the home is a cottage) | fossil x2 | Cassius's house |
-| Cassius | Fixings for a villa (once the home is a house) | crystal x2 | Cassius's villa |
-| Juniper | Timber for a stage | wood x30, copper bar x1 | Lark may move in |
+| Cassius | Fixings for a house (once the home is a cottage) | fossil x2, brick x12 | Cassius's house |
+| Cassius | Fixings for a villa (once the home is a house) | crystal x2, slab x8 | Cassius's villa |
+| Juniper | Timber for a stage | plank x20, hardwood x6, copper bar x1 | Lark may move in |
 | Juniper | Fixings for a cottage | tomato x6 | Juniper's cottage |
-| Juniper | Fixings for a house (once the home is a cottage) | cheese x3 | Juniper's house |
-| Juniper | Fixings for a villa (once the home is a house) | pumpkin pie x2 | Juniper's villa |
+| Juniper | Fixings for a house (once the home is a cottage) | cheese x3, brick x12 | Juniper's house |
+| Juniper | Fixings for a villa (once the home is a house) | pumpkin pie x2, slab x8 | Juniper's villa |
 | Sable | Fixings for a cottage | blackberry x8 | Sable's cottage |
-| Sable | Fixings for a house (once the home is a cottage) | bone x6 | Sable's house |
-| Sable | Fixings for a villa (once the home is a house) | boar hide x3 | Sable's villa |
+| Sable | Fixings for a house (once the home is a cottage) | bone x6, plank x10 | Sable's house |
+| Sable | Fixings for a villa (once the home is a house) | boar hide x3, beam x6 | Sable's villa |
 | Wren | Fixings for a cottage | egg x6 | Wren's cottage |
-| Wren | Fixings for a house (once the home is a cottage) | milk x4 | Wren's house |
-| Wren | Fixings for a villa (once the home is a house) | honey cake x2 | Wren's villa |
+| Wren | Fixings for a house (once the home is a cottage) | milk x4, plank x10 | Wren's house |
+| Wren | Fixings for a villa (once the home is a house) | honey cake x2, beam x6 | Wren's villa |
 | Samira | Fixings for a cottage | cactus fruit x4 | Samira's cottage |
-| Samira | Fixings for a house (once the home is a cottage) | saffron x2 | Samira's house |
-| Samira | Fixings for a villa (once the home is a house) | black pearl x1 | Samira's villa |
+| Samira | Fixings for a house (once the home is a cottage) | saffron x2, rope x10 | Samira's house |
+| Samira | Fixings for a villa (once the home is a house) | black pearl x1, beam x8 | Samira's villa |
 | Ione | Fixings for a cottage | lavender x4 | Ione's cottage |
-| Ione | Fixings for a house (once the home is a cottage) | firefly x3 | Ione's house |
-| Ione | Fixings for a villa (once the home is a house) | star shard x2 | Ione's villa |
+| Ione | Fixings for a house (once the home is a cottage) | firefly x3, plank x12 | Ione's house |
+| Ione | Fixings for a villa (once the home is a house) | star shard x2, slab x6 | Ione's villa |
 | Lark | Fixings for a cottage | honey x3 | Lark's cottage |
-| Lark | Fixings for a house (once the home is a cottage) | cherry x5 | Lark's house |
-| Lark | Fixings for a villa (once the home is a house) | maple candy x2 | Lark's villa |
+| Lark | Fixings for a house (once the home is a cottage) | cherry x5, plank x10 | Lark's house |
+| Lark | Fixings for a villa (once the home is a house) | maple candy x2, beam x6 | Lark's villa |
 | Odile | Fixings for a cottage | slime gel x6 | Odile's cottage |
-| Odile | Fixings for a house (once the home is a cottage) | bat wing x3 | Odile's house |
-| Odile | Fixings for a villa (once the home is a house) | wisp dust x2 | Odile's villa |
+| Odile | Fixings for a house (once the home is a cottage) | bat wing x3, brick x10 | Odile's house |
+| Odile | Fixings for a villa (once the home is a house) | wisp dust x2, slab x6 | Odile's villa |
 | Teasel | Fixings for a cottage | wool x5 | Teasel's cottage |
-| Teasel | Fixings for a house (once the home is a cottage) | cloth x3 | Teasel's house |
-| Teasel | Fixings for a villa (once the home is a house) | dye crimson x1 | Teasel's villa |
+| Teasel | Fixings for a house (once the home is a cottage) | cloth x3, rope x10 | Teasel's house |
+| Teasel | Fixings for a villa (once the home is a house) | dye crimson x1, beam x6 | Teasel's villa |
 | Halvard | Fixings for a cottage | cod x4 | Halvard's cottage |
-| Halvard | Fixings for a house (once the home is a cottage) | sea salt x3 | Halvard's house |
-| Halvard | Fixings for a villa (once the home is a house) | moonstone x1 | Halvard's villa |
+| Halvard | Fixings for a house (once the home is a cottage) | sea salt x3, brick x12 | Halvard's house |
+| Halvard | Fixings for a villa (once the home is a house) | moonstone x1, slab x8 | Halvard's villa |
 | Yarrow | Fixings for a cottage | mint herb x4 | Yarrow's cottage |
-| Yarrow | Fixings for a house (once the home is a cottage) | steamed bun x2 | Yarrow's house |
-| Yarrow | Fixings for a villa (once the home is a house) | onsen egg x2 | Yarrow's villa |
+| Yarrow | Fixings for a house (once the home is a cottage) | steamed bun x2, brick x12 | Yarrow's house |
+| Yarrow | Fixings for a villa (once the home is a house) | onsen egg x2, slab x10 | Yarrow's villa |
