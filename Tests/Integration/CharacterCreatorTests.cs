@@ -420,6 +420,26 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
+    /// <summary>The preview draws each frame as the whole cell the sheet holds it in, so that the figure neither slides nor is cut off.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ThePreviewDrawsWholeCells()
+    {
+        CharacterCreator creator = await Open();
+        CharacterPreview preview = creator.Editor.Preview;
+
+        for (int step = 0; step < 6; step++)
+        {
+            preview._Process(0.4);
+            await creator.Frames(2);
+            preview.Cell.Size.ShouldBe(new Vector2(CharacterStrip.CellWidth, 32));
+            (preview.Cell.Position.X % CharacterStrip.CellWidth).ShouldBe(0);
+            preview.Cell.Position.X.ShouldBe(preview.Frame * CharacterStrip.CellWidth);
+        }
+
+        await Close(creator);
+    }
+
     /// <summary>The number keys show the creator's tabs by their position.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

@@ -14,6 +14,9 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
     /// <summary>Gets the frame of the idle animation being shown.</summary>
     public int Frame { get; private set; }
 
+    /// <summary>Gets the part of the idle sheet being drawn: the whole cell of the frame, with the margin either side of the figure that an arm or a pose may reach into.</summary>
+    public Rect2 Cell { get; private set; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -35,13 +38,14 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
     {
         Texture2D strip = services.Characters.Strip(Look, "idle", out CharacterStrip data, Dye);
         Frame = (int)(time * data.Info.Fps) % data.Frames;
+        Cell = new Rect2(Frame * CharacterStrip.CellWidth, (int)Direction.Down * 32, CharacterStrip.CellWidth, 32);
 
         Vector2 origin = new(MathF.Floor((Size.X - 16) / 2), MathF.Floor((Size.Y - 32) / 2));
         Ground();
         DrawSetTransform(origin + new Vector2(8, 30.5f), 0, new Vector2(1, 0.3f));
         DrawCircle(Vector2.Zero, 6.5f, new Color(0, 0, 0, 0.28f));
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
-        DrawTextureRectRegion(strip, new Rect2(origin, new Vector2(16, 32)), new Rect2(Frame * 16, (int)Direction.Down * 32, 16, 32));
+        DrawTextureRectRegion(strip, new Rect2(origin - new Vector2(CharacterStrip.Margin, 0), new Vector2(CharacterStrip.CellWidth, 32)), Cell);
     }
 
     private void Ground()
