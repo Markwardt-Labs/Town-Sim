@@ -4,7 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
 {
     private static readonly int[] seeds = [1, 7, 42, 1234, 99999];
-    private readonly MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog()));
+    private readonly MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog(), new MapGrower(new Catalog())));
     private readonly Pathfinder pathfinder = new();
     private readonly Catalog catalog = new();
 
@@ -325,5 +325,5 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
     }
 
     private string Destination(Warp warp)
-        => catalog.Regions.FirstOrDefault(region => warp.To.X >= region.X && warp.To.X < region.X + region.Width && warp.To.Y >= region.Y && warp.To.Y < region.Y + region.Height && region.Map == warp.Map)?.Area ?? warp.Map;
+        => catalog.Regions.FirstOrDefault(region => warp.To.X >= region.AreaX && warp.To.X < region.AreaX + region.AreaWidth && warp.To.Y >= region.AreaY && warp.To.Y < region.AreaY + region.AreaHeight && region.Map == warp.Map)?.Area ?? warp.Map;
 }

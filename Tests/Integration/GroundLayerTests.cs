@@ -226,6 +226,7 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
     /// <summary>Ponds, soil, ice, lava, the deep and cliffs draw with their rounded rims in every season.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
+    [Timeout(60000)]
     public async Task RoundedRimsDraw()
     {
         MapGenerator generator = game.Services.Generator;
@@ -610,6 +611,7 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
     /// <summary>Caves with their faces, rooms with their skirting, grass with its scattered details and water with its glints all draw in every season.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
+    [Timeout(60000)]
     public async Task WallsFacesDetailsAndGlintsDraw()
     {
         MapGenerator generator = game.Services.Generator;

@@ -40,7 +40,7 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
     public void TheSmithThawsTheIcefall()
     {
         MapState highlands = game.State.MapOf("highlands")!;
-        Cell ice = TestAt.Of("highlands", 21, 1);
+        Cell ice = TestAt.Edge("highlands", 21, 1);
         game.Arrive("bram");
         game.World.Cleared.Add("rockfall");
 
@@ -48,7 +48,7 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
         Carry("coal", 40);
         Carry("wood", 80);
         Carry("gold_bar", 2);
-        game.Stand(player, TestAt.Of("highlands", 21, 2), "highlands");
+        game.Stand(player, TestAt.Edge("highlands", 21, 2), "highlands");
         game.Send(player, CommandKind.Interact, ice);
 
         game.World.Cleared.ShouldContain("icefall");

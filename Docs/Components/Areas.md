@@ -14,11 +14,12 @@ No identifier of an area or a map is ever shown; the world is simply there to wa
 
 `MapStitcher` builds a multi-area map from separately generated pieces (`MapGenerator`), so each piece still has its own authored layout and local coordinates:
 
-1. Each piece is laid at its place in `Catalog.Regions`, at an irregular offset, with a few tiles of jittered rock between neighbors, filled from the rims of the pieces on either side.
-2. The exits that the pieces pair up are joined by a carved two-wide corridor, so every connection is open ground. Gated passes keep their obstacle objects.
-3. Each tile is then given to an area by a multi-source Dijkstra over the tiles with a noisy cost, seeded at each piece's heart. The borders therefore follow the land rather than a grid: they fall near the middle of the gaps and corridors, and `AreaState.Borders` lists the areas that touch.
+1. Each piece is first grown (`MapGrower`, see Maps): wrapped in wild country into a much bigger area, whose own rectangle is `RegionInfo.AreaX/AreaY/AreaWidth/AreaHeight` and whose authored place lies inside it at `X/Y`. The grown areas are then laid at their places in `Catalog.Regions`, with a gap of about ten tiles between neighbors that are joined.
+2. The exits that the pieces pair up are joined by a carved two-wide road from the outer edge of one area to that of the other, so every connection is open ground. Gated passes keep their obstacle objects.
+3. Country of the same kind as the rim of each piece is then raised, four or five tiles deep, round every tile of land and road, so that areas and roads are walled in by cliff, wood or sea, and the edge of an area is the ragged edge of its land.
+4. Each tile is then given to an area by a multi-source Dijkstra over the tiles with a noisy cost, seeded at each piece's tiles. The borders therefore follow the land rather than a grid: they fall near the middle of the gaps and corridors, and `AreaState.Borders` lists the areas that touch.
 
-Pieces keep their authored coordinates, so code that names a spot in an area's own terms goes through `MapState.At(area, x, y)`, `ICatalog.Spot` or `Zone.Local`, and named places of a multi-area map are keyed `area:name` (`PlaceOf`, `TryPlace`). A system that works on one area at a time (growth, spawning, scatter) uses a `Zone`, which is an area of a map with its tiles and objects.
+The place as authored keeps its coordinates (`AreaState.Origin` is the corner of the authored place, not of the whole area), so code that names a spot in an area's own terms goes through `MapState.At(area, x, y)`, `ICatalog.Spot` or `Zone.Local`, and named places of a multi-area map are keyed `area:name` (`PlaceOf`, `TryPlace`). A system that works on one area at a time (growth, spawning, scatter) uses a `Zone`, which is an area of a map with its tiles and objects.
 
 ## Connections
 

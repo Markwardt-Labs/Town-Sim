@@ -12,7 +12,7 @@ internal interface IMapStitcher
 }
 
 /// <inheritdoc />
-internal sealed class MapStitcher(ICatalog catalog) : IMapStitcher
+internal sealed class MapStitcher(ICatalog catalog, IMapGrower grower) : IMapStitcher
 {
     private readonly int[] stepX = [1, -1, 0, 0];
 
@@ -22,24 +22,24 @@ internal sealed class MapStitcher(ICatalog catalog) : IMapStitcher
     public MapState Stitch(string id, IReadOnlyList<MapState> pieces, int seed)
     {
         List<RegionInfo> regions = [.. pieces.Select(piece => catalog.Region(piece.Id)!)];
-        int width = regions.Max(region => region.X + region.Width) + 2;
-        int height = regions.Max(region => region.Y + region.Height) + 2;
+        List<MapState> grown = [.. pieces.Select(piece => grower.Grow(piece, seed))];
+        int width = regions.Max(region => region.AreaX + region.AreaWidth) + 2;
+        int height = regions.Max(region => region.AreaY + region.AreaHeight) + 2;
         MapState map = new() { Id = id, Width = width, Height = height, Tiles = [.. Enumerable.Repeat((byte)Ground.Void, width * height)] };
         int[] inside = [.. Enumerable.Repeat(-1, width * height)];
 
-        for (int index = 0; index < pieces.Count; index++)
+        for (int index = 0; index < grown.Count; index++)
         {
-            Place(map, inside, pieces[index], regions[index], index);
+            Place(map, inside, grown[index], regions[index], index);
+        }
+
+        foreach ((int from, int to) in Pairs(grown, id))
+        {
+            Carve(map, grown, regions, from, to);
         }
 
         Fill(map, pieces, regions, inside, seed);
-
-        foreach ((int from, int to) in Pairs(pieces, id))
-        {
-            Carve(map, pieces, regions, from, to);
-        }
-
-        Cut(map, pieces, regions, inside, seed);
+        Cut(map, grown, regions, inside, seed);
         return map;
     }
 
@@ -59,7 +59,7 @@ internal sealed class MapStitcher(ICatalog catalog) : IMapStitcher
         for (int index = 0; index < piece.Tiles.Length; index++)
         {
             Cell at = piece.CellAt(index);
-            int target = ((region.Y + at.Y) * map.Width) + region.X + at.X;
+            int target = ((region.AreaY + at.Y) * map.Width) + region.AreaX + at.X;
             map.Tiles[target] = piece.Tiles[index];
             inside[target] = number;
 
@@ -76,20 +76,20 @@ internal sealed class MapStitcher(ICatalog catalog) : IMapStitcher
 
         foreach (BuildingState building in piece.Buildings)
         {
-            building.X += region.X;
-            building.Y += region.Y;
+            building.X += region.AreaX;
+            building.Y += region.AreaY;
             map.Buildings.Add(building);
         }
 
         foreach (Warp warp in piece.Warps.Where(warp => warp.Map != map.Id))
         {
-            warp.From = new Cell(warp.From.X + region.X, warp.From.Y + region.Y);
+            warp.From = new Cell(warp.From.X + region.AreaX, warp.From.Y + region.AreaY);
             map.Warps.Add(warp);
         }
 
         foreach ((string name, Cell cell) in piece.Places)
         {
-            map.Places[$"{piece.Id}:{name}"] = new Cell(cell.X + region.X, cell.Y + region.Y);
+            map.Places[$"{piece.Id}:{name}"] = new Cell(cell.X + region.AreaX, cell.Y + region.AreaY);
         }
     }
 
@@ -97,9 +97,10 @@ internal sealed class MapStitcher(ICatalog catalog) : IMapStitcher
     private void Fill(MapState map, IReadOnlyList<MapState> pieces, List<RegionInfo> regions, int[] inside, int seed)
     {
         List<(Ground Ground, string? Wall)> rims = [.. pieces.Select(Rim)];
-        int[] near = [.. inside];
-        int[] reach = [.. inside.Select(piece => piece >= 0 ? 0 : -1)];
-        Queue<int> queue = new(Enumerable.Range(0, inside.Length).Where(index => inside[index] >= 0));
+        bool Land(int index) => map.Tiles[index] != (byte)Ground.Void;
+        int[] near = [.. Enumerable.Range(0, inside.Length).Select(index => inside[index] >= 0 || !Land(index) ? inside[index] : Closest(regions, index % map.Width, index / map.Width))];
+        int[] reach = [.. Enumerable.Range(0, inside.Length).Select(index => Land(index) ? 0 : -1)];
+        Queue<int> queue = new(Enumerable.Range(0, inside.Length).Where(Land));
 
         while (queue.Count > 0)
         {
@@ -124,7 +125,7 @@ internal sealed class MapStitcher(ICatalog catalog) : IMapStitcher
 
         for (int index = 0; index < inside.Length; index++)
         {
-            if (inside[index] >= 0 || reach[index] > 4 + (Noise(index % map.Width, index / map.Width, seed) & 1))
+            if (Land(index) || reach[index] > 4 + (Noise(index % map.Width, index / map.Width, seed) & 1))
             {
                 continue;
             }
@@ -138,6 +139,9 @@ internal sealed class MapStitcher(ICatalog catalog) : IMapStitcher
             }
         }
     }
+
+    private int Closest(List<RegionInfo> regions, int x, int y)
+        => Enumerable.Range(0, regions.Count).MinBy(index => Math.Max(0, Math.Max(regions[index].AreaX - x, x - (regions[index].AreaX + regions[index].AreaWidth - 1))) + Math.Max(0, Math.Max(regions[index].AreaY - y, y - (regions[index].AreaY + regions[index].AreaHeight - 1))));
 
     // What walls a place in: the ground round its edge and, where trees or rock stand there, what they are.
     private (Ground Ground, string? Wall) Rim(MapState piece)
@@ -165,7 +169,7 @@ internal sealed class MapStitcher(ICatalog catalog) : IMapStitcher
     }
 
     private int Owner(IReadOnlyList<MapState> pieces, Cell cell)
-        => Enumerable.Range(0, pieces.Count).First(index => catalog.Region(pieces[index].Id) is { } region && cell.X >= region.X && cell.Y >= region.Y && cell.X < region.X + region.Width && cell.Y < region.Y + region.Height);
+        => Enumerable.Range(0, pieces.Count).First(index => catalog.Region(pieces[index].Id) is { } region && cell.X >= region.AreaX && cell.Y >= region.AreaY && cell.X < region.AreaX + region.AreaWidth && cell.Y < region.AreaY + region.AreaHeight);
 
     // A road is trodden from each exit of one place to the matching exit of the other, bending once where they do not lie level.
     private void Carve(MapState map, IReadOnlyList<MapState> pieces, List<RegionInfo> regions, int from, int to)
@@ -177,9 +181,9 @@ internal sealed class MapStitcher(ICatalog catalog) : IMapStitcher
 
         for (int index = 0; index < Math.Min(starts.Count, ends.Count); index++)
         {
-            Cell start = new(starts[index].X + here.X, starts[index].Y + here.Y);
-            Cell end = new(ends[index].X + there.X, ends[index].Y + there.Y);
-            (int dx, int dy) = start.X == here.X ? (-1, 0) : start.X == here.X + here.Width - 1 ? (1, 0) : start.Y == here.Y ? (0, -1) : (0, 1);
+            Cell start = new(starts[index].X + here.AreaX, starts[index].Y + here.AreaY);
+            Cell end = new(ends[index].X + there.AreaX, ends[index].Y + there.AreaY);
+            (int dx, int dy) = start.X == here.AreaX ? (-1, 0) : start.X == here.AreaX + here.AreaWidth - 1 ? (1, 0) : start.Y == here.AreaY ? (0, -1) : (0, 1);
             Cell at = new(start.X + dx, start.Y + dy);
             Cell goal = new(end.X - dx, end.Y - dy);
             Trod(map, at);

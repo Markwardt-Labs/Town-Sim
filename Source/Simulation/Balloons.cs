@@ -45,7 +45,7 @@ internal sealed class Balloons : IBalloons
         {
             MapState map = state.MapOf(id)!;
             RegionInfo? region = context.Catalog.Region(id);
-            (int left, int top, int width, int height) = region is null ? (0, 0, map.Width, map.Height) : (region.X, region.Y, region.Width, region.Height);
+            (int left, int top, int width, int height) = region is null ? (0, 0, map.Width, map.Height) : (region.AreaX, region.AreaY, region.AreaWidth, region.AreaHeight);
             int roll = context.Random.Next(100);
             state.Balloons.Add(new BalloonState
             {
@@ -79,9 +79,9 @@ internal sealed class Balloons : IBalloons
             string over = state.AreaOf(balloon);
             RegionInfo? region = context.Catalog.Region(over);
 
-            if (balloon.X > (region is null ? map.Width : region.X + region.Width) - margin)
+            if (balloon.X > (region is null ? map.Width : region.AreaX + region.AreaWidth) - margin)
             {
-                balloon.X = (region?.X ?? 0) + margin;
+                balloon.X = (region?.AreaX ?? 0) + margin;
             }
 
             if (context.Active.FirstOrDefault(player => player.Flying && !player.InMenu && player.Conversation is null && player.Map == balloon.Map && player.Activity == PlayerActivity.Idle

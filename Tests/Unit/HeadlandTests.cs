@@ -44,11 +44,11 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
     public void ClearingTheStairOpensTheHeadland()
     {
         MapState coast = game.State.MapOf("coast")!;
-        coast.ObjectAt(TestAt.Of("coast", 20, 1))!.Item.ShouldBe("seastair");
-        coast.ObjectAt(TestAt.Of("coast", 21, 1))!.Item.ShouldBe("seastair");
-        game.Stand(player, TestAt.Of("coast", 20, 2), "coast");
+        coast.ObjectAt(TestAt.Edge("coast", 20, 1))!.Item.ShouldBe("seastair");
+        coast.ObjectAt(TestAt.Edge("coast", 21, 1))!.Item.ShouldBe("seastair");
+        game.Stand(player, TestAt.Edge("coast", 20, 2), "coast");
 
-        game.Send(player, CommandKind.Interact, TestAt.Of("coast", 20, 1));
+        game.Send(player, CommandKind.Interact, TestAt.Edge("coast", 20, 1));
         game.Messages.ShouldContain(message => message.Contains("You will need"));
 
         game.Arrive("rowan");
@@ -57,11 +57,11 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 100);
         player.Inventory.Add(game.Services.Catalog.Items["stone"], 120);
         player.Inventory.Add(game.Services.Catalog.Items["iron_bar"], 4);
-        game.Send(player, CommandKind.Interact, TestAt.Of("coast", 20, 1));
+        game.Send(player, CommandKind.Interact, TestAt.Edge("coast", 20, 1));
 
         game.World.Cleared.ShouldContain("seastair");
         game.World.Money.ShouldBe(0);
-        coast.ObjectAt(TestAt.Of("coast", 20, 1)).ShouldBeNull();
+        coast.ObjectAt(TestAt.Edge("coast", 20, 1)).ShouldBeNull();
 
         Follow(coast, "headland");
         game.State.AreaOf(player).ShouldBe("headland");

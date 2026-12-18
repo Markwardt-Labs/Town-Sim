@@ -1207,8 +1207,8 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         Fill(map, 14, 18, 3, 5, Ground.Cave);
         Fill(map, 15, 5, 1, 15, Ground.Cave);
         Fill(map, 15, 23, 2, 1, Ground.Cave);
-        map.Warps.Add(Way(new Cell(15, 23), "settlement", new Cell(31, 3)));
-        map.Warps.Add(Way(new Cell(16, 23), "settlement", new Cell(31, 3)));
+        map.Warps.Add(Gate(new Cell(15, 23), "settlement", new Cell(31, 3)));
+        map.Warps.Add(Gate(new Cell(16, 23), "settlement", new Cell(31, 3)));
 
         bool Reserved(Cell cell) => map.GroundAt(cell) != Ground.Cave || (cell.X is >= 13 and <= 17 && cell.Y >= 17);
         // Drawn apart from the layout, so that what sets a floor apart does not move its walls.
@@ -2094,13 +2094,17 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
     private Warp Way(Cell from, string area, Cell at)
         => new() { From = from, Map = catalog.MapOf(area), To = catalog.Spot(area, at.X, at.Y) };
 
+    // A way to the country just inside the edge of a place, which once the place is grown is the edge of the whole area.
+    private Warp Gate(Cell from, string area, Cell at)
+        => new() { From = from, Map = catalog.MapOf(area), To = catalog.Entry(area, at.X, at.Y) };
+
     private void Exit(MapState map, Cell[] exits, string target, Cell arrive, Cell[] blocked, string? obstacle)
     {
         for (int index = 0; index < exits.Length; index++)
         {
             map.Objects.Remove(map.Index(exits[index]));
             bool vertical = exits.Length > 1 && exits[0].Y == exits[1].Y;
-            map.Warps.Add(Way(exits[index], target, vertical ? new Cell(arrive.X + index, arrive.Y) : new Cell(arrive.X, arrive.Y + index)));
+            map.Warps.Add(Gate(exits[index], target, vertical ? new Cell(arrive.X + index, arrive.Y) : new Cell(arrive.X, arrive.Y + index)));
         }
 
         for (int index = 0; index < blocked.Length; index++)

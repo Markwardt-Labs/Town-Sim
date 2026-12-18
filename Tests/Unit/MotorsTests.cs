@@ -307,7 +307,7 @@ internal sealed class MotorsTests(Node testScene) : TestClass(testScene)
         Own("gyrocopter");
         player.Steam = 30;
         game.Send(player, CommandKind.Mount);
-        (player.X, player.Y) = (game.At("settlement", 31, 2).X + 0.5f, game.At("settlement", 31, 2).Y + 0.6f);
+        (player.X, player.Y) = (TestAt.Edge("settlement", 31, 2).X + 0.5f, TestAt.Edge("settlement", 31, 2).Y + 0.6f);
         game.Walk(player, 0, -1);
         game.Run(0.5f);
 
@@ -315,7 +315,7 @@ internal sealed class MotorsTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("The way there is still closed.");
 
         game.World.Cleared.Add("rockslide");
-        (player.X, player.Y) = (game.At("settlement", 31, 2).X + 0.5f, game.At("settlement", 31, 2).Y + 0.6f);
+        (player.X, player.Y) = (TestAt.Edge("settlement", 31, 2).X + 0.5f, TestAt.Edge("settlement", 31, 2).Y + 0.6f);
         game.Run(0.5f);
         game.State.AreaOf(player).ShouldNotBe("settlement");
     }

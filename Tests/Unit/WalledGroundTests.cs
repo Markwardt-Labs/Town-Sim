@@ -8,7 +8,7 @@ internal sealed class WalledGroundTests(Node testScene) : TestClass(testScene)
     public void NothingIsWalledIn()
     {
         TestServices services = new();
-        MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog()));
+        MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog(), new MapGrower(new Catalog())));
 
         for (int seed = 1; seed <= 300; seed++)
         {
@@ -23,7 +23,7 @@ internal sealed class WalledGroundTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheSettlementHasNoStrandedScraps()
     {
-        MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog()));
+        MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog(), new MapGrower(new Catalog())));
 
         for (int seed = 1; seed <= 200; seed++)
         {
@@ -33,16 +33,18 @@ internal sealed class WalledGroundTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>The stitched overworld and isles leave nothing open that cannot be walked to from a way in or out, so the gaps between areas hold no stranded ground.</summary>
+    /// <summary>The stitched overworld and isles leave nothing to gather, dig or mine where it cannot be walked to from a way in or out, so the gaps between areas and the islets of the open sea hold nothing that is stranded.</summary>
     [Test]
     public void StitchedMapsHaveNoStrandedGround()
     {
-        MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog()));
+        MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog(), new MapGrower(new Catalog())));
 
         foreach (int seed in (int[])[1, 7, 42])
         {
-            MapState isles = generator.Isles(seed);
-            Walled(isles).ShouldBeEmpty($"isles of seed {seed}");
+            foreach (MapState map in (MapState[])[generator.Isles(seed), generator.Overworld(seed)])
+            {
+                Walled(map).Where(cell => map.ObjectAt(cell)?.Kind is ObjectKind.Forage or ObjectKind.DigSpot or ObjectKind.Ore or ObjectKind.Treasure).ShouldBeEmpty($"{map.Id} of seed {seed}");
+            }
         }
     }
 

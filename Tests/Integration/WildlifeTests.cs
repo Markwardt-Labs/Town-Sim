@@ -84,7 +84,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         int before = layer.GetChildCount();
         wildlife.Step(layer, game.State, map, waters, nowhere, 0.1f, area);
         // A hedgehog rolls up where it is rather than running, so it is not the one to chase.
-        Sprite2D first = layer.GetChildren().OfType<Sprite2D>().Skip(before).First(node => node.GetNodeOrNull("WildShadow") is not null && !Is(node, "wild_hedgehog"));
+        Sprite2D first = layer.GetChildren().Skip(before).OfType<Sprite2D>().First(node => node.GetNodeOrNull("WildShadow") is not null && !Is(node, "wild_hedgehog"));
         Vector2 chaser = first.Position;
         game.Player.X = chaser.X / 16;
         game.Player.Y = chaser.Y / 16;
@@ -236,7 +236,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         game.Player.X = 0;
         game.Player.Y = 0;
         wildlife.Step(layer, game.State, river, waters, nowhere, 0.1f, "river");
-        List<Sprite2D> ducks = [.. layer.GetChildren().OfType<Sprite2D>().Skip(before).Where(sprite => sprite.GetNodeOrNull("WildShadow") is null && !Is(sprite, "wild_otter"))];
+        List<Sprite2D> ducks = [.. layer.GetChildren().Skip(before).OfType<Sprite2D>().Where(sprite => sprite.GetNodeOrNull("WildShadow") is null && !Is(sprite, "wild_otter"))];
         ducks.Count.ShouldBe(3);
         ducks.ShouldAllBe(duck => river.GroundAt(new Cell((int)(duck.Position.X / 16), (int)((duck.Position.Y - 4) / 16))) == Ground.Water);
 

@@ -20,10 +20,10 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
     public void TheRockfallIsCleared()
     {
         MapState forest = game.State.MapOf("forest")!;
-        Cell rocks = TestAt.Of("forest", 24, 1);
+        Cell rocks = TestAt.Edge("forest", 24, 1);
         forest.ObjectAt(rocks)!.Item.ShouldBe("rockfall");
         forest.IsBlocked(rocks).ShouldBeTrue();
-        game.Stand(player, TestAt.Of("forest", 24, 2), "forest");
+        game.Stand(player, TestAt.Edge("forest", 24, 2), "forest");
 
         game.Send(player, CommandKind.Interact, rocks);
         game.Messages.ShouldContain(message => message.Contains("You will need a stonemason"));
@@ -41,7 +41,7 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
         game.World.Cleared.ShouldContain("rockfall");
         game.World.Money.ShouldBe(0);
         forest.ObjectAt(rocks).ShouldBeNull();
-        forest.ObjectAt(TestAt.Of("forest", 25, 1)).ShouldBeNull();
+        forest.ObjectAt(TestAt.Edge("forest", 25, 1)).ShouldBeNull();
     }
 
     /// <summary>Walking north out of the forest leads to the highlands, and south leads back.</summary>
@@ -50,8 +50,8 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
     {
         MapState forest = game.State.MapOf("forest")!;
         game.World.Cleared.Add("rockfall");
-        forest.Objects.Remove(forest.Index(TestAt.Of("forest", 24, 1)));
-        game.Stand(player, TestAt.Of("forest", 24, 1), "forest");
+        forest.Objects.Remove(forest.Index(TestAt.Edge("forest", 24, 1)));
+        game.Stand(player, TestAt.Edge("forest", 24, 1), "forest");
         game.State.Enemies.Clear();
 
         float column = player.X;

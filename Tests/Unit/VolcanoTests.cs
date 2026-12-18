@@ -29,11 +29,11 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         game.State.Enemies.Clear();
         PlayerState player = game.Player;
         MapState isle = game.State.MapOf("isle")!;
-        Cell barrier = TestAt.Of("isle", 42, 18);
+        Cell barrier = TestAt.Edge("isle", 42, 18);
         isle.IsBlocked(barrier).ShouldBeTrue();
-        isle.IsBlocked(TestAt.Of("isle", 42, 19)).ShouldBeTrue();
+        isle.IsBlocked(TestAt.Edge("isle", 42, 19)).ShouldBeTrue();
 
-        game.Stand(player, TestAt.Of("isle", 41, 18), "isle");
+        game.Stand(player, TestAt.Edge("isle", 41, 18), "isle");
         game.Send(player, CommandKind.Interact, barrier);
         isle.IsBlocked(barrier).ShouldBeTrue();
 
@@ -42,15 +42,15 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         game.Context.Give(player, "stone", 100);
         game.Context.Give(player, "iron_bar", 5);
         game.Context.Give(player, "bomb", 6);
-        game.Stand(player, TestAt.Of("isle", 41, 18), "isle");
+        game.Stand(player, TestAt.Edge("isle", 41, 18), "isle");
         game.Send(player, CommandKind.Interact, barrier);
 
         game.World.Cleared.ShouldContain("craterpath");
         game.World.Money.ShouldBe(0);
         isle.IsBlocked(barrier).ShouldBeFalse();
-        isle.IsBlocked(TestAt.Of("isle", 42, 19)).ShouldBeFalse();
+        isle.IsBlocked(TestAt.Edge("isle", 42, 19)).ShouldBeFalse();
 
-        game.Stand(player, TestAt.Of("isle", 44, 18), "isle");
+        game.Stand(player, TestAt.Edge("isle", 44, 18), "isle");
         game.Walk(player, 1, 0);
         game.Run(3);
 

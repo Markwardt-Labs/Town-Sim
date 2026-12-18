@@ -14,10 +14,10 @@ internal sealed class WoodlandTests(Node testScene) : TestClass(testScene)
     [Test]
     public void OnlySomeMapsHaveRoomForTrees()
     {
-        game.State.MapOf("settlement")!.Woodland("settlement").ShouldBe(200);
-        game.State.MapOf("forest")!.Woodland("forest").ShouldBe(340);
-        game.State.MapOf("river")!.Woodland("river").ShouldBe(100);
-        game.State.MapOf("ruins")!.Woodland("ruins").ShouldBe(90);
+        game.State.MapOf("settlement")!.Woodland("settlement").ShouldBe(450);
+        game.State.MapOf("forest")!.Woodland("forest").ShouldBe(900);
+        game.State.MapOf("river")!.Woodland("river").ShouldBe(250);
+        game.State.MapOf("ruins")!.Woodland("ruins").ShouldBe(180);
         game.State.MapOf("coast")!.Woodland("coast").ShouldBe(0);
         game.State.MapOf("marsh")!.Woodland("marsh").ShouldBe(0);
     }

@@ -255,7 +255,7 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         screen.All<Node>().Count(node => node is not Effect).ShouldBe(nodes);
 
         MapState farm = game.Farm;
-        int tree = farm.Objects.First(pair => pair.Value.Kind == ObjectKind.Tree).Key;
+        int tree = farm.Objects.Where(pair => pair.Value.Kind == ObjectKind.Tree).OrderBy(pair => Math.Abs(farm.CellAt(pair.Key).X - game.Player.X) + Math.Abs(farm.CellAt(pair.Key).Y - game.Player.Y)).First().Key;
         farm.Objects.Remove(tree);
         session.MapRevision++;
         screen._Process(0.05);

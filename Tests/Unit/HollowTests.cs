@@ -53,10 +53,10 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
 
             highlands.ObjectAt(new Cell(42, 20))!.Item.ShouldBe("hollowfall");
             reached.ShouldContain(new Cell(41, 20), $"seed {seed}");
-            toHollow.To.ShouldBe(TestAt.Of("hollow", 2, 14));
+            toHollow.To.ShouldBe(TestAt.Edge("hollow", 2, 14));
 
             MapState hollow = game.Services.Generator.Hollow(seed);
-            hollow.Warps.First().To.ShouldBe(TestAt.Of("highlands", 41, 20));
+            hollow.Warps.First().To.ShouldBe(TestAt.Edge("highlands", 41, 20));
         }
     }
 
@@ -65,10 +65,10 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
     public void ClearingTheRockfallOpensTheHollow()
     {
         MapState highlands = game.State.MapOf("highlands")!;
-        highlands.ObjectAt(TestAt.Of("highlands", 42, 20))!.Item.ShouldBe("hollowfall");
-        game.Stand(player, TestAt.Of("highlands", 41, 20), "highlands");
+        highlands.ObjectAt(TestAt.Edge("highlands", 42, 20))!.Item.ShouldBe("hollowfall");
+        game.Stand(player, TestAt.Edge("highlands", 41, 20), "highlands");
 
-        game.Send(player, CommandKind.Interact, TestAt.Of("highlands", 42, 20));
+        game.Send(player, CommandKind.Interact, TestAt.Edge("highlands", 42, 20));
         game.Messages.ShouldContain(message => message.Contains("You will need"));
 
         game.Arrive("orrin");
@@ -77,11 +77,11 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         player.Inventory.Add(game.Services.Catalog.Items["stone"], 100);
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 40);
         player.Inventory.Add(game.Services.Catalog.Items["iron_bar"], 2);
-        game.Send(player, CommandKind.Interact, TestAt.Of("highlands", 42, 20));
+        game.Send(player, CommandKind.Interact, TestAt.Edge("highlands", 42, 20));
 
         game.World.Cleared.ShouldContain("hollowfall");
         game.World.Money.ShouldBe(0);
-        highlands.ObjectAt(TestAt.Of("highlands", 42, 20)).ShouldBeNull();
+        highlands.ObjectAt(TestAt.Edge("highlands", 42, 20)).ShouldBeNull();
 
         game.State.Enemies.Clear();
         game.Walk(player, 1, 0);

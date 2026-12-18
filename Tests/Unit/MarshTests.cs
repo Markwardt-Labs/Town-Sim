@@ -34,10 +34,10 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
     public void TheBoardwalkOpensTheMarsh()
     {
         MapState forest = game.State.MapOf("forest")!;
-        Cell planks = TestAt.Of("forest", 34, 38);
+        Cell planks = TestAt.Edge("forest", 34, 38);
         forest.ObjectAt(planks)!.Item.ShouldBe("boardwalk");
-        forest.ObjectAt(TestAt.Of("forest", 35, 38))!.Item.ShouldBe("boardwalk");
-        game.Stand(player, TestAt.Of("forest", 34, 37), "forest");
+        forest.ObjectAt(TestAt.Edge("forest", 35, 38))!.Item.ShouldBe("boardwalk");
+        game.Stand(player, TestAt.Edge("forest", 34, 37), "forest");
 
         game.Send(player, CommandKind.Interact, planks);
         game.Messages.ShouldContain(message => message.Contains("You will need"));
@@ -56,7 +56,7 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("wood").ShouldBe(0);
         player.Inventory.CountOf("fiber").ShouldBe(0);
         forest.ObjectAt(planks).ShouldBeNull();
-        forest.ObjectAt(TestAt.Of("forest", 35, 38)).ShouldBeNull();
+        forest.ObjectAt(TestAt.Edge("forest", 35, 38)).ShouldBeNull();
 
         game.State.Enemies.Clear();
         WalkInto("marsh", 1);

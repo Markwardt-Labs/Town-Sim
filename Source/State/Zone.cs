@@ -18,8 +18,8 @@ internal sealed class Zone(MapState map, string id)
     /// <summary>Gets the tile that the coordinates of the area are counted from.</summary>
     public Cell Origin => map.Origin(id);
 
-    /// <summary>Gets the tiles of the area.</summary>
-    public IReadOnlyList<Cell> Cells => cells ??= [.. map.CellsOf(id)];
+    /// <summary>Gets the tiles of the area that are not void, which the gaps round big areas are full of.</summary>
+    public IReadOnlyList<Cell> Cells => cells ??= [.. map.CellsOf(id).Where(cell => map.GroundAt(cell) != Ground.Void)];
 
     /// <summary>Gets the objects that stand in the area, by tile index.</summary>
     public IEnumerable<KeyValuePair<int, MapObject>> Objects

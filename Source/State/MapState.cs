@@ -372,7 +372,7 @@ internal sealed class MapState
     /// <param name="area">The area.</param>
     /// <returns>The number of trees.</returns>
     public int Woodland(string area)
-        => area switch { "settlement" => 200, "forest" => 340, "river" => 100, "ruins" => 90, _ => 0 };
+        => area switch { "settlement" => 450, "forest" => 900, "river" => 250, "ruins" => 180, _ => 0 };
 
     /// <summary>Gets how many trees and saplings stand in an area.</summary>
     /// <param name="area">The area.</param>

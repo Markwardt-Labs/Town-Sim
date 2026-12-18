@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the cosmetic decor chosen from a map's layout: joined fences and the furnishings of rooms.</summary>
 internal sealed class RoomDecorTests(Node testScene) : TestClass(testScene)
 {
-    private readonly MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog()));
+    private readonly MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog(), new MapGrower(new Catalog())));
     private IArt art = null!;
     private MapState field = null!;
 

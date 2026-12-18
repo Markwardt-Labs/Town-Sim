@@ -591,8 +591,8 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ObstaclesAreClearedTogether()
     {
-        Cell bridge = TestAt.Of("settlement", 31, 46);
-        game.Stand(player, TestAt.Of("settlement", 31, 45));
+        Cell bridge = TestAt.Edge("settlement", 31, 46);
+        game.Stand(player, TestAt.Edge("settlement", 31, 45));
         game.Send(player, CommandKind.Interact, bridge);
         game.Messages.ShouldContain(message => message.Contains("You will need a carpenter"));
 

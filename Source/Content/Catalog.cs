@@ -223,6 +223,9 @@ internal interface ICatalog
     /// <summary>Gets what the headland's beacon can burn, and how much of each a night takes.</summary>
     IReadOnlyDictionary<string, int> Fuels { get; }
 
+    /// <summary>Gets how the wild country round each place of the overworld and the isles is made, by the area's identifier.</summary>
+    IReadOnlyDictionary<string, GrowthInfo> Growths { get; }
+
     /// <summary>Gets the kind of country each area where trees grow wild is, by the area's identifier.</summary>
     IReadOnlyDictionary<string, BiomeInfo> Biomes { get; }
 
@@ -276,6 +279,13 @@ internal interface ICatalog
     /// <param name="area">The identifier of the area.</param>
     /// <returns>The region, or null for an area that fills a map of its own.</returns>
     RegionInfo? Region(string area);
+
+    /// <summary>Gets the tile where one comes in from another place, given in the coordinates the place was authored in: a tile within three of an edge is carried out to the same edge of the whole area, wild country and all.</summary>
+    /// <param name="area">The identifier of the area.</param>
+    /// <param name="x">The column.</param>
+    /// <param name="y">The row.</param>
+    /// <returns>The tile on the map the area is part of.</returns>
+    Cell Entry(string area, int x, int y);
 
     /// <summary>Gets a tile of a place, given in the coordinates the place was authored in.</summary>
     /// <param name="area">The identifier of the area.</param>
@@ -2663,19 +2673,19 @@ internal sealed partial class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<RegionInfo> Regions { get; } =
     [
-        new() { Map = "overworld", Area = "settlement", X = 58, Y = 82, Width = 64, Height = 48 },
-        new() { Map = "overworld", Area = "forest", X = 2, Y = 86, Width = 48, Height = 40 },
-        new() { Map = "overworld", Area = "ruins", X = 130, Y = 90, Width = 40, Height = 32 },
-        new() { Map = "overworld", Area = "river", X = 66, Y = 138, Width = 48, Height = 32 },
-        new() { Map = "overworld", Area = "coast", X = 122, Y = 133, Width = 48, Height = 32 },
-        new() { Map = "overworld", Area = "highlands", X = 5, Y = 44, Width = 44, Height = 34 },
-        new() { Map = "overworld", Area = "frostpeak", X = 5, Y = 2, Width = 44, Height = 34 },
-        new() { Map = "overworld", Area = "hollow", X = 57, Y = 42, Width = 42, Height = 32 },
-        new() { Map = "overworld", Area = "marsh", X = 15, Y = 134, Width = 44, Height = 34 },
-        new() { Map = "overworld", Area = "dunes", X = 107, Y = 176, Width = 44, Height = 34 },
-        new() { Map = "overworld", Area = "headland", X = 178, Y = 92, Width = 48, Height = 36 },
-        new() { Map = "isles", Area = "isle", X = 2, Y = 2, Width = 46, Height = 36 },
-        new() { Map = "isles", Area = "volcano", X = 56, Y = 4, Width = 44, Height = 34 },
+        new() { Map = "overworld", Area = "settlement", X = 140, Y = 174, Width = 64, Height = 48, Left = 32, Top = 24, Right = 32, Bottom = 24 },
+        new() { Map = "overworld", Area = "forest", X = 26, Y = 178, Width = 48, Height = 40, Left = 24, Top = 20, Right = 24, Bottom = 20 },
+        new() { Map = "overworld", Area = "ruins", X = 266, Y = 182, Width = 40, Height = 32, Left = 20, Top = 16, Right = 20, Bottom = 16 },
+        new() { Map = "overworld", Area = "river", X = 148, Y = 272, Width = 48, Height = 32, Left = 24, Top = 16, Right = 24, Bottom = 16 },
+        new() { Map = "overworld", Area = "coast", X = 360, Y = 267, Width = 48, Height = 32, Left = 24, Top = 16, Right = 24, Bottom = 16 },
+        new() { Map = "overworld", Area = "highlands", X = 29, Y = 97, Width = 44, Height = 34, Left = 22, Top = 17, Right = 22, Bottom = 17 },
+        new() { Map = "overworld", Area = "frostpeak", X = 29, Y = 19, Width = 44, Height = 34, Left = 22, Top = 17, Right = 22, Bottom = 17 },
+        new() { Map = "overworld", Area = "hollow", X = 126, Y = 91, Width = 42, Height = 32, Left = 21, Top = 16, Right = 21, Bottom = 16 },
+        new() { Map = "overworld", Area = "marsh", X = 39, Y = 265, Width = 44, Height = 34, Left = 22, Top = 17, Right = 22, Bottom = 17 },
+        new() { Map = "overworld", Area = "dunes", X = 345, Y = 342, Width = 44, Height = 34, Left = 22, Top = 17, Right = 22, Bottom = 17 },
+        new() { Map = "overworld", Area = "headland", X = 360, Y = 187, Width = 48, Height = 36, Left = 24, Top = 18, Right = 24, Bottom = 18 },
+        new() { Map = "isles", Area = "isle", X = 25, Y = 20, Width = 46, Height = 36, Left = 23, Top = 18, Right = 23, Bottom = 18 },
+        new() { Map = "isles", Area = "volcano", X = 126, Y = 22, Width = 44, Height = 34, Left = 22, Top = 17, Right = 22, Bottom = 17 },
     ];
 
     /// <inheritdoc />

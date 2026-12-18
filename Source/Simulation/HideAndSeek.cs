@@ -343,6 +343,13 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
     private void Consider(ISimContext context, List<HiderState> spots, HashSet<(string Map, Cell Cell)> reached, Zone zone, string place, Cell cover, Cell spot, int side, string? building)
     {
         MapState map = zone.Map;
+        (int x, int y) = zone.Local(cover);
+
+        // Only the place as authored is played in; the wild country round it is too far off to seek in.
+        if (context.Catalog.Region(zone.Id) is { } region && (x < 0 || y < 0 || x >= region.Width || y >= region.Height))
+        {
+            return;
+        }
 
         if (reached.Contains((map.Id, spot)) && map.ObjectAt(spot) is null or { Kind: ObjectKind.Weed or ObjectKind.Forage }
             && map.SoilAt(spot) is not { Crop: not null } && !context.State.IsWayThrough(map, spot) && !Screened(map, cover, side, building))

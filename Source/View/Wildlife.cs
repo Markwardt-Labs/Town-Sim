@@ -273,6 +273,10 @@ internal sealed class Wildlife(IArt art) : IWildlife
         return map.Contains(cell) && map.GroundAt(cell) == Ground.Water && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null;
     }
 
+    // Room to run: most of the tiles round it are open, so that nothing is set down in a nook it cannot leave.
+    private static bool Roomy(MapState map, Cell cell)
+        => Enumerable.Range(-2, 5).Sum(y => Enumerable.Range(-2, 5).Count(x => Open(map, new Cell(cell.X + x, cell.Y + y)))) >= 18;
+
     // Whatever swims passes over coral and chasm alike.
     private static bool Open(MapState map, Cell cell)
         => map.Contains(cell) && (map.Id == "reef" ? map.BuildingAt(cell) is null : !map.IsBlocked(cell));
@@ -289,12 +293,12 @@ internal sealed class Wildlife(IArt art) : IWildlife
     {
         Zone place = zone is { } known && known.Map == map && known.Id == area ? known : zone = new Zone(map, area);
 
-        for (int attempt = 0; attempt < 30 && place.Cells.Count > 0; attempt++)
+        for (int attempt = 0; attempt < 400 && place.Cells.Count > 0; attempt++)
         {
             Cell cell = place.Cells[random.Next(place.Cells.Count)];
             Vector2 feet = Feet(cell);
 
-            if ((Paddles(kind) ? Swimmable(map, waters, feet) && Deep(map, feet + new Vector2(16, 0)) && Deep(map, feet - new Vector2(16, 0)) : Open(map, cell) && Suits(map, kind, cell)) && people.All(person => person.DistanceTo(feet) > 80)
+            if ((Paddles(kind) ? Swimmable(map, waters, feet) && Deep(map, feet + new Vector2(16, 0)) && Deep(map, feet - new Vector2(16, 0)) : Open(map, cell) && Suits(map, kind, cell) && Roomy(map, cell)) && people.All(person => person.DistanceTo(feet) > 80)
                 && !(hidden is { } view && view.Grow(32).HasPoint(feet)))
             {
                 // Each is one of its kind's colours, which is as much its own as where it sits.

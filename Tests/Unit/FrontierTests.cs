@@ -37,11 +37,11 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
     public void TheCausewayOpensTheCoast()
     {
         MapState river = game.State.MapOf("river")!;
-        river.IsBlocked(TestAt.Of("river", 46, 10)).ShouldBeTrue();
-        river.IsBlocked(TestAt.Of("river", 46, 11)).ShouldBeTrue();
-        game.Stand(player, TestAt.Of("river", 45, 10), "river");
+        river.IsBlocked(TestAt.Edge("river", 46, 10)).ShouldBeTrue();
+        river.IsBlocked(TestAt.Edge("river", 46, 11)).ShouldBeTrue();
+        game.Stand(player, TestAt.Edge("river", 45, 10), "river");
 
-        game.Send(player, CommandKind.Interact, TestAt.Of("river", 46, 10));
+        game.Send(player, CommandKind.Interact, TestAt.Edge("river", 46, 10));
         game.Messages.ShouldContain("Washed-out Causeway. You will need a fisher for this.");
         game.Services.Director.Encounter(game.Context, "forage", "coast", 1, "x").ShouldBe("The coast is still cut off.");
 
@@ -50,18 +50,18 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
         player.Inventory[20] = new ItemStack { Item = "wood", Count = 60 };
         player.Inventory[21] = new ItemStack { Item = "stone", Count = 30 };
         player.Inventory[22] = new ItemStack { Item = "copper_bar", Count = 2 };
-        game.Send(player, CommandKind.Interact, TestAt.Of("river", 46, 10));
+        game.Send(player, CommandKind.Interact, TestAt.Edge("river", 46, 10));
 
         game.World.Cleared.ShouldContain("causeway");
         game.World.Money.ShouldBe(700);
-        river.IsBlocked(TestAt.Of("river", 46, 10)).ShouldBeFalse();
-        river.IsBlocked(TestAt.Of("river", 46, 11)).ShouldBeFalse();
+        river.IsBlocked(TestAt.Edge("river", 46, 10)).ShouldBeFalse();
+        river.IsBlocked(TestAt.Edge("river", 46, 11)).ShouldBeFalse();
         game.Services.Director.Encounter(game.Context, "forage", "coast", 1, "x").ShouldBe("It happened.");
 
         game.State.Enemies.Clear();
         game.Walk(player, 1, 0);
 
-        for (int step = 0; step < 100 && game.State.AreaOf(player) != "coast"; step++)
+        for (int step = 0; step < 600 && game.State.AreaOf(player) != "coast"; step++)
         {
             game.Run(0.1f);
         }

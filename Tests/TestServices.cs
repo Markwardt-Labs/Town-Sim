@@ -6,7 +6,7 @@ internal sealed class TestServices
     /// <summary>Builds the object graph.</summary>
     public TestServices()
     {
-        Generator = new(Catalog, new MapStitcher(Catalog));
+        Generator = new(Catalog, new MapStitcher(Catalog, new MapGrower(Catalog)));
         Library = new Library(Skills);
         Pastimes = new Pastimes(Social);
         Machines = new Machines(Library);

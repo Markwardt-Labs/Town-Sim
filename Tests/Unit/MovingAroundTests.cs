@@ -179,7 +179,7 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
             game.Farm.Objects.Remove(index);
         }
 
-        game.Stand(player, TestAt.Of("settlement", 31, 1));
+        game.Stand(player, TestAt.Edge("settlement", 31, 1));
         game.Walk(player, 0, -1);
         game.Run(0.4f);
         player.Map.ShouldBe("mine1");

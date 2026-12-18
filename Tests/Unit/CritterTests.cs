@@ -443,7 +443,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
     private Cell Corner(bool first)
     {
         IReadOnlyList<Cell> cells = new Zone(game.Farm, "settlement").Cells;
-        return first ? cells[0] : cells[^1];
+        return first ? cells[0] : cells[Math.Min(999, cells.Count - 1)];
     }
 
     // One release with chance rigged, so the tile and kind are known.

@@ -58,10 +58,10 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
     public void ClearingTheRoadOpensTheDunes()
     {
         MapState coast = game.State.MapOf("coast")!;
-        Cell sand = TestAt.Of("coast", 6, 30);
+        Cell sand = TestAt.Edge("coast", 6, 30);
         coast.ObjectAt(sand)!.Item.ShouldBe("dunegate");
-        coast.ObjectAt(TestAt.Of("coast", 7, 30))!.Item.ShouldBe("dunegate");
-        game.Stand(player, TestAt.Of("coast", 6, 29), "coast");
+        coast.ObjectAt(TestAt.Edge("coast", 7, 30))!.Item.ShouldBe("dunegate");
+        game.Stand(player, TestAt.Edge("coast", 6, 29), "coast");
 
         game.Send(player, CommandKind.Interact, sand);
         game.Messages.ShouldContain(message => message.Contains("You will need"));

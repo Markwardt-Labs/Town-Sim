@@ -903,8 +903,8 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         MapState overworld = game.State.Maps["overworld"];
         MapView view = new(game.State, player, screens);
         player.Map = "overworld";
-        player.X = 70;
-        player.Y = 100;
+        player.X = TestAt.Of("settlement", 20, 20).X;
+        player.Y = TestAt.Of("settlement", 20, 20).Y;
         game.World.Cleared.Clear();
 
         HashSet<string> open = view.Opened(overworld);
