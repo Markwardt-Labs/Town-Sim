@@ -59,6 +59,43 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>In profile nothing at the waist or hips, an arm, a hand or a skirt (a scarf may hang), reaches back past the back of the torso, where it would read as a butt sticking out.</summary>
+    [Test]
+    public void NothingSticksOutBehindTheBackInProfile()
+    {
+        foreach (BodyType body in new[] { BodyType.Masculine, BodyType.Feminine })
+        {
+            for (int outfit = 0; outfit < Wardrobe.Outfits.Count; outfit++)
+            {
+                int variant = Wardrobe.Outfits[outfit].Variants.ToList().FindIndex(candidate => candidate.Neck == Neckwear.None);
+
+                if (variant < 0)
+                {
+                    continue;
+                }
+
+                Appearance look = appearance with { Body = body, Hair = 0, Outfit = outfit, OutfitVariant = variant, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
+
+                foreach (string animation in new[] { "idle", "walk" })
+                {
+                    CharacterStrip strip = painter.Paint(look, animation);
+
+                    for (int frame = 0; frame < strip.Frames; frame++)
+                    {
+                        for (int y = 19; y <= 24; y++)
+                        {
+                            for (int x = 0; x < 4; x++)
+                            {
+                                int at = ((((((int)Direction.Right * 32) + y) * strip.Frames * 16) + (frame * 16) + x) * 4) + 3;
+                                strip.Pixels[at].ShouldBe((byte)0, $"{body} {Wardrobe.Outfits[outfit].Name} {animation} {frame} at {x},{y}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>No animation reaches the outermost column of its cell, so nothing a pose throws out wide is cut off.</summary>
     [Test]
     public void NoPoseIsCutOffAtTheSides()

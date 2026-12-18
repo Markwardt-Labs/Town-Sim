@@ -18,7 +18,7 @@ internal sealed class ArmPainter(TopPainter tops)
         // Swinging, the whole arm leans from the shoulder, as a sprinter's does, rather than bending at the elbow.
         [-1] = (-2, ["..a0", "..b1", "..c2", ".d3.", ".e4.", ".f5.", "g6..", "jh..", "jj.."]),
         // At rest it hangs straight down the back of the torso, curving in only over the shoulder.
-        [0] = (-1, [".a0", ".b1", "c2.", "d3.", "e4.", "f5.", "g6.", "hhj", "jj."]),
+        [0] = (-1, [".a0.", ".b1.", ".c2.", ".d3.", ".e4.", ".f5.", ".g6.", ".hj.", ".jj."]),
         [1] = (-2, ["..a0.....", "..b1.....", "...c2....", "....d3...", "....e4...", ".....f5..", "......g6.", ".......jh", ".......jj"]),
     };
 
@@ -270,12 +270,16 @@ internal sealed class ArmPainter(TopPainter tops)
         // The shoulder is level with the one seen from the front.
         int left = x + column + (right ? 0 : 1);
 
-        return (left, s.TorsoTop + 1, swing < 0 ? Pulled(s, Fit(rows, Along(s) - 1), left, x - 1) : Fit(rows, Along(s) - 1));
+        return (left, s.TorsoTop + 1, swing < 0 ? Pulled(Fit(rows, Along(s) - 1), left, x) : Fit(rows, Along(s) - 1));
     }
 
-    // A slim body's hand swung back stops short of reaching out behind the hips, where on so narrow a torso it reads as a hip sticking out.
+    // A hand swung back stops at the back of the torso, since past it beside the hips it reads as a butt sticking out.
+    private static string[] Pulled(string[] rows, int left, int farthest)
+        => [.. rows.Select(row => new string('.', Math.Max(0, farthest - left - (row.Length - row.TrimStart('.').Length))) + row)];
+
+    // A slim body's pumping arm stops short of the back of the torso too.
     private static string[] Pulled(Scene s, string[] rows, int left, int farthest)
-        => s.Rig.Slim ? [.. rows.Select(row => new string('.', Math.Max(0, farthest - left - (row.Length - row.TrimStart('.').Length))) + row)] : rows;
+        => s.Rig.Slim ? Pulled(rows, left, farthest) : rows;
 
     // A shorter torso takes rows out of the length of the arm, keeping the shoulder and the hand.
     private string[] Fit(string[] rows, int count)

@@ -234,7 +234,7 @@ internal sealed class LegPainter
 
             if (s.View == Facing.Side)
             {
-                left = x - flare + (int)MathF.Round(minFoot * k / rows * 0.6f);
+                left = Math.Max(x, x - flare + (int)MathF.Round(minFoot * k / rows * 0.6f));
                 right = x + w - 1 + flare + (int)MathF.Round(maxFoot * k / rows * 0.6f);
             }
             else
