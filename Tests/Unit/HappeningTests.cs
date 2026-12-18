@@ -29,6 +29,12 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
             happening.Text.Contains('\u2014').ShouldBeFalse(happening.Id);
             (happening.Spawns.Count + happening.Beasts.Count + (happening.Parcel is null ? 0 : 1)).ShouldBeGreaterThan(0, happening.Id);
 
+            if (happening.Voice is { } voice)
+            {
+                catalog.Villagers.ShouldContain(villager => villager.Id == voice.Villager, happening.Id);
+                voice.Text.Length.ShouldBeLessThanOrEqualTo(70, happening.Id);
+            }
+
             if (happening.Parcel is { } parcel)
             {
                 catalog.Items.ShouldContainKey(parcel.Gift, happening.Id);
@@ -110,6 +116,18 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         game.World.EncountersToday = 3;
         game.Services.Happenings.Options(game.Context).ShouldBeEmpty();
         game.Services.Happenings.Run(game.Context, "mushroom_flush").ShouldBeFalse();
+    }
+
+    /// <summary>A villager who lives here remarks on a happening, and one who has not arrived says nothing.</summary>
+    [Test]
+    public void AVillagerRemarksOnIt()
+    {
+        game.State.Villagers["elowen"].Arrived = true;
+        game.Services.Happenings.Run(game.Context, "mushroom_flush").ShouldBeTrue();
+
+        game.State.Villagers["elowen"].Bubble.ShouldBe("Mushrooms, after that rain. I will take a basket.");
+        game.State.Villagers["elowen"].BubbleSeconds.ShouldBeGreaterThan(0);
+        game.State.Villagers["finn"].Bubble.ShouldBeEmpty();
     }
 
     /// <summary>A parcel happening has the courier bring a letter with its gift, once.</summary>

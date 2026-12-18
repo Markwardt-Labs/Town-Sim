@@ -27,6 +27,9 @@ internal sealed record HappeningInfo
     /// <summary>Gets the enemies it brings.</summary>
     public IReadOnlyList<HappeningBeast> Beasts { get; init; } = [];
 
+    /// <summary>Gets what a villager says of it once it has taken place, or null for nothing.</summary>
+    public HappeningVoice? Voice { get; init; }
+
     /// <summary>Gets the letter and gift it brings, or null for none.</summary>
     public HappeningParcel? Parcel { get; init; }
 

@@ -120,6 +120,12 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
             return false;
         }
 
+        if (happening.Voice is { } voice && context.State.Villagers.TryGetValue(voice.Villager, out VillagerState? speaker) && speaker.Arrived)
+        {
+            speaker.Bubble = voice.Text;
+            speaker.BubbleSeconds = 8;
+        }
+
         context.State.World.Happened[happening.Id] = context.State.World.Day;
         context.State.World.EncountersToday++;
         context.Announce(happening.Text);
