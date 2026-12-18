@@ -32,6 +32,33 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>Boots and ankle shoes come as far up the leg in profile as they do from the front and the back, so that an outfit's footwear reads the same from every side.</summary>
+    [Test]
+    public void FootwearRisesAsHighInEveryView()
+    {
+        int tunic = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Tunic");
+
+        foreach (BodyType body in new[] { BodyType.Masculine, BodyType.Feminine })
+        {
+            foreach (int variant in new[] { 0, 1 })
+            {
+                Appearance look = appearance with { Body = body, Hair = 0, Outfit = tunic, OutfitVariant = variant, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
+                CharacterStrip strip = painter.Paint(look, "idle");
+                Rgba shoe = new Palette(look, null).Shoe.Mid;
+
+                int Top(Direction direction)
+                    => Enumerable.Range(24, 7).First(y => Enumerable.Range(0, 16).Any(x =>
+                    {
+                        int at = ((((((int)direction * 32) + y) * strip.Frames * 16) + x) * 4);
+                        return new Rgba(strip.Pixels[at], strip.Pixels[at + 1], strip.Pixels[at + 2], strip.Pixels[at + 3]) == shoe;
+                    }));
+
+                Top(Direction.Right).ShouldBe(Top(Direction.Down), $"{body} variant {variant} in profile");
+                Top(Direction.Up).ShouldBe(Top(Direction.Down), $"{body} variant {variant} from behind");
+            }
+        }
+    }
+
     /// <summary>No animation reaches the outermost column of its cell, so nothing a pose throws out wide is cut off.</summary>
     [Test]
     public void NoPoseIsCutOffAtTheSides()

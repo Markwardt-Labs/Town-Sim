@@ -75,17 +75,29 @@ internal sealed class LegPainter
         {
             Seated(l, thickness, s.View == Facing.Side, (hx, hy), (fx, fy), Cover);
         }
-        else if (!feetOnly && knee is { } bend)
+        else if (knee is { } bend)
         {
             float scale = Scale(s.Rig);
             (float kx, float ky) = (hx + (bend.F * scale), hy - (bend.U * scale));
             float thigh = MathF.Sqrt(((kx - hx) * (kx - hx)) + ((ky - hy) * (ky - hy)));
-            // A slanting shin carries the top of a boot with it, which drawn upright over the foot would miss it.
-            float shaft = s.Clothes.Shoes switch { 0 => 1f, 3 => 2f, _ => 0f };
+            // A boot comes as far up the leg in profile as it does from the front, and a slanting shin carries its top with it, which drawn upright over the foot would miss it.
+            float shaft = s.Clothes.Shoes switch { 0 => 2f, 3 => 3f, _ => 0f };
             int boot = l.Register(far ? p.Shoe.Dimmed() : p.Shoe);
             float shin = MathF.Sqrt(((fx - kx) * (fx - kx)) + ((ankle - ky) * (ankle - ky)));
-            l.Line(hx, hy, kx, ky, thickness, Cover);
-            l.Line(kx, ky, fx, ankle, thickness, d => shin - d < shaft ? boot : Cover(thigh + d));
+
+            if (feetOnly)
+            {
+                if (shaft > 0f)
+                {
+                    l.Line(hx, hy, kx, ky, thickness, d => thigh + shin - d < shaft ? boot : 0);
+                    l.Line(kx, ky, fx, ankle, thickness, d => shin - d < shaft ? boot : 0);
+                }
+            }
+            else
+            {
+                l.Line(hx, hy, kx, ky, thickness, d => thigh + shin - d < shaft ? boot : Cover(d));
+                l.Line(kx, ky, fx, ankle, thickness, d => shin - d < shaft ? boot : Cover(thigh + d));
+            }
         }
         else if (!feetOnly)
         {
