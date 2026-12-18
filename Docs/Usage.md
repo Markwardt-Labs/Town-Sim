@@ -63,7 +63,7 @@ The **Self** tab, after the Pack, shows your character with their health and ene
 | Show or hide the tile marker, the outline on the tile a held hoe, watering can, axe, pickaxe, net, bow, seed or the like would act on (hidden at first; a key cap beside the hotbar shows the key while such a tool is out) | V | none |
 | Fold or open the mission panel (the key shows in its corner, and alone when it is folded; clicking it does the same) | Q | none |
 | Chat | Enter | none |
-| Gesture: wave, heart, laugh, look out, dance, angel | F1 to F6, or B for a wheel of them: click one, press 1 to 6, or B or Esc to put it away; moving or starting any action ends the gesture | none |
+| Gesture: wave, heart, laugh, look out, dance, angel | F1 to F6, or B for a wheel of them: click one, press 1 to 6, or B or Esc to put it away; moving or starting any action ends the gesture, and so does a different gesture, which can follow a moment after the last | none |
 | Close, end a talk, pause | Esc | B |
 | Choose a reply in a talk | 1, 2, 3 or click | D-pad to the reply, then A |
 | Show a tab of an open page (the menu's Pack, Self and the rest, the board's Villagers and Tasks, the character's Body, Hair and Outfit), by its place in the row | 1 to 9 | shoulder buttons, to the next or last |

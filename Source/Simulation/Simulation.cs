@@ -377,15 +377,15 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         // A gesture is as good as a word, so even someone knocked down can make one.
         if (command.Kind == CommandKind.Emote)
         {
-            if (command.Number is >= 0 and < 6 && actor.Hushed <= 0)
+            if (command.Number is >= 0 and < 6 && actor.Hushed <= (command.Number == actor.Gestured ? 0 : 0.75f))
             {
-                actor.Hushed = 1;
-
                 // An angel needs somewhere to be made, so it is turned down before anyone is shown making one.
                 if (command.Number == 5 && !pastimes.Angel(context, actor))
                 {
                     return;
                 }
+
+                (actor.Hushed, actor.Gestured, actor.Waving, actor.Jigging) = (1, command.Number, 0, 0);
 
                 context.Events.Add(new SimEvent { Kind = SimEventKind.Emote, Text = actor.Id, Value = command.Number, Map = actor.Map, X = actor.X, Y = actor.Y });
 

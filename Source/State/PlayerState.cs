@@ -216,9 +216,13 @@ internal sealed class PlayerState : IPlaced
     [JsonIgnore]
     public int Guard => Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, "linen_boots" => 20, "fur_boots" => 30, "flippers" => 15, "salamander_boots" => 30, "gel_boots" => 15, "sea_boots" => 20, "piston_boots" => 25, _ => 0 };
 
-    /// <summary>Gets or sets the seconds until they can wave again.</summary>
+    /// <summary>Gets or sets the seconds until they can make the same gesture again, or a different one a moment sooner.</summary>
     [JsonIgnore]
     public float Hushed { get; set; }
+
+    /// <summary>Gets or sets the gesture they made last, or -1 for none.</summary>
+    [JsonIgnore]
+    public int Gestured { get; set; } = -1;
 
     /// <summary>Gets or sets the seconds for which their wave can still be met with another, as a high five.</summary>
     [JsonIgnore]
