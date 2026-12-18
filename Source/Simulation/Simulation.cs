@@ -100,26 +100,12 @@ internal interface ISimulation
             state.World.Letters.Add(new Letter { Id = state.World.NextId++, From = "the land office", Day = 1, Text = "The valley of Fernhollow is yours to settle. There is a tent, an axe, a pickaxe, a bag of parsnip seeds and a patch of land. The Aurel built in brass here long ago, and it is said their works still tick at night. Gather what you can, read the message board in the square, and others may follow." });
             state.World.Record("The settlement of Fernhollow was founded with a single tent.");
             SimContext context = new(state, catalog, new Random(seed));
-            combat.Scatter(context, "slime", context.State.MapOf("forest")!, 6, "forest");
-            combat.Scatter(context, "boar", context.State.MapOf("forest")!, 3, "forest");
-            combat.Scatter(context, "wisp", context.State.MapOf("ruins")!, 6, "ruins");
+            foreach (PopulationInfo population in catalog.Populations)
+            {
+                combat.Scatter(context, population.Kind, context.State.MapOf(population.Area)!, population.Count, population.Area);
+            }
+
             combat.Spawn(context, "golem", state.MapOf("ruins")!, state.MapOf("ruins")!.PlaceOf("ruins", "boss"));
-            combat.Scatter(context, "crab", context.State.MapOf("coast")!, 5, "coast");
-            combat.Scatter(context, "ram", context.State.MapOf("highlands")!, 5, "highlands");
-            combat.Scatter(context, "hawk", context.State.MapOf("highlands")!, 4, "highlands");
-            combat.Scatter(context, "toad", context.State.MapOf("marsh")!, 5, "marsh");
-            combat.Scatter(context, "mosquito", context.State.MapOf("marsh")!, 4, "marsh");
-            combat.Scatter(context, "scorpion", context.State.MapOf("dunes")!, 5, "dunes");
-            combat.Scatter(context, "serpent", context.State.MapOf("dunes")!, 4, "dunes");
-            combat.Scatter(context, "monkey", context.State.MapOf("isle")!, 6, "isle");
-            combat.Scatter(context, "frost_wolf", context.State.MapOf("frostpeak")!, 5, "frostpeak");
-            combat.Scatter(context, "yeti", context.State.MapOf("frostpeak")!, 3, "frostpeak");
-            combat.Scatter(context, "petrel", context.State.MapOf("headland")!, 4, "headland");
-            combat.Scatter(context, "drowned", context.State.MapOf("headland")!, 2, "headland");
-            combat.Scatter(context, "drowned", context.State.MapOf("seacave")!, 3, "seacave");
-            combat.Scatter(context, "wrackling", context.State.MapOf("seacave")!, 4, "seacave");
-            combat.Scatter(context, "vapor_wisp", context.State.MapOf("hollow")!, 4, "hollow");
-            combat.Scatter(context, "tuskhog", context.State.MapOf("hollow")!, 2, "hollow");
             diving.Populate(context);
             volcano.Populate(context);
             return state;

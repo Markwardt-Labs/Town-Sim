@@ -207,6 +207,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets how many things the storyteller has made happen today.</summary>
     public int EncountersToday { get; set; }
 
+    /// <summary>Gets or sets the day each happening last took place on, by identifier.</summary>
+    public Dictionary<string, int> Happened { get; set; } = [];
+
     /// <summary>Gets or sets how much news the storyteller has announced today.</summary>
     public int AnnouncementsToday { get; set; }
 

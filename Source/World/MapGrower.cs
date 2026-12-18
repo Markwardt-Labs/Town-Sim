@@ -33,6 +33,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
         Lead(growing);
         Wear(growing);
         Clean(growing);
+        Stand(growing);
         Sow(growing);
         return growing.Map;
     }
@@ -596,6 +597,36 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
     private Cell Beyond(Cell cell, int side, int outX, int outY, int steps, int along)
         => new(cell.X + (outX * steps) + (side < 2 ? 0 : along), cell.Y + (outY * steps) + (side < 2 ? along : 0));
 
+    private bool Walks(Growing growing, Cell cell)
+    {
+        MapState map = growing.Map;
+        return map.Contains(cell) && growing.Open[map.Index(cell)] && map.BuildingAt(cell) is null && map.BedAt(cell) is null
+            && map.GroundAt(cell) is not (Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff or Ground.Bluff or Ground.Bulkhead)
+            && (map.ObjectAt(cell) is not { } found || found.Kind is ObjectKind.Obstacle or ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.DigSpot or ObjectKind.Trap || found.Item == "desert_bones");
+    }
+
+    private HashSet<Cell> Reach(Growing growing)
+    {
+        MapState map = growing.Map;
+        HashSet<Cell> reached = [.. map.Warps.Select(warp => warp.From), .. map.Places.Values];
+        Queue<Cell> queue = new(reached);
+
+        while (queue.TryDequeue(out Cell at))
+        {
+            for (int side = 0; side < 4; side++)
+            {
+                Cell next = new(at.X + stepX[side], at.Y + stepY[side]);
+
+                if (Walks(growing, next) && reached.Add(next))
+                {
+                    queue.Enqueue(next);
+                }
+            }
+        }
+
+        return reached;
+    }
+
     // Land that nothing leads to is flooded or raised, so that nothing grows where a walker cannot go.
     private void Clean(Growing growing)
     {
@@ -606,26 +637,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
             return;
         }
 
-        bool Walks(Cell cell)
-            => map.Contains(cell) && growing.Open[map.Index(cell)] && map.BuildingAt(cell) is null && map.BedAt(cell) is null
-                && map.GroundAt(cell) is not (Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff or Ground.Bluff or Ground.Bulkhead)
-                && (map.ObjectAt(cell) is not { } found || found.Kind is ObjectKind.Obstacle or ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Sapling or ObjectKind.DigSpot or ObjectKind.Trap || found.Item == "desert_bones");
-
-        HashSet<Cell> reached = [.. map.Warps.Select(warp => warp.From), .. map.Places.Values];
-        Queue<Cell> queue = new(reached);
-
-        while (queue.TryDequeue(out Cell at))
-        {
-            for (int side = 0; side < 4; side++)
-            {
-                Cell next = new(at.X + stepX[side], at.Y + stepY[side]);
-
-                if (Walks(next) && reached.Add(next))
-                {
-                    queue.Enqueue(next);
-                }
-            }
-        }
+        HashSet<Cell> reached = Reach(growing);
 
         Ground fill = growing.Style.Pond ?? growing.Style.Hills ?? growing.Style.Land;
 
@@ -638,12 +650,78 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
                 continue;
             }
 
-            if (Walks(cell))
+            if (Walks(growing, cell))
             {
                 map.Objects.Remove(index);
                 map.SetGround(cell, fill);
             }
         }
+    }
+
+    private void Stand(Growing growing)
+    {
+        if (!catalog.Landmarks.TryGetValue(growing.Core.Id, out IReadOnlyList<LandmarkInfo>? landmarks))
+        {
+            return;
+        }
+
+        MapState map = growing.Map;
+        Random random = new(unchecked(growing.Salt * 7 + 3));
+        HashSet<Cell> reached = Reach(growing);
+
+        foreach (LandmarkInfo landmark in landmarks)
+        {
+            Ground on = landmark.On ?? growing.Style.Land;
+            int width = landmark.Layout.Max(row => row.Length);
+            int height = landmark.Layout.Count;
+            int made = 0;
+
+            for (int attempt = 0; attempt < 900 && made < landmark.Count; attempt++)
+            {
+                Cell origin = new(random.Next(map.Width - width), random.Next(map.Height - height));
+
+                if (!Roomy(growing, origin, width, height, on) || !reached.Contains(new Cell(origin.X - 1, origin.Y - 1)))
+                {
+                    continue;
+                }
+
+                for (int row = 0; row < height; row++)
+                {
+                    for (int column = 0; column < landmark.Layout[row].Length; column++)
+                    {
+                        if (landmark.Legend.TryGetValue(landmark.Layout[row][column], out LandmarkPart? part))
+                        {
+                            map.Objects[map.Index(new Cell(origin.X + column, origin.Y + row))] = new MapObject { Kind = part.Kind, Item = part.Item, Health = part.Health };
+                        }
+                    }
+                }
+
+                map.Places[$"{landmark.Name}_{made}"] = new Cell(origin.X + (width / 2), origin.Y + (height / 2));
+                made++;
+            }
+        }
+    }
+
+    private bool Roomy(Growing growing, Cell origin, int width, int height, Ground on)
+    {
+        MapState map = growing.Map;
+
+        for (int y = origin.Y - 1; y <= origin.Y + height; y++)
+        {
+            for (int x = origin.X - 1; x <= origin.X + width; x++)
+            {
+                Cell cell = new(x, y);
+
+                if (!map.Contains(cell) || growing.InCore(cell) || !growing.Open[map.Index(cell)] || map.GroundAt(cell) != on || growing.Roads.Contains(cell) || growing.Kept.Contains(cell)
+                    || map.Objects.ContainsKey(map.Index(cell)) || map.BuildingAt(cell) is not null || map.Warps.Any(warp => Math.Abs(warp.From.X - x) + Math.Abs(warp.From.Y - y) < 5)
+                    || map.Places.Values.Any(place => Math.Abs(place.X - x) + Math.Abs(place.Y - y) < 3))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     private void Sow(Growing growing)

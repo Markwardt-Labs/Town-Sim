@@ -53,6 +53,12 @@ internal interface IDirectorActions
     /// <returns>What happened.</returns>
     string Encounter(ISimContext context, string kind, string map, int count, string text);
 
+    /// <summary>Has one of the things that turn up on a random day happen now, such as a flush of mushrooms or a wolf pack coming down.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="id">The happening, or "list" for those that could happen today.</param>
+    /// <returns>What happened.</returns>
+    string Happening(ISimContext context, string id);
+
     /// <summary>Declares a festival for the evening.</summary>
     /// <param name="context">The game.</param>
     /// <param name="name">The name.</param>
@@ -81,7 +87,7 @@ internal interface IDirectorActions
 }
 
 /// <inheritdoc />
-internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IFestivals festivals, IMerchant merchant, IProvisions provisions) : IDirectorActions
+internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IFestivals festivals, IMerchant merchant, IProvisions provisions, ILanding landing, IHappenings happenings) : IDirectorActions
 {
     private readonly int festivalRest = 14;
 
@@ -339,17 +345,17 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
                 return "There is already a chest waiting there to be found.";
             case "treasure":
                 // Its age tells it apart from a floor's own chest, which is only filled again a week after it is opened.
-                nowhere = Place(context, zone, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 }) == 0;
+                nowhere = landing.Place(context, zone, 1, () => new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 }) == 0;
                 break;
             case "forage":
                 string[] finds = map == "coast" ? ["coconut", "coral", "seaweed", "shell"] : map == "highlands" ? ["edelweiss", "cloudberry"] : map == "marsh" ? ["cattail", "lotus", "bog_myrtle"] : map == "dunes" ? ["cactus_fruit", "desert_rose"] : map == "isle" ? ["pineapple", "banana"] : map == "frostpeak" ? ["frostberry", "pine_nut"] : map == "headland" ? ["samphire", "sea_thrift", "limpet"] : map == "hollow" ? ["steam_fern", "yuzu", "onsen_cress"] : map == "skyholm" ? ["skyberry", "cloud_cap", "drift_down"] : map == "reef" ? ["sea_urchin", "starfish"] : map == "volcano" ? ["sulfur"] : ["daffodil", "wild_mushroom", "blackberry", "mint_herb"];
                 // Nothing turns up out of its season; the heights under snow have their own.
                 string[] ripe = [.. finds.Where(find => find.IsInSeason(context.State.World.Season))];
                 string[] turned = ripe.Length > 0 ? ripe : ["snow_flower", "holly"];
-                nowhere = Place(context, zone, amount * 2, () => new MapObject { Kind = ObjectKind.Forage, Item = turned[context.Random.Next(turned.Length)], Health = 1 }) == 0;
+                nowhere = landing.Place(context, zone, amount * 2, () => new MapObject { Kind = ObjectKind.Forage, Item = turned[context.Random.Next(turned.Length)], Health = 1 }) == 0;
                 break;
             case "meteor":
-                nowhere = Place(context, zone, amount, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_crystal" : "ore_iron", Health = 4 }) == 0;
+                nowhere = landing.Place(context, zone, amount, () => new MapObject { Kind = ObjectKind.Ore, Item = context.Random.Next(3) == 0 ? "ore_crystal" : "ore_iron", Health = 4 }) == 0;
                 break;
             default:
                 return "Unknown kind. Use monsters, treasure, forage or meteor.";
@@ -369,6 +375,18 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         }
 
         return "It happened.";
+    }
+
+    /// <inheritdoc />
+    public string Happening(ISimContext context, string id)
+    {
+        if (id == "list")
+        {
+            IReadOnlyList<HappeningInfo> options = happenings.Options(context);
+            return options.Count == 0 ? "Nothing more could happen today." : string.Join("; ", options.Select(option => $"{option.Id} ({option.Area})"));
+        }
+
+        return happenings.Run(context, id) ? "It happened." : "That cannot happen today.";
     }
 
     /// <inheritdoc />
@@ -483,37 +501,4 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
     private bool Flown(ISimContext context, string item)
         => context.Catalog.Items[item].Kind == ItemKind.Seed && context.Catalog.Voyages.Any(voyage => voyage.Cargo.ContainsKey(item));
-
-    private int Place(ISimContext context, Zone zone, int count, Func<MapObject> make)
-    {
-        MapState map = zone.Map;
-        int placed = 0;
-        // The summit's own chest comes back to its spot, which nothing else may take.
-        Cell? summit = map.TryPlace(zone.Id, "summit", out Cell top) ? top : null;
-
-        for (int attempt = 0; attempt < count * 40 && placed < count; attempt++)
-        {
-            if (zone.Pick(context.Random, 2) is not { } cell)
-            {
-                break;
-            }
-
-            Ground ground = map.GroundAt(cell);
-            // A beach is where things wash up on the coast and Gull Isle; elsewhere sand is a bank or a path, left clear.
-            bool open = ground is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune or Ground.Sandstone or Ground.Plating or Ground.Snow or Ground.Seabed or Ground.Ash or Ground.Heath or Ground.Shingle or Ground.Tuff
-                || (ground == Ground.Sand && zone.Id is "coast" or "isle");
-
-            if (open && !map.BesidePool(cell) && !map.BesideVent(cell) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
-                && cell != summit && !map.IsReserved(cell) && !context.State.IsWayThrough(map, cell)
-                // Nothing lands on anyone, even across the lava.
-                && !context.Occupied(map, cell))
-            {
-                map.Objects[map.Index(cell)] = make();
-                context.Touch(map, cell);
-                placed++;
-            }
-        }
-
-        return placed;
-    }
 }

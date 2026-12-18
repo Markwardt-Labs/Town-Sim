@@ -201,6 +201,7 @@ internal sealed class DirectorFuzzTests(Node testScene) : TestClass(testScene)
             "say" or "welcome_villager" => ["villager", "text"],
             "send_letter" => ["from", "text", "gift"],
             "start_encounter" => ["kind", "map", "count", "text"],
+            "start_happening" => ["id"],
             "start_festival" => ["name", "invitation"],
             "set_forecast" => ["weather"],
             _ => ["text"],
@@ -239,6 +240,7 @@ internal sealed class DirectorFuzzTests(Node testScene) : TestClass(testScene)
             "phase" => Any(["morning", "afternoon", "evening"]),
             "place" => Any(["home", "work", "plaza", "pond", "farm", "tavern", "well", "market"]),
             "weather" => Any(["Sunny", "Rain", "Storm", "Snow"]),
+            "id" => Any<string>(["list", .. game.Services.Catalog.Happenings.Select(happening => happening.Id)]),
             _ => null,
         };
 

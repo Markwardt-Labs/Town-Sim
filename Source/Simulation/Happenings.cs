@@ -1,0 +1,121 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The things that turn up in the different areas on random days: a flush of mushrooms after rain, a wolf pack coming down off the peak, shifting dunes baring buried things.</summary>
+internal interface IHappenings
+{
+    /// <summary>Lets something happen somewhere on some mornings, once the day and its weather are settled.</summary>
+    /// <param name="context">The game.</param>
+    void NewDay(ISimContext context);
+
+    /// <summary>Lists what could happen today: what the season, the weather, the places the players can get to and how long ago it last happened allow.</summary>
+    /// <param name="context">The game.</param>
+    /// <returns>The happenings.</returns>
+    IReadOnlyList<HappeningInfo> Options(ISimContext context);
+
+    /// <summary>Has a happening take place, if it could today.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="id">The happening.</param>
+    /// <returns>True when it did.</returns>
+    bool Run(ISimContext context, string id);
+}
+
+/// <inheritdoc />
+internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
+{
+    private readonly int chance = 55;
+    private readonly int another = 20;
+    private readonly int rest = 12;
+    private readonly int firstDay = 2;
+    private readonly int most = 3;
+
+    /// <inheritdoc />
+    public void NewDay(ISimContext context)
+    {
+        if (context.State.World.Day < firstDay || context.Random.Next(100) >= chance)
+        {
+            return;
+        }
+
+        int happened = 0;
+
+        do
+        {
+            IReadOnlyList<HappeningInfo> options = Options(context);
+
+            if (options.Count == 0)
+            {
+                return;
+            }
+
+            int pick = context.Random.Next(options.Sum(option => option.Weight));
+            HappeningInfo chosen = options.First(option => (pick -= option.Weight) < 0);
+            Happen(context, chosen);
+            happened++;
+        }
+        while (happened < 2 && context.Random.Next(100) < another);
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<HappeningInfo> Options(ISimContext context)
+        => context.State.World.EncountersToday >= most ? [] : [.. context.Catalog.Happenings.Where(happening => Could(context, happening))];
+
+    /// <inheritdoc />
+    public bool Run(ISimContext context, string id)
+        => context.Catalog.Happenings.FirstOrDefault(happening => happening.Id == id) is { } found && context.State.World.EncountersToday < most && Could(context, found) && Happen(context, found);
+
+    private bool Could(ISimContext context, HappeningInfo happening)
+    {
+        WorldFacts world = context.State.World;
+
+        if ((happening.Seasons.Count > 0 && !happening.Seasons.Contains(world.Season)) || (happening.Weathers.Count > 0 && !happening.Weathers.Contains(world.Weather)))
+        {
+            return false;
+        }
+
+        if (world.Happened.TryGetValue(happening.Id, out int last) && world.Day - last < rest)
+        {
+            return false;
+        }
+
+        // News of something where nobody can get to would only puzzle the players.
+        return context.State.ZoneOf(happening.Area) is not null
+            && !context.Catalog.Obstacles.Any(obstacle => obstacle.Area == happening.Area && !world.Cleared.Contains(obstacle.Id));
+    }
+
+    private bool Happen(ISimContext context, HappeningInfo happening)
+    {
+        if (context.State.ZoneOf(happening.Area) is not { } zone)
+        {
+            return false;
+        }
+
+        int found = 0;
+
+        foreach (HappeningSpawn spawn in happening.Spawns)
+        {
+            found += landing.Place(context, zone, spawn.Count, () => new MapObject { Kind = spawn.Kind, Item = spawn.Items[context.Random.Next(spawn.Items.Count)], Health = spawn.Health }, happening.Clustered);
+        }
+
+        foreach (HappeningBeast beast in happening.Beasts)
+        {
+            int came = combat.Scatter(context, beast.Kind, zone.Map, beast.Count, zone.Id);
+            found += came;
+
+            if (beast.Champion && came > 0)
+            {
+                combat.Promote(context.State.Enemies[^1]);
+            }
+        }
+
+        // Nothing is announced or counted that nobody would find.
+        if (found == 0)
+        {
+            return false;
+        }
+
+        context.State.World.Happened[happening.Id] = context.State.World.Day;
+        context.State.World.EncountersToday++;
+        context.Announce(happening.Text);
+        return true;
+    }
+}

@@ -1,0 +1,32 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Something that may turn up in an area on a random day, such as a flush of mushrooms after rain or a wolf pack coming down from the peak.</summary>
+internal sealed record HappeningInfo
+{
+    /// <summary>Gets the identifier.</summary>
+    public required string Id { get; init; }
+
+    /// <summary>Gets the area it happens in.</summary>
+    public required string Area { get; init; }
+
+    /// <summary>Gets the news the players see.</summary>
+    public required string Text { get; init; }
+
+    /// <summary>Gets how likely it is next to the others that can happen.</summary>
+    public int Weight { get; init; } = 2;
+
+    /// <summary>Gets the seasons it may happen in, or none for any.</summary>
+    public IReadOnlyList<Season> Seasons { get; init; } = [];
+
+    /// <summary>Gets the weather it may happen in, or none for any.</summary>
+    public IReadOnlyList<Weather> Weathers { get; init; } = [];
+
+    /// <summary>Gets what it leaves lying about.</summary>
+    public IReadOnlyList<HappeningSpawn> Spawns { get; init; } = [];
+
+    /// <summary>Gets the enemies it brings.</summary>
+    public IReadOnlyList<HappeningBeast> Beasts { get; init; } = [];
+
+    /// <summary>Gets a value indicating whether what it leaves lies close together rather than spread over the area.</summary>
+    public bool Clustered { get; init; }
+}

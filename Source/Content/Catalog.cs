@@ -226,6 +226,15 @@ internal interface ICatalog
     /// <summary>Gets how the wild country round each place of the overworld and the isles is made, by the area's identifier.</summary>
     IReadOnlyDictionary<string, GrowthInfo> Growths { get; }
 
+    /// <summary>Gets the landmarks laid in the wild country round each place, by area.</summary>
+    IReadOnlyDictionary<string, IReadOnlyList<LandmarkInfo>> Landmarks { get; }
+
+    /// <summary>Gets everything that may turn up on a random day.</summary>
+    IReadOnlyList<HappeningInfo> Happenings { get; }
+
+    /// <summary>Gets the enemies that roam each area every day.</summary>
+    IReadOnlyList<PopulationInfo> Populations { get; }
+
     /// <summary>Gets the kind of country each area where trees grow wild is, by the area's identifier.</summary>
     IReadOnlyDictionary<string, BiomeInfo> Biomes { get; }
 

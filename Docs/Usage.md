@@ -197,6 +197,10 @@ On rainy and stormy days **puddles** gather on the bare paths, ringed by the fal
 
 On about one morning in three after rain or a storm, spring to fall, a ring of toadstools springs up on a patch of grass somewhere you can walk to, and the news names the area. Stand inside it and **dance** (F5, or the emote wheel): once a day each farmer gets 30 energy and a little something of the season (a wild mushroom, a seasonal find or a four-leaf clover). When two farmers dance in it within a few seconds of each other, each also gets a second one, once a day. The ring is gone by the next morning. The map page marks it, and anyone joining while it is up is told.
 
+## Happenings
+
+On some mornings, with no storyteller needed, something turns up in one of the areas you have opened, as the season and weather allow: a flush of mushrooms after rain, driftwood and shells after a flood or a storm, ice blooms on Frostpeak in winter, shifting dunes baring buried things, ore thrown out by the volcano, or a pack of enemies (a wolf pack, a scorpion nest, crabs up the beach) with a champion among them. Each is announced in the journal, counts toward the three things that may happen in a day, and is never repeated within twelve days. Every area also has small landmarks in its wild country: standing stones with something buried at the middle, wreckage on the coast, a toadstool ring in the forest, a toppled colonnade in the ruins, a buried caravan in the dunes. Enemies roam the wider areas in greater numbers.
+
 ## Daydreams
 
 Sit or lie on any seat out of doors in fair weather and, after a few seconds, you look up. By day you make out a **cloud shape** (there are 14, passing at any time of year), and in the evening a **figure of stars** (12, three for each season). Each farmer is shown one in each part of a day, and the settlement's journal keeps every shape anyone has found. Friends sitting within a few steps see the same one, and once a day a neighbor standing near looks up with you and warms to you a little. Rain, snow, fog and roofs leave nothing to see.

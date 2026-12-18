@@ -120,6 +120,26 @@ internal sealed class AreaGrowthTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>Landmarks stand in the wild country of the areas that have them, within the area and where a walker can get to, kept as named places.</summary>
+    [Test]
+    public void LandmarksStandInTheWild()
+    {
+        foreach (MapState map in (MapState[])[Overworld(3), Isles(3)])
+        {
+            foreach ((string area, IReadOnlyList<LandmarkInfo> landmarks) in catalog.Landmarks.Where(pair => catalog.Region(pair.Key)!.Map == map.Id))
+            {
+                List<Cell> found = [.. landmarks.SelectMany(landmark => Enumerable.Range(0, landmark.Count).Where(number => map.TryPlace(area, $"{landmark.Name}_{number}", out Cell _)).Select(number => map.PlaceOf(area, $"{landmark.Name}_{number}")))];
+                found.ShouldNotBeEmpty(area);
+                found.ShouldAllBe(cell => map.AreaAt(cell) == area);
+
+                if (map.Id == "overworld")
+                {
+                    landmarks.Count(landmark => !map.Places.ContainsKey($"{area}:{landmark.Name}_0")).ShouldBe(0, area);
+                }
+            }
+        }
+    }
+
     private MapState Overworld(int seed)
         => new MapGenerator(catalog, new MapStitcher(catalog, new MapGrower(catalog))).Overworld(seed);
 

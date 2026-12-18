@@ -134,14 +134,14 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
     [Test]
     public void RamsAndHawksRoam()
     {
-        Count("ram").ShouldBe(5);
-        Count("hawk").ShouldBe(4);
+        Count("ram").ShouldBe(Roaming("ram"));
+        Count("hawk").ShouldBe(Roaming("hawk"));
 
         game.State.Enemies.Clear();
         game.Sleep();
 
-        Count("ram").ShouldBe(5);
-        Count("hawk").ShouldBe(4);
+        Count("ram").ShouldBe(Roaming("ram"));
+        Count("hawk").ShouldBe(Roaming("hawk"));
     }
 
     /// <summary>The kennel keeper follows the rancher and animal goods, the stonemason the smith and a deep mine.</summary>
@@ -192,6 +192,9 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
 
     private void Eligible(string villager, bool expected)
         => game.Services.Settlement.IsEligible(game.Context, villager).ShouldBe(expected, villager);
+
+    private int Roaming(string kind)
+        => game.Services.Catalog.Populations.Single(population => population.Area == "highlands" && population.Kind == kind).Count;
 
     private int Count(string kind)
         => game.State.Enemies.Count(enemy => game.State.AreaOf(enemy) == "highlands" && enemy.Kind == kind);

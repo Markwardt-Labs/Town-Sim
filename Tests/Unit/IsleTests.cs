@@ -128,20 +128,20 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
     [Test]
     public void MonkeysRoam()
     {
-        Count().ShouldBe(6);
+        Count().ShouldBe(Roaming());
         game.Services.Director.Prey(game.Context).ShouldNotContain("monkey");
         game.NewsDay();
         game.Services.Director.Encounter(game.Context, "monsters", "isle", 2, "").ShouldBe("The isle is still cut off.");
 
         game.State.Enemies.Clear();
         game.Sleep();
-        Count().ShouldBe(6);
+        Count().ShouldBe(Roaming());
 
         game.World.Cleared.Add("skiff");
         game.NewsDay();
         game.Services.Director.Prey(game.Context).ShouldContain("monkey");
         game.Services.Director.Encounter(game.Context, "monsters", "isle", 2, "").ShouldBe("It happened.");
-        Count().ShouldBe(8);
+        Count().ShouldBeGreaterThanOrEqualTo(Roaming() + 2);
         game.Services.Catalog.Hunts.ShouldContain(hunt => hunt.Enemy == "monkey");
     }
 
@@ -188,6 +188,9 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
         catalog.Items["pineapple_rice"].Buff.ShouldBe(BuffKind.Might);
         catalog.Villagers.SelectMany(villager => villager.Stock).ShouldNotContain(offer => offer.Item == "pineapple" || offer.Item == "banana" || offer.Item == "black_pearl");
     }
+
+    private int Roaming()
+        => game.Services.Catalog.Populations.Single(population => population.Area == "isle" && population.Kind == "monkey").Count;
 
     private int Count()
         => game.State.Enemies.Count(enemy => game.State.AreaOf(enemy) == "isle" && enemy.Kind == "monkey");

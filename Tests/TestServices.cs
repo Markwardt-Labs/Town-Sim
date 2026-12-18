@@ -60,6 +60,8 @@ internal sealed class TestServices
         Tabletop = new Tabletop(Social);
         Boating = new Boating(Movement);
         Wonders = new Wonders(Pathfinder);
+        Landing = new Landing();
+        Happenings = new Happenings(Combat, Landing);
         Easels = new Easels(Social);
         HideAndSeek = new HideAndSeek(Social);
         Post = new Post(Social);
@@ -80,14 +82,20 @@ internal sealed class TestServices
         Sky = new Sky(Wonders);
         Songs = new Songs(Actions);
         Diving = new Diving(Combat);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Sewing, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse, Wonders, Florist, HideAndSeek, Post, Inventions, Balloons, TidePools);
-        Director = new DirectorActions(Settlement, Combat, Festivals, Merchant, Provisions);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Sewing, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse, Wonders, Florist, HideAndSeek, Post, Inventions, Balloons, TidePools, Happenings);
+        Director = new DirectorActions(Settlement, Combat, Festivals, Merchant, Provisions, Landing, Happenings);
         Upgrade = new WorldUpgrade();
         Scripted = new ScriptedStoryteller(Director, Errands);
         Digest = new WorldDigest(Settlement, Errands);
         Wire = new Wire(Json);
         Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Sewing, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals, Recital, Roasting, Tabletop, Boating, Wonders, Easels, HideAndSeek, Post, Pastimes, Inventions, Skyward, Motors, Balloons);
     }
+
+    /// <summary>Gets where what turns up out of doors is put.</summary>
+    public Landing Landing { get; }
+
+    /// <summary>Gets what turns up on random days.</summary>
+    public Happenings Happenings { get; }
 
     /// <summary>Gets hide and seek.</summary>
     public HideAndSeek HideAndSeek { get; }

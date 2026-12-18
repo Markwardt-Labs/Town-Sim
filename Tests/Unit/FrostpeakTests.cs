@@ -156,22 +156,22 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
     [Test]
     public void WolvesAndYetisRoam()
     {
-        Count("frost_wolf").ShouldBe(5);
-        Count("yeti").ShouldBe(3);
+        Count("frost_wolf").ShouldBe(Roaming("frost_wolf"));
+        Count("yeti").ShouldBe(Roaming("yeti"));
         game.Services.Director.Prey(game.Context).ShouldNotContain("yeti");
         game.NewsDay();
         game.Services.Director.Encounter(game.Context, "monsters", "frostpeak", 2, "").ShouldBe("Frostpeak is still cut off.");
 
         game.State.Enemies.Clear();
         game.Sleep();
-        Count("frost_wolf").ShouldBe(5);
-        Count("yeti").ShouldBe(3);
+        Count("frost_wolf").ShouldBe(Roaming("frost_wolf"));
+        Count("yeti").ShouldBe(Roaming("yeti"));
 
         game.World.Cleared.Add("icefall");
         game.NewsDay();
         game.Services.Director.Prey(game.Context).ShouldContain("yeti");
         game.Services.Director.Encounter(game.Context, "monsters", "frostpeak", 2, "").ShouldBe("It happened.");
-        Count("frost_wolf").ShouldBe(7);
+        Count("frost_wolf").ShouldBeGreaterThanOrEqualTo(Roaming("frost_wolf") + 2);
     }
 
     /// <summary>Notices speak of the peak's monsters in good English.</summary>
@@ -237,6 +237,9 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
 
     private void Carry(string item, int count)
         => player.Inventory.Add(game.Services.Catalog.Items[item], count);
+
+    private int Roaming(string kind)
+        => game.Services.Catalog.Populations.Single(population => population.Area == "frostpeak" && population.Kind == kind).Count;
 
     private int Count(string kind)
         => game.State.Enemies.Count(enemy => game.State.AreaOf(enemy) == "frostpeak" && enemy.Kind == kind);

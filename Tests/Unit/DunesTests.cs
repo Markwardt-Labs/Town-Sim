@@ -157,8 +157,8 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ScorpionsAndSerpentsRoam()
     {
-        Count("scorpion").ShouldBe(5);
-        Count("serpent").ShouldBe(4);
+        Count("scorpion").ShouldBe(Roaming("scorpion"));
+        Count("serpent").ShouldBe(Roaming("serpent"));
         game.Services.Director.Prey(game.Context).ShouldNotContain("scorpion");
         game.NewsDay();
         game.Services.Director.Encounter(game.Context, "monsters", "dunes", 2, "").ShouldBe("The dunes are still cut off.");
@@ -166,14 +166,14 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
         game.State.Enemies.Clear();
         game.Sleep();
 
-        Count("scorpion").ShouldBe(5);
-        Count("serpent").ShouldBe(4);
+        Count("scorpion").ShouldBe(Roaming("scorpion"));
+        Count("serpent").ShouldBe(Roaming("serpent"));
 
         game.World.Cleared.Add("dunegate");
         game.NewsDay();
         game.Services.Director.Prey(game.Context).ShouldContain("serpent");
         game.Services.Director.Encounter(game.Context, "monsters", "dunes", 2, "").ShouldBe("It happened.");
-        Count("scorpion").ShouldBe(7);
+        Count("scorpion").ShouldBeGreaterThanOrEqualTo(Roaming("scorpion") + 2);
     }
 
     /// <summary>Cactus fruit, roses, ore and dig spots come back overnight.</summary>
@@ -240,6 +240,9 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
 
     private void Buy(string item)
         => game.Send(player, CommandKind.Buy, text: item, target: "caravan");
+
+    private int Roaming(string kind)
+        => game.Services.Catalog.Populations.Single(population => population.Area == "dunes" && population.Kind == kind).Count;
 
     private int Count(string kind)
         => game.State.Enemies.Count(enemy => game.State.AreaOf(enemy) == "dunes" && enemy.Kind == kind);

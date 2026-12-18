@@ -37,6 +37,10 @@ internal interface ICombat
     /// <param name="map">The floor.</param>
     void Crown(ISimContext context, MapState map);
 
+    /// <summary>Makes an enemy a champion: tougher, fiercer and with more to lose.</summary>
+    /// <param name="enemy">The enemy.</param>
+    void Promote(EnemyState enemy);
+
     /// <summary>Swings a sword in the direction the player faces.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player.</param>
@@ -112,7 +116,12 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     {
         int placed = 0;
         int attempts = count * 40;
-        List<Cell> within = area is null ? [] : [.. map.CellsOf(area)];
+        List<Cell> within = area is null ? [] : [.. map.CellsOf(area).Where(cell => map.GroundAt(cell) != Ground.Void)];
+
+        if (area is not null && within.Count == 0)
+        {
+            return 0;
+        }
 
         for (int attempt = 0; attempt < attempts && placed < count; attempt++)
         {
@@ -141,11 +150,16 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             return;
         }
 
-        EnemyState champion = plain[context.Random.Next(plain.Count)];
-        champion.Champion = true;
-        champion.Health = champion.Health * 5 / 2;
-        champion.Vigor = champion.Health;
-        champion.Fierce += 25;
+        Promote(plain[context.Random.Next(plain.Count)]);
+    }
+
+    /// <inheritdoc />
+    public void Promote(EnemyState enemy)
+    {
+        enemy.Champion = true;
+        enemy.Health = enemy.Health * 5 / 2;
+        enemy.Vigor = enemy.Health;
+        enemy.Fierce += 25;
     }
 
     /// <inheritdoc />

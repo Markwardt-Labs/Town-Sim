@@ -57,7 +57,7 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
     /// <inheritdoc />
     public Task PlanDay(CancellationToken cancellation = default)
         => Ask(state => "A new day begins. Here is the world: " + state + "\nPlan it with your tools: decide where each resident spends the morning, the afternoon and the evening, in places that fit their character, the weather, their mood and recent events (the day stands still in each phase until the players move on, so each place is where they will be for a good while); "
-            + "add one or two bits of life (a speech bubble, a letter, an encounter, tomorrow's weather, rarely a festival); and welcome a newcomer if one can arrive and the moment feels right. "
+            + "add one or two bits of life (a speech bubble, a letter, an encounter or happening, tomorrow's weather, rarely a festival); and welcome a newcomer if one can arrive and the moment feels right. "
             + "Finish with one sentence on what you did.", cancellation);
 
     /// <inheritdoc />
@@ -343,6 +343,9 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         yield return PromptTool.Create<EncounterInput, string>("start_encounter",
             "Makes something happen on a map: the settlement, or an area already opened (forest, river, ruins, coast, highlands, marsh, dunes, isle (Gull Isle), frostpeak (the snowbound peak above the highlands), headland (Gannet Head, with the lighthouse, north of the coast), hollow (the steaming hollow of hot pools and a bathhouse, east of the highlands), reef (the sunken reef dived to off Gull Isle), volcano (the lava slopes reached by a causeway from Gull Isle), skyholm (the floating islets the airship's lift balloon goes up to), as listed in areasOpen) or a mine, barrow or Undervault floor listed in floorsToday. Kinds: monsters, treasure, forage, meteor. Count 1 to 5. The text is announced to the players.",
             (input, cancellation) => Act(context => actions.Encounter(context, input.Kind, input.Map, input.Count, input.Text), cancellation));
+        yield return PromptTool.Create<HappeningInput, string>("start_happening",
+            "Has one of the things that turn up on random days happen in an area: a flush of mushrooms after rain, a wolf pack coming down off Frostpeak, shifting dunes baring buried things. Give the id \"list\" to see which could happen today; each id is then given with its area. They count with encounters toward the 3 a day, and the same one cannot come again for 12 days. The players are told by the happening's own text.",
+            (input, cancellation) => Act(context => actions.Happening(context, input.Id), cancellation));
         yield return PromptTool.Create<FestivalInput, string>("start_festival", "Declares an evening festival today. Rare and special; the 14th and 24th of each season already have one, and Lantern Night falls on the 19th of summer. Allowed once every 14 days, before the evening and with at least two villagers here; it refreshes every player with some energy.",
             (input, cancellation) => Act(context => actions.Festival(context, input.Name, input.Invitation), cancellation));
         yield return PromptTool.Create<ForecastInput, string>("set_forecast", "Chooses tomorrow's weather: Sunny, Rain, Storm or Snow.",

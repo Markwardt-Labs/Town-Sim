@@ -1,0 +1,183 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests of what turns up in the different areas on random days.</summary>
+internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
+{
+    private readonly Catalog catalog = new();
+    private TestGame game = null!;
+
+    /// <summary>Starts a game with every area open, on a rainy spring day.</summary>
+    [Setup]
+    public void Setup()
+    {
+        game = new TestGame(7, "Ada");
+        game.World.Cleared.UnionWith(catalog.Obstacles.Select(obstacle => obstacle.Id));
+        game.World.Day = 3;
+        game.World.Weather = Weather.Rain;
+    }
+
+    /// <summary>Every happening names a real area, real items and enemies, and only brings forage in the seasons it grows.</summary>
+    [Test]
+    public void EveryHappeningIsSound()
+    {
+        catalog.Happenings.Select(happening => happening.Id).ShouldBeUnique();
+
+        foreach (HappeningInfo happening in catalog.Happenings)
+        {
+            catalog.Regions.ShouldContain(region => region.Area == happening.Area, happening.Id);
+            happening.Text.ShouldNotBeNullOrWhiteSpace(happening.Id);
+            happening.Text.Contains('\u2014').ShouldBeFalse(happening.Id);
+            (happening.Spawns.Count + happening.Beasts.Count).ShouldBeGreaterThan(0, happening.Id);
+
+            foreach (HappeningBeast beast in happening.Beasts)
+            {
+                catalog.Enemies.ShouldContainKey(beast.Kind, happening.Id);
+            }
+
+            foreach (HappeningSpawn spawn in happening.Spawns)
+            {
+                spawn.Count.ShouldBeGreaterThan(0, happening.Id);
+
+                if (spawn.Kind == ObjectKind.Forage)
+                {
+                    foreach (string item in spawn.Items)
+                    {
+                        catalog.Items.ShouldContainKey(item, happening.Id);
+
+                        foreach (Season season in happening.Seasons.Count > 0 ? happening.Seasons : [Season.Spring, Season.Summer, Season.Fall, Season.Winter])
+                        {
+                            item.IsInSeason(season).ShouldBeTrue($"{happening.Id}: {item} in {season}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>Every area of the overworld and the isles has its own several things that can happen in it.</summary>
+    [Test]
+    public void EveryAreaHasItsOwn()
+    {
+        foreach (RegionInfo region in catalog.Regions)
+        {
+            catalog.Happenings.Count(happening => happening.Area == region.Area).ShouldBeGreaterThanOrEqualTo(3, region.Area);
+        }
+    }
+
+    /// <summary>A happening leaves what it names in its area, is announced and counted, and cannot come again for a while.</summary>
+    [Test]
+    public void AHappeningLeavesItsFindsInItsArea()
+    {
+        int before = Count("forest", ObjectKind.Forage);
+        game.Services.Happenings.Run(game.Context, "mushroom_flush").ShouldBeTrue();
+
+        Count("forest", ObjectKind.Forage).ShouldBeGreaterThan(before);
+        game.Messages.ShouldContain("The rain brought a flush of mushrooms up under the trees.");
+        game.World.EncountersToday.ShouldBe(1);
+        game.World.Happened["mushroom_flush"].ShouldBe(3);
+        game.Services.Happenings.Run(game.Context, "mushroom_flush").ShouldBeFalse();
+        game.World.Day = 16;
+        game.Services.Happenings.Run(game.Context, "mushroom_flush").ShouldBeTrue();
+    }
+
+    /// <summary>What a happening brings out of season or in the wrong weather never comes.</summary>
+    [Test]
+    public void TheSeasonAndWeatherDecide()
+    {
+        game.World.Weather = Weather.Sunny;
+        game.Services.Happenings.Run(game.Context, "mushroom_flush").ShouldBeFalse();
+        game.World.Day = 100;
+        game.Services.Happenings.Options(game.Context).ShouldContain(option => option.Id == "ice_blooms");
+        game.World.Day = 3;
+        game.Services.Happenings.Options(game.Context).ShouldNotContain(option => option.Id == "ice_blooms");
+        game.Services.Happenings.Run(game.Context, "ice_blooms").ShouldBeFalse();
+    }
+
+    /// <summary>Nothing happens in an area nobody can get to yet, or once enough has happened today.</summary>
+    [Test]
+    public void ClosedAreasAndBusyDaysHaveNothing()
+    {
+        game.World.Cleared.Clear();
+        game.Services.Happenings.Options(game.Context).ShouldNotContain(option => option.Area == "ruins");
+        game.World.Cleared.UnionWith(catalog.Obstacles.Select(obstacle => obstacle.Id));
+        game.Services.Happenings.Options(game.Context).ShouldNotBeEmpty();
+        game.World.EncountersToday = 3;
+        game.Services.Happenings.Options(game.Context).ShouldBeEmpty();
+        game.Services.Happenings.Run(game.Context, "mushroom_flush").ShouldBeFalse();
+    }
+
+    /// <summary>A pack arrives in its area, with one champion among it.</summary>
+    [Test]
+    public void APackComesWithAChampion()
+    {
+        game.World.Day = 3;
+        int before = game.State.Enemies.Count(enemy => enemy.Map == "overworld");
+        game.Services.Happenings.Run(game.Context, "slime_thaw").ShouldBeTrue();
+
+        game.State.Enemies.Count(enemy => enemy.Map == "overworld").ShouldBeGreaterThan(before);
+        game.State.Enemies.Count(enemy => enemy.Champion).ShouldBe(1);
+    }
+
+    /// <summary>Over many mornings something turns up in many different areas, on some mornings and not on others.</summary>
+    [Test]
+    public void RandomMorningsBringVariety()
+    {
+        HashSet<string> areas = [];
+        int quiet = 0;
+
+        for (int day = 3; day < 400; day++)
+        {
+            game.World.Day = day;
+            game.World.Weather = (Weather)(day % 4);
+            game.World.EncountersToday = 0;
+            game.World.Happened.Clear();
+            int before = game.World.Happened.Count;
+            game.Services.Happenings.NewDay(game.Context);
+
+            if (game.World.Happened.Count == before)
+            {
+                quiet++;
+            }
+
+            foreach (string id in game.World.Happened.Keys)
+            {
+                areas.Add(catalog.Happenings.First(happening => happening.Id == id).Area);
+            }
+        }
+
+        areas.Count.ShouldBeGreaterThanOrEqualTo(10);
+        quiet.ShouldBeGreaterThan(50);
+        quiet.ShouldBeLessThan(300);
+    }
+
+    /// <summary>The storyteller's tool lists what could happen and starts one, by the same rules.</summary>
+    [Test]
+    public void TheDirectorCanListAndStartHappenings()
+    {
+        game.Services.Director.Happening(game.Context, "list").ShouldContain("mushroom_flush (forest)");
+        game.Services.Director.Happening(game.Context, "mushroom_flush").ShouldBe("It happened.");
+        game.Services.Director.Happening(game.Context, "mushroom_flush").ShouldBe("That cannot happen today.");
+        game.Services.Director.Happening(game.Context, "nonsense").ShouldBe("That cannot happen today.");
+    }
+
+    /// <summary>A new day can bring one, through the day cycle itself, with no storyteller at all.</summary>
+    [Test]
+    public void TheDayCycleBringsThemWithoutAStoryteller()
+    {
+        bool seen = false;
+
+        for (int day = 0; day < 30 && !seen; day++)
+        {
+            game.Services.Days.Advance(game.Context);
+            seen = game.World.Happened.Count > 0;
+        }
+
+        seen.ShouldBeTrue();
+    }
+
+    private int Count(string area, ObjectKind kind)
+    {
+        MapState map = game.State.MapOf(area)!;
+        return map.Objects.Count(pair => pair.Value.Kind == kind && map.AreaAt(map.CellAt(pair.Key)) == area);
+    }
+}

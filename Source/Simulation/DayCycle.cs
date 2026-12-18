@@ -20,7 +20,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, ISewingCircle sewing, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek, IPost post, IInventions inventions, IBalloons balloons, ITidePools tidePools) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, ISewingCircle sewing, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek, IPost post, IInventions inventions, IBalloons balloons, ITidePools tidePools, IHappenings happenings) : IDayCycle
 {
     /// <inheritdoc />
     public void Advance(ISimContext context)
@@ -229,6 +229,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         show.Remind(context);
         volcano.NewDay(context);
         wonders.NewDay(context, before);
+        happenings.NewDay(context);
         tidePools.NewDay(context);
 
         foreach (MapState map in state.Maps.Values)
@@ -701,29 +702,10 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
     private void Populate(ISimContext context)
     {
         Dictionary<string, MapState> maps = context.State.Maps;
-        combat.Scatter(context, "slime", context.State.MapOf("forest")!, 6, "forest");
-        combat.Scatter(context, "boar", context.State.MapOf("forest")!, 3, "forest");
-        combat.Scatter(context, "sporeling", context.State.MapOf("forest")!, 2, "forest");
-        combat.Scatter(context, "slime", context.State.MapOf("river")!, 3, "river");
-        combat.Scatter(context, "crab", context.State.MapOf("coast")!, 5, "coast");
-        combat.Scatter(context, "ghost", context.State.MapOf("ruins")!, 2, "ruins");
-        combat.Scatter(context, "wisp", context.State.MapOf("ruins")!, 6, "ruins");
-        combat.Scatter(context, "skeleton", context.State.MapOf("ruins")!, 3, "ruins");
-        combat.Scatter(context, "ram", context.State.MapOf("highlands")!, 5, "highlands");
-        combat.Scatter(context, "hawk", context.State.MapOf("highlands")!, 4, "highlands");
-        combat.Scatter(context, "toad", context.State.MapOf("marsh")!, 5, "marsh");
-        combat.Scatter(context, "mosquito", context.State.MapOf("marsh")!, 4, "marsh");
-        combat.Scatter(context, "scorpion", context.State.MapOf("dunes")!, 5, "dunes");
-        combat.Scatter(context, "serpent", context.State.MapOf("dunes")!, 4, "dunes");
-        combat.Scatter(context, "monkey", context.State.MapOf("isle")!, 6, "isle");
-        combat.Scatter(context, "frost_wolf", context.State.MapOf("frostpeak")!, 5, "frostpeak");
-        combat.Scatter(context, "yeti", context.State.MapOf("frostpeak")!, 3, "frostpeak");
-        combat.Scatter(context, "petrel", context.State.MapOf("headland")!, 4, "headland");
-        combat.Scatter(context, "drowned", context.State.MapOf("headland")!, 2, "headland");
-        combat.Scatter(context, "drowned", context.State.MapOf("seacave")!, 3, "seacave");
-        combat.Scatter(context, "wrackling", context.State.MapOf("seacave")!, 4, "seacave");
-        combat.Scatter(context, "vapor_wisp", context.State.MapOf("hollow")!, 4, "hollow");
-        combat.Scatter(context, "tuskhog", context.State.MapOf("hollow")!, 2, "hollow");
+        foreach (PopulationInfo population in context.Catalog.Populations)
+        {
+            combat.Scatter(context, population.Kind, context.State.MapOf(population.Area)!, population.Count, population.Area);
+        }
 
         // Skyholm is only laid out once someone has been up.
         if (maps.TryGetValue("skyholm", out MapState? sky))

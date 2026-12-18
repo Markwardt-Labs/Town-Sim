@@ -99,14 +99,14 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
     [Test]
     public void ToadsAndMosquitoesRoam()
     {
-        Count("toad").ShouldBe(5);
-        Count("mosquito").ShouldBe(4);
+        Count("toad").ShouldBe(Roaming("toad"));
+        Count("mosquito").ShouldBe(Roaming("mosquito"));
 
         game.State.Enemies.Clear();
         game.Sleep();
 
-        Count("toad").ShouldBe(5);
-        Count("mosquito").ShouldBe(4);
+        Count("toad").ShouldBe(Roaming("toad"));
+        Count("mosquito").ShouldBe(Roaming("mosquito"));
     }
 
     /// <summary>A mosquito flies over water to reach someone, which a toad cannot.</summary>
@@ -185,6 +185,9 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
             catalog.Items[bug].Kind.ShouldBe(ItemKind.Bug);
         }
     }
+
+    private int Roaming(string kind)
+        => game.Services.Catalog.Populations.Single(population => population.Area == "marsh" && population.Kind == kind).Count;
 
     private int Count(string kind)
         => game.State.Enemies.Count(enemy => game.State.AreaOf(enemy) == "marsh" && enemy.Kind == kind);
