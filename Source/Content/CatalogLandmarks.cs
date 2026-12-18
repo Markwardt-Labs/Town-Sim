@@ -19,14 +19,14 @@ internal sealed partial class Catalog
             {
                 Name = "berry_thicket",
                 Count = 3,
-                Layout = ["bfb", "fbf", "bfb"],
+                Layout = ["bfb", "b.b", "bbb"],
                 Legend = new Dictionary<char, LandmarkPart> { ['b'] = new() { Kind = ObjectKind.Bush, Item = "bush", Health = 4 }, ['f'] = new() { Kind = ObjectKind.Forage, Item = "blackberry" } },
             },
             new()
             {
                 Name = "wildflower_meadow",
-                Count = 3,
-                Layout = ["dfd", "fdf"],
+                Count = 2,
+                Layout = ["d.f", ".d."],
                 Legend = new Dictionary<char, LandmarkPart> { ['d'] = new() { Kind = ObjectKind.Forage, Item = "daffodil" }, ['f'] = new() { Kind = ObjectKind.Forage, Item = "mint_herb" } },
             },
         ],

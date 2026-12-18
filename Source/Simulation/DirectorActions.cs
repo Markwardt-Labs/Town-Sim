@@ -339,7 +339,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             case "forage" when map.IsUnderground:
                 return "Nothing grows down there. Send treasure, or a meteor's ore.";
             // What lies uncollected would otherwise pile up year on year.
-            case "forage" or "meteor" when zone.Objects.Count(pair => pair.Value.Kind == (kind == "forage" ? ObjectKind.Forage : ObjectKind.Ore)) >= 40:
+            case "forage" or "meteor" when zone.Objects.Count(pair => pair.Value.Kind == (kind == "forage" ? ObjectKind.Forage : ObjectKind.Ore)) >= 80:
                 return "There is already plenty lying about there.";
             case "treasure" when zone.Objects.Any(pair => pair.Value.Kind == ObjectKind.Treasure && pair.Value.Age == 2):
                 return "There is already a chest waiting there to be found.";

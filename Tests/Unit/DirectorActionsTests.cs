@@ -19,13 +19,13 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
     [Test]
     public void FindsDoNotPileUp()
     {
-        for (int day = 0; day < 40; day++)
+        for (int day = 0; day < 90; day++)
         {
             game.NewsDay();
             actions.Encounter(game.Context, "meteor", "settlement", 5, "");
         }
 
-        game.State.ZoneOf("settlement")!.Objects.Count(pair => pair.Value.Kind == ObjectKind.Ore).ShouldBeInRange(40, 44);
+        game.State.ZoneOf("settlement")!.Objects.Count(pair => pair.Value.Kind == ObjectKind.Ore).ShouldBeInRange(80, 84);
         game.NewsDay();
         actions.Encounter(game.Context, "meteor", "settlement", 5, "").ShouldBe("There is already plenty lying about there.");
     }
