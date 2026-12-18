@@ -215,6 +215,51 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         made.Select(look => look.Beard).Distinct().Count().ShouldBeGreaterThan(2);
     }
 
+    /// <summary>However the look is drawn, with the body drawn too or taken from a child's parents, nothing outside what suits the body shows: no facial hair, hair, outfits or colors of the other body type.</summary>
+    [Test]
+    public void EveryLookDrawnSuitsItsBody()
+    {
+        Random random = new(14);
+        List<Appearance> made = [.. Enumerable.Range(0, 1500).Select(_ => Appearances.Reroll(random, Appearances.Starting)), .. Enumerable.Range(0, 600).Select(_ => Appearances.Pleasant(random, [])), .. Enumerable.Range(0, 600).Select(_ => Appearances.Reroll(random, Appearances.Starting with { Body = BodyType.Feminine }, AppearancePart.Body))];
+        Appearance[] parents = [.. Appearances.Farmers, Appearances.Starting with { HairColor = 15 }, Appearances.Starting with { Body = BodyType.Feminine, HairColor = 15 }];
+
+        foreach (bool girl in (bool[])[false, true])
+        {
+            for (int id = 0; id < 60; id++)
+            {
+                made.Add(Appearances.Child(girl, parents[id % parents.Length], parents[(id / 2) % parents.Length], id));
+            }
+        }
+
+        made.Count.ShouldBeGreaterThan(2000);
+
+        foreach (Appearance look in made)
+        {
+            Presentation shown = look.Body.Shown;
+            string text = look.Code;
+
+            Appearances.Valid(look).ShouldBeTrue(text);
+            (look.Hairstyle.Fit & shown).ShouldNotBe(Presentation.None, text);
+            (look.Hairdo.Fit & shown).ShouldNotBe(Presentation.None, text);
+            (look.Outfitting.Fit & shown).ShouldNotBe(Presentation.None, text);
+            (look.Clothes.Fit & shown).ShouldNotBe(Presentation.None, text);
+
+            if (look.Body == BodyType.Feminine)
+            {
+                look.Beard.ShouldBe(0, text);
+            }
+            else
+            {
+                look.Hairdo.Accessory.ShouldBe(HairAccessory.None, text);
+                Wardrobe.FeminineHairColors.ShouldNotContain(look.HairColor, text);
+                Wardrobe.FeminineClothColors.ShouldNotContain(look.OutfitColor, text);
+                Wardrobe.FeminineClothColors.ShouldNotContain(look.OutfitColor2, text);
+                Wardrobe.FeminineClothColors.ShouldNotContain(look.OutfitColor3, text);
+                Wardrobe.FeminineClothColors.ShouldNotContain(look.HairAccent, text);
+            }
+        }
+    }
+
     /// <summary>The rules of a locked body never touch a part that is locked itself.</summary>
     [Test]
     public void TheRulesOfALockedBodyLeaveLockedPartsAlone()

@@ -83,7 +83,7 @@ internal static class Appearances
         return made;
     }
 
-    /// <summary>Draws every part of a look again by chance but those kept. The eyebrows are always normal or long, the facial hair and anything worn in the hair more often none than not, the skin is never the colour of the outfit's first colour, the hair never that colour or the skin's, the outfit's colours differ from each other, and the eyebrows take the hair's colour. When the body is kept, only what suits it is drawn: feminine bodies get no facial hair and only feminine hairstyles, hair variants and outfits, masculine bodies only masculine ones, with no hair accessories, skirts, pinks, purples or cyans.</summary>
+    /// <summary>Draws every part of a look again by chance but those kept. The eyebrows are always normal or long, the facial hair and anything worn in the hair more often none than not, the skin is never the colour of the outfit's first colour, the hair never that colour or the skin's, the outfit's colours differ from each other, and the eyebrows take the hair's colour. Whatever body is drawn or kept, only what suits it is drawn: feminine bodies get no facial hair and only feminine hairstyles, hair variants and outfits, masculine bodies only masculine ones, with no hair accessories, skirts, pinks, purples or cyans.</summary>
     /// <param name="random">The chance.</param>
     /// <param name="look">The look to change.</param>
     /// <param name="kept">The parts left as they are.</param>
@@ -99,7 +99,8 @@ internal static class Appearances
         T Pick<T>(IReadOnlyList<T> options)
             => options[Any(options.Count)];
 
-        Presentation shown = Drawn(AppearancePart.Body) ? Presentation.Both : look.Body.Shown;
+        BodyType body = Drawn(AppearancePart.Body) ? (BodyType)Any(Wardrobe.Bodies.Count) : look.Body;
+        Presentation shown = body.Shown;
         bool Fits(Presentation fit)
             => (fit & shown) != Presentation.None;
 
@@ -144,7 +145,7 @@ internal static class Appearances
 
         return look with
         {
-            Body = Drawn(AppearancePart.Body) ? (BodyType)Any(Wardrobe.Bodies.Count) : look.Body,
+            Body = body,
             Skin = skin,
             Hair = hair,
             HairVariant = hairVariant,
@@ -178,6 +179,10 @@ internal static class Appearances
         int[] shirt = [9, 12, 5, 7, 15, 10, 13];
         int outfit = (girl ? girlOutfits : boyOutfits)[id % 4];
         Appearance dressed = Plain.Dressed(outfit);
+        Presentation shown = girl ? Presentation.Feminine : Presentation.Masculine;
+        int[] cuts = [.. Enumerable.Range(0, Wardrobe.Outfits[outfit].Variants.Count).Where(index => (Wardrobe.Outfits[outfit].Variants[index].Fit & shown) != Presentation.None)];
+        int[] tints = [.. Enumerable.Range(0, shirt.Length).Select(index => shirt[index]).Where(color => girl || !Wardrobe.FeminineClothColors.Contains(color))];
+        int[] heirlooms = [.. new[] { takesFirst ? first.HairColor : other.HairColor, first.HairColor, other.HairColor }.Where(color => girl || !Wardrobe.FeminineHairColors.Contains(color))];
 
         return dressed with
         {
@@ -185,11 +190,11 @@ internal static class Appearances
             Child = true,
             Skin = Math.Clamp(skin, 0, Wardrobe.SkinTones.Count - 1),
             Hair = (girl ? girlHair : boyHair)[id % 6],
-            HairColor = takesFirst ? first.HairColor : other.HairColor,
-            HairAccent = shirt[(id + 2) % shirt.Length],
+            HairColor = heirlooms.Length > 0 ? heirlooms[0] : 1,
+            HairAccent = tints[(id + 2) % tints.Length],
             Eyes = takesFirst ? other.Eyes : first.Eyes,
-            OutfitVariant = id % 3 == 0 ? Wardrobe.Outfits[outfit].Variants.Count - 1 : 0,
-            OutfitColor = shirt[(id + (girl ? 3 : 0)) % shirt.Length],
+            OutfitVariant = id % 3 == 0 ? cuts[^1] : cuts[0],
+            OutfitColor = tints[(id + (girl ? 3 : 0)) % tints.Length],
         };
     }
 
