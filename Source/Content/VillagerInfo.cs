@@ -39,6 +39,12 @@ internal sealed record VillagerInfo
     /// <summary>Gets what the settlement gains from them.</summary>
     public required string Offers { get; init; }
 
+    /// <summary>Gets the kind of recipe they teach, in a word, as a notice names it ("Wood" for "Wood Recipes Learned").</summary>
+    public string Craft { get; init; } = "";
+
+    /// <summary>Gets what they teach, in a few general words that follow "how to make", as they would say it to a friend.</summary>
+    public string Lesson { get; init; } = "";
+
     /// <summary>Gets what furnishes their home, the most telling first: a tent has room for the first few, and a house for more of them.</summary>
     public required IReadOnlyList<string> Furniture { get; init; }
 

@@ -42,7 +42,7 @@ internal sealed class CornerAndTroubleTests(Node testScene) : TestClass(testScen
         Label[] labels = [.. screen.All<Hud>().Single().GetChildren().OfType<Label>()];
         Label said = screen.All<Label>().Single(label => label.Text.StartsWith("Bo: The Anglers", StringComparison.Ordinal));
         Label clock = labels.Single(label => label.Text.StartsWith("Flag", StringComparison.Ordinal));
-        VBoxContainer messages = screen.All<Hud>().Single().GetChildren().OfType<VBoxContainer>().Single();
+        VBoxContainer messages = screen.All<Hud>().Single().GetChildren().OfType<VBoxContainer>().Single(box => box.Name == "Messages");
 
         said.Visible.ShouldBeTrue();
         (messages.Position.Y + messages.Size.Y).ShouldBeLessThanOrEqualTo(clock.Position.Y);

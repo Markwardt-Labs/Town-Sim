@@ -283,6 +283,21 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         farmer.Animation.ShouldNotBe("cheer");
     }
 
+    /// <summary>What has been learned in an event goes up as a small notice for a few seconds, which then fades away.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ALessonPutsUpANoticeForAMoment()
+    {
+        await Settle();
+        session.Pending.Add(new SimEvent { Kind = SimEventKind.Learned, Player = player.Id, Text = "Wood Recipes Learned" });
+        Tick();
+        screen.Words().ShouldContain("Wood Recipes Learned");
+
+        screen.All<Hud>().Single()._Process(5);
+        await TestScene.Frames(2);
+        screen.Words().ShouldNotContain("Wood Recipes Learned");
+    }
+
     /// <summary>Walking or turning to a task ends a gesture for good, so it does not start up again once they stop.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

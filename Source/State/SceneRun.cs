@@ -21,10 +21,13 @@ internal sealed class SceneRun
     /// <summary>Gets or sets what the task gives the settlement, in words, for the scene to say.</summary>
     public string Result { get; set; } = "";
 
-    /// <summary>Gets or sets what the villager shows how to make, in words, for the scene to say, or nothing when they have nothing to show.</summary>
-    public string Lessons { get; set; } = "";
+    /// <summary>Gets or sets a value indicating whether the villager has recipes to show, which the scene says in general words.</summary>
+    public bool Lessons { get; set; }
 
-    /// <summary>Gets or sets the names of the songs the scene teaches, which it says near its end.</summary>
+    /// <summary>Gets or sets the notices that go up as the scene says what it has taught or opened: what the recipes are a kind of, the songs, or what a task opens.</summary>
+    public List<string> Notices { get; set; } = [];
+
+    /// <summary>Gets or sets the names of the songs the scene teaches, which it says near its end in general words.</summary>
     public List<string> Songs { get; set; } = [];
 
     /// <summary>Gets or sets the players in it, in the order they stand.</summary>

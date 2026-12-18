@@ -246,6 +246,15 @@ internal sealed class Cinema(IMovement movement) : ICinema
                 Quiet(here);
                 Perform(context, run, here, beat.Who, beat.Text);
                 break;
+            case BeatKind.Notice:
+                Quiet(here);
+
+                foreach (PlayerState player in here)
+                {
+                    context.Events.Add(new SimEvent { Kind = SimEventKind.Learned, Player = player.Id, Text = beat.Text });
+                }
+
+                break;
             case BeatKind.Spark:
                 Quiet(here);
 
@@ -532,16 +541,17 @@ internal sealed class Cinema(IMovement movement) : ICinema
             switch (beat.Kind)
             {
                 case BeatKind.Teach:
-                    if (run.Lessons.Length > 0)
+                    if (run.Lessons)
                     {
-                        shown.Add(new BeatInfo { Kind = BeatKind.Say, Who = who, Text = $"Let me show you how to make {run.Lessons}. Once you have seen it, everyone here knows it." });
-                        shown.Add(new BeatInfo { Kind = BeatKind.Emote, Who = who, Text = "wave" });
-                        shown.Add(new BeatInfo { Kind = BeatKind.Emote, Who = "you", Text = "heart" });
+                        string first = run.Play.EndsWith("_intro", StringComparison.Ordinal) ? $"I'll teach you how to make {info.Lesson}." : $"There is more I can show you about making {info.Lesson}.";
+                        shown.Add(new BeatInfo { Kind = BeatKind.Say, Who = who, Text = first });
+                        shown.AddRange(run.Notices.Select(notice => new BeatInfo { Kind = BeatKind.Notice, Text = notice }));
                     }
 
                     break;
                 case BeatKind.Result:
                     shown.Add(new BeatInfo { Kind = BeatKind.Say, Who = who, Text = run.Result });
+                    shown.AddRange(run.Notices.Select(notice => new BeatInfo { Kind = BeatKind.Notice, Text = notice }));
                     break;
                 default:
                     shown.Add(beat);
@@ -552,11 +562,14 @@ internal sealed class Cinema(IMovement movement) : ICinema
         if (run.Kind == SceneKind.Task && !beats.Any(beat => beat.Kind == BeatKind.Result) && shown.Count > 0)
         {
             shown.Insert(shown.Count - 1, new BeatInfo { Kind = BeatKind.Say, Who = who, Text = run.Result });
+            shown.InsertRange(shown.Count - 1, run.Notices.Select(notice => new BeatInfo { Kind = BeatKind.Notice, Text = notice }));
         }
 
-        foreach (string song in run.Songs)
+        if (run.Songs.Count > 0)
         {
-            shown.Insert(Math.Max(0, shown.Count - 1), new BeatInfo { Kind = BeatKind.Say, Who = who, Text = $"Let me teach you the {song}. Now everyone here can play it." });
+            int near = Math.Max(0, shown.Count - 1);
+            shown.Insert(near, new BeatInfo { Kind = BeatKind.Say, Who = who, Text = run.Songs.Count == 1 ? "There is a song I would like to teach you." : "There are some songs I would like to teach you." });
+            shown.Insert(near + 1, new BeatInfo { Kind = BeatKind.Notice, Text = run.Songs.Count == 1 ? "Song Learned" : "Songs Learned" });
         }
 
         return shown;
@@ -578,7 +591,7 @@ internal sealed class Cinema(IMovement movement) : ICinema
                 [
                     Say($"Hello, I am {info.Name}, the {info.Role.ToLowerInvariant()}. {info.Story}"),
                     Emote(who, "wave"),
-                    Say($"Here is what I can do for you: {char.ToLowerInvariant(info.Offers[0])}{info.Offers[1..]}"),
+                    Say("I will do what I can for this place, and for you."),
                     new BeatInfo { Kind = BeatKind.Teach },
                     Emote("you", "heart"),
                     Say("Come and find me whenever you need something."),

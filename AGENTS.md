@@ -10,7 +10,7 @@
 
 ## UI text
 
-- In-game text states facts (names, counts, costs, progress, refusals) in a few words; it does not teach. No how-to paragraphs, control cheat sheets, hints under headings, or parentheses explaining a button. Nothing prompts for the interact key or hints that something can be interacted with: the player just tries E. The mission panel is the one place the game guides the player; a held tool's key shows only as a plain key cap. Nothing is announced over the world: no banners or toasts for events or gains. Controls and mechanics belong in `Docs/Usage.md`. Before adding any text to a page, panel or tooltip, ask whether the player loses anything without it.
+- In-game text states facts (names, counts, costs, progress, refusals) in a few words; it does not teach. No how-to paragraphs, control cheat sheets, hints under headings, or parentheses explaining a button. Nothing prompts for the interact key or hints that something can be interacted with: the player just tries E. The mission panel is the one place the game guides the player; a held tool's key shows only as a plain key cap. Nothing is announced over the world: no banners or toasts for events or gains, apart from the small notice at the top of the screen that names the kind of thing an event has just taught or opened ("Wood Recipes Learned"), while the dialogue itself only mentions it in general words and never lists it. Controls and mechanics belong in `Docs/Usage.md`. Before adding any text to a page, panel or tooltip, ask whether the player loses anything without it.
 
 ## Coding
 

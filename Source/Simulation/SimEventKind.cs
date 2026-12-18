@@ -85,4 +85,7 @@ internal enum SimEventKind
 
     /// <summary>The asking to move the day on is over, agreed or not.</summary>
     MoveOnEnded,
+
+    /// <summary>A small notice at the top of the screen of what the player has just learned, named by Text.</summary>
+    Learned,
 }

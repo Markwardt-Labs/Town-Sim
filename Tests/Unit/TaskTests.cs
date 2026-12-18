@@ -199,7 +199,8 @@ internal sealed class TaskTests(Node testScene) : TestClass(testScene)
 
         game.World.Tasks.Add("rowan_cottage");
         Settlement.Plots(game.Context).ShouldContain(plot => plot.Id == "upgrade_rowan");
-        Settlement.Gives(game.Context, Catalog.Task("rowan_cottage")!).ShouldBe("Rowan's cottage can be built.");
+        Settlement.Gives(game.Context, Catalog.Task("rowan_cottage")!).ShouldBe("Now my own home can be made a good deal better.");
+        Settlement.Opened(game.Context, Catalog.Task("rowan_cottage")!).ShouldBe(["Home Upgrade Available"]);
 
         game.State.Villagers["rowan"].HomeTier = 1;
         Settlement.Plots(game.Context).ShouldNotContain(plot => plot.Id == "upgrade_rowan");

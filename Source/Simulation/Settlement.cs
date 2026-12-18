@@ -62,11 +62,17 @@ internal interface ISettlement
     /// <returns>The favors, none when they have not come or have nothing more to ask.</returns>
     IReadOnlyList<TaskInfo> Asked(ISimContext context, string villager);
 
-    /// <summary>Puts into words what doing a favor opens up.</summary>
+    /// <summary>Puts into general words, a sentence or two, what doing a favor opens up, without naming it all.</summary>
     /// <param name="context">The game.</param>
     /// <param name="task">The favor.</param>
     /// <returns>The words, or null when it opens up nothing but a better home, which is told apart.</returns>
     string? Gives(ISimContext context, TaskInfo task);
+
+    /// <summary>Gets the small notices that go up as the scene ending a task says what it opens, one for each kind of thing.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="task">The favor.</param>
+    /// <returns>The notices, none when it opens nothing.</returns>
+    IReadOnlyList<string> Opened(ISimContext context, TaskInfo task);
 
     /// <summary>Gets the names of what doing a task opens up: villagers who may be asked to move in, obstacles, buildings, a better home or, failing those, the tasks that follow.</summary>
     /// <param name="context">The game.</param>
@@ -394,16 +400,56 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
     public string? Gives(ISimContext context, TaskInfo task)
     {
         List<string> opens = [];
-        opens.AddRange(context.Catalog.Recruits.Where(recruit => recruit.Task == task.Id).Select(recruit => $"{context.Catalog.Villager(recruit.Villager)!.Name} may be asked to move in"));
-        opens.AddRange(context.Catalog.Obstacles.Where(obstacle => obstacle.Task == task.Id).Select(obstacle => $"{obstacle.Name} can be cleared"));
-        opens.AddRange(context.Catalog.Projects.Where(project => project.Task == task.Id).Select(project => $"{project.Name} can be built"));
+
+        if (context.Catalog.Recruits.FirstOrDefault(recruit => recruit.Task == task.Id) is { } recruit)
+        {
+            opens.Add($"I think {context.Catalog.Villager(recruit.Villager)!.Name} would like it here, if somebody went and asked.");
+        }
+
+        if (context.Catalog.Obstacles.Any(obstacle => obstacle.Task == task.Id))
+        {
+            opens.Add("That should open up ground we could not touch before.");
+        }
+
+        if (context.Catalog.Projects.Any(project => project.Task == task.Id))
+        {
+            opens.Add("And now there is something worth building.");
+        }
 
         if (task.Raises > 0)
         {
-            opens.Add($"{context.Catalog.Villager(task.Villager)!.Name}'s {context.Catalog.Upgrades[task.Raises - 1].Name.ToLowerInvariant()} can be built");
+            opens.Add("Now my own home can be made a good deal better.");
         }
 
-        return opens.Count == 0 ? null : string.Join(", ", opens) + ".";
+        return opens.Count == 0 ? null : string.Join(" ", opens.Take(2));
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Opened(ISimContext context, TaskInfo task)
+    {
+        List<string> notices = [];
+
+        if (context.Catalog.Recruits.Any(recruit => recruit.Task == task.Id))
+        {
+            notices.Add("New Neighbor Available");
+        }
+
+        if (context.Catalog.Obstacles.Any(obstacle => obstacle.Task == task.Id))
+        {
+            notices.Add("New Ground Opened");
+        }
+
+        if (context.Catalog.Projects.Any(project => project.Task == task.Id))
+        {
+            notices.Add("New Building Available");
+        }
+
+        if (task.Raises > 0)
+        {
+            notices.Add("Home Upgrade Available");
+        }
+
+        return notices;
     }
 
     /// <inheritdoc />
@@ -482,8 +528,8 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
             return;
         }
 
-        string result = Gives(context, done) is { } opens ? opens : $"{done.Title} is done, and that will be a help to everyone.";
-        cinema.Begin(context, player, new SceneRun { Play = task, Kind = SceneKind.Task, Villager = done.Villager, Task = task, Result = result });
+        string result = Gives(context, done) is { } opens ? opens : "That will be a help to everyone here.";
+        cinema.Begin(context, player, new SceneRun { Play = task, Kind = SceneKind.Task, Villager = done.Villager, Task = task, Result = result, Notices = [.. Opened(context, done)] });
     }
 
     /// <inheritdoc />
@@ -534,8 +580,9 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
         }
 
         bool first = !context.State.World.Lessons.ContainsKey(villager);
-        string shown = string.Join(", ", Lessons(context, villager).Select(recipe => context.Catalog.Items[recipe.Output].Name.ToLowerInvariant()));
-        return cinema.Begin(context, player, new SceneRun { Play = first ? $"{villager}_intro" : $"{villager}_lesson", Kind = SceneKind.Lesson, Villager = villager, Lessons = shown });
+        bool teaches = Lessons(context, villager).Count > 0;
+        List<string> notices = teaches ? [$"{context.Catalog.Villager(villager)!.Craft} Recipes Learned"] : [];
+        return cinema.Begin(context, player, new SceneRun { Play = first ? $"{villager}_intro" : $"{villager}_lesson", Kind = SceneKind.Lesson, Villager = villager, Lessons = teaches, Notices = notices });
     }
 
     /// <inheritdoc />

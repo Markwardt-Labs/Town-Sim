@@ -21,12 +21,15 @@ internal enum BeatKind
     /// <summary>A small effect shows over a villager or the players.</summary>
     Spark,
 
-    /// <summary>The villager shows the recipes they now have to teach, told in lines made from what they are.</summary>
+    /// <summary>The villager says in a few general words that they will teach something, when there is something to teach.</summary>
     Teach,
 
-    /// <summary>The villager says what finishing the task gives the settlement.</summary>
+    /// <summary>The villager says in a few general words what finishing the task opens up.</summary>
     Result,
 
     /// <summary>The player answers with a gesture, and the villager takes each one in its own way.</summary>
     Ask,
+
+    /// <summary>A small notice goes up at the top of each player's screen, naming what has just been learned.</summary>
+    Notice,
 }

@@ -1333,6 +1333,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             case SimEventKind.Chat:
                 hud.Toast(happened.Text, true);
                 break;
+            case SimEventKind.Learned:
+                hud.Notice(happened.Text);
+                break;
             case SimEventKind.ChatHeld:
                 hud.Restore(happened.Text);
                 break;

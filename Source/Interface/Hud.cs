@@ -8,6 +8,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private readonly TextureRect energyIcon = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect, MouseFilter = MouseFilterEnum.Ignore };
     private readonly List<(Label Label, float Left, float Width, bool Said)> toasts = [];
     private readonly List<string> unsent = [];
+    private readonly List<(Label Label, float Left)> notices = [];
+    private VBoxContainer noticed = null!;
     private VBoxContainer messages = null!;
     private TextureRect dial = null!;
     private HBoxContainer vitals = null!;
@@ -146,11 +148,16 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         recap.GrowHorizontal = GrowDirection.Begin;
 
         messages = ui.Column(1);
+        messages.Name = "Messages";
         messages.Alignment = BoxContainer.AlignmentMode.End;
         messages.MouseFilter = MouseFilterEnum.Ignore;
         Pin(messages, 0, 1, new Vector2(5, -150), new Vector2(260, 100));
         // More than the box holds piles up into the screen, not down under the hotbar.
         messages.GrowVertical = GrowDirection.Begin;
+
+        noticed = ui.Column(1);
+        noticed.MouseFilter = MouseFilterEnum.Ignore;
+        Pin(noticed, 0.5f, 0, new Vector2(-120, 4), new Vector2(240, 0));
 
         toolbar = ui.Plank();
         HBoxContainer row = ui.Row(0);
@@ -230,6 +237,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         // Nor does the news run under the board of the day gone.
         room = recap.Visible ? MathF.Min(room, recap.Position.X - messages.OffsetLeft - 3) : room;
         PlaceName((float)delta);
+        PlaceNotices((float)delta);
 
         for (int index = toasts.Count - 1; index >= 0; index--)
         {
@@ -250,6 +258,23 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
 
         TrimToasts();
+    }
+
+    /// <summary>Puts up a small notice at the top of the screen for a few seconds, naming something just learned.</summary>
+    /// <param name="text">The words.</param>
+    public void Notice(string text)
+    {
+        Label label = services.Ui.Toast(text);
+        label.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        noticed.AddChild(label);
+        notices.Add((label, 4));
+
+        while (notices.Count > 4)
+        {
+            notices[0].Label.QueueFree();
+            notices.RemoveAt(0);
+        }
     }
 
     /// <summary>Folds the mission panel away, or opens it again.</summary>
@@ -340,6 +365,26 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         missionAt = at;
         missionKey.Visible = at >= 0 && !Covered;
         mission.Visible = missionKey.Visible && !missionShut;
+    }
+
+    // Notices ride below the hotbar while that is at the top, and fade out in their last second.
+    private void PlaceNotices(float seconds)
+    {
+        noticed.OffsetTop = raised && toolbar.Visible ? toolbar.OffsetBottom + 2 : 4;
+
+        for (int index = notices.Count - 1; index >= 0; index--)
+        {
+            (Label label, float left) = notices[index];
+            left -= seconds;
+            notices[index] = (label, left);
+            label.Modulate = Colors.White with { A = Math.Clamp(left, 0, 1) };
+
+            if (left <= 0)
+            {
+                label.QueueFree();
+                notices.RemoveAt(index);
+            }
+        }
     }
 
     // The held item's name sits in the first free line above the hotbar, or under it while it rides at the top.

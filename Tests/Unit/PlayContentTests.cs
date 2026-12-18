@@ -98,6 +98,18 @@ internal sealed class PlayContentTests(Node testScene) : TestClass(testScene)
         faults.ShouldBeEmpty();
     }
 
+    /// <summary>Whoever teaches recipes names what they teach in a word for the notice and a few general words for the telling.</summary>
+    [Test]
+    public void EveryTeacherSaysInGeneralWhatTheyTeach()
+    {
+        foreach (VillagerInfo villager in catalog.Villagers)
+        {
+            villager.Craft.ShouldNotBeEmpty(villager.Id);
+            villager.Lesson.ShouldNotBeEmpty(villager.Id);
+            villager.Lesson.Contains(',').ShouldBeFalse($"{villager.Id} lists rather than mentions");
+        }
+    }
+
     /// <summary>Every request for a personal task is one line in the villager's voice, which names the number and the thing wanted.</summary>
     [Test]
     public void EveryRequestNamesWhatIsWanted()
