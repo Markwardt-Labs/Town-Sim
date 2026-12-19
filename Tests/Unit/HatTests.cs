@@ -143,7 +143,7 @@ internal sealed class HatTests(Node testScene) : TestClass(testScene)
             "crown", "horned_helm", "barrow_crown", "pirate_hat", "bunny_ears", "witch_hat", "champion_helm", "lantern_hat",
         ];
 
-        hats.Count.ShouldBe(81);
+        hats.Count.ShouldBe(83);
         sources.ShouldBe(hats, ignoreOrder: true);
     }
 

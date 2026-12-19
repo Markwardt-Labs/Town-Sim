@@ -79,6 +79,11 @@ internal sealed class Machines(ILibrary library) : IMachines
                 context.State.World.Count("woven", yielded);
             }
 
+            if (making == "honey" || making.EndsWith("_honey", StringComparison.Ordinal))
+            {
+                context.State.World.Count("honeyed", yielded);
+            }
+
             if (making is "clay_pot" or "tea_set" or "terracotta_tile")
             {
                 context.State.World.Count("fired", yielded);

@@ -229,6 +229,8 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         ["brisa"] = new(0, -2),
         ["ivar"] = new(47, -2),
         ["hilde"] = new(16, -9),
+        ["ansel"] = new(53, 49),
+        ["linden"] = new(60, 49),
     };
 
     /// <inheritdoc />

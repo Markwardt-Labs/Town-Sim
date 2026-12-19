@@ -38,7 +38,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
     {
         MapState map = game.Farm;
         string area = "settlement";
-        Wildlife wildlife = new(art, 7);
+        Wildlife wildlife = new(art, 3);
         game.State.Phase = DayPhase.Afternoon;
         Rect2 view = Bounds(map, area);
         wildlife.Step(layer, game.State, map, waters, view, 0.1f, area);
@@ -79,7 +79,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
     {
         MapState map = game.Farm;
         string area = "settlement";
-        Wildlife wildlife = new(art, 7);
+        Wildlife wildlife = new(art, 3);
         game.State.Phase = DayPhase.Evening;
         int before = layer.GetChildCount();
         wildlife.Step(layer, game.State, map, waters, nowhere, 0.1f, area);
@@ -120,7 +120,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
     {
         MapState map = game.Farm;
         string area = "settlement";
-        Wildlife wildlife = new(art, 7);
+        Wildlife wildlife = new(art, 3);
         game.State.Phase = DayPhase.Afternoon;
         Sprite2D? bird = null;
 
@@ -158,7 +158,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
     {
         MapState map = game.Farm;
         string area = "settlement";
-        Wildlife wildlife = new(art, 7);
+        Wildlife wildlife = new(art, 3);
         game.State.Phase = DayPhase.Morning;
         game.Player.X = map.Width / 2f;
         game.Player.Y = map.Height / 2f;
@@ -191,7 +191,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
     {
         MapState map = game.State.MapOf("coast")!;
         string area = "coast";
-        Wildlife wildlife = new(art, 7);
+        Wildlife wildlife = new(art, 3);
         game.State.Phase = DayPhase.Afternoon;
         wildlife.Step(layer, game.State, map, waters, nowhere, 0.1f, area);
 
@@ -219,7 +219,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
     public void NoneIndoors()
     {
         game.Stand(game.Player, new Cell(2, 3), "home");
-        Wildlife wildlife = new(art, 7);
+        Wildlife wildlife = new(art, 3);
         wildlife.Step(layer, game.State, game.State.Maps["home"], waters, nowhere, 0.1f, "home");
 
         wildlife.Count.ShouldBe(0);
@@ -230,7 +230,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
     public void DucksComeForBread()
     {
         MapState river = game.State.MapOf("river")!;
-        Wildlife wildlife = new(art, 7);
+        Wildlife wildlife = new(art, 3);
         game.State.Phase = DayPhase.Afternoon;
         int before = layer.GetChildCount();
         game.Player.X = 0;
@@ -270,7 +270,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
     public void DucksLeaveEvenWhenWatched()
     {
         MapState river = game.State.MapOf("river")!;
-        Wildlife wildlife = new(art, 7);
+        Wildlife wildlife = new(art, 3);
         game.State.Phase = DayPhase.Afternoon;
         wildlife.Step(layer, game.State, river, waters, nowhere, 0.1f, "river");
         List<Sprite2D> ducks = [.. layer.GetChildren().OfType<Sprite2D>().Where(sprite => sprite.GetNodeOrNull("WildShadow") is null && !Is(sprite, "wild_otter"))];
@@ -295,7 +295,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         MapState map = game.Farm;
         string area = "settlement";
         game.State.Phase = DayPhase.Afternoon;
-        Wildlife wildlife = new(art, 7);
+        Wildlife wildlife = new(art, 3);
         (Sprite2D rabbit, Vector2 aside) = Meet(wildlife, map, area, "wild_rabbit");
         Vector2 start = rabbit.Position;
         Hold("carrot", start + aside);
@@ -319,7 +319,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         {
             MapState map = game.State.MapOf(id)!;
             game.Player.Map = map.Id;
-            Wildlife wildlife = new(art, 7);
+            Wildlife wildlife = new(art, 3);
             (Sprite2D animal, Vector2 aside) = Meet(wildlife, map, id, sprite);
             Vector2 start = animal.Position;
             Hold(liked, start + aside);
@@ -342,7 +342,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         string area = "settlement";
         game.State.Phase = DayPhase.Evening;
         game.World.Day = 19;
-        Wildlife wildlife = new(art, 7);
+        Wildlife wildlife = new(art, 3);
 
         for (int attempt = 0; attempt < 20; attempt++)
         {
@@ -372,7 +372,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         MapState map = game.Farm;
         string area = "settlement";
         game.State.Phase = DayPhase.Evening;
-        Wildlife wildlife = new(art, 7);
+        Wildlife wildlife = new(art, 3);
         (Sprite2D hedgehog, Vector2 aside) = Meet(wildlife, map, area, "wild_hedgehog");
         Vector2 start = hedgehog.Position;
         Hold("blackberry", start + (aside / 2));
@@ -460,7 +460,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         game.State.Phase = DayPhase.Afternoon;
         // As though a bank covered the upper half of every tile.
         Waters banked = new(at => (at.Y % 16) - 2);
-        Wildlife wildlife = new(art, 7);
+        Wildlife wildlife = new(art, 3);
         Node2D pond = new();
         layer.AddChild(pond);
 

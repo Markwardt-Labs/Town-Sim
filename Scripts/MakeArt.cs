@@ -521,6 +521,7 @@ static partial class Art
         Boating();
         Drying();
         SmokedCuts();
+        ValleyNewcomers();
         Islanders();
         Spreads();
         Kitchen();
@@ -4183,6 +4184,7 @@ static partial class Art
         ("brindle", "88a460"), ("fenna", "6c5c34"), ("ottoline", "6c4430"),
         ("soot", "3a3a42"), ("varga", "e07c1c"), ("pyra", "d83c24"),
         ("brisa", "7cb0d8"), ("ivar", "88a0a8"), ("hilde", "c4d0ec"),
+        ("ansel", "4c7c8c"), ("linden", "e0a020"),
     ];
 
     // Houses whose full roof would cover much of a neighbour behind them or of the crops above.
@@ -5368,6 +5370,8 @@ static partial class Art
         new("brisa", "fbe3d0", "c8c8d6", "3c6c3c", "f6f0e2", "3a4aa4", "94582c", 11) { Woman = true },
         new("ivar", "f6d0b0", "22141c", "8c3c6c", "3a4aa4", "3a4aa4", "3c3648", 6),
         new("hilde", "f0be94", "ac3424", "3c6c3c", "34907a", "f6f0e2", "843838", 17) { Woman = true },
+        new("ansel", "c98a5e", "cc9034", "6c8cb8", "4c6234", "f6f0e2", "5e381e", 2),
+        new("linden", "f6d0b0", "cc9034", "7a5028", "f6c436", "f6f0e2", "5e381e", 15) { Woman = true },
         // Travellers who stop for supper at the tavern.
         new("pedlar", "e0a678", "cc9034", "4a2c1a", "94582c", "4c6234", "5e381e", 8),
         new("pilgrim", "f6d0b0", "3c2216", "3c6ca8", "8c8796", "4c6234", "3c3648", 14) { Woman = true },
@@ -14890,7 +14894,7 @@ static partial class Art
 
     private static void Spreads()
     {
-        foreach (string dish in (string[])["bread", "salt_cod", "pickled_limes", "honey_linctus", "fever_tea", "captains_grog", "plum_duff", "bog_tea", "marsh_cordial", "healing_tea", "coconut_rice", "ash_peppers", "hotground_hash", "spiced_cider", "cinder_chili", "pine_nut_brittle", "trapper_stew", "pickled_smelt", "ice_hole_stew", "winter_broth", "frostberry_cordial", "snowdrift_elixir", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea", "trail_mix", "lettuce_wrap", "asparagus_soup", "raspberry_fool", "broccoli_bake", "poached_pear", "fig_tart", "maple_custard", "cheese_souffle", "nettle_soup", "berry_compote", "mint_tea", "forager_plate", "mushroom_skewers", "elderflower_cordial", "rosehip_syrup", "spruce_tea", "lavender_shortbread", "pansy_salad", "sunflower_loaf", "jam_roll", "apricot_turnover", "cloudberry_crepes", "honey_cake", "coconut_macaroon", "coconut_curry", "potato_salad", "egg_sandwich", "ploughmans_plate", "truffle_fries", "garlic_snails", "mushroom_broth", "roe_rolls", "salmon_toast", "sky_sorbet", "ember_stew", "silver_bake", "skyberry_tart", "cloud_broth", "gourd_soup", "glimmer_tart", "loach_fry", "tench_pie", "herbed_chub", "sprout_gratin", "hazel_trout", "catfish_gumbo", "salmon_bake", "pickled_mackerel", "flounder_fillets", "glazed_eel", "octopus_salad", "glowcap_soup", "glowcap_risotto", "myrtle_posset", "cauliflower_gratin", "plum_crumble", "jewel_salad", "olive_focaccia", "honeyed_porridge", "goat_custard", "yak_toastie", "grape_plate", "cream_soup"])
+        foreach (string dish in (string[])["bread", "salt_cod", "pickled_limes", "honey_linctus", "fever_tea", "captains_grog", "plum_duff", "bog_tea", "marsh_cordial", "healing_tea", "coconut_rice", "ash_peppers", "hotground_hash", "spiced_cider", "cinder_chili", "pine_nut_brittle", "trapper_stew", "pickled_smelt", "ice_hole_stew", "winter_broth", "frostberry_cordial", "snowdrift_elixir", "honey_mead", "bee_bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea", "trail_mix", "lettuce_wrap", "asparagus_soup", "raspberry_fool", "broccoli_bake", "poached_pear", "fig_tart", "maple_custard", "cheese_souffle", "nettle_soup", "berry_compote", "mint_tea", "forager_plate", "mushroom_skewers", "elderflower_cordial", "rosehip_syrup", "spruce_tea", "lavender_shortbread", "pansy_salad", "sunflower_loaf", "jam_roll", "apricot_turnover", "cloudberry_crepes", "honey_cake", "coconut_macaroon", "coconut_curry", "potato_salad", "egg_sandwich", "ploughmans_plate", "truffle_fries", "garlic_snails", "mushroom_broth", "roe_rolls", "salmon_toast", "sky_sorbet", "ember_stew", "silver_bake", "skyberry_tart", "cloud_broth", "gourd_soup", "glimmer_tart", "loach_fry", "tench_pie", "herbed_chub", "sprout_gratin", "hazel_trout", "catfish_gumbo", "salmon_bake", "pickled_mackerel", "flounder_fillets", "glazed_eel", "octopus_salad", "glowcap_soup", "glowcap_risotto", "myrtle_posset", "cauliflower_gratin", "plum_crumble", "jewel_salad", "olive_focaccia", "honeyed_porridge", "goat_custard", "yak_toastie", "grape_plate", "cream_soup"])
         {
             Canvas picture = Made($"item_{dish}");
             Canvas small = New(10, 10);
@@ -27541,6 +27545,8 @@ static partial class Art
             ("brisa", ["wwwwwwwwwwwwww", "..ooo...ccc...", ".oYYYo.cBBBc..", ".oYYYo.cBBBc..", "..ooo...ccc...", "..o.o...c.c...", ".............."]),
             ("ivar", ["..............", "...BBB........", "..BbbBB..B....", ".BbbBBBBBBb...", "..BbbBB..B....", "...BBB........", ".............."]),
             ("hilde", ["......B.......", "..B...B...B...", "...B..B..B....", "....B.B.B.....", "BBBBBBcBBBBBB.", "....B.B.B.....", "...B..B..B...."]),
+            ("ansel", [".dddddddddddd.", ".dccbcccccyYd.", ".dcbbccckccrd.", ".dcccbbcccccd.", ".dckcccbbccrd.", ".dcccccccbbcd.", ".dddddddddddd."]),
+            ("linden", ["..yYyYyYyYy...", "...YyYyYyYy...", "..yYyYoYyYy...", "...YyYyYyYy...", "....yYyYyY....", ".....Y.y.o....", "......d.d....."]),
         })
         {
             Canvas hung = New(16, 16);
@@ -49727,5 +49733,117 @@ static partial class Art
         c.Px(6, 9, "f8f0a0").Px(10, 9, "f8f0a0").Px(6, 10, "1c1018").Px(10, 10, "1c1018").Line(7, 12, 9, 12, shell.Dark);
         c.Px(5, 14, shell.Mid).Px(8, 14, shell.Mid).Px(11, 14, shell.Mid);
         c.Outline(0.6f);
+    }
+}
+
+static partial class Art
+{
+    private static void ValleyNewcomers()
+    {
+        void Bottle(string name, string glass, string fill, string cork, Action<Canvas> sparkle)
+            => Drawn(name, c =>
+            {
+                Part(c, l => l.Rect(6, 2, 4, 3, glass).Rect(4, 5, 8, 9, glass), 0.65f);
+                c.Rect(5, 7, 6, 6, fill).Rect(7, 1, 2, 2, cork).Rect(5, 7, 1, 5, Rgba.Hex("ffffff", 140));
+                sparkle(c);
+            });
+
+        void Jar(string name, string glass, string lid, string fill, Action<Canvas> inside)
+            => Drawn(name, c =>
+            {
+                Part(c, l => l.Rect(3, 5, 10, 9, glass).Rect(4, 3, 8, 2, lid), 0.65f);
+                c.Rect(4, 6, 8, 7, fill);
+                inside(c);
+                c.Rect(4, 6, 1, 6, Rgba.Hex("ffffff", 150));
+            });
+
+        Drawn("parchment", c =>
+        {
+            Part(c, l => l.Rect(3, 3, 10, 11, "ecdcb0"), 0.65f);
+            c.Rect(3, 3, 10, 1, "f8f0d0").Rect(12, 3, 1, 11, "d4c090").Rect(3, 13, 10, 1, "c8b080").Px(3, 13, "b09868").Px(12, 3, "c8b080");
+            c.Line(5, 6, 10, 6, "b8a070").Line(5, 8, 9, 8, "b8a070").Line(5, 10, 10, 10, "b8a070");
+        });
+
+        Drawn("trail_map", c =>
+        {
+            Part(c, l => l.Rect(2, 4, 12, 9, "e8d4a0"), 0.65f);
+            c.Rect(2, 4, 12, 1, "f4e6b8").Rect(5, 4, 1, 9, "c8a868").Rect(9, 4, 1, 9, "c8a868").Rect(2, 12, 12, 1, "c8a868");
+            c.Line(3, 10, 5, 8, "5c7c9c").Line(6, 7, 8, 10, "5c7c9c").Line(10, 8, 12, 6, "5c7c9c");
+            c.Px(11, 10, "c8342c").Px(12, 11, "c8342c").Px(12, 9, "c8342c").Px(10, 11, "c8342c").Px(10, 9, "c8342c").Px(7, 6, "3c7c34").Px(3, 6, "3c7c34");
+        });
+
+        Drawn("pocket_compass", c =>
+        {
+            Part(c, l => l.Ellipse(8, 9.5f, 5.6f, 5.6f, "c89c3c").Rect(7, 2, 2, 2, "c89c3c"), 0.65f);
+            c.Ellipse(8, 9.5f, 4.2f, 4.2f, "f4ecd8");
+            c.Line(8, 9, 6, 6, "c8342c").Line(8, 10, 10, 13, "3c4c6c").Px(8, 9, "3c3c44").Px(8, 6, "8c8c9c").Px(8, 13, "8c8c9c").Px(5, 9, "8c8c9c").Px(11, 9, "8c8c9c");
+            c.Rect(7, 2, 2, 1, "f0d070").Px(4, 6, "f0d070").Px(5, 5, "f0d070");
+        });
+
+        Drawn("brass_spyglass", c =>
+        {
+            Part(c, l => l.Rect(1, 7, 4, 4, "a87c2c").Rect(5, 6, 5, 6, "c89c3c").Rect(10, 5, 5, 8, "d8b050"), 0.65f);
+            c.Rect(1, 7, 4, 1, "c89c3c").Rect(5, 6, 5, 1, "e8c860").Rect(10, 5, 5, 1, "f0d878").Rect(5, 11, 5, 1, "a87c2c").Rect(10, 12, 5, 1, "b88c34");
+            c.Rect(14, 6, 1, 6, "8cd0e8").Px(14, 7, "ffffff").Rect(5, 6, 1, 6, "7c5c1c").Rect(10, 5, 1, 8, "7c5c1c");
+        });
+
+        Drawn("valley_atlas", c =>
+        {
+            Part(c, l => l.Rect(2, 3, 12, 11, "7c4c2c"), 0.65f);
+            c.Rect(2, 3, 2, 11, "5c3420").Rect(4, 4, 9, 9, "9c6a3c").Rect(4, 4, 9, 1, "b88450").Rect(6, 6, 5, 5, "e8d4a0").Rect(6, 6, 5, 1, "f4e6b8");
+            c.Line(7, 9, 9, 7, "5c7c9c").Px(10, 10, "c8342c").Px(8, 10, "3c7c34").Rect(13, 7, 1, 3, "d8b050").Rect(3, 5, 1, 1, "8c5c34").Rect(3, 8, 1, 1, "8c5c34").Rect(3, 11, 1, 1, "8c5c34");
+        });
+
+        Drawn("beeswax", c =>
+        {
+            Part(c, l => l.Rect(3, 6, 10, 7, "e8c050").Rect(4, 5, 8, 1, "e8c050"), 0.65f);
+            c.Rect(3, 6, 10, 1, "f8e088").Rect(3, 12, 10, 1, "b88c28").Rect(12, 6, 1, 7, "c89c38").Rect(4, 5, 8, 1, "f4d870");
+            c.Px(6, 8, "f8e8a0").Px(7, 9, "c89c38").Px(9, 8, "c89c38").Px(10, 10, "f8e8a0").Px(5, 10, "c89c38");
+        });
+
+        Drawn("beeswax_candle", c =>
+        {
+            Part(c, l => l.Rect(5, 6, 6, 8, "f0d070").Rect(4, 13, 8, 2, "c89c3c"), 0.65f);
+            c.Rect(5, 6, 1, 8, "f8e8a0").Rect(10, 6, 1, 8, "d8b050").Rect(4, 13, 8, 1, "e0b858").Rect(4, 14, 8, 1, "a87c2c").Px(7, 9, "e8c460").Px(9, 11, "f8e8a0");
+            c.Px(8, 5, "3c2c1c").Px(8, 4, "f8a030").Px(8, 3, "fff4a0").Px(7, 4, "ffd860").Px(9, 4, "ffd860");
+        });
+
+        Bottle("honey_mead", "d8e0c0", "e8a830", "a8783c", c => c.Px(8, 9, "fbe090").Px(7, 11, "c8801c").Px(9, 12, "fbe090").Px(10, 8, "f0c050"));
+
+        Jar("propolis_salve", "c8d0c0", "8c5c2c", "9c5c1c", c => c.Rect(5, 7, 6, 1, "c88c3c").Px(7, 9, "6c3c10").Px(9, 10, "c88c3c").Px(6, 11, "6c3c10").Rect(4, 12, 8, 1, "7c4414"));
+
+        Drawn("bee_bread", c =>
+        {
+            Part(c, l => l.Ellipse(8, 11, 7, 3.2f, "a89c7c"), 0.65f);
+            c.Ellipse(8, 10.5f, 5.6f, 2.2f, "fbf6ee").Ellipse(8, 9, 4.4f, 3f, "c88c44").Ellipse(8, 8.5f, 3.6f, 2.2f, "dca860");
+            c.Line(5, 8, 11, 8, "f8d870").Px(6, 9, "f8d870").Px(10, 7, "f8d870").Px(8, 6, "fbe8a0").Px(9, 9, "a8641c").Px(7, 7, "a8641c");
+        });
+
+        Drawn("keepsake_ansel", c =>
+        {
+            Part(c, l => l.Line(8, 3, 4, 13, "d8b050").Line(9, 3, 5, 13, "c89c3c").Line(8, 3, 12, 13, "d8b050").Line(9, 3, 13, 13, "c89c3c").Rect(6, 2, 4, 3, "a87c2c"), 0.65f);
+            c.Rect(6, 2, 4, 1, "f0d878").Px(8, 3, "7c5c1c").Px(4, 14, "e8ecf4").Px(12, 14, "e8ecf4").Line(5, 11, 11, 11, "a87c2c").Px(7, 8, "f0d878").Px(10, 8, "f0d878");
+        });
+
+        Drawn("keepsake_linden", c =>
+        {
+            Part(c, l => l.Rect(3, 6, 6, 8, "8c8c9c").Rect(9, 8, 4, 4, "6c4224").Rect(5, 3, 3, 3, "6c6c7c"), 0.65f);
+            c.Rect(3, 6, 1, 8, "b4b4c4").Rect(3, 13, 6, 1, "5c5c6c").Rect(9, 8, 4, 1, "8c5c34").Rect(9, 11, 4, 1, "4c2c14").Rect(5, 3, 3, 1, "9c9cac").Line(6, 2, 6, 1, "e8e4ec").Px(7, 1, "d8d4dc").Px(5, 0, "e8e4ec");
+            c.Px(5, 9, "3c3c48").Px(6, 10, "3c3c48").Px(13, 10, "d8b050");
+        });
+
+        Dictionary<char, Rgba> survey = Tones("a49c6c", "5c4030", "e8b830");
+        string[] surveyTop = [Rb(5, 6, 2, 1), Rb(4, 8), Rb(4, 8), Rw(4, "bbbbbbbc"), Rb(1, 14, 4, 2), Rw(2, "MMMMMMMMMMMM"), Rw(4, "DDDDDDDD")];
+        Hat("surveyors_hat",
+            Worn(survey, 3, surveyTop, c => c.Px(10, 6, "e8b830").Px(11, 5, "e8b830").Px(12, 4, "d8a020").Px(12, 3, "c8342c")),
+            Worn(survey, 3, [.. Side(surveyTop[..4]), Rb(0, 15, 4, 2), Rw(1, "MMMMMMMMMMMMMM"), Rw(3, "DDDDDDDDDDD")], c => c.Px(9, 6, "e8b830").Px(10, 5, "e8b830").Px(11, 4, "d8a020").Px(11, 3, "c8342c")),
+            Worn(survey, 3, surveyTop));
+
+        Dictionary<char, Rgba> veil = Tones("ecd89c", "98783c", "e8e8f0");
+        string[] veilTop = [Rb(5, 6, 3, 1), Rb(4, 8, 3, 2), Rb(3, 10, 3, 2), Rw(3, "bbbbbbbbbc"), Rb(1, 14, 4, 2), Rw(2, "MMMMMMMMMMMM")];
+        Hat("bee_veil",
+            Worn(veil, 3, [.. veilTop, Rw(2, "wv........vw"), Rw(2, "vw........wv"), Rw(2, "wv........vw"), Rw(3, "v........v")]),
+            Worn(veil, 3, [.. Side(veilTop[..4]), Rb(0, 15, 4, 2), Rw(1, "MMMMMMMMMMMMMM"), Rw(9, "wvw"), Rw(9, "vwv"), Rw(9, "wv"), Rw(10, "v")]),
+            Worn(veil, 3, [.. veilTop, Rw(2, "wvwvwvwvwvwv"), Rw(2, "vwvwvwvwvwvw"), Rw(2, "wvwvwvwvwvwv"), Rw(3, "vwvwvwvwvw")]));
     }
 }
