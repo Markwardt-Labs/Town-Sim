@@ -24,8 +24,9 @@ internal sealed class GoldToolTests(Node testScene) : TestClass(testScene)
         foreach (string tool in (string[])["hoe", "watering_can", "axe", "pickaxe", "rod", "sword"])
         {
             game.Services.Economy.UpgradeOf(tool + "_2").ShouldBe((tool + "_3", "gold_bar", 5000));
-            game.Services.Economy.UpgradeOf(tool + "_3").ShouldBeNull();
-            game.Services.Catalog.Items.ShouldContainKey(tool + "_3");
+            game.Services.Economy.UpgradeOf(tool + "_3").ShouldBe((tool + "_4", "mythril_bar", 15000));
+            game.Services.Economy.UpgradeOf(tool + "_4").ShouldBeNull();
+            game.Services.Catalog.Items.ShouldContainKey(tool + "_4");
         }
 
         game.Arrive("bram");

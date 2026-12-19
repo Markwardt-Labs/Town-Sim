@@ -621,7 +621,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : map.Id == "seacave" ? "mine"
             : state.Phase == DayPhase.Evening ? "night"
             : area is "coast" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "hollow" or "skyholm" ? area
-            : area is "corsair" or "mangrove" ? "isle"
+            : area is "corsair" or "mangrove" or "sea" ? "isle"
             : area == "glacier" ? "frostpeak"
             : state.World.Season.ToString().ToLowerInvariant();
 
@@ -862,6 +862,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             .FirstOrDefault() is { } little)
         {
             return (new Cell((int)little.X, (int)little.Y), little.IsBaby(state.World.Day) ? $"E: Rock {little.Name}" : $"E: Play with {little.Name}");
+        }
+
+        if (services.Catalog.Villagers.FirstOrDefault(known => known.Island == self.Map && !state.Villagers[known.Id].Arrived && state.World.Total("outpost_" + self.Map) >= known.IslandLevel - 1
+            && map.Places.TryGetValue("res" + (known.IslandLevel - 1), out Cell spot) && MathF.Abs(spot.X + 0.5f - self.X) < 1.8f && MathF.Abs(spot.Y + 0.5f - self.Y) < 1.8f) is { } islander)
+        {
+            return (map.Places["res" + (islander.IslandLevel - 1)], $"E: {islander.Name}");
         }
 
         // Whoever faces a shelter's door or hay rack is offered that, however near an animal stands.
@@ -1303,6 +1309,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Scenery, Item: "fireplace" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "tavern_counter" } => "Visit the counter",
             { Kind: ObjectKind.Scenery } ship when ship.Item == "ship_berth" || services.Catalog.Islands.Any(island => ship.Item == "ship_" + island.Hull) => "Board",
+            { Kind: ObjectKind.Scenery, Item: "camp_site" } => state.World.Total("outpost_" + self.Map) switch { 0 => "Raise a camp", 1 => "Raise a hut", 2 => "Raise a hall", _ => "" },
+            { Kind: ObjectKind.Scenery, Item: "merchant_ship" } => "Trade at the ship",
+            { Kind: ObjectKind.Scenery, Item: "ship_wreck" } => "Salvage",
             { Kind: ObjectKind.Scenery, Item: "lookout_glass" } => "Look out through the glass",
             { Kind: ObjectKind.Scenery, Item: "war_gong" } => !state.Arena.Running ? "Strike the gong to start a bout" : state.Arena.Fighting ? "" : $"Call the next wave now ({state.Arena.Pot}g stays at stake)",
             { Kind: ObjectKind.Scenery, Item: "prize_chest" } => !state.Arena.Running ? "Look in Sable's strongbox" : state.Arena.Fighting ? "" : state.Arena.Pot > 0 ? $"Take the pot ({state.Arena.Pot}g) and end the bout" : "Call the bout off",
@@ -1386,6 +1395,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenChart:
                 menu.Open(MenuPage.Chart);
+                break;
+            case SimEventKind.OpenLift:
+                menu.Open(MenuPage.Lift);
+                break;
+            case SimEventKind.OpenResident:
+                menu.Open(MenuPage.Resident, happened.Text);
                 break;
             case SimEventKind.OpenWorkshop:
                 menu.Open(MenuPage.Workshop);

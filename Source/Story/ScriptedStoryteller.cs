@@ -38,6 +38,12 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
             case 1:
                 actions.Encounter(context, "forage", context.State.World.Cleared.Contains("causeway") && context.Random.Next(2) == 0 ? "coast" : context.State.World.Cleared.Contains("log") ? "forest" : "settlement", 3, "The morning dew brought up a crop of wild things.");
                 break;
+            case 4:
+                actions.IslanderLetter(context, "");
+                break;
+            case 3:
+                actions.Sighting(context, "A trading sail was seen off the coast.");
+                break;
             case 2:
                 actions.SendLetter(context, info.Name, "I found a spare one of these. Thought of you.", info.Stock.FirstOrDefault(offer => context.Catalog.Items[offer.Item].Price <= 100 && actions.Giftable(context, offer.Item))?.Item ?? "bread");
                 break;

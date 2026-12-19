@@ -89,6 +89,17 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Island(IslandInfo island, int seed);
 
+    /// <summary>Lays out the open sea between the coast and the far islands: reefs, sandbars with a chest or a wreck, a home port at the south and a dock before every island.</summary>
+    /// <param name="seed">The world's seed.</param>
+    /// <returns>The map.</returns>
+    MapState Sea(int seed);
+
+    /// <summary>Raises or washes away the drift isle on the sea: a sandbar of chests and a wreck that lies somewhere different each week.</summary>
+    /// <param name="sea">The sea's map.</param>
+    /// <param name="center">Where it lies.</param>
+    /// <param name="raise">True to raise it, false to wash it away.</param>
+    void Drift(MapState sea, Cell center, bool raise);
+
     /// <summary>Buries chests on an island, each where one can be walked to from the pier and well away from it.</summary>
     /// <param name="map">The island's map.</param>
     /// <param name="count">How many to bury.</param>
@@ -206,6 +217,18 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         ["halvard"] = new(58, 9),
         ["yarrow"] = new(4, 9),
         ["pell"] = new(28, 16),
+        ["mags"] = new(1, 49),
+        ["tobias"] = new(11, 49),
+        ["isolde"] = new(21, 49),
+        ["brindle"] = new(-4, 6),
+        ["fenna"] = new(-4, 28),
+        ["ottoline"] = new(-4, 37),
+        ["soot"] = new(65, 11),
+        ["varga"] = new(65, 32),
+        ["pyra"] = new(47, 50),
+        ["brisa"] = new(0, -2),
+        ["ivar"] = new(47, -2),
+        ["hilde"] = new(16, -9),
     };
 
     /// <inheritdoc />
@@ -595,7 +618,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         Oval(map, 11, 20, 8, 6, Ground.Grass);
         Pool(map, 11, 20, 5, 3);
 
-        // The buried road, which nothing grows or stands on, leads to the stall and to the far corner.
+        // The buried road, which nothing grows or stands on, leads to the far corner.
         Fill(map, 21, 0, 2, 30, Ground.Path);
         Fill(map, 23, 8, 14, 2, Ground.Path);
         Fill(map, 34, 7, 3, 1, Ground.Path);
@@ -1273,19 +1296,30 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
             }
         }
 
-        int landing = (int)centreX;
-        int shoreRow = Enumerable.Range(0, island.Height).Last(row => map.GroundAt(new Cell(landing, row)) != Ground.Water);
+        int landing = island.Spawn.X;
+        int shoreRow = island.ShoreRow;
         int middleRow = (int)centreY;
 
-        // The way up from the pier to the middle is always open ground.
+        // The way up from the pier to the middle is always open ground, with room by it for the outpost's camp, hut and hall and for the islanders.
         Fill(map, landing - 1, middleRow, 4, shoreRow - middleRow + 1, style.Land);
+        Fill(map, landing + 3, middleRow + 1, 5, 4, style.Land);
         Fill(map, landing - 1, shoreRow - 1, 4, 2, island.Shore ?? style.Land);
         Fill(map, landing, shoreRow + 1, 2, 4, Ground.Bridge);
-        map.Warps.Add(Way(new Cell(landing, shoreRow + 4), "coast", new Cell(island.Slip.X, island.Slip.Y - 1)));
-        map.Warps.Add(Way(new Cell(landing + 1, shoreRow + 4), "coast", new Cell(island.Slip.X + 1, island.Slip.Y - 1)));
-        map.Places["spawn"] = new Cell(landing, shoreRow - 1);
+        map.Warps.Add(Way(new Cell(landing, shoreRow + 4), "sea", island.Dock));
+        map.Warps.Add(Way(new Cell(landing + 1, shoreRow + 4), "sea", new Cell(island.Dock.X + 1, island.Dock.Y)));
+        map.Places["spawn"] = island.Spawn;
+        map.Places["hut"] = new Cell(landing + 4, middleRow + 1);
+        map.Places["hall"] = new Cell(landing + 4, middleRow + 3);
 
-        bool Kept(Cell cell) => Math.Abs(cell.X - landing - 0.5) < 3 && cell.Y >= middleRow - 2;
+        for (int slot = 0; slot < 3; slot++)
+        {
+            map.Places["res" + slot] = new Cell(landing + 2, shoreRow - 3 - (slot * 2));
+        }
+
+        map.Places["camp"] = new Cell(landing - 1, shoreRow - 3);
+        Put(map, map.Places["camp"], ObjectKind.Scenery, "camp_site");
+
+        bool Kept(Cell cell) => (Math.Abs(cell.X - landing - 0.5) < 3 && cell.Y >= middleRow - 2) || (cell.X >= landing + 3 && cell.X <= landing + 8 && cell.Y >= middleRow && cell.Y <= middleRow + 5);
 
         foreach (GrowthScatter scatter in style.Scatter)
         {
@@ -1325,7 +1359,121 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
 
         Unwall(map);
         Bury(map, island.Chests, seed);
+        map.Places["boss"] = Farthest(map, island.Spawn);
         return map;
+    }
+
+    /// <inheritdoc />
+    public MapState Sea(int seed)
+    {
+        Random random = new(seed + 123);
+        MapState map = Blank("sea", 100, 70, Ground.Water);
+        List<Cell> docks = [new Cell(48, 65), .. catalog.Islands.Select(island => island.Dock)];
+
+        // Sandbars, some with a chest, some with the wreck of an older ship.
+        for (int bar = 0; bar < 7; bar++)
+        {
+            for (int attempt = 0; attempt < 50; attempt++)
+            {
+                Cell middle = new(random.Next(8, 92), random.Next(8, 60));
+
+                if (docks.Any(dock => Math.Abs(dock.X - middle.X) + Math.Abs(dock.Y - middle.Y) < 14) || map.Places.Values.Any(place => Math.Abs(place.X - middle.X) + Math.Abs(place.Y - middle.Y) < 16))
+                {
+                    continue;
+                }
+
+                Oval(map, middle.X, middle.Y, random.Next(3, 6), random.Next(2, 4), Ground.Sand);
+                map.Places["bar" + bar] = middle;
+                Put(map, middle, bar % 3 == 2 ? ObjectKind.Scenery : ObjectKind.Treasure, bar % 3 == 2 ? "ship_wreck" : "chest");
+                break;
+            }
+        }
+
+        // The home port at the south, and a dock before every island.
+        Oval(map, 48, 64, 3, 3, Ground.Sand);
+        Fill(map, 48, 64, 2, 4, Ground.Bridge);
+        map.Warps.Add(Way(new Cell(48, 67), "coast", new Cell(22, 20)));
+        map.Warps.Add(Way(new Cell(49, 67), "coast", new Cell(23, 20)));
+        map.Places["spawn"] = new Cell(48, 65);
+
+        foreach (IslandInfo island in catalog.Islands)
+        {
+            Oval(map, island.Dock.X, island.Dock.Y, 3, 3, Ground.Sand);
+            Fill(map, island.Dock.X, island.Dock.Y - 2, 2, 4, Ground.Bridge);
+            map.Warps.Add(Way(new Cell(island.Dock.X, island.Dock.Y - 2), island.Id, island.Spawn));
+            map.Warps.Add(Way(new Cell(island.Dock.X + 1, island.Dock.Y - 2), island.Id, new Cell(island.Spawn.X + 1, island.Spawn.Y)));
+            Put(map, new Cell(island.Dock.X - 2, island.Dock.Y), ObjectKind.Scenery, "sea_dock");
+            map.Places["dock_" + island.Id] = island.Dock;
+        }
+
+        // Reefs lie where the sea is shallow, never near a dock or a sandbar, and no ship can pass through them.
+        for (int reef = 0; reef < 60; reef++)
+        {
+            Cell at = new(random.Next(2, 98), random.Next(2, 68));
+
+            if (map.GroundAt(at) == Ground.Water && map.ObjectAt(at) is null && docks.All(dock => Math.Abs(dock.X - at.X) + Math.Abs(dock.Y - at.Y) > 9)
+                && map.Places.Where(place => place.Key.StartsWith("bar", StringComparison.Ordinal)).All(place => Math.Abs(place.Value.X - at.X) + Math.Abs(place.Value.Y - at.Y) > 8))
+            {
+                Put(map, at, ObjectKind.Scenery, "reef_rock");
+            }
+        }
+
+        return map;
+    }
+
+    /// <inheritdoc />
+    public void Drift(MapState sea, Cell center, bool raise)
+    {
+        for (int row = center.Y - 5; row <= center.Y + 5; row++)
+        {
+            for (int column = center.X - 7; column <= center.X + 7; column++)
+            {
+                Cell cell = new(column, row);
+
+                if (sea.Contains(cell))
+                {
+                    sea.Objects.Remove(sea.Index(cell));
+                }
+            }
+        }
+
+        Oval(sea, center.X, center.Y, raise ? 5 : 6, raise ? 3 : 4, raise ? Ground.Sand : Ground.Water);
+
+        if (raise)
+        {
+            Put(sea, new Cell(center.X - 3, center.Y), ObjectKind.Treasure, "chest");
+            Put(sea, new Cell(center.X + 3, center.Y), ObjectKind.Treasure, "chest");
+            Put(sea, new Cell(center.X, center.Y + 2), ObjectKind.Treasure, "chest");
+            Put(sea, new Cell(center.X, center.Y - 1), ObjectKind.Scenery, "ship_wreck");
+            sea.Places["drift"] = center;
+        }
+        else
+        {
+            sea.Places.Remove("drift");
+        }
+    }
+
+    // The tile farthest to walk to from a tile, over what can be walked on.
+    private Cell Farthest(MapState map, Cell from)
+    {
+        Dictionary<Cell, int> far = new() { [from] = 0 };
+        Queue<Cell> next = new([from]);
+        Cell last = from;
+
+        while (next.TryDequeue(out Cell at))
+        {
+            last = at;
+
+            foreach (Cell side in (Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)])
+            {
+                if (map.Contains(side) && !map.IsBlocked(side) && far.TryAdd(side, far[at] + 1))
+                {
+                    next.Enqueue(side);
+                }
+            }
+        }
+
+        return last;
     }
 
     /// <inheritdoc />

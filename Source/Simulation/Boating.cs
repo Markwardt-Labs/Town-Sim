@@ -9,6 +9,12 @@ internal interface IBoating
     /// <param name="target">The tile pointed at.</param>
     void Launch(ISimContext context, PlayerState player, Cell target);
 
+    /// <summary>Takes a farmer aboard the ship from the dock or bar they stand on, on the open sea.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The farmer, on foot.</param>
+    /// <returns>True when they are aboard.</returns>
+    bool Board(ISimContext context, PlayerState player);
+
     /// <summary>Steps ashore from the boat, onto the nearest dry ground within reach.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The farmer, afloat.</param>
@@ -52,6 +58,33 @@ internal sealed class Boating(IMovement movement) : IBoating
         }
 
         context.Toast(player.Id, "There is no water here to launch a boat on.");
+    }
+
+    /// <inheritdoc />
+    public bool Board(ISimContext context, PlayerState player)
+    {
+        MapState map = context.State.Maps[player.Map];
+
+        foreach (Cell cell in Around(map, player, map.Underfoot(player.X, player.Y)).Where(cell => map.Contains(cell) && map.GroundAt(cell) == Ground.Water))
+        {
+            foreach ((float dx, float dy) in (ReadOnlySpan<(float, float)>)[(0, 0), (0.3f, 0), (-0.3f, 0), (0, 0.3f), (0, -0.3f)])
+            {
+                (float x, float y) = (cell.X + 0.5f + dx, cell.Y + 0.6f + dy);
+
+                if (movement.Fits(map, x, y, true))
+                {
+                    (player.X, player.Y) = (x, y);
+                    player.Afloat = true;
+                    player.Mounted = false;
+                    player.Moving = false;
+                    player.Dash = null;
+                    context.Sound("splash", map.Id, x, y);
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <inheritdoc />

@@ -239,7 +239,8 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
     /// <inheritdoc />
     public bool IsListed(ISimContext context, string villager)
         => context.Catalog.Recruits.FirstOrDefault(known => known.Villager == villager) is { } recruit
-            && recruit.After.All(before => context.State.Villagers[before].Arrived);
+            && recruit.After.All(before => context.State.Villagers[before].Arrived)
+            && (context.Catalog.Villager(villager)?.Island is null || context.State.World.Total("resident_" + villager) > 0);
 
     /// <inheritdoc />
     public IReadOnlyList<PlotRequirement> Requirements(ISimContext context, string villager)
@@ -283,7 +284,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
             "teasel" => world.Total("woven") >= 3,
             "halvard" => world.Cleared.Contains("seastair"),
             "yarrow" => world.Cleared.Contains("hollowfall"),
-            _ => false,
+            _ => context.Catalog.Villager(villager)?.Island is not null && world.Total("resident_" + villager) > 0,
         };
     }
 
@@ -315,6 +316,12 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
         VillagerInfo info = context.Catalog.Villager(villager)!;
         Cell door = generator.DoorOf(context.State.World, villager);
         state.Arrived = true;
+
+        if (info.Island is not null)
+        {
+            context.State.World.Count("islanders");
+        }
+
         state.ArrivalDay = context.State.World.Day;
         state.FedDay = context.State.World.Day;
         state.Neglect = 0;
@@ -688,6 +695,11 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
         }
 
         context.State.World.Cleared.Add(obstacle);
+
+        if (context.Catalog.Islands.Any(island => island.Hull == obstacle))
+        {
+            context.State.World.Count("hulls");
+        }
 
         foreach (MapState map in context.State.Maps.Values)
         {

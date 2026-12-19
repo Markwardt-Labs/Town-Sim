@@ -44,6 +44,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
         ["mangrove"] = ["frog", "heron", "duck"],
         ["cinder"] = ["lizard"],
         ["glacier"] = ["penguin", "seal"],
+        ["sea"] = ["gull", "seal"],
     };
 
     // The shyer ones are never seen in a crowd.

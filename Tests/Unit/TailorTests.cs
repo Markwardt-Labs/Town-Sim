@@ -75,7 +75,7 @@ internal sealed class TailorTests(Node testScene) : TestClass(testScene)
                 map.GroundAt(cell).ShouldBeOneOf([Ground.Grass, Ground.Path], $"seed {seed} {cell}");
             }
 
-            foreach (VillagerInfo info in game.Services.Catalog.Villagers)
+            foreach (VillagerInfo info in game.Services.Catalog.Villagers.Where(villager => villager.Island is null))
             {
                 map.Buildings.Add(generator.House("house_" + info.Id, "house_" + info.Id, 3, Local(info.Id)));
             }

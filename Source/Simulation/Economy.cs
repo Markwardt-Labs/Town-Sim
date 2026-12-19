@@ -180,6 +180,11 @@ internal sealed class Economy(ISkills skills) : IEconomy
             return context.State.World.Cleared.Contains("dunegate") ? context.Catalog.Caravan : null;
         }
 
+        if (seller == "sea_merchant")
+        {
+            return context.State.Maps.ContainsKey("sea") ? context.Catalog.SeaWares : null;
+        }
+
         return context.Catalog.Villager(seller) is { } info && context.State.Villagers[seller].Arrived ? info.Stock : null;
     }
 
@@ -260,14 +265,23 @@ internal sealed class Economy(ISkills skills) : IEconomy
             return;
         }
 
-        if (context.State.World.Money < upgrade.Gold || player.Inventory.CountOf(upgrade.Bar) < 5)
+        string? trophy = upgrade.Result.EndsWith("_4", StringComparison.Ordinal) ? context.Catalog.Trophies[upgrade.Result[..^2]] : null;
+
+        if (context.State.World.Money < upgrade.Gold || player.Inventory.CountOf(upgrade.Bar) < 5 || (trophy is not null && player.Inventory.CountOf(trophy) < 1))
         {
-            context.Toast(player.Id, $"Bram needs {context.Catalog.Items[upgrade.Bar].Name.ToLowerInvariant()} x5 and {upgrade.Gold}g.");
+            context.Toast(player.Id, $"Bram needs {context.Catalog.Items[upgrade.Bar].Name.ToLowerInvariant()} x5{(trophy is null ? "" : $", {context.Catalog.Items[trophy].Name.ToLowerInvariant()}")} and {upgrade.Gold}g.");
             return;
         }
 
         context.State.World.Money -= upgrade.Gold;
         player.Inventory.Remove(upgrade.Bar, 5);
+
+        if (trophy is not null)
+        {
+            player.Inventory.Remove(trophy, 1);
+            context.State.World.Count("mythril_tools");
+        }
+
         stack.Item = upgrade.Result;
         context.Sound("craft", player.Map, player.X, player.Y);
         context.Toast(player.Id, $"You received the {context.Catalog.Items[upgrade.Result].Name}.");
@@ -288,7 +302,12 @@ internal sealed class Economy(ISkills skills) : IEconomy
             return (item[..^2] + "_2", "iron_bar", 2000);
         }
 
-        return item.EndsWith("_2", StringComparison.Ordinal) && tools.Contains(item[..^2]) ? (item[..^2] + "_3", "gold_bar", 5000) : null;
+        if (item.EndsWith("_2", StringComparison.Ordinal) && tools.Contains(item[..^2]))
+        {
+            return (item[..^2] + "_3", "gold_bar", 5000);
+        }
+
+        return item.EndsWith("_3", StringComparison.Ordinal) && tools.Contains(item[..^2]) ? (item[..^2] + "_4", "mythril_bar", 15000) : null;
     }
 
     /// <inheritdoc />

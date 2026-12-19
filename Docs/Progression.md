@@ -124,7 +124,7 @@ What each tier holds, in the order it is worked through:
 | 3 Fine | The dunes, then the steaming hollow; Gannet Head, then Gull Isle; the barrow; the ruins; Corsair Cove by sloop | Samira, Yarrow, Halvard, Lark, Odile, Teasel | Stable, the villa level | Aether lamps |
 | 4 Tempered | The volcano, Frostpeak; Mangrove Reach by brigantine | Ione | Manor | Steam drill, foundry, pump, boiler house; velocipede, tractor, strider |
 | 5 Rare | Skyholm; the Cinder Isles by galleon; the Ember Depths below the mine's floor 20 | | | Clockwork tower, the Skylark; gyrocopter |
-| 6 Deep | The Glacier Floes by icebreaker; the Rime Deeps from floor 30 and the Abyss from floor 40 | | | |
+| 6 Deep | The Glacier Floes by icebreaker; the Rime Deeps from floor 30 and the Abyss from floor 40 | | | Deep lift, harbor office |
 
 Within a tier the gates are chained so each is a step up: the causeway before the rockfall, the rockfall before the dunes road, the dunes road before the steaming rockfall, the sea stair before the sailboat and the icefall, the sailboat before the crater path, and the sailboat before the sloop, the sloop before the brigantine, the brigantine before the galleon, the galleon before the icebreaker. The icefall comes before the first deep shaft, and each shaft before the next. A favor that opens an area or a villager asks for the same tier's materials, and a villager's tent asks for the tier they belong to. Brass, obsidian, sulfur, skystone and the Aurel's parts stay the stuff of great works and vehicles.
 
@@ -190,6 +190,11 @@ Other places have their own gate:
 
 - **The mine.** Floors go down as rocks uncover ladders; copper everywhere, iron from floor 4, gold from floor 8, crystal from floor 10. Floors below 3 wait for the steam drill, below 6 for the steam pump. Special floors and champions appear from floor 3.
 - **The deep strata.** The ladder from floor 19 asks for the Collapsed Deep Shaft to be cleared, floor 29 for the Frozen Pressure Hatch, floor 39 for the Sealed Abyssal Door. The Ember Depths pool lava and are lived in by embers, magma slimes, cinder bats and shades; the Rime Deeps by frost wolves, shades, ghosts and magma slimes; the Abyss by shades, ghosts, salamanders and wisps. Mythril seams grow more common with each stratum, and the chests below floor 20 hold mythril ore.
+- **The open sea.** Once any ship is built it sets sail to a sea of reefs, sandbars and wrecks, crossed in a rowboat, where sea serpents and raiders roam and flotsam drifts. Each island has a dock on the sea; reaching it from the sea opens fast passage there from the coast, and a trade run from the harbor office. Sandbar chests and wrecks are laid again a week after they are opened. Each morning two meetings lie on the sea (a kraken once the ships have had a refit, a ghost ship, a rival fleet, a merchant ship or a whirlpool); the kraken and the ghost ship leave what the last of four ship refits needs.
+- **Bosses.** Each far island has a boss at the farthest end of it, and the mine has one on floors 25, 35 and 50. Each falls once a week and leaves a trophy that is given once to everyone who stood against it: six of the trophies are the one thing besides mythril a tool needs to become mythril, and the seventh, the Rime Sentinel's eye, goes into the abyss ring that turns the dark away, as the ember and frost rings turn away heat and cold.
+- **Heat, cold and dark.** The Cinder Isles and mine floors 20 to 29 scorch, the Glacier Floes and floors 30 to 39 freeze and floors from 40 are dark; each wears down whoever stays without the ember, frost or abyss ring, taught by the blacksmith.
+- **Island gear.** Islanders' goods carry the islands into the farm: each island's first islander sells a sapling of its own fruit tree (lime, mango, dragonfruit, ice pear), and its last sells a hat. Bram makes five armor pieces, one for each island and a mythril hauberk, from island goods and that island's boss trophy (the last two once his home is fully upgraded); armor is worn beside boots and the two together turn aside at most 60% of a blow.
+- **Outposts and islanders.** Once a ship is built, each island's camp site raises its outpost in three levels of materials and money: a waystone and a campfire, then a hut, then a hall. Twelve islanders (Corsair Cove's Mags Pennywhistle, Tobias Vane and Isolde Marrow, Mangrove Reach's Brindle Ashgrove, Fenna Reed and Ottoline Cray, the Cinder Isles' Soot, Varga Kilnwright and Pyra Ashmantle, and the Glacier Floes' Brisa Frostwhistle, Ivar Longshanks and Hilde Snowdrift) are full neighbors who wait at their outpost: the first stands there from the start, the next appear with the camp and the hut, and each can be asked to come once the outpost reaches their level. An islander asked to come is on the message board with a tent and supplies, and moves in once the tent stands, with no other condition.
 - **The far islands.** Each built ship takes a farmer from the coast to an island that is laid out once and then kept: the pirate-haunted Corsair Cove, the crocodile-ridden Mangrove Reach, the volcanic Cinder Isles and the frozen Glacier Floes. Each has its own beasts set out afresh every morning, a champion among them, hardwood and granite to quarry, and chests that are laid again a week after they are opened. Everyone is sent home at nightfall as ever.
 - **The Sunken Barrow.** Ten floors, laid out afresh each day. The Barrow King drops the seal for the khopesh.
 - **The Undervault.** Ten floors, one old machine to sketch on each of floors 1 to 9, and the Brass Colossus at the bottom. Its salvage and sketches feed the great works.
@@ -206,6 +211,8 @@ Built at the Tinker's Workshop, one at a time, by a villager who lives here, fro
 | Steam Pump | 4 | Finn | Bellows (4) | Beds watered each morning; mine floors below 6 |
 | Boiler House | 4 | Orrin | Hearth (5) | Outdoor crops ignore the season |
 | Clockwork Tower | 5 | Cassius | Escapement (6) | Machines finish a day sooner |
+| Deep Lift | 6 | Bram | None | A cage down the mine to any fifth floor already reached |
+| Harbor Office | 6 | Halvard | None | Ship refits, trade runs to docked islands and the weekly bounties |
 | The Skylark | 5 | Rowan | Sky-Bag, Helm, Orrery (7 to 9) | An airship: trade flights and Skyholm |
 
 Four steam vehicles follow once their great works stand: the velocipede, tractor and strider are tier 4 and the gyrocopter is tier 5.
@@ -215,7 +222,7 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Progression | How |
 | --- | --- |
 | Skills | Six skills, levels 0 to 10, raised by doing; a choice of two perks at levels 5 and 10 |
-| Tools | Copper, then iron, then gold, at the blacksmith (5 bars and money each) |
+| Tools | Copper, then iron, then gold, at the blacksmith (5 bars and money each), then mythril (5 bars, money and the trophy of a boss) |
 | Relationship | Stranger to Confidant with each villager, per player; each level is a personal task asked in a talk, once talks, gifts, meals and festivals have built up enough regard, and it brings a personal event |
 | Presents | Friend, Good friend and Confidant |
 | Errands | Friend |
@@ -227,7 +234,7 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Recipes | Shown by each teacher in an event, for everyone, and tied to the teacher's home level |
 | Songs | Lark teaches them, for everyone, in a player's personal event as levels allow |
 | Brews | Odile, by relationship level; discovered by trying ingredients in a cauldron |
-| Achievements | 113 for the settlement |
+| Achievements | 127 for the settlement |
 | Lost books and founders' pages | Found through the valley's work; shared by everyone |
 
 ## Time-gated and recurring events
@@ -242,6 +249,9 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Skylark flights | Every seventh morning after she is built |
 | Hide and seek | One game a day, in fair weather, with its seven players |
 | Trade runs | Once Samira lives here |
+| Bounties | Weekly, once the harbor office stands |
+| Drift isle | Weekly, on the open sea, once any ship is built |
+| Bosses | Back a week after each falls |
 
 ## Keeping this up to date
 

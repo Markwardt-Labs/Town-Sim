@@ -159,6 +159,7 @@ internal sealed class FarmStand(IMerchant merchant) : IFarmStand
     private int? Asked(ISimContext context, string item)
         => context.Catalog.Villagers.SelectMany(villager => villager.Stock)
             .Concat(context.Catalog.Caravan)
+            .Concat(context.Catalog.SeaWares)
             .Where(ware => ware.Item == item)
             .Select(ware => (int?)(ware.Price / ware.Count))
             .Append(merchant.PriceOf(item))

@@ -1625,7 +1625,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             _ when name.StartsWith("clockwork_bird", StringComparison.Ordinal) => ([name, name, name, name, name, name, name + "_1", name, name + "_2", name + "_1"], 3),
             "broken_automaton" => ([name, name, name, name, name, name, name, name, name, name + "_1", name, name + "_1"], 3),
             "aether_brazier" => ([name, name + "_1", name + "_2"], 6),
-            "work_drill" or "work_foundry" or "work_pump" or "work_boiler" or "work_tower" => ([name, name + "_1", name + "_2", name + "_3"], 6),
+            "work_drill" or "work_foundry" or "work_pump" or "work_boiler" or "work_tower" or "work_lift" or "work_harbor" => ([name, name + "_1", name + "_2", name + "_3"], 6),
             "boat" => ([name, name + "_1", name + "_2", name + "_1"], 5),
             "boat_afloat" => ([name, name + "_1", name + "_2", name + "_3"], 2),
             "obstacle_skiff" => ([name, name + "_1", name, name + "_2"], 4),
@@ -2158,6 +2158,19 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             actor.Animate(joining ? status with { Gesture = "cheer", Lift = hop, Fidgets = false, Held = null } : status, 0, delta);
         }
 
+        if (state.Maps.TryGetValue(shownMap, out MapState? outpost))
+        {
+            foreach (VillagerInfo islander in catalog.Villagers.Where(known => known.Island == shownMap && !state.Villagers[known.Id].Arrived && state.World.Total("outpost_" + shownMap) >= known.IslandLevel - 1))
+            {
+                if (outpost.Places.TryGetValue("res" + (islander.IslandLevel - 1), out Cell spot) && Actor("islander:" + islander.Id, islander.Look, seen) is { } figure)
+                {
+                    bool close = MathF.Abs(spot.X + 0.5f - self.X) < 3 && MathF.Abs(spot.Y + 0.5f - self.Y) < 3;
+                    figure.Pose(new Vector2((spot.X + 0.5f) * 16, ((spot.Y + 0.5f) * 16) + 2), Direction.Down, close ? islander.Name : "", "", delta);
+                    figure.Animate(new ActorStatus { Map = shownMap, Fidgets = true }, 0, delta);
+                }
+            }
+        }
+
         DrawChildren(state, self, seen, delta);
         DrawGuests(state, seen, delta);
 
@@ -2374,7 +2387,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         bool sideways = player.Facing is Direction.Left or Direction.Right;
         Vector2 middle = new(0, soaking ? -3 : sideways ? 1 : -3);
-        Vector2 reach = soaking ? new Vector2(11, 4) : sideways ? new Vector2(15, 6) : new Vector2(11, 9);
+        Vector2 reach = soaking ? new Vector2(11, 4) : player.Map == "sea" ? new Vector2(20, 12) : sideways ? new Vector2(15, 6) : new Vector2(11, 9);
         Vector2 wanted = waters.Clear(stands + middle, reach, 14) - (stands + middle);
         Vector2 shown = adrift.GetValueOrDefault(player.Id).MoveToward(wanted, delta * 40);
         adrift[player.Id] = shown;

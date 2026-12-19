@@ -212,9 +212,14 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets the boots worn.</summary>
     public string? Boots { get; set; }
 
-    /// <summary>Gets how much of every hurt the boots turn aside, in hundredths.</summary>
+    /// <summary>Gets or sets the armor worn.</summary>
+    public string? Armor { get; set; }
+
+    /// <summary>Gets how much of every hurt the boots and armor turn aside, in hundredths, never more than sixty.</summary>
     [JsonIgnore]
-    public int Guard => Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, "linen_boots" => 20, "fur_boots" => 30, "flippers" => 15, "salamander_boots" => 30, "gel_boots" => 15, "sea_boots" => 20, "piston_boots" => 25, _ => 0 };
+    public int Guard => Math.Min(60, Plating + Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, "linen_boots" => 20, "fur_boots" => 30, "flippers" => 15, "salamander_boots" => 30, "gel_boots" => 15, "sea_boots" => 20, "piston_boots" => 25, _ => 0 });
+
+    private int Plating => Armor switch { "buccaneer_coat" => 15, "crocskin_vest" => 20, "cinder_plate" => 28, "frost_mail" => 30, "mythril_hauberk" => 35, _ => 0 };
 
     /// <summary>Gets or sets the seconds until they can make the same gesture again, or a different one a moment sooner.</summary>
     [JsonIgnore]

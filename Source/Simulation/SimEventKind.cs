@@ -78,6 +78,12 @@ internal enum SimEventKind
     /// <summary>Opens the sea chart of a moored ship, where an island to sail to is chosen.</summary>
     OpenChart,
 
+    /// <summary>Open the deep lift's floors.</summary>
+    OpenLift,
+
+    /// <summary>Opens the talk with an island's resident, named by the text.</summary>
+    OpenResident,
+
     /// <summary>Opens the choice between sleeping and resting in the bed.</summary>
     OpenBed,
 

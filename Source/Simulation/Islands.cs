@@ -13,37 +13,189 @@ internal interface IIslands
     /// <param name="context">The game.</param>
     void Populate(ISimContext context);
 
+    /// <summary>Rouses the boss that lairs on a map if it is due: one that has not fallen in the last week.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="map">An island, or a floor of the mine.</param>
+    void Guard(ISimContext context, MapState map);
+
+    /// <summary>Raises an island's outpost by a level where a farmer stands before its camp site, taking the level's materials and gold from the packs and the purse: a waystone and a campfire, then a hut, then a hall.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who raises it.</param>
+    /// <param name="map">The island.</param>
+    /// <param name="site">The camp site.</param>
+    void Raise(ISimContext context, PlayerState player, MapState map, Cell site);
+
+    /// <summary>Lays out the open sea, with its serpents and raiders about.</summary>
+    /// <param name="context">The game.</param>
+    /// <returns>The sea's map.</returns>
+    MapState MakeSea(ISimContext context);
+
+    /// <summary>Notes a farmer's arrival on an island or at a dock of the sea, which is what counts for the landings and the visits.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who arrived.</param>
+    /// <param name="map">The map arrived on.</param>
+    /// <param name="from">The map left.</param>
+    void Arrived(ISimContext context, PlayerState player, MapState map, string from);
+
+    /// <summary>Tells whether the deep lift may take a farmer down to a floor: it stops only at every fifth floor, and only as far as they have been.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">Who rides.</param>
+    /// <param name="floor">The floor.</param>
+    /// <returns>True when it may.</returns>
+    bool Lower(ISimContext context, PlayerState player, int floor);
+
     /// <summary>Lists the islands whose ship has been built.</summary>
     /// <param name="context">The game.</param>
     /// <returns>The islands.</returns>
     IReadOnlyList<IslandInfo> Moored(ISimContext context);
 
-    /// <summary>Gets a farmer ready to sail from a ship at the coast, which takes the ship to be built and a farmer with nothing in hand.</summary>
+    /// <summary>Gets a farmer ready to sail from a ship at the coast: to the open sea once any ship is built, or straight to an island whose dock they have already reached.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who sails.</param>
-    /// <param name="island">The island's identifier.</param>
+    /// <param name="island">The island's identifier, or sea.</param>
     /// <returns>True when they may go.</returns>
     bool Sail(ISimContext context, PlayerState player, string island);
 }
 
 /// <inheritdoc />
-internal sealed class Islands(IMapGenerator generator, ICombat combat) : IIslands
+internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettlement settlement, IFleet fleet, ISea encounters) : IIslands
 {
+    private readonly string[] names = ["A camp", "A hut", "A hall"];
+
     /// <inheritdoc />
     public MapState Make(ISimContext context, IslandInfo island)
     {
         MapState made = generator.Island(island, context.State.World.Seed);
         Muster(context, made, island);
+        Guard(context, made);
         return made;
+    }
+
+    /// <inheritdoc />
+    public void Guard(ISimContext context, MapState map)
+    {
+        foreach (BossInfo boss in context.Catalog.Bosses.Where(known => known.Place == map.Id))
+        {
+            int felled = context.State.World.Total("boss_day_" + boss.Kind);
+
+            if ((felled == 0 || context.State.World.Day - felled >= 7) && !context.State.Enemies.Any(enemy => enemy.Map == map.Id && enemy.Kind == boss.Kind))
+            {
+                combat.Spawn(context, boss.Kind, map, map.Places.TryGetValue("boss", out Cell lair) ? lair : new Cell(15, 7));
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public void Raise(ISimContext context, PlayerState player, MapState map, Cell site)
+    {
+        if (context.Catalog.Islands.FirstOrDefault(known => known.Id == map.Id) is not { } island)
+        {
+            return;
+        }
+
+        WorldFacts world = context.State.World;
+        int level = world.Total("outpost_" + island.Id);
+
+        if (level >= island.Outpost.Count)
+        {
+            context.Toast(player.Id, $"{island.Name} has its hall.");
+            return;
+        }
+
+        OutpostInfo next = island.Outpost[level];
+
+        if (!settlement.Pay(context, player, next.Materials, next.Gold))
+        {
+            context.Toast(player.Id, $"{names[level]} takes {settlement.Price(context, next.Materials, next.Gold)}.");
+            return;
+        }
+
+        world.Count("outpost_" + island.Id);
+
+        if (next.Level == 1)
+        {
+            Cell fire = new(site.X, site.Y - 1);
+            Cell stone = new(site.X, site.Y + 1);
+            map.Objects[map.Index(stone)] = new MapObject { Kind = ObjectKind.Placed, Item = "waystone", Health = 1 };
+            map.Objects[map.Index(fire)] = new MapObject { Kind = ObjectKind.Placed, Item = "campfire", Health = 1 };
+            context.Touch(map, stone);
+            context.Touch(map, fire);
+        }
+        else
+        {
+            string kind = next.Level == 2 ? "hut" : "hall";
+            Cell at = map.Places[kind];
+            map.Buildings.Add(new BuildingState { Id = "outpost_" + kind, Sprite = "outpost_" + kind, X = at.X, Y = at.Y, Width = next.Level == 2 ? 2 : 3, Height = 2 });
+            context.Touch(map, at);
+        }
+
+        if (next.Level == island.Outpost.Count)
+        {
+            world.Count("outposts");
+        }
+
+        context.Touch(map);
+        context.Sound("build", map.Id, site.X, site.Y);
+        context.Announce($"{names[level]} stands at {island.Name}.");
+    }
+
+    /// <inheritdoc />
+    public MapState MakeSea(ISimContext context)
+    {
+        MapState made = generator.Sea(context.State.World.Seed);
+        Rove(context, made);
+        Wash(context, made);
+        encounters.Roll(context, made);
+        return made;
+    }
+
+    /// <inheritdoc />
+    public void Arrived(ISimContext context, PlayerState player, MapState map, string from)
+    {
+        WorldFacts world = context.State.World;
+
+        if (context.Catalog.Islands.FirstOrDefault(known => known.Id == map.Id) is { } island)
+        {
+            context.Toast(player.Id, island.Name);
+
+            if (world.Total("visited_" + island.Id) == 0)
+            {
+                world.Count("visited_" + island.Id);
+                world.Count("islands");
+            }
+
+            if (from == "sea" && world.Total("dock_" + island.Id) == 0)
+            {
+                world.Count("dock_" + island.Id);
+                world.Count("docks");
+            }
+
+            if (from == "sea")
+            {
+                world.Count("landings");
+            }
+        }
     }
 
     /// <inheritdoc />
     public void Populate(ISimContext context)
     {
+        fleet.NewDay(context);
+
+        if (context.State.Maps.TryGetValue("sea", out MapState? sea))
+        {
+            Rove(context, sea);
+            Wash(context, sea);
+            encounters.Roll(context, sea);
+            Restock(context, sea);
+            context.Touch(sea);
+        }
+
         foreach (IslandInfo island in context.Catalog.Islands.Where(island => context.State.Maps.ContainsKey(island.Id)))
         {
             MapState map = context.State.Maps[island.Id];
             Muster(context, map, island);
+            Guard(context, map);
             Regrow(context, map, island);
             WorldFacts world = context.State.World;
             int looted = world.Total($"looted_{island.Id}");
@@ -58,19 +210,110 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat) : IIsland
     }
 
     /// <inheritdoc />
+    public bool Lower(ISimContext context, PlayerState player, int floor)
+        => context.State.World.Works.Contains("lift") && player.Activity == PlayerActivity.Idle && floor >= 5 && floor % 5 == 0 && floor <= context.State.World.Total("depth");
+
+    /// <inheritdoc />
     public IReadOnlyList<IslandInfo> Moored(ISimContext context)
         => [.. context.Catalog.Islands.Where(island => context.State.World.Cleared.Contains(island.Hull))];
 
     /// <inheritdoc />
     public bool Sail(ISimContext context, PlayerState player, string island)
     {
-        if (!Moored(context).Any(known => known.Id == island) || context.State.AreaOf(player) != "coast" || player.Activity != PlayerActivity.Idle)
+        if (player.Activity != PlayerActivity.Idle || context.State.AreaOf(player) != "coast")
+        {
+            return false;
+        }
+
+        if (island == "sea" ? !Moored(context).Any() : !Moored(context).Any(known => known.Id == island) || context.State.World.Total("dock_" + island) == 0)
         {
             return false;
         }
 
         player.Mounted = false;
         return true;
+    }
+
+    // Each week a drift isle rises out of the sea somewhere new, with a champion raider on guard, and the last one is gone.
+    private void Wash(ISimContext context, MapState sea)
+    {
+        WorldFacts world = context.State.World;
+        int week = world.Week + 1;
+
+        if (world.Total("drift_week") != week)
+        {
+            List<Cell> held = [.. sea.Places.Values];
+
+            if (sea.Places.TryGetValue("drift", out Cell old))
+            {
+                generator.Drift(sea, old, false);
+            }
+
+            Random random = new(unchecked((world.Seed * 17) + week));
+
+            for (int attempt = 0; attempt < 200; attempt++)
+            {
+                Cell center = new(random.Next(10, sea.Width - 10), random.Next(8, sea.Height - 12));
+
+                if (held.All(place => Math.Abs(place.X - center.X) + Math.Abs(place.Y - center.Y) >= 18))
+                {
+                    generator.Drift(sea, center, true);
+                    world.Count("drift_week", week - world.Total("drift_week"));
+                    break;
+                }
+            }
+        }
+
+        if (sea.Places.TryGetValue("drift", out Cell isle) && !context.State.Enemies.Any(enemy => enemy.Map == "sea" && enemy.Champion && enemy.Kind == "raider"))
+        {
+            combat.Spawn(context, "raider", sea, new Cell(isle.X, isle.Y - 5));
+            combat.Promote(context.State.Enemies[^1]);
+        }
+    }
+
+    // Serpents and raiders put to sea each morning and flotsam drifts in.
+    private void Rove(ISimContext context, MapState sea)
+    {
+        context.State.Enemies.RemoveAll(enemy => enemy.Map == "sea");
+        List<Cell> water = [.. Enumerable.Range(0, sea.Tiles.Length).Select(sea.CellAt).Where(cell => sea.GroundAt(cell) == Ground.Water && sea.ObjectAt(cell) is null && cell.X > 1 && cell.Y > 1 && cell.X < sea.Width - 2 && cell.Y < sea.Height - 2)];
+        Cell home = sea.Places["spawn"];
+        List<Cell> open = [.. water.Where(cell => Math.Abs(cell.X - home.X) + Math.Abs(cell.Y - home.Y) > 14)];
+
+        foreach ((string kind, int count) in (ReadOnlySpan<(string, int)>)[("sea_serpent", 6), ("raider", 5)])
+        {
+            for (int placed = 0; placed < count; placed++)
+            {
+                combat.Spawn(context, kind, sea, open[context.Random.Next(open.Count)]);
+            }
+        }
+
+        string[] drift = [.. context.Catalog.DriftFinds[(int)context.State.World.Season]];
+        int afloat = sea.Objects.Values.Count(found => found.Kind == ObjectKind.Forage);
+
+        for (int cast = afloat; cast < 16 && drift.Length > 0; cast++)
+        {
+            Cell cell = water[context.Random.Next(water.Count)];
+            sea.Objects[sea.Index(cell)] = new MapObject { Kind = ObjectKind.Forage, Item = drift[context.Random.Next(drift.Length)], Health = 1 };
+        }
+    }
+
+    // The chests on the sandbars are laid again a week after any was opened.
+    private void Restock(ISimContext context, MapState sea)
+    {
+        int looted = context.State.World.Total("looted_sea");
+
+        if (looted != 0 && context.State.World.Day - looted < 7)
+        {
+            return;
+        }
+
+        foreach (Cell bar in sea.Places.Where(place => place.Key.StartsWith("bar", StringComparison.Ordinal) && int.Parse(place.Key[3..]) % 3 != 2).Select(place => place.Value))
+        {
+            if (sea.ObjectAt(bar) is null)
+            {
+                sea.Objects[sea.Index(bar)] = new MapObject { Kind = ObjectKind.Treasure, Item = "chest", Health = 1 };
+            }
+        }
     }
 
     private void Muster(ISimContext context, MapState map, IslandInfo island)

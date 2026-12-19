@@ -72,7 +72,7 @@ internal enum CommandKind
     /// <summary>Get on or off the horse, or the chosen steam vehicle.</summary>
     Mount,
 
-    /// <summary>Wear the ring, hat, tackle or boots in the slot numbered; -1, -2, -3 and -4 take them off in that order.</summary>
+    /// <summary>Wear the ring, hat, tackle, boots or armor in the slot numbered; -1, -2, -3, -4 and -5 take them off in that order.</summary>
     Equip,
 
     /// <summary>Takes in the kind of pet named in the text.</summary>
@@ -191,6 +191,21 @@ internal enum CommandKind
 
     /// <summary>Sail from a ship at the coast to the island named by the text.</summary>
     Sail,
+
+    /// <summary>Refit the ships at the harbor office.</summary>
+    Refit,
+
+    /// <summary>Send a ship on a trade run to the island named by the text.</summary>
+    Dispatch,
+
+    /// <summary>Claim the bounty named by the text.</summary>
+    Claim,
+
+    /// <summary>Ride the deep lift down to the floor in the number.</summary>
+    Lower,
+
+    /// <summary>Ask the islander named by the text to come and live in the valley.</summary>
+    Recruit,
 
     /// <summary>Choose what to get on, named by the text, or the next one when it is empty.</summary>
     PickRide,

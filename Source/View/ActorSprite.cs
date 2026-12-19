@@ -24,6 +24,8 @@ internal sealed partial class ActorSprite : Node2D
     private Rect2 mount;
     private readonly Rect2 boatBack;
     private readonly Rect2 boatFront;
+    private readonly Rect2 shipBack;
+    private readonly Rect2 shipFront;
     private readonly Label label = new();
     private readonly Label bubble = new() { Visible = false };
     private readonly Sprite2D tail;
@@ -47,6 +49,7 @@ internal sealed partial class ActorSprite : Node2D
     private Rect2 vehicleFront;
     private bool aloft;
     private bool afloat;
+    private bool ship;
     private float oarStep;
     private float bobbing;
     private string current = "";
@@ -84,6 +87,8 @@ internal sealed partial class ActorSprite : Node2D
         mount = art.Region("horse");
         boatBack = art.Region("boat_back");
         boatFront = art.Region("boat_front");
+        shipBack = art.Region("ship_back");
+        shipFront = art.Region("ship_front");
         horse = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Centered = false, Offset = new Vector2(-16, -31), Visible = false };
         toolBehind = new Sprite2D { Centered = false, Visible = false };
         body = new Sprite2D { RegionEnabled = true, Centered = false, Offset = new Vector2(-8, -31) };
@@ -340,6 +345,7 @@ internal sealed partial class ActorSprite : Node2D
         elapsed += delta;
         horseStep = status.Moving ? horseStep + (delta * 7) : 0;
         afloat = status.Afloat;
+        ship = afloat && status.Map == "sea";
         oarStep = status.Moving ? oarStep + (delta * 3) : 0;
         bobbing = afloat ? bobbing + delta : 0;
 
@@ -440,6 +446,13 @@ internal sealed partial class ActorSprite : Node2D
             horse.Offset = new Vector2(-16, -31);
             horse.Position = Vector2.Zero;
             horse.RegionRect = new Rect2(mount.Position + new Vector2((int)horseStep % 2 * 32, (int)facing * 32), new Vector2(32, 32));
+        }
+        else if (boating && ship)
+        {
+            horse.Offset = hull.Offset = new Vector2(-24, -34);
+            horse.Position = hull.Position = new Vector2(0, bob);
+            horse.RegionRect = new Rect2(shipBack.Position + new Vector2(0, (int)facing * 48), new Vector2(48, 48));
+            hull.RegionRect = new Rect2(shipFront.Position + new Vector2((int)oarStep % 2 * 48, (int)facing * 48), new Vector2(48, 48));
         }
         else if (boating)
         {

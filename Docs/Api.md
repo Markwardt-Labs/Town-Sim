@@ -48,6 +48,8 @@ The AI changes a game only through these tools. Each answers in words, saying wh
 | `send_letter` | Up to 3 a day, with an optional gift worth at most 160g, never a treasure map, a prize or a rare dye whose flower the settlement has not bred. |
 | `start_encounter` | `monsters`, `treasure`, `forage` or `meteor` on an outdoor map, up to 3 a day; areas behind an obstacle only once it is cleared, and monsters never reach the settlement. |
 | `start_happening` | One of the authored happenings by id (`list` names those that could happen today): forage, ore or dig spots left in an area, or a pack of enemies sent into it, by the season and weather. Counts toward the same 3 a day as encounters; the same happening cannot come again for 12 days (40 for the rare ones). |
+| `report_sail` | A passing ship leaves a letter and two of an island's goods at the post, once the settlement has reached a far island's dock by sea. At most once every 10 days; counts toward the 3 a day. |
+| `islander_letter` | Word comes from an island that someone living in the valley is from, with two of the island's goods at the post. At most once every 5 days, and counts toward the 3 a day. The scripted storyteller sends the same word in its own words. |
 | `start_festival` | At most once every 14 days, never on a calendar festival day, before the evening, with at least two residents. Everyone playing is refreshed with 60 energy as they gather. |
 | `set_forecast` | Tomorrow's weather, within what the season allows. |
 | `welcome_villager` | Moves in a villager the players have already recruited at the message board, ahead of the next morning. |

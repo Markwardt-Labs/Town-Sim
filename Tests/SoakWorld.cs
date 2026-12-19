@@ -1116,6 +1116,7 @@ internal sealed class SoakWorld : IDisposable
             Count(player.Ring, 1);
             Count(player.Hat, 1);
             Count(player.Boots, 1);
+            Count(player.Armor, 1);
             Count(player.Tackle, 1);
         }
 

@@ -525,6 +525,10 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             enemy.X = Math.Clamp(enemy.X + dx, 1, map.Width - 1);
             enemy.Y = Math.Clamp(enemy.Y + dy, 1, map.Height - 1);
         }
+        else if (enemy.Kind is "sea_serpent" or "raider")
+        {
+            (enemy.X, enemy.Y) = movement.Move(map, enemy.X, enemy.Y, dx, dy, true);
+        }
         // A salamander is as much at home in lava as out of it.
         else if (enemy.Kind == "salamander")
         {
@@ -612,8 +616,13 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         dulled = player.ActiveBrew(context.State.Minutes) == BrewKind.Stoneskin ? dulled * 7 / 10 : dulled;
         int lamplit = context.Accompanied(player, CompanionKnack.Lantern) && (context.State.Phase == DayPhase.Evening || player.Map.IsUnderground || player.Map == "seacave") ? 20 : 0;
         int bristled = context.State.Pets.Any(pet => pet.Kind == "hedgehog" && pet.Follows == player.Id && pet.Map == player.Map && pet.Affection >= 60) ? 15 : 0;
+        if (player.Afloat && player.Map == "sea")
+        {
+            dulled = dulled * (100 - (8 * Math.Min(4, context.State.World.Total("ship_level")))) / 100;
+        }
+
         int before = player.Health;
-        player.Health = Math.Max(0, player.Health - (dulled * (100 - player.Guard - learned - lamplit - bristled) / 100));
+        player.Health = Math.Max(0, player.Health - (dulled * Math.Max(20, 100 - player.Guard - learned - lamplit - bristled) / 100));
         player.Invulnerable = 1;
 
         if (player.Activity is PlayerActivity.Soaking or PlayerActivity.Sitting)
@@ -805,6 +814,23 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             foreach (PlayerState slayer in context.Active.Where(other => other.Map == enemy.Map && other.Hat != "horned_helm" && other.Inventory.CountOf("horned_helm") == 0 && other.Honors.Add("horned_helm")))
             {
                 context.Give(slayer, "horned_helm");
+            }
+        }
+        else if (context.Catalog.Bosses.FirstOrDefault(boss => boss.Kind == enemy.Kind) is { } fallen)
+        {
+            string day = "boss_day_" + fallen.Kind;
+            context.State.World.Count(day, context.State.World.Day - context.State.World.Total(day));
+            context.State.World.Money += fallen.Purse;
+            context.Announce($"{context.Catalog.Enemies[fallen.Kind].Name} has fallen!");
+
+            if (context.State.World.Total("slain_" + fallen.Kind) == 1)
+            {
+                context.State.World.Count("bosses");
+            }
+
+            foreach (PlayerState victor in context.Active.Where(other => other.Map == enemy.Map && other.Honors.Add(fallen.Trophy)))
+            {
+                context.Give(victor, fallen.Trophy);
             }
         }
     }

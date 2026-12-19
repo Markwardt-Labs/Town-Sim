@@ -159,6 +159,14 @@ internal sealed class ErrandTests(Node testScene) : TestClass(testScene)
             player.Relationship(villager).Level = 2;
             Carry(villager);
             Deliver(villager);
+
+            for (int slot = 0; slot < player.Inventory.Count; slot++)
+            {
+                if (player.Inventory[slot] is { } held && held.Item != "crown" && game.Services.Catalog.Items[held.Item].Kind == ItemKind.Hat)
+                {
+                    player.Inventory[slot] = null;
+                }
+            }
         }
 
         player.Errands.Count.ShouldBe(all.Count);

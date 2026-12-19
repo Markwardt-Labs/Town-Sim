@@ -54,6 +54,15 @@ internal sealed record VillagerInfo
     /// <summary>Gets what has to happen before they can move in, in a few words, as the authors' note of `Settlement.CanMoveIn`, or null when nothing does.</summary>
     public string? ArrivalCondition { get; init; }
 
+    /// <summary>Gets the far island whose outpost they wait at until they are asked to come, or null for someone from the valley.</summary>
+    public string? Island { get; init; }
+
+    /// <summary>Gets the outpost level that has to be raised before they can be asked: they stand at the outpost a level sooner.</summary>
+    public int IslandLevel { get; init; }
+
+    /// <summary>Gets what they say to a visitor at the outpost before they have been asked to come.</summary>
+    public string? Pitch { get; init; }
+
     /// <summary>Gets the items they love as gifts.</summary>
     public required IReadOnlyList<string> Loved { get; init; }
 

@@ -9,6 +9,7 @@ internal sealed class ToolPainter
         [1] = ("ffb478", "dc7840", "9c482c"),
         [2] = ("f4f8ff", "b0bcd0", "68708c"),
         [3] = ("fff490", "f4c430", "b87c1c"),
+        [4] = ("d8fff4", "5ee0c8", "2a8c86"),
     };
 
     private readonly HashSet<string> families = ["hoe", "axe", "pickaxe", "sword", "rod", "rod_bare", "watering_can", "net", "spear", "war_hammer", "khopesh", "gladius", "obsidian_blade"];
@@ -53,14 +54,14 @@ internal sealed class ToolPainter
     public bool Headed(string item)
         => Family(item).Name is "hoe" or "axe" or "pickaxe" or "war_hammer" or "sword" or "gladius" or "khopesh" or "obsidian_blade" or "watering_can";
 
-    /// <summary>Splits an item into its family and its tier, 0 for the plain one and 1 to 3 for copper, iron and gold.</summary>
+    /// <summary>Splits an item into its family and its tier, 0 for the plain one and 1 to 4 for copper, iron, gold and mythril.</summary>
     /// <param name="item">The item's identifier, such as "hoe_2".</param>
     /// <returns>The family, such as "hoe", and the tier.</returns>
     public (string Name, int Tier) Family(string item)
     {
         int cut = item.LastIndexOf('_');
 
-        return cut > 0 && int.TryParse(item[(cut + 1)..], out int tier) ? (item[..cut], Math.Clamp(tier, 0, 3)) : (item, 0);
+        return cut > 0 && int.TryParse(item[(cut + 1)..], out int tier) ? (item[..cut], Math.Clamp(tier, 0, 4)) : (item, 0);
     }
 
     /// <summary>Paints a held tool onto the tool sheet's cell, gripped at the hand and pointing the way the pose says.</summary>

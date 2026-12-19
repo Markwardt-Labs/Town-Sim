@@ -346,6 +346,12 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
         yield return PromptTool.Create<HappeningInput, string>("start_happening",
             "Has one of the things that turn up on random days happen in an area: a flush of mushrooms after rain, a wolf pack coming down off Frostpeak, shifting dunes baring buried things. Give the id \"list\" to see which could happen today; each id is then given with its area. They count with encounters toward the 3 a day, and the same one cannot come again for 12 days, or 40 for the rare ones. The players are told by the happening's own text.",
             (input, cancellation) => Act(context => actions.Happening(context, input.Id), cancellation));
+        yield return PromptTool.Create<TextInput, string>("report_sail",
+            "Has a passing ship leave a letter and a share of island goods at the post, once the settlement has reached the dock of a far island by sea. At most once every 10 days; it counts toward the 3 a day. The text is the news the players see.",
+            (input, cancellation) => Act(context => actions.Sighting(context, input.Text), cancellation));
+        yield return PromptTool.Create<TextInput, string>("islander_letter",
+            "Has someone who has settled at an island outpost write home with a share of their island's goods, once anyone has. At most once every 5 days; it counts toward the 3 a day. The text is the letter, or empty for the writer's own words.",
+            (input, cancellation) => Act(context => actions.IslanderLetter(context, input.Text), cancellation));
         yield return PromptTool.Create<FestivalInput, string>("start_festival", "Declares an evening festival today. Rare and special; the 14th and 24th of each season already have one, and Lantern Night falls on the 19th of summer. Allowed once every 14 days, before the evening and with at least two villagers here; it refreshes every player with some energy.",
             (input, cancellation) => Act(context => actions.Festival(context, input.Name, input.Invitation), cancellation));
         yield return PromptTool.Create<ForecastInput, string>("set_forecast", "Chooses tomorrow's weather: Sunny, Rain, Storm or Snow.",

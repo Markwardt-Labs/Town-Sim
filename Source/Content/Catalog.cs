@@ -244,6 +244,24 @@ internal interface ICatalog
     /// <summary>Gets the strata far down the mine, from the shallowest.</summary>
     IReadOnlyList<DepthInfo> Depths { get; }
 
+    /// <summary>Gets the named monsters that hold the far islands and the floors of the deep mine.</summary>
+    IReadOnlyList<BossInfo> Bosses { get; }
+
+    /// <summary>Gets the pool the week's bounties are drawn from.</summary>
+    IReadOnlyList<BountyInfo> Bounties { get; }
+
+    /// <summary>Gets the refits that raise the fleet, from the first.</summary>
+    IReadOnlyList<RefitInfo> Refits { get; }
+
+    /// <summary>Gets what can be met on the open sea.</summary>
+    IReadOnlyList<SeaEventInfo> SeaEvents { get; }
+
+    /// <summary>Gets what the merchant ship sells.</summary>
+    IReadOnlyList<ShopItem> SeaWares { get; }
+
+    /// <summary>Gets the trophy each mythril tool is made with, by the tool it is made from.</summary>
+    IReadOnlyDictionary<string, string> Trophies { get; }
+
     /// <summary>Gets where the finer materials come from when trees are felled and rocks are broken.</summary>
     IReadOnlyList<SourceInfo> Sources { get; }
 
@@ -387,6 +405,9 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "ember_chili", Name = "Ember Chili", Days = 7, Regrow = 3, Seasons = [Season.Summer, Season.Fall], SeedPrice = 200, Price = 115 },
             new() { Id = "silver_bean", Name = "Silver Bean", Days = 6, Regrow = 3, Seasons = spring, SeedPrice = 160, Price = 100 },
             new() { Id = "gear_gourd", Name = "Gear Gourd", Days = 8, Seasons = fall, SeedPrice = 90, Price = 210 },
+            new() { Id = "salt_rice", Name = "Salt Rice", Days = 6, Regrow = 3, Seasons = [Season.Spring, Season.Summer], SeedPrice = 90, Price = 120 },
+            new() { Id = "ember_pepper", Name = "Ember Pepper", Days = 7, Regrow = 3, Seasons = [Season.Summer, Season.Fall], SeedPrice = 110, Price = 150 },
+            new() { Id = "frost_turnip", Name = "Frost Turnip", Days = 5, Seasons = [Season.Winter], SeedPrice = 80, Price = 170 },
             new() { Id = "glimmerberry", Name = "Glimmerberry", Days = 8, Regrow = 3, Seasons = [Season.Winter], SeedPrice = 120, Price = 65 },
             // Cross-bred flowers come up ripe where two others bloom side by side, and have no seed.
             new() { Id = "flame_tulip", Name = "Flame Tulip", Days = 5, Seasons = spring, SeedPrice = 0, Price = 220, Parents = ["tulip", "poppy"] },
@@ -407,6 +428,7 @@ internal sealed partial class Catalog : ICatalog
             Add(id + "_1", "Copper " + name, ItemKind.Tool);
             Add(id + "_2", "Iron " + name, ItemKind.Tool);
             Add(id + "_3", "Gold " + name, ItemKind.Tool);
+            Add(id + "_4", "Mythril " + name, ItemKind.Tool);
         }
 
         foreach (CropInfo crop in Crops.Values)
@@ -447,6 +469,16 @@ internal sealed partial class Catalog : ICatalog
         Add("croc_hide", "Croc Hide", ItemKind.Resource, 70);
         Add("cinder_core", "Cinder Core", ItemKind.Resource, 260);
         Add("rime_shard", "Rime Shard", ItemKind.Resource, 190);
+        Add("captains_spyglass", "Captain's Spyglass", ItemKind.Resource, 1400);
+        Add("kraken_ink", "Kraken Ink", ItemKind.Resource, 600);
+        Add("ghost_lantern", "Ghost Lantern", ItemKind.Resource, 700);
+        Add("ship_in_bottle", "Ship in a Bottle", ItemKind.Resource, 1200);
+        Add("croc_crown", "Croc King's Crown", ItemKind.Resource, 1500);
+        Add("titan_heart", "Titan's Heart", ItemKind.Resource, 1900);
+        Add("rime_crown", "Rime Tyrant's Crown", ItemKind.Resource, 2300);
+        Add("colossus_core", "Colossus Core", ItemKind.Resource, 2000);
+        Add("sentinel_eye", "Sentinel's Eye", ItemKind.Resource, 2200);
+        Add("warden_sigil", "Warden's Sigil", ItemKind.Resource, 3200);
         Add("frost_plate", "Frost Plate", ItemKind.Resource, 1100);
         Add("slime_gel", "Slime Gel", ItemKind.Resource, 8);
         Add("bat_wing", "Bat Wing", ItemKind.Resource, 15);
@@ -635,9 +667,13 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "lemon", Seasons = [Season.Winter] },
             new() { Id = "olive", Seasons = [Season.Fall] },
             new() { Id = "tea", Seasons = [Season.Spring, Season.Summer, Season.Fall] },
+            new() { Id = "lime", Seasons = [Season.Spring] },
+            new() { Id = "mango", Seasons = [Season.Summer] },
+            new() { Id = "dragonfruit", Seasons = [Season.Fall] },
+            new() { Id = "ice_pear", Seasons = [Season.Winter] },
         }.ToDictionary(fruit => fruit.Id);
 
-        foreach ((string id, string name, int price) in (ReadOnlySpan<(string, string, int)>)[("cherry", "Cherry", 80), ("peach", "Peach", 120), ("orange", "Orange", 100), ("apple", "Apple", 100), ("apricot", "Apricot", 90), ("plum", "Plum", 95), ("pomegranate", "Pomegranate", 140), ("lemon", "Lemon", 90), ("olive", "Olive", 85), ("pear", "Pear", 105), ("fig", "Fig", 115)])
+        foreach ((string id, string name, int price) in (ReadOnlySpan<(string, string, int)>)[("cherry", "Cherry", 80), ("peach", "Peach", 120), ("orange", "Orange", 100), ("apple", "Apple", 100), ("apricot", "Apricot", 90), ("plum", "Plum", 95), ("pomegranate", "Pomegranate", 140), ("lemon", "Lemon", 90), ("olive", "Olive", 85), ("pear", "Pear", 105), ("fig", "Fig", 115), ("lime", "Lime", 90), ("mango", "Mango", 130), ("dragonfruit", "Dragonfruit", 170), ("ice_pear", "Ice Pear", 150)])
         {
             Add(id, name, ItemKind.Produce, price, 25, 10);
             Add(id + "_sapling", name + " Sapling", ItemKind.Sapling, price * 3);
@@ -679,7 +715,7 @@ internal sealed partial class Catalog : ICatalog
             Preserve(fruit, "jam", "Jam", "preserves_jar", 200, 50, 2, 40);
         }
 
-        foreach (string vegetable in (string[])["parsnip", "potato", "cauliflower", "tomato", "corn", "pumpkin", "radish", "pepper", "eggplant", "frost_cabbage", "winterroot", "garlic", "carrot", "onion", "beet", "kale", "cucumber", "yam", "leek", "zucchini", "turnip", "snow_pea", "artichoke", "lettuce", "asparagus", "broccoli", "brussels_sprout", "ember_chili", "silver_bean", "gear_gourd"])
+        foreach (string vegetable in (string[])["salt_rice", "ember_pepper", "frost_turnip", "parsnip", "potato", "cauliflower", "tomato", "corn", "pumpkin", "radish", "pepper", "eggplant", "frost_cabbage", "winterroot", "garlic", "carrot", "onion", "beet", "kale", "cucumber", "yam", "leek", "zucchini", "turnip", "snow_pea", "artichoke", "lettuce", "asparagus", "broccoli", "brussels_sprout", "ember_chili", "silver_bean", "gear_gourd"])
         {
             Preserve(vegetable, "juice", "Juice", "keg", 225, 0, 2, 45);
             Preserve(vegetable, "pickles", "Pickles", "preserves_jar", 200, 50, 2, 30);
@@ -770,6 +806,9 @@ internal sealed partial class Catalog : ICatalog
         Add("bomb", "Bomb", ItemKind.Special, 25, supply: true);
 
         Add("ruby_ring", "Ruby Ring", ItemKind.Ring, 420);
+        Add("ember_ring", "Ember Ring", ItemKind.Ring, 800);
+        Add("frost_ring", "Frost Ring", ItemKind.Ring, 900);
+        Add("abyss_ring", "Abyss Ring", ItemKind.Ring, 1500);
         Add("topaz_ring", "Topaz Ring", ItemKind.Ring, 150);
         Add("amethyst_ring", "Amethyst Ring", ItemKind.Ring, 160);
         Add("emerald_ring", "Emerald Ring", ItemKind.Ring, 360);
@@ -1036,10 +1075,20 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "gearfin", Waters = ["vault"], Seasons = all, Length = 24, Difficulty = 44, Weight = 18 },
             new() { Id = "lamp_eel", Waters = ["vault"], Seasons = all, Length = 90, Difficulty = 66, Weight = 9 },
             new() { Id = "brass_coelacanth", Waters = ["vault"], Seasons = all, Length = 180, Difficulty = 92, Weight = 1, Legendary = true },
-            new() { Id = "old_boot", Waters = ["settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak", "headland", "hollow", "vault", "skyholm"], Seasons = all, Length = 30, Difficulty = 5, Weight = 3 },
+            new() { Id = "cutlass_fish", Waters = ["corsair"], Seasons = all, Length = 70, Difficulty = 55, Weight = 20 },
+            new() { Id = "armored_gar", Waters = ["mangrove"], Seasons = warm, Length = 110, Difficulty = 62, Weight = 14 },
+            new() { Id = "magma_eel", Waters = ["cinder"], Seasons = all, Length = 120, Difficulty = 75, Weight = 10 },
+            new() { Id = "rime_cod", Waters = ["glacier"], Seasons = all, Length = 90, Difficulty = 60, Weight = 20 },
+            new() { Id = "deep_squid", Waters = ["sea"], Seasons = all, Length = 100, Difficulty = 70, Weight = 14 },
+            new() { Id = "old_boot", Waters = ["corsair", "mangrove", "cinder", "glacier", "sea", "settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak", "headland", "hollow", "vault", "skyholm"], Seasons = all, Length = 30, Difficulty = 5, Weight = 3 },
         ];
 
         Add("ore_loach", "Ore Loach", ItemKind.Fish, 50, 10, 5);
+        Add("cutlass_fish", "Cutlass Fish", ItemKind.Fish, 140, 15, 8);
+        Add("armored_gar", "Armored Gar", ItemKind.Fish, 170, 15, 8);
+        Add("magma_eel", "Magma Eel", ItemKind.Fish, 230, 20, 10);
+        Add("rime_cod", "Rime Cod", ItemKind.Fish, 190, 15, 8);
+        Add("deep_squid", "Deep Squid", ItemKind.Fish, 260, 20, 10);
         Add("moat_chub", "Moat Chub", ItemKind.Fish, 60, 12, 6);
         Add("gloom_tench", "Gloom Tench", ItemKind.Fish, 210, 20, 10);
         Add("ironjaw", "Old Ironjaw", ItemKind.Fish, 800, 40, 20);
@@ -1143,6 +1192,27 @@ internal sealed partial class Catalog : ICatalog
         Add("oilskin_hat", "Oilskin Hat", ItemKind.Hat);
         Add("keeper_cap", "Keeper's Cap", ItemKind.Hat);
         Add("sea_boots", "Sea Boots", ItemKind.Boots, 420);
+        Add("buccaneer_coat", "Buccaneer's Coat", ItemKind.Armor, 900);
+        Add("crocskin_vest", "Crocskin Vest", ItemKind.Armor, 1000);
+        Add("cinder_plate", "Cinder Plate", ItemKind.Armor, 2400);
+        Add("frost_mail", "Frost Mail", ItemKind.Armor, 2800);
+        Add("mythril_hauberk", "Mythril Hauberk", ItemKind.Armor, 5000);
+        Add("captain_tricorn", "Captain's Tricorn", ItemKind.Hat);
+        Add("croc_hat", "Crocskin Hat", ItemKind.Hat);
+        Add("ember_hood", "Ember Hood", ItemKind.Hat);
+        Add("snow_hood", "Snow Hood", ItemKind.Hat);
+        Add("quartermaster_cap", "Quartermaster's Cap", ItemKind.Hat);
+        Add("surgeon_cap", "Surgeon's Cap", ItemKind.Hat);
+        Add("privateer_bicorne", "Privateer's Bicorne", ItemKind.Hat);
+        Add("reed_hat", "Reed Hat", ItemKind.Hat);
+        Add("bog_hood", "Bog Hood", ItemKind.Hat);
+        Add("hide_cap", "Hide Trader's Cap", ItemKind.Hat);
+        Add("vent_mask", "Vent Warden's Mask", ItemKind.Hat);
+        Add("kiln_cap", "Kiln Cap", ItemKind.Hat);
+        Add("ash_veil", "Ash Veil", ItemKind.Hat);
+        Add("trapper_hat", "Trapper's Hat", ItemKind.Hat);
+        Add("fisher_beanie", "Ice Fisher's Beanie", ItemKind.Hat);
+        Add("snow_circlet", "Snow Circlet", ItemKind.Hat);
         Add("harbor_lamp", "Harbor Lamp", ItemKind.Placeable, 80);
         Add("buoy", "Painted Buoy", ItemKind.Placeable, 40);
         Add("anchor", "Old Anchor", ItemKind.Placeable, 70);
@@ -1583,6 +1653,9 @@ internal sealed partial class Catalog : ICatalog
             new() { Output = "steel_plate", Count = 2, Ingredients = Cost(("steel_bar", 3), ("coal", 3)), Teacher = "bram", Home = 2 },
             new() { Output = "frost_bar", Ingredients = Cost(("frost_ore", 5), ("steel_bar", 1), ("coal", 3)), Teacher = "bram", Home = 2 },
             new() { Output = "mythril_bar", Ingredients = Cost(("mythril_ore", 6), ("coal", 6), ("cinder_core", 1)), Teacher = "bram", Home = 2 },
+            new() { Output = "ember_ring", Ingredients = Cost(("steel_plate", 1), ("fire_opal", 1), ("cinder_core", 1)), Teacher = "bram", Home = 2 },
+            new() { Output = "frost_ring", Ingredients = Cost(("frost_plate", 1), ("diamond", 1)), Teacher = "bram", Home = 2 },
+            new() { Output = "abyss_ring", Ingredients = Cost(("mythril_plate", 1), ("sentinel_eye", 1), ("rime_shard", 2)), Teacher = "bram", Home = 3 },
             new() { Output = "mythril_plate", Count = 2, Ingredients = Cost(("mythril_bar", 3), ("frost_plate", 1), ("coal", 4)), Teacher = "bram", Home = 3 },
             new() { Output = "frost_plate", Count = 2, Ingredients = Cost(("frost_bar", 3), ("steel_plate", 1), ("coal", 3)), Teacher = "bram", Home = 3 },
             new() { Output = "bait", Count = 5, Ingredients = Cost(("slime_gel", 1), ("fiber", 2)), Teacher = "finn" },
@@ -1702,6 +1775,11 @@ internal sealed partial class Catalog : ICatalog
             new() { Output = "leather_boots", Ingredients = Cost(("boar_hide", 4), ("fiber", 10)), Teacher = "sable" },
             new() { Output = "springheel_boots", Ingredients = Cost(("toad_skin", 5), ("cloth", 1)), Teacher = "elowen" },
             new() { Output = "ember_boots", Ingredients = Cost(("ember_shard", 6), ("iron_bar", 3)), Teacher = "bram", Home = 1 },
+            new() { Output = "buccaneer_coat", Ingredients = Cost(("cloth", 2), ("ancient_coin", 12), ("iron_bar", 3), ("captains_spyglass", 1)), Teacher = "bram", Home = 2 },
+            new() { Output = "crocskin_vest", Ingredients = Cost(("croc_hide", 14), ("boar_hide", 4), ("iron_bar", 3), ("croc_crown", 1)), Teacher = "bram", Home = 2 },
+            new() { Output = "cinder_plate", Ingredients = Cost(("steel_plate", 3), ("obsidian", 8), ("cinder_core", 3), ("titan_heart", 1)), Teacher = "bram", Home = 2 },
+            new() { Output = "frost_mail", Ingredients = Cost(("frost_plate", 3), ("yeti_fur", 8), ("rime_crown", 1)), Teacher = "bram", Home = 3 },
+            new() { Output = "mythril_hauberk", Ingredients = Cost(("mythril_plate", 3), ("frost_plate", 1), ("warden_sigil", 1)), Teacher = "bram", Home = 3 },
             new() { Output = "wyrmscale_boots", Ingredients = Cost(("wyrm_scale", 1), ("golem_core", 1), ("gold_bar", 2)), Teacher = "bram", Home = 2 },
             new() { Output = "cactus_salad", Ingredients = Cost(("cactus_fruit", 2), ("mint_herb", 1)), Teacher = "juniper" },
             new() { Output = "sunfruit_tart", Ingredients = Cost(("sunfruit", 1), ("wheat", 2), ("egg", 1)), Teacher = "juniper" },
@@ -1832,6 +1910,17 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "petrel", Name = "Storm Petrel", Health = 60, Damage = 14, Speed = 3.2f, Drops = Loot(("petrel_feather", 0.7f), ("gannet_egg", 0.15f)) },
             new() { Id = "buccaneer", Name = "Buccaneer", Health = 140, Damage = 22, Speed = 2f, Move = EnemyMove.Charge, Drops = Loot(("bone", 0.5f), ("ancient_coin", 0.2f), ("sea_salt", 0.3f), ("iron_ore", 0.3f)) },
             new() { Id = "bog_croc", Name = "Bog Croc", Health = 210, Damage = 26, Speed = 2.2f, Move = EnemyMove.Pounce, Drops = Loot(("croc_hide", 0.7f), ("toad_skin", 0.2f)) },
+            new() { Id = "corsair_captain", Name = "Captain Blacktide", Health = 520, Damage = 30, Speed = 2f, Move = EnemyMove.Charge, Drops = Loot(("ancient_coin", 1f), ("gold_bar", 1f), ("sea_salt", 0.5f)) },
+            new() { Id = "croc_king", Name = "Croc King", Health = 700, Damage = 34, Speed = 1.8f, Move = EnemyMove.Pounce, Drops = Loot(("croc_hide", 1f), ("toad_skin", 0.6f)) },
+            new() { Id = "cinder_titan", Name = "Cinder Titan", Health = 900, Damage = 38, Speed = 1.2f, Move = EnemyMove.Slam, Drops = Loot(("cinder_core", 1f), ("obsidian", 1f), ("fire_opal", 0.5f)) },
+            new() { Id = "rime_tyrant", Name = "Rime Tyrant", Health = 1000, Damage = 40, Speed = 1.4f, Move = EnemyMove.Spit, Shot = "snow", Volley = 3, Drops = Loot(("rime_shard", 1f), ("frost_ore", 1f)) },
+            new() { Id = "ember_colossus", Name = "Ember Colossus", Health = 1100, Damage = 42, Speed = 1f, Move = EnemyMove.Slam, Drops = Loot(("cinder_core", 1f), ("mythril_ore", 1f), ("diamond", 0.6f)) },
+            new() { Id = "rime_sentinel", Name = "Rime Sentinel", Health = 1300, Damage = 46, Speed = 1.1f, Move = EnemyMove.Spit, Shot = "snow", Volley = 2, Drops = Loot(("rime_shard", 1f), ("mythril_ore", 1f)) },
+            new() { Id = "abyss_warden", Name = "Abyss Warden", Health = 1600, Damage = 52, Speed = 1.8f, Move = EnemyMove.Spit, Shot = "ember", Volley = 3, Drops = Loot(("mythril_ore", 1f), ("diamond", 1f)) },
+            new() { Id = "kraken", Name = "Kraken", Health = 900, Damage = 40, Speed = 1.6f, Move = EnemyMove.Slam, Drops = Loot(("kraken_ink", 1f), ("pearl", 0.8f), ("ship_in_bottle", 0.3f)) },
+            new() { Id = "ghost_ship", Name = "Ghost Ship", Health = 420, Damage = 32, Speed = 2.6f, Move = EnemyMove.Charge, Drops = Loot(("ghost_lantern", 0.8f), ("ancient_coin", 0.6f), ("ship_in_bottle", 0.1f)) },
+            new() { Id = "sea_serpent", Name = "Sea Serpent", Health = 160, Damage = 26, Speed = 2.2f, Move = EnemyMove.Charge, Drops = Loot(("sea_salt", 0.5f), ("pearl", 0.15f)) },
+            new() { Id = "raider", Name = "Raider", Health = 120, Damage = 20, Speed = 2f, Move = EnemyMove.Spit, Shot = "ember", Drops = Loot(("ancient_coin", 0.4f), ("rope", 0.3f)) },
             new() { Id = "rime_wraith", Name = "Rime Wraith", Health = 170, Damage = 28, Speed = 2.3f, Move = EnemyMove.Spit, Shot = "snow", Drops = Loot(("rime_shard", 0.5f), ("wisp_dust", 0.4f)) },
             new() { Id = "drowned", Name = "Drowned Sailor", Health = 150, Damage = 21, Speed = 1.4f, Drops = Loot(("barnacle", 0.7f), ("sea_salt", 0.4f), ("lamp_oil", 0.1f)) },
             new() { Id = "wrackling", Name = "Wrackling", Health = 125, Damage = 18, Speed = 1.7f, Drops = Loot(("sea_salt", 0.6f), ("barnacle", 0.4f), ("moonstone", 0.03f)) },
@@ -2065,6 +2154,8 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "pump", Name = "Steam Pump", Villager = "finn", Studies = ["bellows"], Gold = 3000, Days = 2, Materials = Cost(("pressure_valve", 4), ("piston_rod", 2), ("brass_bar", 5), ("beam", 25), ("steel_plate", 3)), Boon = "Waters every tilled bed on the farm each morning, and drains the sixth floor of the Undervault.", Thanks = "I know water, and this thing knows it better. Your beds will never go thirsty, and the low floors are dry." },
             new() { Id = "boiler", Name = "Boiler House", Villager = "orrin", Studies = ["hearth"], Gold = 4000, Days = 3, Materials = Cost(("pressure_valve", 5), ("piston_rod", 3), ("brass_bar", 5), ("brick", 150), ("slab", 40), ("steel_plate", 4)), Boon = "Warm pipes run under the fields: out of doors, no crop rests for the season, and any seed may be sown.", Thanks = "Stone I have laid all my life, but never stone that was warm underfoot. Plant what you like." },
             new() { Id = "tower", Name = "Clockwork Tower", Villager = "cassius", Studies = ["escapement"], Gold = 5000, Days = 3, Materials = Cost(("brass_cog", 20), ("coil_spring", 10), ("piston_rod", 4), ("beam", 40), ("steel_plate", 6), ("frost_bar", 6)), Boon = "Every machine on the farm finishes a day sooner, though never in less than one.", Thanks = "It strikes true. The Aurel measured time far more finely than we do, and now so may we." },
+            new() { Id = "lift", Name = "Deep Lift", Villager = "bram", Studies = [], Gold = 12000, Days = 3, Materials = Cost(("beam", 60), ("steel_plate", 12), ("mythril_bar", 8), ("coal", 80)), Boon = "A cage down the mine to any fifth floor already reached.", Thanks = "She runs on a cable of my own twisting. Press the lever and mind your hat on the way down." },
+            new() { Id = "harbor", Name = "Harbor Office", Villager = "halvard", Studies = [], Gold = 8000, Days = 3, Materials = Cost(("beam", 80), ("rope", 100), ("steel_plate", 10), ("frost_plate", 6)), Boon = "Refits the ships and sends them out on trade runs with a crew.", Thanks = "A proper office, with a proper lamp. Now the ships can be sent out and a log kept. That is all, and it is a lot." },
             new() { Id = "airship", Name = "The Skylark", Villager = "rowan", Studies = ["envelope", "helm", "orrery"], Gold = 10000, Days = 4, Materials = Cost(("aurel_heart", 1), ("aether_cell", 4), ("logic_drum", 3), ("cloth", 6), ("wood", 200), ("beam", 60), ("rope", 40), ("frost_bar", 8), ("frost_plate", 4)), Boon = "The settlement's own airship, which flies home every seventh morning with gold and goods in her hold.", Thanks = "I have built a great many roofs and never one that floated. Look up, neighbor. She is ours, and her lift balloon will carry you up to the floating isles of Skyholm from the mast." },
         ];
 
@@ -2252,7 +2343,7 @@ internal sealed partial class Catalog : ICatalog
         HashSet<string> poured = ["milk", "large_milk", "goat_milk", "yak_milk", "ale", "pale_ale", "coffee_cup", "green_tea", "lemonade", "pineapple_smoothie", "yuzu_tea", "butter_tea", "health_potion", "energy_tonic", "winter_tonic"];
         Drinks = items.Where(item => item.Kind == ItemKind.Brew || item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id.StartsWith("juice_", StringComparison.Ordinal)).Select(item => item.Id).Concat(poured).ToHashSet();
 
-        Villagers = BuildVillagers();
+        Villagers = [.. BuildVillagers(), .. IslanderVillagers()];
         Errands =
         [
             new() { Villager = "rowan", Title = "A Proper Frame", Hat = "carpenters_cap", Ask = "I want to frame one house in this valley the old way. Bring me timber, stone and a little copper for the pins?", Thanks = "Would you look at that joint. Here, a carpenter should not go bareheaded.", Needs = Cost(("wood", 100), ("stone", 50), ("copper_bar", 2)) },
@@ -2300,6 +2391,19 @@ internal sealed partial class Catalog : ICatalog
             Goal("births", "New Arrivals", "Raise 8 young ones on the farm", "births", 8, 1500),
             Goal("depth", "Spelunker", "Reach mine floor 10", "depth", 10, 800),
             Goal("depth_big", "Into the Deep", "Reach mine floor 20", "depth", 20, 2500),
+            Goal("depth_abyss", "Deep Delver", "Reach mine floor 50", "depth", 50, 5000),
+            Goal("hulls", "Ship's Captain", "Raise all four hulls at the coast", "hulls", 4, 3000),
+            Goal("islands", "Island Hopper", "Set foot on all four far islands", "islands", 4, 3000),
+            Goal("docks", "Sea Dog", "Reach the dock of every far island from the open sea", "docks", 4, 2500),
+            Goal("outposts", "Outpost Builder", "Raise the hall of every far island's outpost", "outposts", 4, 3000),
+            Goal("islanders", "Island Neighbors", "Have every islander move in", "islanders", 12, 4000),
+            Goal("bosses", "Boss Hunter", "Fell all seven bosses of the islands and the deep", "bosses", 7, 8000),
+            Goal("mythril_tools", "Mythril Smith", "Upgrade all six tools to mythril", "mythril_tools", 6, 6000),
+            Goal("runs", "Shipping Magnate", "Bring ten trade runs home", "runs", 10, 3000),
+            Goal("kraken", "Kraken Slayer", "Fell the kraken of the open sea", "slain_kraken", 1, 5000),
+            Goal("ghost_ship", "Ghost Hunter", "Sink a ghost ship", "slain_ghost_ship", 1, 3000),
+            Goal("admiral", "Admiral", "Refit the ships to their finest", "ship_level", 4, 6000),
+            Goal("bounties", "Bounty Hunter", "Claim 10 weekly bounties", "bounties", 10, 3000),
             Goal("wyrm", "Wyrmslayer", "Fell a cave wyrm", "slain_wyrm", 1, 2000),
             Goal("yeti", "Snowbound", "Fell 10 yetis", "slain_yeti", 10, 2000),
             Goal("pearls", "Pearl Diver", "Bring up 10 sea pearls between you", "pearls", 10, 2000),
@@ -2313,7 +2417,7 @@ internal sealed partial class Catalog : ICatalog
             Goal("studies", "Draughtsman", "Sketch all nine machines of the Aurel", "studies", 9, 1500),
             Goal("flights", "Skyfarer", "See the airship home eight times", "flights", 8, 3000),
             Goal("updrafts", "Windborne", "Ride forty updrafts on Skyholm", "updrafts", 40, 1200),
-            Goal("great_works", "City of Brass", "Build all seven great works", "great_works", 7, 5000),
+            Goal("great_works", "City of Brass", "Build all nine great works", "great_works", 9, 5000),
             Goal("vehicles", "Full Steam", "Have all four steam vehicles built", "vehicles", 4, 4000),
             Goal("balloons", "Cloud Fisher", "Catch 20 weather balloons from the gyrocopter", "balloons", 20, 2000),
             Goal("artisan", "Artisan", "Collect 50 goods from machines", "artisan", 50, 800),
@@ -2394,6 +2498,15 @@ internal sealed partial class Catalog : ICatalog
             Goal("voyages", "Full Sail", "Send a bark boat its farthest, in a gale", "voyages", 1, 300),
         ];
 
+        Recruits = [.. Recruits, .. IslanderRecruits()];
+        Upgrades = [.. Upgrades, .. IslanderUpgrades()];
+        Tasks = [.. Tasks, .. IslanderTasks()];
+        Errands = [.. Errands, .. IslanderErrands()];
+        Companions = [.. Companions, .. IslanderCompanions()];
+        Keepsakes = [.. Keepsakes, .. IslanderKeepsakes()];
+        Chores = [.. Chores, .. IslanderChores()];
+        Kindnesses = [.. Kindnesses, .. IslanderKindnesses()];
+        Chats = [.. Chats, .. IslanderChats()];
         Plays = AllPlays();
         plays = Plays.ToDictionary(play => play.Id);
     }
@@ -2894,14 +3007,14 @@ internal sealed partial class Catalog : ICatalog
         new() { Id = "forest", Name = "The Deep Woods", Short = "Woodland", Hint = "Somewhere the trees close in to the west.", Admirers = ["elowen", "rowan"] },
         new() { Id = "river", Name = "The River Bend", Short = "River", Hint = "Follow the water south of the farm.", Admirers = ["finn", "lark"] },
         new() { Id = "ruins", Name = "The Old Stones", Short = "Ruins", Hint = "Where somebody built long ago.", Admirers = ["cassius"] },
-        new() { Id = "coast", Name = "The Shore", Short = "Shore", Hint = "Past the end of the river, where the sand starts.", Admirers = ["finn", "halvard"] },
+        new() { Id = "coast", Name = "The Shore", Short = "Shore", Hint = "Past the end of the river, where the sand starts.", Admirers = ["finn", "halvard", "mags", "tobias"] },
         new() { Id = "highlands", Name = "The High Meadows", Short = "Highland", Hint = "Up where the grass is thin and the air is too.", Admirers = ["orrin", "bram"] },
-        new() { Id = "marsh", Name = "The Marsh", Short = "Marsh", Hint = "Where the ground will not make up its mind.", Admirers = ["odile"] },
+        new() { Id = "marsh", Name = "The Marsh", Short = "Marsh", Hint = "Where the ground will not make up its mind.", Admirers = ["odile", "brindle", "fenna"] },
         new() { Id = "dunes", Name = "The Dunes", Short = "Dune", Hint = "Far off, where it never snows.", Admirers = ["samira"] },
-        new() { Id = "isle", Name = "Gull Isle", Short = "Gull Isle", Hint = "Across the water from the shore.", Admirers = ["tamsin"] },
-        new() { Id = "frostpeak", Name = "Frostpeak", Short = "Frostpeak", Hint = "Above the high meadows, where winter stays.", Admirers = ["sable", "ione"] },
-        new() { Id = "headland", Name = "Gannet Head", Short = "Headland", Hint = "Where a lamp looks out to sea.", Admirers = ["halvard", "ione"] },
-        new() { Id = "hollow", Name = "The Steaming Hollow", Short = "Hollow", Hint = "Where the ground breathes warm.", Admirers = ["yarrow"] },
+        new() { Id = "isle", Name = "Gull Isle", Short = "Gull Isle", Hint = "Across the water from the shore.", Admirers = ["tamsin", "ottoline"] },
+        new() { Id = "frostpeak", Name = "Frostpeak", Short = "Frostpeak", Hint = "Above the high meadows, where winter stays.", Admirers = ["sable", "ione", "brisa", "ivar", "hilde"] },
+        new() { Id = "headland", Name = "Gannet Head", Short = "Headland", Hint = "Where a lamp looks out to sea.", Admirers = ["halvard", "ione", "isolde"] },
+        new() { Id = "hollow", Name = "The Steaming Hollow", Short = "Hollow", Hint = "Where the ground breathes warm.", Admirers = ["yarrow", "soot", "varga", "pyra"] },
         new() { Id = "home", Name = "By the Hearth", Short = "Hearth", Hint = "Some views are under your own roof.", Indoors = true, Admirers = ["juniper", "wren"] },
         new() { Id = "greenhouse", Name = "Under Glass", Short = "Glasshouse", Hint = "Where things grow whatever the weather.", Indoors = true, Admirers = ["teasel", "marigold"] },
     ];

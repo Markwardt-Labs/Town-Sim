@@ -87,6 +87,12 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the mail, newest last.</summary>
     public List<Letter> Letters { get; set; } = [];
 
+    /// <summary>Gets or sets the trade runs the fleet is out on.</summary>
+    public List<ShipRun> Runs { get; set; } = [];
+
+    /// <summary>Gets or sets the identifiers of what the open sea holds today.</summary>
+    public List<string> SeaToday { get; set; } = [];
+
     /// <summary>Gets or sets what has happened, newest last, for the storyteller to read.</summary>
     public List<string> Journal { get; set; } = [];
 

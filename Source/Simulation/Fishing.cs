@@ -147,7 +147,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         player.ActivitySeconds = reelSeconds;
 
         // A better rod, and Finn's advice, make the fight easier.
-        int tier = player.Held is "rod_1" ? 1 : player.Held is "rod_2" ? 2 : player.Held is "rod_3" ? 3 : 0;
+        int tier = player.Held is "rod_1" ? 1 : player.Held is "rod_2" ? 2 : player.Held is "rod_3" ? 3 : player.Held is "rod_4" ? 4 : 0;
         int calm = player.ActiveBuff(context.State.Minutes) == BuffKind.Angler ? 15 : 0;
         int tides = context.State.World.Boons.Contains("tides") ? 10 : 0;
         int steadied = player.Tackle == "cork_bobber" ? 12 : 0;
@@ -203,6 +203,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         if (fish != "old_boot")
         {
             context.State.World.Count("fish", pair ? 2 : 1);
+            context.State.World.Count("caught_" + fish, pair ? 2 : 1);
 
             if (context.State.AreaOf(player) == "headland")
             {

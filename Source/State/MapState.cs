@@ -584,6 +584,7 @@ internal static class MapStateExtensions
                 "mangrove" => "in Mangrove Reach",
                 "cinder" => "on the Cinder Isles",
                 "glacier" => "on the Glacier Floes",
+                "sea" => "at sea",
                 _ when area.IsMine => "in the mine",
                 _ when area.IsBarrow => "in the Sunken Barrow",
                 _ when area.IsVault => "in the Undervault",

@@ -362,7 +362,7 @@ Tamsin teaches most machines (the cask among them), Cassius the gem nursery, Mar
 | Cask | Wine, cheese, goat cheese, yak cheese, ale or pale ale into an aged one worth twice as much | 7 |
 | Drying rack | A grape into raisins, 2 of an orchard fruit (apple, cherry, peach, orange, apricot, plum, pear or fig) into dried fruit, 3 wild mushrooms or 2 glowcaps into dried mushrooms. Only a sunny day counts, and only out of doors | 2 |
 
-Marigold sells fruit saplings (orange, pomegranate, lemon and olive only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange, plum and fig in summer, apple, olive, pomegranate and pear in fall, lemon in winter, and the tea bush in spring, summer and fall. Unpicked fruit stays on the tree until it is picked, even after the season ends. The axe fells it. Outside winter a bee house within two tiles helps a fruit tree (not the tea bush) set a second fruit about one night in three.
+Marigold sells fruit saplings (orange, pomegranate, lemon and olive only in a hamlet or larger). Plant one on settlement grass or dirt with no tree on the eight tiles around it. It matures in 6 days, then bears a fruit a day, up to three, in its season: cherry and apricot in spring, peach, orange, plum and fig in summer, apple, olive, pomegranate and pear in fall, lemon in winter, and the tea bush in spring, summer and fall. Four more trees come only from the far islands' residents: the lime (spring, from Corsair Cove), the mango (summer, Mangrove Reach), the dragonfruit (fall, the Cinder Isles) and the ice pear (winter, the Glacier Floes); they are planted and tended at home like the rest. Unpicked fruit stays on the tree until it is picked, even after the season ends. The axe fells it. Outside winter a bee house within two tiles helps a fruit tree (not the tea bush) set a second fruit about one night in three.
 
 ## Slimes
 
@@ -538,7 +538,7 @@ Below floor 19 the ladder is shut until its shaft is cleared (see Obstacles), an
 
 ## The far islands
 
-A ship built on the coast's beach (see Obstacles) stays moored there. Interact with it to choose an island, and sail. Each island is a map of its own with a pier on its south shore, from which walking off the end brings you home. Beasts are set out fresh every morning with a champion among them, what is quarried or gathered grows back a little each day, chests are laid again a week after they are opened, and everyone is sent home at nightfall.
+A ship built on the coast's beach (see Obstacles) stays moored there. Interact with it and set sail for the open sea (see below). Each island is a map of its own with a pier on its south shore, from which walking off the end brings you back to its dock on the sea. Beasts are set out fresh every morning with a champion among them, what is quarried or gathered grows back a little each day, chests are laid again a week after they are opened, and everyone is sent home at nightfall.
 
 | Island | Ship | Land | Beasts | Finds |
 | --- | --- | --- | --- | --- |
@@ -548,6 +548,26 @@ A ship built on the coast's beach (see Obstacles) stays moored there. Interact w
 | The Glacier Floes | Icebreaker | Snow and ice, cliffs, spires and frozen pines | Yetis, frost wolves and rime wraiths | Hardwood, granite, frost ore, mythril seams, rime shards, diamonds |
 
 No snow ever falls at Corsair Cove, Mangrove Reach or the Cinder Isles, and the Glacier Floes are under snow in every season.
+
+Each island is built up from its **camp site** near the landing: interact with it to pay for the next of three levels (materials and gold, shown in the refusal). The first raises a waystone and a campfire, the second a hut and the third a hall. Three **islanders** wait at each island's outpost, met nowhere else: the first stands there from the start, the second appears once the camp is raised and the third once the hut is, and each can be asked to come to the valley once the outpost has reached their own level (the first at the camp, the second at the hut, the third at the hall). Talk to one to ask. They then appear on the message board like any neighbor, with a tent and supplies to be raised wherever you choose to put it (the wild land around the farm has room), move in when their tent stands, and from then on are full neighbors: friendship, gifts, favors, errands, scenes, a home to upgrade and a shop of what their island grows or makes. Once someone from an island lives here, word now and then comes from it with a share of its goods. Each island's goods include a sapling of its own fruit tree from the first islander, and a hat from the last. Having every islander move in is an achievement, and so is raising every hall. Once an island has been visited, the journal's far waters entry lists its outpost, its islanders and its boss, and a bestiary of everything that lives there and at sea.
+
+### Bosses
+
+Each island has a boss at its far end, and the mine has one on floors 25, 35 and 50. Captain Blacktide lairs at Corsair Cove, the Croc King at Mangrove Reach, the Cinder Titan on the Cinder Isles, the Rime Tyrant on the Glacier Floes, the Ember Colossus on floor 25, the Rime Sentinel on floor 35 and the Abyss Warden on floor 50. A fallen boss pays a purse, gives everyone who stood against it a trophy (once), and is back a week later. The trophies are needed for mythril tools and rings (see Tools and Rings).
+
+### Heat, cold and dark
+
+The Cinder Isles and mine floors 20 to 29 scorch, the Glacier Floes and floors 30 to 39 freeze, and floors from 40 are dark. Every few seconds anyone there without the matching ring (ember, frost or abyss) loses energy, then health down to a floor. Bram teaches the rings, made from island finds; the abyss ring also needs the Rime Sentinel's eye.
+
+### The open sea
+
+Setting sail from the ship takes you aboard it at the home port of a sea of reefs, sandbars and wrecks. You steer the ship like a rowboat; it needs no rowboat in the pack. Any weapon you use fires a broadside that reaches about five tiles in a cone, and each refit makes the ship faster (12% a level), its broadside stronger and the blows it takes lighter (8% a level, from the first). Step ashore at a sandbar or dock as from a boat, and the mount key takes you aboard again. Sea serpents and raiders roam it and flotsam drifts on the water; sandbars hold chests and wrecks (salvaged once a week), and a drift isle rises somewhere new each week with three chests and a champion raider. Each island has a dock on the sea. Reaching it opens fast passage to that island from the ship, and trade runs to it from the harbor office.
+
+Every morning two meetings are laid out on the sea, and the chart lists them: a **kraken** (once the ships have had a refit; it slams everything round it and leaves kraken ink), a **ghost ship** (charges, and leaves a ghost lantern), a **rival fleet** (a champion raider and four more), a **merchant ship** (come alongside and trade for rope, salt, pearls and island goods) or a **whirlpool** (it draws a ship in and wears the crew down near its eye, where a ship in a bottle floats; bigger ships pull free more easily).
+
+### The harbor office and the deep lift
+
+The Harbor Office (a great work, see Workshop) refits the ships in four levels (the last wants kraken ink and ghost lanterns), sends a ship with the cunningest villager on a two day trade run to a docked island (300g in provisions; gold and island goods come back by post) and posts three bounties each week. The Deep Lift (a great work) rides down to any fifth floor of the mine already reached.
 
 ## The warden's arena
 
@@ -605,6 +625,8 @@ Once Tamsin lives here, build the **tinker's workshop** (1200g, 80 wood, 40 ston
 | Steam pump | Finn | Bellows (4) | 3000g, 4 valves, 2 piston rods, 5 brass bars | 2 | Waters the farm's tilled beds each morning, and opens floors below 6 |
 | Boiler house | Orrin | Hearth (5) | 4000g, 5 valves, 3 piston rods, 5 brass bars, 150 stone | 3 | Outdoor crops ignore the season, and any seed may be sown |
 | Clockwork tower | Cassius | Escapement (6) | 5000g, 20 cogs, 10 springs, 4 piston rods | 3 | Machines finish a day sooner (never under one) |
+| Deep Lift | Bram | None | 12000g, 60 beams, 12 steel plates, 8 mythril bars, 80 coal | 3 | A cage down the mine to any fifth floor already reached |
+| Harbor Office | Halvard | None | 8000g, 80 beams, 100 rope, 10 steel plates, 6 frost plates | 3 | Ship refits, trade runs and weekly bounties |
 | The Skylark, an airship | Rowan | Sky-bag (7), helm (8), orrery (9) | 10000g, 1 Aurel heart, 4 aether cells, 3 thinking drums, 6 cloth, 200 wood | 4 | Flies home every seventh morning with gold and goods by mail; comes with an aviator's cap |
 
 With the salvage, Bram smelts brass bars (4 scrap brass, 1 coal) and teaches piston boots. Tamsin teaches the clockwork sprinkler, gear lamp, clockwork bird, brass orrery and aviator's cap, and Orrin the steam fountain.
@@ -729,7 +751,7 @@ The aquarium and the terrarium (10 wood, 10 fiber, 1 copper bar, made at a workb
 
 Nothing eats or spoils a planted crop, and an empty bed stays tilled. A scarecrow is a decoration to stand at the end of the rows; interact with it while holding a hat to lend it yours, and empty handed to take the hat back (picking it up leaves the hat lying). A crop outside its season simply rests where it stands, without growing, and carries on when its season returns (indoors every crop is in season, and out of doors too once the boiler house is built).
 
-The blacksmith's shop upgrades tools: copper for 5 copper bars and 500g, then iron for 5 iron bars and 2000g, then gold for 5 gold bars and 5000g. Better tools cost less energy, the axe, pickaxe and sword hit harder, the hoe and watering can work a longer row and the rod makes fish easier. Nobody is sold a tool they already carry, upgraded or not.
+The blacksmith's shop upgrades tools: copper for 5 copper bars and 500g, then iron for 5 iron bars and 2000g, then gold for 5 gold bars and 5000g, then mythril for 5 mythril bars, 15000g and the trophy of a boss (the Croc King's crown for the hoe, the Rime Tyrant's for the watering can, the Cinder Titan's heart for the axe, the Ember Colossus's core for the pickaxe, the captain's spyglass for the rod and the Abyss Warden's sigil for the sword). Better tools cost less energy, the axe, pickaxe and sword hit harder, the hoe and watering can work a longer row and the rod makes fish easier. Nobody is sold a tool they already carry, upgraded or not.
 
 Bram teaches rings, each a gem set in a metal bar. Wear one from the pack; only one at a time.
 
@@ -744,6 +766,9 @@ Bram teaches rings, each a gem set in a metal bar. Wear one from the pack; only 
 | Star | 10 energy comes back as each evening begins |
 | Pearl | Swimming under the sea is almost as quick as walking |
 | Fire opal | Quenching lava costs no extra energy |
+| Ember | The heat of the Cinder Isles and mine floors 20 to 29 does not wear you down |
+| Frost | The cold of the Glacier Floes and mine floors 30 to 39 does not wear you down |
+| Abyss | The dark of mine floors 40 and below does not wear you down |
 
 Ione teaches the star ring, made from fallen stars. Cassius teaches the scarab ring (10 scarab shells, 1 gold bar) and the khopesh (1 king's seal, 2 gold bars, 3 spirit ash), both made at a workbench. Bram also teaches the fire opal ring (2 fire opals, 1 gold bar).
 
@@ -763,6 +788,17 @@ Boots are made at a workbench, mostly from what monsters leave behind. Wear a pa
 | Sea boots | 8 barnacle clusters, 6 petrel feathers, 1 cloth | Halvard | Faster walking, hurt 20% less |
 | Piston boots | 2 piston rods, 4 coil springs, 2 boar hide | Bram | Much faster walking, hurt 25% less |
 
+Armor is worn for the body, one piece beside the boots, a ring and a hat, and its share stacks with theirs, though together they never turn aside more than 60% of a blow. Bram makes each from an island's goods and the trophy of that island's boss.
+
+| Armor | Made from | Taught by | While worn |
+| --- | --- | --- | --- |
+| Buccaneer's coat | 2 cloth, 12 ancient coins, 3 iron bars, the captain's spyglass | Bram | Hurt 15% less |
+| Crocskin vest | 14 croc hide, 4 boar hide, 3 iron bars, the croc crown | Bram | Hurt 20% less |
+| Cinder plate | 3 steel plates, 8 obsidian, 3 cinder cores, the titan's heart | Bram | Hurt 28% less |
+| Frost mail | 3 frost plates, 8 yeti fur, the rime crown | Bram, once his home is fully upgraded | Hurt 30% less |
+| Mythril hauberk | 3 mythril plates, 1 frost plate, the warden's sigil | Bram, once his home is fully upgraded | Hurt 35% less |
+
+Four island hats, the captain's tricorn, crocskin hat, ember hood and snow hood, are sold by each island's last islander once they live here.
 ## Gem settings
 
 Once Bram has moved in, his shop also sets gems into your tools. A setting belongs to you and to a kind of tool, so it stays through upgrades. Each kind holds one, and setting another replaces it. A gem in the corner of a hotbar slot marks a tool that has one.

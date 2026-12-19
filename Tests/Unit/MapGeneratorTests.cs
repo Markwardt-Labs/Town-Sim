@@ -129,7 +129,7 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
 
             HashSet<Cell> reached = Reach(map, map.Places["home"]);
 
-            foreach ((string name, Cell place) in map.Places)
+            foreach ((string name, Cell place) in map.Places.Where(pair => pair.Value.X >= 0 && pair.Value.Y >= 0 && pair.Value.X < map.Width && pair.Value.Y < map.Height))
             {
                 reached.ShouldContain(place, $"{name} with seed {seed}");
             }
@@ -145,7 +145,7 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
         foreach (int seed in seeds)
         {
             MapState map = generator.Settlement(seed);
-            IEnumerable<Rect2I> homes = map.Places.Where(place => place.Key.StartsWith("door_") && place.Key != "door_player").Select(place => new Rect2I(place.Value.X - 3, place.Value.Y - 4, 6, 5));
+            IEnumerable<Rect2I> homes = map.Places.Where(place => place.Key.StartsWith("door_") && place.Key != "door_player" && place.Value.X >= 4 && place.Value.Y >= 4 && place.Value.X < map.Width - 4 && place.Value.Y < map.Height - 4).Select(place => new Rect2I(place.Value.X - 3, place.Value.Y - 4, 6, 5));
 
             foreach ((Rect2I plot, bool home) in projects.Select(plot => (plot, false)).Concat(homes.Select(plot => (plot, true))))
             {

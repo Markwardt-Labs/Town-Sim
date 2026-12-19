@@ -549,7 +549,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 Voyages(page, state);
                 break;
             case MenuPage.Chart:
-                Chart(page, state);
+                Chart(page, state, self);
+                break;
+            case MenuPage.Lift:
+                Lift(page, state);
+                break;
+            case MenuPage.Resident:
+                Resident(page, state, self);
                 break;
             case MenuPage.Expedition:
                 Expeditions(page, state);
@@ -700,7 +706,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').Append(self.Petals.Count).Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.TideFinds.Count).Append('|').Append(world.Birds.Count).Append('|').Append(world.Boons.Count);
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count).Append('|').Append(state.World.Books.Count);
         now.Append('|').Append(self.Outfit).Append(world.Dyes.Count).Append(world.Commission?.Given).Append('|').Append(self.Tackle).Append('|').Append(self.Appearance.Code).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append(world.PaintStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
-        now.Append('|').Append(self.Boots).Append('|').Append(world.Fish.Count).Append('|').Append(world.Records.Values.Sum(record => record.Length));
+        now.Append('|').Append(self.Boots).Append(self.Armor).Append('|').Append(world.Fish.Count).Append('|').Append(world.Records.Values.Sum(record => record.Length));
         now.Append('|').Append(state.Phase).Append(self.Energy < self.MaxEnergy || self.Health < self.MaxHealth);
         now.Append('|').Append(self.Health).Append('/').Append(self.Energy).Append('/').Append(self.MaxHealth).Append('/').Append(self.MaxEnergy).Append(self.Name);
         now.AppendJoin(',', state.Players.Values.Select(other => $"{other.Connected}{other.Activity is PlayerActivity.Downed}{other.Activity == PlayerActivity.Sleeping}"));
@@ -755,6 +761,17 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         // Sketches, works, rides and the airship's course all change what these pages offer.
+        if (Page == MenuPage.Resident)
+        {
+            now.Append('|').Append(world.Total("outpost_" + (services.Catalog.Villager(villager)?.Island ?? ""))).Append(world.Total("resident_" + villager));
+        }
+
+        if (Page is MenuPage.Chart or MenuPage.Lift)
+        {
+            now.Append('|').Append(world.Money).Append(world.Total("ship_level")).Append(world.Total("depth")).Append(world.Runs.Count).Append(world.Total("bounties")).Append(world.Total("docks"));
+            now.Append('|').AppendJoin(',', services.Catalog.Bounties.Select(bounty => world.Progress(bounty)));
+        }
+
         if (Page is MenuPage.Workshop or MenuPage.Voyage or MenuPage.Self)
         {
             now.Append('|').Append(world.Studies.Count).Append('|').Append(world.Works.Count).Append(world.Underway).Append(world.Voyage).Append(world.Total("airship_day")).Append('|').Append(world.Vehicles.Count).Append(self.Ride).Append(world.Liveries.Count).Append('|').AppendJoin(',', self.Paints.Select(paint => paint.Key + paint.Value));
@@ -780,7 +797,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (Page == MenuPage.Journal)
         {
             // A mission can change with a total that nothing else here shows, such as the wood gathered.
-            now.Append('|').Append(world.Total("hiders_found")).Append('|').AppendJoin(',', state.Villagers.Values.Select(other => other.Partner));
+            now.Append('|').Append(world.Total("hiders_found")).Append(world.Total("islands")).Append(world.Total("outposts")).Append(world.Total("residents")).Append(world.Totals.Where(total => total.Key.StartsWith("slain_", StringComparison.Ordinal) || total.Key.StartsWith("boss_day_", StringComparison.Ordinal) || total.Key.StartsWith("outpost_", StringComparison.Ordinal)).Sum(total => total.Value)).Append('|').AppendJoin(',', state.Villagers.Values.Select(other => other.Partner));
             now.Append('|').AppendJoin(',', services.Catalog.Achievements.Select(goal => world.Total(goal.Total)));
             now.Append('|').AppendJoin(',', services.Catalog.Hunts.Select(hunt => world.Total("slain_" + hunt.Enemy)));
             now.Append('|').Append(state.Arena.PaidDay).Append(':').Append(state.Arena.Paid).Append(':').Append(world.Total("arena_best"));
@@ -1119,7 +1136,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 Note(text, $"Worn, {Tread(info.Id)}.", 7, null, 240);
             }
 
-            if (info.Kind is ItemKind.Ring or ItemKind.Hat or ItemKind.Tackle or ItemKind.Boots)
+            if (info.Kind == ItemKind.Armor)
+            {
+                Note(text, $"Worn, {Plate(info.Id)}.", 7, null, 240);
+            }
+
+            if (info.Kind is ItemKind.Ring or ItemKind.Hat or ItemKind.Tackle or ItemKind.Boots or ItemKind.Armor)
             {
                 row.AddChild(services.Ui.Button(info.Kind == ItemKind.Tackle ? "Fit to rod" : "Wear", () =>
                 {
@@ -1225,6 +1247,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             HBoxContainer shod = Entry(page, "item_" + boots, $"On your feet, the {services.Catalog.Items[boots].Name.ToLowerInvariant()}: {Tread(boots)}.");
             shod.AddChild(services.Ui.Button("Take off", () => send(new PlayerCommand { Kind = CommandKind.Equip, Number = -4 })));
+        }
+
+        if (self.Armor is { } armor)
+        {
+            HBoxContainer plated = Entry(page, "item_" + armor, $"On your back, the {services.Catalog.Items[armor].Name.ToLowerInvariant()}: {Plate(armor)}.");
+            plated.AddChild(services.Ui.Button("Take off", () => send(new PlayerCommand { Kind = CommandKind.Equip, Number = -5 })));
         }
 
         foreach (EnchantInfo setting in services.Catalog.Enchants.Where(setting => self.Enchanted(setting.Id)))
@@ -1405,6 +1433,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (world.Hunted.Count > 0 || world.Total("arena_best") > 0 || world.Totals.Keys.Any(key => key.StartsWith("slain_", StringComparison.Ordinal)))
         {
             Ledger(page, state);
+        }
+
+        if (world.Total("islands") > 0)
+        {
+            FarWaters(page, state);
         }
 
         bool records = world.Books.Count + world.Insects.Count + world.TideFinds.Count + world.Birds.Count + world.Daydreams.Count + world.Hybrids.Count + world.Arrangements.Count + world.Paintings.Count + world.Fish.Count + world.Collection.Count > 0
@@ -2006,6 +2039,29 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
+    private void FarWaters(VBoxContainer page, GameState state)
+    {
+        WorldFacts world = state.World;
+        Note(page, $"Far waters {world.Total("islands")}/{services.Catalog.Islands.Count}", 8, services.Ui.Heading);
+
+        foreach (IslandInfo island in services.Catalog.Islands.Where(island => world.Total("visited_" + island.Id) > 0))
+        {
+            BossInfo? boss = services.Catalog.Bosses.FirstOrDefault(known => known.Place == island.Id);
+            int met = services.Catalog.Villagers.Count(resident => resident.Island == island.Id && state.Villagers[resident.Id].Arrived);
+            string lair = boss is null ? "" : world.Total("boss_day_" + boss.Kind) > 0 ? $", {services.Catalog.Enemies[boss.Kind].Name} felled" : $", {services.Catalog.Enemies[boss.Kind].Name} at large";
+            Note(page, $"- {island.Name}: outpost {world.Total("outpost_" + island.Id)}/{island.Outpost.Count}, islanders {met}/3{lair}", 7);
+        }
+
+        List<string> kinds = [.. services.Catalog.Islands.SelectMany(island => island.Beasts.Select(beast => beast.Kind)).Concat(["sea_serpent", "raider", "kraken", "ghost_ship"]).Concat(services.Catalog.Bosses.Select(boss => boss.Kind)).Distinct()];
+        Note(page, $"Bestiary {kinds.Count(kind => world.Total("slain_" + kind) > 0)}/{kinds.Count}", 8, services.Ui.Heading);
+
+        foreach (string kind in kinds)
+        {
+            int felled = world.Total("slain_" + kind);
+            Note(page, felled > 0 ? $"- {services.Catalog.Enemies[kind].Name}: {felled} felled" : "- ???", 7);
+        }
+    }
+
     private void FieldGuide(VBoxContainer page, GameState state)
     {
         Note(page, $"Insects {state.World.Insects.Count}/{services.Catalog.Critters.Count}", 8, services.Ui.Heading);
@@ -2223,6 +2279,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         => ring switch
         {
             "ruby_ring" => "your weapons hit harder",
+            "ember_ring" => "the heat of the cinder isles and the Ember Depths cannot touch you",
+            "frost_ring" => "the cold of the glacier floes and the Rime Deeps cannot touch you",
+            "abyss_ring" => "the dark of the Abyss cannot touch you",
             "topaz_ring" => "monsters hurt you less",
             "amethyst_ring" => "things on the ground come to you from further off",
             "emerald_ring" => "you walk faster",
@@ -2246,6 +2305,16 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "piston_boots" => "monsters and bombs hurt you a quarter less and you walk much faster",
             "sea_boots" => "monsters and bombs hurt you a fifth less and you walk faster",
             _ => "monsters and bombs hurt you a little less",
+        };
+
+    private string Plate(string armor)
+        => armor switch
+        {
+            "buccaneer_coat" => "monsters and bombs hurt you a sixth less",
+            "crocskin_vest" => "monsters and bombs hurt you a fifth less",
+            "cinder_plate" => "monsters and bombs hurt you over a quarter less",
+            "frost_mail" => "monsters and bombs hurt you nearly a third less",
+            _ => "monsters and bombs hurt you over a third less",
         };
 
     private string Knack(string tackle)
@@ -2678,6 +2747,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             "merchant" => state.World.Wares,
             "caravan" => services.Catalog.Caravan,
+            "sea_merchant" => services.Catalog.SeaWares,
             _ => services.Catalog.Villager(villager)!.Stock.Where(offer => offer.Tier <= state.World.Tier),
         };
 
@@ -2717,9 +2787,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                     }
 
                     int index = slot;
-                    HBoxContainer row = Entry(page, "item_" + upgrade.Result, $"{services.Catalog.Items[upgrade.Result].Name}: {services.Catalog.Items[upgrade.Bar].Name} x5, {upgrade.Gold}g");
+                    string? trophy = upgrade.Result.EndsWith("_4", StringComparison.Ordinal) ? services.Catalog.Trophies[upgrade.Result[..^2]] : null;
+                    HBoxContainer row = Entry(page, "item_" + upgrade.Result, $"{services.Catalog.Items[upgrade.Result].Name}: {services.Catalog.Items[upgrade.Bar].Name} x5{(trophy is null ? "" : ", " + services.Catalog.Items[trophy].Name)}, {upgrade.Gold}g");
                     Button better = services.Ui.Button("Upgrade", () => send(new PlayerCommand { Kind = CommandKind.Upgrade, Number = index }));
-                    better.Disabled = state.World.Money < upgrade.Gold || self.Inventory.CountOf(upgrade.Bar) < 5;
+                    better.Disabled = state.World.Money < upgrade.Gold || self.Inventory.CountOf(upgrade.Bar) < 5 || (trophy is not null && self.Inventory.CountOf(trophy) < 1);
                     row.AddChild(better);
                 }
             }
@@ -3308,9 +3379,30 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
-    private void Chart(VBoxContainer page, GameState state)
+    private void Chart(VBoxContainer page, GameState state, PlayerState self)
     {
-        foreach (IslandInfo island in services.Catalog.Islands.Where(island => state.World.Cleared.Contains(island.Hull)))
+        WorldFacts world = state.World;
+        bool harbor = world.Works.Contains("harbor");
+        IslandInfo[] moored = [.. services.Catalog.Islands.Where(island => world.Cleared.Contains(island.Hull))];
+
+        if (moored.Length > 0)
+        {
+            HBoxContainer sea = Entry(page, "item_rope", "The open sea");
+            Button set = services.Ui.Button("Set sail", () =>
+            {
+                send(new PlayerCommand { Kind = CommandKind.Sail, Text = "sea" });
+                Close();
+            });
+            set.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            sea.AddChild(set);
+        }
+
+        if (moored.Length > 0 && world.SeaToday.Count > 0)
+        {
+            Entry(page, "item_ship_in_bottle", string.Join(", ", world.SeaToday.Select(seen => services.Catalog.SeaEvents.First(known => known.Id == seen).Name)));
+        }
+
+        foreach (IslandInfo island in moored.Where(island => world.Total("dock_" + island.Id) > 0))
         {
             string picture = island.Id switch { "corsair" => "item_ancient_coin", "mangrove" => "item_croc_hide", "cinder" => "item_cinder_core", _ => "item_rime_shard" };
             HBoxContainer row = Entry(page, picture, island.Name);
@@ -3321,7 +3413,89 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             });
             go.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             row.AddChild(go);
+
+            if (harbor)
+            {
+                ShipRun? sailing = world.Runs.FirstOrDefault(run => run.Island == island.Id);
+                Button run = services.Ui.Button(sailing is null ? "Send a ship, 300g" : $"Back in {Math.Max(1, sailing.Back - world.Day)}", () => send(new PlayerCommand { Kind = CommandKind.Dispatch, Text = island.Id }));
+                run.Disabled = sailing is not null;
+                run.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                row.AddChild(run);
+            }
         }
+
+        if (harbor)
+        {
+            RefitInfo? next = services.Catalog.Refits.FirstOrDefault(refit => refit.Level == world.Total("ship_level") + 1);
+            HBoxContainer fit = Entry(page, "item_plank", next is null ? $"Ships, level {world.Total("ship_level")}" : $"Ships, level {world.Total("ship_level")}\n{string.Join(", ", next.Materials.Select(cost => $"{services.Catalog.Items[cost.Key].Name.ToLowerInvariant()} x{cost.Value}").Append($"{next.Gold}g"))}");
+
+            if (next is not null)
+            {
+                Button refit = services.Ui.Button("Refit", () => send(new PlayerCommand { Kind = CommandKind.Refit }));
+                refit.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                fit.AddChild(refit);
+            }
+
+            foreach (ShipRun run in world.Runs)
+            {
+                Entry(page, "item_rope", $"{services.Catalog.Villager(run.Crew)!.Name} is out at {services.Catalog.Islands.First(island => island.Id == run.Island).Name}");
+            }
+
+            foreach (BountyInfo bounty in world.Posted(services.Catalog))
+            {
+                bool paid = world.Paid(bounty);
+                int done = world.Progress(bounty);
+                HBoxContainer row = Entry(page, bounty.Item is null ? "ui_coin" : "item_" + bounty.Item, $"{bounty.Deed}\n{done}/{bounty.Goal}, {bounty.Gold}g");
+                Button claim = services.Ui.Button(paid ? "Paid" : "Claim", () => send(new PlayerCommand { Kind = CommandKind.Claim, Text = bounty.Id }));
+                claim.Disabled = paid || done < bounty.Goal;
+                claim.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+                row.AddChild(claim);
+            }
+        }
+    }
+
+    private void Lift(VBoxContainer page, GameState state)
+    {
+        int reached = state.World.Total("depth");
+
+        for (int floor = 5; floor <= reached; floor += 5)
+        {
+            int going = floor;
+            HBoxContainer row = Entry(page, "item_pickaxe_1", $"Floor {floor}");
+            Button ride = services.Ui.Button("Ride", () =>
+            {
+                send(new PlayerCommand { Kind = CommandKind.Lower, Number = going });
+                Close();
+            });
+            ride.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            row.AddChild(ride);
+        }
+    }
+
+    private void Resident(VBoxContainer page, GameState state, PlayerState self)
+    {
+        if (services.Catalog.Villager(villager) is not { Island: { } island } islander)
+        {
+            return;
+        }
+
+        WorldFacts world = state.World;
+        Note(page, $"{islander.Name}, {islander.Role}", 8, services.Ui.Heading);
+        Note(page, islander.Pitch ?? "");
+
+        if (world.Total("resident_" + islander.Id) > 0)
+        {
+            Note(page, "Will come to the valley.");
+            return;
+        }
+
+        Button ask = services.Ui.Button("Ask them to come", () =>
+        {
+            send(new PlayerCommand { Kind = CommandKind.Recruit, Text = islander.Id });
+            Close();
+        });
+        ask.Disabled = world.Total("outpost_" + island) < islander.IslandLevel;
+        page.AddChild(ask);
     }
 
     private void Post(VBoxContainer page, GameState state, PlayerState self)

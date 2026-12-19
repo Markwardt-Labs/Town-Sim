@@ -59,6 +59,18 @@ internal interface IDirectorActions
     /// <returns>What happened.</returns>
     string Happening(ISimContext context, string id);
 
+    /// <summary>Has a passing ship drop a letter of thanks and a share of island goods at the post, once the settlement has a ship and has been to an island's dock.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="text">The news players see.</param>
+    /// <returns>What happened.</returns>
+    string Sighting(ISimContext context, string text);
+
+    /// <summary>Has word come from an island where someone who lives here is from, with a share of the island's goods.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="text">The words of the letter, or nothing for the usual.</param>
+    /// <returns>What happened.</returns>
+    string IslanderLetter(ISimContext context, string text);
+
     /// <summary>Declares a festival for the evening.</summary>
     /// <param name="context">The game.</param>
     /// <param name="name">The name.</param>
@@ -214,7 +226,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
     // Much of what is bought or built sells for far less than it took to come by, so that is weighed too.
     private bool Costly(ISimContext context, string item)
-        => context.Catalog.Villagers.SelectMany(villager => villager.Stock).Concat(context.Catalog.Caravan).Any(offer => offer.Item == item && offer.Price / offer.Count > 160)
+        => context.Catalog.Villagers.SelectMany(villager => villager.Stock).Concat(context.Catalog.Caravan).Concat(context.Catalog.SeaWares).Any(offer => offer.Item == item && offer.Price / offer.Count > 160)
             || merchant.PriceOf(item) > 160
             || context.Catalog.Recipes.Any(recipe => recipe.Output == item && recipe.Ingredients.Sum(part => context.Catalog.Items[part.Key].Price * part.Value) / recipe.Count > 200);
 
@@ -392,6 +404,66 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         }
 
         return happenings.Run(context, id) ? "It happened." : "That cannot happen today.";
+    }
+
+    /// <inheritdoc />
+    public string Sighting(ISimContext context, string text)
+    {
+        WorldFacts world = context.State.World;
+        IslandInfo[] docked = [.. context.Catalog.Islands.Where(island => world.Total("dock_" + island.Id) > 0)];
+
+        if (docked.Length == 0)
+        {
+            return "No ship has been to an island dock yet, so none would know the way.";
+        }
+
+        if (world.Total("sighting_day") != 0 && world.Day - world.Total("sighting_day") < 10)
+        {
+            return "A ship was sighted not long ago. They come at most once every 10 days.";
+        }
+
+        if (world.EncountersToday >= 3)
+        {
+            return "Enough has happened today.";
+        }
+
+        IslandInfo island = docked[context.Random.Next(docked.Length)];
+        string find = island.Loot[context.Random.Next(island.Loot.Count)];
+        world.Count("sighting_day", world.Day - world.Total("sighting_day"));
+        world.EncountersToday++;
+        world.Letters.Add(new Letter { Id = world.NextId++, From = "A passing captain", Text = $"We put in at {island.Name} on the way and thought of your docks. Take this.", Gift = find, Count = 2, Day = world.Day });
+        context.Announce(Trim(string.IsNullOrWhiteSpace(text) ? "A sail was seen off the coast." : text, 160));
+        return "A ship passed and left a letter at the post.";
+    }
+
+    /// <inheritdoc />
+    public string IslanderLetter(ISimContext context, string text)
+    {
+        WorldFacts world = context.State.World;
+        VillagerInfo[] settled = [.. context.Catalog.Villagers.Where(villager => villager.Island is not null && context.State.Villagers[villager.Id].Arrived)];
+
+        if (settled.Length == 0)
+        {
+            return "Nobody from the islands lives here yet, so nobody would hear from home.";
+        }
+
+        if (world.Total("islander_day") != 0 && world.Day - world.Total("islander_day") < 5)
+        {
+            return "Word came from an island not long ago. It comes at most once every 5 days.";
+        }
+
+        if (world.EncountersToday >= 3)
+        {
+            return "Enough has happened today.";
+        }
+
+        VillagerInfo writer = settled[context.Random.Next(settled.Length)];
+        IslandInfo island = context.Catalog.Islands.First(known => known.Id == writer.Island);
+        string gift = island.Loot[context.Random.Next(island.Loot.Count)];
+        world.Count("islander_day", world.Day - world.Total("islander_day"));
+        world.EncountersToday++;
+        world.Letters.Add(new Letter { Id = world.NextId++, From = $"A friend of {writer.Name}", Text = string.IsNullOrWhiteSpace(text) ? $"{writer.Name} will want to know that {island.Name} is quiet. Take this for the trouble." : Lines(text, 500), Gift = gift, Count = 2, Day = world.Day });
+        return $"Word came from {island.Name}, for {writer.Name}'s sake.";
     }
 
     /// <inheritdoc />

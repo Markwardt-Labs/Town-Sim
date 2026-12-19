@@ -60,6 +60,9 @@ internal enum ItemKind
     /// <summary>Boots, of which one pair can be worn.</summary>
     Boots,
 
+    /// <summary>Armor for the body, of which one piece can be worn.</summary>
+    Armor,
+
     /// <summary>Something bottled out of a cauldron, which is drunk.</summary>
     Brew,
 

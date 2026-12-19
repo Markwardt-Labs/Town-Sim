@@ -66,7 +66,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist, IEasels easels, IHideAndSeek hideAndSeek, IInventions inventions, ISkyward skyward, ITidePools tidePools, IHappenings happenings, IIslands islands) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist, IEasels easels, IHideAndSeek hideAndSeek, IInventions inventions, ISkyward skyward, ITidePools tidePools, IHappenings happenings, IIslands islands, IResidents residents) : IActions
 {
     private readonly int tugsToUproot = 3;
 
@@ -103,7 +103,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         // In a boat there is room to fish and to eat, and for little else.
-        if (player.Afloat && !info.IsEdible && !item.StartsWith("rod", StringComparison.Ordinal))
+        if (player.Afloat && player.Map != "sea" && !info.IsEdible && !item.StartsWith("rod", StringComparison.Ordinal))
         {
             context.Toast(player.Id, "Row ashore first.");
             return;
@@ -323,6 +323,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         // From a boat only what is in the water can be reached; anything else means stepping ashore.
+        if (player.Afloat && map.ObjectAt(target) is { Kind: ObjectKind.Scenery, Item: "merchant_ship" } && MathF.Abs(target.X + 0.5f - player.X) <= 3.2f && MathF.Abs(target.Y + 0.5f - player.Y) <= 3.2f)
+        {
+            context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "sea_merchant" });
+            return;
+        }
+
         if (player.Afloat && map.ObjectAt(target) is not ({ Kind: ObjectKind.Forage } or { Item: "crab_pot" }))
         {
             boating.Land(context, player, target);
@@ -341,7 +347,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (Greet(context, player, Neighbor(context, player, target, false)))
+        if (Greet(context, player, Neighbor(context, player, target, false)) || residents.Meet(context, player, target))
         {
             return;
         }
@@ -596,6 +602,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Scenery when found.Item == "ship_berth" || context.Catalog.Islands.Any(island => found.Item == "ship_" + island.Hull):
                 context.Show(player, new SimEvent { Kind = SimEventKind.OpenChart, Player = player.Id });
                 break;
+            case ObjectKind.Scenery when found.Item == "camp_site":
+                islands.Raise(context, player, map, target);
+                break;
+            case ObjectKind.Scenery when found.Item == "ship_wreck":
+                Salvage(context, player, target);
+                break;
             case ObjectKind.Placed when found.Item == "storm_bell":
                 skyward.Ring(context, player);
                 break;
@@ -757,6 +769,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         MapState target = Map(context, map);
         Cell arrive = cell ?? target.Places["spawn"];
+        string from = player.Map;
         player.Map = map;
         player.X = arrive.X + 0.5f;
         player.Y = arrive.Y + 0.6f;
@@ -766,6 +779,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         // The horse waits outside, and the boat at the water. A walking engine will go down a dungeon stair.
         player.Mounted &= !target.IsIndoors || (player.Driving == "strider" && target.Id.IsUnderground);
         player.Afloat = false;
+
+        if (map == "sea")
+        {
+            boating.Board(context, player);
+        }
 
         if (map.IsBarrow)
         {
@@ -815,9 +833,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             };
             context.Toast(player.Id, $"Mine floor {floor}{sight}");
         }
-        else if (context.Catalog.Islands.FirstOrDefault(island => island.Id == map) is { } wild)
+        else if (map == "sea")
         {
-            context.Toast(player.Id, wild.Name);
+            context.Toast(player.Id, "The open sea");
+        }
+        else if (context.Catalog.Islands.Any(island => island.Id == map))
+        {
+            islands.Arrived(context, player, target, from);
         }
         else if (target.AreaAt(arrive) == "volcano")
         {
@@ -919,6 +941,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             {
                 combat.Crown(context, made);
             }
+
+            islands.Guard(context, made);
         }
         else if (id is "coop" or "barn")
         {
@@ -929,6 +953,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             made = generator.Skyholm(context.State.World.Seed);
             combat.Scatter(context, "gustling", made, 4);
             combat.Scatter(context, "weathercock", made, 2);
+        }
+        else if (id == "sea")
+        {
+            made = islands.MakeSea(context);
         }
         else if (context.Catalog.Islands.FirstOrDefault(island => island.Id == id) is { } island)
         {
@@ -1107,6 +1135,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         else if (building.Id == "workshop")
         {
             context.Events.Add(new SimEvent { Kind = SimEventKind.OpenWorkshop, Player = player.Id });
+        }
+        else if (building.Id == "work_lift")
+        {
+            context.Show(player, new SimEvent { Kind = SimEventKind.OpenLift, Player = player.Id });
+        }
+        else if (building.Id == "work_harbor")
+        {
+            context.Show(player, new SimEvent { Kind = SimEventKind.OpenChart, Player = player.Id });
         }
         else if (building.Id == "work_airship")
         {
@@ -1478,6 +1514,26 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Touch(map, target);
     }
 
+    // An old wreck gives up a little something once a week.
+    private void Salvage(ISimContext context, PlayerState player, Cell target)
+    {
+        string key = $"wreck_{target.X}_{target.Y}";
+        int taken = context.State.World.Total(key);
+
+        if (taken != 0 && context.State.World.Day - taken < 7)
+        {
+            context.Toast(player.Id, "Picked clean.");
+            return;
+        }
+
+        context.State.World.Count(key, context.State.World.Day - taken);
+        string[] finds = ["doubloon", "rope", "iron_bar", "pearl", "gold_bar"];
+        string item = finds[context.Random.Next(finds.Length)];
+        context.Give(player, item, 2);
+        context.Toast(player.Id, $"Salvaged {context.Catalog.Items[item].Name}");
+        context.Sound("catch", player.Map, target.X, target.Y);
+    }
+
     private void Loot(ISimContext context, PlayerState player, MapState map, Cell target)
     {
         // The king's own chest is marked by its age, so that no other chest left in his hall passes for it.
@@ -1488,9 +1544,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         library.Seek(context, player, "rest");
 
         // A dungeon floor is laid out afresh each day, so its chest is only filled again a week later.
-        if (context.Catalog.Islands.Any(island => island.Id == map.Id))
+        if (context.Catalog.Islands.Any(island => island.Id == map.Id) || map.Id == "sea")
         {
             context.State.World.Count($"looted_{map.Id}", context.State.World.Day - context.State.World.Total($"looted_{map.Id}"));
+            context.State.World.Count("island_chests");
         }
 
         if (map.Id.IsUnderground && !stray)
@@ -1500,7 +1557,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         // The barrow's chests hold what was buried with its dead, and the king's is the richest.
-        string[] finds = kings ? ["diamond"] : map.Id.IsVault ? (map.Id.FloorNumber > 6 ? ["aether_cell", "logic_drum"] : ["pressure_valve", "piston_rod", "brass_bar"]) : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : map.Id == "reef" && !stray ? ["pearl", "doubloon", "gold_bar"] : map.Id == "volcano" && !stray ? ["fire_opal", "diamond", "gold_bar"] : map.Id == "skyholm" && !stray ? ["skystone", "diamond", "gold_bar"] : context.Catalog.Islands.FirstOrDefault(island => island.Id == map.Id) is { } wild ? (string[])[.. wild.Loot, "gold_bar"] : map.Id.IsMine && map.Id.FloorNumber >= 20 ? ["mythril_ore", "mythril_ore", "diamond", "gold_bar"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
+        string[] finds = kings ? ["diamond"] : map.Id.IsVault ? (map.Id.FloorNumber > 6 ? ["aether_cell", "logic_drum"] : ["pressure_valve", "piston_rod", "brass_bar"]) : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : map.Id == "reef" && !stray ? ["pearl", "doubloon", "gold_bar"] : map.Id == "volcano" && !stray ? ["fire_opal", "diamond", "gold_bar"] : map.Id == "skyholm" && !stray ? ["skystone", "diamond", "gold_bar"] : map.Id == "sea" ? ["doubloon", "gold_bar", "pearl", "diamond"] : context.Catalog.Islands.FirstOrDefault(island => island.Id == map.Id) is { } wild ? (string[])[.. wild.Loot, "gold_bar"] : map.Id.IsMine && map.Id.FloorNumber >= 20 ? ["mythril_ore", "mythril_ore", "diamond", "gold_bar"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
         string item = finds[context.Random.Next(finds.Length)];
         int money = kings ? context.Random.Next(600, 1000) : context.Random.Next(100, 400);
         context.State.World.Money += money;
@@ -1523,6 +1580,16 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         int ring = player.Ring == "ruby_ring" ? 5 : 0;
         int perk = player.Perks.Contains("fighter") ? 6 : 0;
         int skill = player.Level(SkillKind.Combat) + might + ring + perk;
+
+        // Afloat on the open sea the blow is a broadside, which grows with every refit of the ship.
+        if (player.Afloat && player.Map == "sea")
+        {
+            int level = context.State.World.Total("ship_level");
+            context.Sound("blast", player.Map, player.X, player.Y);
+            context.Effect("blast", player.Map, player.X + ((player.Facing == Direction.Left ? -1 : player.Facing == Direction.Right ? 1 : 0) * 2.5f), player.Y + ((player.Facing == Direction.Up ? -1 : player.Facing == Direction.Down ? 1 : 0) * 2.5f));
+            combat.Strike(context, player, 22 + (10 * level) + (skill / 2), 5.5f, 0.5f);
+            return;
+        }
 
         (int power, float reach, float spread) = weapon switch
         {

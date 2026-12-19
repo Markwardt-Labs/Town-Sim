@@ -72,7 +72,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons, IIslands islands) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons, IIslands islands, IExposure exposure, IFleet fleet, IResidents residents) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -156,14 +156,14 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, sewing, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels, hideAndSeek, post, pastimes, inventions, skyward, motors, balloons, islands);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, sewing, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels, hideAndSeek, post, pastimes, inventions, skyward, motors, balloons, islands, exposure, fleet, residents);
         }
 
         // A name edited into a save that nothing answers to would break the game each time it was looked up.
         private string? Unknown(GameState state)
             => state.Villagers.Keys.FirstOrDefault(villager => catalog.Villagers.All(known => known.Id != villager))
                 ?? state.Players.Values.SelectMany(player => player.Inventory.OfType<ItemStack>().Select(stack => stack.Item)
-                        .Concat(new[] { player.Ring, player.Hat, player.Boots, player.Tackle }.OfType<string>()))
+                        .Concat(new[] { player.Ring, player.Hat, player.Boots, player.Armor, player.Tackle }.OfType<string>()))
                     .Concat(state.Maps.Values.SelectMany(map => map.Objects.Values).SelectMany(found => found.Contents?.OfType<ItemStack>() ?? []).Select(stack => stack.Item))
                     .Concat(state.Drops.Select(drop => drop.Item))
                     .FirstOrDefault(item => !catalog.Items.ContainsKey(item));
@@ -174,7 +174,7 @@ internal interface ISimulation
 internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons, IIslands islands) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons, IIslands islands, IExposure exposure, IFleet fleet, IResidents residents) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y, bool Sprint)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -617,6 +617,25 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 }
 
                 break;
+            case CommandKind.Recruit:
+                residents.Invite(context, actor, command.Text);
+                break;
+            case CommandKind.Refit:
+                fleet.Refit(context, actor);
+                break;
+            case CommandKind.Dispatch:
+                fleet.Dispatch(context, actor, command.Text);
+                break;
+            case CommandKind.Claim:
+                fleet.Claim(context, actor, command.Text);
+                break;
+            case CommandKind.Lower:
+                if (islands.Lower(context, actor, command.Number))
+                {
+                    actions.Travel(context, actor, "mine" + command.Number, null);
+                }
+
+                break;
             case CommandKind.Paint:
                 if (motors.Paint(context, actor, command.Text, command.Target) && Spend(actor, CommandKind.Paint))
                 {
@@ -799,6 +818,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             critters.Update(context, seconds);
             birds.Update(context, seconds);
             balloons.Update(context, seconds);
+            exposure.Update(context, players, seconds);
             archery.Update(context, seconds);
             sky.Update(context);
             shoals.Update(context);
@@ -936,7 +956,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Provide => actor.Visiting == "board",
             CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo => actor.Visiting == post.Courier,
             CommandKind.Steer or CommandKind.Ascend => actor.Visiting == "airship",
-            CommandKind.Sail => actor.Visiting == "chart",
+            CommandKind.Sail or CommandKind.Refit or CommandKind.Dispatch or CommandKind.Claim => actor.Visiting == "chart",
+            CommandKind.Lower => actor.Visiting == "lift",
+            CommandKind.Recruit => actor.Visiting == command.Text,
             _ => true,
         };
 
@@ -1047,6 +1069,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 boating.Land(context, actor, new Cell((int)MathF.Floor(actor.X), (int)MathF.Floor(actor.Y)));
             }
         }
+        else if (actor.Map == "sea" && actor.Activity == PlayerActivity.Idle)
+        {
+            boating.Board(context, actor);
+        }
         else if (motors.Mount(context, actor) is { } sound && Spend(actor, CommandKind.Mount))
         {
             context.Sound(sound, actor.Map, actor.X, actor.Y);
@@ -1088,14 +1114,14 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     }
 
     private string? Worn(PlayerState actor, ItemKind kind)
-        => kind switch { ItemKind.Ring => actor.Ring, ItemKind.Hat => actor.Hat, ItemKind.Boots => actor.Boots, _ => actor.Tackle };
+        => kind switch { ItemKind.Ring => actor.Ring, ItemKind.Hat => actor.Hat, ItemKind.Boots => actor.Boots, ItemKind.Armor => actor.Armor, _ => actor.Tackle };
 
-    // Wears the ring, hat, tackle or boots in a slot, handing back the one worn; -1 takes off the ring, -2 the hat, -3 the tackle and -4 the boots.
+    // Wears the ring, hat, tackle, boots or armor in a slot, handing back the one worn; -1 takes off the ring, -2 the hat, -3 the tackle, -4 the boots and -5 the armor.
     private void Equip(PlayerState actor, int slot)
     {
-        if (slot is -1 or -2 or -3 or -4)
+        if (slot is -1 or -2 or -3 or -4 or -5)
         {
-            ItemKind off = slot switch { -1 => ItemKind.Ring, -2 => ItemKind.Hat, -3 => ItemKind.Tackle, _ => ItemKind.Boots };
+            ItemKind off = slot switch { -1 => ItemKind.Ring, -2 => ItemKind.Hat, -3 => ItemKind.Tackle, -4 => ItemKind.Boots, _ => ItemKind.Armor };
             string? taken = Worn(actor, off);
 
             if (taken is null)
@@ -1113,7 +1139,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             return;
         }
 
-        if (!Slot(slot) || actor.Inventory[slot] is not { } stack || context.Catalog.Items[stack.Item].Kind is not (ItemKind.Ring or ItemKind.Hat or ItemKind.Tackle or ItemKind.Boots))
+        if (!Slot(slot) || actor.Inventory[slot] is not { } stack || context.Catalog.Items[stack.Item].Kind is not (ItemKind.Ring or ItemKind.Hat or ItemKind.Tackle or ItemKind.Boots or ItemKind.Armor))
         {
             return;
         }
@@ -1157,6 +1183,10 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         else if (kind == ItemKind.Boots)
         {
             actor.Boots = item;
+        }
+        else if (kind == ItemKind.Armor)
+        {
+            actor.Armor = item;
         }
         else
         {
@@ -1329,6 +1359,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         float length = MathF.Max(1, MathF.Sqrt((heading.X * heading.X) + (heading.Y * heading.Y)));
         player.Sprinting = heading.Sprint && player.CanSprint;
         float speed = player.Speed(context.State.Minutes);
+
+        if (player.Afloat && player.Map == "sea")
+        {
+            speed *= 1 + (0.12f * context.State.World.Total("ship_level"));
+        }
+
         MapState map = context.State.Maps[player.Map];
         player.Facing = Direction.Heading(heading.X, heading.Y);
         float dy = heading.Y / length * speed * seconds;

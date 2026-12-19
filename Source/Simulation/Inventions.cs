@@ -185,6 +185,12 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
             case "tower":
                 settlement.Erect(context, map, Structure(map, work, 42, 25, 3, 2));
                 break;
+            case "lift":
+                settlement.Erect(context, map, Structure(map, work, 38, 3, 3, 2));
+                break;
+            case "harbor":
+                settlement.Erect(context, map, Structure(map, work, 46, 3, 3, 2));
+                break;
             case "airship":
                 settlement.Erect(context, map, Structure(map, work, 59, 29, 2, 2));
                 // She is home the morning she is finished, and every seventh after.

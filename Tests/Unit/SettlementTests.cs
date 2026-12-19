@@ -30,7 +30,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         Eligible("pell", false);
         Eligible("bram", false);
         Eligible("hazel", false);
-        game.Services.Catalog.Recruits.Where(recruit => recruit.After.Count == 0).Select(recruit => recruit.Villager).ShouldBe(["rowan", "marigold"]);
+        game.Services.Catalog.Recruits.Where(recruit => recruit.After.Count == 0 && game.Services.Catalog.Villager(recruit.Villager)!.Island is null).Select(recruit => recruit.Villager).ShouldBe(["rowan", "marigold"]);
     }
 
     /// <summary>Everyone but the first two is listed once the neighbors who come before them live here, and each of those is a real, earlier villager.</summary>
@@ -359,7 +359,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         missions.Select(mission => mission.Counter).ShouldContain("built_market");
         missions.First(mission => mission.Counter == "upgrades" && mission.Target == 5).ShouldNotBeNull();
         missions[^1].Counter.ShouldBe("residents");
-        missions[^1].Target.ShouldBe(game.Services.Catalog.Villagers.Count);
+        missions[^1].Target.ShouldBe(game.Services.Catalog.Villagers.Count(villager => villager.Island is null));
 
         game.World.Mission = better;
         game.Services.Settlement.Advance(game.Context);
@@ -841,7 +841,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
     {
         game.Arrive("rowan", "marigold", "bram", "sable", "finn", "elowen", "juniper", "cassius", "hazel", "tamsin", "wren", "orrin", "samira", "ione", "lark", "odile", "teasel", "halvard", "yarrow", "pell");
 
-        foreach (VillagerState villager in game.State.Villagers.Values)
+        foreach (VillagerState villager in game.State.Villagers.Values.Where(villager => game.Services.Catalog.Villagers.First(info => info.Id == villager.Id).Island is null))
         {
             Cell door = game.Services.Generator.DoorOf(villager.Id);
             game.Farm.Buildings.Add(game.Services.Generator.House("house_" + villager.Id, "house_" + villager.Id, 0, door));
@@ -855,7 +855,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
             game.Send(player, CommandKind.Build, text: project);
         }
 
-        foreach (VillagerState villager in game.State.Villagers.Values)
+        foreach (VillagerState villager in game.State.Villagers.Values.Where(villager => game.Services.Catalog.Villagers.First(info => info.Id == villager.Id).Island is null))
         {
             while (villager.HomeTier < 3)
             {

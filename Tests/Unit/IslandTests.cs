@@ -36,7 +36,7 @@ internal sealed class IslandTests(Node testScene) : TestClass(testScene)
             HashSet<Cell> reached = Reach(map, spawn);
 
             map.Warps.Count.ShouldBe(2);
-            map.Warps.ShouldAllBe(warp => warp.Map == game.Services.Catalog.MapOf("coast") && warp.To == game.Services.Catalog.Spot("coast", island.Slip.X + (warp.From.X - map.Warps[0].From.X), island.Slip.Y - 1) && map.GroundAt(warp.From) == Ground.Bridge && reached.Contains(warp.From), island.Id);
+            map.Warps.ShouldAllBe(warp => warp.Map == "sea" && warp.To.Y == island.Dock.Y && Math.Abs(warp.To.X - island.Dock.X) <= 1 && map.GroundAt(warp.From) == Ground.Bridge && reached.Contains(warp.From), island.Id);
 
             List<Cell> chests = [.. map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Treasure).Select(pair => map.CellAt(pair.Key))];
             chests.Count.ShouldBeGreaterThan(0, island.Id);
@@ -76,20 +76,28 @@ internal sealed class IslandTests(Node testScene) : TestClass(testScene)
         coast.Objects.Values.ShouldNotContain(found => found.Kind == ObjectKind.Obstacle && found.Item == island.Hull);
     }
 
-    /// <summary>Sailing needs a ship that is built and the chart open, and then lands the farmer on the island.</summary>
+    /// <summary>Sailing needs a ship that is built, and takes the farmer to the open sea; an island is only reached by passage once its dock has been.</summary>
     [Test]
     public void SailingNeedsABuiltShip()
     {
         IslandInfo island = game.Services.Catalog.Islands[0];
         MapState coast = game.State.MapOf("coast")!;
         game.Services.Actions.Travel(game.Context, game.Player, "overworld", coast.At("coast", 3, 16));
-        game.Send(game.Player, CommandKind.Sail, text: island.Id);
+        game.Send(game.Player, CommandKind.Sail, text: "sea");
         game.Player.Map.ShouldBe("overworld");
 
         game.World.Cleared.Add(island.Hull);
         game.Send(game.Player, CommandKind.Sail, text: island.Id);
+        game.Player.Map.ShouldBe("overworld");
+
+        game.Send(game.Player, CommandKind.Sail, text: "sea");
+        game.Player.Map.ShouldBe("sea");
+        game.State.MapOf("sea").ShouldNotBeNull();
+
+        game.World.Count("dock_" + island.Id);
+        game.Services.Actions.Travel(game.Context, game.Player, "overworld", coast.At("coast", 3, 16));
+        game.Send(game.Player, CommandKind.Sail, text: island.Id);
         game.Player.Map.ShouldBe(island.Id);
-        game.State.MapOf(island.Id).ShouldNotBeNull();
         game.State.Enemies.Count(enemy => enemy.Map == island.Id).ShouldBeGreaterThan(0);
     }
 

@@ -96,6 +96,12 @@ internal enum MenuPage
     /// <summary>The sea chart of a ship at the coast, where an island to sail to is chosen.</summary>
     Chart,
 
+    /// <summary>The deep lift, where a floor of the mine already reached is chosen.</summary>
+    Lift,
+
+    /// <summary>The talk with an island's resident, who can be asked to stay and then sells or helps.</summary>
+    Resident,
+
     /// <summary>The workshop's great works and vehicles.</summary>
     Workshop,
 

@@ -105,6 +105,16 @@ internal sealed class Provisions : IProvisions
         ["scarab_shell"] = ["barrow1"],
         ["spirit_ash"] = ["barrow1"],
         ["king_seal"] = [],
+        ["captains_spyglass"] = [],
+        ["kraken_ink"] = ["sea"],
+        ["ghost_lantern"] = ["sea"],
+        ["ship_in_bottle"] = ["sea"],
+        ["croc_crown"] = [],
+        ["titan_heart"] = [],
+        ["rime_crown"] = [],
+        ["colossus_core"] = [],
+        ["sentinel_eye"] = [],
+        ["warden_sigil"] = [],
         ["scrap_brass"] = ["vault1"],
         ["brass_cog"] = ["vault1"],
         ["coil_spring"] = ["vault1"],
@@ -206,6 +216,7 @@ internal sealed class Provisions : IProvisions
             "mine" => context.State.World.Cleared.Contains("rockslide"),
             "reef" => context.State.CanDive,
             "skyholm" => context.State.World.Works.Contains("airship"),
+            "sea" => context.State.World.Cleared.Contains("sloop"),
             "seacave" => Open(context, "headland"),
             "vault" or "vault1" => context.State.World.Cleared.Contains("vaultdoor"),
             "vault4" => context.State.World.Total("vault_depth") >= 4,
@@ -286,5 +297,6 @@ internal sealed class Provisions : IProvisions
     private bool ForSale(ISimContext context, string item)
         => context.Catalog.Villagers.Any(villager => context.State.Villagers[villager.Id].Arrived && villager.Stock.Any(ware => ware.Item == item && ware.Tier <= context.State.World.Tier))
             || (context.State.World.Cleared.Contains("dunegate") && context.Catalog.Caravan.Any(ware => ware.Item == item))
+            || (context.State.World.Cleared.Contains("sloop") && context.Catalog.SeaWares.Any(ware => ware.Item == item))
             || context.State.World.Wares.Any(ware => ware.Item == item);
 }

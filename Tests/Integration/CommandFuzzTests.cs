@@ -335,7 +335,7 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
                 yield return $"{player.Id} health {player.Health}/{player.MaxHealth} energy {player.Energy}/{player.MaxEnergy}";
             }
 
-            foreach ((string name, string? worn) in (IEnumerable<(string, string?)>)[("ring", player.Ring), ("hat", player.Hat), ("boots", player.Boots), ("tackle", player.Tackle)])
+            foreach ((string name, string? worn) in (IEnumerable<(string, string?)>)[("ring", player.Ring), ("hat", player.Hat), ("boots", player.Boots), ("armor", player.Armor), ("tackle", player.Tackle)])
             {
                 if (worn is not null && !catalog.Items.ContainsKey(worn))
                 {
