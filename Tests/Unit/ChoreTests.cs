@@ -66,18 +66,18 @@ internal sealed class ChoreTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(money + 60);
     }
 
-    /// <summary>Every villager's child has a chore, and whatever it may bring exists.</summary>
+    /// <summary>Every villager's child has chores, and whatever they may bring exists.</summary>
     [Test]
     public void EveryChildHasAChore()
     {
         Catalog catalog = game.Services.Catalog;
-        catalog.Chores.Select(chore => chore.Villager).ShouldBe(catalog.Villagers.Select(villager => villager.Id), ignoreOrder: true);
+        catalog.Chores.Select(chore => chore.Villager).Distinct().ShouldBe(catalog.Villagers.Select(villager => villager.Id), ignoreOrder: true);
         catalog.Chores.SelectMany(chore => chore.Finds).ShouldAllBe(item => catalog.Items.ContainsKey(item));
         catalog.Chores.ShouldAllBe(chore => chore.Kind != ChoreKind.Fetch || chore.Money > 0 || chore.Finds.Count > 0);
 
-        foreach (ChoreInfo chore in catalog.Chores)
+        foreach (string villager in catalog.Chores.Select(chore => chore.Villager).Distinct())
         {
-            Born(chore.Villager, 30).Played.Add(player.Id);
+            Born(villager, 30).Played.Add(player.Id);
         }
 
         Dawn();

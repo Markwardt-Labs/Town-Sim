@@ -32,7 +32,7 @@ internal sealed class DeepMineTests(Node testScene) : TestClass(testScene)
         kinds.ShouldContain("shade");
         kinds.ShouldContain("magma_slime");
         kinds.ShouldContain("cinder_bat");
-        kinds.ShouldBeSubsetOf(["skeleton", "ember", "shade", "spider", "ghost", "magma_slime", "cinder_bat"]);
+        kinds.ShouldBeSubsetOf(["skeleton", "ember", "shade", "spider", "ghost", "magma_slime", "cinder_bat", "cliff_lynx", "steam_newt"]);
 
         game.State.Enemies.Clear();
         game.Services.Actions.Map(game.Context, "mine10");

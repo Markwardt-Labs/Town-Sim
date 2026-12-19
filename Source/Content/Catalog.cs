@@ -146,6 +146,9 @@ internal interface ICatalog
     /// <summary>Gets every scene a villager plays out: their introduction, how well they come to know a player, and the end of each of their tasks.</summary>
     IReadOnlyList<PlayInfo> Plays { get; }
 
+    /// <summary>Gets two other ways of wording each ask, keyed by the identifier of the scene whose wording they replace (villager_ask1 to villager_ask5).</summary>
+    IReadOnlyDictionary<string, IReadOnlyList<string>> AskVariants { get; }
+
     /// <summary>Finds a scene.</summary>
     /// <param name="id">The identifier.</param>
     /// <returns>The scene, or null.</returns>
@@ -2614,7 +2617,7 @@ internal sealed partial class Catalog : ICatalog
         Errands = [.. Errands, .. IslanderErrands()];
         Companions = [.. Companions, .. IslanderCompanions()];
         Keepsakes = [.. Keepsakes, .. IslanderKeepsakes()];
-        Chores = [.. Chores, .. IslanderChores()];
+        Chores = [.. Chores, .. IslanderChores(), .. Duties()];
         Kindnesses = [.. Kindnesses, .. IslanderKindnesses(), .. MoreKindnesses()];
         Chats = [.. Chats, .. IslanderChats(), .. MoreChats()];
         Recipes = [.. Recipes, .. IslanderRecipes()];
@@ -2626,7 +2629,11 @@ internal sealed partial class Catalog : ICatalog
         Happenings = [.. Happenings, .. WildBeastHappenings()];
         Delves = [.. Delves, .. WildBeastDelves()];
         Hunts = [.. Hunts, .. WildBeastHunts()];
+        Enemies = Enemies.Concat(RosterBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
+        Hunts = [.. Hunts, .. RosterHunts()];
+        Delves = [.. Delves, .. RosterDelves()];
         Missions = [.. Missions.Take(Missions.Count - 1), .. CalendarMissions(), Missions[^1]];
+        AskVariants = AskAlternates();
         Plays = AllPlays();
         plays = Plays.ToDictionary(play => play.Id);
     }

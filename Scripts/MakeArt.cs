@@ -49532,6 +49532,7 @@ static partial class Art
         Add("enemy_lantern_eel", Frames(24, 16, LanternEel));
         Add("enemy_steam_newt", Frames(24, 16, SteamNewt));
         Add("enemy_icicle_stag", Frames(24, 24, IcicleStag));
+        Add("enemy_spine_urchin", Frames(16, 16, SpineUrchin));
     }
 
     // A pale beach flea facing right, crouched on its folded hind legs and then sprung clear of the sand.
@@ -49707,6 +49708,24 @@ static partial class Art
         c.Px(21, 7 + f, "1c1830").Px(23, 9 + f, "3c4c6c").Px(18, 11, coat.Light).Px(19, 12, coat.Light);
         Part(c, l => l.Line(19, 5 + f, 17, 1 + f, ice.Mid).Line(17, 1 + f, 14, 0 + f, ice.Light).Line(18, 3 + f, 20, 0 + f, ice.Mid).Line(18, 4 + f, 15, 3 + f, ice.Mid).Line(20, 5 + f, 22, 2 + f, ice.Light), 0.55f);
         c.Px(14, 0 + f, "ffffff").Px(20, 0 + f, "ffffff").Px(22, 2 + f, "ffffff").Px(8, 11, coat.Light).Px(11, 10, coat.Light).Px(14, 12, coat.Light);
+        c.Outline(0.6f);
+    }
+
+    // A purple sea urchin bristling with long spines, which flare wider as it rears up to burst them out.
+    private static void SpineUrchin(Canvas c, int f)
+    {
+        Ramp shell = new("2c1c48", "5c3c8c", "a07cd0");
+
+        foreach ((int dx, int dy) in new[] { (-6, -2), (-5, -5), (-2, -7), (2, -7), (5, -5), (6, -2), (-6, 3), (6, 3), (0, -8) })
+        {
+            int x = 8 + dx + (Math.Sign(dx) * f);
+            int y = 9 + dy + (Math.Sign(dy) * f);
+            c.Line(8, 9, x, y, shell.Dark).Px(x, y, shell.Light);
+        }
+
+        Part(c, l => l.Ball(8, 10, 4.6f, 3.8f, shell), 0.6f);
+        c.Px(6, 9, "f8f0a0").Px(10, 9, "f8f0a0").Px(6, 10, "1c1018").Px(10, 10, "1c1018").Line(7, 12, 9, 12, shell.Dark);
+        c.Px(5, 14, shell.Mid).Px(8, 14, shell.Mid).Px(11, 14, shell.Mid);
         c.Outline(0.6f);
     }
 }

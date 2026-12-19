@@ -42,7 +42,7 @@ internal sealed partial class Catalog
                     new() { Kind = ObjectKind.DigSpot, Items = ["dig_spot"], Per = 8, On = Ground.Sand },
                 ],
             },
-            Beasts = [new() { Kind = "buccaneer", Count = 9, Champion = true }, new() { Kind = "crab", Count = 6 }, new() { Kind = "drowned", Count = 3, Champion = true }],
+            Beasts = [new() { Kind = "buccaneer", Count = 9, Champion = true }, new() { Kind = "crab", Count = 6 }, new() { Kind = "drowned", Count = 3, Champion = true }, new() { Kind = "coconut_crab", Count = 3 }, new() { Kind = "petrel", Count = 4 }],
             Chests = 4,
             Loot = ["ancient_coin", "ancient_coin", "gold_bar", "sea_salt", "lodestone"],
         },
@@ -76,7 +76,7 @@ internal sealed partial class Catalog
                     new() { Kind = ObjectKind.DigSpot, Items = ["dig_spot"], Per = 4 },
                 ],
             },
-            Beasts = [new() { Kind = "bog_croc", Count = 7, Champion = true }, new() { Kind = "toad", Count = 8 }, new() { Kind = "mosquito", Count = 10 }],
+            Beasts = [new() { Kind = "bog_croc", Count = 7, Champion = true }, new() { Kind = "toad", Count = 8 }, new() { Kind = "mosquito", Count = 10 }, new() { Kind = "reed_piper", Count = 3 }, new() { Kind = "serpent", Count = 4 }],
             Chests = 3,
             Loot = ["croc_hide", "croc_hide", "iron_bar", "cattail", "emerald"],
         },
@@ -112,7 +112,7 @@ internal sealed partial class Catalog
                     new() { Kind = ObjectKind.DigSpot, Items = ["dig_spot"], Per = 4 },
                 ],
             },
-            Beasts = [new() { Kind = "salamander", Count = 5, Champion = true }, new() { Kind = "magma_slime", Count = 8 }, new() { Kind = "cinder_bat", Count = 8 }, new() { Kind = "ember", Count = 6 }],
+            Beasts = [new() { Kind = "salamander", Count = 5, Champion = true }, new() { Kind = "magma_slime", Count = 8 }, new() { Kind = "cinder_bat", Count = 8 }, new() { Kind = "ember", Count = 6 }, new() { Kind = "scorpion", Count = 4 }, new() { Kind = "tuskhog", Count = 3 }],
             Chests = 3,
             Loot = ["cinder_core", "cinder_core", "fire_opal", "ember_shard", "obsidian"],
         },
@@ -148,7 +148,7 @@ internal sealed partial class Catalog
                     new() { Kind = ObjectKind.DigSpot, Items = ["dig_spot"], Per = 4 },
                 ],
             },
-            Beasts = [new() { Kind = "yeti", Count = 5, Champion = true }, new() { Kind = "frost_wolf", Count = 9 }, new() { Kind = "rime_wraith", Count = 9 }],
+            Beasts = [new() { Kind = "yeti", Count = 5, Champion = true }, new() { Kind = "frost_wolf", Count = 9 }, new() { Kind = "rime_wraith", Count = 9 }, new() { Kind = "icicle_stag", Count = 4 }, new() { Kind = "gustling", Count = 5 }],
             Chests = 3,
             Loot = ["rime_shard", "rime_shard", "frost_bar", "diamond", "moonstone"],
         },
@@ -157,9 +157,9 @@ internal sealed partial class Catalog
     /// <inheritdoc />
     public IReadOnlyList<DepthInfo> Depths { get; } =
     [
-        new() { Id = "embers", Name = "Ember Depths", From = 20, Pools = Ground.Lava, Mythril = 22, Beasts = ["ember", "magma_slime", "cinder_bat", "shade"], Sight = "the rock glows red" },
-        new() { Id = "rime", Name = "Rime Deeps", From = 30, Pools = Ground.Water, Mythril = 34, Beasts = ["frost_wolf", "shade", "ghost", "magma_slime"], Sight = "the rock is furred with frost" },
-        new() { Id = "abyss", Name = "The Abyss", From = 40, Pools = Ground.Water, Mythril = 48, Beasts = ["shade", "ghost", "salamander", "wisp"], Sight = "the dark presses close" },
+        new() { Id = "embers", Name = "Ember Depths", From = 20, Pools = Ground.Lava, Mythril = 22, Beasts = ["ember", "magma_slime", "cinder_bat", "shade", "cliff_lynx", "steam_newt"], Sight = "the rock glows red" },
+        new() { Id = "rime", Name = "Rime Deeps", From = 30, Pools = Ground.Water, Mythril = 34, Beasts = ["frost_wolf", "shade", "ghost", "magma_slime", "icicle_stag", "ram"], Sight = "the rock is furred with frost" },
+        new() { Id = "abyss", Name = "The Abyss", From = 40, Pools = Ground.Water, Mythril = 48, Beasts = ["shade", "ghost", "salamander", "wisp", "lantern_eel", "drowned", "rime_wraith"], Sight = "the dark presses close" },
     ];
 
     /// <inheritdoc />

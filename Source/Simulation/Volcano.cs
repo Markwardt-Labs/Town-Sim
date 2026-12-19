@@ -93,6 +93,8 @@ internal sealed class Volcano(ICombat combat) : IVolcano
             Rouse(context, volcano, "magma_slime", 6, _ => true);
             Rouse(context, volcano, "cinder_bat", 4, _ => true);
             Rouse(context, volcano, "salamander", 3, cell => volcano.Local(cell).X > 16);
+            Rouse(context, volcano, "steam_newt", 3, cell => volcano.Local(cell).X <= 24);
+            Rouse(context, volcano, "ember", 3, _ => true);
         }
     }
 

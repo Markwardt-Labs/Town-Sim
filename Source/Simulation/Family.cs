@@ -101,9 +101,17 @@ internal sealed class Family : IFamily
 
     private void Help(ISimContext context, ChildState child)
     {
-        if (!context.State.Players.TryGetValue(child.Player, out PlayerState? parent)
-            || context.Catalog.Chores.FirstOrDefault(known => known.Villager == child.Villager) is not { } chore
-            || context.Random.Next(100) >= chore.Chance)
+        List<ChoreInfo> chores = [.. context.Catalog.Chores.Where(known => known.Villager == child.Villager)];
+
+        if (!context.State.Players.TryGetValue(child.Player, out PlayerState? parent) || chores.Count == 0)
+        {
+            return;
+        }
+
+        ChoreInfo chore = chores[child.Helped % chores.Count];
+        child.Helped++;
+
+        if (context.Random.Next(100) >= chore.Chance)
         {
             return;
         }

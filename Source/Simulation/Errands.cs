@@ -26,6 +26,14 @@ internal interface IErrands
     /// <returns>The task, or null when they are not yet ready to ask the next, or know the player as well as can be.</returns>
     PersonalTask? Personal(ICatalog catalog, PlayerState player, string villager);
 
+    /// <summary>Finds how a villager words the ask for the next level of knowing them on a day: one of its three wordings, the same all day and another on the next.</summary>
+    /// <param name="catalog">The content.</param>
+    /// <param name="villager">The villager.</param>
+    /// <param name="level">The level being asked for, 1 to 5.</param>
+    /// <param name="day">The day.</param>
+    /// <returns>The words, with {count} and {item} still to be filled in.</returns>
+    string Wording(ICatalog catalog, string villager, int level, int day);
+
     /// <summary>Has the villager being talked to ask for their personal task, or take what it asks for, which raises how well they know the player and begins an event for the player alone.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player.</param>
@@ -72,6 +80,17 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
     }
 
     /// <inheritdoc />
+    public string Wording(ICatalog catalog, string villager, int level, int day)
+    {
+        string id = $"{villager}_ask{level}";
+        string plain = catalog.Play(id)?.Beats.FirstOrDefault()?.Text ?? "Could you bring me {count} {item}? I would like to know you better.";
+        IReadOnlyList<string> other = catalog.AskVariants.GetValueOrDefault(id) ?? [];
+        int turn = (day + id.Sum(letter => (int)letter)) % (other.Count + 1);
+
+        return turn == 0 ? plain : other[turn - 1];
+    }
+
+    /// <inheritdoc />
     public void Personal(ISimContext context, PlayerState player, string villager)
     {
         if (!context.State.Villagers.TryGetValue(villager, out VillagerState? neighbor) || !neighbor.Arrived || player.Conversation is not { Staged: false } talk || talk.Villager != villager || Personal(context.Catalog, player, villager) is not { } task)
@@ -86,7 +105,7 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
         if (bond.Task is null)
         {
             bond.Task = task;
-            string asked = context.Catalog.Play($"{villager}_ask{bond.Level + 1}")?.Beats.FirstOrDefault()?.Text ?? "Could you bring me {count} {item}? I would like to know you better.";
+            string asked = Wording(context.Catalog, villager, bond.Level + 1, context.State.World.Day);
             talk.Line = asked.Replace("{count}", task.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal).Replace("{item}", item.Name.ToLowerInvariant(), StringComparison.Ordinal);
             talk.Choices = [];
             talk.Ticket = context.State.World.NextId++;

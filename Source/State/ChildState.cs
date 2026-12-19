@@ -40,6 +40,9 @@ internal sealed class ChildState
     /// <summary>Gets or sets the row in the home, at the feet.</summary>
     public float Y { get; set; }
 
+    /// <summary>Gets or sets how many mornings they have helped, which picks which of their villager parent's chores comes next.</summary>
+    public int Helped { get; set; }
+
     /// <summary>Gets or sets who has played with them today.</summary>
     public HashSet<string> Played { get; set; } = [];
 

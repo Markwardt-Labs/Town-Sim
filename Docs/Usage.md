@@ -519,7 +519,7 @@ Fighting is meant to be neither a chore nor a test of nerves: nothing is timed a
   - Sporelings, bog toads, magma slimes, lantern eels, steam newts and boiler sprites **spit** from a few tiles off. What they spit flies straight, stings less than their touch and is stopped by rock, trees and walls.
 - The great beasts have moves too, and most are not put off them by a blow.
   - The golem, the Brass Colossus and the arena's iron champion **slam** the ground: a ring shows how far it will reach, and staying inside it costs half as much again as a touch.
-  - Coconut crabs **slam** like the great ones do, and reed pipers **call** mosquitoes to their side. The yeti throws snowballs and the lava salamander spits fire. A cave wyrm spits three at once, fanned out.
+  - Coconut crabs and spine urchins **slam** like the great ones do, and reed pipers **call** mosquitoes to their side. The yeti throws snowballs and the lava salamander spits fire. A cave wyrm spits three at once, fanned out.
   - The reef shark **lunges**, as a boar charges.
   - The Barrow King **calls** scarab swarms to his side, two at a time and three times at most.
 - A blow staggers and pushes back an ordinary monster, so careful swinging keeps most single fights short and cheap. The great beasts (the golem, yeti, reef shark, cave wyrm, Barrow King, Brass Colossus, and the arena's brutes and champions) are neither pushed far nor staggered, so those fights are won with food in the pack and a little stepping back.
@@ -549,7 +549,7 @@ Monsters never enter the settlement or go for a farmer standing in it, so nothin
 
 ## The deep mine
 
-Below floor 19 the ladder is shut until its shaft is cleared (see Obstacles), and from then on each stratum has its own beasts and ore. Floors 20 to 29 are the Ember Depths: lava pools on every floor, with embers, magma slimes, cinder bats and shades. Floors 30 to 39 are the Rime Deeps, with pools of black water and frost wolves, shades, ghosts and magma slimes. From floor 40 is the Abyss, with shades, ghosts, salamanders and wisps. Beasts down here keep growing tougher with each floor. **Mythril ore** shows up in the seams, rarer in the Ember Depths and commoner with each stratum, and the chests below floor 20 hold it too. A magma slime or a salamander sometimes drops a **cinder core**.
+Below floor 19 the ladder is shut until its shaft is cleared (see Obstacles), and from then on each stratum has its own beasts and ore. Floors 20 to 29 are the Ember Depths: lava pools on every floor, with embers, magma slimes, cinder bats, shades, cliff lynxes and steam newts. Floors 30 to 39 are the Rime Deeps, with pools of black water and frost wolves, shades, ghosts, magma slimes, icicle stags and mountain rams. From floor 40 is the Abyss, with shades, ghosts, salamanders, wisps, lantern eels, drowned sailors and rime wraiths. Beasts down here keep growing tougher with each floor. **Mythril ore** shows up in the seams, rarer in the Ember Depths and commoner with each stratum, and the chests below floor 20 hold it too. A magma slime or a salamander sometimes drops a **cinder core**.
 
 ## The far islands
 
@@ -557,10 +557,10 @@ A ship built on the coast's beach (see Obstacles) stays moored there. Interact w
 
 | Island | Ship | Land | Beasts | Finds |
 | --- | --- | --- | --- | --- |
-| Corsair Cove | Sloop | Sand and shingle, palms, wrecks and pirate flags | Buccaneers, crabs and drowned sailors | Hardwood, granite, ancient coins, gold bars, lodestones |
-| Mangrove Reach | Brigantine | Mud, black pools and willows with roots | Bog crocodiles, toads and mosquitoes | Hardwood, iron, crocodile hide, lotus, cattails, emeralds |
-| The Cinder Isles | Galleon | Ash, basalt, lava pools and steaming vents | Salamanders, magma slimes, cinder bats and embers | Granite, obsidian, gold, mythril seams, cinder cores, fire opals |
-| The Glacier Floes | Icebreaker | Snow and ice, cliffs, spires and frozen pines | Yetis, frost wolves and rime wraiths | Hardwood, granite, frost ore, mythril seams, rime shards, diamonds |
+| Corsair Cove | Sloop | Sand and shingle, palms, wrecks and pirate flags | Buccaneers, crabs, drowned sailors, coconut crabs and storm petrels | Hardwood, granite, ancient coins, gold bars, lodestones |
+| Mangrove Reach | Brigantine | Mud, black pools and willows with roots | Bog crocodiles, toads, mosquitoes, reed pipers and sand serpents | Hardwood, iron, crocodile hide, lotus, cattails, emeralds |
+| The Cinder Isles | Galleon | Ash, basalt, lava pools and steaming vents | Salamanders, magma slimes, cinder bats, embers, scorpions and tuskhogs | Granite, obsidian, gold, mythril seams, cinder cores, fire opals |
+| The Glacier Floes | Icebreaker | Snow and ice, cliffs, spires and frozen pines | Yetis, frost wolves, rime wraiths, icicle stags and gustlings | Hardwood, granite, frost ore, mythril seams, rime shards, diamonds |
 
 No snow ever falls at Corsair Cove, Mangrove Reach or the Cinder Isles, and the Glacier Floes are under snow in every season.
 
@@ -721,6 +721,7 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 | Jellyfish | 25 | Amethyst ring |
 | Moray eel | 15 | Gold bar |
 | Reef shark | 10 | Diamond |
+| Spine urchin | 20 | Gold bar |
 | Magma slime | 25 | Fire opal |
 | Cinder bat | 25 | Ruby |
 | Lava salamander | 15 | Diamond |
@@ -1113,7 +1114,7 @@ There is no air to run out of: stay below as long as you like, and head for the 
 
 Swimming is slower than walking, which flippers more than make up for and a pearl ring or gillwater makes up for in part. Horses, pets and companions wait above (the pets and companions on the pier), nothing can be placed, bombs will not light and no song carries. Weather and the part of the day make no difference down there.
 
-Sea urchins, starfish and now and then a pearl (one at a time) lie on the sea floor, kelp is cut like a weed, the rocks and veins give stone, iron, gold and geodes, disturbed sand can be dug (sometimes for a sunken doubloon), and the chest by the wreck fills again each week. Each night brings back some of what was taken, veins included. Jellyfish (glow jelly), moray eels and reef sharks (shark teeth) hunt there; angelfish, blue tangs, seahorses and turtles are only to look at. Pearls and doubloons join the scholar's collection.
+Sea urchins, starfish and now and then a pearl (one at a time) lie on the sea floor, kelp is cut like a weed, the rocks and veins give stone, iron, gold and geodes, disturbed sand can be dug (sometimes for a sunken doubloon), and the chest by the wreck fills again each week. Each night brings back some of what was taken, veins included. Jellyfish (glow jelly), moray eels, reef sharks (shark teeth), lantern eels and spine urchins hunt there; angelfish, blue tangs, seahorses and turtles are only to look at. Pearls and doubloons join the scholar's collection.
 
 | Made from the sea | Of | Taught by |
 | --- | --- | --- |
@@ -1132,7 +1133,7 @@ With the sailboat mended and Orrin living here, the choked path on the causeway 
 
 **The lava flows back overnight.** Anything lying where it returns is washed down to the way in, and everyone wakes at home as usual, so nobody is ever shut in. Nothing can be placed on the volcano, though bombs work there.
 
-Rocks and veins of **obsidian** are broken with a pickaxe, **sulfur** is picked up, a few gold veins lie before the river and rare **fire opal** veins beyond it, one on an island in the largest pool. There are spots to dig, and the summit's chest (a pair of fire opals, diamonds or gold bars, and money) fills again each week. Magma slimes and cinder bats roam the slopes, and lava salamanders, which swim through lava, guard the far side. Lizards bask there all year. Fire opal is not one of the pieces of the scholar's collection.
+Rocks and veins of **obsidian** are broken with a pickaxe, **sulfur** is picked up, a few gold veins lie before the river and rare **fire opal** veins beyond it, one on an island in the largest pool. There are spots to dig, and the summit's chest (a pair of fire opals, diamonds or gold bars, and money) fills again each week. Magma slimes, cinder bats, embers and steam newts roam the slopes, and lava salamanders, which swim through lava, guard the far side. Lizards bask there all year. Fire opal is not one of the pieces of the scholar's collection.
 
 | Made from the mountain | Of | Taught by |
 | --- | --- | --- |
@@ -1376,27 +1377,42 @@ Any villager can be courted. A villager courts only one player, and a player mar
 
 A married couple with a farmhouse or manor may wake to a new baby, from a week after the wedding. Each couple has at most two, the second no sooner than 28 days after the first. A baby lies in a cradle for two weeks, then stands about the home, somewhere new each day and each time the day moves on. Interact to rock or play with one, once a day for each player; the child's own parent also grows closer to their spouse by it.
 
-From 28 days old a child helps out: the morning after anyone has played with them, they do a chore that takes after their villager parent, and what they bring goes to their farmer parent's pack.
+From 28 days old a child helps out: the morning after anyone has played with them, they do a chore that takes after their villager parent, and what they bring goes to their farmer parent's pack. Each villager has three chores, which their child does in turn, one for each morning they help, starting over after the third; a morning when the chore brings nothing (a chance that failed, or no thirsty crop or animal to look after) still moves the child on.
 
-| Parent | Chore |
+| Parent | Chores |
 | --- | --- |
-| Marigold | Waters up to 10 dry crops |
-| Hazel, Wren, Lark | Pets the farm animals |
-| Rowan | 8 wood |
-| Bram | 3 coal |
-| Orrin | 10 stone |
-| Sable | 8 arrows |
-| Finn | A small fish |
-| Elowen | 2 wild plants |
-| Juniper | A loaf of bread |
-| Samira | 60g to the shared money |
-| Tamsin | A copper bar, every other morning or so |
-| Cassius | A gem or old coin, one morning in four |
-| Ione | A star shard, now and then |
-| Odile | 2 slime gels or 2 bat wings |
-| Halvard | 2 sea salt, limpets or samphire |
-| Teasel | 2 bolts of linen |
-| Yarrow | 2 mineral salts, yuzu or steam ferns |
+| Rowan | 8 wood; 3 planks; 2 rope, fiber or sap |
+| Marigold | Waters up to 10 dry crops; 2 spring vegetables; 2 flowers |
+| Bram | 3 coal; 3 copper or iron ore; an iron bar, now and then |
+| Sable | 8 arrows; 2 feathers, acorns or pinecones; a hide or bone |
+| Finn | A small fish; a river fish, most mornings; 2 shore creatures |
+| Elowen | 2 wild plants; 2 hedgerow herbs or flowers; a mint tea |
+| Juniper | A loaf of bread; breakfast; 3 vegetables |
+| Samira | 60g; 90g; saffron or tea, often |
+| Cassius | A gem or old coin, one morning in four; a coin, one morning in three; 75g |
+| Tamsin | A copper bar, every other morning or so; 3 ore or coal; a battery, now and then |
+| Ione | A star shard, now and then; a pressed flower; 70g |
+| Odile | 2 slime gels or 2 bat wings; wisp dust or a bone; a potion or tonic, now and then |
+| Hazel | Pets the farm animals; 2 eggs; 2 milk |
+| Wren | Pets the farm animals, in two different ways; a bone, acorn or feather |
+| Lark | Pets the farm animals, in two different ways; 3 feathers |
+| Teasel | 2 bolts of linen; 55g; a bolt of cloth, now and then |
+| Halvard | 2 sea salt, limpets or samphire; 2 lamp oil; a seabird find, most mornings |
+| Yarrow | 2 mineral salts, yuzu or steam ferns; 2 onsen eggs; 2 pool plants or fish |
+| Pell | A shell or sea glass; 65g; 2 orchard finds |
+| Orrin | 10 stone; 4 granite; a geode, one morning in four |
+| Soot | 2 sulfur, coal or obsidian; 2 sulfur; an ember shard, one morning in four |
+| Varga | 2 obsidian, granite or clay; a fired mug; blown glass, now and then |
+| Pyra | 2 embers, coal or ember peppers; 4 coal; ash peppers, one morning in four |
+| Mags | 2 rope, sea salt or planks; 2 salt cod or biscuits; sailcloth, often |
+| Tobias | 2 dressings, sea salt or honey; a tonic or tea; 60g |
+| Isolde | 2 ancient coins; a doubloon, one morning in three; 90g |
+| Brisa | 2 wolf pelts, pine nuts or frostberries; a wolf pelt, often; 3 pine nuts or frostberries |
+| Ivar | 2 frost ore or fish; 3 frost ore; a big lake fish, one morning in three |
+| Hilde | A rare herb or tonic; 2 snow flowers or edelweiss; a broth or tea |
+| Brindle | 2 marsh plants; dried mushrooms, one morning in three; a lotus or lily |
+| Fenna | 2 herbs; a poultice or balm, one morning in three; a tea |
+| Ottoline | 2 croc hides; tanned leather; a toad skin or croc hide, every other morning or so |
 
 ## The founders' journal
 

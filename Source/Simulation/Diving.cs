@@ -56,6 +56,8 @@ internal sealed class Diving(ICombat combat) : IDiving
             combat.Scatter(context, "jellyfish", reef, 6);
             combat.Scatter(context, "moray", reef, 3);
             combat.Scatter(context, "shark", reef, 2);
+            combat.Scatter(context, "lantern_eel", reef, 2);
+            combat.Scatter(context, "spine_urchin", reef, 4);
         }
     }
 
