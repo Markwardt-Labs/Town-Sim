@@ -111,9 +111,10 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
             return false;
         }
 
-        // News of something where nobody can get to would only puzzle the players.
+        // News of something where nobody can get to would only puzzle the players. The sea cave opens off the headland, and an island's map exists only once a ship has reached it.
+        string way = happening.Area == "seacave" ? "headland" : happening.Area;
         return context.State.ZoneOf(happening.Area) is not null
-            && !context.Catalog.Obstacles.Any(obstacle => obstacle.Area == happening.Area && !world.Cleared.Contains(obstacle.Id));
+            && !context.Catalog.Obstacles.Any(obstacle => obstacle.Area == way && !world.Cleared.Contains(obstacle.Id));
     }
 
     private void Choose(ISimContext context)

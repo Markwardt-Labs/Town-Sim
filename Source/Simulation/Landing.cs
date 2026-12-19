@@ -44,9 +44,10 @@ internal sealed class Landing : ILanding
             }
 
             Ground ground = map.GroundAt(cell);
-            // A beach is where things wash up on the coast and Gull Isle; elsewhere sand is a bank or a path, left clear.
+            // A beach is where things wash up on the coast, Gull Isle and Corsair Cove; elsewhere sand is a bank or a path, left clear. The sea cave floor is wet rock.
             bool open = ground is Ground.Grass or Ground.Alpine or Ground.Cave or Ground.Mud or Ground.Dune or Ground.Sandstone or Ground.Plating or Ground.Snow or Ground.Seabed or Ground.Ash or Ground.Heath or Ground.Shingle or Ground.Tuff
-                || (ground == Ground.Sand && zone.Id is "coast" or "isle");
+                || (ground == Ground.Sand && zone.Id is "coast" or "isle" or "corsair")
+                || (ground == Ground.Brine && zone.Id == "seacave");
 
             if (open && !map.BesidePool(cell) && !map.BesideVent(cell) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null
                 && cell != summit && !map.IsReserved(cell) && !context.State.IsWayThrough(map, cell)

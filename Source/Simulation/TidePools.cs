@@ -18,7 +18,7 @@ internal interface ITidePools
 /// <inheritdoc />
 internal sealed class TidePools(IPathfinder pathfinder, ISkills skills) : ITidePools
 {
-    private readonly (string Map, int Pools)[] shores = [("coast", 3), ("isle", 2), ("headland", 2)];
+    private readonly (string Map, int Pools)[] shores = [("coast", 3), ("isle", 2), ("headland", 2), ("reef", 2), ("seacave", 2), ("corsair", 2), ("mangrove", 2), ("cinder", 2), ("glacier", 2)];
     private readonly string hermit = "hermit";
     private readonly string housed = "hermit_moved";
     private readonly string shell = "shell";
@@ -120,8 +120,9 @@ internal sealed class TidePools(IPathfinder pathfinder, ISkills skills) : ITideP
             return;
         }
 
-        List<Cell> shore = [.. zone.Cells.Where(cell => Strand(context, map, cell))];
-        List<TideInfo> living = [.. context.Catalog.Tidelings.Where(creature => creature.Seasons.Contains(context.State.World.Season))];
+        (Ground[] floors, Ground wet) = Shore(context, zone.Id);
+        List<Cell> shore = [.. zone.Cells.Where(cell => Strand(context, map, cell, floors, wet))];
+        List<TideInfo> living = [.. context.Catalog.Tidelings.Where(creature => creature.Seasons.Contains(context.State.World.Season) && creature.Maps.Contains(zone.Id))];
 
         while (pools > 0 && shore.Count > 0 && living.Count > 0)
         {
@@ -150,9 +151,19 @@ internal sealed class TidePools(IPathfinder pathfinder, ISkills skills) : ITideP
         }
     }
 
-    private bool Strand(ISimContext context, MapState map, Cell cell)
-        => map.GroundAt(cell) is Ground.Sand or Ground.Shingle && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && !map.IsBlocked(cell) && !context.State.IsWayThrough(map, cell)
-            && Around(map, cell, reach).Any(near => map.GroundAt(near) == Ground.Water)
+    // The reef's pools lie on its seabed by the chasms, the sea cave's on its wet floor by the rock, and an island's on its own land and beach by the sea.
+    private (Ground[] Floors, Ground Wet) Shore(ISimContext context, string area)
+        => area switch
+        {
+            "reef" => ([Ground.Seabed], Ground.Chasm),
+            "seacave" => ([Ground.Brine], Ground.Cliff),
+            _ when context.Catalog.Islands.FirstOrDefault(island => island.Id == area) is { } island => ([island.Land.Land, .. island.Shore is { } beach ? (Ground[])[beach] : []], Ground.Water),
+            _ => ([Ground.Sand, Ground.Shingle], Ground.Water),
+        };
+
+    private bool Strand(ISimContext context, MapState map, Cell cell, Ground[] floors, Ground wet)
+        => floors.Contains(map.GroundAt(cell)) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && !map.IsBlocked(cell) && !context.State.IsWayThrough(map, cell)
+            && Around(map, cell, reach).Any(near => map.GroundAt(near) == wet)
             && Around(map, cell, 1).All(near => map.GroundAt(near) is not (Ground.Path or Ground.Bridge));
 
     private IEnumerable<Cell> Around(MapState map, Cell middle, int far)

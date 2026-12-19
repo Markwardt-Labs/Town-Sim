@@ -71,7 +71,7 @@ internal sealed class NewestScreensTests(Node testScene) : TestClass(testScene)
         game.World.Pages = 2;
         Refresh();
 
-        menu.Words().ShouldContain("Founders' journal 2/12");
+        menu.Words().ShouldContain("Founders' journal 2/16");
         menu.Words().ShouldContain(screens.Catalog.Pages[0]);
         menu.Words().ShouldContain(screens.Catalog.Pages[1]);
         menu.Words().ShouldNotContain(screens.Catalog.Pages[2]);

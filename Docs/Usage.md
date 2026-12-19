@@ -144,11 +144,11 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 - Each day a few things drift on open water, too far out to be had from the bank: watercress in spring, water lilies in summer, water chestnuts in fall and sea glass in winter (and all year on the coast, Gull Isle and Gannet Head). Row into or up to one to gather it. They go into watercress soup (Elowen: 2 watercress, milk), chestnut dumplings (Juniper: 2 water chestnuts, flour) and a sea glass lamp that lights up in the evening (Finn: 4 sea glass, 1 copper bar, at a workbench).
 - Sell through Marigold, the seed merchant: talk to her, open her shop and use **Sell from your pack** to sell one or the whole stack of anything that fetches a price. She is the only one who buys, so nothing can be sold until she has moved in (the first thing to do is harvest a few crops). Money is shared.
 - Every fish is measured as it is landed. The journal keeps the longest of each kind and who caught it, and beating a record is news to everyone. Bluegill (ponds and rivers, spring and summer), walleye (river and highlands, fall and winter), flounder (coast, all year) and grayling (highlands and Frostpeak, but not in winter), ore loach (the mine, all year), moat chub (the ruins, but not in winter) and gloom tench (the ruins, fall to spring) are among the catches.
-- Fish by using the rod near water. When something bites, hold the reel button to raise the green bar and release to let it fall, keeping it over the fish until the gauge fills. Bait halves the wait and is used up only when something bites. Now and then what is on the line is junk: an old boot, a tin can or driftwood, which a recycling machine makes something of.
+- Fish by using the rod near water. When something bites, hold the reel button to raise the green bar and release to let it fall, keeping it over the fish until the gauge fills. Bait halves the wait and is used up only when something bites. Now and then what is on the line is junk: an old boot, a tin can, driftwood, an odd sock, a rusty key, a cracked plate, a tangled line or a bent spoon, which a recycling machine makes something of.
 - In each part of the day some waters begin to bubble, with fish circling under them. A line cast in or beside the patch is taken far sooner and is twice as likely to snag a sunken chest. It settles after three fish, or when the part of the day ends.
 - A bite sometimes snags a sunken chest, shown beside the line a moment into the fight. Hold the green bar over it until it is hooked, then land the fish, and it comes up too, holding bait, ore, a geode, gems, bombs, an old trinket, a treasure map or, rarely, a pirate hat.
 - Four great fish bite very seldom and fight hard, never two at a time: Old Ironjaw (the river in winter), the Emperor Koi (the marsh in summer), the Tidewarden (the coast in fall) and the Brass Coelacanth (the Undervault's cisterns), besides the Moonfin of the ruins. The journal lists where and when every fish bites, naming those anyone has landed.
-- Now and then a catch brings up a message in a bottle. Hold it and use it to read a short note, sometimes with a present rolled up inside. There are 18, shared by everyone and listed in the journal.
+- Now and then a catch brings up a message in a bottle. Hold it and use it to read a short note, sometimes with a present rolled up inside. There are 30, shared by everyone and listed in the journal.
 - Finn sells tackle, one piece fitted to your rod at a time from the pack: a spinner (600g, fish bite sooner), a cork bobber (800g, fish fight less) or a treasure hook (1500g, sunken chests snagged three times as often). It does not wear out.
 
 ## Wildlife
@@ -159,11 +159,11 @@ Some come up to a farmer holding what they like, and do not run from that farmer
 
 ## Insects
 
-Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. One that comes out where you can see flies in from the edge of the screen, and one whose time is over flies off out of sight. Which of the 44 kinds are out depends on the season, the part of the day and the area, and rain or storms keep them away outside the mine and the sea cave. The far places have their own: ember beetles and cinder moths on the volcano, burnet moths and tiger beetles on Gannet Head, jade skimmers and glasswings in the Steaming Hollow, frost beetles on Frostpeak, cave wetas in the sea cave and clockwork dragonflies over Skyholm. They are out as soon as a part of the day begins and stay until it ends. Each area (the whole mine counting as one) gives about ten catches' worth a day (a ladybug uses one share and every 50g of an insect's worth another, so the dearest are few), and nobody is sold a second net or bow. A **bug hotel** (25 wood, 10 fiber, 3 clay at a workbench, taught by Elowen) lets its area hold six insects at once rather than four and give about half as much again in a day, and many come out round it; more than one adds nothing. Peek inside to hear whether anything is stirring. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
+Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. One that comes out where you can see flies in from the edge of the screen, and one whose time is over flies off out of sight. Which of the 50 kinds are out depends on the season, the part of the day and the area, and rain or storms keep them away outside the mine and the sea cave. The far places have their own: ember beetles and cinder moths on the volcano, burnet moths and tiger beetles on Gannet Head, jade skimmers and glasswings in the Steaming Hollow, frost beetles on Frostpeak, cave wetas in the sea cave and clockwork dragonflies over Skyholm. Winter has crane flies by day and pill bugs at dusk, and mayflies hatch over the river and marsh and sand hoppers jump along the shore of an evening in the warm months, glow worms shine in the forest, marsh and ruins on summer evenings, and mountain ringlets drift over the highlands. They are out as soon as a part of the day begins and stay until it ends. Each area (the whole mine counting as one) gives about ten catches' worth a day (a ladybug uses one share and every 50g of an insect's worth another, so the dearest are few), and nobody is sold a second net or bow. A **bug hotel** (25 wood, 10 fiber, 3 clay at a workbench, taught by Elowen) lets its area hold six insects at once rather than four and give about half as much again in a day, and many come out round it; more than one adds nothing. Peek inside to hear whether anything is stirring. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
 
 ## Tide pools
 
-From the second morning the tide leaves small pools along the shores: three on the coast, two on Gull Isle and two on Gannet Head, washed out and left afresh each day. Interact with one to see what is living in it. There are ten creatures (periwinkle, beadlet anemone, hermit crab, cushion star, velvet crab, glass prawn, sea slug, brittle star, and the seldom seen seahorse and little octopus), some only in their seasons; the journal lists those anyone has found. The first look into each pool is a little foraging practice, and finding every creature is an achievement.
+From the second morning the tide leaves small pools along the shores: three on the coast, two each on Gull Isle, Gannet Head, the reef, the sea cave and the sand, mud, ash or ice by the water of each far island, washed out and left afresh each day. Interact with one to see what is living in it. There are twenty creatures (periwinkle, beadlet anemone, hermit crab, cushion star, acorn barnacle, velvet crab, rock goby, glass prawn, sea slug, brittle star, sea urchin, gumboot chiton, pipefish, and the seldom seen seahorse, little octopus and sun star for the shores and islands, a feather duster worm and a cleaner shrimp for the reef, and a lantern anemone and a ghost shrimp for the sea cave), some only in their seasons; the journal lists those anyone has found. The first look into each pool is a little foraging practice, and finding every creature is an achievement.
 
 Hold a **shell** to a pool with a hermit crab and it moves house, leaving under its old one a coral, a piece of sea glass or now and then a pearl. Ten new homes between you is an achievement.
 
@@ -199,11 +199,11 @@ On about one morning in three after rain or a storm, spring to fall, a ring of t
 
 ## Happenings
 
-On some mornings, with no storyteller needed, something turns up in one of the areas you have opened, as the season and weather allow: a flush of mushrooms after rain, driftwood and shells after a flood or a storm, ice blooms on Frostpeak in winter, shifting dunes baring buried things, ore thrown out by the volcano, or a pack of enemies (a wolf pack, a scorpion nest, crabs up the beach) with a champion among them, or a letter from a passer-by with a small gift, for the courier to bring. Some packs linger and come again on the next mornings, each time announced. Each is announced in the journal, counts toward the three things that may happen in a day, and is not repeated within twelve days (a few rare ones, such as a comet or a ghost ship, wait forty). Some days the mine, the Sunken Barrow or the Undervault is different too (a rich seam, a bat roost, a restless barrow, an Undervault running hot), announced in the morning and found on the floors as they are made. Every area also has small landmarks in its wild country: standing stones with something buried at the middle, wreckage on the coast, a toadstool ring in the forest, a toppled colonnade in the ruins, a buried caravan in the dunes. Enemies roam the wider areas in greater numbers.
+On some mornings, with no storyteller needed, something turns up in one of the areas you have opened, as the season and weather allow: a flush of mushrooms after rain, driftwood and shells after a flood or a storm, ice blooms on Frostpeak in winter, shifting dunes baring buried things, ore thrown out by the volcano, or a pack of enemies (a wolf pack, a scorpion nest, crabs up the beach) with a champion among them, or a letter from a passer-by with a small gift, for the courier to bring. Some packs linger and come again on the next mornings, each time announced. Each is announced in the journal, counts toward the three things that may happen in a day, and is not repeated within twelve days (a few rare ones, such as a comet or a ghost ship, wait forty). The sea cave and the far islands have their own, once you can get there (a low tide in the cave, wracklings on the spring tide, buccaneers feasting at Corsair Cove, ice blooms on the Glacier Floes). Some days the mine, the Sunken Barrow or the Undervault is different too (a rich seam, a spider nest, a restless barrow, an Undervault running hot), announced in the morning and found on the floors as they are made. Every area also has small landmarks in its wild country: standing stones with something buried at the middle, wreckage on the coast, a toadstool ring in the forest, a toppled colonnade in the ruins, a buried caravan in the dunes. Enemies roam the wider areas in greater numbers.
 
 ## Daydreams
 
-Sit or lie on any seat out of doors in fair weather and, after a few seconds, you look up. By day you make out a **cloud shape** (there are 14, passing at any time of year), and in the evening a **figure of stars** (12, three for each season). Each farmer is shown one in each part of a day, and the settlement's journal keeps every shape anyone has found. Friends sitting within a few steps see the same one, and once a day a neighbor standing near looks up with you and warms to you a little. Rain, snow, fog and roofs leave nothing to see.
+Sit or lie on any seat out of doors in fair weather and, after a few seconds, you look up. By day you make out a **cloud shape** (there are 18, passing at any time of year), and in the evening a **figure of stars** (16, four for each season). Each farmer is shown one in each part of a day, and the settlement's journal keeps every shape anyone has found. Friends sitting within a few steps see the same one, and once a day a neighbor standing near looks up with you and warms to you a little. Rain, snow, fog and roofs leave nothing to see.
 
 ## Bubble wand
 
@@ -225,7 +225,7 @@ Vases are set down like other decorations, indoors or out. Hold a flower and int
 
 A glazed vase or a basket takes a dye as woven decorations do. What goes in a vase: tulips, daffodils, poppies, sunflowers, lavender, asters, pansies, saffron, the four cross-bred flowers, elderflower, lotus, water lilies, snow flowers, holly, ice blooms, edelweiss, desert roses, sea thrift and cattails.
 
-Three or more stems may make a **named arrangement**. The journal lists all 13 with a clue and a reward, and the prompt at a vase names what stands in it. The first time the settlement makes each one is announced and pays into the shared money (50g to 400g, 2500g in all), and making all of them is an achievement. Taking flowers out and putting them back pays nothing again.
+Three or more stems may make a **named arrangement**. The journal lists all 18 with a clue and a reward, and the prompt at a vase names what stands in it. The first time the settlement makes each one is announced and pays into the shared money (50g to 400g, 2500g in all), and making all of them is an achievement. Taking flowers out and putting them back pays nothing again.
 
 The first time each day that you stand a flower among at least two others with a neighbor near, the closest one admires it and warms to you a little, and much more if their favorite flower is in it. Each neighbor drops a hint of theirs in ordinary talk.
 
@@ -249,9 +249,9 @@ The journal's gallery, shared by the settlement, shows every picture painted and
 
 Anyone can make a **bird feeder** at a workbench (10 wood, 5 fiber). Put one down anywhere out of doors and fill it by holding food and interacting: up to 10 of one kind at a time, with birdseed (Marigold sells it, 8g) or whatever else birds eat, such as sunflowers, corn, wheat, oats, berries, honey, nuts, fruit, shells, or eggs for the owl. Interacting with an empty hand tells what is left, and taking the feeder up gives its food back.
 
-While a farmer is on the map, every so often a bird that fits the place, season, part of the day and food comes to a feeder with food in it, using up one helping, and stays until the day moves on. Interact to **watch** it, once each, to get a feather (three from the rarer kinds) and a little foraging practice. The first watch of each kind is announced, and the journal lists all 25, with where, when and what each eats once seen and a hint until then. Shy birds (the robin and bluebird) only come when a bird bath stands within 5 tiles of the feeder. Only 4 visit between you in each part of the day (and none indoors, on Gannet Head, or in the sea cave or the Steaming Hollow, where a feeder takes no food), and the day moving on sends them all off.
+While a farmer is on the map, every so often a bird that fits the place, season, part of the day and food comes to a feeder with food in it, using up one helping, and stays until the day moves on. Interact to **watch** it, once each, to get a feather (three from the rarer kinds) and a little foraging practice. The first watch of each kind is announced, and the journal lists all 35, with where, when and what each eats once seen and a hint until then. Shy birds (the robin and bluebird) only come when a bird bath stands within 5 tiles of the feeder. Only 4 visit between you in each part of the day (and none indoors, on Gannet Head, or in the sea cave or the Steaming Hollow, where a feeder takes no food), and the day moving on sends them all off.
 
-There are birds for the farm and forest (sparrow, robin, chickadee, goldfinch, cardinal, blue jay, bluebird, hummingbird, oriole and waxwing), the forest and highlands in the colder months (nuthatch), spring and summer water and shore (swallow, for bait), the river and marsh (heron, for a carp, catfish or crayfish), the Dunes, ruins and Gull Isle in summer (hoopoe, for bait), the forest, river and ruins (woodpecker), the highlands and Frostpeak (snow bunting), the coast and Gull Isle (gull), Gull Isle (parrot), the Dunes (roadrunner) and, in the evening, the barn owl. The sky swift comes only to Skyholm, for skyberries or birdseed. Crows come to the farm, highlands and ruins for corn, potatoes or oats, magpies to the farm, forest and river for nuts, apples or wheat (one watch in three, a magpie leaves a copper bar, topaz, amethyst or ancient coin), kingfishers to the water for a sunfish, perch or bluegill, and puffins to the coast and Gull Isle for sardines or mackerel. Watching every kind and 60 visitors are achievements. 12 feathers and 10 fiber make a **feathered cap** at a workbench.
+There are birds for the farm and forest (sparrow, robin, chickadee, goldfinch, cardinal, blue jay, bluebird, hummingbird, oriole and waxwing), the forest and highlands in the colder months (nuthatch), spring and summer water and shore (swallow, for bait), the river and marsh (heron, for a carp, catfish or crayfish), the Dunes, ruins and Gull Isle in summer (hoopoe, for bait), the forest, river and ruins (woodpecker), the highlands and Frostpeak (snow bunting), the coast and Gull Isle (gull), Gull Isle (parrot), the Dunes (roadrunner) and, in the evening, the barn owl. In the colder months a dipper comes to the river and highlands for bait or crayfish, and a snowy owl to the highlands and Frostpeak at dusk in winter for an egg or smelt. Sandpipers run the coast, Gull Isle and marsh for limpets or mussels outside summer, pelicans come to the coast and Gull Isle in summer and fall for mackerel, tuna or snapper, and a nightjar comes at dusk in summer and fall to the forest, ruins, Dunes and marsh for a netted cricket, katydid or grasshopper. The cloud lark comes to Skyholm in the morning and evening for skyberries or honey. The sky swift comes only to Skyholm, for skyberries or birdseed. Crows come to the farm, highlands and ruins for corn, potatoes or oats, magpies to the farm, forest and river for nuts, apples or wheat (one watch in three, a magpie leaves a copper bar, topaz, amethyst or ancient coin), kingfishers to the water for a sunfish, perch or bluegill, and puffins to the coast and Gull Isle for sardines or mackerel. Each far island has a bird of its own at a feeder set down there: a cove skua at Corsair Cove for sardines, mackerel or bread (one watch in three, it leaves a doubloon or ancient coin), a roseate spoonbill at Mangrove Reach outside winter for crayfish, snails or bait, an ember finch on the Cinder Isles for ash peppers or cinder chili, and a rock ptarmigan on the Glacier Floes for frostberries or cloudberries. Watching every kind and 60 visitors are achievements. 12 feathers and 10 fiber make a **feathered cap** at a workbench.
 
 ## Dyes and weaving
 
@@ -348,7 +348,7 @@ Tamsin teaches most machines (the cask among them), Cassius the gem nursery, Mar
 | Gem nursery | A gem (not a pearl), put in once, into copies of itself again and again; it stays, under a twinkling glass bell, until the nursery is picked up (40 stone, 2 copper bars, 2 iron bars, gold bar) | 3 for topaz, amethyst and star shard, 4 for emerald and ruby, 5 for moonstone and fire opal, 6 for diamond |
 | Oil press | A truffle into truffle oil, 2 olives into olive oil | 2 |
 | Compost bin | 10 fiber into 3 fertilizer | 2 |
-| Recycling machine | An old boot into 6 fiber or, less often, a bolt of linen; a tin can into 2 copper ore or an iron ore; driftwood into 8 wood or, less often, 2 coal | 1 |
+| Recycling machine | An old boot into 6 fiber or, less often, a bolt of linen; a tin can into 2 copper ore or an iron ore; driftwood into 8 wood or, less often, 2 coal; an odd sock into 4 fiber or a wool; a rusty key into 2 iron ore or a copper ore; a cracked plate into 4 clay or 2 kaolin; a tangled line into 5 fiber or a rope; a bent spoon into 2 copper ore or an iron ore | 1 |
 | Mushroom log | Nothing into 2 wild mushrooms or (less often) a glowcap, by itself, not started in winter | 3 |
 | Charcoal kiln | 10 wood into a coal, or 4 clay into 4 terracotta tiles | 1 |
 | Sawmill | 20 wood into 15 planks, 10 hardwood into 6 beams | 1 |
@@ -446,9 +446,24 @@ Each player has six skills, levels 0 to 10, raised by doing and listed on the Se
 | Combat | **Lifedrinker** (each monster you fell restores 5 health) or **Scavenger** (monsters sometimes drop twice as much) |
 | Cooking | **Gourmet** (boosts from what you eat last until the day ends) or **Thrifty** (one batch in five uses up nothing) |
 
+A skill at level 10 also offers an **honor** beside its pair, once the settlement has reached the matching achievement. An honor is taken in addition to the pair, and only once.
+
+| Skill | Honor | Needs | Effect |
+| --- | --- | --- | --- |
+| Farming | **Market Gardener** | Granary Full | Crops you sell fetch 10% more |
+| Farming | **Cellarman** | Cellar Master | Machines sometimes give one more |
+| Foraging | **Hedge Warden** | Hedge Walker | Wild finds you sell fetch 15% more |
+| Mining | **Smelter** | Furnace Tender | One smelting in five gives a bar more |
+| Fishing | **Old Salt** | Salt of the Sea | Fish put up less of a fight |
+| Combat | **Crown Breaker** | Crown Collector | Champion monsters drop one more of everything |
+| Combat | **Bounty Master** | Warden's Pride | Weekly bounties pay a fifth more |
+| Cooking | **Host** | House Full | Diners at the supper tip a fifth more |
+
 Juniper, Finn, Marigold and Hazel teach more dishes, among them ratatouille and melon sorbet. What the mill grinds is baked into oat cookies (Marigold), cornbread (Hazel), rye bread (Orrin) and poppy seed cake, honey rice cakes and yam pie (Juniper, who also teaches the cucumber sandwich). The garden has a few more: strawberry shortcake (Marigold: 2 strawberries, flour, milk), radish slaw (Marigold: 2 radishes, carrot), glazed winter roots (Juniper: 2 winter roots, honey) and cabbage rolls (Juniper: frost cabbage, rice, egg). Far places have dishes of their own: lotus dumplings (Juniper: lotus, flour), cloudberry cream (Hazel: 3 cloudberries, milk), cattail fritters (Elowen: 3 cattails, flour), cress sandwich (Yarrow: 2 onsen cress, bread), Hollow hot pot (Yarrow: steam loach, onsen cress, steam fern) clifftop omelet (Halvard: 2 gannet eggs, samphire), crispy loach (Juniper: 2 ore loaches, flour), tench pie (Finn: gloom tench, potato, flour) herbed chub (Finn: moat chub, 2 wild mint) and sprout gratin (Hazel: 2 brussels sprouts, cheese, bread). The newest crops go into leek tart (Elowen: 2 leeks, flour, egg), zucchini bread (Juniper: 2 zucchini, flour, egg), lettuce wraps (Juniper: 2 lettuces, egg), asparagus soup (Marigold: 2 asparagus, milk), raspberry fool (Hazel: 2 raspberries, milk), broccoli bake (Elowen: 2 broccoli, cheese, flour) and turnip stew (Orrin: 2 turnips, potato, milk, which grants the Miner buff). Snow pea stir-fry (Marigold: 3 snow peas, rice), two saffron buns (Juniper: saffron, 2 flour, egg) and stuffed artichoke (Hazel: 2 artichokes, bread, cheese) use the newest of all. The goose and yak have a dish each: goose egg frittata (Hazel: goose egg, onion, potato) and yak butter tea (Orrin: yak milk, 2 tea leaves). Three are made with flowers: lavender shortbread (Juniper: 2 lavender, flour), pansy salad (Marigold: 2 pansies, lettuce) and sunflower loaf (Hazel: sunflower, 2 flour). Gear gourd soup (Marigold: gear gourd, milk), which grants the Miner buff, is served in half its own shell, and Juniper bakes glimmerberry tarts (3 glimmerberries, flour, egg). Turkey eggs make maple custard (Hazel: turkey egg, milk, maple syrup) and cheese souffle (Juniper: turkey egg, cheese, flour). The pear and fig have a poached pear (Juniper: 2 pears, honey) and a fig tart (Hazel: 2 figs, flour, goat cheese).
 
 What the larder holds for selling also cooks. Juniper bakes a jam roll (strawberry jam, flour, egg), an apricot turnover (apricot jam, flour), cloudberry crepes (cloudberry jam, flour, egg), lavender honey cake (lavender honey, flour, egg), two coconut macaroons (3 coconuts, egg) and a ploughman's plate (bread, aged cheese, pickled onion). Hazel makes potato salad (2 potatoes, onion, duck mayonnaise), an egg sandwich (2 eggs, bread, goose mayonnaise) and truffle fries (2 potatoes, truffle oil). Finn has roe rolls (salmon roe, rice, seaweed) and smoked salmon toast (smoked salmon, bread, goat cheese), Elowen garlic snails (3 snails, garlic, olive oil) and dried mushroom broth (dried mushrooms, onion, carrot), and Samira coconut curry (3 coconuts, rice, pepper).
+
+The islands' fruit and the far fish have dishes of their own. Wren teaches potato dumplings (2 potatoes, flour, onion), rye kvass (rye bread, honey, wild mint) and cheese pierogi (potato, flour, cheese, onion), one for each level of their home. Samira has mango lassi (mango, milk, honey) and saffron pilaf (rice, saffron, raisins), Halvard lime ceviche (2 sardines, lime, onion) and grouper curry (wreck grouper, onion, rice, pepper), Yarrow dragonfruit tea (dragonfruit, 2 tea leaves), Pell travel biscuits (3 from 2 flour, honey, hazelnut) and a courier's pasty (flour, potato, onion, cheese), Orrin ice pear compote (2 ice pears, honey), Sable charred cinder carp (cinder carp, pepper, onion) and Ione moon milk (milk, lavender, honey). Juniper's lime pie (2 limes, flour, egg) and dragonfruit pavlova (dragonfruit, 2 eggs, honey) wait on the tavern's renown, 20 and 140. Small goods taught the same way: a hunter's trophy (Sable: 2 boar hides, 8 wood, 2 bones), parcel stack (Pell: 8 wood, 10 fiber, rope), stone trough (Orrin: 30 stone, iron bar), herb rack (Elowen: 15 wood, 10 fiber, 3 wild mint), coiled rope (Halvard: 3 rope), floor cushions (Samira: 2 linen bolts, 10 fiber), towel rack (Yarrow: 10 wood, linen bolt) and two bars of lavender soap (Yarrow: 2 lavender, 2 sap). All of it is set down like other decorations except the soap, which is a present.
 
 The settlement keeps a **cookbook**: the first time anyone cooks a dish, toasted treats included, it is written in. The kitchen shelf of the craft page counts them and says which recipe is not in it yet, and 25 and 70 different dishes are achievements.
 
@@ -456,10 +471,10 @@ Some meals also give a boost that lasts the rest of the current part of the day 
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
-| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, snow pea stir-fry, a cup of coffee, green tea, lettuce wraps, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy, lotus dumplings, cress sandwich, strawberry shortcake, yuzu honey tea, samphire salad, chestnut dumplings, trail mix, maple custard, elderflower cordial, lavender shortbread, jam roll, cloudberry crepes, coconut macaroon, egg sandwich, sky melon sorbet, skyberry tart, glimmerberry tart | Walk faster |
-| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet, cabbage rolls, stuffed artichoke, broccoli bake, goose egg frittata, fig tart, rosehip syrup, cheese souffle, coconut curry, potato salad, dried mushroom broth, ember stew, sprout gratin | Stronger weapons |
-| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry, cloudberry cream, cod stew, asparagus soup, poached pear, spruce tea, pansy salad, truffle fries, roe rolls, smoked salmon toast, cloud cap broth, tench pie, herbed chub | Easier fishing |
-| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder, cattail fritters, Hollow hot pot, glazed winter roots, turnip stew, saffron buns, yak butter tea, nettle soup, sunflower loaf, apricot turnover, ploughman's plate, garlic snails, silver bean bake, gear gourd soup, crispy loach | Rocks break faster, extra ore |
+| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, snow pea stir-fry, a cup of coffee, green tea, lettuce wraps, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy, lotus dumplings, cress sandwich, strawberry shortcake, yuzu honey tea, samphire salad, chestnut dumplings, trail mix, maple custard, elderflower cordial, lavender shortbread, jam roll, cloudberry crepes, coconut macaroon, egg sandwich, sky melon sorbet, skyberry tart, glimmerberry tart, mango lassi, dragonfruit tea, travel biscuits, courier's pasty, lime pie | Walk faster |
+| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet, cabbage rolls, stuffed artichoke, broccoli bake, goose egg frittata, fig tart, rosehip syrup, cheese souffle, coconut curry, potato salad, dried mushroom broth, ember stew, sprout gratin, potato dumplings, cheese pierogi, saffron pilaf, grouper curry, charred cinder carp, dragonfruit pavlova | Stronger weapons |
+| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry, cloudberry cream, cod stew, asparagus soup, poached pear, spruce tea, pansy salad, truffle fries, roe rolls, smoked salmon toast, cloud cap broth, tench pie, herbed chub, lime ceviche | Easier fishing |
+| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder, cattail fritters, Hollow hot pot, glazed winter roots, turnip stew, saffron buns, yak butter tea, nettle soup, sunflower loaf, apricot turnover, ploughman's plate, garlic snails, silver bean bake, gear gourd soup, crispy loach, rye kvass, ice pear compote | Rocks break faster, extra ore |
 
 ## The supper service
 
@@ -549,11 +564,11 @@ A ship built on the coast's beach (see Obstacles) stays moored there. Interact w
 
 No snow ever falls at Corsair Cove, Mangrove Reach or the Cinder Isles, and the Glacier Floes are under snow in every season.
 
-Each island is built up from its **camp site** near the landing: interact with it to pay for the next of three levels (materials and gold, shown in the refusal). The first raises a waystone and a campfire, the second a hut and the third a hall. Three **islanders** wait at each island's outpost, met nowhere else: the first stands there from the start, the second appears once the camp is raised and the third once the hut is, and each can be asked to come to the valley once the outpost has reached their own level (the first at the camp, the second at the hut, the third at the hall). Talk to one to ask. They then appear on the message board like any neighbor, with a tent and supplies to be raised wherever you choose to put it (the wild land around the farm has room), move in when their tent stands, and from then on are full neighbors: friendship, gifts, favors, errands, scenes, a home to upgrade and a shop of what their island grows or makes. Once someone from an island lives here, word now and then comes from it with a share of its goods. Each island's goods include a sapling of its own fruit tree from the first islander, and a hat from the last. Having every islander move in is an achievement, and so is raising every hall. Once an island has been visited, the journal's far waters entry lists its outpost, its islanders and its boss, and a bestiary of everything that lives there and at sea.
+Each island is built up from its **camp site** near the landing: interact with it to pay for the next of three levels (materials and gold, shown in the refusal). The first raises a waystone and a campfire, the second a hut and the third a hall. Three **islanders** wait at each island's outpost, met nowhere else: the first stands there from the start, the second appears once the camp is raised and the third once the hut is, and each can be asked to come to the valley once the outpost has reached their own level (the first at the camp, the second at the hut, the third at the hall). Talk to one to ask. They then appear on the message board like any neighbor, with a tent and supplies to be raised wherever you choose to put it (the wild land around the farm has room), move in when their tent stands, and from then on are full neighbors: friendship, gifts, favors, errands, scenes, a home to upgrade a shop of what their island grows or makes, and recipes taught as their homes are raised. Once someone from an island lives here, word now and then comes from it with a share of its goods. Each island's goods include a sapling of its own fruit tree from the first islander, and a hat from the last. Having every islander move in is an achievement, and so is raising every hall. Once an island has been visited, the journal's far waters entry lists its outpost, its islanders and its boss, and a bestiary of everything that lives there and at sea.
 
 ### Bosses
 
-Each island has a boss at its far end, and the mine has one on floors 25, 35 and 50. Captain Blacktide lairs at Corsair Cove, the Croc King at Mangrove Reach, the Cinder Titan on the Cinder Isles, the Rime Tyrant on the Glacier Floes, the Ember Colossus on floor 25, the Rime Sentinel on floor 35 and the Abyss Warden on floor 50. A fallen boss pays a purse, gives everyone who stood against it a trophy (once), and is back a week later. The trophies are needed for mythril tools and rings (see Tools and Rings).
+Each island has a boss at its far end, and the mine has one on floors 25, 35 and 50. Captain Blacktide lairs at Corsair Cove, the Croc King at Mangrove Reach, the Cinder Titan on the Cinder Isles, the Rime Tyrant on the Glacier Floes, the Ember Colossus on floor 25, the Rime Sentinel on floor 35 and the Abyss Warden on floor 50. Three more keep to wild places: Hoarfang on Frostpeak, the Caldera Drake on the volcano's summit and, now and then once the ships are refitted three times, the Leviathan on the open sea, found on the chart like a kraken. A fallen boss pays a purse, gives everyone who stood against it a trophy (once), and is back a week later. The trophies are needed for mythril tools, armor, boots and rings (see Tools, Rings and Armor).
 
 ### Heat, cold and dark
 
@@ -563,7 +578,7 @@ The Cinder Isles and mine floors 20 to 29 scorch, the Glacier Floes and floors 3
 
 Setting sail from the ship takes you aboard it at the home port of a sea of reefs, sandbars and wrecks. You steer the ship like a rowboat; it needs no rowboat in the pack. Any weapon you use fires a broadside that reaches about five tiles in a cone, and each refit makes the ship faster (12% a level), its broadside stronger and the blows it takes lighter (8% a level, from the first). Step ashore at a sandbar or dock as from a boat, and the mount key takes you aboard again. Sea serpents and raiders roam it and flotsam drifts on the water; sandbars hold chests and wrecks (salvaged once a week), and a drift isle rises somewhere new each week with three chests and a champion raider. Each island has a dock on the sea. Reaching it opens fast passage to that island from the ship, and trade runs to it from the harbor office.
 
-Every morning two meetings are laid out on the sea, and the chart lists them: a **kraken** (once the ships have had a refit; it slams everything round it and leaves kraken ink), a **ghost ship** (charges, and leaves a ghost lantern), a **rival fleet** (a champion raider and four more), a **merchant ship** (come alongside and trade for rope, salt, pearls and island goods) or a **whirlpool** (it draws a ship in and wears the crew down near its eye, where a ship in a bottle floats; bigger ships pull free more easily).
+Every morning two meetings are laid out on the sea, and the chart lists them: a **kraken** (once the ships have had a refit; it slams everything round it and leaves kraken ink), a **ghost ship** (charges, and leaves a ghost lantern), a **rival fleet** (a champion raider and four more), a **merchant ship** (come alongside and trade for rope, salt, pearls and island goods), **wreckage** (flotsam and now and then a doubloon or a pearl afloat), a **serpent pod** (several sea serpents, one a champion) or a **whirlpool** (it draws a ship in and wears the crew down near its eye, where a ship in a bottle floats; bigger ships pull free more easily).
 
 ### The harbor office and the deep lift
 
@@ -769,8 +784,9 @@ Bram teaches rings, each a gem set in a metal bar. Wear one from the pack; only 
 | Ember | The heat of the Cinder Isles and mine floors 20 to 29 does not wear you down |
 | Frost | The cold of the Glacier Floes and mine floors 30 to 39 does not wear you down |
 | Abyss | The dark of mine floors 40 and below does not wear you down |
+| Leviathan | Swimming under the sea is as quick as walking, and monsters on the sea and the reef hurt 30% less |
 
-Ione teaches the star ring, made from fallen stars. Cassius teaches the scarab ring (10 scarab shells, 1 gold bar) and the khopesh (1 king's seal, 2 gold bars, 3 spirit ash), both made at a workbench. Bram also teaches the fire opal ring (2 fire opals, 1 gold bar).
+Once his home is fully upgraded Bram also teaches the leviathan ring (1 mythril plate, 3 pearls, the Leviathan's tooth). Ione teaches the star ring, made from fallen stars. Cassius teaches the scarab ring (10 scarab shells, 1 gold bar) and the khopesh (1 king's seal, 2 gold bars, 3 spirit ash), both made at a workbench. Bram also teaches the fire opal ring (2 fire opals, 1 gold bar).
 
 Boots are made at a workbench, mostly from what monsters leave behind. Wear a pair from the pack beside a ring and a hat; they stack with a topaz ring, each taking its share of what is left of a blow.
 
@@ -787,6 +803,7 @@ Boots are made at a workbench, mostly from what monsters leave behind. Wear a pa
 | Diving flippers | 4 shark teeth, 4 glow jelly | Finn | Faster swimming, hurt 15% less |
 | Sea boots | 8 barnacle clusters, 6 petrel feathers, 1 cloth | Halvard | Faster walking, hurt 20% less |
 | Piston boots | 2 piston rods, 4 coil springs, 2 boar hide | Bram | Much faster walking, hurt 25% less |
+| Hoarfang boots | 1 frost plate, 10 wolf pelts, 4 yeti fur, Hoarfang's pelt | Bram, once his home is fully upgraded | Much faster walking, hurt 30% less |
 
 Armor is worn for the body, one piece beside the boots, a ring and a hat, and its share stacks with theirs, though together they never turn aside more than 60% of a blow. Bram makes each from an island's goods and the trophy of that island's boss.
 
@@ -797,6 +814,7 @@ Armor is worn for the body, one piece beside the boots, a ring and a hat, and it
 | Cinder plate | 3 steel plates, 8 obsidian, 3 cinder cores, the titan's heart | Bram | Hurt 28% less |
 | Frost mail | 3 frost plates, 8 yeti fur, the rime crown | Bram, once his home is fully upgraded | Hurt 30% less |
 | Mythril hauberk | 3 mythril plates, 1 frost plate, the warden's sigil | Bram, once his home is fully upgraded | Hurt 35% less |
+| Drakescale plate | 2 mythril plates, 8 obsidian, 4 salamander hides, the Caldera Drake's fang | Bram, once his home is fully upgraded | Hurt 40% less |
 
 Four island hats, the captain's tricorn, crocskin hat, ember hood and snow hood, are sold by each island's last islander once they live here.
 ## Gem settings
@@ -915,7 +933,7 @@ A finished game with a neighbor, won or lost, raises their friendship a little o
 
 ## Hide and seek
 
-Finn, Marigold, Elowen, Tamsin, Wren, Lark and Samira are up for a game. Talk to one and choose **Play hide and seek**; now and then one of them asks first and waits for you to come and talk. There is one game a day, in a morning or afternoon of sunny weather that is not a festival.
+Finn, Marigold, Elowen, Tamsin, Wren, Lark, Samira, Rowan, Juniper, Hazel, Ione, Odile and Teasel are up for a game. Talk to one and choose **Play hide and seek**; now and then one of them asks first and waits for you to come and talk. There is one game a day, in a morning or afternoon of sunny weather that is not a festival.
 
 After a count of 8 seconds, the neighbor you asked and up to two others have hidden behind a tree, bush, rock, stump or building on the farm, or by the river. Each stays partly in sight: a head over a bush or rock, or a figure leaning out from a trunk or wall. Now and then their cover rustles or a giggle escapes, more often when you are near, and the clock line says how warm you are (Hot, Warm, Cool or Cold, or that nobody hides on this map). Interact with a hider or what hides them, from close by, to find them. The finder warms to them and is handed a small present.
 
@@ -957,29 +975,42 @@ Discovering every brew, and bottling 20 that work, are achievements.
 
 ## Kindnesses
 
-A villager who is a good friend or better will do you a favor. Talk to them and choose **Ask a kindness**; the same one can be asked again after seven days, and each player has their own. A favor with nothing to work on (no dry soil to water, no machine running) is not used up.
+A villager who is a good friend or better will do you a favor. Talk to them and choose **Ask a kindness**; the same villager can be asked again after seven days, and each player has their own. Each villager has three favors, offered in the order below and starting over after the third; the next is offered only once the one before has been done, so a favor with nothing to work on (no dry soil to water, no machine running) is not used up.
 
-| Villager | Does |
+| Villager | Does, in turn |
 | --- | --- |
-| Rowan | Gives 40 wood |
-| Marigold | Waters all tilled soil on the farm and in the greenhouse |
-| Bram | Gives 3 iron bars |
-| Sable | Makes your weapons hit harder until the day ends |
-| Finn | Gives 25 bait |
-| Elowen | Restores your health and energy |
-| Juniper | Gives 2 pizzas |
-| Cassius | Gives 3 geodes |
-| Hazel | Adds 20 hay to the store |
-| Tamsin | Brings every working machine a day further on |
-| Wren | Pets every farm animal and pet |
-| Orrin | Gives 60 stone |
-| Samira | Gives 3 cups of coffee |
-| Ione | Gives 2 star shards |
-| Lark | Lets you play again the songs you have played today |
-| Odile | Gives 2 wellspring cordials |
-| Halvard | Lights the beacon for tonight without fuel, if it is not yet burning |
-| Teasel | Gives 6 bolts of linen |
-| Yarrow | Draws you a bath, so you set off glowing |
+| Rowan | 40 wood; 20 planks; 8 hardwood |
+| Marigold | Waters all tilled soil on the farm and in the greenhouse; 20 fertilizer; 3 bouquets |
+| Pell | Brings every working machine a day further on; 3 cress sandwiches; 2 energy tonics |
+| Bram | 3 iron bars; 5 copper bars; 4 bombs |
+| Sable | Makes your weapons hit harder until the day ends; 2 health potions; 5 boar hides |
+| Finn | 25 bait; 3 trout; 2 crab pots |
+| Elowen | Restores your health and energy; 3 mint teas; 8 elderflowers |
+| Juniper | 2 pizzas; 2 pancakes; 3 mushroom soups |
+| Cassius | 3 geodes; 4 ancient coins; 2 fossils |
+| Hazel | Adds 20 hay to the store; 3 milk; 2 cheese |
+| Tamsin | Brings every working machine a day further on; waters all tilled soil; 2 batteries |
+| Wren | Pets every farm animal and pet; adds 15 hay to the store; 20 birdseed |
+| Orrin | 60 stone; 15 granite; 2 amethysts |
+| Samira | 3 cups of coffee; 6 teas; 2 saffron |
+| Ione | 2 star shards; 2 cloud ambers; 8 wisp dust |
+| Lark | Lets you play again the songs you have played today; 2 music boxes; restores your health and energy |
+| Odile | 2 wellspring cordials; 3 energy tonics; 3 health potions |
+| Teasel | 6 bolts of linen; 4 woven rugs; 1 cloth |
+| Halvard | Lights the beacon for tonight without fuel, if it is not yet burning; 2 harbor lamps; 4 sea glass |
+| Yarrow | Draws you a bath, so you set off glowing; 8 mineral salts; 2 yuzu teas |
+| Mags | 6 ship biscuits; 12 rope; 2 salt cod |
+| Tobias | Restores your health and energy; 2 fever teas; 2 honey linctus |
+| Isolde | Makes your weapons hit harder until the day ends; 2 doubloons; 1 sea chart |
+| Brindle | 5 bog myrtle; 3 lotus; 2 moss poultices |
+| Fenna | Restores your health and energy; 2 bog teas; 10 cattails |
+| Ottoline | 4 toad skins; 3 tanned leather; 3 croc hides |
+| Soot | 30 coal; 8 sulfur; brings every working machine a day further on |
+| Varga | 3 obsidian; 15 kaolin; 1 blown glass |
+| Pyra | Restores your health and energy; 4 ember shards; draws you a bath, so you set off glowing |
+| Brisa | Makes your weapons hit harder until the day ends; 3 wolf pelts; 1 trapper stew |
+| Ivar | 3 frost ore; 5 smelt; 2 burbot |
+| Hilde | Restores your health and energy; 2 winter broths; 3 yeti fur |
 
 ## Companions
 
@@ -1093,7 +1124,7 @@ Rocks and veins of **obsidian** are broken with a pickaxe, **sulfur** is picked 
 
 With the causeway mended and Rowan living here, the washed-out sea stair at the north end of the coast's track can be rebuilt. It leads up to a cliff-top headland of heath and shingle with an old lighthouse, a looking glass, a chest and, in the cliff at the west end, a sea cave. Halvard, a retired lighthouse keeper, moves into the valley once the stair is mended. Nothing about the headland is farmable: it only gives what it gives.
 
-**The beacon.** In the evening, interact with the lighthouse door and the lamp is lit for the night, using 1 lamp oil, 2 coal or 10 sap from your pack (the held one first). It can be lit once a night, by anyone, and it costs the same however many are present. A lit beacon guides the next day: fish bite a fifth sooner and are a little easier to land, wherever you cast. And in the night after, a ship may come by: about one night in three, fixed by the world's seed, a ship that was guided in leaves a crate on the coast with ship's biscuit, bait or lamp oil (more of it for a bigger company, up to double) and, while there are notes left to find, a bottle with a message in it. Nothing in a crate sells for more than a coin, so the beacon is for the fishing and the notes. The lighthouse glows at night while the lamp burns.
+**The beacon.** In the evening, interact with the lighthouse door and the lamp is lit for the night, using 1 lamp oil, 2 coal or 10 sap from your pack (the held one first). It can be lit once a night, by anyone, and it costs the same however many are present. A lit beacon guides the next day: fish bite a fifth sooner and are a little easier to land, wherever you cast. And in the night after, a ship may come by: about one night in three, fixed by the world's seed, a ship that was guided in leaves a crate on the coast with ship's biscuit, bait, lamp oil, tar pitch, oakum, a cork float or fiber (more of it for a bigger company, up to double) and, while there are notes left to find, a bottle with a message in it. Nothing in a crate sells for more than a coin, so the beacon is for the fishing and the notes. The lighthouse glows at night while the lamp burns.
 
 **The looking glass** beside the lighthouse tells tomorrow's weather and sky, and whether a ship is due this evening and the evening after.
 
@@ -1245,10 +1276,14 @@ The settlement has 114 achievements for neighbors welcomed, homes raised, meals 
 
 The calendar (K) shows the festivals, the Anglers' Cups (once a neighbor who fishes has moved in) and the residents' birthdays of the next four weeks. Everyone's part in them counts toward an achievement.
 
-Once anyone has moved in, each season's day 14 and day 24 are festivals, and so is summer's day 19 (Lantern Night), each announced the day before. Villagers gather on the plaza in the evening, which is when everything below can be done (the Fishing Derby alone counts the whole day's catches), and each festival closes, rewards and thanks as the day ends (a prize from the day's end that does not fit in your pack comes by mail). Each player takes part in a dance, fair, potluck or exchange once.
+Once anyone has moved in, each season's day 14 and day 24 are festivals, and so is summer's day 19 (Lantern Night), each announced the day before. Each season also has a small gathering on a day of its own (spring 9, summer 3, fall 10, winter 8), announced the same way. Villagers gather on the plaza in the evening, which is when everything below can be done (the Fishing Derby alone counts the whole day's catches), and each festival closes, rewards and thanks as the day ends (a prize from the day's end that does not fit in your pack comes by mail). Each player takes part in a dance, fair, potluck, exchange or gathering once.
 
 | When | Festival | What to do |
 | --- | --- | --- |
+| Spring, day 9 | Seed Swap | In the evening, hold seeds and interact with a villager to swap one packet for another kind. A neighbor takes it with a few words of their own, and when the day ends everyone who took part gets potato seeds |
+| Summer, day 3 | Tide Day | In the evening, hold a shell, coral, seaweed, sea glass or another find from the shore and hang it up with a villager, who gives back a dish. When the day ends everyone who took part gets sea salt |
+| Fall, day 10 | Cider Day | In the evening, hold an apple, pear, pomegranate, grape, cranberry or plum and bring it to the press with a villager, who gives back something baked or stewed. When the day ends everyone who took part gets spiced cider |
+| Winter, day 8 | Hearth Night | In the evening, hold wood, coal, holly or pine nuts and feed the plaza hearth with a villager, who gives back something warm. When the day ends everyone who took part gets mint tea |
 | Spring, day 14 | Blossom Dance | In the evening, interact with a villager who is a friend or better, without a gift in hand, to dance |
 | Summer, day 14 | Fishing Derby | Land the most fish during the day to win 600g and bait when the day ends |
 | Fall, day 14 | Harvest Fair | In the evening, hold produce, an artisan good or an animal good and show it to a villager to win twice its price (you keep it) |
@@ -1343,7 +1378,7 @@ From 28 days old a child helps out: the morning after anyone has played with the
 
 ## The founders' journal
 
-Those who first settled the valley left 12 pages behind, found in order: sometimes when digging disturbed ground or hauling up a sunken chest, and always in a treasure chest. They are shared, and read in the journal.
+Those who first settled the valley left 16 pages behind, found in order: sometimes when digging disturbed ground or hauling up a sunken chest, and always in a treasure chest. They are shared, and read in the journal.
 
 ## Playing together
 
@@ -1372,7 +1407,7 @@ Only the host chooses and runs it. Joined players need nothing.
 | Codex | The `codex` command line tool, installed and signed in. |
 | Local | The `opencode` command line tool (2.x) and a model server. **Settings** asks for the model (default `qwen3:14b`) and the server (default `http://localhost:11434/v1`, Ollama). |
 
-The AI plans villagers' days, sends letters, starts encounters and festivals, chooses the weather (never over a Rain Song) and answers in talks. If it is slow or unavailable, villagers answer with authored lines and the host's **Multiplayer** page says why. Changing the provider, or the local model or server, in a running game takes effect the next time the game is started; changing it starts new conversations; what villagers remember about you is kept in the save.
+The AI plans villagers' days, sends letters, starts encounters and festivals, chooses the weather (never over a Rain Song) and answers in talks. With the AI off or silent, now and then a neighbor or a passing captain still writes about how the settlement stands: the neighbors from the islands, the outposts raised, bosses felled, ships refitted, armor worn, the season and the weather, sometimes with a small present. The same letter does not come again for 40 days. If it is slow or unavailable, villagers answer with authored lines and the host's **Multiplayer** page says why. Changing the provider, or the local model or server, in a running game takes effect the next time the game is started; changing it starts new conversations; what villagers remember about you is kept in the save.
 
 Claude and Codex count play against your account's usage, and what is sent to them includes player names, what players say to villagers and what has happened in the settlement.
 

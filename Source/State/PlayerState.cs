@@ -97,6 +97,9 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets the day each villager last did them a kindness.</summary>
     public Dictionary<string, int> Kindnesses { get; set; } = [];
 
+    /// <summary>Gets or sets how many kindnesses each villager has done them, which picks the next one offered.</summary>
+    public Dictionary<string, int> Favors { get; set; } = [];
+
     /// <summary>Gets or sets the day each song was last played.</summary>
     public Dictionary<string, int> Sung { get; set; } = [];
 
@@ -217,9 +220,9 @@ internal sealed class PlayerState : IPlaced
 
     /// <summary>Gets how much of every hurt the boots and armor turn aside, in hundredths, never more than sixty.</summary>
     [JsonIgnore]
-    public int Guard => Math.Min(60, Plating + Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, "linen_boots" => 20, "fur_boots" => 30, "flippers" => 15, "salamander_boots" => 30, "gel_boots" => 15, "sea_boots" => 20, "piston_boots" => 25, _ => 0 });
+    public int Guard => Math.Min(60, Plating + Boots switch { "leather_boots" => 15, "springheel_boots" => 10, "ember_boots" => 25, "wyrmscale_boots" => 35, "linen_boots" => 20, "fur_boots" => 30, "flippers" => 15, "salamander_boots" => 30, "gel_boots" => 15, "sea_boots" => 20, "piston_boots" => 25, "hoarfang_boots" => 30, _ => 0 });
 
-    private int Plating => Armor switch { "buccaneer_coat" => 15, "crocskin_vest" => 20, "cinder_plate" => 28, "frost_mail" => 30, "mythril_hauberk" => 35, _ => 0 };
+    private int Plating => Armor switch { "buccaneer_coat" => 15, "crocskin_vest" => 20, "cinder_plate" => 28, "frost_mail" => 30, "mythril_hauberk" => 35, "drakescale_plate" => 40, _ => 0 };
 
     /// <summary>Gets or sets the seconds until they can make the same gesture again, or a different one a moment sooner.</summary>
     [JsonIgnore]
@@ -439,6 +442,8 @@ internal sealed class PlayerState : IPlaced
             ItemKind.Fish when Perks.Contains("fishmonger") => 25,
             ItemKind.Gem or ItemKind.Artifact when Perks.Contains("gemologist") => 20,
             ItemKind.Food when Perks.Contains("caterer") => 20,
+            ItemKind.Produce when Perks.Contains("marketeer") => 10,
+            ItemKind.Forage when Perks.Contains("hedgewarden") => 15,
             _ => 0,
         };
 
@@ -484,8 +489,8 @@ internal sealed class PlayerState : IPlaced
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
         // Water drags at every step, which flippers more than make up for, and a pearl ring or gillwater makes up for in part.
-        => Afloat ? (Strider ? 4.5f : 4.2f) : (Mounted ? Driving switch { "velocipede" => 11f, "tractor" => 5f, "strider" => 4.5f, "gyrocopter" => 10f, _ => 8f } : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + Hurry + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0) + (Mellow(minutes) ? 0.6f : 0)
-            + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, "sea_boots" => 0.5f, "piston_boots" => 0.8f, _ => 0f };
+        => Afloat ? (Strider ? 4.5f : 4.2f) : (Mounted ? Driving switch { "velocipede" => 11f, "tractor" => 5f, "strider" => 4.5f, "gyrocopter" => 10f, _ => 8f } : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "leviathan_ring" ? 5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + Hurry + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0) + (Mellow(minutes) ? 0.6f : 0)
+            + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, "sea_boots" => 0.5f, "piston_boots" => 0.8f, "hoarfang_boots" => 0.7f, _ => 0f };
 
     /// <summary>Gets the coat or paint this farmer has on a ride.</summary>
     /// <param name="ride">"horse" or a vehicle.</param>

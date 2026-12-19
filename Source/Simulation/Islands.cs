@@ -9,7 +9,7 @@ internal interface IIslands
     /// <returns>The island's map.</returns>
     MapState Make(ISimContext context, IslandInfo island);
 
-    /// <summary>Sets the beasts out on every island that has been laid out, and fills what regrows or was looted a week ago.</summary>
+    /// <summary>Sets the beasts out on every island that has been laid out, and fills what regrows or was looted a week ago; rouses the bosses of the wild areas, whose lairs are never laid out afresh.</summary>
     /// <param name="context">The game.</param>
     void Populate(ISimContext context);
 
@@ -76,9 +76,7 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
     {
         foreach (BossInfo boss in context.Catalog.Bosses.Where(known => known.Place == map.Id))
         {
-            int felled = context.State.World.Total("boss_day_" + boss.Kind);
-
-            if ((felled == 0 || context.State.World.Day - felled >= 7) && !context.State.Enemies.Any(enemy => enemy.Map == map.Id && enemy.Kind == boss.Kind))
+            if (Due(context, boss) && !context.State.Enemies.Any(enemy => enemy.Map == map.Id && enemy.Kind == boss.Kind))
             {
                 combat.Spawn(context, boss.Kind, map, map.Places.TryGetValue("boss", out Cell lair) ? lair : new Cell(15, 7));
             }
@@ -207,6 +205,8 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
 
             context.Touch(map);
         }
+
+        Haunt(context);
     }
 
     /// <inheritdoc />
@@ -269,6 +269,31 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
             combat.Spawn(context, "raider", sea, new Cell(isle.X, isle.Y - 5));
             combat.Promote(context.State.Enemies[^1]);
         }
+    }
+
+    // The bosses that lair in a wild area of a larger map: a week after one falls it is back at its lair, or at some open spot of the area when the area has no lair marked.
+    private void Haunt(ISimContext context)
+    {
+        foreach (BossInfo boss in context.Catalog.Bosses)
+        {
+            if (context.State.ZoneOf(boss.Place) is not { } zone || zone.Map.Id == boss.Place || !Due(context, boss) || context.State.Enemies.Any(enemy => enemy.Map == zone.Map.Id && enemy.Kind == boss.Kind))
+            {
+                continue;
+            }
+
+            Cell? lair = zone.Map.TryPlace(zone.Id, "boss", out Cell marked) ? marked : zone.Pick(context.Random, 2);
+
+            if (lair is { } cell)
+            {
+                combat.Spawn(context, boss.Kind, zone.Map, cell);
+            }
+        }
+    }
+
+    private bool Due(ISimContext context, BossInfo boss)
+    {
+        int felled = context.State.World.Total("boss_day_" + boss.Kind);
+        return felled == 0 || context.State.World.Day - felled >= 7;
     }
 
     // Serpents and raiders put to sea each morning and flotsam drifts in.

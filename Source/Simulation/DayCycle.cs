@@ -50,6 +50,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         Weather before = world.Weather;
         world.Day++;
+        world.Count("days", world.Day - world.Total("days"));
         state.Phase = DayPhase.Morning;
         world.Weather = world.Forecast;
         Chime(context);

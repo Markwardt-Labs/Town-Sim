@@ -76,7 +76,7 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
         game.World.Weather = Weather.Rain;
         List<string> lines = [];
 
-        for (int index = 0; index < 30; index++)
+        for (int index = 0; index < 150; index++)
         {
             DialogueReply reply = game.Services.Scripted.Talk(game.Context, new TalkRequest { Player = player.Id, Villager = "finn", Ticket = 1 });
             reply.Choices.Count.ShouldBe(3);

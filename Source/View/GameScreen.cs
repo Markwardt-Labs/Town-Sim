@@ -1135,6 +1135,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             {
                 return $"Trade presents with {name}";
             }
+
+            if (services.Catalog.Gathering(world.Holiday) is { } gathering && !world.FestivalClosed && held is not null && gathering.Accepts(held) && !services.Errands.Awaits(services.Catalog, world, self, villager, held.Id))
+            {
+                return $"{gathering.Prompt} {name}";
+            }
         }
 
         if (held is { Id: "umbrella" } && services.Catalog.Villager(villager) is { Umbrella: null } && state.Maps[self.Map].Falling(world.Weather, state.AreaOf(self)) is Weather.Rain or Weather.Storm

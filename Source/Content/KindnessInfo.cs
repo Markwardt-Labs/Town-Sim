@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>A favor a villager does for a close friend, once a week.</summary>
+/// <summary>One of the favors a villager does for a close friend, once a week, each in turn.</summary>
 internal sealed record KindnessInfo
 {
     /// <summary>Gets who does it.</summary>

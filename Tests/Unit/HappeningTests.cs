@@ -16,7 +16,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         game.World.Weather = Weather.Rain;
     }
 
-    /// <summary>Every happening names a real area, real items and enemies, and only brings forage in the seasons it grows.</summary>
+    /// <summary>Every happening names a real area (an overworld area, the sea cave or a far island), real items and enemies, and only brings forage in the seasons it grows.</summary>
     [Test]
     public void EveryHappeningIsSound()
     {
@@ -24,7 +24,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
 
         foreach (HappeningInfo happening in catalog.Happenings)
         {
-            catalog.Regions.ShouldContain(region => region.Area == happening.Area, happening.Id);
+            (happening.Area == "seacave" || catalog.Islands.Any(island => island.Id == happening.Area) || catalog.Regions.Any(region => region.Area == happening.Area)).ShouldBeTrue(happening.Id);
             happening.Text.ShouldNotBeNullOrWhiteSpace(happening.Id);
             happening.Text.Contains('\u2014').ShouldBeFalse(happening.Id);
             (happening.Spawns.Count + happening.Beasts.Count + (happening.Parcel is null ? 0 : 1)).ShouldBeGreaterThan(0, happening.Id);

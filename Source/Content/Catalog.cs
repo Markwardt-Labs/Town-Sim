@@ -229,6 +229,9 @@ internal interface ICatalog
     /// <summary>Gets the landmarks laid in the wild country round each place, by area.</summary>
     IReadOnlyDictionary<string, IReadOnlyList<LandmarkInfo>> Landmarks { get; }
 
+    /// <summary>Gets the set pieces laid on the floors of the mine, the barrow, the Undervault and the sea cave, by the kind of floor.</summary>
+    IReadOnlyDictionary<string, IReadOnlyList<LandmarkInfo>> SetPieces { get; }
+
     /// <summary>Gets everything that may turn up on a random day.</summary>
     IReadOnlyList<HappeningInfo> Happenings { get; }
 
@@ -246,6 +249,17 @@ internal interface ICatalog
 
     /// <summary>Gets the named monsters that hold the far islands and the floors of the deep mine.</summary>
     IReadOnlyList<BossInfo> Bosses { get; }
+
+    /// <summary>Gets the small one-day gatherings of the calendar, one a season, between the great festivals.</summary>
+    IReadOnlyList<GatheringInfo> Gatherings { get; }
+
+    /// <summary>Gets the letters the authored storyteller writes as the settlement comes to stand a certain way.</summary>
+    IReadOnlyList<RumorInfo> Rumors { get; }
+
+    /// <summary>Finds a small gathering by the name the calendar gives it.</summary>
+    /// <param name="name">The name, or null on a day with none.</param>
+    /// <returns>The gathering, or null when the name is not one.</returns>
+    GatheringInfo? Gathering(string? name);
 
     /// <summary>Gets the pool the week's bounties are drawn from.</summary>
     IReadOnlyList<BountyInfo> Bounties { get; }
@@ -479,6 +493,9 @@ internal sealed partial class Catalog : ICatalog
         Add("colossus_core", "Colossus Core", ItemKind.Resource, 2000);
         Add("sentinel_eye", "Sentinel's Eye", ItemKind.Resource, 2200);
         Add("warden_sigil", "Warden's Sigil", ItemKind.Resource, 3200);
+        Add("drake_fang", "Caldera Fang", ItemKind.Resource, 2400);
+        Add("hoarfang_pelt", "Hoarfang's Pelt", ItemKind.Resource, 1800);
+        Add("leviathan_tooth", "Leviathan Tooth", ItemKind.Resource, 3000);
         Add("frost_plate", "Frost Plate", ItemKind.Resource, 1100);
         Add("slime_gel", "Slime Gel", ItemKind.Resource, 8);
         Add("bat_wing", "Bat Wing", ItemKind.Resource, 15);
@@ -516,6 +533,14 @@ internal sealed partial class Catalog : ICatalog
         Add("old_boot", "Old Boot", ItemKind.Resource, 1);
         Add("tin_can", "Tin Can", ItemKind.Resource, 2);
         Add("driftwood", "Driftwood", ItemKind.Resource, 2);
+        Add("odd_sock", "Odd Sock", ItemKind.Resource, 1);
+        Add("rusty_key", "Rusty Key", ItemKind.Resource, 2);
+        Add("cracked_plate", "Cracked Plate", ItemKind.Resource, 2);
+        Add("tangled_line", "Tangled Line", ItemKind.Resource, 1);
+        Add("bent_spoon", "Bent Spoon", ItemKind.Resource, 2);
+        Add("tar_pitch", "Tar Pitch", ItemKind.Resource, 1);
+        Add("oakum", "Oakum", ItemKind.Resource, 1);
+        Add("cork_float", "Cork Float", ItemKind.Resource, 1);
         Add("recycling_machine", "Recycling Machine", ItemKind.Placeable, 40);
         Add("bread", "Bread", ItemKind.Food, 30, 45, 20);
         Add("berry_compote", "Berry Compote", ItemKind.Food, 60, 55, 25);
@@ -809,6 +834,7 @@ internal sealed partial class Catalog : ICatalog
         Add("ember_ring", "Ember Ring", ItemKind.Ring, 800);
         Add("frost_ring", "Frost Ring", ItemKind.Ring, 900);
         Add("abyss_ring", "Abyss Ring", ItemKind.Ring, 1500);
+        Add("leviathan_ring", "Leviathan Ring", ItemKind.Ring, 2200);
         Add("topaz_ring", "Topaz Ring", ItemKind.Ring, 150);
         Add("amethyst_ring", "Amethyst Ring", ItemKind.Ring, 160);
         Add("emerald_ring", "Emerald Ring", ItemKind.Ring, 360);
@@ -940,6 +966,14 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "cave_weta", Seasons = all, Maps = ["seacave"], Weight = 10, Crawls = true },
             new() { Id = "gear_dragonfly", Seasons = all, Maps = ["skyholm"], Phases = daytime, Weight = 6 },
         ];
+        Critters = [.. Critters, .. WildlifeCritters()];
+        Birds = [.. Birds, .. WildlifeBirds()];
+        Tidelings = [.. Tidelings, .. WildlifeTidelings()];
+
+        foreach ((string id, string name, int price) in WildlifeInsects())
+        {
+            Add(id, name, ItemKind.Bug, price);
+        }
 
         Offerings =
         [
@@ -1083,6 +1117,15 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "old_boot", Waters = ["corsair", "mangrove", "cinder", "glacier", "sea", "settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak", "headland", "hollow", "vault", "skyholm"], Seasons = all, Length = 30, Difficulty = 5, Weight = 3 },
         ];
 
+        Fish = [.. Fish.Take(Fish.Count - 1), .. FlavorFish(), Fish[^1]];
+
+        Add("wreck_grouper", "Wreck Grouper", ItemKind.Fish, 150, 15, 8);
+        Add("mudskipper", "Mudskipper", ItemKind.Fish, 90, 12, 6);
+        Add("cinder_carp", "Cinder Carp", ItemKind.Fish, 170, 15, 8);
+        Add("floe_sprat", "Floe Sprat", ItemKind.Fish, 100, 12, 6);
+        Add("lanternfish", "Lanternfish", ItemKind.Fish, 200, 20, 10);
+        Add("lode_minnow", "Lode Minnow", ItemKind.Fish, 60, 10, 5);
+        Add("frost_dace", "Frost Dace", ItemKind.Fish, 80, 12, 6);
         Add("ore_loach", "Ore Loach", ItemKind.Fish, 50, 10, 5);
         Add("cutlass_fish", "Cutlass Fish", ItemKind.Fish, 140, 15, 8);
         Add("armored_gar", "Armored Gar", ItemKind.Fish, 170, 15, 8);
@@ -1197,6 +1240,7 @@ internal sealed partial class Catalog : ICatalog
         Add("cinder_plate", "Cinder Plate", ItemKind.Armor, 2400);
         Add("frost_mail", "Frost Mail", ItemKind.Armor, 2800);
         Add("mythril_hauberk", "Mythril Hauberk", ItemKind.Armor, 5000);
+        Add("drakescale_plate", "Drakescale Plate", ItemKind.Armor, 6500);
         Add("captain_tricorn", "Captain's Tricorn", ItemKind.Hat);
         Add("croc_hat", "Crocskin Hat", ItemKind.Hat);
         Add("ember_hood", "Ember Hood", ItemKind.Hat);
@@ -1780,6 +1824,9 @@ internal sealed partial class Catalog : ICatalog
             new() { Output = "cinder_plate", Ingredients = Cost(("steel_plate", 3), ("obsidian", 8), ("cinder_core", 3), ("titan_heart", 1)), Teacher = "bram", Home = 2 },
             new() { Output = "frost_mail", Ingredients = Cost(("frost_plate", 3), ("yeti_fur", 8), ("rime_crown", 1)), Teacher = "bram", Home = 3 },
             new() { Output = "mythril_hauberk", Ingredients = Cost(("mythril_plate", 3), ("frost_plate", 1), ("warden_sigil", 1)), Teacher = "bram", Home = 3 },
+            new() { Output = "drakescale_plate", Ingredients = Cost(("mythril_plate", 2), ("obsidian", 8), ("salamander_hide", 4), ("drake_fang", 1)), Teacher = "bram", Home = 3 },
+            new() { Output = "hoarfang_boots", Ingredients = Cost(("frost_plate", 1), ("wolf_pelt", 10), ("yeti_fur", 4), ("hoarfang_pelt", 1)), Teacher = "bram", Home = 3 },
+            new() { Output = "leviathan_ring", Ingredients = Cost(("mythril_plate", 1), ("pearl", 3), ("leviathan_tooth", 1)), Teacher = "bram", Home = 3 },
             new() { Output = "wyrmscale_boots", Ingredients = Cost(("wyrm_scale", 1), ("golem_core", 1), ("gold_bar", 2)), Teacher = "bram", Home = 2 },
             new() { Output = "cactus_salad", Ingredients = Cost(("cactus_fruit", 2), ("mint_herb", 1)), Teacher = "juniper" },
             new() { Output = "sunfruit_tart", Ingredients = Cost(("sunfruit", 1), ("wheat", 2), ("egg", 1)), Teacher = "juniper" },
@@ -1917,6 +1964,9 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "ember_colossus", Name = "Ember Colossus", Health = 1100, Damage = 42, Speed = 1f, Move = EnemyMove.Slam, Drops = Loot(("cinder_core", 1f), ("mythril_ore", 1f), ("diamond", 0.6f)) },
             new() { Id = "rime_sentinel", Name = "Rime Sentinel", Health = 1300, Damage = 46, Speed = 1.1f, Move = EnemyMove.Spit, Shot = "snow", Volley = 2, Drops = Loot(("rime_shard", 1f), ("mythril_ore", 1f)) },
             new() { Id = "abyss_warden", Name = "Abyss Warden", Health = 1600, Damage = 52, Speed = 1.8f, Move = EnemyMove.Spit, Shot = "ember", Volley = 3, Drops = Loot(("mythril_ore", 1f), ("diamond", 1f)) },
+            new() { Id = "hoarfang", Name = "Hoarfang", Health = 800, Damage = 36, Speed = 2.6f, Move = EnemyMove.Pounce, Drops = Loot(("wolf_pelt", 1f), ("frost_ore", 1f), ("bone", 0.6f)) },
+            new() { Id = "caldera_drake", Name = "Caldera Drake", Health = 1000, Damage = 40, Speed = 2.1f, Move = EnemyMove.Charge, Drops = Loot(("cinder_core", 1f), ("obsidian", 1f), ("fire_opal", 0.8f)) },
+            new() { Id = "leviathan", Name = "Leviathan", Health = 1500, Damage = 46, Speed = 1.5f, Move = EnemyMove.Slam, Drops = Loot(("kraken_ink", 1f), ("pearl", 1f), ("diamond", 0.6f)) },
             new() { Id = "kraken", Name = "Kraken", Health = 900, Damage = 40, Speed = 1.6f, Move = EnemyMove.Slam, Drops = Loot(("kraken_ink", 1f), ("pearl", 0.8f), ("ship_in_bottle", 0.3f)) },
             new() { Id = "ghost_ship", Name = "Ghost Ship", Health = 420, Damage = 32, Speed = 2.6f, Move = EnemyMove.Charge, Drops = Loot(("ghost_lantern", 0.8f), ("ancient_coin", 0.6f), ("ship_in_bottle", 0.1f)) },
             new() { Id = "sea_serpent", Name = "Sea Serpent", Health = 160, Damage = 26, Speed = 2.2f, Move = EnemyMove.Charge, Drops = Loot(("sea_salt", 0.5f), ("pearl", 0.15f)) },
@@ -2198,6 +2248,7 @@ internal sealed partial class Catalog : ICatalog
         Add("springheel_boots", "Springheel Boots", ItemKind.Boots, 300);
         Add("ember_boots", "Ember Boots", ItemKind.Boots, 500);
         Add("wyrmscale_boots", "Wyrmscale Boots", ItemKind.Boots, 2000);
+        Add("hoarfang_boots", "Hoarfang Boots", ItemKind.Boots, 1500);
         Add("cask", "Cask", ItemKind.Placeable, 80);
         Add("homing_charm", "Homing Charm", ItemKind.Special, 20, supply: true);
         Add("fountain", "Fountain", ItemKind.Placeable);
@@ -2311,6 +2362,41 @@ internal sealed partial class Catalog : ICatalog
         Add("bonnet", "Spring Bonnet", ItemKind.Hat);
         Add("bucket_hat", "Bucket Hat", ItemKind.Hat);
 
+        Add("salt_cod", "Salt Cod", ItemKind.Food, 300, 120, 50, BuffKind.Angler);
+        Add("sailcloth", "Sailcloth", ItemKind.Resource, 110);
+        Add("pickled_limes", "Pickled Limes", ItemKind.Food, 440, 110, 45, BuffKind.Speed);
+        Add("honey_linctus", "Honey Linctus", ItemKind.Food, 240, 30, 75);
+        Add("fever_tea", "Fever Tea", ItemKind.Food, 270, 70, 70);
+        Add("captains_grog", "Captain's Grog", ItemKind.Food, 330, 80, 20, BuffKind.Might);
+        Add("plum_duff", "Plum Duff", ItemKind.Food, 380, 140, 60, BuffKind.Might);
+        Add("sea_chart", "Sea Chart", ItemKind.Resource, 480);
+        Add("bog_tea", "Bog Tea", ItemKind.Food, 220, 80, 35, BuffKind.Speed);
+        Add("reed_basket", "Reed Basket", ItemKind.Resource, 150);
+        Add("marsh_cordial", "Marsh Cordial", ItemKind.Food, 450, 130, 60, BuffKind.Speed);
+        Add("healing_tea", "Healing Tea", ItemKind.Food, 220, 60, 80);
+        Add("moss_poultice", "Moss Poultice", ItemKind.Resource, 160);
+        Add("lotus_balm", "Lotus Balm", ItemKind.Resource, 380);
+        Add("tanned_leather", "Tanned Leather", ItemKind.Resource, 110);
+        Add("coconut_rice", "Coconut Rice", ItemKind.Food, 110, 140, 60, BuffKind.Might);
+        Add("crocskin_satchel", "Crocskin Satchel", ItemKind.Resource, 380);
+        Add("ash_peppers", "Ash Roasted Peppers", ItemKind.Food, 340, 130, 55, BuffKind.Might);
+        Add("hotground_hash", "Hotground Hash", ItemKind.Food, 520, 160, 70, BuffKind.Miner);
+        Add("fired_mug", "Fired Mug", ItemKind.Resource, 50);
+        Add("blown_glass", "Blown Glass", ItemKind.Resource, 260);
+        Add("ember_glass", "Ember Glass", ItemKind.Resource, 560);
+        Add("spiced_cider", "Spiced Cider", ItemKind.Food, 480, 120, 50, BuffKind.Speed);
+        Add("cinder_chili", "Cinder Chili", ItemKind.Food, 600, 170, 75, BuffKind.Might);
+        Add("hearth_blanket", "Hearth Blanket", ItemKind.Resource, 580);
+        Add("pine_nut_brittle", "Pine Nut Brittle", ItemKind.Food, 320, 100, 40, BuffKind.Speed);
+        Add("fur_mittens", "Fur Mittens", ItemKind.Resource, 260);
+        Add("trapper_stew", "Trapper's Stew", ItemKind.Food, 520, 160, 70, BuffKind.Might);
+        Add("pickled_smelt", "Pickled Smelt", ItemKind.Food, 340, 120, 50, BuffKind.Angler);
+        Add("ice_hole_stew", "Ice Hole Stew", ItemKind.Food, 540, 170, 75, BuffKind.Angler);
+        Add("winter_broth", "Winter Broth", ItemKind.Food, 300, 110, 60, BuffKind.Miner);
+        Add("frostberry_cordial", "Frostberry Cordial", ItemKind.Food, 290, 90, 55, BuffKind.Might);
+        Add("snowdrift_elixir", "Snowdrift Elixir", ItemKind.Food, 460, 100, 100);
+        items.AddRange(KitchenItems());
+
         foreach (DyeInfo dye in Dyes)
         {
             Add(dye.Item, dye.Name + " Dye", ItemKind.Artisan, dye.Price);
@@ -2340,8 +2426,8 @@ internal sealed partial class Catalog : ICatalog
         }
 
         Items = items.ToDictionary(item => item.Id);
-        HashSet<string> poured = ["milk", "large_milk", "goat_milk", "yak_milk", "ale", "pale_ale", "coffee_cup", "green_tea", "lemonade", "pineapple_smoothie", "yuzu_tea", "butter_tea", "health_potion", "energy_tonic", "winter_tonic"];
-        Drinks = items.Where(item => item.Kind == ItemKind.Brew || item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id.StartsWith("juice_", StringComparison.Ordinal)).Select(item => item.Id).Concat(poured).ToHashSet();
+        HashSet<string> poured = ["milk", "large_milk", "goat_milk", "yak_milk", "ale", "pale_ale", "coffee_cup", "green_tea", "lemonade", "pineapple_smoothie", "yuzu_tea", "butter_tea", "health_potion", "energy_tonic", "winter_tonic", "honey_linctus", "fever_tea", "captains_grog", "bog_tea", "marsh_cordial", "healing_tea", "spiced_cider", "frostberry_cordial", "snowdrift_elixir"];
+        Drinks = items.Where(item => item.Kind == ItemKind.Brew || item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id.StartsWith("juice_", StringComparison.Ordinal)).Select(item => item.Id).Concat(poured).Concat(["rye_kvass", "mango_lassi", "dragon_tea", "moon_milk"]).ToHashSet();
 
         Villagers = [.. BuildVillagers(), .. IslanderVillagers()];
         Errands =
@@ -2367,6 +2453,20 @@ internal sealed partial class Catalog : ICatalog
             new() { Villager = "yarrow", Title = "A Boiler and Clean Linen", Hat = "bath_towel", Ask = "The boiler eats wood by the cartload and the linen cupboard is bare as a bone. Wood for the fire, fiber to weave new towels and a few mineral salts for the water. Could you?", Thanks = "Hot water and clean linen: the whole of my trade, and you have just handed it to me. Take this towel. Everyone should own one good towel.", Needs = Cost(("wood", 40), ("fiber", 20), ("mineral_salts", 3)) },
             new() { Villager = "pell", Title = "A Satchel That Keeps the Rain Out", Hat = "courier_cap", Ask = "My satchel has been rained on for six winters and the letters inside have started to run. Linen to line it, fiber to stitch it and a copper buckle to hold the flap down against any weather. Could you?", Thanks = "Dry letters! Do you know how rare that is on a bad day? Take this cap. It has carried a hundred thousand letters, and I would like it to see a hundred thousand more.", Needs = Cost(("linen_bolt", 2), ("fiber", 20), ("copper_bar", 1)) },
         ];
+        Junk = [.. Junk, .. FlavorJunk()];
+        RainbowFinds = [.. RainbowFinds, .. FlavorRainbowFinds()];
+        ShipGifts = [.. ShipGifts, .. FlavorShipGifts()];
+        Machines = [.. Machines, .. FlavorMachines()];
+        WeatherLines = [.. WeatherLines, .. FlavorWeatherLines()];
+        LanternLines = [.. LanternLines, .. FlavorLanternLines()];
+        HeldLines = [.. HeldLines, .. FlavorHeldLines()];
+        Bottles = [.. Bottles.Take(Bottles.Count - 1), .. FlavorBottles(), Bottles[^1]];
+        Pages = FlavorPages();
+        Hiders = [.. Hiders, .. FlavorHiders()];
+        Anglers = [.. Anglers, .. FlavorAnglers()];
+        SupperGuests = [.. SupperGuests, .. FlavorSupperGuests()];
+        Arrangements = [.. Arrangements, .. FlavorArrangements()];
+        Daydreams = [.. Daydreams, .. FlavorDaydreams()];
         Achievements =
         [
             Goal("sketches", "Open Air", "Paint 5 different views between you", "views_painted", 5, 500),
@@ -2440,7 +2540,7 @@ internal sealed partial class Catalog : ICatalog
             Goal("errands", "Trusted Friend", "Run 15 errands for neighbors", "errands", 15, 3000),
             Goal("treasure", "Treasure Hunter", "Haul up 10 sunken chests", "treasures", 10, 1000),
             Goal("confidant", "Confidant", "Hear 12 things neighbors only tell friends", "scenes", 12, 1500),
-            Goal("founders", "Keeper of the Story", "Find every page of the founders' journal", "pages", 12, 3000),
+            Goal("founders", "Keeper of the Story", "Find every page of the founders' journal", "pages", Pages.Count, 3000),
             Goal("fish_kinds", "Master Angler", "Catch every kind of fish", "fish_kinds", Fish.Count - 1, 5000),
             Goal("hoards", "X Marks the Spot", "Unearth 5 buried treasures", "hoards", 5, 2500),
             Goal("recruits", "Open Door", "Welcome ten neighbors to the settlement", "recruited", 10, 2000),
@@ -2505,8 +2605,13 @@ internal sealed partial class Catalog : ICatalog
         Companions = [.. Companions, .. IslanderCompanions()];
         Keepsakes = [.. Keepsakes, .. IslanderKeepsakes()];
         Chores = [.. Chores, .. IslanderChores()];
-        Kindnesses = [.. Kindnesses, .. IslanderKindnesses()];
-        Chats = [.. Chats, .. IslanderChats()];
+        Kindnesses = [.. Kindnesses, .. IslanderKindnesses(), .. MoreKindnesses()];
+        Chats = [.. Chats, .. IslanderChats(), .. MoreChats()];
+        Recipes = [.. Recipes, .. IslanderRecipes()];
+        Recipes = [.. Recipes, .. KitchenRecipes()];
+        Achievements = [.. Achievements, .. DepthAchievements()];
+        Perks = [.. Perks, .. DepthPerks()];
+        Missions = [.. Missions.Take(Missions.Count - 1), .. CalendarMissions(), Missions[^1]];
         Plays = AllPlays();
         plays = Plays.ToDictionary(play => play.Id);
     }
@@ -2651,7 +2756,7 @@ internal sealed partial class Catalog : ICatalog
     ];
 
     /// <inheritdoc />
-    public IReadOnlySet<string> NotSupper { get; } = new HashSet<string> { "health_potion", "energy_tonic", "winter_tonic" };
+    public IReadOnlySet<string> NotSupper { get; } = new HashSet<string> { "health_potion", "energy_tonic", "winter_tonic", "honey_linctus", "snowdrift_elixir" };
 
     /// <inheritdoc />
     public IReadOnlyList<IReadOnlyList<string>> DriftFinds { get; } =
@@ -3377,7 +3482,7 @@ internal sealed partial class Catalog : ICatalog
                 Stock = [Sells("wood", 10), Sells("stone", 20), Sells("fence", 12), Sells("red_rug", 100), Sells("armchair", 150), Sells("floor_lamp", 180), Sells("dining_table", 220), Sells("bookshelf", 260)],
                 Room = new() { Floor = "floor_birch", Rug = "green" },
                 Furniture = ["workbench", "rocking_chair", "log_stool", "wooden_bucket", "bench", "crate"],
-                Lines = ["Measure twice, cut once. Then measure again, because I never trust myself.", "Your place has character. I have been sketching what it could be.", "Good timber out here. I could live in a place like this.", "If you hear hammering at dawn, that is me. Sorry in advance.", "My mother kept daffodils in a jug by the saw bench. I still look for them.", "A ship of the sky is only a boat that has made a bold choice."],
+                Lines = ["Measure twice, cut once. Then measure again, because I never trust myself.", "Your place has character. I have been sketching what it could be.", "Good timber out here. I could live in a place like this.", "If you hear hammering at dawn, that is me. Sorry in advance.", "My mother kept daffodils in a jug by the saw bench. I still look for them.", "A ship of the sky is only a boat that has made a bold choice.", "Every board has a grain and an opinion. I only ever argue with the second.", "I would tell you a joke about nails, but I have not hit on one yet.", "Pencil behind the ear, pencil in the pocket, pencil in the hand. Somehow I am still looking for a pencil.", "A door that closes softly is the best compliment a carpenter ever gets. Nobody says it, but you can hear it.", "A crooked fence tells you who built it. A straight one tells you who they wanted you to think built it.", "I carved my initials in a beam once. Then I planed them off. The beam seemed relieved.", "A joint should hold without glue, out of pure agreement. Glue is for people who give up."],
                 Bloom = "daffodil",
                 SeasonLines =
                 [
@@ -3385,6 +3490,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Summer, so the doors all stick. I will plane them when it cools."),
                     new(Season.Fall, "Fall is the honest season. Dry timber, clear air, pie."),
                     new(Season.Winter, "Winter is for whittling. I have made eleven spoons and need none."),
+                    new(Season.Summer, "Summer shade under a freshly raised roof is the best pay I know, and I get it for nothing."),
+                    new(Season.Winter, "Winter, and the workshop stove is lit. A cat would live here, if I had one."),
+                    new(Season.Spring, "Spring, and the sap is up in every plank I own. They creak like sleepers turning over."),
+                    new(Season.Fall, "Fall is for roof repairs. Leaves down, tiles up, and a long ladder I do not entirely trust."),
                 ],
                 Routine =
                 [
@@ -3399,6 +3508,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning. The sawdust is still settling, so mind where you stand."),
                     new(DayPhase.Afternoon, "Afternoon already? The planks and I have been getting along."),
                     new(DayPhase.Evening, "Evening, friend. Tools down, cider up. That is my rule."),
+                    new(DayPhase.Morning, "Morning. First cut of the day is always the shyest."),
+                    new(DayPhase.Afternoon, "Afternoon. The shavings have drifted up to my ankles. I call that progress."),
+                    new(DayPhase.Evening, "Evening. The light through the workshop door is the best varnish there is."),
                 ],
                 BirthSeason = Season.Fall,
                 BirthDay = 6,
@@ -3420,7 +3532,7 @@ internal sealed partial class Catalog : ICatalog
                 Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("leek_seeds", 50), Sells("zucchini_seeds", 70), Sells("turnip_seeds", 30), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("birdseed", 8), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("pear_sapling", 950), Sells("fig_sapling", 1100), Sells("lemon_sapling", 1000, 2), Sells("olive_sapling", 950, 2), Sells("tea_sapling", 900), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35), Sells("lavender_seeds", 90), Sells("mulch", 15), Sells("bone_meal", 60), Sells("oats_seeds", 20), Sells("cucumber_seeds", 55), Sells("yam_seeds", 65), Sells("rye_seeds", 35), Sells("poppy_seeds", 40), Sells("aster_seeds", 50), Sells("pansy_seeds", 45), Sells("snow_pea_seeds", 80), Sells("saffron_seeds", 80), Sells("artichoke_seeds", 90), Sells("lettuce_seeds", 35), Sells("asparagus_seeds", 90), Sells("raspberry_seeds", 110), Sells("broccoli_seeds", 70), Sells("brussels_sprout_seeds", 75), Sells("gear_gourd_seeds", 90), Sells("glimmerberry_seeds", 120), Sells("umbrella", 350)],
                 Room = new() { Wall = "wall_roses", Rug = "green" },
                 Furniture = ["seed_maker", "potted_fern", "garden_urn", "flower_pot", "compost_bin", "barrel"],
-                Lines = ["Did you water them today? They can tell, you know.", "I named your seedlings. I hope that is all right.", "Rain is just the sky doing my chores for me.", "One day this whole valley will smell like strawberries.", "If you ever stand tulips in a jar, I will find an excuse to come and stare."],
+                Lines = ["Did you water them today? They can tell, you know.", "I named your seedlings. I hope that is all right.", "Rain is just the sky doing my chores for me.", "One day this whole valley will smell like strawberries.", "If you ever stand tulips in a jar, I will find an excuse to come and stare.", "The carrots are sulking because I praised the radishes first. I am working on an apology.", "Tell your tomatoes something nice today. Even a little thing, like 'you are very red'.", "I do not have a favorite vegetable. That is a lie. It is the turnip, and it knows.", "Every seed is a very small promise with a very big appetite.", "The beans are climbing again. They never ask which way, and they are never wrong.", "Compost is just yesterday's dinner planning a comeback. I respect the ambition.", "If a seedling leans, it is only listening harder. Give it a minute, then give it water."],
                 Bloom = "tulip",
                 SeasonLines =
                 [
@@ -3428,6 +3540,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Summer beds drink like a full house of thirsty guests. Water early."),
                     new(Season.Fall, "Fall. Count your pumpkins, then count them again, then brag."),
                     new(Season.Winter, "Winter is seed catalog season. I read them like novels."),
+                    new(Season.Spring, "Spring means new seed packets, and I have opened nine already. They were calling."),
+                    new(Season.Fall, "Fall, and the beds go quiet, but the pumpkins are loud about it. Look how smug they are."),
+                    new(Season.Summer, "Summer! Every row is gossiping at once. I cannot keep up, and I will not stop trying."),
+                    new(Season.Winter, "Winter, and the seed jars are lined up like a very small, very patient choir."),
                 ],
                 Routine =
                 [
@@ -3442,6 +3558,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Good morning! The sprouts say hello. I told them you would come."),
                     new(DayPhase.Afternoon, "Afternoon! I have been telling the seeds what they will grow up to be. Some of them are showing off already."),
                     new(DayPhase.Evening, "Evening! Everything is tucked in except me. Sit a moment."),
+                    new(DayPhase.Morning, "Good morning! The dew is still on everything, and so far nothing has wilted at me."),
+                    new(DayPhase.Afternoon, "Afternoon! The sun is hard on the lettuces. I have been apologizing to them in the shade."),
+                    new(DayPhase.Evening, "Evening! Everything is tucked in. Even the weeds look like they are having a lovely time."),
                 ],
                 BirthSeason = Season.Spring,
                 BirthDay = 8,
@@ -3461,7 +3580,7 @@ internal sealed partial class Catalog : ICatalog
                 Stock = [Sells("coal", 40), Sells("copper_ore", 25), Sells("iron_ore", 60, 3), Sells("gold_pan", 200), Sells("torch", 15), Sells("bomb", 60), Sells("firework", 50), Sells("war_hammer", 1500)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "ochre" },
                 Furniture = ["furnace", "anvil", "wooden_bucket", "barrel", "kiln", "crate"],
-                Lines = ["Hm. You again. Good.", "A dull tool is an insult to the arm that swings it.", "The forge is hot. State your business.", "Stone does not lie. People could learn from stone.", "Poppies. Do not make anything of it. They are a good red.", "Those old cogs were cast, not forged. I hate how good they are."],
+                Lines = ["Hm. You again. Good.", "A dull tool is an insult to the arm that swings it.", "The forge is hot. State your business.", "Stone does not lie. People could learn from stone.", "Poppies. Do not make anything of it. They are a good red.", "Those old cogs were cast, not forged. I hate how good they are.", "Do not ask what I was writing. It was a list. Of iron.", "Good steel rings. Bad steel thuds. People are mostly the same, and I would sooner hear the ring.", "I do not do small talk. I do a nod, and a longer nod for friends.", "A hammer has one idea, and it is a good one.", "Iron is honest. It rusts where it is neglected, and nowhere else.", "I once made a gate so well it never needed a latch. People thought that was an accident. I let them.", "Quench slowly. Anger is the only thing I know that cools too fast to be useful."],
                 Bloom = "poppy",
                 SeasonLines =
                 [
@@ -3469,6 +3588,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Too hot to work iron. I work it anyway."),
                     new(Season.Fall, "Fall air draws the fire well. Good month."),
                     new(Season.Winter, "Winter. The one season the whole town wants to visit a forge."),
+                    new(Season.Summer, "Summer. The forge and the sun are fighting over me. I let them."),
+                    new(Season.Winter, "Winter, and the forge door stays open. Do not mention it. Everyone has begun to drift in with a cup."),
+                    new(Season.Spring, "Spring. The thaw gets into the hinges. I will be hearing about it from every door in the valley."),
+                    new(Season.Fall, "Fall. Good weather for the forge. Cold outside, hot inside, and nobody makes small talk."),
                 ],
                 Routine =
                 [
@@ -3483,6 +3606,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning. The forge is warming and so am I. Slowly."),
                     new(DayPhase.Afternoon, "Afternoon. Iron is honest work. Say what you need."),
                     new(DayPhase.Evening, "Evening. The fire is low and so is my temper. Pleasant, then."),
+                    new(DayPhase.Morning, "Morning. Bellows first, words after."),
+                    new(DayPhase.Afternoon, "Afternoon. Half a day of iron. The other half is worse."),
+                    new(DayPhase.Evening, "Evening. Fire banked. Do not mistake that for rest. It is thinking."),
                 ],
                 BirthSeason = Season.Winter,
                 BirthDay = 3,
@@ -3501,11 +3627,11 @@ internal sealed partial class Catalog : ICatalog
                 Offers = "Weapons, remedies, safety at night and the wave bouts in the arena by the forest road.",
                 Craft = "Trail", Lesson = "things for the trail and the hunt",
                 ArrivalCondition = "Ancient fallen log cleared.",
-                Loved = ["boar_hide", "pumpkin_pie", "golem_core"], Liked = ["mushroom_skewers", "forager_plate", "berry_compote", "bread", "health_potion", "bone", "blackberry", "cheese", "emerald", "silver_ring", "borscht", "deviled_eggs"], Disliked = ["daffodil", "berry_tart"],
+                Loved = ["boar_hide", "pumpkin_pie", "golem_core"], Liked = ["mushroom_skewers", "forager_plate", "berry_compote", "bread", "health_potion", "bone", "blackberry", "cheese", "emerald", "silver_ring", "borscht", "deviled_eggs", "charred_carp"], Disliked = ["daffodil", "berry_tart"],
                 Stock = [Sells("sword", 150), Sells("bow", 600), Sells("arrow", 40, count: 10), Sells("health_potion", 150), Sells("bread", 60), Sells("spear", 900)],
                 Room = new() { Floor = "floor_walnut" },
                 Furniture = ["tapestry", "chest", "champion_standard", "armchair", "brass_lamp", "barrel"],
-                Lines = ["Keep your sword where you can reach it.", "Forest was quiet last night. I do not like quiet.", "You fight like someone who has only fought slimes.", "I checked the perimeter. Twice.", "Edelweiss only grows where it is hard to stand. I respect that. I would keep some, if offered."],
+                Lines = ["Keep your sword where you can reach it.", "Forest was quiet last night. I do not like quiet.", "You fight like someone who has only fought slimes.", "I checked the perimeter. Twice.", "Edelweiss only grows where it is hard to stand. I respect that. I would keep some, if offered.", "I walk the fence line so nobody else has to think about it. That is the job.", "That bell by the gate is a bad idea. It also works, which is worse.", "A dog at your heel is worth three sentries. Do not tell the sentries.", "Do not mistake quiet for safe. Quiet is only the pause before the report.", "I count the gates twice a day. Nobody has ever thanked me. That is how I know it worked.", "Stand where the ground is high and the light is behind you. The rest is manners.", "A good guard is boring. If you ever find me interesting, something has gone wrong."],
                 Bloom = "edelweiss",
                 SeasonLines =
                 [
@@ -3513,6 +3639,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Long days mean short watches. I do not complain."),
                     new(Season.Fall, "Fall fog hides too much. I walk the line twice."),
                     new(Season.Winter, "Winter ground keeps tracks, when it keeps anything. I read them every morning."),
+                    new(Season.Spring, "Spring tracks are everywhere, and all of them are in a hurry. I follow the slow ones."),
+                    new(Season.Fall, "Fall brings the big animals down to the edge. I let them have the path and take the ridge."),
+                    new(Season.Summer, "Summer. Long light, short nights. I patrol more, and sleep exactly as little."),
+                    new(Season.Winter, "Winter. Snow keeps every footprint. I read the fence line like a letter."),
                 ],
                 Routine =
                 [
@@ -3527,6 +3657,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning. Nothing came through the night. That is the best report there is."),
                     new(DayPhase.Afternoon, "Afternoon. Quiet watch so far. I intend to keep it so."),
                     new(DayPhase.Evening, "Evening. Lamps lit, gate watched. Walk safe."),
+                    new(DayPhase.Morning, "Morning. Nothing came in overnight. I made sure of it."),
+                    new(DayPhase.Afternoon, "Afternoon. The road is quiet. I am not fooled."),
+                    new(DayPhase.Evening, "Evening. Lamps are lit. I will still check the gate. Do not wait up."),
                 ],
                 BirthSeason = Season.Fall,
                 BirthDay = 21,
@@ -3549,7 +3682,7 @@ internal sealed partial class Catalog : ICatalog
                 Stock = [Sells("spinner", 600), Sells("cork_bobber", 800), Sells("treasure_hook", 1500), Sells("bait", 5), Sells("fish_stew", 300, 3), Sells("crab_pot", 250), Sells("aquarium", 600)],
                 Room = new() { Wall = "wall_stripes", Rug = "blue" },
                 Furniture = ["aquarium", "anchor", "barrel", "buoy", "fish_smoker", "crate"],
-                Lines = ["The river has been talking all week. Mostly about carp.", "I once caught a trout so big it caught me back.", "No rush. The fish are not in one.", "Patience is just napping with a purpose.", "A water lily in a jar is a whole pond you can keep on a table. Imagine.", "Old pumps that ran water uphill. The fish must have been livid."],
+                Lines = ["The river has been talking all week. Mostly about carp.", "I once caught a trout so big it caught me back.", "No rush. The fish are not in one.", "Patience is just napping with a purpose.", "A water lily in a jar is a whole pond you can keep on a table. Imagine.", "Old pumps that ran water uphill. The fish must have been livid.", "I hum while I fish. The fish like a tune. They do not like my tune, but they come to look.", "A fish told me a secret once. I have forgotten it. That is the secret.", "Wet boots are a sign of a good day. Wet socks, a sign of an adventurous one.", "There is a pike under the bridge older than the bridge. We have an arrangement.", "The best bait is a good story. The fish do not care, but I feel better.", "I fell in once, on purpose, to see what the fish saw. It was mostly my boots.", "A cork bobbing is the oldest kind of conversation. Short sentences, long pauses."],
                 Bloom = "water_lily",
                 SeasonLines =
                 [
@@ -3557,6 +3690,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Summer is for fishing lying down."),
                     new(Season.Fall, "Fall fish are fat and suspicious. Like me."),
                     new(Season.Winter, "Winter fishing is mostly stamping your feet. Still counts."),
+                    new(Season.Summer, "Summer, and the river goes the color of tea with honey in it. Cast, sit, forget."),
+                    new(Season.Winter, "Winter, and the pond wears a lid. I tap it and listen. It says nothing, which is polite."),
+                    new(Season.Spring, "Spring, and the river runs fast and clever. The fish are all pretending not to be home."),
+                    new(Season.Fall, "Fall. The water goes clear and thoughtful, and so, a little, do I."),
                 ],
                 Routine =
                 [
@@ -3571,6 +3708,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning! The water and I have been talking since first light. Perfect for a lie about fish."),
                     new(DayPhase.Afternoon, "Afternoon. The fish are napping, which means I should be too."),
                     new(DayPhase.Evening, "Evening. Last cast of the day, and it is always the big one. Always in my head."),
+                    new(DayPhase.Morning, "Morning. The mist is off the water and the fish are being coy."),
+                    new(DayPhase.Afternoon, "Afternoon. The sun makes the river wink. I wink back, and nothing bites."),
+                    new(DayPhase.Evening, "Evening. Best hour on the water. The fish forget they are afraid."),
                 ],
                 BirthSeason = Season.Summer,
                 BirthDay = 5,
@@ -3592,7 +3732,7 @@ internal sealed partial class Catalog : ICatalog
                 Stock = [Sells("health_potion", 120), Sells("energy_tonic", 120), Sells("mint_herb", 70)],
                 Room = new() { Wall = "wall_panels", Rug = "green" },
                 Furniture = ["mushroom_log", "potted_fern", "clay_pot", "rocking_chair", "flower_pot", "garden_urn"],
-                Lines = ["You smell of mine dust. Chew some mint.", "The forest gives to those who do not grab.", "I was just listening to the moss.", "Rest is also medicine. I prescribe it.", "Elderflower in a vase keeps a room honest. Try it, and then ask me over."],
+                Lines = ["You smell of mine dust. Chew some mint.", "The forest gives to those who do not grab.", "I was just listening to the moss.", "Rest is also medicine. I prescribe it.", "Elderflower in a vase keeps a room honest. Try it, and then ask me over.", "Whatever is wrong with you, a walk will help. If not, a walk will at least take you away from it.", "I have not told anyone where I find the good chamomile. I have not told the chamomile either.", "The mushrooms hold their meetings after rain. I never interrupt.", "You are very loud on the path. I mean it kindly. The birds have all moved to a better address.", "Do not name a plant too quickly. It will hold you to the name.", "Every weed is a medicine that has not been introduced to the right person.", "I walk slowly so the forest has time to decide whether to tell me things."],
                 Bloom = "elderflower",
                 SeasonLines =
                 [
@@ -3600,6 +3740,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "The herbs are loud in summer. I pick at dawn while they are sleepy."),
                     new(Season.Fall, "Fall is for drying bunches from every beam I own."),
                     new(Season.Winter, "Under the snow, roots are busy. So am I."),
+                    new(Season.Spring, "Spring nettles are the best of the year. Pick them young, wear gloves, and apologize to them after."),
+                    new(Season.Fall, "Fall is root season. They come up with the earth still on, like children after a day outside."),
+                    new(Season.Summer, "Summer, and every leaf is shouting. I stand in the middle and let it."),
+                    new(Season.Winter, "Winter, and the forest keeps its secrets under snow. I do not ask. I only bring a lantern."),
                 ],
                 Routine =
                 [
@@ -3614,6 +3758,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning. The dew is still on the sage. It is best before anyone steps in it."),
                     new(DayPhase.Afternoon, "Afternoon. Everything is open now: flowers, leaves, secrets."),
                     new(DayPhase.Evening, "Evening. The night-bloomers are waking. Listen. You can almost hear them."),
+                    new(DayPhase.Morning, "Morning. The dew is full of small remedies, if you stoop for them."),
+                    new(DayPhase.Afternoon, "Afternoon. The shade has changed sides. I have gone with it."),
+                    new(DayPhase.Evening, "Evening. The moths have arrived. I am told that is their way of saying hello."),
                 ],
                 BirthSeason = Season.Spring,
                 BirthDay = 22,
@@ -3632,11 +3779,11 @@ internal sealed partial class Catalog : ICatalog
                 Offers = "Hot meals, recipes and festivals.",
                 Craft = "Baking", Lesson = "good things from the oven",
                 ArrivalCondition = "Four neighbors here and the village well built.",
-                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["berry_compote", "water_chestnut", "blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich", "saffron", "artichoke", "saffron_buns", "goose_egg", "goose_mayonnaise", "frittata", "cheese_souffle", "turkey_egg", "jam_roll", "ember_chili", "sky_melon", "cloud_cap"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
+                Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["berry_compote", "water_chestnut", "blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich", "saffron", "artichoke", "saffron_buns", "goose_egg", "goose_mayonnaise", "frittata", "cheese_souffle", "turkey_egg", "jam_roll", "ember_chili", "sky_melon", "cloud_cap", "lime_pie", "dragonfruit_pavlova"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
                 Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("canvas", 60), Sells("piano", 1500), Sells("party_hat", 300), Sells("marshmallow", 30)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_terracotta" },
                 Furniture = ["cask", "keg", "rocking_chair", "preserves_jar", "barrel", "cask"],
-                Lines = ["Sit! Eat! Tell me everything.", "I heard something about you. All good. Mostly.", "A town is not a town until someone burns a pie in it.", "You look thin. That is an emergency.", "Lavender on a table and people stay for a second cup. Ask any innkeeper."],
+                Lines = ["Sit! Eat! Tell me everything.", "I heard something about you. All good. Mostly.", "A town is not a town until someone burns a pie in it.", "You look thin. That is an emergency.", "Lavender on a table and people stay for a second cup. Ask any innkeeper.", "I know everyone's order in this valley, and I know who lies about theirs.", "Sit by the stove. There is room. There is always room. I will move a stool, a cat, a duke.", "If you cannot say what is wrong, I can tell by what you do not eat.", "A pot should never be quiet for long. It gets lonely, and it will boil over to say so.", "There is nothing a bowl of soup cannot begin to fix, and nothing it cannot finish if you stay for seconds.", "I cried at the pie. It was a good pie. I will be having a second helping of both.", "A table with an empty chair is a table making a promise. I keep mine."],
                 Bloom = "lavender",
                 SeasonLines =
                 [
@@ -3644,6 +3791,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Summer evenings, doors open, everybody talking at once. Bliss."),
                     new(Season.Fall, "Fall means soup, and soup means gossip."),
                     new(Season.Winter, "Winter is why inns exist. Come in and thaw."),
+                    new(Season.Summer, "Summer, and everything wants to be a salad. I allow it, but I put an egg on top."),
+                    new(Season.Winter, "Winter, and the whole inn smells of cloves and wet wool. Best smell there is."),
+                    new(Season.Spring, "Spring greens! Everything on the plate is brand new and slightly smug about it."),
+                    new(Season.Fall, "Fall, and the larder fills up like a happy heart. I could burst. I will bake first."),
                 ],
                 Routine =
                 [
@@ -3658,6 +3809,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning, dear! The bread is rising and so is my curiosity. What is your news?"),
                     new(DayPhase.Afternoon, "Afternoon! Someone told me something about you. No, I will not say who."),
                     new(DayPhase.Evening, "Evening! Pull up a chair, the stove is on and the gossip is hot."),
+                    new(DayPhase.Morning, "Morning, love! Porridge is on. Do not argue, it is already in the bowl."),
+                    new(DayPhase.Afternoon, "Afternoon! You look like someone who has skipped lunch. Sit. Do not tell me otherwise."),
+                    new(DayPhase.Evening, "Evening! Stew is thick and there is plenty. There is always plenty."),
                 ],
                 BirthSeason = Season.Summer,
                 BirthDay = 19,
@@ -3680,7 +3834,7 @@ internal sealed partial class Catalog : ICatalog
                 Stock = [Sells("crystal", 400, 4), Sells("energy_tonic", 140), Sells("lantern_pendant", 2000), Sells("globe", 500)],
                 Room = new() { Wall = "wall_panels", Floor = "floor_walnut", Rug = "ochre" },
                 Furniture = ["bookshelf", "grandfather_clock", "globe", "armchair", "brass_lamp", "bookshelf"],
-                Lines = ["Extraordinary! A completely ordinary pebble. Look at it.", "The ruins hummed in B flat last night. Troubling.", "I have been rude to the academy in a very long letter.", "Do you ever feel the ground is remembering something?", "I read of an aster that blooms silver where its parents never could. I should dearly like to see one standing in water.", "The Aurel left no books. I begin to suspect they wrote in gears."],
+                Lines = ["Extraordinary! A completely ordinary pebble. Look at it.", "The ruins hummed in B flat last night. Troubling.", "I have been rude to the academy in a very long letter.", "Do you ever feel the ground is remembering something?", "I read of an aster that blooms silver where its parents never could. I should dearly like to see one standing in water.", "The Aurel left no books. I begin to suspect they wrote in gears.", "I have drafted a monograph on the valley's gates. It is eleven pages on one hinge.", "A good question is worth three answers. A bad question is worth a letter to the academy.", "I lost my spectacles for a whole hour yesterday. They were on my head, enjoying the view.", "Handwriting is the soul on a leash. Mine is on a very fine leash.", "I find that the older a mystery is, the more politely it refuses to be solved.", "A footnote is the polite way to admit one has no idea. I have forty-one.", "I read aloud to the ruins on Thursdays. They are very attentive, and make no corrections."],
                 Bloom = "moon_aster",
                 SeasonLines =
                 [
@@ -3688,6 +3842,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "In summer the ink dries before the thought is finished. Maddening."),
                     new(Season.Fall, "Autumn! The one season that writes its own footnotes."),
                     new(Season.Winter, "Winter nights are long enough for a proper letter. Three, in fact."),
+                    new(Season.Spring, "Spring thaw has uncovered a flagstone I swear was not there. I am thrilled and slightly offended."),
+                    new(Season.Summer, "Summer, and the ruins bake. The stone gives off a scent like old books warmed through. I linger."),
+                    new(Season.Fall, "Fall, and the leaves fall in a pattern I have not yet decoded. It is certainly a pattern."),
+                    new(Season.Winter, "Winter. The ink freezes, the thoughts do not. I wear gloves with the fingers cut off and an air of tragedy."),
                 ],
                 Routine =
                 [
@@ -3702,6 +3860,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Good morning. My handwriting is at its best early. Observe."),
                     new(DayPhase.Afternoon, "Good afternoon. I have been staring at a pebble, which is not as dull as it sounds."),
                     new(DayPhase.Evening, "Good evening. Lamplight makes every page look like treasure."),
+                    new(DayPhase.Morning, "Good morning! I have been awake for hours and have, I believe, discovered nothing. Splendid."),
+                    new(DayPhase.Afternoon, "Good afternoon. I was about to write something profound. It has gone. Do sit with me."),
+                    new(DayPhase.Evening, "Good evening. The stones are cooling and so are my theories. A lovely hour."),
                 ],
                 BirthSeason = Season.Winter,
                 BirthDay = 24,
@@ -3722,7 +3883,7 @@ internal sealed partial class Catalog : ICatalog
                 Stock = [Sells("hay", 10), Sells("milk", 600), Sells("egg", 200), Sells("hay_bale", 60)],
                 Room = new() { Rug = "ochre" },
                 Furniture = ["cheese_press", "hay_bale", "wooden_bucket", "mayo_maker", "rocking_chair", "hay_bale"],
-                Lines = ["I was up before the hens. They sulk about it.", "A cow remembers who was kind to her. So do I.", "Smell that? No, the grass. Mostly the grass.", "On a fine day outside winter, they feed themselves. Any other day, you bring the hay.", "A sunflower indoors! Silly, huge, takes up the whole table. I love it."],
+                Lines = ["I was up before the hens. They sulk about it.", "A cow remembers who was kind to her. So do I.", "Smell that? No, the grass. Mostly the grass.", "On a fine day outside winter, they feed themselves. Any other day, you bring the hay.", "A sunflower indoors! Silly, huge, takes up the whole table. I love it.", "The goat has learned to open the gate. I have learned to be surprised each time.", "Milk first, breakfast second. That is not a rule. It is a cow.", "I laughed so hard at the hens I snorted. Do not tell anyone. Everyone knows.", "Name them and they behave better. I have no evidence. I name them anyway.", "The hens have a pecking order. I have a pecking order. The goat has neither and does as she likes.", "A cow's breath on a cold morning is the warmest thing there is. Do not tell the stove.", "If a calf trusts you, it will lean on you. Lean back. That is the whole contract."],
                 Bloom = "sunflower",
                 SeasonLines =
                 [
@@ -3730,6 +3891,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Summer, and the cows find the one shady spot and hold a meeting in it."),
                     new(Season.Fall, "Fall hay smells better than any perfume. Fight me."),
                     new(Season.Winter, "Winter mornings I warm my hands on a goat. The goat permits it."),
+                    new(Season.Spring, "Spring, and the pasture is green enough to eat. The cows are trying."),
+                    new(Season.Fall, "Fall, and the barn smells of hay, apples and wet dog. I am afraid I like it."),
+                    new(Season.Summer, "Summer, and the animals are slow and sunny. I am slow and sunburned."),
+                    new(Season.Winter, "Winter. Hay, warm water, and a lot of talking to the cow. She is a good listener."),
                 ],
                 Routine =
                 [
@@ -3744,6 +3909,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning! Up with the hens, as ever. Well, before the hens."),
                     new(DayPhase.Afternoon, "Afternoon. The herd is chewing and I am leaning on a rail. Best part of the job."),
                     new(DayPhase.Evening, "Evening. Last feed done. My boots and I are about to be useless."),
+                    new(DayPhase.Morning, "Morning! Milking done, eggs in, and I have already been bitten once. Standard."),
+                    new(DayPhase.Afternoon, "Afternoon! The animals are snoozing and I am pretending not to. Come sit."),
+                    new(DayPhase.Evening, "Evening! Everyone is fed and fussed over. Even the goat looks agreeable."),
                 ],
                 BirthSeason = Season.Spring,
                 BirthDay = 17,
@@ -3765,7 +3933,7 @@ internal sealed partial class Catalog : ICatalog
                 Stock = [Sells("copper_bar", 150), Sells("coal", 45), Sells("preserves_jar", 900), Sells("keg", 1200, 3), Sells("grandfather_clock", 900)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_check", Rug = "teal" },
                 Furniture = ["workbench", "jelly_lamp", "recycling_machine", "lava_lamp", "music_box", "crate"],
-                Lines = ["Do not touch the lever. Any of the levers.", "Fermentation is just machinery that is very small.", "I slept! On a chair, but I slept.", "Everything is a prototype if you are brave enough.", "Have you seen a starburst poppy? It looks like my last experiment, only on purpose.", "Brass that old and not a speck of green on it. The Aurel knew something, and I want it."],
+                Lines = ["Do not touch the lever. Any of the levers.", "Fermentation is just machinery that is very small.", "I slept! On a chair, but I slept.", "Everything is a prototype if you are brave enough.", "Have you seen a starburst poppy? It looks like my last experiment, only on purpose.", "Brass that old and not a speck of green on it. The Aurel knew something, and I want it.", "If it makes a noise, it is working. If it makes a different noise, it is working differently.", "I wrote notes on the back of my hand and then washed my hands. Lesson learned. Lessons, plural.", "Ask me how a thing works and be prepared to sit down. Preferably on something that is not a prototype.", "That clanking is normal. The silence after it is not.", "If I take it apart and it still works, I have learned nothing. If it does not, I have learned everything.", "Springs are only energy with a plan. Gears are only springs with friends.", "Do not worry about the smoke. Worry when it stops. That means it has finished thinking."],
                 Bloom = "star_poppy",
                 SeasonLines =
                 [
@@ -3773,6 +3941,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Everything overheats in summer. Including me."),
                     new(Season.Fall, "Fall, when every keg in the valley wants attention at once."),
                     new(Season.Winter, "Cold metal sticks to your fingers. I keep relearning this."),
+                    new(Season.Summer, "Summer, and there is not a breath of wind. I stand and whistle at the sky, in case it is a matter of manners."),
+                    new(Season.Winter, "Winter. I wear three pairs of gloves and still lose every screw."),
+                    new(Season.Spring, "Spring! The workshop smells of oil and thaw. Everything is expanding and some of it is on purpose."),
+                    new(Season.Fall, "Fall. The wind whistles in the vents like it wants to be hired."),
                 ],
                 Routine =
                 [
@@ -3787,6 +3959,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning! I may have forgotten breakfast. Again. Do you have a biscuit?"),
                     new(DayPhase.Afternoon, "Afternoon! Only one small explosion so far. That counts as a quiet day."),
                     new(DayPhase.Evening, "Evening! Is it evening? I have been so busy. Oh, good, it is."),
+                    new(DayPhase.Morning, "Morning! I stayed up to finish something. It is not finished. It is very close to finished."),
+                    new(DayPhase.Afternoon, "Afternoon! I have a theory. It involves a pulley. Do not stand under it."),
+                    new(DayPhase.Evening, "Evening! The gadget is ticking nicely. I would say it is happy, but I would be projecting."),
                 ],
                 BirthSeason = Season.Summer,
                 BirthDay = 26,
@@ -3805,11 +3980,11 @@ internal sealed partial class Catalog : ICatalog
                 Offers = "Dogs, cats, rabbits, a parrot, a turtle and a hedgehog for the farm, and everything they need.",
                 Craft = "Hearth", Lesson = "a dish from the old country",
                 ArrivalCondition = "5 animal goods collected.",
-                Loved = ["borscht", "large_egg", "edelweiss"], Liked = ["forager_plate", "egg", "milk", "bone", "bread", "carrot_cake", "maple_syrup", "quail_egg", "lemon_tart", "goose_egg", "yak_milk", "raspberry", "asparagus_soup", "turkey_egg", "honey_cake", "drift_down"], Disliked = ["coal", "pufferfish"],
+                Loved = ["borscht", "large_egg", "edelweiss", "cheese_pierogi"], Liked = ["forager_plate", "egg", "milk", "bone", "bread", "carrot_cake", "maple_syrup", "quail_egg", "lemon_tart", "goose_egg", "yak_milk", "raspberry", "asparagus_soup", "turkey_egg", "honey_cake", "drift_down", "potato_dumplings", "rye_kvass"], Disliked = ["coal", "pufferfish"],
                 Stock = [Sells("hay", 12), Sells("toy_ball", 40), Sells("signpost", 30), Sells("hay_bale", 55), Sells("health_potion", 140)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_birch", Rug = "ochre" },
                 Furniture = ["chest", "hay_bale", "wooden_bucket", "armchair", "potted_fern", "log_stool"],
-                Lines = ["Sit. Not you. Well, you can too.", "A dog knows who is lonely. Pay attention to where it lies down.", "The cat says you are acceptable. High praise.", "Pet them every day. They count.", "Pansies have little faces. Anything with a little face is welcome in my house."],
+                Lines = ["Sit. Not you. Well, you can too.", "A dog knows who is lonely. Pay attention to where it lies down.", "The cat says you are acceptable. High praise.", "Pet them every day. They count.", "Pansies have little faces. Anything with a little face is welcome in my house.", "Dogs do not lie. It is the most restful thing about them.", "The puppy chewed my boot. I thanked him. He was so proud that I am buying new boots.", "If an animal does not like you, it is not personal. It is data.", "I trust any person who gets down to a dog's level. I do not need to know anything else.", "A good day is one where nobody got bitten, and nobody was thought a fool for hoping.", "I do not talk to the animals. I only sit nearby until they decide I am furniture.", "Every dog I have known has taught me one thing, and the thing is always patience."],
                 Bloom = "pansy",
                 SeasonLines =
                 [
@@ -3817,6 +3992,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Hot days, shady floors. The dogs have the right idea."),
                     new(Season.Fall, "Fall makes every animal hungry and a bit philosophical."),
                     new(Season.Winter, "In winter they all pile on the bed, and I sleep on the edge. Happily."),
+                    new(Season.Spring, "Spring, and every litter in the valley arrives at once. I stop sleeping on principle."),
+                    new(Season.Summer, "Summer, and the pond belongs to the dogs. Everyone else may watch from the grass."),
+                    new(Season.Fall, "Fall. The dogs love the leaves and I love the dogs loving the leaves."),
+                    new(Season.Winter, "Winter, and the kennel smells of straw and warm fur. I do not own a better perfume."),
                 ],
                 Routine =
                 [
@@ -3831,6 +4010,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning. The dogs have been up for hours. I envy them."),
                     new(DayPhase.Afternoon, "Afternoon. Everyone is fed and brushed. Stay and watch them be adorable."),
                     new(DayPhase.Evening, "Evening. They settle fast after dusk. I wish I did."),
+                    new(DayPhase.Morning, "Morning. The dogs are already up. I was told, loudly."),
+                    new(DayPhase.Afternoon, "Afternoon. Everything is napping. I am considering it, too."),
+                    new(DayPhase.Evening, "Evening. Last walk, last biscuit, last scratch behind the ears. The routine is the point."),
                 ],
                 BirthSeason = Season.Fall,
                 BirthDay = 11,
@@ -3847,11 +4029,11 @@ internal sealed partial class Catalog : ICatalog
                 Offers = "The way up to the highlands, digging out the caravan road to the desert, geode cracking and hearty mountain cooking.",
                 Craft = "Highland", Lesson = "sturdy things out of stone and iron",
                 ArrivalCondition = "Mine floor 8 reached.",
-                Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["mushroom_skewers", "forager_plate", "stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam", "obsidian", "turnip", "turnip_stew", "yak_cheese", "butter_tea"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
+                Loved = ["grilled_char", "emerald", "gold_bar"], Liked = ["mushroom_skewers", "forager_plate", "stone", "iron_bar", "kale_soup", "ale", "onion", "edelweiss", "cloudberry_jam", "rye_bread", "yam", "obsidian", "turnip", "turnip_stew", "yak_cheese", "butter_tea", "ice_pear_compote"], Disliked = ["daffodil", "jam_strawberry", "bat_wing"],
                 Stock = [Sells("stone", 18), Sells("geode", 180), Sells("iron_ore", 55), Sells("path_stone", 6), Sells("gravel_path", 6), Sells("stone_wall", 12), Sells("bomb", 55), Sells("banner", 150)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "teal" },
                 Furniture = ["kiln", "garden_urn", "sundial", "clay_pot", "stone_lantern", "crate"],
-                Lines = ["Stone remembers every boot. Mind yours.", "Weather coming. My knee has opinions.", "Hand me a geode and twenty-five coins, and we shall see what the mountain hid.", "Forty years ago I laid that road. Badly, in places.", "Snow flowers in a jar. My wife used to do that. Said the mountain could come indoors for once.", "The old makers dug straighter than I ever did. Annoying of them."],
+                Lines = ["Stone remembers every boot. Mind yours.", "Weather coming. My knee has opinions.", "Hand me a geode and twenty-five coins, and we shall see what the mountain hid.", "Forty years ago I laid that road. Badly, in places.", "Snow flowers in a jar. My wife used to do that. Said the mountain could come indoors for once.", "The old makers dug straighter than I ever did. Annoying of them.", "As my father said, or possibly I did: a wall is a conversation between stones.", "The mountain is patient. It is also, I admit, slow to forgive.", "I knocked on that boulder and it knocked back. Wind, probably.", "Young people hurry. Stone is not impressed. Neither am I, but I am more polite about it.", "Every cliff face tells a story. Most of them are about falling, and the better ones about not.", "I have never trusted a rock that was not at least a little bit rude.", "A good miner is mostly a good listener with a hammer."],
                 Bloom = "snow_flower",
                 SeasonLines =
                 [
@@ -3859,6 +4041,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Summer stone is warm enough to nap on. I have tested this."),
                     new(Season.Fall, "Fall is for laying walls before the ground turns hard."),
                     new(Season.Winter, "Winter. The mountain sleeps, and snores in rockfalls."),
+                    new(Season.Spring, "Spring melt finds every crack I ever missed. A fine teacher."),
+                    new(Season.Fall, "Fall. A cold chisel and a warm sleeve. I have never wanted anything else."),
+                    new(Season.Summer, "Summer. The stone is warm to the touch. It feels like holding a hand that has done a lot of work."),
+                    new(Season.Winter, "Winter. The mountain sleeps and I keep the lamp lit so it knows somebody is minding it."),
                 ],
                 Routine =
                 [
@@ -3873,6 +4059,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning. Stone is coldest at first light. So am I, until the tea."),
                     new(DayPhase.Afternoon, "Afternoon. The rocks and I are both properly awake at last. A good time to be old."),
                     new(DayPhase.Evening, "Evening. A day's work, a rock well placed. That is plenty."),
+                    new(DayPhase.Morning, "Morning. The mountain is awake. I can hear it stretching."),
+                    new(DayPhase.Afternoon, "Afternoon. My back says rest. My pick says one more swing. I am a diplomat."),
+                    new(DayPhase.Evening, "Evening. The tunnel will keep. So will I, with a hot cup and a good chair."),
                 ],
                 BirthSeason = Season.Winter,
                 BirthDay = 16,
@@ -3890,11 +4079,11 @@ internal sealed partial class Catalog : ICatalog
                 Offers = "Desert coffee, roses, coconuts and cloth, and caravans sent out to trade far places.",
                 Craft = "Desert", Lesson = "dishes and cloth from far countries",
                 ArrivalCondition = "Buried caravan road cleared.",
-                Loved = ["desert_rose", "sunfruit", "coffee_cup", "black_pearl", "saffron"], Liked = ["cactus_fruit", "cactus_salad", "coconut", "coffee", "cloth", "fig", "fig_tart", "maple_syrup", "honey", "silver_ring", "ancient_coin", "old_compass", "sunfruit_tart", "banana", "pineapple_rice", "blue_morpho", "alpaca_cloth", "olive", "green_tea", "rice_cakes", "coconut_curry"], Disliked = ["old_boot", "tin_can", "slime_gel", "seaweed"],
+                Loved = ["desert_rose", "sunfruit", "coffee_cup", "black_pearl", "saffron", "saffron_pilaf"], Liked = ["cactus_fruit", "cactus_salad", "coconut", "coffee", "cloth", "fig", "fig_tart", "maple_syrup", "honey", "silver_ring", "ancient_coin", "old_compass", "sunfruit_tart", "banana", "pineapple_rice", "blue_morpho", "alpaca_cloth", "olive", "green_tea", "rice_cakes", "coconut_curry", "mango_lassi"], Disliked = ["old_boot", "tin_can", "slime_gel", "seaweed"],
                 Stock = [Sells("coffee_cup", 320), Sells("coconut", 140), Sells("desert_rose", 280), Sells("cloth", 750)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_terracotta", Rug = "plum" },
                 Furniture = ["carved_screen", "chest", "brass_lamp", "clay_pot", "crate", "barrel"],
-                Lines = ["I counted your rows from the road. Professionally. You're welcome.", "The wind's from the south. Somewhere down there a camel is complaining.", "Never buy the first price. Except mine. Mine is lovely.", "Sit still long enough and you start naming the hills. Dreadful habit.", "A desert rose standing on a table. That would be home, two weeks' ride from here."],
+                Lines = ["I counted your rows from the road. Professionally. You're welcome.", "The wind's from the south. Somewhere down there a camel is complaining.", "Never buy the first price. Except mine. Mine is lovely.", "Sit still long enough and you start naming the hills. Dreadful habit.", "A desert rose standing on a table. That would be home, two weeks' ride from here.", "I once sold sand to a man standing in a desert. He thanked me. He wanted the good sand.", "A bargain is a conversation with a ribbon on it.", "You are doing well. Do not let it go to your head. Let it go to your purse.", "Somewhere on the road a wheel is squeaking and nobody has the courage to say so. I miss it.", "Every road leads somewhere. The good ones lead somewhere with tea.", "Always carry a little of the last place with you. It makes the next one feel less like a stranger.", "A fair price is one both people complain about. Then they shake hands and smile, which is the point."],
                 Bloom = "desert_rose",
                 SeasonLines =
                 [
@@ -3902,6 +4091,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "This you call summer? Adorable."),
                     new(Season.Fall, "Fall is when every market pays properly. Sell now."),
                     new(Season.Winter, "Cold nights I knew from the desert. Cold days are just rude."),
+                    new(Season.Summer, "Summer. The desert taught me to rest at noon, and nobody here will let me."),
+                    new(Season.Winter, "Winter trade is slow. I spend it reading old receipts and feeling smug."),
+                    new(Season.Spring, "Spring. The caravan routes wake up and I feel it in my feet, like an old song."),
+                    new(Season.Fall, "Fall is the buying season. Everyone is stocking up and pretending they are not nervous."),
                 ],
                 Routine =
                 [
@@ -3916,6 +4109,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning! Early buyers get the early prices. Which are the same. But you feel better."),
                     new(DayPhase.Afternoon, "Afternoon! The road is quiet, which means someone is about to need something."),
                     new(DayPhase.Evening, "Evening. Lamplight makes my wares look twice as costly. Nice trick."),
+                    new(DayPhase.Morning, "Morning. The stall is up, the tea is hot and the scales are honest. Mostly."),
+                    new(DayPhase.Afternoon, "Afternoon. The heat is a good excuse for a long chat. Sit, and do not touch the saffron."),
+                    new(DayPhase.Evening, "Evening. The lanterns are lit. Haggling is gentler by lamplight, I find."),
                 ],
                 BirthSeason = Season.Summer,
                 BirthDay = 12,
@@ -3934,11 +4130,11 @@ internal sealed partial class Catalog : ICatalog
                 Offers = "Word of what the sky will bring tomorrow, star shards, telescopes and lamps and rings made from fallen stars.",
                 Craft = "Starlight", Lesson = "things that watch the sky",
                 ArrivalCondition = "Grown into a village.",
-                Loved = ["star_shard", "cloud_amber", "rune_tablet", "green_tea", "tea_set"], Liked = ["crystal", "coffee_cup", "lavender", "lavender_honey", "glowcap", "snow_flower", "firefly", "atlas_moth", "star_ring", "pansy", "moon_aster", "coconut_macaroon"], Disliked = ["old_boot", "tin_can", "slime_gel", "coal"],
+                Loved = ["star_shard", "cloud_amber", "rune_tablet", "green_tea", "tea_set"], Liked = ["crystal", "coffee_cup", "lavender", "lavender_honey", "glowcap", "snow_flower", "firefly", "atlas_moth", "star_ring", "pansy", "moon_aster", "coconut_macaroon", "moon_milk"], Disliked = ["old_boot", "tin_can", "slime_gel", "coal"],
                 Stock = [Sells("star_shard", 450), Sells("star_lamp", 900), Sells("telescope", 1200), Sells("kite", 90)],
                 Room = new() { Wall = "wall_stripes", Floor = "floor_walnut", Rug = "blue" },
                 Furniture = ["telescope", "bookshelf", "globe", "star_lamp", "armchair", "brass_lamp"],
-                Lines = ["I keep strange hours. Either you are on time or I am off it. One of those.", "Look up tonight. Nobody does, and it's free.", "The moon keeps worse hours than I do. Plan your arguments accordingly.", "I charted a new smudge. It was on the lens.", "An ice bloom looks like something that fell and decided to stay. I would watch one for hours."],
+                Lines = ["I keep strange hours. Either you are on time or I am off it. One of those.", "Look up tonight. Nobody does, and it's free.", "The moon keeps worse hours than I do. Plan your arguments accordingly.", "I charted a new smudge. It was on the lens.", "An ice bloom looks like something that fell and decided to stay. I would watch one for hours.", "I have named three stars after people in this valley. One of them is faint. I will not say whose.", "A clear sky is only a very patient audience.", "I owe the moon an apology. I intend to deliver it in person, at an hour that suits her.", "The calendar says one thing and the sky another. I side with the sky, and I am late for everything.", "There is a star I cannot see from here. I think of it sometimes, the way you think of someone who owes you a letter.", "Daylight is only a very bright curtain. I do not mind it, but I do not trust it.", "I measure time in orbits. It makes lateness feel cosmic."],
                 Bloom = "ice_bloom",
                 SeasonLines =
                 [
@@ -3946,6 +4142,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Short nights in summer. I ration them."),
                     new(Season.Fall, "Fall air is clear as a lens. Stay up with me."),
                     new(Season.Winter, "Winter has the best stars and the worst toes."),
+                    new(Season.Spring, "Spring haze blurs the far stars. I forgive it. It does the same to my handwriting."),
+                    new(Season.Winter, "Winter, and the cold gets into the telescope. I breathe on the brass to keep it company."),
+                    new(Season.Fall, "Fall nights are clear and cold, and the sky puts on its good clothes. I dress accordingly."),
+                    new(Season.Summer, "Summer. The nights are short and crowded. I have to squint to make room for the stars."),
                 ],
                 Routine =
                 [
@@ -3960,6 +4160,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning? Hm. Is it? Do not tell the stars, they will think I am being conventional."),
                     new(DayPhase.Afternoon, "Good afternoon. The sun is up, and so am I. Do not make a fuss."),
                     new(DayPhase.Evening, "Evening at last. Come, the sky is about to start."),
+                    new(DayPhase.Morning, "Morning. I have not slept. This is a good time of day to say so."),
+                    new(DayPhase.Afternoon, "Afternoon. I have just woken up. Please speak slowly and do not ask the date."),
+                    new(DayPhase.Evening, "Evening. The first star is out. Do say hello, it likes the attention."),
                 ],
                 BirthSeason = Season.Winter,
                 BirthDay = 9,
@@ -3982,7 +4185,7 @@ internal sealed partial class Catalog : ICatalog
                 Stock = [Sells("music_stand", 150), Sells("lute", 600), Sells("music_box", 900), Sells("harp", 1800)],
                 Room = new() { Wall = "wall_roses", Floor = "floor_birch", Rug = "plum" },
                 Furniture = ["piano", "harp", "music_stand", "hand_drum", "lute", "armchair"],
-                Lines = ["There's a song in that watering can. A short one. Mostly drips.", "There is a tune in that gate hinge. A short one. Mostly squeak.", "I've been trying to rhyme Fernhollow all week. Swallow is the best I have, and it is not very good.", "Hum with me. Nobody's listening. Well, the hens.", "Asters! Little stars on stems. Put some in a jar and I will write it a song."],
+                Lines = ["There's a song in that watering can. A short one. Mostly drips.", "There is a tune in that gate hinge. A short one. Mostly squeak.", "I've been trying to rhyme Fernhollow all week. Swallow is the best I have, and it is not very good.", "Hum with me. Nobody's listening. Well, the hens.", "Asters! Little stars on stems. Put some in a jar and I will write it a song.", "I tried writing an ode to the well. It ran dry after two verses.", "Every door in this valley has its own squeak, and I have learned them all. That is how I know who is home.", "If you hear me humming, do not hum back. I am working. If you hum back, I will have to work with you.", "A song is only a conversation that has agreed on a tune.", "Every morning is a first verse. I hope I get to the chorus before the hens interrupt.", "I have a tune for rain, a tune for wind and a tune for when the pie is late. The last is the saddest.", "A silence is just a very long rest. I have written seven songs about it, and all of them are very quiet."],
                 Bloom = "aster",
                 SeasonLines =
                 [
@@ -3990,6 +4193,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Summer is all choruses. Everybody knows the words."),
                     new(Season.Fall, "Fall wants a slow tune in a low key."),
                     new(Season.Winter, "Winter is for rounds by the fire. You take the second part."),
+                    new(Season.Spring, "Spring is for love songs and lost sheep. I write them in the same notebook, and it confuses everyone."),
+                    new(Season.Fall, "I have never found a rhyme for harvest, so I sing it very fast."),
+                    new(Season.Summer, "Summer! The crickets are the best band in the valley and they work for free."),
+                    new(Season.Winter, "Winter, and the snow muffles everything but the songs. I take that as a compliment."),
                 ],
                 Routine =
                 [
@@ -4004,6 +4211,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Good morning, you! Tum-ti-tum. No, it's gone. Good morning anyway."),
                     new(DayPhase.Afternoon, "Afternoon! I have a verse about it, but it only rhymes with brown."),
                     new(DayPhase.Evening, "Evening! A song for the dusk, if you can wait while I find the first line."),
+                    new(DayPhase.Morning, "Good morning! I woke up with a melody. It has gone. Do you have it?"),
+                    new(DayPhase.Afternoon, "Afternoon! I am rehearsing. Pretend to be a very small audience."),
+                    new(DayPhase.Evening, "Evening! The lanterns are lit and the world has the right amount of hush."),
                 ],
                 BirthSeason = Season.Fall,
                 BirthDay = 18,
@@ -4026,7 +4236,7 @@ internal sealed partial class Catalog : ICatalog
                 Stock = [Sells("cauldron", 700), Sells("slime_jar", 120), Sells("slime_gel", 40), Sells("bat_wing", 70), Sells("bone", 80)],
                 Room = new() { Wall = "wall_panels", Floor = "floor_slate", Rug = "plum" },
                 Furniture = ["cauldron", "bookshelf", "lava_lamp", "cask", "mushroom_log", "potted_fern"],
-                Lines = ["Don't be alarmed, that color is intentional.", "Three hundred and eleven drops. I lost count at three hundred and twelve.", "Never taste anything of mine that is still moving.", "Two ordinary things in one pot can be something else entirely. Try it!", "A dusk sunflower turns colors no dye of mine can manage. Stand one in a vase where I can scowl at it."],
+                Lines = ["Don't be alarmed, that color is intentional.", "Three hundred and eleven drops. I lost count at three hundred and twelve.", "Never taste anything of mine that is still moving.", "Two ordinary things in one pot can be something else entirely. Try it!", "A dusk sunflower turns colors no dye of mine can manage. Stand one in a vase where I can scowl at it.", "My eyebrows are a rumor. Do not go looking for them.", "Add it slowly, stir it gently and stand very far away. That is the entire method.", "The pot is not stalling. It is being thoughtful. I will not rush it.", "If it fizzes, I note it. If it screams, I note it louder.", "I have only ever blown up the same room twice. By my standards, that is discipline.", "If a mixture turns green, it is thinking. If it turns purple, it has made up its mind.", "Label everything. I have learned this the hard way, and the hard way has learned it back."],
                 Bloom = "dusk_sunflower",
                 SeasonLines =
                 [
@@ -4034,6 +4244,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "In summer my mixtures ferment before I ask them to."),
                     new(Season.Fall, "Fall fungi! Everything interesting is on the ground."),
                     new(Season.Winter, "Winter windows stay shut, so the singeing lingers. Apologies."),
+                    new(Season.Summer, "Summer heat helps with distilling and hurts with everything else. I keep a wet cloth on my head and a dry one on my notes."),
+                    new(Season.Winter, "Winter, and the flasks run cold. I breathe on them like a hen until the stuff inside agrees to move."),
+                    new(Season.Spring, "Spring. Every herb is out of bed at once and I have run out of jars."),
+                    new(Season.Fall, "Fall. Root, berry, fungus and bark: the pot has never been so well fed."),
                 ],
                 Routine =
                 [
@@ -4048,6 +4262,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning! Nothing has exploded yet. That is a data point."),
                     new(DayPhase.Afternoon, "Afternoon! Three results so far. None of them failures, only results."),
                     new(DayPhase.Evening, "Evening! The last flask is bubbling. Stand back a little. A little more."),
+                    new(DayPhase.Morning, "Morning! Something bubbled all night. It looks pleased. Do not look at it directly."),
+                    new(DayPhase.Afternoon, "Afternoon! A small experiment is underway. A very small one. Probably."),
+                    new(DayPhase.Evening, "Evening! The shelves are tidy, the windows are open and the smell is mostly gone."),
                 ],
                 BirthSeason = Season.Spring,
                 BirthDay = 13,
@@ -4069,7 +4286,7 @@ internal sealed partial class Catalog : ICatalog
                 Stock = [Sells("dye_vat", 700), Sells("linen_bolt", 90), Sells("woven_rug", 160), Sells("flag_garland", 140), Sells("pennant", 150), Sells("dress_form", 380)],
                 Room = new() { Wall = "wall_roses", Floor = "floor_check", Rug = "teal" },
                 Furniture = ["loom", "dress_form", "dye_vat", "armchair", "dress_form", "potted_fern"],
-                Lines = ["Hold still. No, do not hold still on my account. I am only looking.", "That hem has been bothering me since Tuesday. Not yours. Somebody's.", "Gray is not a color. It is a shrug.", "I apologize to every length of cloth before I cut it. It is the least I can do.", "Saffron, standing in water, with all that purple and that red thread. Forgive me, I need a moment."],
+                Lines = ["Hold still. No, do not hold still on my account. I am only looking.", "That hem has been bothering me since Tuesday. Not yours. Somebody's.", "Gray is not a color. It is a shrug.", "I apologize to every length of cloth before I cut it. It is the least I can do.", "Saffron, standing in water, with all that purple and that red thread. Forgive me, I need a moment.", "Pins in the sleeve, tape round the neck, thimble on the thumb. I am armed against any hem.", "A button is a tiny decision. Choose it as carefully as you would choose a friend.", "I am not judging your coat. I am merely noticing it very thoroughly.", "Stripes must be argued with. Plaid must be reasoned with. Plain cloth only asks for kindness.", "A hem is a quiet promise. Nobody sees it, and everyone depends on it.", "Good thread is stronger than it looks. I have met people like that, and I try to dress them accordingly.", "I measure twice and apologize once. It is a fair ratio, I think."],
                 Bloom = "saffron",
                 SeasonLines =
                 [
@@ -4077,6 +4294,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "In summer I recommend hats, loudly, to the unhatted."),
                     new(Season.Fall, "Fall is the only season that dresses properly."),
                     new(Season.Winter, "Winter. Scarves. Finally, people listen."),
+                    new(Season.Spring, "Spring is when everyone decides they own nothing to wear. I am happy to disagree."),
+                    new(Season.Winter, "Winter wool, a good lining, and nobody will ever see how well it is sewn. That is what a lining is for."),
+                    new(Season.Summer, "Summer. Linen, light and loose. I am delighted, and also slightly crumpled."),
+                    new(Season.Fall, "Fall. Wool comes out, and so do my favorite buttons. Do stand up straight, thank you."),
                 ],
                 Routine =
                 [
@@ -4091,6 +4312,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning. Your collar has been bothering me since you walked up."),
                     new(DayPhase.Afternoon, "Afternoon. The light is excellent for judging a seam. Hold still."),
                     new(DayPhase.Evening, "Evening. In this light even gray looks forgivable. Almost."),
+                    new(DayPhase.Morning, "Morning. The cloth is laid out and the light is good. A promising start."),
+                    new(DayPhase.Afternoon, "Afternoon. Two pins on the floor and three in my sleeve. Do mind the floor."),
+                    new(DayPhase.Evening, "Evening. Everything is pressed and folded. I could weep, and I may."),
                 ],
                 BirthSeason = Season.Fall,
                 BirthDay = 2,
@@ -4108,11 +4332,11 @@ internal sealed partial class Catalog : ICatalog
                 Offers = "Lamp oil, the keeping of the beacon on Gannet Head and the looking glass above it, sea boots and oilskin hats, and buoys, anchors, harbor lamps and starfish mobiles for a shore.",
                 Craft = "Harbor", Lesson = "things for the harbor and the sea",
                 ArrivalCondition = "Sea stair mended.",
-                Loved = ["cod_stew", "moonstone", "lodestone"], Liked = ["cod", "wrasse", "blenny", "samphire_salad", "samphire", "limpet", "gannet_egg", "sea_salt", "coal", "coffee_cup", "pearl", "shell", "smoked_cod", "snow_pea_stir_fry"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
+                Loved = ["cod_stew", "moonstone", "lodestone", "lime_ceviche"], Liked = ["cod", "wrasse", "blenny", "samphire_salad", "samphire", "limpet", "gannet_egg", "sea_salt", "coal", "coffee_cup", "pearl", "shell", "smoked_cod", "snow_pea_stir_fry", "grouper_curry"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
                 Stock = [Sells("lamp_oil", 30), Sells("sea_salt", 40), Sells("buoy", 80), Sells("anchor", 140), Sells("harbor_lamp", 220), Sells("paper_lantern", 40)],
                 Room = new() { Wall = "wall_stripes", Floor = "floor_birch", Rug = "blue" },
                 Furniture = ["ships_wheel", "harbor_lamp", "anchor", "buoy", "rocking_chair", "barrel"],
-                Lines = ["Fog weather, says the left knee. The knee is not always right.", "A lamp that is not lit is only a very expensive lump of brass.", "Somewhere out there is a ship that is glad of the light and will never know whose.", "Two hundred and eleven steps. Do not ask me why I know.", "Sea thrift in a tin cup on the sill. That was all the garden a light ever had."],
+                Lines = ["Fog weather, says the left knee. The knee is not always right.", "A lamp that is not lit is only a very expensive lump of brass.", "Somewhere out there is a ship that is glad of the light and will never know whose.", "Two hundred and eleven steps. Do not ask me why I know.", "Sea thrift in a tin cup on the sill. That was all the garden a light ever had.", "Glass wants cleaning. Wick wants trimming. Sea wants nothing, and takes everything.", "I know the sound of every step on those stairs. Yours is new. I like it.", "Tide tables never lie. People do, but gently, and about the weather.", "A ship out there is steering by me. I try not to think of it. I fail, and I trim the wick.", "The sea has one trick and does it very well. The trick is being large.", "A light is only a promise made of fire. I keep it, or I do not sleep.", "I like a fog. It makes everyone equally lost, which is democratic."],
                 Bloom = "sea_thrift",
                 SeasonLines =
                 [
@@ -4120,6 +4344,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Summer seas lie flat and pretend. I do not believe them."),
                     new(Season.Fall, "Fall brings the fog in by the armful."),
                     new(Season.Winter, "In winter the glass frosts inside. You scrape, or ships guess."),
+                    new(Season.Spring, "Spring, and the gulls come back with their opinions. I let them stand on the rail."),
+                    new(Season.Winter, "Winter is the long watch. Hot tea, cold glass, one steady beam."),
+                    new(Season.Summer, "Summer. The sea lies flat and pretends it has never hurt anyone."),
+                    new(Season.Fall, "Fall. The gales start leaning on the lamp-room glass. I lean back."),
                 ],
                 Routine =
                 [
@@ -4134,6 +4362,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning. Tide is turning. So is my tea."),
                     new(DayPhase.Afternoon, "Afternoon. Wind is backing round. Ships will be glad of it."),
                     new(DayPhase.Evening, "Evening. Wick is trimmed. Lamp is ready. Let the dark come."),
+                    new(DayPhase.Morning, "Morning. Lamp out, glass wiped, kettle on. The order matters."),
+                    new(DayPhase.Afternoon, "Afternoon. Gulls overhead. They are not subtle about lunch."),
+                    new(DayPhase.Evening, "Evening. Light is lit. Somebody out there just breathed easier."),
                 ],
                 BirthSeason = Season.Winter,
                 BirthDay = 20,
@@ -4151,11 +4382,11 @@ internal sealed partial class Catalog : ICatalog
                 Offers = "The keeping of the Steaming Hollow's pools and bathhouse, steam vent cookers for onsen eggs and buns, wooden tubs, bamboo screens and buckets, bamboo hats and yuzu tea.",
                 Craft = "Bathhouse", Lesson = "things for the bath and the steaming pot",
                 ArrivalCondition = "Steaming rockfall cleared.",
-                Loved = ["onsen_egg", "yuzu", "steam_fern"], Liked = ["steamed_bun", "yuzu_tea", "onsen_cress", "mineral_salts", "sulfur", "steam_loach", "copper_koi", "green_tea", "tea_set", "honey", "egg", "mint_herb", "snow_pea", "snow_pea_stir_fry", "roe_rolls"], Disliked = ["slime_gel", "old_boot", "tin_can", "coal"],
+                Loved = ["onsen_egg", "yuzu", "steam_fern"], Liked = ["steamed_bun", "yuzu_tea", "onsen_cress", "mineral_salts", "sulfur", "steam_loach", "copper_koi", "green_tea", "tea_set", "honey", "egg", "mint_herb", "snow_pea", "snow_pea_stir_fry", "roe_rolls", "dragon_tea", "lavender_soap"], Disliked = ["slime_gel", "old_boot", "tin_can", "coal"],
                 Stock = [Sells("wooden_bucket", 20), Sells("bamboo_screen", 50), Sells("bath_tub", 200), Sells("steam_cooker", 420), Sells("mineral_salts", 50), Sells("onsen_egg", 120), Sells("steamed_bun", 150)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_check", Rug = "teal" },
                 Furniture = ["bamboo_screen", "bath_tub", "wooden_bucket", "potted_fern", "wooden_bucket", "bamboo_screen"],
-                Lines = ["Shoulders down. There. That is where they live.", "The water is ready when you are. It is always ready when you are.", "A hot egg and a cold sky. That is all the philosophy I have ever needed.", "Mind the east pool. It is hotter than it looks, and so is the gossip.", "A lotus on the bathhouse step makes people lower their voices. A kind thing to have in a vase."],
+                Lines = ["Shoulders down. There. That is where they live.", "The water is ready when you are. It is always ready when you are.", "A hot egg and a cold sky. That is all the philosophy I have ever needed.", "Mind the east pool. It is hotter than it looks, and so is the gossip.", "A lotus on the bathhouse step makes people lower their voices. A kind thing to have in a vase.", "Towels should be warm. Everything should be warm, but towels especially.", "Nobody has ever left a hot bath wishing they had been angrier.", "Thank you for coming by. Do not thank me back, I will get shy.", "A pot of tea after a soak is half the benefit, and I will not hear otherwise.", "Steam is only the water saying a long goodbye to the fire.", "Warm stone under your back and cold air on your face. That is the whole of a good day.", "I have not hurried in eleven years. I highly recommend it."],
                 Bloom = "lotus",
                 SeasonLines =
                 [
@@ -4163,6 +4394,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Even in summer, a warm soak. Trust me."),
                     new(Season.Fall, "Fall leaves land on the pools. I fish them out, slowly."),
                     new(Season.Winter, "Winter is our season. Steam, towels, no hurry."),
+                    new(Season.Spring, "Spring melt comes down warm from the springs and cold from the hills. The pools sort it out between them."),
+                    new(Season.Fall, "Fall, and the steam hangs over the water like a held breath. I fold towels quietly so as not to startle it."),
+                    new(Season.Spring, "Spring. The steam hangs in the cool air like a held breath."),
+                    new(Season.Summer, "Summer. The pools are quiet and the shade is very good. I am not complaining. I am drifting."),
                 ],
                 Routine =
                 [
@@ -4177,6 +4412,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning. The first water of the day is always the softest."),
                     new(DayPhase.Afternoon, "Afternoon. Warm enough to rest, quiet enough to hear yourself think."),
                     new(DayPhase.Evening, "Evening. The steam is lovely this time of day. Sit. Breathe."),
+                    new(DayPhase.Morning, "Morning. The water is warm and the towels are warmer. Come, as you are."),
+                    new(DayPhase.Afternoon, "Afternoon. The pools are empty, and so, for a moment, is my mind. Wonderful."),
+                    new(DayPhase.Evening, "Evening. Lanterns on the water. If you stay quiet you can hear the steam sigh."),
                 ],
                 BirthSeason = Season.Winter,
                 BirthDay = 12,
@@ -4194,10 +4432,10 @@ internal sealed partial class Catalog : ICatalog
                 Story = "I carried the post between three cities until the tubes were laid. A valley with no tubes still needs someone to carry what matters, so I walked in with my satchel.",
                 Offers = "Every letter that comes to you, presents posted to neighbors and cargo sent to other farmers with the morning post.",
                 Craft = "Post", Lesson = "things for the road and the post",
-                Loved = ["coffee_cup", "lemonade", "apricot_turnover"], Liked = ["mint_tea", "green_tea", "honey", "cherry", "apple", "pear", "carrot", "salad", "tulip", "daffodil", "poppy"], Disliked = ["slime_gel", "old_boot", "tin_can"],
+                Loved = ["coffee_cup", "lemonade", "apricot_turnover", "travel_biscuits"], Liked = ["mint_tea", "green_tea", "honey", "cherry", "apple", "pear", "carrot", "salad", "tulip", "daffodil", "poppy", "courier_pasty"], Disliked = ["slime_gel", "old_boot", "tin_can"],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_walnut", Rug = "plum" },
                 Furniture = ["barrel", "bookshelf", "potted_fern", "brass_lamp", "armchair", "wooden_bucket"],
-                Lines = ["Letters first, then lunch. Lunch has never once complained.", "If it has an address, I will find it. If it hasn't, I will find that too.", "Mind the step. I have delivered to your step, and it is loose.", "A parcel in the morning, a reply by evening. That is the whole of civilization, really.", "Hand me what you want sent and tell me who it is for. I will do the rest."],
+                Lines = ["Letters first, then lunch. Lunch has never once complained.", "If it has an address, I will find it. If it hasn't, I will find that too.", "Mind the step. I have delivered to your step, and it is loose.", "A parcel in the morning, a reply by evening. That is the whole of civilization, really.", "Hand me what you want sent and tell me who it is for. I will do the rest.", "If a letter is late, it is not the letter's fault. It is the road. I have words with the road.", "P.S. I read nothing. P.P.S. Nothing interesting, anyway.", "Every envelope has a weight, and half of it is the writing. I always know which ones are love letters.", "I have walked this valley so often my boots know the way without me. I let them lead and think about lunch.", "Every door has a mood. The blue one sticks, the green one sulks, the red one is perfectly fine.", "I have delivered a letter to a man who was already reading it over my shoulder. We both pretended.", "A good delivery is one where nobody notices the delivering. I am a ghost with a satchel."],
                 Bloom = "poppy",
                 SeasonLines =
                 [
@@ -4205,6 +4443,10 @@ internal sealed partial class Catalog : ICatalog
                     new(Season.Summer, "Summer is postcards. Everyone has been somewhere, and wants me to know."),
                     new(Season.Fall, "Fall post is heavy. Everyone is putting something by."),
                     new(Season.Winter, "Winter letters are thick and slow. I carry them next to my chest, for the warmth."),
+                    new(Season.Spring, "Spring brings more letters from far away. People thaw, and then they write."),
+                    new(Season.Summer, "Summer roads are dust and sunshine, and I whistle at every crossing."),
+                    new(Season.Fall, "Fall. Leaves on every step and every letter sent late. I count it a team effort."),
+                    new(Season.Winter, "Winter. Cold hands, warm letters. I stop at every stove on the route, for medical reasons."),
                 ],
                 Routine =
                 [
@@ -4219,6 +4461,9 @@ internal sealed partial class Catalog : ICatalog
                     new(DayPhase.Morning, "Morning! The post is sorted and the day is fresh. Anything for me to carry?"),
                     new(DayPhase.Afternoon, "Afternoon. I am between doorsteps, so you have my whole attention for a minute."),
                     new(DayPhase.Evening, "Evening. The last bag is stamped. If you have something to send, you caught me just in time."),
+                    new(DayPhase.Morning, "Morning! The bag is full and so is my head. Both are heavy."),
+                    new(DayPhase.Afternoon, "Afternoon! Half the route done and one letter left. It is addressed to a hen. I am serious."),
+                    new(DayPhase.Evening, "Evening! Boots off, bag down. Do not ask me for anything until I have had tea."),
                 ],
                 BirthSeason = Season.Spring,
                 BirthDay = 4,

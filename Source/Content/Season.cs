@@ -39,10 +39,28 @@ internal static class SeasonExtensions
             _ => "Gift Exchange",
         };
 
-        /// <summary>Gets the festival the calendar holds on a day of the season: the two of each season, and Lantern Night on the nineteenth of summer.</summary>
+        /// <summary>Gets the name of the season's small gathering, held on its gathering day.</summary>
+        public string Gathering => season switch
+        {
+            Season.Spring => "Seed Swap",
+            Season.Summer => "Tide Day",
+            Season.Fall => "Cider Day",
+            _ => "Hearth Night",
+        };
+
+        /// <summary>Gets the day of the season on which its small gathering is held.</summary>
+        public int GatheringDay => season switch
+        {
+            Season.Spring => 9,
+            Season.Summer => 3,
+            Season.Fall => 10,
+            _ => 8,
+        };
+
+        /// <summary>Gets the festival the calendar holds on a day of the season: the two of each season, Lantern Night on the nineteenth of summer, and the season's small gathering.</summary>
         /// <param name="day">The day within the season, from 1.</param>
         /// <returns>The name, or null on an ordinary day.</returns>
         public string? FestivalOn(int day)
-            => day switch { 14 => season.Festival, 24 => season.Fair, 19 when season == Season.Summer => "Lantern Night", _ => null };
+            => day switch { 14 => season.Festival, 24 => season.Fair, 19 when season == Season.Summer => "Lantern Night", _ when day == season.GatheringDay => season.Gathering, _ => null };
     }
 }

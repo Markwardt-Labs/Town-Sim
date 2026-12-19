@@ -15,9 +15,9 @@ internal sealed class ExpansionTests(Node testScene) : TestClass(testScene)
     public void EveryBossIsCatalogued()
     {
         ICatalog catalog = game.Services.Catalog;
-        catalog.Bosses.Count.ShouldBe(7);
-        catalog.Bosses.All(boss => catalog.Enemies.ContainsKey(boss.Kind) && catalog.Items.ContainsKey(boss.Trophy) && (catalog.Islands.Any(island => island.Id == boss.Place) || boss.Place.IsMine)).ShouldBeTrue();
-        catalog.Trophies.Values.Concat(["sentinel_eye"]).Order().ShouldBe(catalog.Bosses.Select(boss => boss.Trophy).Order());
+        catalog.Bosses.Count.ShouldBe(10);
+        catalog.Bosses.All(boss => catalog.Enemies.ContainsKey(boss.Kind) && catalog.Items.ContainsKey(boss.Trophy) && (catalog.Islands.Any(island => island.Id == boss.Place) || boss.Place.IsMine || boss.Place is "frostpeak" or "volcano" or "sea")).ShouldBeTrue();
+        catalog.Trophies.Values.Concat(["sentinel_eye", "hoarfang_pelt", "drake_fang", "leviathan_tooth"]).Order().ShouldBe(catalog.Bosses.Select(boss => boss.Trophy).Order());
     }
 
     /// <summary>A boss lairs at the far end of its island and on its floor of the mine.</summary>

@@ -1855,7 +1855,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             // What a neighbor is waiting on is talked over rather than given away, at a festival table as much as anywhere. The Harvest Fair only looks.
             bool awaited = player.Held is { } held && errands.Awaits(context.Catalog, context.State.World, player, villager.Id, held);
-            bool spared = awaited && context.State.World.Holiday is "Potluck" or "Gift Exchange";
+            bool spared = awaited && (context.State.World.Holiday is "Potluck" or "Gift Exchange" || context.Catalog.Gathering(context.State.World.Holiday) is not null);
 
             if ((spared || !festivals.Join(context, player, villager.Id)) && (awaited || !social.Give(context, player, villager.Id)))
             {

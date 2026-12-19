@@ -409,6 +409,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
         VillagerInfo? taste = diner.Villager is { } neighbor ? context.Catalog.Villager(neighbor) : null;
         bool loved = taste?.Loved.Contains(diner.Dish) == true;
         int praise = 8 + (value / 10) + (loved ? lovedTip : 0) + (Math.Min(supper.Served, 10) * 2);
+        praise = praise * (player.Perks.Contains("supperhost") ? 6 : 5) / 5;
         int jar = Info(context).TipJar + (jarPerHelper * (hands - 1));
         int tip = Math.Clamp(praise, 0, Math.Max(0, jar - supper.Tips));
         int pay = value;

@@ -35,6 +35,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
         Clean(growing);
         Stand(growing);
         Sow(growing);
+        Unplug(growing);
         return growing.Map;
     }
 
@@ -669,38 +670,102 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
         Random random = new(unchecked(growing.Salt * 7 + 3));
         HashSet<Cell> reached = Reach(growing);
 
-        foreach (LandmarkInfo landmark in landmarks)
+        for (int round = 0; round < landmarks.Max(landmark => landmark.Count); round++)
         {
-            Ground on = landmark.On ?? growing.Style.Land;
-            int width = landmark.Layout.Max(row => row.Length);
-            int height = landmark.Layout.Count;
-            int made = 0;
-
-            for (int attempt = 0; attempt < 900 && made < landmark.Count; attempt++)
+            foreach (LandmarkInfo landmark in landmarks.Where(landmark => landmark.Count > round))
             {
-                Cell origin = new(random.Next(map.Width - width), random.Next(map.Height - height));
+                Ground on = landmark.On ?? growing.Style.Land;
+                int width = landmark.Layout.Max(row => row.Length);
+                int height = landmark.Layout.Count;
 
-                if (!Roomy(growing, origin, width, height, on) || !reached.Contains(new Cell(origin.X - 1, origin.Y - 1)))
+                for (int attempt = 0; attempt < 4000; attempt++)
                 {
-                    continue;
-                }
+                    Cell origin = new(random.Next(map.Width - width), random.Next(map.Height - height));
 
-                for (int row = 0; row < height; row++)
-                {
-                    for (int column = 0; column < landmark.Layout[row].Length; column++)
+                    if (!Roomy(growing, origin, width, height, on) || !Linked(reached, origin, width, height))
                     {
-                        if (landmark.Legend.TryGetValue(landmark.Layout[row][column], out LandmarkPart? part))
+                        continue;
+                    }
+
+                    List<int> laid = [];
+
+                    for (int row = 0; row < height; row++)
+                    {
+                        for (int column = 0; column < landmark.Layout[row].Length; column++)
                         {
-                            map.Objects[map.Index(new Cell(origin.X + column, origin.Y + row))] = new MapObject { Kind = part.Kind, Item = part.Item, Health = part.Health };
+                            if (landmark.Legend.TryGetValue(landmark.Layout[row][column], out LandmarkPart? part))
+                            {
+                                int index = map.Index(new Cell(origin.X + column, origin.Y + row));
+                                map.Objects[index] = new MapObject { Kind = part.Kind, Item = part.Item, Health = part.Health };
+                                laid.Add(index);
+                            }
                         }
                     }
-                }
 
-                map.Places[$"{landmark.Name}_{made}"] = new Cell(origin.X + (width / 2), origin.Y + (height / 2));
-                made++;
+                    HashSet<Cell> after = Reach(growing);
+
+                    if (!reached.All(cell => after.Contains(cell) || laid.Contains(map.Index(cell))))
+                    {
+                        foreach (int index in laid)
+                        {
+                            map.Objects.Remove(index);
+                        }
+
+                        continue;
+                    }
+
+                    reached = after;
+
+                    for (int y = origin.Y - 1; y <= origin.Y + height; y++)
+                    {
+                        for (int x = origin.X - 1; x <= origin.X + width; x++)
+                        {
+                            growing.Yards.Add(new Cell(x, y));
+                        }
+                    }
+
+                    map.Places[$"{landmark.Name}_{round}"] = new Cell(origin.X + (width / 2), origin.Y + (height / 2));
+                    break;
+                }
             }
         }
     }
+
+    // Scenery that stands alone in a gap, with open ground reached on one side and shut off on the other, goes, so that nothing is walled in.
+    private void Unplug(Growing growing)
+    {
+        MapState map = growing.Map;
+
+        for (int pass = 0; pass < 40; pass++)
+        {
+            HashSet<Cell> reached = Reach(growing);
+            List<int> plugs = [];
+
+            foreach ((int index, MapObject found) in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Scenery && (pair.Value.Item.StartsWith("tree_", StringComparison.Ordinal) || pair.Value.Item is "cactus" or "bamboo" or "basalt_columns")))
+            {
+                Cell at = map.CellAt(index);
+                Cell[] sides = [new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)];
+
+                if (sides.Any(reached.Contains) && sides.Any(side => !reached.Contains(side) && Walks(growing, side)))
+                {
+                    plugs.Add(index);
+                }
+            }
+
+            if (plugs.Count == 0)
+            {
+                return;
+            }
+
+            foreach (int index in plugs)
+            {
+                map.Objects.Remove(index);
+            }
+        }
+    }
+
+    private bool Linked(HashSet<Cell> reached, Cell origin, int width, int height)
+        => Enumerable.Range(origin.Y - 1, height + 2).All(y => Enumerable.Range(origin.X - 1, width + 2).All(x => reached.Contains(new Cell(x, y))));
 
     private bool Roomy(Growing growing, Cell origin, int width, int height, Ground on)
     {
@@ -728,6 +793,8 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
     {
         MapState map = growing.Map;
         Random random = new(growing.Salt);
+        HashSet<Cell> homesteads = [.. map.Places.Where(place => place.Key.StartsWith("door_", StringComparison.Ordinal) || place.Key.StartsWith("work_", StringComparison.Ordinal))
+            .SelectMany(place => Enumerable.Range(place.Value.X - 5, 11).SelectMany(x => Enumerable.Range(place.Value.Y - 5, 7).Select(y => new Cell(x, y))))];
 
         foreach (GrowthScatter scatter in growing.Style.Scatter)
         {
@@ -737,7 +804,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
             {
                 Cell cell = map.CellAt(index);
 
-                if (growing.InCore(cell) || !growing.Open[index] || (Ground)map.Tiles[index] != on || growing.Roads.Contains(cell) || growing.Kept.Contains(cell) || map.Objects.ContainsKey(index) || map.BuildingAt(cell) is not null)
+                if (growing.InCore(cell) || !growing.Open[index] || (Ground)map.Tiles[index] != on || growing.Roads.Contains(cell) || growing.Kept.Contains(cell) || growing.Yards.Contains(cell) || homesteads.Contains(cell) || map.Objects.ContainsKey(index) || map.BuildingAt(cell) is not null)
                 {
                     continue;
                 }
@@ -805,6 +872,8 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
         public HashSet<Cell> Roads { get; } = [];
 
         public HashSet<Cell> Kept { get; } = [];
+
+        public HashSet<Cell> Yards { get; } = [];
 
         public bool InCore(Cell cell)
             => cell.X >= Region.Left && cell.Y >= Region.Top && cell.X < Region.Left + Region.Width && cell.Y < Region.Top + Region.Height;

@@ -25,7 +25,7 @@ internal sealed class MasteryTests(Node testScene) : TestClass(testScene)
     {
         foreach (SkillKind skill in Enum.GetValues<SkillKind>())
         {
-            List<PerkInfo> perks = [.. game.Services.Catalog.Perks.Where(perk => perk.Skill == skill)];
+            List<PerkInfo> perks = [.. game.Services.Catalog.Perks.Where(perk => perk.Skill == skill && perk.Honor is null)];
             perks.Count(perk => perk.Level == 5).ShouldBe(2, skill.ToString());
             perks.Count(perk => perk.Level == 10).ShouldBe(2, skill.ToString());
         }

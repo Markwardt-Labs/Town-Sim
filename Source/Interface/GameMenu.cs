@@ -1274,7 +1274,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (self.Practice.Values.Any(practiced => practiced > 0))
         {
-            Skills(page, self);
+            Skills(page, state, self);
         }
     }
 
@@ -1838,7 +1838,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
-    private void Skills(VBoxContainer page, PlayerState self)
+    private void Skills(VBoxContainer page, GameState state, PlayerState self)
     {
         Note(page, "Skills", 8, services.Ui.Heading);
         GridContainer ladder = new() { Columns = 4 };
@@ -1857,7 +1857,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         foreach (SkillKind skill in Enum.GetValues<SkillKind>())
         {
-            foreach (IGrouping<int, PerkInfo> pair in services.Catalog.Perks.Where(perk => perk.Skill == skill && self.Level(skill) >= perk.Level).GroupBy(perk => perk.Level))
+            foreach (IGrouping<int, PerkInfo> pair in services.Catalog.Perks.Where(perk => perk.Skill == skill && perk.Honor is null && self.Level(skill) >= perk.Level).GroupBy(perk => perk.Level))
             {
                 if (pair.FirstOrDefault(perk => self.Perks.Contains(perk.Id)) is { } taken)
                 {
@@ -1870,6 +1870,18 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                     HBoxContainer row = Entry(page, "item_" + Emblem(skill), $"{skill}: {perk.Name}. {perk.Description}");
                     row.AddChild(services.Ui.Button("Take", () => send(new PlayerCommand { Kind = CommandKind.ChoosePerk, Text = perk.Id })));
                 }
+            }
+
+            foreach (PerkInfo honor in services.Catalog.Perks.Where(perk => perk.Skill == skill && perk.Honor is { } earned && self.Level(skill) >= perk.Level && state.World.Achievements.Contains(earned)))
+            {
+                if (self.Perks.Contains(honor.Id))
+                {
+                    Note(page, $"* {honor.Name}: {honor.Description}", 7, services.Ui.Good);
+                    continue;
+                }
+
+                HBoxContainer row = Entry(page, "item_" + Emblem(skill), $"{skill}: {honor.Name}. {honor.Description}");
+                row.AddChild(services.Ui.Button("Take", () => send(new PlayerCommand { Kind = CommandKind.ChoosePerk, Text = honor.Id })));
             }
         }
     }
@@ -2083,7 +2095,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             bool seen = state.World.TideFinds.Contains(creature.Id);
             string when = creature.Seasons.Count == 4 ? "All year" : string.Join("/", creature.Seasons);
-            Entry(page, seen ? "tidepool_" + creature.Id : "item_shell", seen ? $"{creature.Name}: {when}" : $"???: {when}{(creature.Weight < 3 ? ", and seldom" : "")}");
+            string where = creature.Maps.Contains("coast") ? "" : $"{(creature.Maps.Contains("reef") ? "the reef" : "the sea cave")}, ";
+            Entry(page, seen ? "tidepool_" + creature.Id : "item_shell", seen ? $"{creature.Name}: {where}{when}" : $"???: {where}{when}{(creature.Weight < 3 ? ", and seldom" : "")}");
         }
 
         Note(page, $"Birds {state.World.Birds.Count}/{services.Catalog.Birds.Count}", 8, services.Ui.Heading);
@@ -2091,7 +2104,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (BirdInfo bird in services.Catalog.Birds)
         {
             bool seen = state.World.Birds.Contains(bird.Id);
-            string where = string.Join(", ", bird.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", "skyholm" => "Skyholm", _ => place }));
+            string where = string.Join(", ", bird.Maps.Select(place => place switch { "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", "skyholm" => "Skyholm", _ => services.Catalog.Islands.FirstOrDefault(island => island.Id == place)?.Name ?? place }));
             string eats = string.Join(", ", bird.Diet.Select(food => services.Catalog.Items[food].Name.ToLowerInvariant()));
             string when = bird.Seasons.Count == 4 ? "all year" : string.Join("/", bird.Seasons);
             Entry(page, seen ? "bird_" + bird.Id : "item_feather", seen
@@ -2282,6 +2295,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "ember_ring" => "the heat of the cinder isles and the Ember Depths cannot touch you",
             "frost_ring" => "the cold of the glacier floes and the Rime Deeps cannot touch you",
             "abyss_ring" => "the dark of the Abyss cannot touch you",
+            "leviathan_ring" => "you swim as fast as you walk, and what lurks in the sea hurts you less",
             "topaz_ring" => "monsters hurt you less",
             "amethyst_ring" => "things on the ground come to you from further off",
             "emerald_ring" => "you walk faster",
@@ -2303,6 +2317,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "salamander_boots" => "monsters and bombs hurt you nearly a third less and you walk faster",
             "fur_boots" => "monsters and bombs hurt you nearly a third less and you walk a little faster",
             "piston_boots" => "monsters and bombs hurt you a quarter less and you walk much faster",
+            "hoarfang_boots" => "monsters and bombs hurt you nearly a third less and you walk much faster",
             "sea_boots" => "monsters and bombs hurt you a fifth less and you walk faster",
             _ => "monsters and bombs hurt you a little less",
         };
@@ -2314,6 +2329,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "crocskin_vest" => "monsters and bombs hurt you a fifth less",
             "cinder_plate" => "monsters and bombs hurt you over a quarter less",
             "frost_mail" => "monsters and bombs hurt you nearly a third less",
+            "drakescale_plate" => "monsters and bombs hurt you two fifths less",
             _ => "monsters and bombs hurt you over a third less",
         };
 

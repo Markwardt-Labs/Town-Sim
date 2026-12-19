@@ -256,7 +256,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.World.Total("bugs").ShouldBe(1);
         game.World.Total("insect_kinds").ShouldBe(1);
         game.World.Insects.ShouldBe(["ladybug"]);
-        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Announce && happened.Text == "Ada netted the valley's first ladybug! (1/44)");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Announce && happened.Text == $"Ada netted the valley's first ladybug! (1/{game.Services.Catalog.Critters.Count})");
 
         game.Context.Events.Clear();
         Add("ladybug", target.X + 0.5f, target.Y + 0.5f);

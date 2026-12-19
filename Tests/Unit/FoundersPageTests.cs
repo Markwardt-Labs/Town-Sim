@@ -30,7 +30,7 @@ internal sealed class FoundersPageTests(Node testScene) : TestClass(testScene)
         game.World.Total("pages").ShouldBe(1);
     }
 
-    /// <summary>There are twelve, as many as the achievement asks, and no more are found.</summary>
+    /// <summary>There are as many pages as the achievement asks, and no more are found.</summary>
     [Test]
     public void TheJournalHasAnEnd()
     {

@@ -47,6 +47,10 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
             case 2:
                 actions.SendLetter(context, info.Name, "I found a spare one of these. Thought of you.", info.Stock.FirstOrDefault(offer => context.Catalog.Items[offer.Item].Price <= 100 && actions.Giftable(context, offer.Item))?.Item ?? "bread");
                 break;
+            case 5:
+            case 6:
+                Rumor(context);
+                break;
         }
 
         actions.Say(context, someone.Id, Line(context, info));
@@ -104,6 +108,43 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
             : [];
 
         return new DialogueReply { Line = line, Choices = choices };
+    }
+
+    // A letter that fits the way the settlement stands, drawn from those whose conditions hold and that have rested long enough.
+    private void Rumor(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+        List<RumorInfo> fitting = [.. context.Catalog.Rumors.Where(rumor => Fits(context, rumor) && (world.Total("rumor_" + rumor.Id) == 0 || world.Day - world.Total("rumor_" + rumor.Id) >= rumor.Rest))];
+
+        if (fitting.Count == 0)
+        {
+            return;
+        }
+
+        RumorInfo chosen = fitting[context.Random.Next(fitting.Count)];
+
+        if (actions.SendLetter(context, chosen.From, chosen.Text, chosen.Gift).StartsWith("Sent", StringComparison.Ordinal))
+        {
+            world.Count("rumor_" + chosen.Id, world.Day - world.Total("rumor_" + chosen.Id));
+        }
+    }
+
+    private bool Fits(ISimContext context, RumorInfo rumor)
+    {
+        WorldFacts world = context.State.World;
+        int residents = context.State.Villagers.Values.Count(villager => villager.Arrived);
+
+        return (rumor.Season is null || rumor.Season == world.Season)
+            && (rumor.Weather is null || rumor.Weather == world.Weather)
+            && (rumor.Resident is null || context.State.Villagers.GetValueOrDefault(rumor.Resident) is { Arrived: true })
+            && (rumor.Island is null || world.Total("outpost_" + rumor.Island) >= rumor.Level)
+            && (rumor.Boss is null || world.Total("boss_day_" + rumor.Boss) > 0)
+            && world.Total("ship_level") >= rumor.Ships
+            && world.Total("bosses") >= rumor.Bosses
+            && world.Total("docks") >= rumor.Docks
+            && residents >= rumor.Residents
+            && context.Catalog.Villagers.Count(villager => villager.Island is not null && context.State.Villagers[villager.Id].Arrived) >= rumor.Islanders
+            && (!rumor.Armored || context.Active.Any(player => player.Armor is not null));
     }
 
     // What they say when nobody asks them anything: their own words, what suits this part of the day and the season, the weather when it is worth a remark, and something about what the farmer they are talking to has with them.

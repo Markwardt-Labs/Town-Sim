@@ -1,12 +1,12 @@
 namespace Markwardt.TownSim;
 
-/// <summary>A named monster that holds an island or a floor of the deep mine, comes back a week after it falls and leaves a trophy.</summary>
+/// <summary>A named monster that holds an island, a floor of the deep mine or a wild area, or roams the open sea, comes back a week after it falls and leaves a trophy.</summary>
 internal sealed record BossInfo
 {
     /// <summary>Gets the kind of enemy it is, whose name is the boss's own.</summary>
     public required string Kind { get; init; }
 
-    /// <summary>Gets the map it lairs on: an island's, or a floor of the mine.</summary>
+    /// <summary>Gets where it lairs: an island's map, a floor of the mine, a wild area of a larger map, or the sea, where a sea event of its own name brings it.</summary>
     public required string Place { get; init; }
 
     /// <summary>Gets the trophy each player who stood against it is given, once.</summary>

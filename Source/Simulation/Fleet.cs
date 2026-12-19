@@ -149,7 +149,8 @@ internal sealed class Fleet(ISettlement settlement) : IFleet
 
         WorldFacts world = context.State.World;
         world.Count("bp_" + posted.Id, world.Week + 1 - world.Total("bp_" + posted.Id));
-        world.Money += posted.Gold;
+        int gold = posted.Gold * (player.Perks.Contains("wardenpride") ? 6 : 5) / 5;
+        world.Money += gold;
         world.Count("bounties");
 
         if (posted.Item is { } item)
@@ -157,7 +158,7 @@ internal sealed class Fleet(ISettlement settlement) : IFleet
             context.Give(player, item, posted.Count);
         }
 
-        context.Toast(player.Id, $"Bounty paid: {posted.Gold}g");
+        context.Toast(player.Id, $"Bounty paid: {gold}g");
         context.Sound("coin", player.Map, player.X, player.Y);
     }
 

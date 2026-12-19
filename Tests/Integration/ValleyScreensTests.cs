@@ -129,7 +129,7 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         game.World.Insects.Add("white_butterfly");
         Refresh();
 
-        menu.Words().ShouldContain("Insects 1/44");
+        menu.Words().ShouldContain($"Insects 1/{game.Services.Catalog.Critters.Count}");
         menu.Words().ShouldContain("White Butterfly: farm, forest");
         menu.Words().ShouldContain("???: mine; Spring/Summer/Fall/Winter, all day");
     }

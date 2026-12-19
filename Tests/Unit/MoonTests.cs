@@ -118,7 +118,7 @@ internal sealed class MoonTests(Node testScene) : TestClass(testScene)
         game.World.Day = 24;
         game.World.CalendarNews.ShouldBe("It is Spring 24, year 1. The Egg Hunt is today.");
         game.World.Day = 25;
-        game.World.CalendarNews.ShouldBe("It is Spring 25, year 1. The Fishing Derby is in 17 days.");
+        game.World.CalendarNews.ShouldBe("It is Spring 25, year 1. The Tide Day is in 6 days.");
         game.World.Day = 13;
         game.World.CalendarNews.ShouldEndWith("The Blossom Dance is tomorrow.");
 

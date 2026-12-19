@@ -6,7 +6,7 @@ internal interface INeighbors
     /// <summary>Gets how many days pass before the same villager can be asked again.</summary>
     int Rest { get; }
 
-    /// <summary>Gets the favor a player may ask of a villager today.</summary>
+    /// <summary>Gets the favor a player may ask of a villager today, which goes round their favors in turn.</summary>
     /// <param name="catalog">The content.</param>
     /// <param name="player">The player.</param>
     /// <param name="villager">The villager.</param>
@@ -33,7 +33,7 @@ internal sealed class Neighbors : INeighbors
     public KindnessInfo? Open(ICatalog catalog, PlayerState player, string villager, int day)
         => player.Relationships.GetValueOrDefault(villager) is { } bond && bond.Hearts >= hearts
             && (!player.Kindnesses.TryGetValue(villager, out int last) || day - last >= Rest)
-            ? catalog.Kindnesses.FirstOrDefault(kindness => kindness.Villager == villager)
+            ? Next(catalog, player, villager)
             : null;
 
     /// <inheritdoc />
@@ -54,9 +54,17 @@ internal sealed class Neighbors : INeighbors
         }
 
         player.Kindnesses[villager] = context.State.World.Day;
+        player.Favors[villager] = player.Favors.GetValueOrDefault(villager) + 1;
         context.Toast(player.Id, $"{name}: \"{kindness.Words}\"");
         context.Sound("gift", player.Map, player.X, player.Y);
         context.Effect("heart", player.Map, player.X, player.Y - 1);
+    }
+
+    private KindnessInfo? Next(ICatalog catalog, PlayerState player, string villager)
+    {
+        List<KindnessInfo> favors = [.. catalog.Kindnesses.Where(kindness => kindness.Villager == villager)];
+
+        return favors.Count == 0 ? null : favors[player.Favors.GetValueOrDefault(villager) % favors.Count];
     }
 
     private bool Do(ISimContext context, PlayerState player, KindnessInfo kindness)

@@ -23,7 +23,7 @@ internal sealed partial class Catalog
                 Stock = [Sells("frost_turnip_seeds", 120), Sells("frost_bar", 800), Sells("ice_pear_sapling", 900)],
                 Room = new() { Wall = "wall_panels", Floor = "floor_slate", Rug = "green" },
                 Furniture = ["drying_rack", "campfire", "chest", "bench", "log_stool", "banner"],
-                Lines = ["A frost turnip is just a turnip that has been through something.", "The ice talks at night. Do not answer it.", "Rope and patience. That is all a trap is.", "I named the old gin by the creek Gerda. She has a bad temper and a fine record.", "Red rag on a stick, one every hundred paces. That is how you tell a lost man where home is."],
+                Lines = ["A frost turnip is just a turnip that has been through something.", "The ice talks at night. Do not answer it.", "Rope and patience. That is all a trap is.", "I named the old gin by the creek Gerda. She has a bad temper and a fine record.", "Red rag on a stick, one every hundred paces. That is how you tell a lost man where home is.", "A snare is only a question. The woods answer, or they do not.", "I wear my cap low and my opinions lower.", "Never leave a fire half dead. Either feed it or finish it.", "Lost folk always walk uphill. Do not ask me why. Follow the footprints and look down.", "A good trapper looks like a bad liar. Nobody believes me at the market, and I like it that way.", "Walk in the snow as if the snow were asleep. It usually is. The wind, however, is not."],
                 Bloom = "snow_flower",
                 SeasonLines =
                 [
@@ -31,6 +31,10 @@ internal sealed partial class Catalog
                     new(Season.Summer, "Summer is the south showing its teeth. I show mine back, in the shade, with a long drink."),
                     new(Season.Fall, "Fall. Pelts thicken and so do tempers. The best trapping weather there is."),
                     new(Season.Winter, "Winter, and I am home. Snow on the sill and nothing to prove to anyone."),
+                    new(Season.Spring, "Spring, and the streams run loud. I can no longer hear the woods think."),
+                    new(Season.Fall, "Fall. I lay in wood, oil the traps and mend my mittens. Preparation is a kind of faith."),
+                    new(Season.Summer, "Summer. Everything is green and the pelts are thin. I take the time to mend nets and mutter."),
+                    new(Season.Winter, "Winter. Good weather for work, bad for talking. I get the better half."),
                 ],
                 Routine =
                 [
@@ -45,6 +49,9 @@ internal sealed partial class Catalog
                     new(DayPhase.Morning, "Morning. Hard frost, and the line is quiet. A good start, if you like quiet."),
                     new(DayPhase.Afternoon, "Afternoon. Light is going soft at the edges. Mind it, it goes quick."),
                     new(DayPhase.Evening, "Evening. Stove is lit and there is a stool. I did not set it out for anyone in particular."),
+                    new(DayPhase.Morning, "Morning. Fresh tracks by the gate. They were small, so I let them go."),
+                    new(DayPhase.Afternoon, "Afternoon. A clear sky and an empty line. Both fine by me."),
+                    new(DayPhase.Evening, "Evening. The stove ticks and the kettle hums. Sit, and be quiet in good company."),
                 ],
                 BirthSeason = Season.Fall,
                 BirthDay = 14,
@@ -67,7 +74,7 @@ internal sealed partial class Catalog
                 Loved = ["smelt_fry", "burbot_chowder", "lake_trout"], Liked = ["smelt", "burbot", "icefish", "rime_cod", "char", "grilled_char", "kale_soup", "borscht", "rye_bread", "butter_tea", "pale_ale", "coffee_cup"], Disliked = ["slime_gel", "old_boot", "tin_can", "lemonade"],
                 Room = new() { Wall = "wall_stripes", Floor = "floor_birch", Rug = "blue" },
                 Furniture = ["fish_smoker", "ice_lantern", "wooden_bucket", "barrel", "rocking_chair", "crate"],
-                Lines = ["The fish are slow in the cold, and so am I. We get on.", "Some days the ice gives you ore instead of fish. You do not argue with ice.", "Here. It was lying under the third hole.", "A pond is only a very wide hole that has not made up its mind to be ice.", "A hum under the boot means thick. A ping means leave, politely, without turning round."],
+                Lines = ["The fish are slow in the cold, and so am I. We get on.", "Some days the ice gives you ore instead of fish. You do not argue with ice.", "Here. It was lying under the third hole.", "A pond is only a very wide hole that has not made up its mind to be ice.", "A hum under the boot means thick. A ping means leave, politely, without turning round.", "You asked me something yesterday. The answer is yes.", "The ice does not care whether I am listening. That is why I listen.", "I have been silent for three days and have never been so well understood.", "Fish are mostly patience with scales. I try to take after them.", "I have been meaning to answer you. I have been meaning for three days. It is a good answer.", "A hole in the ice is a small door. Knock, wait, and do not slam."],
                 Bloom = "edelweiss",
                 SeasonLines =
                 [
@@ -75,6 +82,10 @@ internal sealed partial class Catalog
                     new(Season.Summer, "Summer, and no ice to cut. I fish with a hat on, like a fool."),
                     new(Season.Fall, "Fall. A first skin of ice on the pond. I stood and admired it for an hour."),
                     new(Season.Winter, "Winter is the good one. Ice you can stand on, and nowhere I would rather stand."),
+                    new(Season.Spring, "Spring. The ice gives one long groan and lets go. I stood and nodded, as one does at a farewell."),
+                    new(Season.Summer, "Summer. A line in warm water feels wrong, like talking in a church. I do it anyway."),
+                    new(Season.Fall, "Fall. The water is not ice yet. I stand by it anyway, out of respect for the future."),
+                    new(Season.Winter, "Winter. The ice is thick and so is my silence. We have never been better friends."),
                 ],
                 Routine =
                 [
@@ -89,6 +100,9 @@ internal sealed partial class Catalog
                     new(DayPhase.Morning, "Morning. I will give you a better one in an hour. This is the rough draft."),
                     new(DayPhase.Afternoon, "Afternoon. The light on the water is thick today. I would call it generous."),
                     new(DayPhase.Evening, "Evening. I have been meaning to say hello since noon. Hello."),
+                    new(DayPhase.Morning, "Morning. I thought of something to say last night. It is gone. Morning."),
+                    new(DayPhase.Afternoon, "Afternoon. The light is low and long. A fine day for being slow."),
+                    new(DayPhase.Evening, "Evening. I will reply to your last remark now, if I may. It was a good one."),
                 ],
                 BirthSeason = Season.Winter,
                 BirthDay = 6,
@@ -105,7 +119,7 @@ internal sealed partial class Catalog
                 Backstory = "Mended people across the Glacier Floes for twenty winters. Once snowed in at a camp with thirty-one people and one stove, she chose who slept nearest it and nobody argued, which she has never forgiven. A wall a foot thick at the outpost was the first honest one she had met in years.",
                 Story = "I healed on the floes twenty winters. One snowed-in night I chose who slept by the stove, and nobody argued with me. I would like very much to be argued with.",
                 Offers = "Broths and tonics against the cold, a snow hood, and a warm hand on the forehead of anyone who comes home hurt or worn out.",
-                Craft = "Hearth", Lesson = "broths and tonics against the cold",
+                Craft = "Broth", Lesson = "broths and tonics against the cold",
                 ArrivalCondition = "Asked to come at the Glacier Floes.",
                 Island = "glacier", IslandLevel = 3,
                 Pitch = "Cold takes everything slowly and gives it back the same way. A hall with thick walls, and I will bring the warmth back to you.",
@@ -113,7 +127,7 @@ internal sealed partial class Catalog
                 Stock = [Sells("snow_hood", 2800)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_marble", Rug = "plum" },
                 Furniture = ["cauldron", "ice_sculpture", "armchair", "floor_lamp", "tapestry", "potted_fern"],
-                Lines = ["Hot broth, thick wool and a very long silence. That is the whole art.", "You are not tired. You are cold wearing a tired coat.", "Drink. Then argue.", "Three layers of wool is manners, five is conviction, and two is a gamble.", "Never rub it with snow. I have been angry about that rule for twenty winters."],
+                Lines = ["Hot broth, thick wool and a very long silence. That is the whole art.", "You are not tired. You are cold wearing a tired coat.", "Drink. Then argue.", "Three layers of wool is manners, five is conviction, and two is a gamble.", "Never rub it with snow. I have been angry about that rule for twenty winters.", "I do not nag. I recommend, firmly, repeatedly.", "A scarf is a hug you can take with you. Wear it.", "If you can see your breath, you can drink broth. Those are the two conditions.", "Sit before you fall. I do not mind catching you. I mind the broth spilling.", "Warmth is not a luxury, it is a medicine. Anyone who says otherwise has not been cold.", "A bowl held in both hands is half the cure. The broth is the other half, and it is just as bossy."],
                 Bloom = "ice_bloom",
                 SeasonLines =
                 [
@@ -121,6 +135,10 @@ internal sealed partial class Catalog
                     new(Season.Summer, "Summer sun. Drink water. No, not that. Water."),
                     new(Season.Fall, "Fall is for broth. Anything can be improved with it, and most things can be replaced by it."),
                     new(Season.Winter, "Winter. My season, and I will not apologise for liking it. Hot drink, thick socks, be kind."),
+                    new(Season.Spring, "Spring, and I keep the broth on for a week after the last snow. Cold is a liar."),
+                    new(Season.Fall, "Fall, and the first frost on the glass. I take the thick blankets out of the chest and air them, like old friends."),
+                    new(Season.Summer, "Summer. I am overwhelmed. Everyone is so warm. I keep looking for the catch."),
+                    new(Season.Winter, "Winter. My season. Everyone sits by the pot and nobody lies about how they feel."),
                 ],
                 Routine =
                 [
@@ -135,6 +153,9 @@ internal sealed partial class Catalog
                     new(DayPhase.Morning, "Morning. Have you eaten? Do not answer, your face already has."),
                     new(DayPhase.Afternoon, "Afternoon. The light is thin. Wrap up, the cold sneaks in at the wrists."),
                     new(DayPhase.Evening, "Evening. The pot is on. It was on before you came and it will be on after, so stay."),
+                    new(DayPhase.Morning, "Morning. Hat on, scarf on, broth in. Then we shall discuss how you slept."),
+                    new(DayPhase.Afternoon, "Afternoon. Your cheeks are the wrong color. Sit and I will remedy it."),
+                    new(DayPhase.Evening, "Evening. The pot is warm, the bread is warmer. Do come in and be fussed over."),
                 ],
                 BirthSeason = Season.Winter,
                 BirthDay = 24,

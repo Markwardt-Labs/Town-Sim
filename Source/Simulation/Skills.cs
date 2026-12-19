@@ -18,7 +18,7 @@ internal interface ISkills
     /// <returns>True when luck was with them.</returns>
     bool Lucky(ISimContext context, PlayerState player, SkillKind skill, int percent);
 
-    /// <summary>Takes one of the two perks a skill offers at a level, once the skill is that far along.</summary>
+    /// <summary>Takes one of the two perks a skill offers at a level, or an honor, once the skill is that far along.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The farmer.</param>
     /// <param name="perk">The perk's identifier.</param>
@@ -74,7 +74,7 @@ internal sealed class Skills : ISkills
     public void Choose(ISimContext context, PlayerState player, string perk)
     {
         if (context.Catalog.Perks.FirstOrDefault(known => known.Id == perk) is not { } info || player.Level(info.Skill) < info.Level
-            || context.Catalog.Perks.Any(other => other.Skill == info.Skill && other.Level == info.Level && player.Perks.Contains(other.Id)))
+            || (info.Honor is { } honor ? player.Perks.Contains(perk) || !context.State.World.Achievements.Contains(honor) : context.Catalog.Perks.Any(other => other.Honor is null && other.Skill == info.Skill && other.Level == info.Level && player.Perks.Contains(other.Id))))
         {
             return;
         }

@@ -36,7 +36,13 @@ A step completes once its counter has reached its target, whatever order things 
 | 18 | Welcome twelve neighbors | 12 residents | |
 | 19 | Open the market | Market built | |
 | 20 | Five finer homes | 5 home upgrades | |
-| 21 | A home for everyone | 20 residents | |
+| 21 | Sail to a far island | 1 island reached by ship | |
+| 22 | Raise an island hall | 1 outpost raised to its hall | |
+| 23 | Fell a boss | 1 boss felled | |
+| 24 | Refit the ships twice | Ships at refit level 2 | |
+| 25 | Claim five bounties | 5 bounties claimed | |
+| 26 | Go out with five neighbors | 5 neighbors taken out | |
+| 27 | A home for everyone | 20 residents | |
 
 ## Tabs and menus
 
@@ -191,7 +197,7 @@ Other places have their own gate:
 - **The mine.** Floors go down as rocks uncover ladders; copper everywhere, iron from floor 4, gold from floor 8, crystal from floor 10. Floors below 3 wait for the steam drill, below 6 for the steam pump. Special floors and champions appear from floor 3.
 - **The deep strata.** The ladder from floor 19 asks for the Collapsed Deep Shaft to be cleared, floor 29 for the Frozen Pressure Hatch, floor 39 for the Sealed Abyssal Door. The Ember Depths pool lava and are lived in by embers, magma slimes, cinder bats and shades; the Rime Deeps by frost wolves, shades, ghosts and magma slimes; the Abyss by shades, ghosts, salamanders and wisps. Mythril seams grow more common with each stratum, and the chests below floor 20 hold mythril ore.
 - **The open sea.** Once any ship is built it sets sail to a sea of reefs, sandbars and wrecks, crossed in a rowboat, where sea serpents and raiders roam and flotsam drifts. Each island has a dock on the sea; reaching it from the sea opens fast passage there from the coast, and a trade run from the harbor office. Sandbar chests and wrecks are laid again a week after they are opened. Each morning two meetings lie on the sea (a kraken once the ships have had a refit, a ghost ship, a rival fleet, a merchant ship or a whirlpool); the kraken and the ghost ship leave what the last of four ship refits needs.
-- **Bosses.** Each far island has a boss at the farthest end of it, and the mine has one on floors 25, 35 and 50. Each falls once a week and leaves a trophy that is given once to everyone who stood against it: six of the trophies are the one thing besides mythril a tool needs to become mythril, and the seventh, the Rime Sentinel's eye, goes into the abyss ring that turns the dark away, as the ember and frost rings turn away heat and cold.
+- **Bosses.** Each far island has a boss at the farthest end of it, and the mine has one on floors 25, 35 and 50. Hoarfang holds Frostpeak and the Caldera Drake the volcano's summit, and the Leviathan surfaces on the open sea now and then once the ships are refitted three times. Each falls once a week and leaves a trophy that is given once to everyone who stood against it: six of the trophies are the one thing besides mythril a tool needs to become mythril, the Rime Sentinel's eye goes into the abyss ring that turns the dark away, as the ember and frost rings turn away heat and cold, and the other three go into the drakescale plate, the hoarfang boots and the leviathan ring, which Bram makes once his home is fully upgraded.
 - **Heat, cold and dark.** The Cinder Isles and mine floors 20 to 29 scorch, the Glacier Floes and floors 30 to 39 freeze and floors from 40 are dark; each wears down whoever stays without the ember, frost or abyss ring, taught by the blacksmith.
 - **Island gear.** Islanders' goods carry the islands into the farm: each island's first islander sells a sapling of its own fruit tree (lime, mango, dragonfruit, ice pear), and its last sells a hat. Bram makes five armor pieces, one for each island and a mythril hauberk, from island goods and that island's boss trophy (the last two once his home is fully upgraded); armor is worn beside boots and the two together turn aside at most 60% of a blow.
 - **Outposts and islanders.** Once a ship is built, each island's camp site raises its outpost in three levels of materials and money: a waystone and a campfire, then a hut, then a hall. Twelve islanders (Corsair Cove's Mags Pennywhistle, Tobias Vane and Isolde Marrow, Mangrove Reach's Brindle Ashgrove, Fenna Reed and Ottoline Cray, the Cinder Isles' Soot, Varga Kilnwright and Pyra Ashmantle, and the Glacier Floes' Brisa Frostwhistle, Ivar Longshanks and Hilde Snowdrift) are full neighbors who wait at their outpost: the first stands there from the start, the next appear with the camp and the hut, and each can be asked to come once the outpost reaches their level. An islander asked to come is on the message board with a tent and supplies, and moves in once the tent stands, with no other condition.
@@ -221,7 +227,7 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 
 | Progression | How |
 | --- | --- |
-| Skills | Six skills, levels 0 to 10, raised by doing; a choice of two perks at levels 5 and 10 |
+| Skills | Six skills, levels 0 to 10, raised by doing; a choice of two perks at levels 5 and 10, and honors at 10 |
 | Tools | Copper, then iron, then gold, at the blacksmith (5 bars and money each), then mythril (5 bars, money and the trophy of a boss) |
 | Relationship | Stranger to Confidant with each villager, per player; each level is a personal task asked in a talk, once talks, gifts, meals and festivals have built up enough regard, and it brings a personal event |
 | Presents | Friend, Good friend and Confidant |
@@ -234,20 +240,21 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Recipes | Shown by each teacher in an event, for everyone, and tied to the teacher's home level |
 | Songs | Lark teaches them, for everyone, in a player's personal event as levels allow |
 | Brews | Odile, by relationship level; discovered by trying ingredients in a cauldron |
-| Achievements | 127 for the settlement |
+| Achievements | 166 for the settlement, the later ones asking for thousands of harvests, catches and sales, a hundred mine floors, years lived and every skill mastered |
+| Honors | At skill level 10, beside the pair of perks: eight, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted and so on) |
 | Lost books and founders' pages | Found through the valley's work; shared by everyone |
 
 ## Time-gated and recurring events
 
 | Event | When it begins |
 | --- | --- |
-| Festivals | Once anyone lives here: days 14 and 24 of every season, and Lantern Night (summer 19) |
+| Festivals | Once anyone lives here: days 14 and 24 of every season, Lantern Night (summer 19) and a small gathering each season (spring 9, summer 3, fall 10, winter 8) |
 | Anglers' Cup | Day 7 of each season, once a neighbor who fishes lives here |
 | Valley Show | Every seventh day: the 7th, 14th, 21st and 28th |
 | Market's call | Weekly, once the market stands |
 | Lost property | From day 3 |
 | Skylark flights | Every seventh morning after she is built |
-| Hide and seek | One game a day, in fair weather, with its seven players |
+| Hide and seek | One game a day, in fair weather, with its thirteen players |
 | Trade runs | Once Samira lives here |
 | Bounties | Weekly, once the harbor office stands |
 | Drift isle | Weekly, on the open sea, once any ship is built |

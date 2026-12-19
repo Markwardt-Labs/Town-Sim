@@ -99,7 +99,7 @@ internal sealed class FurnishingTests(Node testScene) : TestClass(testScene)
         ScreenServices screens = await TestScreens.Load();
         ICatalog catalog = screens.Catalog;
 
-        catalog.Critters.Count.ShouldBe(44);
+        catalog.Critters.Count.ShouldBe(50);
         catalog.Critters.Select(critter => critter.Id).ShouldBeUnique();
         catalog.Offerings.Count.ShouldBe(6);
         catalog.Offerings.Select(offering => offering.Id).ShouldBeUnique();
@@ -109,7 +109,7 @@ internal sealed class FurnishingTests(Node testScene) : TestClass(testScene)
 
         foreach (SkillKind skill in Enum.GetValues<SkillKind>())
         {
-            catalog.Perks.Where(perk => perk.Skill == skill).Select(perk => perk.Level).Order().ToList().ShouldBe([5, 5, 10, 10], skill.ToString());
+            catalog.Perks.Where(perk => perk.Skill == skill && perk.Honor is null).Select(perk => perk.Level).Order().ToList().ShouldBe([5, 5, 10, 10], skill.ToString());
         }
 
         foreach (CritterInfo critter in catalog.Critters)

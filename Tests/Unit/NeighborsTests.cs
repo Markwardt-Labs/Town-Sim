@@ -14,7 +14,7 @@ internal sealed class NeighborsTests(Node testScene) : TestClass(testScene)
         player = game.Player;
     }
 
-    /// <summary>Every villager has one favor, with things that exist.</summary>
+    /// <summary>Every villager has three favors, with things that exist.</summary>
     [Test]
     public void EveryVillagerHasAFavor()
     {
@@ -22,16 +22,17 @@ internal sealed class NeighborsTests(Node testScene) : TestClass(testScene)
 
         foreach (VillagerInfo villager in catalog.Villagers)
         {
-            KindnessInfo kindness = catalog.Kindnesses.Single(known => known.Villager == villager.Id);
+            List<KindnessInfo> favors = [.. catalog.Kindnesses.Where(known => known.Villager == villager.Id)];
+            favors.Count.ShouldBe(3, villager.Id);
 
-            if (kindness.Kind == KindnessKind.Gift)
+            foreach (KindnessInfo kindness in favors.Where(favor => favor.Kind == KindnessKind.Gift))
             {
                 catalog.Items.ShouldContainKey(kindness.Item.ShouldNotBeNull());
                 kindness.Count.ShouldBeGreaterThan(0);
             }
         }
 
-        catalog.Kindnesses.Count.ShouldBe(catalog.Villagers.Count);
+        catalog.Kindnesses.Count.ShouldBe(catalog.Villagers.Count * 3);
     }
 
     /// <summary>A favor takes friendship, a talk and a week between.</summary>
@@ -58,7 +59,8 @@ internal sealed class NeighborsTests(Node testScene) : TestClass(testScene)
 
         game.World.Day++;
         Ask("rowan");
-        player.Inventory.CountOf("wood").ShouldBe(80);
+        player.Inventory.CountOf("wood").ShouldBe(40);
+        player.Inventory.CountOf("plank").ShouldBe(20);
     }
 
     /// <summary>Marigold waters what is dry, and keeps the favor when nothing is.</summary>

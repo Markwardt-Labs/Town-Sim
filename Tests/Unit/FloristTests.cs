@@ -102,7 +102,7 @@ internal sealed class FloristTests(Node testScene) : TestClass(testScene)
         }
 
         made.ShouldBe(catalog.Arrangements.Select(known => known.Id), ignoreOrder: true);
-        catalog.Arrangements.Sum(known => known.Reward).ShouldBe(2500);
+        catalog.Arrangements.Sum(known => known.Reward).ShouldBe(3400);
         catalog.Blooms.Keys.ShouldAllBe(bloom => catalog.Items.ContainsKey(bloom));
 
         void Fill(List<string> chosen, int room)

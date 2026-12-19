@@ -621,6 +621,11 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             dulled = dulled * (100 - (8 * Math.Min(4, context.State.World.Total("ship_level")))) / 100;
         }
 
+        if (player.Ring == "leviathan_ring" && player.Map is "sea" or "reef")
+        {
+            dulled = dulled * 7 / 10;
+        }
+
         int before = player.Health;
         player.Health = Math.Max(0, player.Health - (dulled * Math.Max(20, 100 - player.Guard - learned - lamplit - bristled) / 100));
         player.Invulnerable = 1;
@@ -753,6 +758,11 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         // A scavenger now and then finds there is more to take than there seemed, and so does the lucky.
         int share = (player?.Perks.Contains("scavenger") == true && context.Random.Next(4) == 0)
             || (player?.ActiveBrew(context.State.Minutes) == BrewKind.Fortune && context.Random.Next(100) < 30) ? 2 : 1;
+
+        if (enemy.Champion && player?.Perks.Contains("crownbreaker") == true)
+        {
+            share++;
+        }
 
         if (enemy.Champion)
         {

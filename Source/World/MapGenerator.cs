@@ -865,6 +865,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
 
         Exit(map, [new(0, 16), new(0, 17)], "isle", new Cell(44, 18), [], null);
         map.Places["summit"] = new Cell(37, 16);
+        map.Places["boss"] = new Cell(37, 17);
 
         foreach (Cell vent in (Cell[])[new(5, 11), new(10, 23), new(19, 12), new(24, 22), new(30, 12), new(36, 20)])
         {
@@ -1021,6 +1022,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         Scatter(map, random, 2, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
         Put(map, new Cell(39, 5), ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(21, 30);
+        map.Places["boss"] = new Cell(31, 17);
         return map;
     }
 
@@ -1119,6 +1121,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         Scatter(map, random, 2, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
         Put(map, new Cell(31, 4), ObjectKind.Treasure, "chest");
         map.Places["spawn"] = new Cell(15, 20);
+        Stage(map, new Random(unchecked(seed * 41 + 7)), Ground.Brine, 4, [.. catalog.SetPieces["seacave"]], [], _ => true);
         return map;
     }
 
@@ -1321,6 +1324,8 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
 
         bool Kept(Cell cell) => (Math.Abs(cell.X - landing - 0.5) < 3 && cell.Y >= middleRow - 2) || (cell.X >= landing + 3 && cell.X <= landing + 8 && cell.Y >= middleRow && cell.Y <= middleRow + 5);
 
+        HashSet<Cell> yards = Stand(map, island, random, Kept);
+
         foreach (GrowthScatter scatter in style.Scatter)
         {
             Ground on = scatter.On ?? style.Land;
@@ -1329,7 +1334,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
             {
                 Cell cell = map.CellAt(index);
 
-                if ((Ground)map.Tiles[index] != on || Kept(cell) || map.Objects.ContainsKey(index) || (scatter.Near is { } near && !Beside(map, cell, near, 1)))
+                if ((Ground)map.Tiles[index] != on || Kept(cell) || yards.Contains(cell) || map.Objects.ContainsKey(index) || (scatter.Near is { } near && !Beside(map, cell, near, 1)))
                 {
                     continue;
                 }
@@ -1451,6 +1456,71 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         {
             sea.Places.Remove("drift");
         }
+    }
+
+    // The island's landmarks, stood on bare open land with a tile of clearance, off the way up from the pier and away from its places and one another; the tiles they and their clearance take are returned, to be left bare of scatter.
+    private HashSet<Cell> Stand(MapState map, IslandInfo island, Random random, Func<Cell, bool> kept)
+    {
+        HashSet<Cell> yards = [];
+
+        if (!catalog.Landmarks.TryGetValue(island.Id, out IReadOnlyList<LandmarkInfo>? landmarks))
+        {
+            return yards;
+        }
+
+        for (int round = 0; round < landmarks.Max(landmark => landmark.Count); round++)
+        {
+            foreach (LandmarkInfo landmark in landmarks.Where(landmark => landmark.Count > round))
+            {
+                Ground on = landmark.On ?? island.Land.Land;
+                int width = landmark.Layout.Max(row => row.Length);
+                int height = landmark.Layout.Count;
+
+                for (int attempt = 0; attempt < 4000; attempt++)
+                {
+                    Cell origin = new(random.Next(2, map.Width - width - 2), random.Next(2, map.Height - height - 2));
+                    bool room = true;
+
+                    for (int y = origin.Y - 1; room && y <= origin.Y + height; y++)
+                    {
+                        for (int x = origin.X - 1; room && x <= origin.X + width; x++)
+                        {
+                            Cell cell = new(x, y);
+                            room = map.GroundAt(cell) == on && !kept(cell) && !map.Objects.ContainsKey(map.Index(cell)) && !map.Places.Values.Any(place => Math.Abs(place.X - x) + Math.Abs(place.Y - y) < 3);
+                        }
+                    }
+
+                    if (!room)
+                    {
+                        continue;
+                    }
+
+                    for (int row = 0; row < height; row++)
+                    {
+                        for (int column = 0; column < landmark.Layout[row].Length; column++)
+                        {
+                            if (landmark.Legend.TryGetValue(landmark.Layout[row][column], out LandmarkPart? part))
+                            {
+                                map.Objects[map.Index(new Cell(origin.X + column, origin.Y + row))] = new MapObject { Kind = part.Kind, Item = part.Item, Health = part.Health };
+                            }
+                        }
+                    }
+
+                    for (int y = origin.Y - 1; y <= origin.Y + height; y++)
+                    {
+                        for (int x = origin.X - 1; x <= origin.X + width; x++)
+                        {
+                            yards.Add(new Cell(x, y));
+                        }
+                    }
+
+                    map.Places[$"{landmark.Name}_{round}"] = new Cell(origin.X + (width / 2), origin.Y + (height / 2));
+                    break;
+                }
+            }
+        }
+
+        return yards;
     }
 
     // The tile farthest to walk to from a tile, over what can be walked on.
@@ -1590,6 +1660,13 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         }
 
         map.Places["spawn"] = new Cell(15, 20);
+
+        if (catalog.Bosses.All(boss => boss.Place != map.Id))
+        {
+            List<LandmarkInfo> featured = [.. new[] { map.Theme == "" ? "" : "mine_" + map.Theme, stratum is null ? "" : "mine_" + stratum.Id, floor >= 10 ? "mine_deep" : "" }.Where(catalog.SetPieces.ContainsKey).SelectMany(key => catalog.SetPieces[key])];
+            Stage(map, new Random(unchecked(seed * 41 + 7)), Ground.Cave, 3, [.. catalog.SetPieces["mine"]], featured, _ => true);
+        }
+
         return map;
     }
 
@@ -1714,6 +1791,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         Furnish(map, random, sides, 1, ObjectKind.Scenery, "broken_automaton");
         Furnish(map, random, sides, 7 + (floor / 2), ObjectKind.Urn, "salvage");
         Cistern(map, random, rooms);
+        Stage(map, new Random(random.Next()), Ground.Plating, 3, [.. catalog.SetPieces["vault"]], [], cell => Within(cell, middle) || rooms.Any(room => Within(cell, room)));
     }
 
     // A square of black water stands in one of the rooms, with a clear walk all round it, so that nothing is cut off and it can be fished from any side.
@@ -1776,6 +1854,96 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
 
         List<Cell> sides = [.. Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => cell.Y <= 16 && map.GroundAt(cell) == Ground.Plating && Walled(map, cell, Ground.Bulkhead))];
         Furnish(map, random, sides, 10, ObjectKind.Urn, "salvage");
+    }
+
+    // Lays a few of a floor's set pieces, one of the featured ones first, on bare floor with a clear tile all round, away from the ways in and the spawn and from one another; a piece that would shut off any tile that could be walked to before, or leave a thing to gather out of reach, is taken up again.
+    private void Stage(MapState map, Random random, Ground on, int count, List<LandmarkInfo> pool, List<LandmarkInfo> featured, Func<Cell, bool> allowed)
+    {
+        Cell spawn = map.Places["spawn"];
+        HashSet<Cell> yards = [];
+        HashSet<Cell> reached = Reach(map, spawn, on);
+
+        for (int piece = 0; piece < count && pool.Count > 0; piece++)
+        {
+            LandmarkInfo set = piece == 0 && featured.Count > 0 ? featured[random.Next(featured.Count)] : pool[random.Next(pool.Count)];
+            pool.Remove(set);
+            int width = set.Layout[0].Length;
+            int height = set.Layout.Count;
+
+            for (int attempt = 0; attempt < 400; attempt++)
+            {
+                Cell origin = new(random.Next(1, map.Width - width - 1), random.Next(1, map.Height - height - 1));
+                bool room = true;
+
+                for (int y = origin.Y - 1; room && y <= origin.Y + height; y++)
+                {
+                    for (int x = origin.X - 1; room && x <= origin.X + width; x++)
+                    {
+                        Cell cell = new(x, y);
+                        bool within = x >= origin.X && y >= origin.Y && x < origin.X + width && y < origin.Y + height;
+                        room = map.GroundAt(cell) == on && !yards.Contains(cell) && (!within || (map.ObjectAt(cell) is null && allowed(cell))) && Math.Abs(x - spawn.X) + Math.Abs(y - spawn.Y) >= 6
+                            && !map.Warps.Any(warp => Math.Abs(warp.From.X - x) + Math.Abs(warp.From.Y - y) < 4);
+                    }
+                }
+
+                if (!room)
+                {
+                    continue;
+                }
+
+                List<Cell> laid = [];
+
+                for (int row = 0; row < height; row++)
+                {
+                    for (int column = 0; column < width; column++)
+                    {
+                        if (set.Legend.TryGetValue(set.Layout[row][column], out LandmarkPart? part))
+                        {
+                            Cell cell = new(origin.X + column, origin.Y + row);
+                            map.Objects[map.Index(cell)] = new MapObject { Kind = part.Kind, Item = part.Item, Health = part.Health };
+                            laid.Add(cell);
+                        }
+                    }
+                }
+
+                HashSet<Cell> after = Reach(map, spawn, on);
+
+                if (!reached.All(cell => after.Contains(cell) || laid.Contains(cell)) || laid.Any(cell => map.ObjectAt(cell) is { Kind: ObjectKind.Forage or ObjectKind.DigSpot } && !after.Contains(cell)))
+                {
+                    foreach (Cell cell in laid)
+                    {
+                        map.Objects.Remove(map.Index(cell));
+                    }
+
+                    continue;
+                }
+
+                reached = after;
+                yards.UnionWith(from y in Enumerable.Range(origin.Y - 1, height + 2) from x in Enumerable.Range(origin.X - 1, width + 2) select new Cell(x, y));
+                map.Places[$"{set.Name}_0"] = new Cell(origin.X + (width / 2), origin.Y + (height / 2));
+                break;
+            }
+        }
+    }
+
+    // What can be walked to from a tile on a floor.
+    private HashSet<Cell> Reach(MapState map, Cell from, Ground on)
+    {
+        HashSet<Cell> reached = [from];
+        Queue<Cell> next = new([from]);
+
+        while (next.TryDequeue(out Cell at))
+        {
+            foreach (Cell side in (Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)])
+            {
+                if (map.Contains(side) && map.GroundAt(side) == on && !map.IsBlocked(side) && reached.Add(side))
+                {
+                    next.Enqueue(side);
+                }
+            }
+        }
+
+        return reached;
     }
 
     // The foot of the stair up, below a room, which leads back out to the forest.
@@ -1993,6 +2161,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         Furnish(map, random, sides, 4, ObjectKind.Scenery, "brazier");
         Furnish(map, random, sides, 2, ObjectKind.Scenery, "sarcophagus");
         Furnish(map, random, sides, 6 + (floor / 2), ObjectKind.Urn, "urn");
+        Stage(map, new Random(random.Next()), Ground.Sandstone, 3, [.. catalog.SetPieces["barrow"]], [], cell => rooms.Any(room => Within(cell, room)));
     }
 
     // The tenth floor: a landing, a short passage and the pillared hall where the king waits.

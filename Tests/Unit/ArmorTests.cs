@@ -71,7 +71,7 @@ internal sealed class ArmorTests(Node testScene) : TestClass(testScene)
     {
         ICatalog catalog = game.Services.Catalog;
         IEnumerable<ItemInfo> armor = catalog.Items.Values.Where(item => item.Kind == ItemKind.Armor);
-        armor.Count().ShouldBe(5);
+        armor.Count().ShouldBe(6);
         armor.Select(item => item.Id).Except(catalog.Recipes.Where(recipe => recipe.Teacher == "bram").Select(recipe => recipe.Output)).ShouldBeEmpty();
 
         string[] fruits = ["lime", "mango", "dragonfruit", "ice_pear"];

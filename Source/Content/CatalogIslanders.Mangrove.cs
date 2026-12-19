@@ -25,7 +25,7 @@ internal sealed partial class Catalog
                 Stock = [Sells("salt_rice_seeds", 140), Sells("clay", 30), Sells("bog_myrtle", 95), Sells("rope", 70), Sells("mango_sapling", 780)],
                 Room = new() { Wall = "wall_sage", Floor = "floor_jade", Rug = "green" },
                 Furniture = ["drying_rack", "clay_pot", "potted_fern", "garden_urn", "wooden_bucket", "flower_pot"],
-                Lines = ["Salt rice grows where nothing else will. I respect that in a crop.", "If it is bitter it is working. If it is sweet, run.", "The frogs are not lying. They simply do not know.", "A ledger is only a memory that cannot be argued with.", "Do not pick that. Do not pick that either. Yes, that one is fine, and I resent it."],
+                Lines = ["Salt rice grows where nothing else will. I respect that in a crop.", "If it is bitter it is working. If it is sweet, run.", "The frogs are not lying. They simply do not know.", "A ledger is only a memory that cannot be argued with.", "Do not pick that. Do not pick that either. Yes, that one is fine, and I resent it.", "I tasted the leaf first. Not out of bravery. Out of spite, in case it is poison, so that nobody else has to.", "A bitter leaf has nothing to hide. A sweet one has everything.", "The ledger has four thousand entries. This valley is entry four thousand and one, and it is behaving.", "Thank you is a very heavy word. Put it down, please, and we will pretend it was never carried.", "I once tasted a berry to prove it was safe. I proved something else. The ledger has a note.", "A herb grows where it is needed. Whether you need it is a separate matter."],
                 Bloom = "cattail",
                 SeasonLines =
                 [
@@ -33,6 +33,10 @@ internal sealed partial class Catalog
                     new(Season.Summer, "Summer. The mosquitoes did not follow us. I keep checking over my shoulder."),
                     new(Season.Fall, "Fall in the valley smells of apples. On the Reach it smelled of everything at once, and none of it apples."),
                     new(Season.Winter, "Winter. Dry herbs have manners. Wet ones do not. I keep the two apart."),
+                    new(Season.Summer, "Summer. Midges, nettles, the smell of green things all the way up. It is a lot like home, and I am afraid I am fond of it."),
+                    new(Season.Winter, "Winter, and the jars sit in their rows and keep their counsel. I like a jar with manners."),
+                    new(Season.Spring, "Spring. Everything is growing and I am cataloguing. Nobody has asked me to stop."),
+                    new(Season.Fall, "Fall. Root and bark season. I dig a lot and I say very little, which suits us both."),
                 ],
                 Routine =
                 [
@@ -47,6 +51,9 @@ internal sealed partial class Catalog
                     new(DayPhase.Morning, "Morning. The jars are lined up and none of them has tried anything yet."),
                     new(DayPhase.Afternoon, "Afternoon. Do not eat that. Not for any reason I can name, only on principle."),
                     new(DayPhase.Evening, "Evening. The ledger is open and so is the kettle. Between the two of them I am nearly cheerful."),
+                    new(DayPhase.Morning, "Morning. I have checked the jars. They are fine. I do not like how fine."),
+                    new(DayPhase.Afternoon, "Afternoon. A leaf is steeping. If you hear a fizz, that is the ledger being proven wrong."),
+                    new(DayPhase.Evening, "Evening. The jars are sealed and the ledger is closed. The valley is mercifully ordinary."),
                 ],
                 BirthSeason = Season.Summer,
                 BirthDay = 9,
@@ -71,7 +78,7 @@ internal sealed partial class Catalog
                 Disliked = ["slime_gel", "old_boot", "tin_can", "coal"],
                 Room = new() { Wall = "wall_lattice", Floor = "floor_delft", Rug = "teal" },
                 Furniture = ["cauldron", "rocking_chair", "terrarium", "bamboo_screen", "clay_pot", "wooden_bucket"],
-                Lines = ["Breathe in. No, through the nose. The smell is the cure.", "Mud on a wound is old wisdom, and old wisdom is mostly mud.", "Sit. The kettle takes as long as it takes.", "Fine is not a symptom. It is a lie people tell on the way in.", "A hurry is a slow way to arrive. Sit a minute, then go."],
+                Lines = ["Breathe in. No, through the nose. The smell is the cure.", "Mud on a wound is old wisdom, and old wisdom is mostly mud.", "Sit. The kettle takes as long as it takes.", "Fine is not a symptom. It is a lie people tell on the way in.", "A hurry is a slow way to arrive. Sit a minute, then go.", "Tell me where it hurts. Then tell me where it really hurts. I have time for both.", "A good cure is two-thirds waiting. The rest is tea.", "I sleep in the chair by the door. The door seems to appreciate it.", "Nobody was ever healed by being told to cheer up. Sit, and I will tell you something dull instead.", "The best remedy is a quiet room. The second best is a loud one, with soup.", "I have learned three things about people. They are lonelier than they say, braver than they act, and hungry."],
                 Bloom = "water_lily",
                 SeasonLines =
                 [
@@ -79,6 +86,10 @@ internal sealed partial class Catalog
                     new(Season.Summer, "Summer is cuts and sunburn. I have a green jar for both and a stern face for the sun."),
                     new(Season.Fall, "Fall coughs begin on the first wet morning. I put the kettle on a little early."),
                     new(Season.Winter, "Winter is the long season. Steep, sit, and let the cold go out the way it came in."),
+                    new(Season.Spring, "Spring, and the green things come up faster than I can name them. I give up and say hello to all of them."),
+                    new(Season.Summer, "Summer fevers are hot and short and full of opinions. A cold cloth, a quiet room, and they run out of things to say."),
+                    new(Season.Fall, "Fall. The kettle never rests and neither do the coughs. I like it. It is steady work."),
+                    new(Season.Winter, "Winter. People drop by with no symptoms and I do not ask why. The kettle is on."),
                 ],
                 Routine =
                 [
@@ -93,6 +104,9 @@ internal sealed partial class Catalog
                     new(DayPhase.Morning, "Morning. Have you eaten? Sat? Breathed? Then you are nearly well."),
                     new(DayPhase.Afternoon, "Afternoon. You are standing very fast for someone with nowhere to be. Sit a moment."),
                     new(DayPhase.Evening, "Evening. The kettle is on. It has been on since dawn and I see no reason to stop."),
+                    new(DayPhase.Morning, "Morning. Sit, breathe, then tell me the thing you were going to say on the way out."),
+                    new(DayPhase.Afternoon, "Afternoon. Nobody is ill, and I am a little disappointed in them. Have some tea."),
+                    new(DayPhase.Evening, "Evening. The lamp is low and the chair is empty. It is your chair, if you like."),
                 ],
                 BirthSeason = Season.Winter,
                 BirthDay = 5,
@@ -118,7 +132,7 @@ internal sealed partial class Catalog
                 Stock = [Sells("croc_hat", 1800)],
                 Room = new() { Wall = "wall_brick", Floor = "floor_sandstone", Rug = "ochre" },
                 Furniture = ["chest", "crate", "barrel", "tapestry", "brass_lamp", "armchair"],
-                Lines = ["A good hide has no holes. A great hide has a story, and that one has two.", "The big one is not a legend. I am merely not going to measure it.", "Take what is on the pile. I counted it, and I counted you.", "A tidy pile is a trader's good manners.", "Ask me the value of a thing and I will tell you. Ask me the worth and I will pretend I did not hear."],
+                Lines = ["A good hide has no holes. A great hide has a story, and that one has two.", "The big one is not a legend. I am merely not going to measure it.", "Take what is on the pile. I counted it, and I counted you.", "A tidy pile is a trader's good manners.", "Ask me the value of a thing and I will tell you. Ask me the worth and I will pretend I did not hear.", "I have valued the sunset. It is cheap, unreliable and very hard to carry home.", "Everything has a price. The hard part is not saying it aloud at a funeral.", "One coin over the going rate is good manners. Two is bribery. Three is a mistake.", "If a hide smells of the swamp, it is honest. If it smells of lavender, ask who has been talking to it.", "Hides remember where they grew. A good trader remembers too, and says so politely.", "I do not haggle for the money. I haggle for the conversation, and the money is the receipt."],
                 Bloom = "holly",
                 SeasonLines =
                 [
@@ -126,6 +140,10 @@ internal sealed partial class Catalog
                     new(Season.Summer, "Summer is slow. The hunters sleep in the shade and I count the shade."),
                     new(Season.Fall, "Fall is the good season. Coats thicken and prices follow them up."),
                     new(Season.Winter, "Winter hides are thick. So are skulls in the cold. Bring both to the stove."),
+                    new(Season.Summer, "Summer, and the swamp used to steam so thickly I priced the air. I still do, out of habit, here."),
+                    new(Season.Fall, "Fall is when everyone becomes my friend. I count them the way I count the hides."),
+                    new(Season.Spring, "Spring. The hides are soft and the prices are firm. A pleasing combination."),
+                    new(Season.Winter, "Winter. Everyone wants fur and nobody wants to pay. I have never been more at home."),
                 ],
                 Routine =
                 [
@@ -140,6 +158,9 @@ internal sealed partial class Catalog
                     new(DayPhase.Morning, "Morning. The pile came to the same number twice. A good start, by my reckoning."),
                     new(DayPhase.Afternoon, "Afternoon. I have priced your coat. Do not ask. It is a compliment, mostly."),
                     new(DayPhase.Evening, "Evening. The day is counted and the door is open. Come in and be counted."),
+                    new(DayPhase.Morning, "Morning. The scales are level and so am I. Let us keep it that way."),
+                    new(DayPhase.Afternoon, "Afternoon. I have been appraising the sun. It is a bargain at this hour."),
+                    new(DayPhase.Evening, "Evening. The day closes at a small profit. It is the best sort of day."),
                 ],
                 BirthSeason = Season.Fall,
                 BirthDay = 18,

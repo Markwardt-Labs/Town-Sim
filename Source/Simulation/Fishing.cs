@@ -154,7 +154,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         int bright = context.State.Overhead == SkyEvent.Rainbow ? 8 : 0;
         int guided = context.State.World.Guided ? 6 : 0;
         int turtle = context.State.Pets.Any(pet => pet.Kind == "turtle" && pet.Follows == player.Id && pet.Affection >= 60) ? 10 : 0;
-        int difficulty = Math.Max(5, fish.Difficulty - turtle - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright - guided);
+        int difficulty = Math.Max(5, fish.Difficulty - turtle - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright - guided - (player.Perks.Contains("oldsalt") ? 8 : 0));
         // Now and then the line snags something that sank long ago, to be won while reeling.
         int odds = (player.Tackle == "treasure_hook" ? 30 : 10) * (player.Perks.Contains("salvager") ? 2 : 1) * (shoals.Stirring(context, player.Map, player.Bobber) ? 2 : 1);
         player.Snagged = fish.Id != "old_boot" && context.Random.Next(100) < odds;

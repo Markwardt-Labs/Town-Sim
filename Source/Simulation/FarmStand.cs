@@ -90,6 +90,7 @@ internal sealed class FarmStand(IMerchant merchant) : IFarmStand
         Cell at = farm.CellAt(index);
         world.Money += total;
         world.Count("sold", count);
+        world.Count("takings", total);
         world.Count("stand_sales", count);
         bought.Count -= count;
 

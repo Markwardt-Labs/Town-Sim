@@ -89,7 +89,7 @@ internal sealed class SeaTests(Node testScene) : TestClass(testScene)
             sea.Places.ContainsKey("whirlpool").ShouldBe(game.World.SeaToday.Contains("whirlpool"));
         }
 
-        seen.ShouldBe(["ghost_ship", "rivals", "merchant", "whirlpool"], ignoreOrder: true);
+        seen.ShouldBe(["ghost_ship", "rivals", "merchant", "whirlpool", "wreckage", "serpent_pod"], ignoreOrder: true);
 
         game.World.Count("ship_level");
         seen.Clear();

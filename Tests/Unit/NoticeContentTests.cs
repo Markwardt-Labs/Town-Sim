@@ -11,7 +11,7 @@ internal sealed class NoticeContentTests(Node testScene) : TestClass(testScene)
     {
         TestGame game = new();
         string[] made = ["bread", "berry_compote", "mint_tea", "forager_plate", "mushroom_skewers", "parsnip_seeds", "fence", "chest", "workbench", "torch", "path_stone", "campfire", "gravel_path", "plank_path", "log_stool", "bubble_wand", "signpost", "bird_feeder", "race_post", "pedestal", "game_table", "rowboat", "posy_jar", "bark_boat", "cairn"];
-        string[] about = ["wood", "stone", "fiber", "sap", "acorn", "pinecone", "feather", "carp", "perch", "old_boot", "tin_can", "driftwood"];
+        string[] about = ["wood", "stone", "fiber", "sap", "acorn", "pinecone", "feather", "carp", "perch", "old_boot", "tin_can", "driftwood", "odd_sock", "rusty_key", "cracked_plate", "tangled_line", "bent_spoon", "tar_pitch", "oakum", "cork_float"];
 
         foreach (int day in (int[])[1, 29, 57, 85])
         {

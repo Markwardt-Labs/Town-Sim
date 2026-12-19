@@ -172,6 +172,9 @@ internal sealed partial class Catalog
         new() { Kind = "ember_colossus", Place = "mine25", Trophy = "colossus_core", Purse = 2000 },
         new() { Kind = "rime_sentinel", Place = "mine35", Trophy = "sentinel_eye", Purse = 3000 },
         new() { Kind = "abyss_warden", Place = "mine50", Trophy = "warden_sigil", Purse = 4500 },
+        new() { Kind = "hoarfang", Place = "frostpeak", Trophy = "hoarfang_pelt", Purse = 1400 },
+        new() { Kind = "caldera_drake", Place = "volcano", Trophy = "drake_fang", Purse = 2200 },
+        new() { Kind = "leviathan", Place = "sea", Trophy = "leviathan_tooth", Purse = 3500 },
     ];
 
     /// <inheritdoc />
@@ -202,6 +205,9 @@ internal sealed partial class Catalog
         new() { Id = "rivals", Name = "Rival fleet", Weight = 3 },
         new() { Id = "merchant", Name = "Merchant ship", Weight = 3 },
         new() { Id = "whirlpool", Name = "Whirlpool", Weight = 2 },
+        new() { Id = "wreckage", Name = "Wreckage", Weight = 2, Spawns = [new() { Kind = ObjectKind.Forage, Items = ["driftwood", "sea_glass", "doubloon", "pearl"], Count = 6 }] },
+        new() { Id = "leviathan", Name = "Leviathan", Weight = 1, MinLevel = 3 },
+        new() { Id = "serpent_pod", Name = "Serpent pod", Weight = 2, Beasts = [new() { Kind = "sea_serpent", Count = 3 }, new() { Kind = "sea_serpent", Count = 1, Champion = true }] },
     ];
 
     /// <inheritdoc />

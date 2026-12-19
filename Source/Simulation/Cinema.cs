@@ -26,6 +26,14 @@ internal interface ICinema
     /// <param name="villager">The villager.</param>
     /// <returns>True when they are, and so have no time for anything else.</returns>
     bool Busy(ISimContext context, string villager);
+
+    /// <summary>Picks the small talk a villager makes around one task's event, which differs from day to day and from task to task but is the same for the same two.</summary>
+    /// <param name="catalog">The content.</param>
+    /// <param name="villager">The villager.</param>
+    /// <param name="task">The task whose event it is.</param>
+    /// <param name="day">Today.</param>
+    /// <returns>The chat, or null when the villager has none.</returns>
+    ChatInfo? Chat(ICatalog catalog, string villager, string task, int day);
 }
 
 /// <inheritdoc />
@@ -526,6 +534,20 @@ internal sealed class Cinema(IMovement movement) : ICinema
         }
     }
 
+    /// <inheritdoc />
+    public ChatInfo? Chat(ICatalog catalog, string villager, string task, int day)
+    {
+        List<ChatInfo> chats = [.. catalog.Chats.Where(known => known.Villager == villager)];
+        int seed = 17;
+
+        foreach (char letter in task)
+        {
+            seed = unchecked((seed * 31) + letter);
+        }
+
+        return chats.Count == 0 ? null : chats[(int)((uint)(seed + day) % (uint)chats.Count)];
+    }
+
     private void Gesture(ISimContext context, string who, string map, float x, float y, string emote)
         => context.Events.Add(new SimEvent { Kind = SimEventKind.Emote, Text = who, Value = Math.Max(0, Array.IndexOf(emotes, emote)), Map = map, X = x, Y = y });
 
@@ -578,7 +600,7 @@ internal sealed class Cinema(IMovement movement) : ICinema
     private List<BeatInfo> Generic(ISimContext context, SceneRun run, VillagerInfo info)
     {
         string who = run.Villager;
-        ChatInfo? chat = context.Catalog.Chats.FirstOrDefault(known => known.Villager == who);
+        ChatInfo? chat = Chat(context.Catalog, who, run.Task, context.State.World.Day);
         BeatInfo Say(string text)
             => new() { Kind = BeatKind.Say, Who = who, Text = text };
         BeatInfo Emote(string by, string gesture)

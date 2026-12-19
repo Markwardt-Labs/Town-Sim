@@ -61,8 +61,8 @@ internal sealed class DaydreamTests(Node testScene) : TestClass(testScene)
         }
 
         game.World.Daydreams.Count.ShouldBe(game.Services.Catalog.Daydreams.Count);
-        game.World.Total("cloud_shapes").ShouldBe(14);
-        game.World.Total("constellations").ShouldBe(12);
+        game.World.Total("cloud_shapes").ShouldBe(18);
+        game.World.Total("constellations").ShouldBe(16);
     }
 
     /// <summary>There is nothing to see through rain or fog, or from indoors.</summary>

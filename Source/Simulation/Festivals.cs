@@ -63,7 +63,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             return;
         }
 
-        string invitation = name switch
+        string invitation = context.Catalog.Gathering(name)?.Invitation ?? name switch
         {
             "Blossom Dance" => "In the evening, dance with a neighbor who is at least a friend.",
             "Fishing Derby" => "Land as many fish as you can during the day. The best angler wins a prize when the day ends.",
@@ -166,6 +166,15 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             state.Bubble = $"What a fine {held.Name.ToLowerInvariant()}!";
             context.Announce($"{player.Name} won {prize}g at the Harvest Fair with {held.Name.ToLowerInvariant()}.");
         }
+        else if (context.Catalog.Gathering(holiday) is { } gathering && held is not null && gathering.Accepts(held) && !world.FestivalClosed)
+        {
+            player.Inventory.Remove(held.Id);
+            context.Give(player, gathering.Returns[context.Random.Next(gathering.Returns.Count)]);
+            social.Befriend(player, villager, gathering.Warmth);
+            world.Derby[player.Id] = 1;
+            state.Bubble = gathering.Words.GetValueOrDefault(villager) ?? gathering.Reply;
+            context.Announce($"{player.Name} {gathering.Done} {context.Catalog.Villager(villager)!.Name}.");
+        }
         else
         {
             return false;
@@ -250,7 +259,12 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             return;
         }
 
-        if (holiday == "Egg Hunt")
+        if (context.Catalog.Gathering(holiday) is { } gathering)
+        {
+            world.FestivalClosed = true;
+            Thank(context, gathering);
+        }
+        else if (holiday == "Egg Hunt")
         {
             world.FestivalClosed = true;
             Clear(context);
@@ -405,6 +419,25 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
         world.Count("festivals", scores.Count);
         context.Announce($"{winner.Name} wins {name.AsOccasion} with {best} {(best == 1 ? things[..^1] : things)}: {(owns ? "500g" : context.Catalog.Items[hat].Name.ToLowerInvariant())}!");
+    }
+
+    // Each who took part goes home with the day's token, and the day is told in a line.
+    private void Thank(ISimContext context, GatheringInfo gathering)
+    {
+        List<PlayerState> guests = [.. context.State.World.Derby.Keys.Where(context.State.Players.ContainsKey).Select(id => context.State.Players[id])];
+
+        if (guests.Count == 0)
+        {
+            context.Announce(gathering.Quiet);
+            return;
+        }
+
+        foreach (PlayerState guest in guests)
+        {
+            context.Prize(guest, giver, gathering.Prize, gathering.PrizeCount);
+        }
+
+        context.Announce(gathering.Closing);
     }
 
     // A fuller pot makes warmer neighbors, and every cook is thanked for their dish.

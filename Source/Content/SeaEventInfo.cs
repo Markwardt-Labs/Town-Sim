@@ -14,4 +14,10 @@ internal sealed record SeaEventInfo
 
     /// <summary>Gets the ship level before it comes.</summary>
     public int MinLevel { get; init; }
+
+    /// <summary>Gets what it leaves afloat round the spot, for a meeting with no behavior of its own.</summary>
+    public IReadOnlyList<HappeningSpawn> Spawns { get; init; } = [];
+
+    /// <summary>Gets the enemies it brings round the spot, for a meeting with no behavior of its own.</summary>
+    public IReadOnlyList<HappeningBeast> Beasts { get; init; } = [];
 }

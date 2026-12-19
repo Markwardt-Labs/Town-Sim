@@ -402,10 +402,10 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         HashSet<string> morning = Draw(player, DayPhase.Morning, Weather.Sunny);
         HashSet<string> evening = Draw(player, DayPhase.Evening, Weather.Sunny);
 
-        morning.ShouldContain(rowan.Greetings.Single(line => line.Phase == DayPhase.Morning).Text);
-        morning.ShouldNotContain(rowan.Greetings.Single(line => line.Phase == DayPhase.Evening).Text);
-        evening.ShouldContain(rowan.Greetings.Single(line => line.Phase == DayPhase.Evening).Text);
-        evening.ShouldNotContain(rowan.Greetings.Single(line => line.Phase == DayPhase.Morning).Text);
+        morning.Intersect(Said(rowan, DayPhase.Morning)).ShouldNotBeEmpty();
+        morning.Intersect(Said(rowan, DayPhase.Evening)).ShouldBeEmpty();
+        evening.Intersect(Said(rowan, DayPhase.Evening)).ShouldNotBeEmpty();
+        evening.Intersect(Said(rowan, DayPhase.Morning)).ShouldBeEmpty();
 
         Draw(player, DayPhase.Afternoon, Weather.Snow).ShouldContain(line => game.Services.Catalog.WeatherLines.Any(remark => remark.Weather == Weather.Snow && remark.Text == line));
         Draw(player, DayPhase.Afternoon, Weather.Sunny).ShouldNotContain(line => game.Services.Catalog.WeatherLines.Any(remark => remark.Text == line));
@@ -426,9 +426,12 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
             said.Add(game.State.Villagers["rowan"].Bubble);
         }
 
-        said.ShouldContain(rowan.Greetings.Single(line => line.Phase == DayPhase.Morning).Text);
-        said.ShouldNotContain(rowan.Greetings.Single(line => line.Phase == DayPhase.Evening).Text);
+        said.Intersect(Said(rowan, DayPhase.Morning)).ShouldNotBeEmpty();
+        said.Intersect(Said(rowan, DayPhase.Evening)).ShouldBeEmpty();
     }
+
+    private IEnumerable<string> Said(VillagerInfo villager, DayPhase phase)
+        => villager.Greetings.Where(line => line.Phase == phase).Select(line => line.Text);
 
     /// <summary>A pet that stays home sits on the porch in the morning, goes out to its haunt in the afternoon and is back for the evening, and is simply there when nobody is looking.</summary>
     [Test]
