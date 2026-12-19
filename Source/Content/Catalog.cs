@@ -1272,7 +1272,7 @@ internal sealed partial class Catalog : ICatalog
         Add("buoy", "Painted Buoy", ItemKind.Placeable, 40);
         Add("anchor", "Old Anchor", ItemKind.Placeable, 70);
 
-        foreach ((string id, string name, ItemKind kind, int price, int energy, int health, BuffKind buff) in NewcomerItems())
+        foreach ((string id, string name, ItemKind kind, int price, int energy, int health, BuffKind buff) in NewcomerItems().Concat(LatecomerItems()))
         {
             Add(id, name, kind, price, energy, health, buff);
         }
@@ -2075,7 +2075,7 @@ internal sealed partial class Catalog : ICatalog
             new() { Title = "Welcome twelve neighbors", Counter = "residents", Target = 12 },
             new() { Title = "Open the market", Counter = "built_market", Target = 1 },
             new() { Title = "Five finer homes", Counter = "upgrades", Target = 5 },
-            new() { Title = "A home for everyone", Counter = "residents", Target = 22 },
+            new() { Title = "A home for everyone", Counter = "residents", Target = 24 },
         ];
 
         Upgrades =
@@ -2445,7 +2445,7 @@ internal sealed partial class Catalog : ICatalog
         HashSet<string> poured = ["milk", "large_milk", "goat_milk", "yak_milk", "ale", "pale_ale", "coffee_cup", "green_tea", "lemonade", "pineapple_smoothie", "yuzu_tea", "butter_tea", "health_potion", "energy_tonic", "winter_tonic", "honey_linctus", "fever_tea", "captains_grog", "bog_tea", "marsh_cordial", "healing_tea", "spiced_cider", "frostberry_cordial", "snowdrift_elixir", "honey_mead"];
         Drinks = items.Where(item => item.Kind == ItemKind.Brew || item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id.StartsWith("juice_", StringComparison.Ordinal)).Select(item => item.Id).Concat(poured).Concat(["rye_kvass", "mango_lassi", "dragon_tea", "moon_milk"]).ToHashSet();
 
-        Villagers = [.. BuildVillagers(), .. IslanderVillagers(), .. NewcomerVillagers()];
+        Villagers = [.. BuildVillagers(), .. IslanderVillagers(), .. NewcomerVillagers(), .. LatecomerVillagers()];
         Errands =
         [
             new() { Villager = "rowan", Title = "A Proper Frame", Hat = "carpenters_cap", Ask = "I want to frame one house in this valley the old way. Bring me timber, stone and a little copper for the pins?", Thanks = "Would you look at that joint. Here, a carpenter should not go bareheaded.", Needs = Cost(("wood", 100), ("stone", 50), ("copper_bar", 2)) },
@@ -2619,16 +2619,16 @@ internal sealed partial class Catalog : ICatalog
             Goal("voyages", "Full Sail", "Send a bark boat its farthest, in a gale", "voyages", 1, 300),
         ];
 
-        Recruits = [.. Recruits, .. IslanderRecruits(), .. NewcomerRecruits()];
+        Recruits = [.. Recruits, .. IslanderRecruits(), .. NewcomerRecruits(), .. LatecomerRecruits()];
         Upgrades = [.. Upgrades, .. IslanderUpgrades()];
-        Tasks = [.. Tasks, .. IslanderTasks(), .. NewcomerTasks()];
-        Errands = [.. Errands, .. IslanderErrands(), .. NewcomerErrands()];
-        Companions = [.. Companions, .. IslanderCompanions(), .. NewcomerCompanions()];
-        Keepsakes = [.. Keepsakes, .. IslanderKeepsakes(), .. NewcomerKeepsakes()];
-        Chores = [.. Chores, .. IslanderChores(), .. NewcomerChores(), .. Duties()];
-        Kindnesses = [.. Kindnesses, .. IslanderKindnesses(), .. NewcomerKindnesses(), .. MoreKindnesses()];
-        Chats = [.. Chats, .. IslanderChats(), .. NewcomerChats(), .. MoreChats()];
-        Recipes = [.. Recipes, .. IslanderRecipes(), .. NewcomerRecipes()];
+        Tasks = [.. Tasks, .. IslanderTasks(), .. NewcomerTasks(), .. LatecomerTasks()];
+        Errands = [.. Errands, .. IslanderErrands(), .. NewcomerErrands(), .. LatecomerErrands()];
+        Companions = [.. Companions, .. IslanderCompanions(), .. NewcomerCompanions(), .. LatecomerCompanions()];
+        Keepsakes = [.. Keepsakes, .. IslanderKeepsakes(), .. NewcomerKeepsakes(), .. LatecomerKeepsakes()];
+        Chores = [.. Chores, .. IslanderChores(), .. NewcomerChores(), .. LatecomerChores(), .. Duties()];
+        Kindnesses = [.. Kindnesses, .. IslanderKindnesses(), .. NewcomerKindnesses(), .. LatecomerKindnesses(), .. MoreKindnesses()];
+        Chats = [.. Chats, .. IslanderChats(), .. NewcomerChats(), .. LatecomerChats(), .. MoreChats()];
+        Recipes = [.. Recipes, .. IslanderRecipes(), .. NewcomerRecipes(), .. LatecomerRecipes()];
         Recipes = [.. Recipes, .. KitchenRecipes()];
         Achievements = [.. Achievements, .. DepthAchievements()];
         Perks = [.. Perks, .. DepthPerks()];
@@ -2642,7 +2642,7 @@ internal sealed partial class Catalog : ICatalog
         Delves = [.. Delves, .. RosterDelves()];
         MineTiers = MineRosters();
         Missions = [.. Missions.Take(Missions.Count - 1), .. CalendarMissions(), Missions[^1]];
-        AskVariants = AskAlternates().Concat(AnselAskVariants()).Concat(LindenAskVariants()).ToDictionary();
+        AskVariants = AskAlternates().Concat(AnselAskVariants()).Concat(LindenAskVariants()).Concat(DaceAskVariants()).Concat(RueAskVariants()).ToDictionary();
         Plays = AllPlays();
         plays = Plays.ToDictionary(play => play.Id);
     }
@@ -3130,8 +3130,8 @@ internal sealed partial class Catalog : ICatalog
     [
         new() { Id = "settlement", Name = "The Farm", Short = "Farm", Hint = "Set an easel up at home, out among the fields.", Admirers = ["marigold", "hazel", "pell", "linden"] },
         new() { Id = "forest", Name = "The Deep Woods", Short = "Woodland", Hint = "Somewhere the trees close in to the west.", Admirers = ["elowen", "rowan"] },
-        new() { Id = "river", Name = "The River Bend", Short = "River", Hint = "Follow the water south of the farm.", Admirers = ["finn", "lark"] },
-        new() { Id = "ruins", Name = "The Old Stones", Short = "Ruins", Hint = "Where somebody built long ago.", Admirers = ["cassius"] },
+        new() { Id = "river", Name = "The River Bend", Short = "River", Hint = "Follow the water south of the farm.", Admirers = ["finn", "lark", "dace"] },
+        new() { Id = "ruins", Name = "The Old Stones", Short = "Ruins", Hint = "Where somebody built long ago.", Admirers = ["cassius", "rue"] },
         new() { Id = "coast", Name = "The Shore", Short = "Shore", Hint = "Past the end of the river, where the sand starts.", Admirers = ["finn", "halvard", "mags", "tobias"] },
         new() { Id = "highlands", Name = "The High Meadows", Short = "Highland", Hint = "Up where the grass is thin and the air is too.", Admirers = ["orrin", "bram", "ansel"] },
         new() { Id = "marsh", Name = "The Marsh", Short = "Marsh", Hint = "Where the ground will not make up its mind.", Admirers = ["odile", "brindle", "fenna"] },

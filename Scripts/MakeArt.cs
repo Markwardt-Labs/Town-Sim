@@ -522,6 +522,7 @@ static partial class Art
         Drying();
         SmokedCuts();
         ValleyNewcomers();
+        ValleyLatecomers();
         Islanders();
         Spreads();
         Kitchen();
@@ -4184,7 +4185,7 @@ static partial class Art
         ("brindle", "88a460"), ("fenna", "6c5c34"), ("ottoline", "6c4430"),
         ("soot", "3a3a42"), ("varga", "e07c1c"), ("pyra", "d83c24"),
         ("brisa", "7cb0d8"), ("ivar", "88a0a8"), ("hilde", "c4d0ec"),
-        ("ansel", "4c7c8c"), ("linden", "e0a020"),
+        ("ansel", "4c7c8c"), ("linden", "e0a020"), ("dace", "b0702c"), ("rue", "7cb49c"),
     ];
 
     // Houses whose full roof would cover much of a neighbour behind them or of the crops above.
@@ -5372,6 +5373,8 @@ static partial class Art
         new("hilde", "f0be94", "ac3424", "3c6c3c", "34907a", "f6f0e2", "843838", 17) { Woman = true },
         new("ansel", "c98a5e", "cc9034", "6c8cb8", "4c6234", "f6f0e2", "5e381e", 2),
         new("linden", "f6d0b0", "cc9034", "7a5028", "f6c436", "f6f0e2", "5e381e", 15) { Woman = true },
+        new("dace", "8c5232", "8c8a98", "7a7a84", "f6c436", "3c3648", "40aa48", 4),
+        new("rue", "b07048", "3c2216", "7a5028", "94582c", "98bce0", "3c3648", 12) { Woman = true },
         // Travellers who stop for supper at the tavern.
         new("pedlar", "e0a678", "cc9034", "4a2c1a", "94582c", "4c6234", "5e381e", 8),
         new("pilgrim", "f6d0b0", "3c2216", "3c6ca8", "8c8796", "4c6234", "3c3648", 14) { Woman = true },
@@ -27547,6 +27550,8 @@ static partial class Art
             ("hilde", ["......B.......", "..B...B...B...", "...B..B..B....", "....B.B.B.....", "BBBBBBcBBBBBB.", "....B.B.B.....", "...B..B..B...."]),
             ("ansel", [".dddddddddddd.", ".dccbcccccyYd.", ".dcbbccckccrd.", ".dcccbbcccccd.", ".dckcccbbccrd.", ".dcccccccbbcd.", ".dddddddddddd."]),
             ("linden", ["..yYyYyYyYy...", "...YyYyYyYy...", "..yYyYoYyYy...", "...YyYyYyYy...", "....yYyYyY....", ".....Y.y.o....", "......d.d....."]),
+            ("dace", ["............bb", "...........bBb", "..........wWb.", "..yYy....wW...", ".yYyYy..wW....", ".yyyyy.wW.....", "..yyy..d......"]),
+            ("rue", ["...nn.........", "..nnnn........", ".nnBBnn.......", ".nnBBnn.bBBBBb", ".nnbbnn..bbbb.", "..nnnn....bb..", "wwwwwwwwwwwwww"]),
         })
         {
             Canvas hung = New(16, 16);
@@ -49845,5 +49850,114 @@ static partial class Art
             Worn(veil, 3, [.. veilTop, Rw(2, "wv........vw"), Rw(2, "vw........wv"), Rw(2, "wv........vw"), Rw(3, "v........v")]),
             Worn(veil, 3, [.. Side(veilTop[..4]), Rb(0, 15, 4, 2), Rw(1, "MMMMMMMMMMMMMM"), Rw(9, "wvw"), Rw(9, "vwv"), Rw(9, "wv"), Rw(10, "v")]),
             Worn(veil, 3, [.. veilTop, Rw(2, "wvwvwvwvwvwv"), Rw(2, "vwvwvwvwvwvw"), Rw(2, "wvwvwvwvwvwv"), Rw(3, "vwvwvwvwvw")]));
+    }
+}
+
+static partial class Art
+{
+    private static void ValleyLatecomers()
+    {
+        void Jar(string name, string glass, string lid, string fill, Action<Canvas> inside)
+            => Drawn(name, c =>
+            {
+                Part(c, l => l.Rect(3, 5, 10, 9, glass).Rect(4, 3, 8, 2, lid), 0.65f);
+                c.Rect(4, 6, 8, 7, fill);
+                inside(c);
+                c.Rect(4, 6, 1, 6, Rgba.Hex("ffffff", 150));
+            });
+
+        Drawn("tarred_rope", c =>
+        {
+            Part(c, l => l.Ellipse(8, 9.5f, 6.6f, 5f, "4c4034"), 0.65f);
+            c.Ellipse(8, 9.5f, 6.2f, 4.7f, "4c4034").Ellipse(8, 9.5f, 5.2f, 3.8f, "6c5c48").Ellipse(8, 9.5f, 4.2f, 3f, "4c4034").Ellipse(8, 9.5f, 2.8f, 1.8f, "24201a");
+            c.Px(4, 8, "8c7c64").Px(6, 6, "8c7c64").Px(9, 5, "8c7c64").Px(12, 8, "8c7c64").Px(10, 13, "2c261e").Px(5, 12, "2c261e").Line(12, 12, 14, 14, "4c4034").Px(14, 14, "2c261e");
+        });
+
+        Drawn("ash_oar", c =>
+        {
+            Part(c, l => l.Line(2, 14, 11, 5, "c8a468").Line(3, 14, 12, 5, "c8a468").Poly("d8b880", (10, 6), (13, 2), (15, 4), (12, 8)), 0.65f);
+            c.Line(2, 14, 11, 5, "b08c50").Line(3, 14, 12, 5, "d8b878").Poly("e8d0a0", (10, 6), (13, 2), (15, 4), (12, 8)).Line(11, 6, 14, 3, "f4e4bc").Line(12, 7, 15, 4, "b8986c");
+            c.Rect(2, 13, 2, 2, "5c4030").Px(2, 13, "7c5c40");
+        });
+
+        Drawn("boat_hook", c =>
+        {
+            Part(c, l => l.Line(2, 14, 11, 5, "b8946c").Line(3, 14, 12, 5, "b8946c").Rect(11, 2, 3, 4, "8c8c9c").Rect(13, 2, 2, 7, "8c8c9c"), 0.65f);
+            c.Line(2, 14, 11, 5, "9c7c50").Line(3, 14, 12, 5, "c8a878").Rect(11, 3, 3, 3, "b4b4c4").Rect(13, 2, 2, 7, "a0a0b0").Px(14, 2, "d8d8e4").Px(13, 8, "6c6c7c").Px(14, 7, "5c5c6c").Px(12, 5, "5c4030").Px(11, 6, "5c4030");
+            c.Rect(2, 13, 2, 2, "5c4030");
+        });
+
+        Drawn("ferry_bell", c =>
+        {
+            Part(c, l => l.Rect(7, 2, 2, 2, "8c6c2c").Poly("d8b050", (8, 3), (5, 6), (4, 12), (12, 12), (11, 6)).Rect(3, 11, 10, 2, "c89c3c"), 0.65f);
+            c.Rect(7, 2, 2, 2, "a88038").Px(8, 2, "e8c860").Poly("d8b050", (8, 4), (5, 7), (4, 12), (12, 12), (11, 7)).Rect(3, 11, 10, 2, "e0b848").Rect(3, 12, 10, 1, "a07c28");
+            c.Line(6, 6, 5, 10, "f4dc88").Line(7, 5, 6, 9, "f4dc88").Line(10, 6, 11, 10, "b08832").Rect(7, 13, 2, 2, "5c4414").Px(7, 13, "8c6c2c").Rect(4, 8, 8, 1, "b08832").Px(8, 14, "c89c3c");
+        });
+
+        Drawn("ferry_lantern", c =>
+        {
+            Part(c, l => l.Rect(4, 4, 8, 10, "4c4c5c").Line(5, 4, 8, 1, "4c4c5c").Line(11, 4, 8, 1, "4c4c5c"), 0.65f);
+            c.Rect(4, 13, 8, 2, "34343e").Rect(4, 3, 8, 2, "5c5c6c").Rect(5, 5, 6, 8, "f4e090").Rect(4, 5, 1, 8, "4c4c5c").Rect(11, 5, 1, 8, "34343e").Rect(7, 5, 2, 8, "f8c850");
+            c.Line(5, 3, 8, 0, "6c6c7c").Line(11, 3, 8, 0, "4c4c5c").Px(8, 0, "8c8c9c").Rect(7, 8, 2, 4, "f08c28").Px(8, 7, "ffd860").Px(8, 8, "ffffff").Px(5, 6, "fffcd8").Px(5, 7, "fffcd8").Rect(5, 12, 6, 1, "c88c28");
+        });
+
+        Jar("glaze", "d0dcd4", "7c5c3c", "5cb4a0", c => c.Rect(5, 7, 6, 1, "8cdcc8").Px(7, 9, "3c8c80").Px(9, 10, "8cdcc8").Px(6, 11, "3c8c80").Rect(4, 12, 8, 1, "2c6c64"));
+
+        Drawn("glazed_jug", c =>
+        {
+            Part(c, l => l.Ellipse(8, 10, 5f, 4.6f, "c88c4c").Rect(6, 3, 4, 4, "c88c4c").Line(12, 6, 14, 9, "c88c4c").Line(14, 9, 12, 12, "c88c4c"), 0.65f);
+            c.Ellipse(8, 10, 5f, 4.6f, "c88c4c").Rect(6, 3, 4, 4, "d8a060").Rect(5, 3, 6, 1, "b87c3c").Rect(6, 4, 4, 1, "5c94b8");
+            c.Ellipse(8, 9.5f, 4.6f, 2.8f, "5c94b8").Ellipse(8, 8.5f, 3.2f, 1.4f, "8cc0d8").Line(12, 6, 14, 9, "a8683c").Line(14, 9, 12, 12, "a8683c").Px(6, 8, "d8ecf4").Px(7, 8, "d8ecf4").Rect(5, 13, 6, 1, "8c5c2c");
+            c.Px(10, 11, "3c6488").Px(9, 12, "3c6488");
+        });
+
+        Drawn("painted_tile", c =>
+        {
+            Part(c, l => l.Rect(2, 2, 12, 12, "e8dcc0"), 0.65f);
+            c.Rect(2, 2, 12, 12, "d8c8a8").Rect(3, 3, 10, 10, "f4ecd8").Rect(2, 13, 12, 1, "b8a888").Rect(13, 2, 1, 12, "c8b898");
+            c.Rect(7, 4, 2, 8, "3c7c9c").Rect(4, 7, 8, 2, "3c7c9c").Rect(7, 7, 2, 2, "e8b434").Px(5, 5, "5cb4d4").Px(10, 5, "5cb4d4").Px(5, 10, "5cb4d4").Px(10, 10, "5cb4d4").Px(4, 3, "ffffff");
+        });
+
+        Drawn("celadon_bowl", c =>
+        {
+            Part(c, l => l.Ellipse(8, 9, 7f, 5f, "8cb89c").Rect(5, 13, 6, 2, "7ca88c"), 0.65f);
+            c.Rect(5, 13, 6, 2, "6c9c7c").Ellipse(8, 9, 7f, 5f, "8cb89c").Ellipse(8, 8, 6f, 3.6f, "d4ecd8").Ellipse(8, 8.6f, 4.6f, 2.4f, "a4ccb0");
+            c.Px(4, 8, "f4fcf4").Px(5, 7, "f4fcf4").Line(4, 11, 11, 12, "6c9c7c").Px(10, 7, "c4e0cc");
+        });
+
+        Drawn("celadon_vase", c =>
+        {
+            Part(c, l => l.Rect(6, 1, 4, 4, "8cb89c").Ellipse(8, 10, 5.6f, 5f, "8cb89c").Rect(5, 1, 6, 1, "8cb89c"), 0.65f);
+            c.Rect(6, 2, 4, 4, "8cb89c").Rect(5, 1, 6, 1, "a8d0b4").Ellipse(8, 10, 5.6f, 5f, "8cb89c").Rect(6, 14, 4, 1, "6c9c7c").Rect(7, 2, 1, 4, "d4ecd8");
+            c.Line(5, 9, 11, 9, "6c9c7c").Px(6, 7, "f4fcf4").Px(5, 8, "d4ecd8").Line(6, 11, 10, 11, "a8d0b4").Px(8, 6, "6c9c7c").Px(10, 12, "6c9c7c");
+        });
+
+        Drawn("keepsake_dace", c =>
+        {
+            Part(c, l => l.Line(2, 13, 10, 9, "ecdcc0").Line(2, 14, 10, 10, "ecdcc0").Rect(9, 5, 5, 6, "ecdcc0"), 0.65f);
+            c.Line(2, 13, 10, 9, "f8f0dc").Line(2, 14, 10, 10, "c8b898").Rect(10, 5, 4, 5, "f4e8d0").Rect(10, 5, 4, 1, "3c2c1c").Rect(13, 6, 1, 5, "c8b898").Rect(9, 9, 2, 2, "d8c8a8").Px(11, 6, "4c3424").Px(12, 6, "4c3424");
+            c.Px(11, 3, "b8b8c4").Px(12, 2, "d8d8e0").Px(10, 2, "9c9ca8").Px(12, 4, "9c9ca8");
+        });
+
+        Drawn("keepsake_rue", c =>
+        {
+            Part(c, l => l.Ellipse(8, 8.5f, 6.4f, 4.8f, "b8845c"), 0.65f);
+            c.Ellipse(8, 8.5f, 6.4f, 4.8f, "b8845c").Ellipse(8, 7.8f, 5.6f, 3.8f, "d4a478").Rect(1, 8, 4, 1, "b8845c").Ellipse(6, 8, 1.4f, 1.4f, "4a2c28").Ellipse(6, 7.6f, 0.8f, 0.8f, "180c20");
+            c.Line(5, 5, 10, 4, "ecc898").Px(11, 5, "ecc898").Rect(9, 11, 5, 1, "8c5c3c").Px(12, 8, "8c5c3c").Px(10, 8, "a8744c").Px(13, 10, "8c5c3c");
+        });
+
+        Dictionary<char, Rgba> ferry = Tones("4c6c8c", "2c3c4c", "d8b050");
+        string[] ferryTop = [Rb(5, 6, 2, 1), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "abbbbbbbbc")];
+        Hat("ferrymans_cap",
+            Worn(ferry, 3, [.. ferryTop, Rw(2, "LMMMMMMMMMMD"), Rw(3, "DDDDDDDDDD")], c => c.Px(8, 4, "d8b050").Px(8, 3, "f0d878")),
+            Worn(ferry, 3, [.. Side(ferryTop), Rw(2, "LMMMMMMMMMMMMD"), Rw(2, "DDDDDDDDDDDDDD")], c => c.Px(7, 4, "d8b050").Px(7, 3, "f0d878")),
+            Worn(ferry, 3, [.. ferryTop, Rw(3, "MMMMMMMMMD"), Rw(4, "DDDDDDDD")]));
+
+        Dictionary<char, Rgba> scarf = Tones("c8683c", "f4ecd8", "3c7c9c");
+        string[] scarfTop = [Rw(6, "XXxx"), Rw(5, "XxxzzX"), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "abababababab"[..10])];
+        Hat("potters_scarf",
+            Worn(scarf, 2, [.. scarfTop, Rw(3, "LMMMMMMMMD"), Rw(3, "M........D"), Rw(4, "D......D")]),
+            Worn(scarf, 2, [.. Side(scarfTop[..2]), .. Side(scarfTop[2..]), Rw(3, "LMMMMMMMMMD"), Rw(10, "MD"), Rw(11, "D")]),
+            Worn(scarf, 2, [Rw(6, "xxXX"), Rw(5, "xzzxXX"), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "abababababab"[..10]), Rw(3, "LMMMMMMMMD"), Rw(4, "MMMMMMMD"), Rw(5, "MDDDDM")]));
     }
 }

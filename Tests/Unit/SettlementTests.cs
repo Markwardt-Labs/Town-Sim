@@ -839,7 +839,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
 
     private void BuildEverything()
     {
-        game.Arrive("rowan", "marigold", "bram", "sable", "finn", "elowen", "juniper", "cassius", "hazel", "tamsin", "wren", "orrin", "samira", "ione", "lark", "odile", "teasel", "halvard", "yarrow", "pell", "ansel", "linden");
+        game.Arrive("rowan", "marigold", "bram", "sable", "finn", "elowen", "juniper", "cassius", "hazel", "tamsin", "wren", "orrin", "samira", "ione", "lark", "odile", "teasel", "halvard", "yarrow", "pell", "ansel", "linden", "dace", "rue");
 
         foreach (VillagerState villager in game.State.Villagers.Values.Where(villager => game.Services.Catalog.Villagers.First(info => info.Id == villager.Id).Island is null))
         {

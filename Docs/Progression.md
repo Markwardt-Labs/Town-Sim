@@ -8,7 +8,7 @@ How a campaign opens up, from the first tent to the last unlock: what gates each
 2. **Settle.** Recruit villagers from the board as the neighbors before them move in, and feed them. Villagers teach recipes, sell goods, open areas and raise the settlement's tier.
 3. **Open the valley.** Villagers clear obstacles, each opening an area with its own resources, creatures and villager.
 4. **Go deeper.** The mine, the barrow and the Undervault give the materials for great works, which in turn open the sky, vehicles and automation. Ships built on the coast sail to far islands, and shafts open strata of the mine far below, each giving a finer material than the last.
-5. **Fill the town.** Twenty-two villagers, finer homes, every building, friendship, festivals and achievements.
+5. **Fill the town.** Twenty-four villagers, finer homes, every building, friendship, festivals and achievements.
 
 ## First steps (the mission list, in order)
 
@@ -42,7 +42,7 @@ A step completes once its counter has reached its target, whatever order things 
 | 24 | Refit the ships twice | Ships at refit level 2 | |
 | 25 | Claim five bounties | 5 bounties claimed | |
 | 26 | Go out with five neighbors | 5 neighbors taken out | |
-| 27 | A home for everyone | 22 residents | |
+| 27 | A home for everyone | 24 residents | |
 
 ## Tabs and menus
 
@@ -95,6 +95,8 @@ Until Marigold lives here nothing needs a crop: the first neighbors' supplies ar
 | Lark | 3 | Juniper | The tavern built | Songs |
 | Ansel | 3 | Halvard | An island reached by ship | Charts, trail maps, the compass, the spyglass and the valley atlas |
 | Linden | 2 | Tamsin | 3 honeys gathered | Beeswax, candles, mead, propolis salve and bee bread |
+| Dace | 3 | Finn | The sloop launched | Tarred rope, oars, boat hooks, ferry bells and ferry lanterns |
+| Rue | 2 | Orrin | The market square built | Glaze, jugs, painted tiles, celadon bowls and vases |
 
 ### What a villager asks, and what they teach
 
@@ -128,8 +130,8 @@ What each tier holds, in the order it is worked through:
 | Tier | Areas | Villagers | Buildings and upgrades | Great works and vehicles |
 | --- | --- | --- | --- | --- |
 | 1 Camp | The river, the mine, the forest, the marsh | Rowan, Marigold, Pell, Bram, Hazel, Elowen, Sable, Finn | Cabin, well, coop, the cottage level | |
-| 2 Worked | The coast, then the highlands | Tamsin, Orrin, Juniper, Wren, Cassius, Linden | Farmhouse, tavern, barn, market, greenhouse, slime hutch, workshop, the house level | |
-| 3 Fine | The dunes, then the steaming hollow; Gannet Head, then Gull Isle; the barrow; the ruins; Corsair Cove by sloop | Samira, Yarrow, Halvard, Lark, Odile, Teasel, Ansel | Stable, the villa level | Aether lamps |
+| 2 Worked | The coast, then the highlands | Tamsin, Orrin, Juniper, Wren, Cassius, Linden, Rue | Farmhouse, tavern, barn, market, greenhouse, slime hutch, workshop, the house level | |
+| 3 Fine | The dunes, then the steaming hollow; Gannet Head, then Gull Isle; the barrow; the ruins; Corsair Cove by sloop | Samira, Yarrow, Halvard, Lark, Odile, Teasel, Ansel, Dace | Stable, the villa level | Aether lamps |
 | 4 Tempered | The volcano, Frostpeak; Mangrove Reach by brigantine | Ione | Manor | Steam drill, foundry, pump, boiler house; velocipede, tractor, strider |
 | 5 Rare | Skyholm; the Cinder Isles by galleon; the Ember Depths below the mine's floor 20 | | | Clockwork tower, the Skylark; gyrocopter |
 | 6 Deep | The Glacier Floes by icebreaker; the Rime Deeps from floor 30 and the Abyss from floor 40 | | | Deep lift, harbor office |
@@ -380,3 +382,9 @@ Done in order down each villager's list. A favor marked "after" waits for the on
 | Linden | Fixings for a cottage | sap x6 | Linden's cottage |
 | Linden | Fixings for a house (once the home is a cottage) | sunflower x4, plank x10 | Linden's house |
 | Linden | Fixings for a villa (once the home is a house) | honey cake x2, beam x6 | Linden's villa |
+| Dace | Fixings for a cottage | rope x8 | Dace's cottage |
+| Dace | Fixings for a house (once the home is a cottage) | sea salt x4, plank x14 | Dace's house |
+| Dace | Fixings for a villa (once the home is a house) | chowder x2, hardwood x8 | Dace's villa |
+| Rue | Fixings for a cottage | clay x12 | Rue's cottage |
+| Rue | Fixings for a house (once the home is a cottage) | kaolin x6, brick x12 | Rue's house |
+| Rue | Fixings for a villa (once the home is a house) | tea set x2, slab x6 | Rue's villa |

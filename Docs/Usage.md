@@ -26,7 +26,7 @@ You begin on day 1 of spring with a tent, an axe and a pickaxe, and nothing else
 3. Put up a home for the neighbor you want first: press their flyer on the board. It closes the page and holds the home's construction area on the tile under the mouse (just ahead of you on a gamepad), as for any building, and **E** or a click puts it down where it is free; you then bring everything to its sign: the materials for the tent and the supplies the neighbor asks for, which for the first neighbors (Rowan, Marigold and Pell) are wood, fiber and 4 blackberries, from bushes (picked by hand once a day, or cut with the axe) and from briars that come up in the square every day. Their large flyer gives way to a notice list once the area is placed.
 4. They move into their tent the next morning, and the **People** and **Calendar** tabs appear (the **Map** tab comes with the first obstacle cleared), and the board gains its **Tasks** tab. Keep recruiting and keep your neighbors fed. Each neighbor who moves in has tasks on the board, and finishing the right one, then talking to them about it, brings others (Pell and Bram after Rowan, Hazel and Elowen after Marigold, and so on). Some villagers then wait on something to happen before they will move in, such as a road opened or a mine floor reached, which their notice on the board says.
 5. Farming starts with **Marigold**: once she lives here she shows the hoe and the watering can in her first talk (then make them at the workbench in front of your tent), and her 12 parsnip seeds are at her door. Plant 6 in tilled soil and water them, then harvest 6 parsnips (they ripen in three days of watering). Until she comes no one asks for a crop: the other neighbors from Rowan's and Pell's lines ask for berries, where those from Marigold's line ask for bread.
-6. Later steps ask for 3 neighbors living here, a first better home, 30 meals given, the tavern built, twelve neighbors, the market square opened, five finer homes, and finally all twenty-two neighbors.
+6. Later steps ask for 3 neighbors living here, a first better home, 30 meals given, the tavern built, twelve neighbors, the market square opened, five finer homes, and finally all twenty-four neighbors.
 
 Nothing is listed before you have found it. A crafting station lists a recipe once you have held everything it takes (and, for the ones a neighbor teaches, once they live here and have shown it in an event); the journal grows a section for a record only once it has an entry, and lists only the achievements you have earned; neighbors who have not moved in appear nowhere but on the message board, and only once the neighbors who come before them live here.
 
@@ -935,6 +935,8 @@ Villagers live by the parts of the day. Each has a place or two for the morning,
 | Yarrow, bathhouse keeper | Winter 12 | On the board once Orrin lives here; moves in once the steaming rockfall is cleared | The bathhouse shop in the Steaming Hollow, steam cookers, bath tubs, bamboo screens, wooden buckets, the bamboo hat and yuzu tea |
 | Ansel, cartographer | Spring 26 | On the board once Halvard lives here; moves in once any far island has been reached | Parchment, trail maps, pocket compasses, brass spyglasses and the valley atlas |
 | Linden, beekeeper | Summer 15 | On the board once Tamsin lives here; moves in once 3 honeys have been gathered from bee houses | Beeswax, beeswax candles, honey mead, propolis salve and bee bread |
+| Dace, ferryman | Winter 14 | On the board once Finn lives here; moves in once the sloop has been launched | Tarred rope, ash oars, boat hooks, ferry bells and ferry lanterns |
+| Rue, potter | Fall 24 | On the board once Orrin lives here; moves in once the market square has been built | Pottery glaze, glazed jugs, painted tiles, celadon bowls and celadon vases |
 
 Every villager has scenes, short cinematic events in which they and the players walk, make gestures and speak. The first talk after they move in is their **introduction**, told to everyone present, and the end of each of their favors is a scene of its own, which is how their story unfolds; a better home gives another scene to show new recipes. Each step in knowing a villager, and each level in a **personal task**, is a scene for that player alone. Farmers never speak in a scene: they gather round, turn to face whoever talks, and answer with gestures. A villager mentions what they teach or what a favor opens in a few general words rather than listing it, and a small notice at the top of the screen names the kind ("Wood Recipes Learned", "Song Learned", "New Building Available"). A line waits for a click anywhere (or E, Space or A), and its panel is a small one; gestures and walks are kept for where the words call for them, not between every line. Where a villager asks something, the answers on offer are gestures (wave, heart, laugh, look out, dance) and the farmer makes the one chosen, which warms the villager more or less. A scene needs everyone awake to be near the villager, and no other can start while one is running.
 
@@ -1031,6 +1033,8 @@ A villager who is a good friend or better will do you a favor. Talk to them and 
 | Yarrow | Draws you a bath, so you set off glowing; 8 mineral salts; 2 yuzu teas |
 | Ansel | 2 trail maps; makes your weapons hit harder until the day ends; 3 lodestones |
 | Linden | Brings every working machine a day further on; 3 honey; restores your health and energy |
+| Dace | 4 tarred ropes; restores your health and energy; 5 smelt |
+| Rue | A tea set; waters all tilled soil; 12 kaolin |
 | Mags | 6 ship biscuits; 12 rope; 2 salt cod |
 | Tobias | Restores your health and energy; 2 fever teas; 2 honey linctus |
 | Isolde | Makes your weapons hit harder until the day ends; 2 doubloons; 1 sea chart |
@@ -1056,8 +1060,8 @@ A villager who is a good friend or better will come out with you for the day. Ta
 | Tamsin | Empties finished machines into your pack |
 | Juniper | Gives back 70 energy when you drop below a quarter, twice a day |
 | Rowan | 4 more wood from each tree you fell |
-| Orrin | 1 more from each rock you break |
-| Finn | Fish bite sooner |
+| Orrin, Rue | 1 more from each rock you break |
+| Finn, Dace | Fish bite sooner |
 | Cassius, Ione | Practice counts for a quarter more |
 | Lark | Hums a nearby monster to sleep for a moment, now and then, though not a great one |
 | Odile | A brew you drink lasts until the day ends |
@@ -1420,6 +1424,8 @@ From 28 days old a child helps out: the morning after anyone has played with the
 | Yarrow | 2 mineral salts, yuzu or steam ferns; 2 onsen eggs; 2 pool plants or fish |
 | Ansel | 12 parchment; 2 lodestones; a brass spyglass |
 | Linden | 5 honey; 3 beeswax candles; 3 lavender honeys |
+| Dace | 75g; 2 driftwood, river shells or clay; smelt, most mornings |
+| Rue | A clay pot, most mornings; 4 clay; 90g |
 | Pell | A shell or sea glass; 65g; 2 orchard finds |
 | Orrin | 10 stone; 4 granite; a geode, one morning in four |
 | Soot | 2 sulfur, coal or obsidian; 2 sulfur; an ember shard, one morning in four |

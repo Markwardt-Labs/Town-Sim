@@ -286,6 +286,8 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
             "yarrow" => world.Cleared.Contains("hollowfall"),
             "ansel" => world.Total("islands") >= 1,
             "linden" => world.Total("honeyed") >= 3,
+            "dace" => world.Cleared.Contains("sloop"),
+            "rue" => world.Projects.Contains("market"),
             _ => context.Catalog.Villager(villager)?.Island is not null && world.Total("resident_" + villager) > 0,
         };
     }
