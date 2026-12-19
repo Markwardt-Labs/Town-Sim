@@ -32,7 +32,7 @@ internal sealed class Quarry(ISkills skills, ILibrary library) : IQuarry
 
         // The companion's one extra comes out of the vein for ore, and out of the stone otherwise.
         Gather(context, "stone", context.Random.Next(1, 4) + (rock.Kind != ObjectKind.Ore ? (guided ? 1 : 0) + gleam : 0)
-            + (context.State.World.Books.Contains("quarry") && context.Random.Next(4) == 0 ? 1 : 0), map, x, y);
+            + (context.Fortune(BookEffect.Stone) ? 1 : 0), map, x, y);
         library.Seek(context, player, rock.Kind == ObjectKind.Ore ? "surgeon" : "quarry");
 
         if (rock.Kind == ObjectKind.Ore)
@@ -121,11 +121,12 @@ internal sealed class Quarry(ISkills skills, ILibrary library) : IQuarry
         }
 
         string find = finds[index];
-        int count = find.EndsWith("_ore", StringComparison.Ordinal) || find == "coal" ? context.Random.Next(3, 8) : 1;
+        int count = (find.EndsWith("_ore", StringComparison.Ordinal) || find == "coal" ? context.Random.Next(3, 8) : 1) * (context.Fortune(BookEffect.Geodes) ? 2 : 1);
         context.State.World.Money -= 25;
         player.Inventory.Remove("geode");
         context.Give(player, find, count);
         context.State.World.Count("geodes");
+        library.Seek(context, player, "geodes");
         context.Toast(player.Id, $"Inside the geode: {context.Catalog.Items[find].Name.ToLowerInvariant()}{(count > 1 ? " x" + count : "")}!");
         context.Sound("mine", player.Map, player.X, player.Y);
     }

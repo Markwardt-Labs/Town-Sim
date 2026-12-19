@@ -123,7 +123,7 @@ internal sealed class Neighbors : INeighbors
 
     private bool Encore(ISimContext context, PlayerState player)
     {
-        List<string> played = [.. player.Sung.Where(song => song.Value == context.State.World.Day && song.Key != "rain").Select(song => song.Key)];
+        List<string> played = [.. player.Sung.Where(song => song.Value == context.State.World.Day && !context.Catalog.Songs.Any(known => known.Id == song.Key && known.Kind is SongEffect.Rain or SongEffect.Clear)).Select(song => song.Key)];
 
         foreach (string song in played)
         {

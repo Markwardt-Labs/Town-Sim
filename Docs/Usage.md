@@ -528,18 +528,18 @@ Fighting is meant to be neither a chore nor a test of nerves: nothing is timed a
 - Played with scripted fighters against the real rules (the balance tests keep this true), the feel is: with the starting sword a slime, bat or crab costs a little health and a boar a good deal, while three boars at once knock a careless player down but not one who eats or backs away; with an iron sword, combat level 5 and leather boots ordinary monsters cost a few per cent of your health and groups still bite; in the best gear ordinary monsters fall in one to three blows, and only groups of the tougher kinds, deep mine floors and the great bosses still hurt. A boss wants preparation, not just courage: a farmer in iron gear with food beats the golem, yeti, reef shark and lava salamander alone, and the cave wyrm and the Barrow King want better.
 
 
-The mine goes down floor by floor: breaking rocks uncovers ladders. Copper is found on every floor, iron from floor 4, gold from floor 8 and crystal from floor 10. Rocks sometimes hide gems, more often deeper down: emeralds from floor 4, rubies from 8, diamonds from 10. Entering again starts at the last multiple of five the settlement has reached. Floors 5, 10, 15 and so on hold a treasure chest, which is full again a week after it is opened. Skeletons first appear on floor 3, ember slimes join them on floor 11 and, with deep shades, spiders and ghosts, make up the floors from 13; from floor 20 magma slimes and cinder bats come too and a floor holds ten monsters instead of eight. Below floor 10 the rock changes and gold and crystal are plentiful, and every monster grows 3% sturdier and hits 2% harder for each floor below the tenth, so a floor 30 monster has 60% more health and hits 40% harder than its kin on floor 10, and one on floor 60 has 150% more and hits twice as hard. The harder floors are a slope, not a wall. A cave wyrm lairs on floor 15, 30 and every fifteenth floor, and returns a week after it falls.
+The mine goes down floor by floor: breaking rocks uncovers ladders. Copper is found on every floor, iron from floor 4, gold from floor 8 and crystal from floor 10. Rocks sometimes hide gems, more often deeper down: emeralds from floor 4, rubies from 8, diamonds from 10. Entering again starts at the last multiple of five the settlement has reached. Floors 5, 10, 15 and so on hold a treasure chest, which is full again a week after it is opened. Floors 1 and 2 hold slimes and bats with now and then a sand skipper, floors 3 to 5 add skeletons and stag beetles, floors 6 and 7 spiders and reed pipers, floors 8 and 9 wisps and dune jackals, floor 10 ghosts and a cliff lynx, floors 11 and 12 ember slimes and steam newts, and floors 13 to 19 shades, ghosts, spiders and embers with mountain rams (and from floor 17 icicle stags); from floor 20 magma slimes and cinder bats come too and a floor holds ten monsters instead of eight. Below floor 10 the rock changes and gold and crystal are plentiful, and every monster grows 3% sturdier and hits 2% harder for each floor below the tenth, so a floor 30 monster has 60% more health and hits 40% harder than its kin on floor 10, and one on floor 60 has 150% more and hits twice as hard. The harder floors are a slope, not a wall. A cave wyrm lairs on floor 15, 30 and every fifteenth floor, and returns a week after it falls.
 
 Geodes turn up when rocks and ore are broken in the highlands, on Frostpeak, on the volcano, on the reef and from mine floor 6 down. Hold one and interact with Orrin to have it cracked for 25g: inside is a gem, ore, coal, crystal or a relic. Orrin takes a held geode to crack, never as a gift.
 
 Some floors, from the second down and never a fifth one, are not like the others, and which they are changes with the day:
 
-- A **mushroom grotto** is thick with wild mushrooms and glowcaps, with less rock.
-- An **old fossil bed** has patches to dig with the hoe.
-- A **crawling floor** (from floor 3) is full of monsters. No rock hides its ladder until all of them are gone, and then a chest and a ladder appear by the way in.
-- A **flooded gallery** (from floor 3) is broken up by pools, never so as to wall anything off, with a few glowcaps at the damp edges.
-- A **clockwork floor** (from floor 4) is where the Aurel's works break through the rock: veins of cogs that the pickaxe turns into brass cogs and now and then a coil spring, scrap heaps to break open for parts, and cog beetles.
-- A **crystal hollow** (from floor 6) is full of crystal.
+- A **mushroom grotto** is thick with wild mushrooms and glowcaps, with less rock, and mosquitoes (reed pipers from floor 10).
+- An **old fossil bed** has patches to dig with the hoe, and dune jackals about the bones (barrow mummies from floor 13).
+- A **crawling floor** (from floor 3) is full of monsters, with scarab swarms among them. No rock hides its ladder until all of them are gone, and then a chest and a ladder appear by the way in.
+- A **flooded gallery** (from floor 3) is broken up by pools, never so as to wall anything off, with a few glowcaps at the damp edges and shore crabs about them (spine urchins and lantern eels from floor 10).
+- A **clockwork floor** (from floor 4) is where the Aurel's works break through the rock: veins of cogs that the pickaxe turns into brass cogs and now and then a coil spring, scrap heaps to break open for parts, and cog beetles with boiler sprites (brass sentries from floor 10).
+- A **crystal hollow** (from floor 6) is full of crystal, with wisps about it (and urn spirits from floor 10).
 
 From floor 4, about one floor in four (never a crawling one) has a **mimic** on it: a chest that is not a chest, which now and then opens an eye. It springs when someone comes near or strikes it, and beaten it may leave bars and gems.
 
@@ -964,7 +964,7 @@ A neighbor who has been found carries a star bubble for the rest of the day. The
 
 ## Songs
 
-Lark teaches songs in the personal event after each personal task done for her, as her levels allow; once taught, a song is known to everyone. Play a learned song with N, from the journal or with **Play a song** while talking to Lark. Each can be played once a day by each player, and one with nothing to work on is kept for later.
+Lark, Finn, Bram, Elowen and Marigold teach songs in the personal event after each personal task done for them, as their levels allow; once taught, a song is known to everyone. Play a learned song with N, from the journal or with **Play a song** while talking to a teacher. Each can be played once a day by each player, and one with nothing to work on is kept for later.
 
 | Song | Level | What it does |
 | --- | --- | --- |
@@ -974,6 +974,11 @@ Lark teaches songs in the personal event after each personal task done for her, 
 | Cradle Lullaby | Friend | Monsters within six tiles doze for 8 seconds, the great ones for 3 |
 | Herding Call | Good friend | On the farm or inside the coop or barn, pets every animal not yet petted, and the pets there |
 | Rain Song | Close friend | Brings rain tomorrow, unless tomorrow is in winter |
+| Weir Chantey (Finn) | Friend | The fish put up less of a fight until the end of this part of the day and the next |
+| Pickaxe Polka (Bram) | Friend | Rock breaks faster and gives up more until the end of this part of the day and the next |
+| Mender's Air (Elowen) | Good friend | Restores 30 health to you and every farmer within six tiles who is hurt |
+| Fair Weather Tune (Marigold) | Good friend | Makes tomorrow clear, unless it already is |
+| Neighbors' Round (Lark) | Close friend | Every neighbor within six tiles warms to you a little |
 
 ## Brewing
 
@@ -1274,7 +1279,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 
 ## Lost books
 
-Twelve books of the valley's old library are scattered through its work, and each one found helps every player from then on, without being carried or read. Each turns up after enough of its own kind of work by anyone, a number that differs from world to world but never runs on bad luck. The journal lists the library, with what each found book does and a hint for where the rest lie.
+Twenty books of the valley's old library are scattered through its work, and each one found helps every player from then on, without being carried or read. Each turns up after enough of its own kind of work by anyone, a number that differs from world to world but never runs on bad luck. The journal lists the library, with what each found book does and a hint for where the rest lie.
 
 | Book | Turns up while | Found, it gives |
 | --- | --- | --- |
@@ -1290,6 +1295,14 @@ Twelve books of the valley's old library are scattered through its work, and eac
 | On Sleeping Well | opening treasure chests | 15 more energy |
 | The Keeper's Handbook | gathering animal goods | one time in ten, twice as much |
 | The Tinker's Manual | taking goods from machines | one time in ten, one more (never from a fish pond) |
+| The Sower's Primer | planting seeds | farming practice a tenth quicker, rounded up |
+| A Lamp for Deep Places | going down a mine ladder | mining practice a tenth quicker, rounded up |
+| Salt and Patience | eating meals | cooking practice a tenth quicker, rounded up |
+| The Unhurried Garden | watering crops | one time in twelve, a watered crop grows an extra day overnight |
+| On the Cracking of Geodes | cracking geodes | one time in five, a geode holds two of its find |
+| Wrecks and Where They Lie | landing sunken chests | 5 more in a hundred bites snag a chest |
+| A Primer of Small Courtesies | giving presents | presents warm a neighbor a tenth more |
+| Notes on a Contented Barn | petting farm animals | a petting makes the animal 5 fonder |
 
 ## Achievements
 

@@ -42,6 +42,7 @@ internal sealed class GeodeTests(Node testScene) : TestClass(testScene)
 
         for (int crack = 0; crack < 39; crack++)
         {
+            game.World.Books.Clear();
             List<ItemStack?> pack = player.Inventory;
             player.Inventory = [new ItemStack { Item = "geode", Count = 1 }, .. Enumerable.Repeat<ItemStack?>(null, 35)];
 

@@ -17,4 +17,13 @@ internal sealed record SongInfo
 
     /// <summary>Gets what playing it does, for the song page.</summary>
     public required string Effect { get; init; }
+
+    /// <summary>Gets what playing it does, read by the rules.</summary>
+    public required SongEffect Kind { get; init; }
+
+    /// <summary>Gets how much it does, in the unit the effect uses, if it needs one.</summary>
+    public int Amount { get; init; }
+
+    /// <summary>Gets the boost a boosting song gives.</summary>
+    public BuffKind Buff { get; init; }
 }

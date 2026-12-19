@@ -363,8 +363,8 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets the villagers they have hit with a snowball today, each of whom warms to it once.</summary>
     public HashSet<string> Pelted { get; set; } = [];
 
-    /// <summary>Gets or sets a value indicating whether the library's atlas quickens their walk.</summary>
-    public bool Strider { get; set; }
+    /// <summary>Gets or sets how much faster the library's books make their walk.</summary>
+    public float Stride { get; set; }
 
     /// <summary>Gets or sets the arena rewards already handed to them, each of which is given once.</summary>
     public HashSet<string> Honors { get; set; } = [];
@@ -455,11 +455,11 @@ internal sealed class PlayerState : IPlaced
 
     /// <summary>Tells how much good food does this farmer: a botanist gets twice the good of wild food, and a chef a quarter more of any meal.</summary>
     /// <param name="food">What is eaten.</param>
-    /// <param name="world">The settlement, whose cookery book helps with meals.</param>
+    /// <param name="cookery">What the library's books add to the good a meal does, in percent.</param>
     /// <returns>The share of its energy and health that is got, in percent.</returns>
-    public int Relish(ItemInfo food, WorldFacts world)
+    public int Relish(ItemInfo food, int cookery)
         => (food.Kind == ItemKind.Forage && Perks.Contains("botanist") ? 200 : food.Kind == ItemKind.Food && Perks.Contains("chef") ? 125 : 100)
-            + (food.Kind == ItemKind.Food && world.Books.Contains("cookery") ? 10 : 0);
+            + (food.Kind == ItemKind.Food ? cookery : 0);
 
     /// <summary>Tells how far a skill has come from its level toward the next.</summary>
     /// <param name="skill">The skill.</param>
@@ -489,7 +489,7 @@ internal sealed class PlayerState : IPlaced
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
         // Water drags at every step, which flippers more than make up for, and a pearl ring or gillwater makes up for in part.
-        => Afloat ? (Strider ? 4.5f : 4.2f) : (Mounted ? Driving switch { "velocipede" => 11f, "tractor" => 5f, "strider" => 4.5f, "gyrocopter" => 10f, _ => 8f } : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "leviathan_ring" ? 5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + Hurry + (Ring == "emerald_ring" ? 0.8f : 0) + (Strider ? 0.3f : 0) + (Mellow(minutes) ? 0.6f : 0)
+        => Afloat ? (4.2f + Stride) : (Mounted ? Driving switch { "velocipede" => 11f, "tractor" => 5f, "strider" => 4.5f, "gyrocopter" => 10f, _ => 8f } : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "leviathan_ring" ? 5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + Hurry + (Ring == "emerald_ring" ? 0.8f : 0) + Stride + (Mellow(minutes) ? 0.6f : 0)
             + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, "sea_boots" => 0.5f, "piston_boots" => 0.8f, "hoarfang_boots" => 0.7f, _ => 0f };
 
     /// <summary>Gets the coat or paint this farmer has on a ride.</summary>

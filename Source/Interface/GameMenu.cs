@@ -1114,7 +1114,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             if (info.Energy + info.Health > 0)
             {
-                int percent = self.Relish(info, state.World);
+                int percent = self.Relish(info, services.Catalog.Lore(state.World, BookEffect.Meals));
                 Note(text, $"+{info.Energy * percent / 100} energy, +{info.Health * percent / 100} health", 7, services.Ui.Good, 240);
             }
 

@@ -13,11 +13,10 @@ internal interface ISongs
 /// <inheritdoc />
 internal sealed class Songs(IActions actions) : ISongs
 {
-    private readonly int furrowReach = 5;
     private readonly float lullReach = 6;
-    private readonly float lull = 8;
     private readonly float heavyLull = 3;
-    private readonly Dictionary<string, float> lengths = new() { ["homeward"] = 1.8f, ["strider"] = 1.3f, ["furrow"] = 1.6f, ["lullaby"] = 3.1f, ["herding"] = 1.7f, ["rain"] = 2.2f };
+    private readonly float earshot = 6;
+    private readonly Dictionary<string, float> lengths = new() { ["homeward"] = 1.8f, ["strider"] = 1.3f, ["furrow"] = 1.6f, ["lullaby"] = 3.1f, ["herding"] = 1.7f, ["rain"] = 2.2f, ["chantey"] = 1.9f, ["polka"] = 1.4f, ["mender"] = 2.4f, ["fair"] = 2f, ["round"] = 1.8f };
 
     /// <inheritdoc />
     public void Play(ISimContext context, PlayerState player, string song)
@@ -50,7 +49,7 @@ internal sealed class Songs(IActions actions) : ISongs
         (string map, float x, float y) = (player.Map, player.X, player.Y);
 
         // A song with nothing to work on is kept for later.
-        if (Perform(context, player, info.Id) is { } refusal)
+        if (Perform(context, player, info) is { } refusal)
         {
             context.Toast(player.Id, refusal);
             return;
@@ -71,15 +70,19 @@ internal sealed class Songs(IActions actions) : ISongs
     }
 
     // Does what the song does, or says why it would do nothing.
-    private string? Perform(ISimContext context, PlayerState player, string song)
-        => song switch
+    private string? Perform(ISimContext context, PlayerState player, SongInfo song)
+        => song.Kind switch
         {
-            "homeward" => Homeward(context, player),
-            "strider" => Stride(context, player),
-            "furrow" => Furrow(context, player),
-            "lullaby" => Lull(context, player),
-            "herding" => Herd(context, player),
-            "rain" => Rain(context),
+            SongEffect.Homeward => Homeward(context, player),
+            SongEffect.Stride => Stride(context, player),
+            SongEffect.Furrow => Furrow(context, player, song.Amount),
+            SongEffect.Lull => Lull(context, player, song.Amount),
+            SongEffect.Herd => Herd(context, player, song.Amount),
+            SongEffect.Rain => Rain(context),
+            SongEffect.Clear => Clear(context),
+            SongEffect.Boost => Boost(context, player, song.Buff),
+            SongEffect.Mend => Mend(context, player, song.Amount),
+            SongEffect.Cheer => Cheer(context, player, song.Amount),
             _ => "Nothing comes of it.",
         };
 
@@ -111,14 +114,14 @@ internal sealed class Songs(IActions actions) : ISongs
         return null;
     }
 
-    private string? Furrow(ISimContext context, PlayerState player)
+    private string? Furrow(ISimContext context, PlayerState player, int reach)
     {
         MapState map = context.State.Maps[player.Map];
         Cell here = map.Underfoot(player.X, player.Y);
         List<Cell> dry = [.. map.Soil
             .Where(pair => pair.Value is { Crop: not null, Watered: false })
             .Select(pair => map.CellAt(pair.Key))
-            .Where(cell => Math.Abs(cell.X - here.X) <= furrowReach && Math.Abs(cell.Y - here.Y) <= furrowReach)];
+            .Where(cell => Math.Abs(cell.X - here.X) <= reach && Math.Abs(cell.Y - here.Y) <= reach)];
 
         foreach (Cell cell in dry)
         {
@@ -130,7 +133,7 @@ internal sealed class Songs(IActions actions) : ISongs
         return dry.Count > 0 ? null : "No thirsty crop is near enough to hear it.";
     }
 
-    private string? Lull(ISimContext context, PlayerState player)
+    private string? Lull(ISimContext context, PlayerState player, int seconds)
     {
         List<EnemyState> near = [.. context.State.Enemies.Where(enemy => enemy.Map == player.Map
             && ((enemy.X - player.X) * (enemy.X - player.X)) + ((enemy.Y - player.Y) * (enemy.Y - player.Y)) <= lullReach * lullReach)];
@@ -138,7 +141,7 @@ internal sealed class Songs(IActions actions) : ISongs
         foreach (EnemyState enemy in near)
         {
             // What lies in wait is as still as it can be already, and is not to be woken into an ordinary doze.
-            enemy.Dozing = enemy.Disguised ? enemy.Dozing : context.Catalog.Enemies[enemy.Kind].IsHeavy ? heavyLull : lull;
+            enemy.Dozing = enemy.Disguised ? enemy.Dozing : context.Catalog.Enemies[enemy.Kind].IsHeavy ? heavyLull : seconds;
             (enemy.PushX, enemy.PushY) = (0, 0);
             context.Effect("note", enemy.Map, enemy.X, enemy.Y - 0.8f);
         }
@@ -146,7 +149,7 @@ internal sealed class Songs(IActions actions) : ISongs
         return near.Count > 0 ? null : "There is nothing here to sing to sleep.";
     }
 
-    private string? Herd(ISimContext context, PlayerState player)
+    private string? Herd(ISimContext context, PlayerState player, int fondness)
     {
         if (context.State.AreaOf(player) is not ("settlement" or "coop" or "barn"))
         {
@@ -158,7 +161,7 @@ internal sealed class Songs(IActions actions) : ISongs
         foreach (AnimalState animal in context.State.Animals.Where(animal => !animal.Petted))
         {
             animal.Petted = true;
-            animal.Affection = Math.Min(200, animal.Affection + 10);
+            animal.Affection = Math.Min(200, animal.Affection + fondness);
             context.Effect("heart", animal.Map, animal.X, animal.Y - 1);
             heard = true;
         }
@@ -166,7 +169,7 @@ internal sealed class Songs(IActions actions) : ISongs
         foreach (PetState pet in context.State.Pets.Where(pet => !pet.Petted && pet.Map == player.Map))
         {
             pet.Petted = true;
-            pet.Affection = Math.Min(200, pet.Affection + 10);
+            pet.Affection = Math.Min(200, pet.Affection + fondness);
             context.Effect("heart", player.Map, pet.X, pet.Y - 1);
             heard = true;
         }
@@ -206,5 +209,76 @@ internal sealed class Songs(IActions actions) : ISongs
 
         context.Announce("A song goes up, and the clouds gather for tomorrow.");
         return null;
+    }
+    private string? Clear(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+
+        if (world.Forecast == Weather.Sunny)
+        {
+            return "The sky is clear already.";
+        }
+
+        // A bell or another song has had the day's answer, and a song does not overrule it.
+        if (world.ForecastSung == world.Day)
+        {
+            return "The sky has been asked once today.";
+        }
+
+        world.Forecast = Weather.Sunny;
+        world.ForecastSung = world.Day;
+
+        if (!world.SkyTomorrow.Suits((Season)(world.Day / 28 % 4), world.Weather, world.Forecast))
+        {
+            world.SkyTomorrow = SkyEvent.None;
+        }
+
+        context.Announce("A song goes up, and the clouds drift off for tomorrow.");
+        return null;
+    }
+
+    private string? Boost(ISimContext context, PlayerState player, BuffKind buff)
+    {
+        int ends = context.State.Phase.BoostEnds;
+        BuffKind active = player.ActiveBuff(context.State.Minutes);
+
+        // One meal's boost at a time: a song neither replaces another kind nor adds to one that already lasts as long.
+        if (active != BuffKind.None && (active != buff || player.BuffUntil >= ends))
+        {
+            return "A boost is working in you already.";
+        }
+
+        player.Buff = buff;
+        player.BuffUntil = ends;
+        return null;
+    }
+
+    private string? Mend(ISimContext context, PlayerState player, int health)
+    {
+        List<PlayerState> hurt = [.. context.State.Players.Values.Where(other => other.Map == player.Map && other.Activity != PlayerActivity.Downed && other.Health < other.MaxHealth
+            && ((other.X - player.X) * (other.X - player.X)) + ((other.Y - player.Y) * (other.Y - player.Y)) <= earshot * earshot)];
+
+        foreach (PlayerState other in hurt)
+        {
+            other.Health = Math.Min(other.MaxHealth, other.Health + health);
+            context.Effect("mend", other.Map, other.X, other.Y - 1.6f, health);
+        }
+
+        return hurt.Count > 0 ? null : "Nobody here is hurt.";
+    }
+
+    private string? Cheer(ISimContext context, PlayerState player, int regard)
+    {
+        List<VillagerState> near = [.. context.State.Villagers.Values.Where(villager => villager.Arrived && villager.Map == player.Map
+            && ((villager.X - player.X) * (villager.X - player.X)) + ((villager.Y - player.Y) * (villager.Y - player.Y)) <= earshot * earshot)];
+
+        foreach (VillagerState villager in near)
+        {
+            Relationship bond = player.Relationship(villager.Id);
+            bond.Points = Math.Clamp(bond.Points + regard, 0, 2500);
+            context.Effect("heart", villager.Map, villager.X, villager.Y - 1.4f);
+        }
+
+        return near.Count > 0 ? null : "There is nobody near enough to hear it.";
     }
 }

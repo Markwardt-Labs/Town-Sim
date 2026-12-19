@@ -42,6 +42,11 @@ internal sealed class Skills : ISkills
             points += Math.Max(1, points / 4);
         }
 
+        if (points > 0)
+        {
+            points += ((points * context.Catalog.Lore(context.State.World, BookEffect.Practice, skill)) + 99) / 100;
+        }
+
         int before = player.Level(skill);
         player.Practice[skill] = player.Practice.GetValueOrDefault(skill) + Math.Max(0, points);
         int level = player.Level(skill);
@@ -89,10 +94,10 @@ internal sealed class Skills : ISkills
     public void Refit(ISimContext context, PlayerState player)
     {
         HashSet<string> boons = context.State.World.Boons;
-        HashSet<string> books = context.State.World.Books;
-        player.Strider = books.Contains("atlas");
-        int health = 100 + (books.Contains("surgeon") ? 10 : 0) + (player.Level(SkillKind.Combat) * 5) + (player.Perks.Contains("guardian") ? 30 : 0) + (boons.Contains("heart") ? 30 : 0) + (player.Petals.Count * 5);
-        int energy = 220 + (books.Contains("rest") ? 15 : 0) + (boons.Contains("sun") ? 30 : 0) + (player.Petals.Count * 12);
+        WorldFacts world = context.State.World;
+        player.Stride = context.Catalog.Lore(world, BookEffect.Stride) / 10f;
+        int health = 100 + context.Catalog.Lore(world, BookEffect.Health) + (player.Level(SkillKind.Combat) * 5) + (player.Perks.Contains("guardian") ? 30 : 0) + (boons.Contains("heart") ? 30 : 0) + (player.Petals.Count * 5);
+        int energy = 220 + context.Catalog.Lore(world, BookEffect.Energy) + (boons.Contains("sun") ? 30 : 0) + (player.Petals.Count * 12);
 
         // What is gained is there to use at once, though not by someone who is down.
         if (player.Activity != PlayerActivity.Downed)

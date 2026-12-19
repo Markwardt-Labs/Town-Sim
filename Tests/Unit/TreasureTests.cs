@@ -84,6 +84,7 @@ internal sealed class TreasureTests(Node testScene) : TestClass(testScene)
                 player.Inventory[slot] = null;
             }
 
+            game.World.Books.Clear();
             Land("carp", random);
             found.UnionWith(player.Inventory.Where(stack => stack is not null && stack.Item is not ("carp" or "message_bottle")).Select(stack => stack!.Item));
         }

@@ -250,6 +250,9 @@ internal interface ICatalog
     /// <summary>Gets the strata far down the mine, from the shallowest.</summary>
     IReadOnlyList<DepthInfo> Depths { get; }
 
+    /// <summary>Gets the monsters of mine floors 1 to 19 by band of floors, with what each theme of floor adds.</summary>
+    IReadOnlyList<MineTier> MineTiers { get; }
+
     /// <summary>Gets the named monsters that hold the far islands and the floors of the deep mine.</summary>
     IReadOnlyList<BossInfo> Bosses { get; }
 
@@ -2632,6 +2635,7 @@ internal sealed partial class Catalog : ICatalog
         Enemies = Enemies.Concat(RosterBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
         Hunts = [.. Hunts, .. RosterHunts()];
         Delves = [.. Delves, .. RosterDelves()];
+        MineTiers = MineRosters();
         Missions = [.. Missions.Take(Missions.Count - 1), .. CalendarMissions(), Missions[^1]];
         AskVariants = AskAlternates();
         Plays = AllPlays();
@@ -2889,17 +2893,6 @@ internal sealed partial class Catalog : ICatalog
         new("hat", "Now there is a hat with opinions."),
         new("painting", "Did you paint that? Hold it still, I am looking."),
         new("painting", "A picture under your arm. Somebody has been standing very still."),
-    ];
-
-    /// <inheritdoc />
-    public IReadOnlyList<SongInfo> Songs { get; } =
-    [
-        new() { Id = "homeward", Name = "Homeward Tune", Teacher = "lark", Hearts = 1, Effect = "Carries you home." },
-        new() { Id = "strider", Name = "Strider's Reel", Teacher = "lark", Hearts = 2, Effect = "You walk faster for the rest of this part of the day and the next." },
-        new() { Id = "furrow", Name = "Furrow Song", Teacher = "lark", Hearts = 3, Effect = "Waters every thirsty crop around you." },
-        new() { Id = "lullaby", Name = "Cradle Lullaby", Teacher = "lark", Hearts = 4, Effect = "Monsters nearby fall asleep for a while, the great ones only briefly." },
-        new() { Id = "herding", Name = "Herding Call", Teacher = "lark", Hearts = 6, Effect = "On the farm, every animal feels petted, and so do the pets there." },
-        new() { Id = "rain", Name = "Rain Song", Teacher = "lark", Hearts = 8, Effect = "Brings rain tomorrow, though never in winter." },
     ];
 
     /// <inheritdoc />
@@ -3219,6 +3212,9 @@ internal sealed partial class Catalog : ICatalog
     public IReadOnlyList<VoyageInfo> Voyages { get; }
 
     /// <inheritdoc />
+    public IReadOnlyList<MineTier> MineTiers { get; }
+
+    /// <inheritdoc />
     public IReadOnlyDictionary<string, AnimalInfo> Animals { get; }
 
     /// <inheritdoc />
@@ -3323,23 +3319,6 @@ internal sealed partial class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyList<PerkInfo> Perks { get; }
-
-    /// <inheritdoc />
-    public IReadOnlyList<BookInfo> Books { get; } =
-    [
-        new() { Id = "almanac", Title = "The Woodsman's Almanac", Effect = "Felled trees give 2 more wood.", Hint = "It was last seen where timber falls.", Pace = 40 },
-        new() { Id = "quarry", Title = "Notes from the Quarry", Effect = "Rocks sometimes give an extra stone.", Hint = "Someone left it among the rocks.", Pace = 60 },
-        new() { Id = "angler", Title = "The Patient Angler", Effect = "Fish bite a little sooner.", Hint = "It went overboard with a day's catch.", Pace = 20 },
-        new() { Id = "hedgerow", Title = "A Hedgerow Guide", Effect = "Wild things now and then come two at once.", Hint = "Gatherers know the shelf it lies on.", Pace = 40 },
-        new() { Id = "bestiary", Title = "The Careful Bestiary", Effect = "Monsters hurt 5% less.", Hint = "A monster made off with it.", Pace = 60 },
-        new() { Id = "farmers", Title = "The Farmer's Calendar", Effect = "A harvest now and then comes up double.", Hint = "It was plowed under with last year's stubble.", Pace = 80 },
-        new() { Id = "cookery", Title = "Cookery for One", Effect = "Meals give a tenth more energy and health.", Hint = "It turns up at the table.", Pace = 20 },
-        new() { Id = "atlas", Title = "The Walker's Atlas", Effect = "Everyone walks a little faster.", Hint = "Buried with a traveler, they say.", Pace = 8 },
-        new() { Id = "rest", Title = "On Sleeping Well", Effect = "Everyone has 15 more energy.", Hint = "Locked in a chest for safety.", Pace = 4 },
-        new() { Id = "surgeon", Title = "The Field Surgeon", Effect = "Everyone has 10 more health.", Hint = "It fell down among the seams of ore.", Pace = 30 },
-        new() { Id = "keeper", Title = "The Keeper's Handbook", Effect = "Animals now and then give two of their goods.", Hint = "Ask after the barn and the coop.", Pace = 30 },
-        new() { Id = "manual", Title = "The Tinker's Manual", Effect = "Machines now and then yield one more.", Hint = "Left inside something that hums.", Pace = 40 },
-    ];
 
     /// <inheritdoc />
     public IReadOnlyList<ErrandInfo> Errands { get; }

@@ -419,7 +419,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                     || (player.Perks.Contains("gatherer") && context.Random.Next(4) == 0)
                     || (player.ActiveBrew(context.State.Minutes) == BrewKind.Fortune && context.Random.Next(100) < 30)
                     || (map.Id != "reef" && context.State.Overhead == SkyEvent.Rainbow && context.Random.Next(3) == 0)
-                    || (context.State.World.Books.Contains("hedgerow") && context.Random.Next(10) == 0);
+                    || (context.Fortune(BookEffect.Forage));
                 context.Give(player, found.Item, twice ? 2 : 1);
 
                 if (found.Item == "blackberry")
@@ -709,6 +709,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 }
             }
 
+            library.Seek(context, player, "lamp");
             Travel(context, player, below, null);
             return;
         }
@@ -875,14 +876,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             int floor = int.Parse(id[4..]);
             // The same world lays out the same floor on the same day, however often the game is restarted.
             made = generator.Mine(floor, unchecked((context.State.World.Seed * 7919) + (context.State.World.Day * 104729) + (floor * 1299709)));
-            string[] kinds = floor < 3 ? ["slime", "bat"]
-                : floor < 6 ? ["bat", "slime", "skeleton"]
-                : floor < 8 ? ["bat", "skeleton", "slime", "spider"]
-                : floor < 10 ? ["skeleton", "bat", "wisp", "spider"]
-                : floor < 11 ? ["skeleton", "wisp", "spider", "ghost"]
-                : floor < 13 ? ["skeleton", "ember", "spider", "ghost"]
-                : floor < 20 ? ["ember", "shade", "spider", "ghost"]
-                : [.. context.Catalog.Depths.Last(depth => floor >= depth.From).Beasts];
+            string[] kinds = Roster(context, floor, made.Theme);
 
             int monsters = Math.Min(floor < 20 ? 8 : 10, 2 + (floor / 2));
 
@@ -1316,6 +1310,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         return reached.Where(cell => !map.IsBlocked(cell) && Math.Abs(cell.X - entrance.X) + Math.Abs(cell.Y - entrance.Y) >= 8).OrderBy(cell => map.Index(cell));
     }
 
+    private string[] Roster(ISimContext context, int floor, string theme)
+        => floor >= 20
+            ? [.. context.Catalog.Depths.Last(depth => floor >= depth.From).Beasts]
+            : [.. context.Catalog.MineTiers.Where(tier => floor >= tier.FromFloor && floor <= tier.ToFloor && (tier.Theme is null || tier.Theme == theme)).SelectMany(tier => tier.Kinds.SelectMany(kind => Enumerable.Repeat(kind.Key, kind.Value)))];
+
     private void Infest(ISimContext context, MapState map, IReadOnlyList<string> kinds, int count)
     {
         List<Cell> open = [.. Open(map)];
@@ -1481,7 +1480,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         bool twice = skills.Lucky(context, player, SkillKind.Farming, 3) || (player.Perks.Contains("grower") && context.Random.Next(100) < 15)
-            || (context.State.World.Books.Contains("farmers") && context.Random.Next(20) == 0);
+            || (context.Fortune(BookEffect.Harvest));
         library.Seek(context, player, "farmers");
         context.Give(player, crop, twice ? 2 : 1);
         player.Do(PlayerAct.Gathering, 0.5f, crop);
@@ -1703,6 +1702,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                     {
                         soil.Watered = true;
                         context.Touch(map, cell);
+
+                        if (soil.Crop is not null)
+                        {
+                            library.Seek(context, player, "garden");
+                        }
                     }
 
                     context.Effect("splash", map.Id, cell.X + 0.5f, cell.Y + 0.5f);
@@ -1857,7 +1861,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             bool awaited = player.Held is { } held && errands.Awaits(context.Catalog, context.State.World, player, villager.Id, held);
             bool spared = awaited && (context.State.World.Holiday is "Potluck" or "Gift Exchange" || context.Catalog.Gathering(context.State.World.Holiday) is not null);
 
-            if ((spared || !festivals.Join(context, player, villager.Id)) && (awaited || !social.Give(context, player, villager.Id)))
+            if ((spared || !festivals.Join(context, player, villager.Id)) && (awaited || !Present(context, player, villager.Id)))
             {
                 if (!settlement.Teach(context, player, villager.Id))
                 {
@@ -1867,6 +1871,19 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         return true;
+    }
+
+    // A present given is the work that turns up the primer of courtesies.
+    private bool Present(ISimContext context, PlayerState player, string villager)
+    {
+        bool given = social.Give(context, player, villager);
+
+        if (given)
+        {
+            library.Seek(context, player, "courtesy");
+        }
+
+        return given;
     }
 
     // Whoever stands on an otherwise empty tile can be handed the stack held.
@@ -2013,7 +2030,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.Stump, Item = "stump", Health = 3 };
                 machines.Felled(context, map, target);
                 int wood = context.Random.Next(8, 13) + (player.Perks.Contains("lumberjack") ? 5 : 0) + (context.Accompanied(player, CompanionKnack.Timber) ? 4 : 0);
-                Gather(context, "wood", (player.Enchanted("heartwood") ? wood * 3 / 2 : wood) + (context.State.World.Books.Contains("almanac") ? 2 : 0), map, x, y);
+                Gather(context, "wood", (player.Enchanted("heartwood") ? wood * 3 / 2 : wood) + context.Catalog.Lore(context.State.World, BookEffect.Timber), map, x, y);
                 library.Seek(context, player, "almanac");
                 skills.Practice(context, player, SkillKind.Foraging, 12);
                 context.Windfall(map, ObjectKind.Tree, x, y);
@@ -2269,6 +2286,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         player.Inventory.Remove(crop + "_seeds");
+        library.Seek(context, player, "sower");
         context.State.World.Count("planted");
         soil.Crop = crop;
         soil.Days = 0;

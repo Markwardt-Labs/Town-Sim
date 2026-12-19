@@ -147,7 +147,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             string product = fine is not null && context.Random.Next(2) == 0 ? fine : info.Product;
 
             animal.Ready = false;
-            int count = (player.Perks.Contains("rancher") && context.Random.Next(4) == 0) || (context.State.World.Books.Contains("keeper") && context.Random.Next(10) == 0)
+            int count = (player.Perks.Contains("rancher") && context.Random.Next(4) == 0) || (context.Fortune(BookEffect.Goods))
                 || (animal.Golden && info.FineProduct is null && context.Random.Next(2) == 0) ? 2 : 1;
             library.Seek(context, player, "keeper");
             context.Give(player, product, count);
@@ -172,7 +172,8 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
         else if (!animal.Petted)
         {
             animal.Petted = true;
-            animal.Affection = Math.Min(200, animal.Affection + 10);
+            animal.Affection = Math.Min(200, animal.Affection + 10 + context.Catalog.Lore(context.State.World, BookEffect.Fondness));
+            library.Seek(context, player, "barn");
             context.Effect("heart", player.Map, animal.X, animal.Y - 1);
             context.Sound(info.Call, player.Map, animal.X, animal.Y);
         }

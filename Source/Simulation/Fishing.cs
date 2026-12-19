@@ -72,9 +72,9 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             player.ActivitySeconds /= 2;
         }
 
-        if (context.State.World.Books.Contains("angler"))
+        if (context.Catalog.Lore(context.State.World, BookEffect.Bite) is > 0 and int sooner)
         {
-            player.ActivitySeconds *= 0.9f;
+            player.ActivitySeconds *= (100 - sooner) / 100f;
         }
 
         if (player.Tackle == "spinner")
@@ -156,7 +156,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         int turtle = context.State.Pets.Any(pet => pet.Kind == "turtle" && pet.Follows == player.Id && pet.Affection >= 60) ? 10 : 0;
         int difficulty = Math.Max(5, fish.Difficulty - turtle - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright - guided - (player.Perks.Contains("oldsalt") ? 8 : 0));
         // Now and then the line snags something that sank long ago, to be won while reeling.
-        int odds = (player.Tackle == "treasure_hook" ? 30 : 10) * (player.Perks.Contains("salvager") ? 2 : 1) * (shoals.Stirring(context, player.Map, player.Bobber) ? 2 : 1);
+        int odds = ((player.Tackle == "treasure_hook" ? 30 : 10) + context.Catalog.Lore(context.State.World, BookEffect.Chests)) * (player.Perks.Contains("salvager") ? 2 : 1) * (shoals.Stirring(context, player.Map, player.Bobber) ? 2 : 1);
         player.Snagged = fish.Id != "old_boot" && context.Random.Next(100) < odds;
         context.Sound("bite", player.Map, player.X, player.Y);
         context.Events.Add(new SimEvent { Kind = SimEventKind.FishBite, Player = player.Id, Text = fish.Id, Value = difficulty, Chest = player.Snagged });
@@ -230,6 +230,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
 
         if (chest)
         {
+            library.Seek(context, player, "wrecks");
             Salvage(context, player);
         }
 

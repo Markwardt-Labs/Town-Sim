@@ -76,7 +76,7 @@ internal sealed class MinstrelTests(Node testScene) : TestClass(testScene)
         game.World.Songs.ShouldBe(["homeward", "strider", "furrow", "lullaby"], ignoreOrder: true);
 
         game.Befriend(player, "lark", 4);
-        game.World.Songs.Count.ShouldBe(game.Services.Catalog.Songs.Count);
+        game.World.Songs.Count.ShouldBe(game.Services.Catalog.Songs.Count(song => song.Teacher == "lark"));
     }
 
     /// <summary>A song nobody taught, or one that does not exist, does nothing.</summary>

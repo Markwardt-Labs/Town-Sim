@@ -98,7 +98,7 @@ Until Marigold lives here nothing needs a crop: the first neighbors' supplies ar
 
 - **Favors.** Each resident has favors, also called tasks, shown as compact flyers on the board's Tasks tab (the tab comes once somebody lives here): some things brought to the task's page from the pack, in as many goes as needed. A favor is shown once the favors before it are done and, for the later ones, once their home has reached a level. Bringing everything changes nothing by itself: the players talk to the villager and pick the favor in the talk, which starts its event, a scene that needs every player who is not resting in bed to be near the villager, and only then is the favor done and what it opens open. Favors are the main way the campaign opens up: they list new villagers on the board, let obstacles be cleared, offer shared buildings and offer each better home. The full list is below.
 - **Home levels.** A tent is raised to a cottage, then a house, then a villa. Each level is offered once the villager's favor for it is done and told of (a "Fixings" favor, different at every level), then costs materials and gold. Each raises the meal they expect, widens their stock and unlocks their finer recipes.
-- **Learning.** A villager's first talk after moving in is a scene for everyone present: they introduce themselves and show what they teach. After each home upgrade that gives more to teach, the next talk is another such scene. Until it is over those recipes cannot be crafted, by anyone, and afterwards every player knows them. Songs are taught by Lark in the scene of a level reached. The board marks a villager with a scene waiting. The end of each favor is a scene too.
+- **Learning.** A villager's first talk after moving in is a scene for everyone present: they introduce themselves and show what they teach. After each home upgrade that gives more to teach, the next talk is another such scene. Until it is over those recipes cannot be crafted, by anyone, and afterwards every player knows them. Songs are taught in the scene of a level reached, by Lark, Finn, Bram, Elowen and Marigold. The board marks a villager with a scene waiting. The end of each favor is a scene too.
 - **Unhappy villagers.** Three days without a meal closes a villager's shop, lessons, errands and services until they are fed.
 
 | Level | Home | Materials | Gold | Meal they expect |
@@ -238,7 +238,7 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Marriage | Confidant, a lantern pendant and at least a cabin |
 | Children | A married couple with a farmhouse or manor, a week after the wedding |
 | Recipes | Shown by each teacher in an event, for everyone, and tied to the teacher's home level |
-| Songs | Lark teaches them, for everyone, in a player's personal event as levels allow |
+| Songs | Lark, Finn, Bram, Elowen and Marigold teach them, for everyone, in a player's personal event as levels allow |
 | Brews | Odile, by relationship level; discovered by trying ingredients in a cauldron |
 | Achievements | 166 for the settlement, the later ones asking for thousands of harvests, catches and sales, a hundred mine floors, years lived and every skill mastered |
 | Honors | At skill level 10, beside the pair of perks: eight, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted and so on) |

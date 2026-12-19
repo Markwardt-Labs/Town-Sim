@@ -331,7 +331,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             if ((suits[0] || suits[1]) && soil.Watered)
             {
                 soil.Days += (blessed && context.Random.Next(8) == 0 ? 2 : 1) + (soil.Fertilized && context.Random.Next(3) == 0 ? 1 : 0)
-                    + (world.Boons.Contains("verdant") && context.Random.Next(6) == 0 ? 1 : 0);
+                    + (world.Boons.Contains("verdant") && context.Random.Next(6) == 0 ? 1 : 0) + (context.Fortune(BookEffect.Growth) ? 1 : 0);
             }
         }
 

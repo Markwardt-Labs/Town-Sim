@@ -464,7 +464,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
     // The bestiary teaches about monsters, and nothing about traps or one's own bombs.
     private int Learned(ISimContext context)
-        => context.State.World.Books.Contains("bestiary") ? 5 : 0;
+        => context.Catalog.Lore(context.State.World, BookEffect.Guard);
 
     // Spikes, saws, flames and steam hurt whoever stands on them while they are sprung. A scarab ring turns the barrow's aside.
     private void Trip(ISimContext context, PlayerState player)

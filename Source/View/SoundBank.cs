@@ -274,6 +274,11 @@ internal sealed class SoundBank : ISoundBank
             "song_lullaby" => (0.34f, [523.3f, 440, 392, 329.6f, 349.2f, 261.6f]),
             "song_herding" => (0.17f, [293.7f, 440, 440, 370, 293.7f, 440, 587.3f]),
             "song_rain" => (0.22f, [659.3f, 587.3f, 659.3f, 493.9f, 440, 493.9f, 329.6f]),
+            "song_chantey" => (0.19f, [293.7f, 349.2f, 440, 349.2f, 293.7f, 440, 523.3f]),
+            "song_polka" => (0.11f, [329.6f, 493.9f, 329.6f, 493.9f, 392, 587.3f, 392, 587.3f]),
+            "song_mender" => (0.26f, [392, 493.9f, 587.3f, 784, 659.3f, 587.3f]),
+            "song_fair" => (0.2f, [523.3f, 659.3f, 784, 880, 784, 1046.5f]),
+            "song_round" => (0.16f, [440, 523.3f, 659.3f, 523.3f, 587.3f, 698.5f, 587.3f, 440]),
             _ => (0.2f, [440, 523.3f, 659.3f]),
         };
         float[] samples = new float[(int)(rate * phrase.Beat * (phrase.Notes.Length + 3))];

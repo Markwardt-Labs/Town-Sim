@@ -28,7 +28,7 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
     /// <inheritdoc />
     public void Swallow(ISimContext context, PlayerState player, ItemInfo food, int generosity = 100)
     {
-        int percent = player.Relish(food, context.State.World) * generosity / 100;
+        int percent = player.Relish(food, context.Catalog.Lore(context.State.World, BookEffect.Meals)) * generosity / 100;
         int tired = player.Energy;
         player.Energy = Math.Min(player.MaxEnergy, player.Energy + (food.Energy * percent / 100));
         player.Health = Math.Min(player.MaxHealth, player.Health + (food.Health * percent / 100));
@@ -41,6 +41,7 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
         if (food.Kind == ItemKind.Food)
         {
             library.Seek(context, player, "cookery");
+            library.Seek(context, player, "salt");
         }
 
         context.Sound("eat", player.Map, player.X, player.Y);
