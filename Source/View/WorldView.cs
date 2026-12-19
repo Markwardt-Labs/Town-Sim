@@ -55,7 +55,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // Whether each monster was last seen heading left, and the kinds drawn in profile, which are turned about to face their way.
     private readonly Dictionary<int, bool> leftward = [];
     private readonly HashSet<string> drawnLeftward = ["moray", "shark", "salamander"];
-    private readonly HashSet<string> drawnRightward = ["boar", "wyrm", "ram", "toad", "mosquito", "scorpion", "serpent", "frost_wolf", "pit_hound", "tuskhog", "brass_sentry", "weathercock", "hoarfang", "caldera_drake"];
+    private readonly HashSet<string> drawnRightward = ["boar", "wyrm", "ram", "toad", "mosquito", "scorpion", "serpent", "frost_wolf", "pit_hound", "tuskhog", "brass_sentry", "weathercock", "hoarfang", "caldera_drake", "stag_beetle", "cliff_lynx", "dune_jackal", "lantern_eel", "steam_newt", "icicle_stag"];
     private readonly HashSet<string> airborne = ["bat", "wisp", "ghost", "shade", "spirit", "urn_spirit", "hawk", "mosquito", "cinder_bat", "vapor_wisp", "petrel", "gustling", "jellyfish", "boiler_sprite"];
     private readonly List<(Vector2 At, float When)> defeats = [];
     private readonly List<(Vector2 At, float When, Rect2 Region, Vector2 Offset, bool Flip)> departed = [];

@@ -428,7 +428,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         game.State.MapOf("hollow").ShouldNotBeNull();
         game.State.Villagers.ShouldContainKey("yarrow");
         game.State.Villagers["yarrow"].Arrived.ShouldBeFalse();
-        game.State.Enemies.Where(enemy => game.State.AreaOf(enemy) == "hollow").Select(enemy => enemy.Kind).Distinct().Order().ShouldBe(["tuskhog", "vapor_wisp"]);
+        game.State.Enemies.Where(enemy => game.State.AreaOf(enemy) == "hollow").Select(enemy => enemy.Kind).Distinct().Order().ShouldBe(["steam_newt", "tuskhog", "vapor_wisp"]);
         game.Services.Catalog.Fish.Where(fish => fish.Waters.Contains("hollow") && fish.Id != "old_boot").Select(fish => fish.Id).Order().ShouldBe(["copper_koi", "hollow_catfish", "steam_loach"]);
     }
 

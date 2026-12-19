@@ -21,7 +21,7 @@ internal interface IWildlife
 }
 
 /// <inheritdoc />
-internal sealed class Wildlife(IArt art) : IWildlife
+internal sealed class Wildlife(IArt art, int? seed = null) : IWildlife
 {
     private readonly Dictionary<string, string[]> homes = new()
     {
@@ -76,7 +76,7 @@ internal sealed class Wildlife(IArt art) : IWildlife
     };
 
     private readonly List<Creature> creatures = [];
-    private readonly Random random = new();
+    private readonly Random random = seed is { } fixedSeed ? new(fixedSeed) : new();
     private Zone? zone;
     private float wait;
     private float leap = 3;

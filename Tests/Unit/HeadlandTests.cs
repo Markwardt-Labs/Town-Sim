@@ -339,7 +339,7 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
         game.State.MapOf("headland").ShouldNotBeNull();
         game.State.Maps.ShouldContainKey("seacave");
         game.State.Enemies.Where(enemy => game.State.AreaOf(enemy) == "headland").Select(enemy => enemy.Kind).Distinct().Order().ShouldBe(["drowned", "petrel"]);
-        game.State.Enemies.Where(enemy => enemy.Map == "seacave").Select(enemy => enemy.Kind).Distinct().Order().ShouldBe(["drowned", "wrackling"]);
+        game.State.Enemies.Where(enemy => enemy.Map == "seacave").Select(enemy => enemy.Kind).Distinct().Order().ShouldBe(["drowned", "lantern_eel", "wrackling"]);
         game.Services.Catalog.Fish.Where(fish => fish.Waters.Contains("headland") && fish.Id != "old_boot").Select(fish => fish.Id).Order().ShouldBe(["blenny", "cod", "conger", "wrasse"]);
     }
 

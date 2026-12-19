@@ -117,7 +117,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 
 ## Farming, gathering and fishing
 
-- Crops grow only on days they are watered, and rest, without growing or dying, once a season begins that they do not grow in. Seasons last 28 days. Sunfruit, a summer crop of 12 days whose seeds only the caravan stall sells, makes the dearest wine and jam. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops, lavender, cucumbers, zucchini, snow peas, artichokes, asparagus, raspberries, broccoli, brussels sprouts, ember chili, silver beans and glimmerberries keep producing, and a plant of these that has borne once can be pulled up with the pickaxe while no ripe fruit is on it. Any crop still growing can be pulled up too, with three swings at it. Leeks (spring, 6 days), lettuces (spring, 4 days) and turnips (fall, 4 days) are pulled once. Asparagus (spring, 9 days, then every 4), raspberries (summer, 9 days, then every 3) and broccoli (fall, 7 days, then every 4) bear again and again. Wheat, corn, rice, oats (spring) and rye (winter) are the grains a mill grinds. Winter and fall have crops of their own, all sold by Marigold: snow peas (winter, 6 days, then every 3), brussels sprouts (winter, 7 days, then every 3), artichokes (fall, 8 days, then every 4) saffron (fall and winter, 8 days, pulled once), which also presses into yellow dye, gear gourds (fall, 8 days, pulled once), ribbed like a cog, and glimmerberries (winter, 8 days, then every 3), which shine on the bush.
+- Crops grow only on days they are watered, and rest, without growing or dying, once a season begins that they do not grow in. Seasons last 28 days. Sunfruit, a summer crop of 12 days whose seeds only the caravan stall sells, makes the dearest wine and jam. Strawberries, tomatoes, peppers, blueberries, corn, eggplants, cranberries, grapes, coffee, hops, lavender, cucumbers, zucchini, snow peas, artichokes, asparagus, raspberries, broccoli, brussels sprouts, okra, passionfruit, gooseberries, ember chili, silver beans and glimmerberries keep producing, and a plant of these that has borne once can be pulled up with the pickaxe while no ripe fruit is on it. Any crop still growing can be pulled up too, with three swings at it. Leeks (spring, 6 days), lettuces (spring, 4 days) and turnips (fall, 4 days) are pulled once. Asparagus (spring, 9 days, then every 4), raspberries (summer, 9 days, then every 3) and broccoli (fall, 7 days, then every 4) bear again and again. Wheat, corn, rice, oats (spring) and rye (winter) are the grains a mill grinds. Winter and fall have crops of their own, all sold by Marigold: snow peas (winter, 6 days, then every 3), brussels sprouts (winter, 7 days, then every 3), artichokes (fall, 8 days, then every 4) saffron (fall and winter, 8 days, pulled once), which also presses into yellow dye, gear gourds (fall, 8 days, pulled once), ribbed like a cog, and glimmerberries (winter, 8 days, then every 3), which shine on the bush. Marigold also sells okra (summer, 6 days, then every 3), passionfruit (summer, 9 days, then every 4), butternut squash (fall, 10 days, pulled once), gooseberries (fall, 7 days, then every 3), chicory (winter, 4 days, pulled once) and, once the settlement is a hamlet, winter melons (winter, 11 days, pulled once). Passionfruit, gooseberries and winter melons go into the keg and jar as fruit, okra, butternut squash and chicory as vegetables.
 - A three by three square of ripe, not yet picked cauliflowers, melons or pumpkins, all of one kind, has a one in ten chance each night of growing into one giant crop (one in four if all nine are fertilized), in the greenhouse too; a bigger patch holds more such squares, each with its own chance. Chop it down with an axe, a better one in fewer swings, for 15 to 21 of the crop. A building going up over one brings the whole of it up, leaving 15.
 - Flowers cross. When two certain kinds are both in bloom on tiles that share a side, there is a one in five chance each night that a rarer flower comes up, ripe, on a bare tilled tile beside either of them, one a night on the farm and one in the greenhouse at most. On the farm it comes up only in a season it grows in. It has no seed, so growing the pair is the only way to get it. The journal lists those raised and the season of the rest.
 
@@ -148,7 +148,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 - In each part of the day some waters begin to bubble, with fish circling under them. A line cast in or beside the patch is taken far sooner and is twice as likely to snag a sunken chest. It settles after three fish, or when the part of the day ends.
 - A bite sometimes snags a sunken chest, shown beside the line a moment into the fight. Hold the green bar over it until it is hooked, then land the fish, and it comes up too, holding bait, ore, a geode, gems, bombs, an old trinket, a treasure map or, rarely, a pirate hat.
 - Four great fish bite very seldom and fight hard, never two at a time: Old Ironjaw (the river in winter), the Emperor Koi (the marsh in summer), the Tidewarden (the coast in fall) and the Brass Coelacanth (the Undervault's cisterns), besides the Moonfin of the ruins. The journal lists where and when every fish bites, naming those anyone has landed.
-- Now and then a catch brings up a message in a bottle. Hold it and use it to read a short note, sometimes with a present rolled up inside. There are 30, shared by everyone and listed in the journal.
+- Now and then a catch brings up a message in a bottle. Hold it and use it to read a short note, sometimes with a present rolled up inside. There are 54, shared by everyone and listed in the journal.
 - Finn sells tackle, one piece fitted to your rod at a time from the pack: a spinner (600g, fish bite sooner), a cork bobber (800g, fish fight less) or a treasure hook (1500g, sunken chests snagged three times as often). It does not wear out.
 
 ## Wildlife
@@ -514,12 +514,12 @@ Fighting is meant to be neither a chore nor a test of nerves: nothing is timed a
 
 - Every monster walks slower than you (up to 3.2 tiles a second against your 5), so walking away from one that is only walking always works. A hit also protects you for one second, so a monster can hurt you at most once a second however many there are.
 - Some monsters have a move of their own, faster than a walk, and always show it coming with a crouch, a shake and a mark over their heads. A blow while they gather themselves breaks it off.
-  - Boars, mountain rams, tuskhogs, brass sentries and the arena's pit brutes **charge** in a straight line. Step aside and they run past; one that hits a wall, rock or tree is left dazed, harming nobody for a moment.
-  - Cave spiders, frost wolves and pit hounds **pounce** a short way.
-  - Sporelings, bog toads, magma slimes and boiler sprites **spit** from a few tiles off. What they spit flies straight, stings less than their touch and is stopped by rock, trees and walls.
+  - Boars, mountain rams, tuskhogs, stag beetles, icicle stags, brass sentries and the arena's pit brutes **charge** in a straight line. Step aside and they run past; one that hits a wall, rock or tree is left dazed, harming nobody for a moment.
+  - Cave spiders, frost wolves, sand skippers, cliff lynxes and pit hounds **pounce** a short way.
+  - Sporelings, bog toads, magma slimes, lantern eels, steam newts and boiler sprites **spit** from a few tiles off. What they spit flies straight, stings less than their touch and is stopped by rock, trees and walls.
 - The great beasts have moves too, and most are not put off them by a blow.
   - The golem, the Brass Colossus and the arena's iron champion **slam** the ground: a ring shows how far it will reach, and staying inside it costs half as much again as a touch.
-  - The yeti throws snowballs and the lava salamander spits fire. A cave wyrm spits three at once, fanned out.
+  - Coconut crabs **slam** like the great ones do, and reed pipers **call** mosquitoes to their side. The yeti throws snowballs and the lava salamander spits fire. A cave wyrm spits three at once, fanned out.
   - The reef shark **lunges**, as a boar charges.
   - The Barrow King **calls** scarab swarms to his side, two at a time and three times at most.
 - A blow staggers and pushes back an ordinary monster, so careful swinging keeps most single fights short and cheap. The great beasts (the golem, yeti, reef shark, cave wyrm, Barrow King, Brass Colossus, and the arena's brutes and champions) are neither pushed far nor staggered, so those fights are won with food in the pack and a little stepping back.
@@ -582,7 +582,7 @@ Every morning two meetings are laid out on the sea, and the chart lists them: a 
 
 ### The harbor office and the deep lift
 
-The Harbor Office (a great work, see Workshop) refits the ships in four levels (the last wants kraken ink and ghost lanterns), sends a ship with the cunningest villager on a two day trade run to a docked island (300g in provisions; gold and island goods come back by post) and posts three bounties each week. The Deep Lift (a great work) rides down to any fifth floor of the mine already reached.
+The Harbor Office (a great work, see Workshop) refits the ships in four levels (the last wants kraken ink and ghost lanterns), sends a ship with the cunningest villager on a two day trade run to a docked island (300g in provisions; gold and island goods come back by post) and posts three bounties each week, drawn from deeds of every sort: harvests, forage and sales, the loom, kiln and still, fish of the far waters, floors cleared, and monsters of every kind. The Deep Lift (a great work) rides down to any fifth floor of the mine already reached.
 
 ## The warden's arena
 
@@ -626,7 +626,7 @@ The Undervault is ten floors of riveted chambers, laid out afresh each day, all 
 - **Traps**: saw strips, and from floor 3 steam vents, spring in turn like the barrow's.
 - **Automatons**: cog beetles, from floor 3 brass sentries, and from floor 4 boiler sprites.
 - **Salvage**: the crates break as barrow urns do and hold scrap brass, cogs and springs, from floor 4 valves and piston rods, and from floor 7 aether cells and thinking drums. Floors 5 and 9 hold a chest, full again a week after it is opened.
-- **Curios**: now and then a crate holds one for Cassius's collection: an Aurel coin or glass eye on floors 1 to 3, a humming fork or wind-up dancer on 4 to 6, an etched star plate below.
+- **Curios**: now and then a crate holds one for Cassius's collection: an Aurel coin or glass eye on floors 1 to 3, a humming fork or wind-up dancer on 4 to 6, an etched star plate below. Six more curios (a prism, a butterfly, a spool, a cog, a lens and a chime bar) come home only aboard the airship.
 - **Cisterns**: every floor but the last has a pool of black water to fish, for gearfin, lamp eels and the legendary brass coelacanth.
 - **The Brass Colossus** walks floor 10 and drops an Aurel heart, an aether cell and a thinking drum. It is wound again a week later.
 
@@ -739,6 +739,28 @@ The journal keeps count of monsters seen off, by anyone. A full tally brings a p
 | Boiler sprite | 20 | Aether cell |
 | Gustling | 25 | Cloud hood |
 | Weathercock | 15 | Vane cap |
+| Sand skipper | 30 | Geode |
+| Coconut crab | 12 | Black pearl |
+| Stag beetle | 25 | Topaz ring |
+| Reed piper | 15 | Amethyst |
+| Cliff lynx | 20 | Gold bar |
+| Dune jackal | 30 | Ruby |
+| Lantern eel | 15 | Pearl |
+| Steam newt | 20 | Topaz ring |
+| Icicle stag | 15 | Diamond |
+| Sporeling | 40 | Topaz |
+| Cave spider | 30 | Amethyst |
+| Mimic | 8 | Gold bar |
+| Ruin golem | 6 | Steel bar |
+| Ember slime | 30 | Ruby |
+| Deep shade | 20 | Diamond |
+| Crag hawk | 20 | Emerald |
+| Marsh mosquito | 40 | Honey |
+| Buccaneer | 20 | Gold bar |
+| Bog croc | 15 | Emerald |
+| Sea serpent | 15 | Sea pearl |
+| Raider | 15 | Gold bar |
+| Rime wraith | 15 | Diamond |
 
 ## Waystones
 
@@ -1073,15 +1095,15 @@ Interact with an obstacle once its helper lives in the settlement. Materials com
 
 The golem returns a week after it falls.
 
-The highlands have edelweiss, with cloudberries in summer and fall (snow flowers and holly in winter), iron and gold ore, mountain rams and crag hawks, arctic char, golden trout and sturgeon, and a treasure chest. Soaking in the hot spring, once a day for each player, restores all energy and health.
+The highlands have edelweiss, with cloudberries in summer and fall (snow flowers and holly in winter), iron and gold ore, mountain rams, cliff lynxes and crag hawks, arctic char, golden trout and sturgeon, and a treasure chest. Soaking in the hot spring, once a day for each player, restores all energy and health.
 
-Frostpeak, above the highlands, is under snow in every season, and whatever falls there falls as snow. Its forage is frostberries, pine nuts and ice blooms, and its blue-flecked veins give frostite (geodes turn up in its rocks too). The frozen lake can be walked, and holes cut in it are fished for ice smelt, burbot (not in summer) and lake trout (not in fall). Frost wolves (pelts) and yetis (fur) roam it, and it has a treasure chest. Standing in or beside its hot spring slowly restores energy and health (about 2 and 1 a second) for as long as you stay. Juniper teaches frostberry pie and burbot chowder, Finn smelt fry, Elowen the ice bloom tonic and Orrin two ornaments made of frostite at a workbench: an ice lantern, which lights up in the evening, and an ice sculpture.
+Frostpeak, above the highlands, is under snow in every season, and whatever falls there falls as snow. Its forage is frostberries, pine nuts and ice blooms, and its blue-flecked veins give frostite (geodes turn up in its rocks too). The frozen lake can be walked, and holes cut in it are fished for ice smelt, burbot (not in summer) and lake trout (not in fall). Frost wolves (pelts), icicle stags and yetis (fur) roam it, and it has a treasure chest. Standing in or beside its hot spring slowly restores energy and health (about 2 and 1 a second) for as long as you stay. Juniper teaches frostberry pie and burbot chowder, Finn smelt fry, Elowen the ice bloom tonic and Orrin two ornaments made of frostite at a workbench: an ice lantern, which lights up in the evening, and an ice sculpture.
 
-The marsh has reeds to cut for fiber, cattails and bog myrtle, lotus in summer (myrtle and glowcaps in winter), bog toads and marsh mosquitoes, mudfish, koi and snakehead, damselflies and water striders, and a treasure chest.
+The marsh has reeds to cut for fiber, cattails and bog myrtle, lotus in summer (myrtle and glowcaps in winter), bog toads, reed pipers and marsh mosquitoes, mudfish, koi and snakehead, damselflies and water striders, and a treasure chest.
 
-The Dunes are a desert around a palm-ringed oasis, where it may rain but never snows, with cactus fruit and desert roses, gold and crystal, many places to dig, sand darters, oasis perch and dune eels, scorpions (which leave chitin) and sand serpents (scales), tougher than the monsters of the highlands and marsh, scarabs by day, desert moths in the evening, and a treasure chest. Juniper teaches cactus salad and sunfruit tart. A caravan stall by the road, open at any hour with nobody to wait for, sells sunfruit seeds, energy tonics, health potions, bombs, arrows and bone meal.
+The Dunes are a desert around a palm-ringed oasis, where it may rain but never snows, with cactus fruit and desert roses, gold and crystal, many places to dig, sand darters, oasis perch and dune eels, scorpions (which leave chitin), dune jackals and sand serpents (scales), tougher than the monsters of the highlands and marsh, scarabs by day, desert moths in the evening, and a treasure chest. Juniper teaches cactus salad and sunfruit tart. A caravan stall by the road, open at any hour with nobody to wait for, sells sunfruit seeds, energy tonics, health potions, bombs, arrows and bone meal.
 
-Gull Isle is a tropical island reached by the mended sailboat, where no snow falls. Pineapples and bananas lie among the palms, fresh each morning, black pearls now and then wash up (one at a time), and there are plenty of places to dig for buried finds and a treasure chest. Clownfish, parrotfish (spring and summer) and blue marlin (summer to winter) bite only there, cheeky monkeys (which drop tiki charms and bananas) roam it, and blue morphos fly by day and atlas moths in the evening. Hazel teaches banana bread, Juniper the pineapple smoothie and Samira pineapple rice.
+Gull Isle is a tropical island reached by the mended sailboat, where no snow falls. Pineapples and bananas lie among the palms, fresh each morning, black pearls now and then wash up (one at a time), and there are plenty of places to dig for buried finds and a treasure chest. Clownfish, parrotfish (spring and summer) and blue marlin (summer to winter) bite only there, cheeky monkeys (which drop tiki charms and bananas) and coconut crabs roam it, and blue morphos fly by day and atlas moths in the evening. Hazel teaches banana bread, Juniper the pineapple smoothie and Samira pineapple rice.
 
 ## The sunken reef
 
@@ -1128,7 +1150,7 @@ With the causeway mended and Rowan living here, the washed-out sea stair at the 
 
 **The looking glass** beside the lighthouse tells tomorrow's weather and sky, and whether a ship is due this evening and the evening after.
 
-**What is found there.** Samphire, sea thrift, limpets and gannet eggs are foraged, rocks and lodestone veins are broken with a pickaxe, and there are spots to dig. The cave has rocks, limpets, lodestone and the occasional moonstone vein, which gives a moonstone or two and is not one of the pieces of the scholar's collection. Petrels fly the cliffs, drowned sailors walk both the headland and the cave and wracklings crawl the cave. Four fish bite only here (tide pool blenny, ballan wrasse, cod and conger eel), and all of them can be smoked and raised in a pond.
+**What is found there.** Samphire, sea thrift, limpets and gannet eggs are foraged, rocks and lodestone veins are broken with a pickaxe, and there are spots to dig. The cave has rocks, limpets, lodestone and the occasional moonstone vein, which gives a moonstone or two and is not one of the pieces of the scholar's collection. Petrels fly the cliffs, drowned sailors walk both the headland and the cave, and wracklings and lantern eels haunt the cave. Four fish bite only here (tide pool blenny, ballan wrasse, cod and conger eel), and all of them can be smoked and raised in a pond.
 
 | Made from the headland | Of | Taught by |
 | --- | --- | --- |
@@ -1149,7 +1171,7 @@ With the highlands opened and Orrin living here, the steaming rockfall at the ea
 
 **The bathhouse.** Knock at its door once Yarrow has arrived to buy what a soak is better for: wooden buckets, bamboo screens, bath tubs, steam cookers, mineral salts, onsen eggs and steamed buns. Yarrow's favor draws you a bath (the same once-a-day glow), and as a companion Yarrow pours hot tea for a flagging farmer, up to twice a day. A wooden bucket set down can be turned to hold flowers or apples as well as water.
 
-**What is found there.** Steam ferns, yuzu and onsen cress are foraged; sulphur and salt crust veins are broken with a pickaxe (sulfur and mineral salts); bamboo grows in clumps, and there are rocks and spots to dig. Vapor wisps drift over the pools and tuskhogs root about the rock. Three fish bite only in the hollow (steam loach, copper koi, not in summer, and hollow catfish, not in spring), and all of them can be smoked and raised in a pond. Landing 20 here is an achievement, as is soaking to the end on 14 days.
+**What is found there.** Steam ferns, yuzu and onsen cress are foraged; sulphur and salt crust veins are broken with a pickaxe (sulfur and mineral salts); bamboo grows in clumps, and there are rocks and spots to dig. Vapor wisps drift over the pools and tuskhogs root about the rock, with steam newts on the warm stones. Three fish bite only in the hollow (steam loach, copper koi, not in summer, and hollow catfish, not in spring), and all of them can be smoked and raised in a pond. Landing 20 here is an achievement, as is soaking to the end on 14 days.
 
 | Made from the hollow | Of | Taught by |
 | --- | --- | --- |
@@ -1236,7 +1258,7 @@ Once anyone has moved in, a merchant sets up a cart on the plaza on the 5th and 
 
 Each morning, anyone with an unread letter is told that Pell has post for them. Reading your letters at Pell hands you the presents in them. Only about the 20 latest letters are kept, but never at the cost of an unread present.
 
-With Cassius here, his shop takes gems and relics for the settlement's collection, one of each of the 19, five of which are curios that only come out of the Undervault, or home from it aboard the airship. Every third piece earns a reward, and completing it earns 5000g.
+With Cassius here, his shop takes gems and relics for the settlement's collection, one of each of the 39, eleven of which are curios that only come out of the Undervault, or home from it aboard the airship. The other relics (arrowheads, combs, cups, mirrors, lamps, seals and the like) turn up in disturbed ground. Every third piece earns a reward, and completing it earns 5000g.
 
 ## Trade runs
 
@@ -1378,7 +1400,7 @@ From 28 days old a child helps out: the morning after anyone has played with the
 
 ## The founders' journal
 
-Those who first settled the valley left 16 pages behind, found in order: sometimes when digging disturbed ground or hauling up a sunken chest, and always in a treasure chest. They are shared, and read in the journal.
+Those who first settled the valley left 24 pages behind, found in order: sometimes when digging disturbed ground or hauling up a sunken chest, and always in a treasure chest. They are shared, and read in the journal.
 
 ## Playing together
 

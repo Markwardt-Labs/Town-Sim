@@ -428,7 +428,7 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "dusk_sunflower", Name = "Dusk Sunflower", Days = 8, Seasons = summer, SeedPrice = 0, Price = 380, Parents = ["sunflower", "lavender"] },
             new() { Id = "star_poppy", Name = "Starburst Poppy", Days = 6, Seasons = summer, SeedPrice = 0, Price = 260, Parents = ["poppy", "aster"] },
             new() { Id = "moon_aster", Name = "Moonlit Aster", Days = 6, Seasons = fall, SeedPrice = 0, Price = 300, Parents = ["aster", "pansy"] },
-        }.ToDictionary(crop => crop.Id);
+        }.Concat(FarmCrops()).ToDictionary(crop => crop.Id);
 
         List<ItemInfo> items = [];
         void Add(string id, string name, ItemKind kind, int price = 0, int energy = 0, int health = 0, BuffKind buff = BuffKind.None, bool supply = false, bool award = false)
@@ -623,6 +623,11 @@ internal sealed partial class Catalog : ICatalog
         Add("cloud_amber", "Cloud Amber", ItemKind.Forage, 180);
         Add("pearl", "Sea Pearl", ItemKind.Gem, 260);
         Add("doubloon", "Sunken Doubloon", ItemKind.Artifact, 220);
+        foreach ((string id, string name, int price) in MoreRelics().Concat(MoreCurios()))
+        {
+            Add(id, name, ItemKind.Artifact, price);
+        }
+
         Collectibles = [.. items.Where(item => item.Kind is ItemKind.Gem or ItemKind.Artifact).Select(item => item.Id)];
 
         Add("pike", "Pike", ItemKind.Fish, 110, 15, 8);
@@ -734,13 +739,13 @@ internal sealed partial class Catalog : ICatalog
             machines.Add(new MachineRecipe { Machine = machine, Input = input, Output = $"{prefix}_{input}", Days = days });
         }
 
-        foreach (string fruit in (string[])["apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry", "apricot", "plum", "pomegranate", "sunfruit", "lemon", "raspberry", "pear", "fig", "sky_melon", "glimmerberry"])
+        foreach (string fruit in (string[])["apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry", "apricot", "plum", "pomegranate", "sunfruit", "lemon", "raspberry", "pear", "fig", "sky_melon", "glimmerberry", .. FarmFruits])
         {
             Preserve(fruit, "wine", "Wine", "keg", 300, 0, 3, 30);
             Preserve(fruit, "jam", "Jam", "preserves_jar", 200, 50, 2, 40);
         }
 
-        foreach (string vegetable in (string[])["salt_rice", "ember_pepper", "frost_turnip", "parsnip", "potato", "cauliflower", "tomato", "corn", "pumpkin", "radish", "pepper", "eggplant", "frost_cabbage", "winterroot", "garlic", "carrot", "onion", "beet", "kale", "cucumber", "yam", "leek", "zucchini", "turnip", "snow_pea", "artichoke", "lettuce", "asparagus", "broccoli", "brussels_sprout", "ember_chili", "silver_bean", "gear_gourd"])
+        foreach (string vegetable in (string[])["salt_rice", "ember_pepper", "frost_turnip", "parsnip", "potato", "cauliflower", "tomato", "corn", "pumpkin", "radish", "pepper", "eggplant", "frost_cabbage", "winterroot", "garlic", "carrot", "onion", "beet", "kale", "cucumber", "yam", "leek", "zucchini", "turnip", "snow_pea", "artichoke", "lettuce", "asparagus", "broccoli", "brussels_sprout", "ember_chili", "silver_bean", "gear_gourd", .. FarmVegetables])
         {
             Preserve(vegetable, "juice", "Juice", "keg", 225, 0, 2, 45);
             Preserve(vegetable, "pickles", "Pickles", "preserves_jar", 200, 50, 2, 30);
@@ -2462,6 +2467,11 @@ internal sealed partial class Catalog : ICatalog
         HeldLines = [.. HeldLines, .. FlavorHeldLines()];
         Bottles = [.. Bottles.Take(Bottles.Count - 1), .. FlavorBottles(), Bottles[^1]];
         Pages = FlavorPages();
+        Bottles = [.. Bottles.Take(Bottles.Count - 1), .. MoreBottles(), Bottles[^1]];
+        Pages = [.. Pages.Take(9), .. MorePages(), .. Pages.Skip(9)];
+        Hunts = [.. Hunts, .. MoreHunts()];
+        Bounties = [.. Bounties, .. MoreBounties()];
+        Curios = [.. Curios, .. MoreCurios().Select(curio => curio.Id)];
         Hiders = [.. Hiders, .. FlavorHiders()];
         Anglers = [.. Anglers, .. FlavorAnglers()];
         SupperGuests = [.. SupperGuests, .. FlavorSupperGuests()];
@@ -2611,6 +2621,11 @@ internal sealed partial class Catalog : ICatalog
         Recipes = [.. Recipes, .. KitchenRecipes()];
         Achievements = [.. Achievements, .. DepthAchievements()];
         Perks = [.. Perks, .. DepthPerks()];
+        Enemies = Enemies.Concat(WildBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
+        Populations = [.. Populations, .. WildBeastPopulations()];
+        Happenings = [.. Happenings, .. WildBeastHappenings()];
+        Delves = [.. Delves, .. WildBeastDelves()];
+        Hunts = [.. Hunts, .. WildBeastHunts()];
         Missions = [.. Missions.Take(Missions.Count - 1), .. CalendarMissions(), Missions[^1]];
         Plays = AllPlays();
         plays = Plays.ToDictionary(play => play.Id);
@@ -3529,7 +3544,7 @@ internal sealed partial class Catalog : ICatalog
                 Offers = "Seeds, farming know-how, bouquets, sprinklers and scarecrows.",
                 Craft = "Garden", Lesson = "good things from the garden and the larder",
                 Loved = ["cauliflower", "strawberry", "pumpkin", "melon"], Liked = ["mint_tea", "berry_compote", "pressed_flower", "daffodil", "parsnip", "blueberry", "salad", "cherry", "ladybug", "jam_strawberry", "honey", "sunflower", "carrot", "tulip", "sunflower_honey", "tulip_honey", "pineapple", "lemonade", "cucumber", "poppy", "pansy", "flame_tulip", "dusk_sunflower", "oat_cookies", "snow_pea", "saffron", "lettuce", "asparagus", "raspberry_fool", "pear", "blossom_honey", "apricot_turnover"], Disliked = ["stone", "coal", "bone"],
-                Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("leek_seeds", 50), Sells("zucchini_seeds", 70), Sells("turnip_seeds", 30), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("birdseed", 8), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("pear_sapling", 950), Sells("fig_sapling", 1100), Sells("lemon_sapling", 1000, 2), Sells("olive_sapling", 950, 2), Sells("tea_sapling", 900), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35), Sells("lavender_seeds", 90), Sells("mulch", 15), Sells("bone_meal", 60), Sells("oats_seeds", 20), Sells("cucumber_seeds", 55), Sells("yam_seeds", 65), Sells("rye_seeds", 35), Sells("poppy_seeds", 40), Sells("aster_seeds", 50), Sells("pansy_seeds", 45), Sells("snow_pea_seeds", 80), Sells("saffron_seeds", 80), Sells("artichoke_seeds", 90), Sells("lettuce_seeds", 35), Sells("asparagus_seeds", 90), Sells("raspberry_seeds", 110), Sells("broccoli_seeds", 70), Sells("brussels_sprout_seeds", 75), Sells("gear_gourd_seeds", 90), Sells("glimmerberry_seeds", 120), Sells("umbrella", 350)],
+                Stock = [Sells("parsnip_seeds", 20), Sells("potato_seeds", 45), Sells("cauliflower_seeds", 80), Sells("strawberry_seeds", 100), Sells("tomato_seeds", 60), Sells("blueberry_seeds", 90), Sells("wheat_seeds", 15), Sells("corn_seeds", 100), Sells("pumpkin_seeds", 100), Sells("winterroot_seeds", 40), Sells("radish_seeds", 30), Sells("garlic_seeds", 40), Sells("carrot_seeds", 25), Sells("sunflower_seeds", 110), Sells("onion_seeds", 40), Sells("beet_seeds", 55), Sells("kale_seeds", 60), Sells("leek_seeds", 50), Sells("zucchini_seeds", 70), Sells("turnip_seeds", 30), Sells("melon_seeds", 90), Sells("pepper_seeds", 50), Sells("eggplant_seeds", 45), Sells("cranberry_seeds", 120), Sells("grape_seeds", 90), Sells("frost_cabbage_seeds", 70), Sells("fertilizer", 20), Sells("birdseed", 8), Sells("cherry_sapling", 800), Sells("peach_sapling", 1100), Sells("orange_sapling", 900, 2), Sells("apple_sapling", 900), Sells("apricot_sapling", 850), Sells("plum_sapling", 900), Sells("pomegranate_sapling", 1400, 2), Sells("pear_sapling", 950), Sells("fig_sapling", 1100), Sells("lemon_sapling", 1000, 2), Sells("olive_sapling", 950, 2), Sells("tea_sapling", 900), Sells("bouquet", 200), Sells("net", 150), Sells("potted_fern", 90), Sells("coffee_seeds", 150), Sells("hops_seeds", 80), Sells("tulip_seeds", 30), Sells("rice_seeds", 35), Sells("lavender_seeds", 90), Sells("mulch", 15), Sells("bone_meal", 60), Sells("oats_seeds", 20), Sells("cucumber_seeds", 55), Sells("yam_seeds", 65), Sells("rye_seeds", 35), Sells("poppy_seeds", 40), Sells("aster_seeds", 50), Sells("pansy_seeds", 45), Sells("snow_pea_seeds", 80), Sells("saffron_seeds", 80), Sells("artichoke_seeds", 90), Sells("lettuce_seeds", 35), Sells("asparagus_seeds", 90), Sells("raspberry_seeds", 110), Sells("broccoli_seeds", 70), Sells("brussels_sprout_seeds", 75), Sells("gear_gourd_seeds", 90), Sells("glimmerberry_seeds", 120), .. FarmSeeds(), Sells("umbrella", 350)],
                 Room = new() { Wall = "wall_roses", Rug = "green" },
                 Furniture = ["seed_maker", "potted_fern", "garden_urn", "flower_pot", "compost_bin", "barrel"],
                 Lines = ["Did you water them today? They can tell, you know.", "I named your seedlings. I hope that is all right.", "Rain is just the sky doing my chores for me.", "One day this whole valley will smell like strawberries.", "If you ever stand tulips in a jar, I will find an excuse to come and stare.", "The carrots are sulking because I praised the radishes first. I am working on an apology.", "Tell your tomatoes something nice today. Even a little thing, like 'you are very red'.", "I do not have a favorite vegetable. That is a lie. It is the turnip, and it knows.", "Every seed is a very small promise with a very big appetite.", "The beans are climbing again. They never ask which way, and they are never wrong.", "Compost is just yesterday's dinner planning a comeback. I respect the ambition.", "If a seedling leans, it is only listening harder. Give it a minute, then give it water."],

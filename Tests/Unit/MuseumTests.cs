@@ -34,7 +34,7 @@ internal sealed class MuseumTests(Node testScene) : TestClass(testScene)
         game.World.Collection.ShouldBe(["ruby"]);
         player.Inventory.CountOf("ruby").ShouldBe(1);
         player.Relationship("cassius").Points.ShouldBe(100);
-        game.Messages.ShouldContain("Ada added the ruby to the collection (1/19).");
+        game.Messages.ShouldContain($"Ada added the ruby to the collection (1/{game.Services.Catalog.Collectibles.Count}).");
 
         Donate(20);
         player.Inventory.CountOf("ruby").ShouldBe(1);
@@ -57,7 +57,17 @@ internal sealed class MuseumTests(Node testScene) : TestClass(testScene)
             purses.Add(game.World.Money);
         }
 
-        purses.ShouldBe([0, 0, 750, 750, 750, 2250, 2250, 2250, 4500, 4500, 4500, 7500, 7500, 7500, 11250, 11250, 11250, 15750, 20750]);
+        int pieces = game.Services.Catalog.Collectibles.Count;
+        int paid = 0;
+        List<int> expected = [];
+
+        for (int piece = 1; piece <= pieces; piece++)
+        {
+            paid += piece == pieces ? 5000 : piece % 3 == 0 ? piece * 250 : 0;
+            expected.Add(paid);
+        }
+
+        purses.ShouldBe(expected);
         game.Messages.ShouldContain("The collection is complete! A grateful academy sends 5000g.");
         game.Messages.ShouldContain("A patron admires the collection and sends 750g.");
     }
