@@ -7,7 +7,7 @@ internal sealed class FarmVarietyTests(Node testScene) : TestClass(testScene)
     private TestGame game = null!;
     private PlayerState player = null!;
 
-    /// <summary>Stands a player beside a clear patch of the farm.</summary>
+    /// <summary>Stands a player beside a clear patch of the farm, with wards near enough that no farm trouble takes the crops.</summary>
     [Setup]
     public void Setup()
     {
@@ -15,6 +15,11 @@ internal sealed class FarmVarietyTests(Node testScene) : TestClass(testScene)
         player = game.Player;
         game.Clear(game.Farm, spot);
         game.Stand(player, new Cell(spot.X - 1, spot.Y));
+
+        foreach ((int row, string ward) in (IEnumerable<(int, string)>)[(1, "scarecrow"), (2, "compost_bin"), (3, "lamp_post")])
+        {
+            game.Farm.Objects[game.Farm.Index(new Cell(spot.X, spot.Y + row))] = new MapObject { Kind = ObjectKind.Placed, Item = ward, Health = 1 };
+        }
     }
 
     /// <summary>A gem set in a nursery is copied after its days, over and over, and the first stays inside.</summary>

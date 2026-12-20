@@ -136,13 +136,13 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             string favor = favors[context.Random.Next(favors.Length)];
             context.Give(player, favor);
             social.Befriend(player, villager, 80);
-            state.Bubble = "Come, have a bite!";
+            state.Say("Come, have a bite!");
             context.Announce($"{player.Name} celebrated {world.Festival} with {context.Catalog.Villager(villager)!.Name}.");
         }
         else if (holiday == "Blossom Dance" && held is not { IsGift: true } && player.Relationship(villager).Hearts >= 4)
         {
             social.Befriend(player, villager, 150);
-            state.Bubble = "What a lovely dance!";
+            state.Say("What a lovely dance!");
             context.Effect("heart", player.Map, player.X, player.Y - 1.4f);
             context.Announce($"{player.Name} danced with {context.Catalog.Villager(villager)!.Name}.");
         }
@@ -153,7 +153,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
             // The score is what each cook put in, which sets how warmly the table takes to them.
             world.Derby[player.Id] = held.Price;
-            state.Bubble = $"{held.Name}! Into the pot it goes.";
+            state.Say($"{held.Name}! Into the pot it goes.");
             context.Announce($"{player.Name} brought {held.Name.ToLowerInvariant()} to the potluck.");
         }
         else if (holiday == "Gift Exchange" && held is { IsGift: true, Id: not ("bouquet" or "lantern_pendant") })
@@ -163,7 +163,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             string[] returns = ["snowman", "vigor_tonic", "maple_candy", "cheesecake"];
             string present = returns[context.Random.Next(returns.Length)];
             context.Give(player, present);
-            state.Bubble = "For me? And this is for you!";
+            state.Say("For me? And this is for you!");
             context.Announce($"{player.Name} traded presents with {context.Catalog.Villager(villager)!.Name} and got {context.Catalog.Items[present].Name.ToLowerInvariant()}.");
         }
         else if (holiday == "Lantern Night" && held is { Id: "paper_lantern" })
@@ -175,7 +175,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             int prize = held.Price * 2;
             world.Money += prize;
             social.Befriend(player, villager, 60);
-            state.Bubble = $"What a fine {held.Name.ToLowerInvariant()}!";
+            state.Say($"What a fine {held.Name.ToLowerInvariant()}!");
             context.Announce($"{player.Name} won {prize}g at the Harvest Fair with {held.Name.ToLowerInvariant()}.");
         }
         else if (context.Catalog.Gathering(holiday) is { } gathering && held is not null && gathering.Accepts(held) && !world.FestivalClosed)
@@ -192,7 +192,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             }
 
             world.Count("gathered_" + holiday);
-            state.Bubble = gathering.Words.GetValueOrDefault(villager) ?? gathering.Reply;
+            state.Say(gathering.Words.GetValueOrDefault(villager) ?? gathering.Reply);
             context.Announce($"{player.Name} {gathering.Done} {context.Catalog.Villager(villager)!.Name}.");
         }
         else
@@ -210,7 +210,6 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             world.Attended.Add(player.Key);
         }
 
-        state.BubbleSeconds = 6;
         context.Effect("heart", state.Map, state.X, state.Y - 1.4f);
         context.Sound("catch", player.Map, player.X, player.Y);
         return true;

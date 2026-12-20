@@ -25,10 +25,10 @@ internal static class NodeExtensions
             }
         }
 
-        /// <summary>Gets the words of every label.</summary>
-        /// <returns>The words, a line to a label.</returns>
+        /// <summary>Gets the words of every label, and of every speech balloon.</summary>
+        /// <returns>The words, a line to a label or balloon.</returns>
         public string Words()
-            => string.Join('\n', node.All<Label>().Select(label => label.Text));
+            => string.Join('\n', node.All<Label>().Select(label => label.Text).Concat(node.All<SpeechBalloon>().Select(balloon => balloon.Words)));
 
         /// <summary>Gets the buttons with some words.</summary>
         /// <param name="text">The words.</param>

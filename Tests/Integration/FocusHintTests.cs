@@ -195,10 +195,10 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         talk.Covering.ShouldBe(0);
     }
 
-    /// <summary>The longest of chat lines is read above the name tab of the tallest of talks, not across it.</summary>
+    /// <summary>The longest of chat lines is read above the panel of the tallest of talks, not across it.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task ALongMessageClearsTheNameTabOfATallTalk()
+    public async Task ALongMessageClearsTheTopOfATallTalk()
     {
         SubViewport window = new() { Size = new Vector2I(480, 270) };
         TestScene.AddChild(window);
@@ -215,9 +215,9 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames(40);
 
         Label news = screen!.All<Label>().Single(label => label.Text == said);
-        Control tab = screen!.All<DialoguePanel>().Single().All<Label>().Single(label => label.Text == "Marigold").GetParent<Control>();
-        news.GetGlobalRect().Intersects(tab.GetGlobalRect()).ShouldBeFalse();
-        news.GetGlobalRect().End.Y.ShouldBeLessThanOrEqualTo(tab.GetGlobalRect().Position.Y);
+        DialoguePanel talk = screen!.All<DialoguePanel>().Single();
+        talk.Covering.ShouldBeGreaterThan(0);
+        news.GetGlobalRect().End.Y.ShouldBeLessThanOrEqualTo(talk.Size.Y - talk.Covering);
         window.QueueFree();
     }
 

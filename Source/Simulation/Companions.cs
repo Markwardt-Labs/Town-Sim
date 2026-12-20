@@ -335,8 +335,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
 
     private void Say(VillagerState villager, string words)
     {
-        villager.Bubble = words;
-        villager.BubbleSeconds = 4;
+        villager.Say(words);
     }
 
     private void Release(ISimContext context, VillagerState villager, bool dayEnds = false)

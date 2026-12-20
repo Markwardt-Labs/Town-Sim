@@ -301,8 +301,7 @@ internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents 
 
         if (happening.Voice is { } voice && context.State.Villagers.TryGetValue(voice.Villager, out VillagerState? speaker) && speaker.Arrived)
         {
-            speaker.Bubble = voice.Text;
-            speaker.BubbleSeconds = 8;
+            speaker.Say(voice.Text);
         }
 
         context.State.World.Happened[happening.Id] = context.State.World.Day;

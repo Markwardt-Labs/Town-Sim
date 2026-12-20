@@ -154,7 +154,7 @@ The `roast` animation holds a stick in the hand like a tool: `ToolPainter` paint
 
 `ObjectWatch` shows what is felled or broken without anything being sent for it: each time the map in view is drawn anew it compares the objects with how they stood, and only within the same map, day and part of the day, since the turn of either changes things by itself. A felled tree is redrawn as a `TopplingTree` cut from its old picture above the stump, a broken thing as `Rubble` (small squares of its own picture), and one struck but still standing rattles.
 
-Speech is a paper balloon (`ui_bubble`, a nine patch) with a tail (`ui_bubble_tail`) under it, as wide as its words up to a limit past which they wrap, sitting on the head or above the name when one is shown.
+Speech is a paper balloon (`ui_bubble`, a nine patch) with a tail (`ui_bubble_tail`) under it, as wide as its words up to a limit past which they wrap, sitting on the head or above the name when one is shown. That is the bubble of a villager's own `Bubble`, drawn by `ActorSprite`. What is said in the player's own talk or scene is drawn by `SpeechLayer` in screen space instead, with the same balloon and the speaker's name in bold above the words.
 
 A neighbor in a mood worth showing carries a small bobbing bubble above their head (`mood_hungry`, `mood_unhappy`, `mood_delighted`, `mood_playful`), which `WorldView.DrawMoods` keeps in step with `VillagerState.Mood` for those on the shown map; any other mood shows nothing.
 

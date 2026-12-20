@@ -29,6 +29,7 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Label label = new();
     private readonly Label bubble = new() { Visible = false };
     private readonly Sprite2D tail;
+    private float crownY;
     private string? hatWorn;
     private Rect2 hatArea;
     private Color? shelter;
@@ -154,6 +155,9 @@ internal sealed partial class ActorSprite : Node2D
             return new Rect2(Position + label.Position + new Vector2((label.Size.X - wide) / 2, 1), new Vector2(wide, 8));
         }
     }
+
+    /// <summary>Gets the point just over the head, on the map in pixels, which a speech bubble points to.</summary>
+    public Vector2 Crown => Position + new Vector2(0, crownY);
 
     /// <summary>Writes the name higher up for this frame, clear of somebody else's.</summary>
     /// <param name="by">How far, in pixels.</param>
@@ -653,6 +657,7 @@ internal sealed partial class ActorSprite : Node2D
         FrameAnchors top = painted.Anchors[(int)facing * painted.Frames];
         float y = top.HeadY - 31 - rise - (canopy.Visible ? hat.Visible ? 30 : 27 : load.Visible ? hat.Visible ? 30 : 26 : hat.Visible ? 21 : 15) - (prize.Visible ? 12 : 0);
         label.Position = new Vector2(-40, y);
+        crownY = y + 6;
         // A control grows to fit its words but never shrinks again by itself, and it hangs from its foot, above the head. Its least height is that of the words wrapped to the width it has, so the width is given before the height is asked.
         bubble.Size = new Vector2(width, 10);
         bubble.UpdateMinimumSize();

@@ -331,6 +331,7 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
             Characters = screens.Characters,
             Catalog = screens.Catalog,
             Ui = screens.Ui,
+            Bubbles = screens.Bubbles,
             Sounds = screens.Sounds,
             Economy = screens.Economy,
             Settlement = screens.Settlement,

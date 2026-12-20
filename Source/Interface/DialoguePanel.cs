@@ -1,24 +1,24 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The talk with a villager: their face and words, and the answers to pick.</summary>
+/// <summary>The answers to pick in a talk with a villager, and what can be done with them; what is said is shown by the speech balloons.</summary>
 internal sealed partial class DialoguePanel(ScreenServices services, Action<PlayerCommand> send) : Control
 {
     private VBoxContainer holder = null!;
-    private TextureRect face = null!;
-    private Label tab = null!;
-    private Label words = null!;
     private VBoxContainer choices = null!;
     private GridContainer deeds = null!;
     private ScrollContainer scroll = null!;
+    private Control inside = null!;
     private VBoxContainer talked = null!;
     private readonly List<string> offered = [];
+    private readonly float width = 400;
     private string shown = "";
     private Button close = null!;
     private bool thinking;
     private bool stepping;
+    private bool staged;
     private bool talking;
     private bool sent;
-    private float dots;
+    private float reserve;
     private (bool Pad, bool Keys) navigated;
     private bool keys;
     private string turn = "";
@@ -29,8 +29,8 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     /// <summary>Gets or sets a value indicating whether a menu page lies over the talk, which has the focus and the keys.</summary>
     public bool Beneath { get; set; }
 
-    /// <summary>Gets how far the view is held up while anyone talks, the height of a talk's usual panel whatever is said, so that the view does not move between lines.</summary>
-    public float Shift => talking ? 130 : 0;
+    /// <summary>Gets how far the view is held up while anyone talks, the height of the tallest panel the talk has had so far, so that the view does not move between lines.</summary>
+    public float Shift => talking ? reserve : 0;
 
     /// <summary>Gets how much of the foot of the screen the panel lies over, or nothing while it is put away.</summary>
     public float Covering => Visible ? Size.Y - holder.Position.Y : 0;
@@ -43,34 +43,21 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         MouseFilter = MouseFilterEnum.Ignore;
         Visible = false;
 
-        holder = ui.Column(-2);
+        holder = ui.Column(0);
         AddChild(holder);
         holder.AnchorLeft = holder.AnchorRight = 0.5f;
         holder.AnchorTop = holder.AnchorBottom = 1;
-        holder.OffsetLeft = -200;
-        holder.OffsetRight = 200;
-        holder.OffsetTop = -130;
-        holder.OffsetBottom = -8;
+        holder.OffsetLeft = -width / 2;
+        holder.OffsetRight = width / 2;
+        holder.OffsetTop = holder.OffsetBottom = -8;
         holder.GrowVertical = GrowDirection.Begin;
 
-        HBoxContainer tabs = ui.Row(0);
-        holder.AddChild(tabs);
-        PanelContainer nameplate = ui.Plank();
-        nameplate.MouseFilter = MouseFilterEnum.Ignore;
-        tabs.AddChild(nameplate);
-        tab = ui.Text("", 9, ui.Light);
-        nameplate.AddChild(tab);
-
         PanelContainer panel = ui.Panel();
-        panel.SizeFlagsVertical = SizeFlags.ExpandFill;
         holder.AddChild(panel);
 
         // The panel's own space is a plain control, so that the close knob can sit in the frame's corner rim like a menu page's.
-        Control inside = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
+        inside = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill };
         panel.AddChild(inside);
-        HBoxContainer row = ui.Row(6);
-        row.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-        inside.AddChild(row);
         close = ui.CloseKnob(() => send(new PlayerCommand { Kind = CommandKind.EndTalk }));
         close.FocusMode = FocusModeEnum.None;
         close.AnchorLeft = close.AnchorRight = 1;
@@ -79,24 +66,14 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         close.OffsetRight = 7;
         close.OffsetTop = -7;
         close.OffsetBottom = 4;
+        // The answers are as tall as they are, up to a share of the screen, past which they scroll.
+        scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true, CustomMinimumSize = new Vector2(width - 40, 0) };
+        scroll.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        inside.AddChild(scroll);
         inside.AddChild(close);
-        face = ui.Picture(services.Art.Get("portrait_rowan"), new Vector2(64, 64));
-        face.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        row.AddChild(face);
-
-        VBoxContainer column = ui.Column(3);
-        column.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        row.AddChild(column);
-        // What is said and the answers scroll, so that a long talk never pushes the panel off the screen.
-        scroll = new ScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
-        column.AddChild(scroll);
         talked = ui.Column(3);
         talked.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         scroll.AddChild(talked);
-        words = ui.Text("", 8);
-        words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        words.CustomMinimumSize = new Vector2(310, 22);
-        talked.AddChild(words);
         choices = ui.Column(1);
         talked.AddChild(choices);
         // What can be done with them sits two abreast under what can be said, so that it is all in view at once.
@@ -143,19 +120,16 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     /// <inheritdoc />
     public override void _Process(double delta)
     {
-        // As tall as what is in it, up to what leaves those talking in sight above; wrapped text settles a frame late.
-        scroll.CustomMinimumSize = new Vector2(310, MathF.Min(talked.GetCombinedMinimumSize().Y, stepping ? 80 : Math.Clamp(Size.Y - 142, 96, 200)));
+        // As tall as what is in it, up to two fifths of the screen, past which it scrolls; wrapped text settles a frame late.
+        float room = MathF.Max(32, MathF.Floor(Size.Y * 0.4f) - (holder.GetCombinedMinimumSize().Y - inside.CustomMinimumSize.Y));
+        Vector2 fit = new(width - 40, MathF.Min(talked.GetCombinedMinimumSize().Y, room));
+        scroll.CustomMinimumSize = inside.CustomMinimumSize = fit;
+        reserve = Visible ? MathF.Max(reserve, Covering) : reserve;
 
-        // Walking back up to the first answer brings what was said back into view with it.
+        // Walking back up to the first answer brings the top of the panel back into view with it.
         if ((Pad || keys) && choices.GetChildCount() > 0 && choices.GetChild<Control>(0) is { } top && top.HasFocus() && choices.Position.Y + top.Position.Y + top.Size.Y <= scroll.Size.Y)
         {
             scroll.ScrollVertical = 0;
-        }
-
-        if (thinking && Visible)
-        {
-            dots += (float)delta * 3;
-            words.Text = new string('.', 1 + ((int)dots % 3));
         }
     }
 
@@ -165,6 +139,11 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     public void Refresh(GameState state, PlayerState self)
     {
         talking = self.Conversation is not null;
+
+        if (!talking)
+        {
+            reserve = 0;
+        }
 
         if (self.Conversation is not { } talk || (talk.Staged && talk.Line.Length == 0))
         {
@@ -179,7 +158,8 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             return;
         }
 
-        Visible = true;
+        reserve = MathF.Max(reserve, 44);
+        Visible = !talk.Thinking;
 
         if (Beneath)
         {
@@ -212,16 +192,10 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
         turn = asked;
         thinking = talk.Thinking;
-        // A line in a scene with nothing but "Continue" to answer it is stepped past by a click anywhere, so it has no button and takes as little of the screen as it can.
+        staged = talk.Staged;
+        // A line in a scene with nothing but "Continue" to answer it is also stepped past by a click anywhere.
         stepping = talk.Staged && talk.Choices.Count == 1 && talk.Choices[0] == "Continue";
-        face.CustomMinimumSize = stepping ? new Vector2(40, 40) : new Vector2(64, 64);
-        holder.OffsetTop = stepping ? -72 : -130;
-        VillagerInfo info = services.Catalog.Villager(talk.Villager)!;
         Relationship? bond = self.Relationships.GetValueOrDefault(talk.Villager);
-        string speaker = talk.Speaker.Length > 0 && services.Catalog.Villager(talk.Speaker) is not null ? talk.Speaker : talk.Villager;
-        face.Texture = services.Art.Get("portrait_" + speaker);
-        tab.Text = services.Catalog.Villager(speaker)!.Name;
-        words.Text = thinking ? "..." : talk.Line;
         offered.Clear();
 
         foreach (Node child in choices.GetChildren().Concat(deeds.GetChildren()))
@@ -232,32 +206,17 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
         if (!thinking)
         {
-            services.Sounds.Play("talk");
-
             foreach (string choice in talk.Choices)
             {
                 offered.Add(choice);
-
-                if (stepping)
-                {
-                    continue;
-                }
-
                 Button button = services.Ui.Choice($"{offered.Count}. {choice}", () => Say(choice));
                 button.Alignment = HorizontalAlignment.Left;
                 button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                button.CustomMinimumSize = new Vector2(310, 0);
+                button.CustomMinimumSize = new Vector2(width - 58, 0);
                 choices.AddChild(button);
             }
 
-            if (!talk.Staged && state.Villagers.GetValueOrDefault(talk.Villager) is { Unhappy: true })
-            {
-                Label glum = services.Ui.Text($"{services.Catalog.Villager(talk.Villager)!.Name} has gone without too long to help out. Leave a meal in the box outside their home.", 7);
-                glum.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-                glum.CustomMinimumSize = new Vector2(310, 0);
-                deeds.AddChild(glum);
-            }
-            else if (!talk.Staged)
+            if (!talk.Staged && state.Villagers.GetValueOrDefault(talk.Villager) is not { Unhappy: true })
             {
                 if (services.Errands.Open(services.Catalog, self, talk.Villager) is { } errand)
                 {
@@ -361,6 +320,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         }
     }
 
+    /// <summary>Gets or sets what is told of the answer a player picks, so that it is said over their head.</summary>
+    public Action<string>? Replied { get; set; }
+
     /// <summary>Gets or sets what opens a villager's shop.</summary>
     public Action<string>? Shop { get; set; }
 
@@ -400,7 +362,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         Button button = services.Ui.Choice(words, pressed);
         button.Alignment = HorizontalAlignment.Left;
         button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        button.CustomMinimumSize = new Vector2(154, 0);
+        button.CustomMinimumSize = new Vector2((width - 60) / 2, 0);
         button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         deeds.AddChild(button);
         return button;
@@ -410,6 +372,11 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     {
         if (!thinking && text.Trim().Length > 0)
         {
+            if (!staged)
+            {
+                Replied?.Invoke(text);
+            }
+
             send(new PlayerCommand { Kind = CommandKind.Reply, Text = text });
         }
     }

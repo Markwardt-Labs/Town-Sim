@@ -74,7 +74,7 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
 
         VillagerState state = context.State.Villagers[villager];
         social.Befriend(player, villager, releasePoints);
-        state.Bubble = context.Catalog.LanternLines[context.Random.Next(context.Catalog.LanternLines.Count)];
+        state.Say(context.Catalog.LanternLines[context.Random.Next(context.Catalog.LanternLines.Count)]);
         context.State.World.Count("lanterns");
         context.Effect("sky_lantern", player.Map, (player.X + state.X) / 2, ((player.Y + state.Y) / 2) - 0.5f);
         context.Sound("bell", player.Map, player.X, player.Y);
@@ -224,8 +224,7 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
         }
 
         social.Befriend(player, joined.Id, kitePoints);
-        joined.Bubble = "Higher! Let me hold the string a moment!";
-        joined.BubbleSeconds = 6;
+        joined.Say("Higher! Let me hold the string a moment!");
         context.Effect("heart", map.Id, joined.X, joined.Y - 1.4f);
         context.Toast(player.Id, $"{context.Catalog.Villager(joined.Id)!.Name} runs over to watch it climb. The wind is at your back for a while.");
     }

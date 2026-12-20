@@ -55,6 +55,10 @@ internal sealed partial class Main : Node
     [Inject]
     public required IErrands Errands { get; init; }
 
+    /// <summary>Gets the sums of speech bubbles.</summary>
+    [Inject]
+    public required IBubbleLayout Bubbles { get; init; }
+
     /// <summary>Gets the rules of favors.</summary>
     [Inject]
     public required INeighbors Neighbors { get; init; }
@@ -91,7 +95,7 @@ internal sealed partial class Main : Node
     [Inject]
     public required ISettingsStore Preferences { get; init; }
 
-    private ScreenServices Screens => new() { Art = Art, Characters = Characters, Catalog = Catalog, Ui = Ui, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands, Neighbors = Neighbors, Alchemy = Alchemy, Hutch = Hutch, Supper = Supper, Displays = Displays, Preferences = Preferences };
+    private ScreenServices Screens => new() { Art = Art, Characters = Characters, Catalog = Catalog, Ui = Ui, Bubbles = Bubbles, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands, Neighbors = Neighbors, Alchemy = Alchemy, Hutch = Hutch, Supper = Supper, Displays = Displays, Preferences = Preferences };
 
     /// <inheritdoc />
     public override async void _Ready()

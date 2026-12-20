@@ -120,7 +120,7 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
         context.State.World.Count("dish_requests");
         social.Befriend(player, villager, 60 + (20 * request.Potency));
         neighbor.Remember($"Day {context.State.World.Day}: {player.Name} brought me {dish.Name.ToLowerInvariant()}, as I had asked.");
-        neighbor.Bubble = request.Thanks;
+        neighbor.Say(request.Thanks);
         context.Sound("gift", player.Map, player.X, player.Y);
         context.Toast(player.Id, $"{info.Name} took the {dish.Name.ToLowerInvariant()}: {request.Reward}g.");
         return true;

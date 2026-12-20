@@ -741,7 +741,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         fishing.Game.ShouldBeNull();
     }
 
-    /// <summary>A talk shows the villager's words and answers, which can be picked by number or typed.</summary>
+    /// <summary>A talk shows the villager's words in a balloon over their head and only the answers in the panel, which can be picked by number.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task ATalkIsShownAndAnswered()
@@ -751,15 +751,18 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         player.Conversation = new Conversation { Villager = "marigold", Thinking = true, Ticket = 1 };
         Tick();
         DialoguePanel panel = screen.All<DialoguePanel>().Single();
-        panel.Visible.ShouldBeTrue();
-        panel._Process(0.5);
-        panel.Words().ShouldContain("..");
+        panel.Visible.ShouldBeFalse();
+        screen.All<SpeechBalloon>().Single().Words.ShouldBe("...");
 
         player.Conversation = new Conversation { Villager = "marigold", Line = "Seeds today?", Choices = ["Yes", "No"], Ticket = 2 };
         Tick();
         await TestScene.Frames();
 
-        panel.Words().ShouldContain("Seeds today?");
+        panel.Visible.ShouldBeTrue();
+        SpeechBalloon balloon = screen.All<SpeechBalloon>().Single(known => known.Words == "Seeds today?");
+        balloon.Speaker.ShouldBe("Marigold");
+        panel.Words().ShouldNotContain("Seeds today?");
+        panel.Words().ShouldNotContain("Marigold");
         panel.Words().ShouldNotContain("courting");
         panel.All<LineEdit>().ShouldBeEmpty();
         screen._UnhandledInput(new InputEventKey { Pressed = true, Keycode = Key.Key2 });

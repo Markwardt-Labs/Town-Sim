@@ -118,8 +118,7 @@ internal sealed class Recital(ISocial social) : IRecital
 
         player.Serenaded = context.State.World.Day;
         social.Befriend(player, neighbor.Id, friendship);
-        neighbor.Bubble = "Oh, do play that again!";
-        neighbor.BubbleSeconds = 6;
+        neighbor.Say("Oh, do play that again!");
         context.Effect("heart", map.Id, neighbor.X, neighbor.Y - 1.4f);
     }
 

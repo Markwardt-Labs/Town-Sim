@@ -14,7 +14,7 @@ internal interface IVillagerLife
 }
 
 /// <inheritdoc />
-internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDayPlanner planner, ISpots spots) : IVillagerLife
+internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDayPlanner planner, ISpots spots, IOutstanding outstanding) : IVillagerLife
 {
     private readonly float blockedSeconds = 8;
 
@@ -52,11 +52,13 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
 
                 if (villager.RetortSeconds <= 0)
                 {
-                    villager.Bubble = villager.Retort;
-                    villager.BubbleSeconds = 5;
+                    villager.Say(villager.Retort);
                     villager.Retort = "";
                 }
             }
+
+            // Only business outstanding with a player who comes near makes a villager speak up unasked.
+            outstanding.Call(context, villager, seconds);
 
             // Someone out with a farmer keeps to the farmer instead of their own plans, as one at the supper keeps their seat.
             if (villager.Following is not null || context.State.Supper.Holds(villager.Id) || context.State.Seek.Holds(villager.Id))
@@ -133,8 +135,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
             return;
         }
 
-        villager.Bubble = activity.Lines[dice.Below(activity.Lines.Count, "line", villager.Id, entry.Start, (int)context.State.Minutes)];
-        villager.BubbleSeconds = 5;
+        villager.Say(activity.Lines[dice.Below(activity.Lines.Count, "line", villager.Id, entry.Start, (int)context.State.Minutes)]);
 
         foreach (VillagerState other in company)
         {
@@ -160,8 +161,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
             }
 
             PairExchange chosen = trades[dice.Below(trades.Count, "trade", villager.Id, other.Id, entry.Start, (int)context.State.Minutes)];
-            villager.Bubble = chosen.Opening;
-            villager.BubbleSeconds = 5;
+            villager.Say(chosen.Opening);
             other.Retort = chosen.Reply;
             other.RetortSeconds = 3.5f;
 

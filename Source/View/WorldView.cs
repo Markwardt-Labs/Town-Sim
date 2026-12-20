@@ -48,6 +48,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<string, Dictionary<string, int>> fishPacks = [];
     private readonly Dictionary<string, string> prizes = [];
     private readonly Dictionary<string, (float Wave, float Pause)> greetings = [];
+    private readonly Dictionary<string, ActorSprite> speakers = [];
     private readonly IVillagerChores chores = new VillagerChores();
     private readonly Dictionary<int, Sprite2D> cradles = [];
     private readonly Dictionary<int, (Node2D Node, Sprite2D Card, Sprite2D Dish)> orders = [];
@@ -621,6 +622,23 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     /// <summary>Gets or sets how much of the foot of the screen lies under a talk, which the camera keeps those talking above.</summary>
     public float Covered { get; set; }
+
+    /// <summary>Finds where somebody stands on the screen, for a speech bubble to point at.</summary>
+    /// <param name="who">A villager's identifier, or "you" for the farmer this screen follows.</param>
+    /// <param name="head">The point just over their head, in screen pixels.</param>
+    /// <param name="feet">The point under their feet, in screen pixels.</param>
+    /// <returns>Whether they are in the picture.</returns>
+    public bool Locate(string who, out Vector2 head, out Vector2 feet)
+    {
+        if (speakers.TryGetValue(who, out ActorSprite? actor) && actor.Visible)
+        {
+            (head, feet) = (actor.Crown - Corner, actor.Position - Corner);
+            return true;
+        }
+
+        (head, feet) = (default, default);
+        return false;
+    }
 
     /// <summary>Gets the point of the map, in pixels, that the camera puts at the top left of the screen.</summary>
     public Vector2 Corner => camera.Position - (GetViewportRect().Size / 2);
@@ -2002,6 +2020,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         beds.Clear();
+        speakers.Clear();
         MapState ground = state.Maps[shownMap];
         Weather falling = ground.Falling(state.World.Weather, watching);
         bool snowbound = ground.Snowbound(state.World.Season, watching);
@@ -2074,6 +2093,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             stands = Ashore(player, stands, delta);
+
+            if (player.Id == playerId)
+            {
+                speakers["you"] = actor;
+            }
+
             actor.Pose(stands, facing, name, status, player.Id == playerId ? 1 : delta);
             // Under the sea every farmer wears the helmet, whatever hat they chose above.
             actor.Wear(shownMap == "reef" ? "diving_helmet" : player.Hat);
@@ -2108,7 +2133,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             actor.Wear(villager.Crowned == state.World.Day ? villager.Wreath : snowbound ? resident.Info.WinterHat : sunbaked ? resident.Info.SummerHat : null);
             actor.Shelter(caught && resident.Info.Umbrella is { } cloth ? new Color(cloth) : null);
 
-            bool near = MathF.Abs(villager.X - self.X) < 3 && MathF.Abs(villager.Y - self.Y) < 3;
+            // Whoever speaks in the farmer's own talk is drawn with the screen's speech bubble, which carries their name, in place of their own.
+            bool speaking = self.Conversation is { } talk && (talk.Villager == villager.Id || talk.Speaker == villager.Id);
+            string saying = speaking ? "" : villager.Bubble;
+            bool near = !speaking && MathF.Abs(villager.X - self.X) < 3 && MathF.Abs(villager.Y - self.Y) < 3;
+            speakers[villager.Id] = actor;
             // A diner's order hangs where the name would, so the name waits for the meal to be over.
             DinerState? meal = Meal(state, villager.Id);
             bool seated = meal is not null;
@@ -2116,7 +2145,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // Whoever stands close to somebody dancing joins in.
             bool joining = !seated && !villager.Moving && !Talking(state, villager.Id) && Dancing(state, villager.X, villager.Y);
             (Direction turned, float hop) = joining ? Step(villager.Id.Length) : (villager.Facing, 0);
-            actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), turned, near && !seated && villager.Bubble.Length == 0 ? resident.Info.Name : "", villager.Bubble, delta);
+            actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), turned, near && !seated && saying.Length == 0 ? resident.Info.Name : "", saying, delta);
             if (villager.Moving)
             {
                 gestures.Remove("v:" + villager.Id);
@@ -2126,23 +2155,22 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             if (gestures.TryGetValue("v:" + villager.Id, out (string Kind, float Seconds) acted))
             {
                 (Direction posed, float lifted) = acted.Kind == "dance" ? Step(villager.Id.Length) : (villager.Facing, 0);
-                actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), posed, near && villager.Bubble.Length == 0 ? resident.Info.Name : "", villager.Bubble, 0);
+                actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), posed, near && saying.Length == 0 ? resident.Info.Name : "", saying, 0);
                 actor.Animate(new ActorStatus { Map = villager.Map, Moving = villager.Moving, Gesture = acted.Kind == "dance" ? "cheer" : acted.Kind, Lift = lifted, Fidgets = false }, 0, delta);
                 continue;
             }
 
-            bool greeting = Greeting(villager.Id, MathF.Abs(villager.X - self.X) < 2.5f && MathF.Abs(villager.Y - self.Y) < 2.5f && !villager.Moving && !seated && self.Conversation is null && !Talking(state, villager.Id), delta);
             // Somebody who gestures beside them is answered in kind, a moment later.
             if (!seated && !villager.Moving && !Talking(state, villager.Id) && Answered(state, villager) is { } answer)
             {
-                (greeting, turned) = (false, answer.Toward);
-                actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), turned, near && villager.Bubble.Length == 0 ? resident.Info.Name : "", villager.Bubble, 0);
+                turned = answer.Toward;
+                actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), turned, near && saying.Length == 0 ? resident.Info.Name : "", saying, 0);
                 actor.Animate(new ActorStatus { Map = villager.Map, Gesture = answer.Gesture }, 0, delta);
                 continue;
             }
 
-            ActorStatus status = new() { Moving = villager.Moving, Map = villager.Map, Gesture = greeting ? "wave" : null, Seated = seated, Dining = dining, Held = dining ? meal!.Dish : null, Fidgets = !seated };
-            bool free = !villager.Moving && !greeting && !seated && villager.Following is null && villager.Bubble.Length == 0 && !Talking(state, villager.Id);
+            ActorStatus status = new() { Moving = villager.Moving, Map = villager.Map, Seated = seated, Dining = dining, Held = dining ? meal!.Dish : null, Fidgets = !seated };
+            bool free = !villager.Moving && !seated && villager.Following is null && saying.Length == 0 && !Talking(state, villager.Id);
 
             // The plan's words only decide how a villager passes the time on the spot; the host knows nothing of it. Nobody sweeps or waters with an umbrella in one hand.
             if (free && !(caught && resident.Info.Umbrella is not null) && villager.Doing(state.Minutes) is { } stop && chores.Find(stop.Activity) is { } chore)
@@ -2407,7 +2435,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         return actor;
     }
 
-    // A villager waves once when the player comes close, then lets a minute and a half go by before waving again.
+    // A child waves once when the player comes close, then lets a minute and a half go by before waving again.
     private bool Greeting(string id, bool close, float delta)
     {
         (float wave, float rest) = greetings.GetValueOrDefault(id);

@@ -102,8 +102,7 @@ internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
         world.Count("keepsakes");
         world.LostBy = null;
         owner.Remember($"{player.Name} brought back your {keepsake.Name} when you had lost it.");
-        owner.Bubble = keepsake.Thanks;
-        owner.BubbleSeconds = 6;
+        owner.Say(keepsake.Thanks);
         context.Sound("catch", player.Map, player.X, player.Y);
         context.Effect("heart", player.Map, owner.X, owner.Y - 1.6f);
         context.Toast(null, $"{player.Name} returned the {keepsake.Name}: {context.Catalog.Villager(villager)!.Name} presses {reward}g on you.");

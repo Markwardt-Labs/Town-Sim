@@ -118,8 +118,7 @@ internal sealed class Roasting(ISocial social, ISkills skills) : IRoasting
 
         player.Toasted = context.State.World.Day;
         social.Befriend(player, neighbor.Id, friendship);
-        neighbor.Bubble = "Mmm, that smells wonderful.";
-        neighbor.BubbleSeconds = 6;
+        neighbor.Say("Mmm, that smells wonderful.");
         context.Effect("heart", player.Map, neighbor.X, neighbor.Y - 1.4f);
     }
 

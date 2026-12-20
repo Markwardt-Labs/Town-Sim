@@ -192,8 +192,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         if (watching is not null)
         {
             social.Befriend(player, watching.Id, delight);
-            watching.Bubble = "An angel! I haven't done that in years.";
-            watching.BubbleSeconds = 6;
+            watching.Say("An angel! I haven't done that in years.");
             context.Effect("heart", player.Map, watching.X, watching.Y - 1.4f);
         }
 
@@ -334,8 +333,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
 
         player.Sailed = day;
         social.Befriend(player, watching.Id, delight);
-        watching.Bubble = "Bon voyage, little boat!";
-        watching.BubbleSeconds = 6;
+        watching.Say("Bon voyage, little boat!");
         context.Effect("heart", player.Map, watching.X, watching.Y - 1.4f);
         context.Toast(player.Id, $"{context.Catalog.Villager(watching.Id)!.Name} waves your boat off.");
     }
@@ -375,8 +373,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         if (watching is not null)
         {
             social.Befriend(player, watching.Id, delight);
-            watching.Bubble = "Bubbles! Oh, do that again!";
-            watching.BubbleSeconds = 6;
+            watching.Say("Bubbles! Oh, do that again!");
             context.Effect("heart", player.Map, watching.X, watching.Y - 1.4f);
             context.Toast(player.Id, $"{context.Catalog.Villager(watching.Id)!.Name} stops to watch the bubbles go by.");
         }
@@ -604,8 +601,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
             return false;
         }
 
-        villager.Bubble = "Ha! I'll get you for that!";
-        villager.BubbleSeconds = 4;
+        villager.Say("Ha! I'll get you for that!");
 
         // A game of it warms a friendship a little, once a day.
         if (thrower.Pelted.Add(villager.Id))

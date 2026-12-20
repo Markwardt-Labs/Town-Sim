@@ -127,6 +127,21 @@ internal sealed class VillagerState : IPlaced
             Memories.RemoveRange(0, Memories.Count - 14);
         }
     }
+
+
+    /// <summary>Says something aloud, which stays up for as long as it takes to read.</summary>
+    /// <param name="words">What is said.</param>
+    public void Say(string words)
+    {
+        Bubble = words;
+        BubbleSeconds = ReadingSeconds(words);
+    }
+
+    /// <summary>Gets how long a line takes to read: a couple of seconds at the least, and more the longer it is.</summary>
+    /// <param name="words">The line.</param>
+    /// <returns>The seconds.</returns>
+    public float ReadingSeconds(string words)
+        => MathF.Min(12, 2.5f + (words.Length * 0.05f));
 }
 
 /// <summary>What a villager's plan says about the time of day.</summary>

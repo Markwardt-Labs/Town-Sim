@@ -323,10 +323,10 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         }
     }
 
-    /// <summary>In a scene the talk shows whoever speaks, is out of the way while people walk and gesture, and offers gestures to answer a question.</summary>
+    /// <summary>In a scene the panel is out of the way while people walk and gesture, holds only the way on while someone speaks (their words are a balloon), and offers gestures to answer a question.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task ASceneShowsWhoSpeaksAndStepsAsideForAction()
+    public async Task ASceneOffersOnlyAnswersAndStepsAsideForAction()
     {
         game.Arrive("rowan", "bram");
         DialoguePanel panel = new(screens, sent.Add);
@@ -341,11 +341,10 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         panel.Refresh(game.State, player);
         await TestScene.Frames(3);
         panel.Visible.ShouldBeTrue();
-        panel.Words().ShouldContain("Bram");
-        panel.Words().ShouldContain("Mind the hammer.");
-        panel.Shift.ShouldBe(130, "the view is held the same for every line");
-        panel.Covering.ShouldBeLessThan(130, "a line with nothing to answer takes less of the screen");
-        panel.All<Button>().Select(button => button.Text).ShouldNotContain(text => text.Contains("Continue", StringComparison.Ordinal));
+        panel.Words().ShouldBeEmpty();
+        panel.Buttons("1. Continue").Count.ShouldBe(1);
+        panel.Shift.ShouldBeGreaterThanOrEqualTo(panel.Covering);
+        panel.Covering.ShouldBeLessThan(80, "a line with nothing to answer takes little of the screen");
         panel._Input(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = new Vector2(3, 3) });
         panel._Input(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = new Vector2(4, 4) });
         sent.Count(command => command.Kind == CommandKind.Reply && command.Text == "Continue").ShouldBe(1, "a click anywhere steps on, once for each line");
@@ -353,7 +352,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         player.Conversation = new Conversation { Villager = "rowan", Staged = true, Line = "Well?", Choices = ["Heart", "Laugh"], Ticket = 3 };
         panel.Refresh(game.State, player);
         await TestScene.Frames(3);
-        panel.Shift.ShouldBe(130);
+        panel.Shift.ShouldBeGreaterThanOrEqualTo(panel.Covering);
         panel.Press("1. Heart");
         sent.ShouldContain(command => command.Kind == CommandKind.Reply && command.Text == "Heart");
 

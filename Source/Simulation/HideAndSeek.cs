@@ -256,8 +256,7 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
         foreach (HiderState hider in unfound)
         {
             VillagerState villager = context.State.Villagers[hider.Villager];
-            villager.Bubble = context.Catalog.Hiders.First(known => known.Villager == hider.Villager).Unfound;
-            villager.BubbleSeconds = 6;
+            villager.Say(context.Catalog.Hiders.First(known => known.Villager == hider.Villager).Unfound);
         }
     }
 
@@ -533,11 +532,6 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
         if (state.SeekRefusal is not null || !state.FreeToHide(inviter))
         {
             seek.Inviter = null;
-        }
-        else if (inviter.Bubble.Length == 0 && context.Active.Any(player => player.Map == inviter.Map && MathF.Abs(player.X - inviter.X) < 5 && MathF.Abs(player.Y - inviter.Y) < 5))
-        {
-            inviter.Bubble = context.Catalog.Hiders.First(known => known.Villager == asking).Invite;
-            inviter.BubbleSeconds = 5;
         }
     }
 

@@ -12,6 +12,9 @@ internal sealed record ScreenServices
     /// <summary>Gets the content.</summary>
     public required ICatalog Catalog { get; init; }
 
+    /// <summary>Gets the sums of speech bubbles.</summary>
+    public required IBubbleLayout Bubbles { get; init; }
+
     /// <summary>Gets the widgets.</summary>
     public required IUiKit Ui { get; init; }
 

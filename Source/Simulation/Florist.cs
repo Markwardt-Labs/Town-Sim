@@ -172,8 +172,7 @@ internal sealed class Florist(ISocial social) : IFlorist
         bool loved = vase.Blooms.Contains(fondest);
         player.Admired = context.State.World.Day;
         social.Befriend(player, neighbor.Id, loved ? favorite : admiration);
-        neighbor.Bubble = loved ? $"{context.Catalog.Items[fondest].Name}! My favorite. How did you know?" : "Now that is a lovely arrangement.";
-        neighbor.BubbleSeconds = 6;
+        neighbor.Say(loved ? $"{context.Catalog.Items[fondest].Name}! My favorite. How did you know?" : "Now that is a lovely arrangement.");
         context.Effect("heart", map.Id, neighbor.X, neighbor.Y - 1.4f);
     }
 

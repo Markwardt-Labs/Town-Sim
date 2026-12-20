@@ -286,6 +286,7 @@ internal sealed class ScreenRobustnessTests(Node testScene) : TestClass(testScen
             Characters = screens.Characters,
             Catalog = screens.Catalog,
             Ui = screens.Ui,
+            Bubbles = screens.Bubbles,
             Sounds = screens.Sounds,
             Economy = screens.Economy,
             Settlement = screens.Settlement,

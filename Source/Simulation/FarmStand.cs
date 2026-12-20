@@ -118,8 +118,7 @@ internal sealed class FarmStand(IMerchant merchant) : IFarmStand
 
         if (buyer.Following is null)
         {
-            buyer.Bubble = $"{item.Name} at the stand today. Lovely!";
-            buyer.BubbleSeconds = 5;
+            buyer.Say($"{item.Name} at the stand today. Lovely!");
         }
     }
 

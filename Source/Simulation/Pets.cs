@@ -522,8 +522,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             if (villager.Arrived && villager.Map == pet.Map && Distance(villager.X, villager.Y, leader.X, leader.Y) < 2.5f && pet.Greeted.Add(villager.Id))
             {
                 social.Befriend(leader, villager.Id, 20);
-                villager.Bubble = $"Hello to you too, {pet.Name}!";
-                villager.BubbleSeconds = 4;
+                villager.Say($"Hello to you too, {pet.Name}!");
                 context.Effect("heart", villager.Map, villager.X, villager.Y - 1.4f);
                 context.Sound("pick", pet.Map, pet.X, pet.Y);
             }

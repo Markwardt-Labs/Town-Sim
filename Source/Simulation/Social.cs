@@ -70,6 +70,12 @@ internal sealed class Social : ISocial
         Present(context, player, villager);
 
         player.Conversation = new Conversation { Villager = villager };
+
+        if (state.Unhappy)
+        {
+            context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} has gone without too long to help out. Leave a meal in the box outside their home.");
+        }
+
         Ask(context, player, "", null);
     }
 
@@ -166,14 +172,13 @@ internal sealed class Social : ISocial
         (state.Wreath, state.Crowned) = (wreath, day);
         Befriend(player, villager, 25);
         context.State.World.Count("wreaths");
-        state.Bubble = wreath switch
+        state.Say(wreath switch
         {
             "sunflower_wreath" => "I feel like the whole of summer!",
             "rosehip_wreath" => "All the colors of the fall. Thank you.",
             "holly_wreath" => "How festive! Mind the prickles.",
             _ => "Spring on my head! Does it suit me?",
-        };
-        state.BubbleSeconds = 6;
+        });
         context.Effect("heart", state.Map, state.X, state.Y - 1.4f);
         context.Sound("pick", state.Map, state.X, state.Y);
         return true;

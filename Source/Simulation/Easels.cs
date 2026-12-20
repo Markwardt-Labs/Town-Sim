@@ -192,8 +192,7 @@ internal sealed class Easels(ISocial social) : IEasels
 
         player.Sketched = context.State.World.Day;
         social.Befriend(player, neighbor.Id, friendship);
-        neighbor.Bubble = "Oh, you have caught it exactly.";
-        neighbor.BubbleSeconds = 6;
+        neighbor.Say("Oh, you have caught it exactly.");
         context.Effect("heart", player.Map, neighbor.X, neighbor.Y - 1.4f);
     }
 

@@ -308,7 +308,7 @@ internal sealed class HideAndSeekTests(Node testScene) : TestClass(testScene)
             VillagerState villager = game.State.Villagers[inviter];
             game.Stand(game.Player, new Cell((int)villager.X, (int)villager.Y + 1));
             villager.Bubble = "";
-            game.Services.HideAndSeek.Update(game.Context, 0.1f);
+            game.Services.Villagers.Update(game.Context, 0.1f);
             villager.Bubble.ShouldBe(game.Services.Catalog.Hiders.First(info => info.Villager == inviter).Invite);
         }
 

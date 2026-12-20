@@ -101,4 +101,63 @@ internal sealed class ScreenshotTests(Node testScene) : TestClass(testScene)
         screen.QueueFree();
         await TestScene.Frames();
     }
+
+    /// <summary>Photographs a talk: a line over a villager's head with only the answers below, a long line, a scene with two speakers, many answers that scroll, and a small screen.</summary>
+    /// <returns>A task for the pictures.</returns>
+    [Test]
+    public async Task TheTalksAreShot()
+    {
+        if (System.Environment.GetEnvironmentVariable("SHOT_DIR") is not { Length: > 0 } folder)
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(folder);
+        TestGame game = new();
+        game.World.Cleared.Add("bridge");
+        game.Arrive("marigold", "rowan");
+        game.Stand(game.Player, TestAt.Of("settlement", 55, 43));
+        game.Hold(game.Player, null);
+        VillagerState marigold = game.State.Villagers["marigold"];
+        VillagerState rowan = game.State.Villagers["rowan"];
+        (marigold.X, marigold.Y, marigold.Facing) = (game.Player.X + 1.5f, game.Player.Y, Direction.Left);
+        (rowan.X, rowan.Y, rowan.Facing) = (game.Player.X - 2.5f, game.Player.Y + 0.5f, Direction.Right);
+        FakeSession session = new() { State = game.State, PlayerId = game.Player.Id, IsHost = true };
+        GameScreen screen = new(screens, session, false) { Left = _ => { } };
+        TestScene.AddChild(screen);
+        screen.SetProcess(false);
+        await TestScene.Frames();
+
+        async Task Shot(string name)
+        {
+            for (int frame = 0; frame < 6; frame++)
+            {
+                screen._Process(0.1);
+                await TestScene.Frames();
+            }
+
+            TestScene.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(folder, name + ".png"));
+        }
+
+        game.Player.Conversation = new Conversation { Villager = "marigold", Line = "Seeds today? The beans are climbing faster than the poles, and I have asked them to wait.", Choices = ["Yes, a few packets please.", "No, thank you all the same.", "Tell me about the beans."], Ticket = 2 };
+        await Shot("talk_line");
+        game.Player.Conversation = new Conversation { Villager = "marigold", Line = string.Join(' ', Enumerable.Repeat("This is my history, plainly: I came to the valley with a single seed packet and a very stubborn goat.", 4)), Choices = ["Go on."], Ticket = 3 };
+        await Shot("talk_long");
+        game.Player.Conversation = new Conversation { Villager = "marigold", Speaker = "rowan", Staged = true, Line = "I will do what I can for this place, and for you.", Choices = ["Continue"], Ticket = 4 };
+        await Shot("talk_scene");
+        game.Player.Conversation = new Conversation { Villager = "marigold", Ticket = 5, Thinking = true };
+        await Shot("talk_thinking");
+        game.Player.Conversation = new Conversation { Villager = "marigold", Line = "Which of these would you like?", Choices = [.. Enumerable.Range(1, 25).Select(number => $"Option {number}: something to say about it")], Ticket = 6 };
+        await Shot("talk_many");
+        TestScene.GetWindow().Size = new Vector2I(640, 360);
+        await Shot("talk_many_small");
+        game.Player.Conversation = new Conversation { Villager = "marigold", Line = "Seeds today?", Choices = ["Yes", "No"], Ticket = 7 };
+        await Shot("talk_small");
+        TestScene.GetWindow().Size = new Vector2I(1440, 810);
+        game.Player.Conversation = null;
+        marigold.Say("Is that a dish for me? Over here!");
+        await Shot("bubble_world");
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
 }

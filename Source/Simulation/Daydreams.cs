@@ -71,8 +71,7 @@ internal sealed class Daydreams(ISocial social) : IDaydreams
 
         player.Gazed = context.State.World.Day;
         social.Befriend(player, company.Id, shared);
-        company.Bubble = seen.Stars ? "I see it! Right there." : "Oh! So it is.";
-        company.BubbleSeconds = 6;
+        company.Say(seen.Stars ? "I see it! Right there." : "Oh! So it is.");
         context.Effect("heart", player.Map, company.X, company.Y - 1.4f);
     }
 

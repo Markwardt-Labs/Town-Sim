@@ -99,8 +99,7 @@ internal sealed class Picnics(IEating eating, ISocial social) : IPicnics
 
         player.Picnicked = context.State.World.Day;
         social.Befriend(player, neighbor.Id, friendship);
-        neighbor.Bubble = "What a spread! This is the life.";
-        neighbor.BubbleSeconds = 6;
+        neighbor.Say("What a spread! This is the life.");
         context.Effect("heart", player.Map, neighbor.X, neighbor.Y - 1.4f);
     }
 

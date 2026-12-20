@@ -28,6 +28,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private WeatherOverlay weather = null!;
     private Hud hud = null!;
     private DialoguePanel dialogue = null!;
+    private SpeechLayer speech = null!;
     private GameMenu menu = null!;
     private FishingPanel fishing = null!;
     private TablePanel table = null!;
@@ -98,13 +99,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         weather = new WeatherOverlay { Art = services.Art, Thundered = () => services.Sounds.Play("thunder") };
         hud = new Hud(services, session.Send) { MarkerToggled = () => Marker = !Marker, MoveOnAsked = AskToMoveOn };
         dialogue = new DialoguePanel(services, session.Send);
+        speech = new SpeechLayer(services);
+        dialogue.Replied = speech.Echo;
         menu = new GameMenu(services, session.Send) { IsHost = session.IsHost, IsShared = session.IsShared };
         fishing = new FishingPanel(services.Ui);
         table = new TablePanel(services, session.Send);
         wheel = new EmoteWheel(services.Ui, number => session.Send(new PlayerCommand { Kind = CommandKind.Emote, Number = number }));
 
         // The curtain hides the world and its weather as they change, never the hud or a page.
-        foreach (Control control in (Control[])[weather, curtain, hud, dialogue, table, fishing, wheel, menu])
+        foreach (Control control in (Control[])[weather, curtain, speech, hud, dialogue, table, fishing, wheel, menu])
         {
             layer.AddChild(control);
         }
@@ -269,6 +272,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         menu.Refresh(state, self, session.Status);
         dialogue.Beneath = menu.IsOpen;
         dialogue.Refresh(state, self);
+        speech.Floor = dialogue.Covering;
+        speech.Refresh(state, self, world, !menu.IsOpen, seconds);
         weather.Corner = world.Corner;
         weather.Falling = map.Falling(state.World.Weather, state.AreaOf(self));
         if (map.IsIndoors)

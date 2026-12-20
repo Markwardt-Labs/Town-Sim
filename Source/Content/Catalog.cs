@@ -373,6 +373,9 @@ internal interface ICatalog
     /// <summary>Gets what anyone might say about the weather, while it lasts.</summary>
     IReadOnlyList<WeatherLine> WeatherLines { get; }
 
+    /// <summary>Gets what neighbors call out to a player who comes near with something outstanding between them, by the kind of business.</summary>
+    IReadOnlyDictionary<string, IReadOnlyList<string>> Callouts { get; }
+
     /// <summary>Gets what neighbors say over a lantern on Lantern Night, and over a wish made on the water.</summary>
     IReadOnlyList<string> LanternLines { get; }
 

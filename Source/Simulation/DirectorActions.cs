@@ -528,8 +528,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             return "No such villager lives here.";
         }
 
-        state.Bubble = Trim(text, 70);
-        state.BubbleSeconds = 8;
+        state.Say(Trim(text, 70));
         return "Said.";
     }
 
