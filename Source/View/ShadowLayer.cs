@@ -105,13 +105,13 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
             sprite = sprite[..look];
         }
 
-        bool tree = sprite.StartsWith("tree_", StringComparison.Ordinal);
+        bool tree = sprite.StartsWith("tree_", StringComparison.Ordinal) && !sprite.StartsWith("tree_tea", StringComparison.Ordinal);
 
-        if (tree || sprite.StartsWith("bush", StringComparison.Ordinal))
+        if (tree || sprite.StartsWith("bush", StringComparison.Ordinal) || sprite.StartsWith("tree_tea", StringComparison.Ordinal))
         {
             string name = tree ? "shadow_tree" : "shadow_bush";
             float wide = art.Region(sprite).Size.X;
-            Vector2 size = (art.Region(name).Size * wide / (tree ? 48 : 32)).Round();
+            Vector2 size = (art.Region(name).Size * wide / (tree ? 48 : 22)).Round();
             patches.Add(new Patch(name, feet, size));
         }
         else if (sprite.StartsWith("fence", StringComparison.Ordinal) || sprite.StartsWith("iron_fence", StringComparison.Ordinal))

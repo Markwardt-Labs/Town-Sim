@@ -60,7 +60,7 @@
 - `GameState` is both the save format and the wire format: members that are not worth saving or sending carry `[JsonIgnore]`, and an incompatible change to `NetMessage` or the state bumps `HostSession.Version`. Older saves must keep loading: whatever a new world has that they lack (a map, villager or named place) is added by `IWorldUpgrade`.
 - The AI acts on the game only through `IDirectorActions`, which enforces the limits, on the game's thread (`IStoryWorld.Run`). Every feature that uses it needs authored behavior that works with the AI off.
 - Fixed content (items, crops, fruit trees, animals, recipes, machine recipes, fish, enemies, projects, obstacles, villagers) belongs in `Source/Content/Catalog.cs`.
-- `Assets/Atlas.png`, `Assets/Atlas.json`, `Assets/Title.png`, `Assets/Icon.png`, `Assets/PixelFont.ttf`, `Assets/SmallPixelFont.ttf` and `Assets/BoldPixelFont.ttf` are generated: change `Scripts/MakeArt.cs` and run `dotnet run --file Scripts/MakeArt.cs`, never edit them by hand.
+- `Assets/Atlas.png`, `Assets/Atlas.json`, `Assets/Title.png`, `Assets/Icon.png`, `Assets/PixelFont.ttf`, `Assets/SmallPixelFont.ttf` and `Assets/BoldPixelFont.ttf` are generated: change `Scripts/MakeArt.cs` and run `dotnet run --file Scripts/MakeArt.cs`, never edit them by hand. An object picture stays within its footprint columns and bottom edge (it may rise above them): the script and `ObjectFootprintArtTests` enforce it.
 
 ## Verification
 

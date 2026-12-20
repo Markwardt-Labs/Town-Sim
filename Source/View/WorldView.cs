@@ -1145,12 +1145,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
                 float middle = (cell.X * 16) + 8 + (found.Kind == ObjectKind.Scenery && catalog.Islands.Any(island => found.Item == "ship_" + island.Hull) ? 8 : 0);
 
-                // The trees walling the sides and foot of a map stand a little off the middles of their tiles, so that they do not line up like posts.
-                if (found.Kind == ObjectKind.Scenery && !map.IsIndoors && (cell.X == 0 || cell.X == map.Width - 1 || cell.Y == map.Height - 1) && map.Tall(found))
-                {
-                    middle += (Roll(cell, 3) % 7) - 3;
-                }
-
                 // Kelp roots off the middle of its tile, so that its stands do not line up in rows.
                 if (name.StartsWith("kelp", StringComparison.Ordinal))
                 {

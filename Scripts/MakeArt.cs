@@ -566,6 +566,7 @@ static partial class Art
         Seekers();
         Winter();
         Delving();
+        Footprints();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Title.png"), Title());
@@ -1600,7 +1601,7 @@ static partial class Art
 {
     private static readonly Ramp Bark = new("5a3428", "8a5634", "ac7444");
 
-    // A trunk centred on column 24 of a 48 wide canvas, flaring into roots at the foot (row 78).
+    // A trunk centred on column 24 of a 48 wide canvas, swelling a little at the foot (row 78) but staying within the 16 columns of its tile.
     private static void Trunk(Canvas c, int top)
     {
         Random rng = Seeded("trunk");
@@ -1609,7 +1610,7 @@ static partial class Art
             for (int y = top; y < 79; y++)
             {
                 float flare = MathF.Max(0, y - 64) / 14f;
-                float half = 4.6f + (flare * flare * 2.8f) + (flare * 1f);
+                float half = 4.6f + (flare * flare * 1.1f) + (flare * 1.2f);
                 int left = (int)MathF.Round(24 - half);
                 int right = (int)MathF.Round(24 + half);
                 for (int x = left; x < right; x++)
@@ -1631,9 +1632,26 @@ static partial class Art
             }
 
             l.Ellipse(22.5f, 61, 1.6f, 2.2f, Bark.Dark).Px(22, 60, Bark.Mid);
-            l.Line(21, 70, 19, 78, Bark.Dark).Line(27, 70, 29, 78, Bark.Dark).Line(20, 70, 17, 77, Bark.Mid);
-            l.Rect(14, 77, 2, 2, Bark.Mid).Rect(33, 77, 2, 2, Bark.Dark).Rect(15, 78, 19, 1, Bark.Dark);
+            l.Line(21, 70, 19, 78, Bark.Dark).Line(27, 70, 29, 78, Bark.Dark).Line(20, 70, 18, 77, Bark.Mid);
+            l.Rect(17, 77, 2, 2, Bark.Mid).Rect(29, 77, 2, 2, Bark.Dark).Rect(17, 78, 14, 1, Bark.Dark);
         });
+    }
+
+    // Clears whatever lies outside the given columns from a row down, so that the foot of a tree stays on its tile.
+    private static Canvas Slim(Canvas c, int left, int right, int fromRow)
+    {
+        for (int y = fromRow; y < c.H; y++)
+        {
+            for (int x = 0; x < c.W; x++)
+            {
+                if (x < left || x >= right)
+                {
+                    c.Clear(x, y);
+                }
+            }
+        }
+
+        return c;
     }
 
     // A dense, rounded mass of leaf clumps lit from the top left, darkest along its underside.
@@ -1744,7 +1762,7 @@ static partial class Art
         Trunk(c, 44);
         (float X, float Y, float Rx, float Ry)[] blobs = Shaped("tree_oak", look, [(24, 16, 15, 14), (12, 28, 11, 11), (36, 28, 11, 11), (24, 32, 19, 15), (13, 42, 10, 9), (35, 42, 10, 9), (24, 44, 13, 10)]);
         c.Blit(Crown(48, 80, blobs, leaf, rng, 3.4f).Outline(0.6f), 0, 0);
-        return Grounded(c, 5, 3, 70);
+        return Grounded(c, 0, 3, 70);
     }
 
     // An oak in winter: bare boughs spread as wide as its crown, with snow lying along them.
@@ -1759,7 +1777,7 @@ static partial class Art
             Boughs(c, rng, x, y, angle + sway, length + ((rng.NextSingle() - 0.5f) * 1.5f), 3);
         }
 
-        return Grounded(Frosted(c.Outline(0.6f), 62), 5, 3, 70);
+        return Grounded(Slim(Frosted(c.Outline(0.6f), 62), 16, 32, 64), 0, 3, 70);
     }
 
     // Moves and resizes each blob of a crown by a pixel or so for every look but the first, the same way for every season of
@@ -1882,12 +1900,12 @@ static partial class Art
         Canvas c = New(48, 80);
         Trunk(c, 58);
         Ramp needles = snowy ? new Ramp("24494c", "336466", "47807a") : new Ramp("143e2c", "23703a", "58b24a");
-        foreach ((int top, int bottom, int half) in Tiers("tree_pine", look, [(46, 70, 21), (36, 60, 18), (27, 50, 15), (18, 41, 12), (9, 31, 9), (0, 21, 6)]))
+        foreach ((int top, int bottom, int half) in Tiers("tree_pine", look, [(39, 62, 21), (30, 53, 18), (22, 43, 15), (15, 35, 12), (8, 27, 9), (0, 19, 6)]))
         {
             Tier(c, needles, rng, top, bottom, half, false, snowy);
         }
 
-        return Grounded(c, 5, 3, 70);
+        return Grounded(c, 0, 3, 70);
     }
 
     // Raises, lowers, widens or narrows each bough of a conifer by a pixel for every look but the first, the same way in every season.
@@ -2086,7 +2104,7 @@ static partial class Art
     private static Canvas WinterBush(int look = 0)
     {
         Canvas c = Recolored(Bush(false, look), "24404c", "3c6468", "749c94");
-        foreach ((int cx, int cy, int rx, int ry) in new[] { (16, 9, 8, 4), (8, 17, 5, 2), (24, 16, 5, 3), (15, 20, 4, 2) })
+        foreach ((int cx, int cy, int rx, int ry) in new[] { (8, 6, 4, 2), (4, 11, 3, 1), (12, 11, 3, 2), (8, 14, 3, 1) })
         {
             for (int y = cy - ry; y <= cy + ry; y++)
             {
@@ -2101,25 +2119,25 @@ static partial class Art
             }
         }
 
-        return Frosted(c, 26);
+        return Frosted(c, 15);
     }
 
     private static Canvas Bush(bool berries, int look = 0)
     {
         Random rng = Seeded(Look(berries ? "bush_berry" : "bush", look));
         Ramp leaf = new("164c36", "27883e", "62c64e");
-        Canvas c = New(32, 32);
-        Canvas mound = Crown(32, 32, Shaped("bush", look, [(16, 14, 11, 10), (8, 21, 8, 8), (24, 21, 8, 8), (16, 21, 13, 8)]), leaf, rng, 2.4f);
+        Canvas c = New(16, 20);
+        Canvas mound = Crown(16, 20, Shaped("bush", look, [(8, 9, 5.5f, 5.5f), (4.5f, 13, 3.5f, 3.5f), (11.5f, 13, 3.5f, 3.5f), (8, 13, 6, 3.8f)]), leaf, rng, 1.8f);
         c.Blit(mound.Outline(0.6f), 0, 0);
         if (berries)
         {
-            foreach ((int x, int y) in Spots(mound, rng, 9, 6, 3))
+            foreach ((int x, int y) in Spots(mound, rng, 5, 4, 2))
             {
-                c.Rect(x - 1, y - 1, 3, 3, "c83450").Px(x - 1, y - 1, "f6808c").Px(x + 1, y + 1, "7c1c34");
+                c.Rect(x - 1, y - 1, 2, 2, "c83450").Px(x - 1, y - 1, "f6808c").Px(x, y, "7c1c34");
             }
         }
 
-        return Grounded(c, 3, 2, 70);
+        return Grounded(c, 0, 2, 70);
     }
 
     // Every look but the first moves the corners of the stone, its crack and its pits by a pixel or so.
@@ -8349,11 +8367,11 @@ static partial class Art
     {
         Canvas c = New(32, 48);
         Ramp leaf = new("2c6434", "4c9438", "8cc844");
-        Part(c, l => l.Ellipse(16, 45, 9, 2.8f, "8c5c3c").Ellipse(15, 44.2f, 6, 1.6f, "a8744c"));
+        Part(c, l => l.Ellipse(16, 45, 6.5f, 2.6f, "8c5c3c").Ellipse(15.5f, 44.2f, 4.5f, 1.5f, "a8744c"));
         Part(c, l => l.Rect(20, 28, 2, 17, PaleWood.Mid).Rect(20, 28, 1, 17, PaleWood.Light));
         Part(c, l => l.Rect(15, 27, 2, 18, Bark.Mid).Rect(15, 27, 1, 18, Bark.Light).Line(15, 36, 11, 32, Bark.Mid).Line(16, 33, 20, 30, Bark.Mid));
         c.Rect(15, 35, 7, 1, "e8d8a8");
-        Part(c, l => l.Ball(16, 24, 5.5f, 5, leaf).Ball(11, 30, 3.8f, 3.2f, leaf).Ball(21, 28, 3.5f, 3, leaf).Ball(12.5f, 23, 3, 2.8f, leaf), 0.6f);
+        Part(c, l => l.Ball(16, 24, 5.5f, 5, leaf).Ball(12, 29, 3.4f, 3f, leaf).Ball(21, 28, 3.5f, 3, leaf).Ball(12.5f, 23, 3, 2.8f, leaf), 0.6f);
         c.Px(14, 21, leaf.Light).Px(17, 25, leaf.Dark).Px(10, 29, leaf.Light).Px(21, 27, leaf.Light);
         return c;
     }
@@ -8931,7 +8949,7 @@ static partial class Art
     {
         for (int look = 0; look <= Looks; look++)
         {
-            Add(Look("tree_palm", look), Palm(look));
+            Add(Look("tree_palm", look), Slim(Palm(look), 16, 32, 64));
         }
         Add("driftwood", Driftwood());
         Add("boat", Boat());
@@ -12499,14 +12517,14 @@ static partial class Art
         Canvas c = New(48, 80);
         Trunk(c, 62);
         Ramp needles = new("1c3c4c", "2c5a60", "55928a");
-        foreach ((int top, int bottom, int half) in Tiers("tree_fir", look, [(53, 72, 17), (45, 64, 16), (37, 56, 14), (29, 48, 13), (20, 39, 11), (11, 30, 9), (0, 20, 7)]))
+        foreach ((int top, int bottom, int half) in Tiers("tree_fir", look, [(45, 62, 17), (39, 55, 16), (32, 48, 14), (25, 41, 13), (17, 34, 11), (9, 26, 9), (0, 17, 7)]))
         {
             Tier(c, needles, rng, top, bottom, half, true, false);
         }
 
         // The cones hang where the look puts them.
         Random cones = Seeded($"tree_fir_cones{look}");
-        foreach ((int x, int y) in new[] { (16, 50), (29, 58), (15, 64), (28, 42), (22, 32) }.Select(cone => look == 0 ? cone : (cone.Item1 + cones.Next(5) - 2, cone.Item2 + cones.Next(5) - 2)))
+        foreach ((int x, int y) in new[] { (16, 43), (29, 50), (15, 55), (28, 36), (22, 28) }.Select(cone => look == 0 ? cone : (cone.Item1 + cones.Next(5) - 2, cone.Item2 + cones.Next(5) - 2)))
         {
             c.Rect(x, y + 1, 2, 2, "6c4c60").Px(x, y, "947080").Px(x, y + 1, "947080").Px(x + 1, y + 3, "44303c");
         }
@@ -19737,16 +19755,16 @@ static partial class Art
     private static Canvas TeaBush(bool tips, int look = 0)
     {
         Random rng = Seeded(Look("bush_tea", look));
-        Canvas c = New(32, 32);
+        Canvas c = New(16, 20);
         Ramp leaf = new("1f5430", "33743a", "5c9c48");
-        Part(c, l => l.Ellipse(16, 29.5f, 13, 2.5f, "8c5c3c").Ellipse(15, 29, 10, 1.4f, "a8744c"));
-        Canvas mound = Crown(32, 32, Shaped("bush_tea", look, [(16, 13, 10, 9), (8, 19, 8, 8), (24, 19, 8, 8), (16, 20, 12, 8)]), leaf, rng, 2.4f);
+        Part(c, l => l.Ellipse(8, 18.5f, 7, 1.5f, "8c5c3c").Ellipse(7.5f, 18.2f, 5, 0.9f, "a8744c"));
+        Canvas mound = Crown(16, 20, Shaped("bush_tea", look, [(8, 8, 5, 5), (4.5f, 12, 3.5f, 3.5f), (11.5f, 12, 3.5f, 3.5f), (8, 12.5f, 6, 3.5f)]), leaf, rng, 1.8f);
         c.Blit(mound.Outline(0.6f), 0, 0);
         if (tips)
         {
-            foreach ((int x, int y) in Spots(mound, rng, 9, 6, 3))
+            foreach ((int x, int y) in Spots(mound, rng, 5, 4, 2))
             {
-                c.Px(x, y, "e4fc8c").Px(x - 1, y - 1, "b4e45c").Px(x + 1, y - 1, "b4e45c").Px(x, y - 2, "f4ffc0").Px(x, y + 1, "b4e45c");
+                c.Px(x, y, "e4fc8c").Px(x - 1, y - 1, "b4e45c").Px(x + 1, y - 1, "b4e45c").Px(x, y - 2, "f4ffc0");
             }
         }
 
@@ -34730,7 +34748,7 @@ static partial class Art
         Canvas c = New(32, 48);
         Ramp leaf = new("2c6434", "4c9438", "8cc844");
         int stake = look == 1 ? 10 : 21;
-        Part(c, l => l.Ellipse(16, 45, 9, 2.8f, "8c5c3c").Ellipse(15, 44.2f, 6, 1.6f, "a8744c"));
+        Part(c, l => l.Ellipse(16, 45, 6.5f, 2.6f, "8c5c3c").Ellipse(15.5f, 44.2f, 4.5f, 1.5f, "a8744c"));
         Part(c, l => l.Rect(stake, 29, 2, 16, PaleWood.Mid).Rect(stake, 29, 1, 16, PaleWood.Light));
         Part(c, l => l.Rect(15, look == 1 ? 23 : 31, 2, look == 1 ? 22 : 14, Bark.Mid).Rect(15, look == 1 ? 23 : 31, 1, look == 1 ? 22 : 14, Bark.Light).Line(15, 37, 11, 33, Bark.Mid).Line(16, 35, 20, 31, Bark.Mid));
         c.Rect(Math.Min(stake, 15), 36, Math.Abs(stake - 15) + 2, 1, "e8d8a8");
@@ -34742,7 +34760,7 @@ static partial class Art
         }
         else
         {
-            Part(c, l => l.Ball(16, 28, 5, 4.5f, leaf).Ball(10, 31, 4, 3.4f, leaf).Ball(22, 31, 3.8f, 3.2f, leaf).Ball(19, 26, 3.4f, 3, leaf), 0.6f);
+            Part(c, l => l.Ball(16, 28, 5, 4.5f, leaf).Ball(12, 30, 3.4f, 3f, leaf).Ball(21, 30, 3.4f, 3f, leaf).Ball(19, 26, 3.4f, 3, leaf), 0.6f);
             c.Px(14, 26, leaf.Light).Px(17, 30, leaf.Dark).Px(9, 30, leaf.Light).Px(21, 30, leaf.Light);
         }
 
@@ -42482,12 +42500,12 @@ static partial class Art
         for (int look = 0; look <= 2; look++)
         {
             Add(Look("aurel_pillar", look), AurelPillar(look));
-            Add(Look("sky_tree", look), SkyTree(look));
+            Add(Look("sky_tree", look), Slim(SkyTree(look), 8, 24, 30));
         }
 
-        Add("lift_balloon", LiftBalloon());
-        Add("lift_balloon_1", LiftBalloon(-1));
-        Add("lift_balloon_2", LiftBalloon(1));
+        Add("lift_balloon", Slim(LiftBalloon(), 8, 24, 30));
+        Add("lift_balloon_1", Slim(LiftBalloon(-1), 8, 24, 30));
+        Add("lift_balloon_2", Slim(LiftBalloon(1), 8, 24, 30));
 
         Shapes("ore_skystone", SkystoneOre);
         Drawn("skystone", c =>
@@ -50786,5 +50804,223 @@ static partial class Art
             }
         });
         Fixture("secret_lookout", c => c.Rect(7, 4, 2, 10, "8c6438").Rect(3, 3, 10, 2, "a47c48").Rect(3, 3, 10, 1, "c89c60").Rect(5, 13, 6, 1, "5c3c28").Line(11, 2, 14, 0, "8c8c98").Rect(10, 1, 2, 2, "c8a030").Px(6, 2, "f8f0c0"));
+    }
+}
+
+static partial class Art
+{
+    // Every picture of something standing on a map keeps to the columns of the tiles its foot takes up and to their bottom edge: it may rise above them (a tree's crown does,
+    // from one tile above the ground) but never reaches sideways past them. Painters draw to that; what is still wider is squeezed or trimmed here, and the build fails for anything left over.
+    private static void Footprints()
+    {
+        foreach ((string pattern, int tiles, bool squeeze, int margin) in Fits())
+        {
+            Regex match = new(pattern);
+            List<string> names = [.. Sprites.Select(sprite => sprite.Name).Where(name => match.IsMatch(name))];
+
+            foreach (IGrouping<(int, int), string> size in names.GroupBy(name => (Sprites.Single(sprite => sprite.Name == name).Image.W, Sprites.Single(sprite => sprite.Name == name).Image.H)))
+            {
+                if (squeeze)
+                {
+                    Squeeze([.. size], tiles, margin);
+                }
+                else
+                {
+                    Trim([.. size], tiles);
+                }
+            }
+        }
+
+        List<string> over = [];
+
+        foreach ((string pattern, int tiles, bool squeeze, int margin) in Fits())
+        {
+            Regex match = new(pattern);
+
+            foreach ((string name, Canvas image) in Sprites.Where(sprite => match.IsMatch(sprite.Name)))
+            {
+                (int left, int right, int bottom) = Reach(image);
+                int from = ((image.W - (tiles * 16)) / 2) + margin;
+
+                if (right >= from + (tiles * 16) - (2 * margin) || left < from || (margin > 0 && bottom >= image.H - 1))
+                {
+                    over.Add($"{name} ({left}..{right} of {image.W}, footprint {tiles})");
+                }
+            }
+        }
+
+        if (over.Count > 0)
+        {
+            throw new InvalidOperationException("Pictures wider than their footprint: " + string.Join(", ", over.Take(20)));
+        }
+    }
+
+    // The pictures that are fitted: a name pattern, the tiles across the foot, whether to squeeze the picture (otherwise its eaves are trimmed) and how many pixels to keep clear at each side for a drift the view gives it.
+    private static IEnumerable<(string Pattern, int Tiles, bool Squeeze, int Margin)> Fits()
+    {
+        yield return (@"^(bench|fireplace|quest_board|boat|boat_afloat|war_gong|hammock|garden_swing|ship_wreck|root_arch|merchant_ship)(_.*)?$", 1, true, 0);
+        yield return (@"^(obstacle_)(bramble|causeway|craterpath|hollowfall|log)(_.*)?$", 1, true, 0);
+        yield return (@"^(obstacle_)(boardwalk|dunegate|icefall|rockfall|rockslide|seastair|skiff|sloop|brigantine|galleon|icebreaker|shaft20|shaft30|shaft40)(_.*)?$", 2, true, 0);
+        yield return (@"^(bridge_broken|ship_(sloop|brigantine|galleon|icebreaker))$", 2, true, 0);
+        yield return (@"^rainbow_end(_.*)?$", 1, true, 0);
+        yield return (@"^tall_grass(_.*)?$", 1, true, 2);
+        yield return (@"^kelp\d*$", 1, true, 3);
+
+        foreach ((int tier, int tiles) in ((int, int)[])[(0, 3), (1, 4), (2, 5), (3, 6)])
+        {
+            yield return ($@"^house_[a-z]+_{tier}(_.*)?$", tiles, false, 0);
+        }
+
+        foreach ((string name, int tiles) in ((string, int)[])[("tavern", 7), ("barn", 5), ("coop", 4), ("stable", 4), ("bathhouse", 7), ("greenhouse", 5)])
+        {
+            yield return ($"^{name}(_snowcap)?$", tiles, false, 0);
+        }
+    }
+
+    private static (int Left, int Right, int Bottom) Reach(Canvas c)
+    {
+        int left = c.W;
+        int right = -1;
+        int bottom = -1;
+
+        for (int y = 0; y < c.H; y++)
+        {
+            for (int x = 0; x < c.W; x++)
+            {
+                if (c.Get(x, y).A > 0)
+                {
+                    left = Math.Min(left, x);
+                    right = Math.Max(right, x);
+                    bottom = y;
+                }
+            }
+        }
+
+        return (left, right, bottom);
+    }
+
+    // Takes columns out of pictures of one size, the same ones from each so that frames and layers still line up: those whose neighbours already look alike, none beside another where it can be helped.
+    private static void Squeeze(List<string> names, int tiles, int margin)
+    {
+        List<Canvas> frames = [.. names.Select(name => Sprites.Single(sprite => sprite.Name == name).Image)];
+        int wide = frames[0].W;
+        int high = frames[0].H;
+        int target = (tiles * 16) - (2 * margin);
+        (int left, int right) = (frames.Min(frame => Reach(frame).Left), frames.Max(frame => Reach(frame).Right));
+        List<int> columns = [.. Enumerable.Range(left, right - left + 1)];
+        int[] scars = new int[wide];
+
+        float Cost(int at)
+        {
+            float total = 0;
+
+            foreach (Canvas frame in frames)
+            {
+                for (int y = 0; y < high; y++)
+                {
+                    Rgba before = frame.Get(columns[at - 1], y);
+                    Rgba here = frame.Get(columns[at], y);
+                    Rgba after = frame.Get(columns[at + 1], y);
+                    total += Distance(before, after) + (Distance(before, here) * 0.25f) + (Distance(here, after) * 0.25f);
+                }
+            }
+
+            return total + (scars[columns[at]] * 400);
+        }
+
+        while (columns.Count > target && columns.Count > 3)
+        {
+            int best = 1;
+            float cheapest = float.MaxValue;
+
+            for (int at = 2; at < columns.Count - 2; at++)
+            {
+                float cost = Cost(at);
+
+                if (cost < cheapest)
+                {
+                    cheapest = cost;
+                    best = at;
+                }
+            }
+
+            scars[columns[best - 1]]++;
+            scars[columns[best + 1]]++;
+            columns.RemoveAt(best);
+        }
+
+        int placed = ((tiles * 16) - columns.Count) / 2;
+
+        foreach (string name in names)
+        {
+            int index = Sprites.FindIndex(sprite => sprite.Name == name);
+            Canvas source = Sprites[index].Image;
+            Canvas fitted = New(tiles * 16, high);
+
+            for (int at = 0; at < columns.Count; at++)
+            {
+                for (int y = 0; y < high; y++)
+                {
+                    fitted.Px(placed + at, y, source.Get(columns[at], y));
+                }
+            }
+
+            Sprites[index] = (name, margin > 0 ? Lifted(fitted) : fitted);
+        }
+    }
+
+    private static float Distance(Rgba a, Rgba b)
+        => (a.A < 128 && b.A < 128) ? 0 : (a.A < 128) != (b.A < 128) ? 255 : Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);
+
+    // A picture raised a pixel, so that its foot clears the bottom row.
+    private static Canvas Lifted(Canvas c)
+    {
+        Canvas raised = New(c.W, c.H);
+
+        for (int y = 1; y < c.H; y++)
+        {
+            for (int x = 0; x < c.W; x++)
+            {
+                raised.Px(x, y - 1, c.Get(x, y));
+            }
+        }
+
+        return raised;
+    }
+
+    // Takes the same columns off both sides of pictures of one size, putting the dark edge back where a roof was cut through.
+    private static void Trim(List<string> names, int tiles)
+    {
+        foreach (string name in names)
+        {
+            int index = Sprites.FindIndex(sprite => sprite.Name == name);
+            Canvas source = Sprites[index].Image;
+            int cut = (source.W - (tiles * 16)) / 2;
+
+            if (cut <= 0)
+            {
+                continue;
+            }
+
+            Canvas trimmed = New(tiles * 16, source.H);
+
+            for (int y = 0; y < source.H; y++)
+            {
+                for (int x = 0; x < trimmed.W; x++)
+                {
+                    trimmed.Px(x, y, source.Get(x + cut, y));
+                }
+
+                foreach (int edge in (int[])[0, trimmed.W - 1])
+                {
+                    if (trimmed.Get(edge, y).A >= 160)
+                    {
+                        trimmed.Px(edge, y, Rgba.Hex("2b1a2c"));
+                    }
+                }
+            }
+
+            Sprites[index] = (name, trimmed);
+        }
     }
 }
