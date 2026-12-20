@@ -115,6 +115,7 @@ internal sealed class CupTests(Node testScene) : TestClass(testScene)
         game.Simulation.Resume(player.Id);
         player.Inventory[20] = null;
         player.Inventory[21] = null;
+        player.Inventory[22] = null;
         game.Send(player, CommandKind.ReadMail);
 
         player.Inventory.CountOf("bait").ShouldBe(15);

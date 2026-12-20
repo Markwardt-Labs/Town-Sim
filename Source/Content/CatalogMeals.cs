@@ -194,9 +194,9 @@ internal sealed partial class Catalog
         glowcap_risotto: Sight Miner Guard
         cinder_chili: Warmth Might Hearty
         ember_stew: Warmth Might Guard
-        """);
+        """).Concat(ParseMeals(hungerMeals)).ToDictionary();
 
-    private readonly string[] richestMeals = ["snowdrift_elixir", "glowcap_risotto", "cinder_chili", "ember_stew"];
+    private readonly string[] richestMeals = ["snowdrift_elixir", "glowcap_risotto", "cinder_chili", "ember_stew", "caldera_feast", "glacier_bake", "deep_lantern_pie"];
 
     private static Dictionary<string, BuffKind[]> ParseMeals(string table)
         => table.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(line => line.Split(':', StringSplitOptions.TrimEntries)).ToDictionary(parts => parts[0], parts => parts[1].Split(' ').Select(Enum.Parse<BuffKind>).ToArray());

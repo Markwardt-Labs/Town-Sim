@@ -51,10 +51,41 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
         // More of a boost already running never cuts it short, as one wished for lasts all day.
         float lasts = player.Perks.Contains("gourmet") ? 1560 : context.State.Phase.BoostEnds;
 
+        WorldFacts world = context.State.World;
+
         foreach (MealBuff buff in food.Buffs)
         {
-            player.Feed(buff.Kind, buff.Potency, lasts, context.State.Minutes);
+            bool ward = buff.Kind is BuffKind.Warmth or BuffKind.Coolness or BuffKind.Sight;
+            player.Feed(buff.Kind, buff.Potency, ward && player.Perks.Contains("hearthkeeper") ? 1560 : lasts, context.State.Minutes);
             context.Toast(player.Id, buff.Kind.Feeling);
+            string tally = "meal_" + buff.Kind.ToString().ToLowerInvariant();
+
+            if (world.Total(tally) == 0)
+            {
+                world.Count("buff_kinds");
+            }
+
+            world.Count(tally);
+
+            if (ward)
+            {
+                world.Count("meal_wards");
+            }
+        }
+
+        if (food.Buffs.Count > 0)
+        {
+            world.Count("buffed_meals");
+        }
+
+        if (food.Buffs.Count == 3)
+        {
+            world.Count("triple_meals");
+        }
+
+        if (hungry == 0 && player.Fullness > 0)
+        {
+            world.Count("starved_fed");
         }
     }
 }

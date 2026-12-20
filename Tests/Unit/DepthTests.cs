@@ -72,7 +72,7 @@ internal sealed class DepthTests(Node testScene) : TestClass(testScene)
         ICatalog catalog = game.Services.Catalog;
         List<PerkInfo> honors = [.. catalog.Perks.Where(perk => perk.Honor is not null)];
 
-        honors.Count.ShouldBeInRange(6, 14);
+        honors.Count.ShouldBeGreaterThanOrEqualTo(6);
         honors.Select(perk => perk.Id).Concat(catalog.Perks.Where(perk => perk.Honor is null).Select(perk => perk.Id)).ShouldBeUnique();
         honors.ShouldAllBe(perk => perk.Level == 10 && catalog.Achievements.Any(goal => goal.Id == perk.Honor));
     }

@@ -446,6 +446,10 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
             villager.BubbleSeconds = meal;
             villager.Remember($"Day {world.Day}: {player.Name} served me {context.Catalog.Items[diner.Dish].Name} at the tavern supper.");
         }
+        else
+        {
+            world.Count("strangers_fed");
+        }
 
         Honor(context, player, before);
     }

@@ -140,6 +140,12 @@ internal interface ICatalog
     /// <summary>Gets the favors villagers ask of friends.</summary>
     IReadOnlyList<ErrandInfo> Errands { get; }
 
+    /// <summary>Gets what villagers say to a farmer who is hungry, running a meal's effect or ready for the far places.</summary>
+    IReadOnlyList<HungerLine> HungerLines { get; }
+
+    /// <summary>Gets the dishes villagers ask friends for by the effect they give.</summary>
+    IReadOnlyList<DishRequestInfo> DishRequests { get; }
+
     /// <summary>Gets the lost books of the library, in the order they are listed.</summary>
     IReadOnlyList<BookInfo> Books { get; }
 
@@ -2412,6 +2418,7 @@ internal sealed partial class Catalog : ICatalog
         Add("frostberry_cordial", "Frostberry Cordial", ItemKind.Food, 290, 360, 55, BuffKind.Might);
         Add("snowdrift_elixir", "Snowdrift Elixir", ItemKind.Food, 460, 400, 100);
         items.AddRange(KitchenItems());
+        items.AddRange(HungerItems());
 
         foreach (DyeInfo dye in Dyes)
         {
@@ -2444,7 +2451,7 @@ internal sealed partial class Catalog : ICatalog
         SeasonMeals(items);
         Items = items.ToDictionary(item => item.Id);
         HashSet<string> poured = ["milk", "large_milk", "goat_milk", "yak_milk", "ale", "pale_ale", "coffee_cup", "green_tea", "lemonade", "pineapple_smoothie", "yuzu_tea", "butter_tea", "health_potion", "vigor_tonic", "winter_tonic", "honey_linctus", "fever_tea", "captains_grog", "bog_tea", "marsh_cordial", "healing_tea", "spiced_cider", "frostberry_cordial", "snowdrift_elixir", "honey_mead"];
-        Drinks = items.Where(item => item.Kind == ItemKind.Brew || item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id.StartsWith("juice_", StringComparison.Ordinal)).Select(item => item.Id).Concat(poured).Concat(["rye_kvass", "mango_lassi", "dragon_tea", "moon_milk"]).ToHashSet();
+        Drinks = items.Where(item => item.Kind == ItemKind.Brew || item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id.StartsWith("juice_", StringComparison.Ordinal)).Select(item => item.Id).Concat(poured).Concat(["rye_kvass", "mango_lassi", "dragon_tea", "moon_milk"]).Concat(HungerDrinks()).ToHashSet();
 
         Villagers = [.. BuildVillagers(), .. IslanderVillagers(), .. NewcomerVillagers(), .. LatecomerVillagers()];
         Errands =
@@ -2474,13 +2481,17 @@ internal sealed partial class Catalog : ICatalog
         RainbowFinds = [.. RainbowFinds, .. FlavorRainbowFinds()];
         ShipGifts = [.. ShipGifts, .. FlavorShipGifts()];
         Machines = [.. Machines, .. FlavorMachines()];
-        WeatherLines = [.. WeatherLines, .. FlavorWeatherLines()];
-        LanternLines = [.. LanternLines, .. FlavorLanternLines()];
-        HeldLines = [.. HeldLines, .. FlavorHeldLines()];
+        WeatherLines = [.. WeatherLines, .. FlavorWeatherLines(), .. HungerWeatherLines()];
+        LanternLines = [.. LanternLines, .. FlavorLanternLines(), .. HungerLanternLines()];
+        HeldLines = [.. HeldLines, .. FlavorHeldLines(), .. HungerHeldLines()];
+        HungerLines = HungerTalk();
+        DishRequests = HungerRequests();
         Bottles = [.. Bottles.Take(Bottles.Count - 1), .. FlavorBottles(), Bottles[^1]];
         Pages = FlavorPages();
         Bottles = [.. Bottles.Take(Bottles.Count - 1), .. MoreBottles(), Bottles[^1]];
+        Bottles = [.. Bottles.Take(Bottles.Count - 1), .. HungerBottles(), Bottles[^1]];
         Pages = [.. Pages.Take(9), .. MorePages(), .. Pages.Skip(9)];
+        Pages = [.. Pages.Take(9), .. HungerPages(), .. Pages.Skip(9)];
         Hunts = [.. Hunts, .. MoreHunts()];
         Bounties = [.. Bounties, .. MoreBounties()];
         Curios = [.. Curios, .. MoreCurios().Select(curio => curio.Id)];
@@ -2628,24 +2639,26 @@ internal sealed partial class Catalog : ICatalog
         Keepsakes = [.. Keepsakes, .. IslanderKeepsakes(), .. NewcomerKeepsakes(), .. LatecomerKeepsakes()];
         Chores = [.. Chores, .. IslanderChores(), .. NewcomerChores(), .. LatecomerChores(), .. Duties()];
         Kindnesses = [.. Kindnesses, .. IslanderKindnesses(), .. NewcomerKindnesses(), .. LatecomerKindnesses(), .. MoreKindnesses()];
-        Chats = [.. Chats, .. IslanderChats(), .. NewcomerChats(), .. LatecomerChats(), .. MoreChats()];
+        Chats = [.. Chats, .. IslanderChats(), .. NewcomerChats(), .. LatecomerChats(), .. MoreChats(), .. HungerChats()];
         Recipes = [.. Recipes, .. IslanderRecipes(), .. NewcomerRecipes(), .. LatecomerRecipes()];
-        Recipes = [.. Recipes, .. KitchenRecipes()];
+        Recipes = [.. Recipes, .. KitchenRecipes(), .. HungerRecipes()];
         Achievements = [.. Achievements, .. DepthAchievements()];
         Perks = [.. Perks, .. DepthPerks()];
         Achievements = [.. Achievements, .. DepthAchievements2()];
         Perks = [.. Perks, .. DepthPerks2()];
+        Achievements = [.. Achievements, .. HungerAchievements()];
+        Perks = [.. Perks, .. HungerPerks()];
         Enemies = Enemies.Concat(WildBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
         Populations = [.. Populations, .. WildBeastPopulations()];
-        Happenings = [.. Happenings, .. WildBeastHappenings(), .. MoreHappenings()];
-        Rumors = [.. Rumors, .. MoreRumors()];
+        Happenings = [.. Happenings, .. WildBeastHappenings(), .. MoreHappenings(), .. HungerHappenings()];
+        Rumors = [.. Rumors, .. MoreRumors(), .. HungerRumors()];
         Delves = [.. Delves, .. WildBeastDelves()];
         Hunts = [.. Hunts, .. WildBeastHunts()];
         Enemies = Enemies.Concat(RosterBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
         Hunts = [.. Hunts, .. RosterHunts()];
         Delves = [.. Delves, .. RosterDelves()];
         MineTiers = MineRosters();
-        Missions = [.. Missions.Take(Missions.Count - 1), .. CalendarMissions(), Missions[^1]];
+        Missions = [.. Missions.Take(Missions.Count - 1), .. CalendarMissions(), .. HungerMissions(), Missions[^1]];
         AskVariants = AskAlternates().Concat(AnselAskVariants()).Concat(LindenAskVariants()).Concat(DaceAskVariants()).Concat(RueAskVariants()).ToDictionary();
         Plays = AllPlays();
         plays = Plays.ToDictionary(play => play.Id);
@@ -2769,7 +2782,7 @@ internal sealed partial class Catalog : ICatalog
         new() { Villager = "pell", Knack = CompanionKnack.Forage, Help = "Pell knows every verge of the valley, and gathers wild things from the road into your pack.", Joins = "A walk with no parcels in it. How strange.", Leaves = "The post will not sort itself." },
         new() { Villager = "teasel", Knack = CompanionKnack.Forage, Help = "Teasel has an eye for anything that might take a dye, and gathers wild things into your pack.", Joins = "Out of doors? In these shoes? ...Give me a moment to change them.", Leaves = "My thread is tangled. It is always tangled." },
         new() { Villager = "halvard", Knack = CompanionKnack.Lantern, Help = "Halvard walks with his lantern lit: monsters hurt you a fifth less in the evening and underground.", Joins = "Let me fetch the lantern. Somewhere it is always wanted.", Leaves = "Tonight's lamp will not trim itself." },
-        new() { Villager = "yarrow", Knack = CompanionKnack.Kettle, Help = "Yarrow carries a kettle of barley tea and pours you a cup when you are worn out or hurt: up to twice a day.", Joins = "Fresh air! Let me fill the flask first.", Leaves = "The boiler will not stoke itself. Mind how you go." },
+        new() { Villager = "yarrow", Knack = CompanionKnack.Kettle, Help = "Yarrow carries a kettle of barley tea and pours you a cup when you are hungry or hurt: up to twice a day.", Joins = "Fresh air! Let me fill the flask first.", Leaves = "The boiler will not stoke itself. Mind how you go." },
     ];
 
     /// <inheritdoc />

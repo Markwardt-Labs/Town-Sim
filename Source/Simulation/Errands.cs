@@ -19,6 +19,20 @@ internal interface IErrands
     /// <returns>True when it is asked for, so that it is not to be taken as a present.</returns>
     bool Awaits(ICatalog catalog, WorldFacts world, PlayerState player, string villager, string item);
 
+    /// <summary>Finds the dish a villager is waiting on a farmer for.</summary>
+    /// <param name="catalog">The content.</param>
+    /// <param name="player">The farmer.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>The request, or null when they have none the farmer knows them well enough for, or every one is filled.</returns>
+    DishRequestInfo? Request(ICatalog catalog, PlayerState player, string villager);
+
+    /// <summary>Takes a dish held out to a villager in answer to what they asked for.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The farmer, holding the dish.</param>
+    /// <param name="villager">The villager.</param>
+    /// <returns>True when the dish answered a request and was handed over.</returns>
+    bool Grant(ISimContext context, PlayerState player, string villager);
+
     /// <summary>Gets the personal task a villager has asked of a player, or, with none asked, the one they are ready to ask now.</summary>
     /// <param name="catalog">The content.</param>
     /// <param name="player">The player.</param>
@@ -62,7 +76,41 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
     /// <inheritdoc />
     public bool Awaits(ICatalog catalog, WorldFacts world, PlayerState player, string villager, string item)
         => Open(catalog, player, villager)?.Needs.ContainsKey(item) == true
+            || Request(catalog, player, villager)?.Answers(catalog.Items[item]) == true
             || (villager == tailor && world.Commission is { } order && order.Given < order.Count && catalog.Dyes.Any(dye => dye.Id == order.Dye && dye.Item == item));
+
+    /// <inheritdoc />
+    public DishRequestInfo? Request(ICatalog catalog, PlayerState player, string villager)
+        => player.Relationships.GetValueOrDefault(villager) is { } bond
+            ? catalog.DishRequests.FirstOrDefault(request => request.Villager == villager && !player.DishRequests.Contains(request.Id) && bond.Hearts >= request.Hearts)
+            : null;
+
+    /// <inheritdoc />
+    public bool Grant(ISimContext context, PlayerState player, string villager)
+    {
+        if (player.Held is not { } held || !context.State.Villagers.TryGetValue(villager, out VillagerState? neighbor) || !neighbor.Arrived || Request(context.Catalog, player, villager) is not { } request || !request.Answers(context.Catalog.Items[held]))
+        {
+            return false;
+        }
+
+        ItemInfo dish = context.Catalog.Items[held];
+
+        if (!player.Inventory.Remove(held, 1))
+        {
+            return false;
+        }
+
+        VillagerInfo info = context.Catalog.Villager(villager)!;
+        player.DishRequests.Add(request.Id);
+        context.State.World.Money += request.Reward;
+        context.State.World.Count("dish_requests");
+        social.Befriend(player, villager, 60 + (20 * request.Potency));
+        neighbor.Remember($"Day {context.State.World.Day}: {player.Name} brought me {dish.Name.ToLowerInvariant()}, as I had asked.");
+        neighbor.Bubble = request.Thanks;
+        context.Sound("gift", player.Map, player.X, player.Y);
+        context.Toast(player.Id, $"{info.Name} took the {dish.Name.ToLowerInvariant()}: {request.Reward}g.");
+        return true;
+    }
 
     /// <inheritdoc />
     public PersonalTask? Personal(ICatalog catalog, PlayerState player, string villager)

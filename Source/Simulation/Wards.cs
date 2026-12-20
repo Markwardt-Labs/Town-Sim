@@ -79,7 +79,7 @@ internal sealed class Wards : IWards
         }
 
         float harshness = map.IsMine && map.FloorNumber >= 40 ? 2f : map is "cinder" or "glacier" ? 1.5f : 1f;
-        return harshness * strains[player.Potency(BuffOf(hazard), minutes)];
+        return harshness * strains[player.Potency(BuffOf(hazard), minutes)] * (player.Perks.Contains("deepwalker") ? 0.75f : 1f);
     }
 
     /// <inheritdoc />

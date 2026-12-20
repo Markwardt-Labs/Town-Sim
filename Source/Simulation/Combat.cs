@@ -845,6 +845,13 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
                 context.State.World.Count("bosses");
             }
 
+            string element = wards.ElementOf(enemy.Map, context.Catalog.Enemies[fallen.Kind].Element ?? "");
+
+            foreach (PlayerState warded in context.Active.Where(other => other.Map == enemy.Map && element is "heat" or "cold" or "dark" && wards.Bane(other, element, context.State.Minutes) <= 100))
+            {
+                context.State.World.Count("ward_bosses");
+            }
+
             foreach (PlayerState victor in context.Active.Where(other => other.Map == enemy.Map && other.Honors.Add(fallen.Trophy)))
             {
                 context.Give(victor, fallen.Trophy);

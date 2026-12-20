@@ -206,7 +206,7 @@ internal sealed partial class Catalog
         =>
         [
             new() { Villager = "brindle", Knack = CompanionKnack.Forage, Help = "Brindle can tell a cure from a weed across a field, and gathers wild things into your pack.", Joins = "Wild things? Good. I will tell you which go in the pack and which go in the river.", Leaves = "The jars are sulking. Mind what you pick up on the way." },
-            new() { Villager = "fenna", Knack = CompanionKnack.Kettle, Help = "Fenna carries a flask of bog tea and a pot of balm, and doses you when you are worn out or hurt: up to twice a day.", Joins = "Let me fill the flask. A walk is no excuse to be unprepared for a bite.", Leaves = "The kettle will have gone cold. It takes that personally." },
+            new() { Villager = "fenna", Knack = CompanionKnack.Kettle, Help = "Fenna carries a flask of bog tea and a pot of balm, and doses you when you are hungry or hurt: up to twice a day.", Joins = "Let me fill the flask. A walk is no excuse to be unprepared for a bite.", Leaves = "The kettle will have gone cold. It takes that personally." },
             new() { Villager = "ottoline", Knack = CompanionKnack.Guard, Help = "Ottoline has dealt with worse than anything out there, and sees off what comes close.", Joins = "A walk costs nothing. Anything that bites will cost it dearly.", Leaves = "The pile is unwatched. I can feel it from here." },
         ];
 

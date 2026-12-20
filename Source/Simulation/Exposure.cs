@@ -16,6 +16,8 @@ internal sealed class Exposure(IMovement movement, IWards wards) : IExposure
     private readonly Dictionary<string, float> worn = [];
     private readonly Dictionary<string, string> told = [];
     private readonly Dictionary<string, float> spun = [];
+    private readonly Dictionary<string, string> entered = [];
+    private readonly Dictionary<string, float> steady = [];
     private readonly float every = 4f;
     private readonly int drain = 40;
 
@@ -67,7 +69,26 @@ internal sealed class Exposure(IMovement movement, IWards wards) : IExposure
             {
                 worn.Remove(player.Id);
                 told.Remove(player.Id);
+                entered.Remove(player.Id);
                 continue;
+            }
+
+            if (entered.GetValueOrDefault(player.Id) != player.Map)
+            {
+                entered[player.Id] = player.Map;
+                context.State.World.Count("entered_" + hazard);
+            }
+
+            if (player.Ring != wards.RingOf(hazard) && player.Potency(wards.BuffOf(hazard), context.State.Minutes) == 3)
+            {
+                float held = steady.GetValueOrDefault(player.Id) + seconds;
+                int tens = (int)(held / 10);
+                steady[player.Id] = held - (tens * 10);
+
+                if (tens > 0)
+                {
+                    context.State.World.Count("warded_" + hazard, tens);
+                }
             }
 
             float strain = wards.Strain(player, player.Map, context.State.Minutes);

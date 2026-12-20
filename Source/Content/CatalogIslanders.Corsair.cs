@@ -202,7 +202,7 @@ internal sealed partial class Catalog
         =>
         [
             new() { Villager = "mags", Knack = CompanionKnack.Cook, Help = "Mags carries a sack of ship's biscuit and hands one over when your strength runs low.", Joins = "Let me count the biscuits first. Twice. Then we may go.", Leaves = "Someone has been at the barrels. I can feel it in my ledger." },
-            new() { Villager = "tobias", Knack = CompanionKnack.Kettle, Help = "Tobias carries a flask of warm honeyed rum and pours you a measure when you are worn out or hurt: up to twice a day.", Joins = "My bag is packed. It is always packed. A surgeon has no other kind of luggage.", Leaves = "Somewhere in the valley a person is about to need me. Mind how you go." },
+            new() { Villager = "tobias", Knack = CompanionKnack.Kettle, Help = "Tobias carries a flask of warm honeyed rum and pours you a measure when you are hungry or hurt: up to twice a day.", Joins = "My bag is packed. It is always packed. A surgeon has no other kind of luggage.", Leaves = "Somewhere in the valley a person is about to need me. Mind how you go." },
             new() { Villager = "isolde", Knack = CompanionKnack.Guard, Help = "Isolde walks at your shoulder with her cutlass out, and fights whatever comes close.", Joins = "Lead on. I shall pretend to be only a passenger. Nobody ever believes it.", Leaves = "The tide is turning and so am I. Good hunting, mate." },
         ];
 

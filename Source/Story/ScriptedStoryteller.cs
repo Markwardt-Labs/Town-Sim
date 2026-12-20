@@ -84,6 +84,7 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
         else if (request.Said.Contains("need", StringComparison.OrdinalIgnoreCase))
         {
             line = errands.Open(context.Catalog, player, request.Villager)?.Ask
+                ?? errands.Request(context.Catalog, player, request.Villager)?.Ask
                 ?? (context.State.World.LostBy == request.Villager && context.State.World.LostFound
                     ? "Is that my lost thing you have been carrying about? I would dearly like it back."
                     : context.State.World.LostBy == request.Villager
@@ -179,6 +180,14 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
         {
             HashSet<string?> sorts = [Sort(context.Catalog, player.Held), player.Hat is null ? null : "hat"];
             words.AddRange(context.Catalog.HeldLines.Where(known => sorts.Contains(known.Sort)).Select(known => known.Text));
+        }
+
+        if (player is not null)
+        {
+            foreach (HungerLine remark in context.Catalog.HungerLines.Where(known => known.Villager == info.Id && known.Fits(player, context.State.Minutes)))
+            {
+                words.AddRange(Enumerable.Repeat(remark.Text, remark.State is "hungry" or "starving" ? 4 : 3));
+            }
         }
 
         foreach (PhaseLine greeting in info.Greetings.Where(known => known.Phase == context.State.Phase))

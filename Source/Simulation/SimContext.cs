@@ -250,6 +250,12 @@ internal static class SimContextExtensions
             if (context.State.World.Dishes.Add(dish))
             {
                 context.State.World.Count("dishes");
+
+                if (context.Catalog.Items[dish].Buffs.Any(buff => buff.Kind is BuffKind.Warmth or BuffKind.Coolness or BuffKind.Sight))
+                {
+                    context.State.World.Count("dishes_ward");
+                }
+
                 context.Toast(player.Id, $"A first for the cookbook: {context.Catalog.Items[dish].Name.ToLowerInvariant()}.");
             }
         }

@@ -39,6 +39,6 @@ internal enum CompanionKnack
     /// <summary>Carries a lantern, so that monsters hurt less in the evening and underground.</summary>
     Lantern,
 
-    /// <summary>Pours a cup of hot tea when the farmer is worn out or hurt, twice a day at most.</summary>
+    /// <summary>Pours a cup of hot tea when the farmer is hungry or hurt, twice a day at most.</summary>
     Kettle,
 }

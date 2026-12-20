@@ -338,7 +338,7 @@ internal sealed partial class Catalog
         [
             new() { Villager = "soot", Knack = CompanionKnack.Stone, Help = "Soot knows where stone is thin and where it wants to break, and every rock you break gives up a little more.", Joins = "Out under open sky? I will bring my rod. Rock is only a vent that has given up.", Leaves = "The well has been unattended for hours. I must go and count its silence." },
             new() { Villager = "varga", Knack = CompanionKnack.Tinker, Help = "Varga has a kiln master's eye for a finished batch, and empties every machine nearby that is done.", Joins = "A walk. Good. Everything in my life that needs me is cooling, so it can spare an hour.", Leaves = "A batch will have settled by now. I must go and not touch it." },
-            new() { Villager = "pyra", Knack = CompanionKnack.Kettle, Help = "Pyra carries a pot of banked coals and a flask of something hot, and warms you when you are worn out or hurt: up to twice a day.", Joins = "Wait. Let me bank the hearth first. A fire left alone is a fire with opinions.", Leaves = "The coals are lonely. Mind how you go, and come back warm." },
+            new() { Villager = "pyra", Knack = CompanionKnack.Kettle, Help = "Pyra carries a pot of banked coals and a flask of something hot, and warms you when you are hungry or hurt: up to twice a day.", Joins = "Wait. Let me bank the hearth first. A fire left alone is a fire with opinions.", Leaves = "The coals are lonely. Mind how you go, and come back warm." },
         ];
 
     private List<KeepsakeInfo> CinderKeepsakes()

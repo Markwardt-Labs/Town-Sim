@@ -1854,6 +1854,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             quarry.Crack(context, player);
         }
         // A wreath goes on their head before anything else is made of it, a festival dance included.
+        else if (errands.Grant(context, player, villager.Id))
+        {
+            library.Seek(context, player, "cookery");
+        }
         else if (!social.Crown(context, player, villager.Id))
         {
             // What a neighbor is waiting on is talked over rather than given away, at a festival table as much as anywhere. The Harvest Fair only looks.

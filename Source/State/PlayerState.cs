@@ -269,6 +269,9 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets the villagers whose errands they have run.</summary>
     public HashSet<string> Errands { get; set; } = [];
 
+    /// <summary>Gets or sets the dish requests they have filled.</summary>
+    public HashSet<string> DishRequests { get; set; } = [];
+
     /// <summary>Gets or sets a value indicating whether they are on horseback or aboard a vehicle.</summary>
     public bool Mounted { get; set; }
 
@@ -553,7 +556,7 @@ internal sealed class PlayerState : IPlaced
     /// <param name="minutes">The minute of the day.</param>
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
-        => MathF.Max(1f, Pace(minutes) - (Mounted || Afloat ? 0 : Hunger.Drag));
+        => MathF.Max(1f, Pace(minutes) - (Mounted || Afloat ? 0 : Hunger.Drag * (Perks.Contains("leanwalker") ? 0.5f : 1f)));
 
     /// <summary>Gets how fast a meal's speed makes them go.</summary>
     /// <param name="minutes">The minute of the day.</param>

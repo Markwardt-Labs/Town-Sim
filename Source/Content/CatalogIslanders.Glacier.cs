@@ -202,7 +202,7 @@ internal sealed partial class Catalog
         [
             new() { Villager = "brisa", Knack = CompanionKnack.Forage, Help = "Brisa reads the ground as she walks and gathers the wild things growing nearby.", Joins = "Lead on. I will keep my eyes on the snow, and you can keep yours on the sky, and between us we will miss nothing.", Leaves = "My line wants checking. Mind your step, and do not answer anything that talks to you in the dark." },
             new() { Villager = "ivar", Knack = CompanionKnack.Angler, Help = "Ivar sits a line beside yours, and the fish come to the hook sooner.", Joins = "I will come. I will say nothing, and it will be very supportive. Let me fetch the chisel.", Leaves = "That was a good day. I will tell you how good in the morning." },
-            new() { Villager = "hilde", Knack = CompanionKnack.Kettle, Help = "Hilde carries a crock of hot broth and ladles you a cup when you are worn out or hurt: up to twice a day.", Joins = "Wait. Scarf. Hat. A spare scarf in case of a very silly person. Now we may go.", Leaves = "Somewhere someone is cold and has not noticed. Wrap up, and eat something." },
+            new() { Villager = "hilde", Knack = CompanionKnack.Kettle, Help = "Hilde carries a crock of hot broth and ladles you a cup when you are hungry or hurt: up to twice a day.", Joins = "Wait. Scarf. Hat. A spare scarf in case of a very silly person. Now we may go.", Leaves = "Somewhere someone is cold and has not noticed. Wrap up, and eat something." },
         ];
 
     private List<KeepsakeInfo> GlacierKeepsakes()

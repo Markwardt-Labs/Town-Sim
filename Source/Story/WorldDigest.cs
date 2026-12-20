@@ -191,7 +191,29 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             Needs = Goals(context),
             // A favor only a good friend is asked; the game shows its own button for handing it over.
             YourErrandForThem = errands.Open(context.Catalog, player, request.Villager)?.Ask,
+            // How the farmer's stomach and meal effects stand, which a neighbor may remark on, and a dish asked of a friend, which the game takes when it is held out.
+            HowTheyLook = Stomach(context, player),
+            YourDishRequestForThem = errands.Request(context.Catalog, player, request.Villager)?.Ask,
         });
+    }
+
+    private string? Stomach(ISimContext context, PlayerState player)
+    {
+        List<string> notes = [];
+
+        if (player.Hunger != Hunger.Fed)
+        {
+            notes.Add(player.Hunger == Hunger.Starving ? "starving, with nothing in their stomach" : "hungry");
+        }
+
+        notes.AddRange(Enum.GetValues<BuffKind>().Where(kind => kind != BuffKind.None && player.Potency(kind, context.State.Minutes) > 0).Select(kind => $"{kind.ToString().ToLowerInvariant()} {player.Potency(kind, context.State.Minutes)} of 3 from a meal"));
+
+        if (player.Ring is "ember_ring" or "frost_ring" or "abyss_ring")
+        {
+            notes.Add($"wearing the {context.Catalog.Items[player.Ring].Name.ToLowerInvariant()}");
+        }
+
+        return notes.Count == 0 ? null : string.Join(", ", notes);
     }
 
     private string? Stop(VillagerState villager, DayPhase phase)

@@ -42,7 +42,10 @@ A step completes once its counter has reached its target, whatever order things 
 | 24 | Refit the ships twice | Ships at refit level 2 | |
 | 25 | Claim five bounties | 5 bounties claimed | |
 | 26 | Go out with five neighbors | 5 neighbors taken out | |
-| 27 | A home for everyone | 24 residents | |
+| 27 | Eat a dish against heat | 1 dish with Warmth eaten | |
+| 28 | Walk into scorching heat | 1 heat place entered | |
+| 29 | Fell a boss with its ward | 1 boss of heat, cold or dark felled with a ring or a meal's ward on | |
+| 30 | A home for everyone | 24 residents | |
 
 ## Tabs and menus
 
@@ -101,6 +104,7 @@ Until Marigold lives here nothing needs a crop: the first neighbors' supplies ar
 ### What a villager asks, and what they teach
 
 - **Favors.** Each resident has favors, also called tasks, shown as compact flyers on the board's Tasks tab (the tab comes once somebody lives here): some things brought to the task's page from the pack, in as many goes as needed. A favor is shown once the favors before it are done and, for the later ones, once their home has reached a level. Bringing everything changes nothing by itself: the players talk to the villager and pick the favor in the talk, which starts its event, a scene that needs every player who is not resting in bed to be near the villager, and only then is the favor done and what it opens open. Favors are the main way the campaign opens up: they list new villagers on the board, let obstacles be cleared, offer shared buildings and offer each better home. The full list is below.
+- **Dish requests.** From two hearts on (more for the stronger wards), a neighbor asks once for a dish by the effect it gives: Warmth, Coolness, Sight, Hearty and others, at a strength the dish must reach. It comes up under "Do you need anything?" once any errand they have is done, and holding the dish out to them pays a sum into the purse and warms them. They gate nothing; the stronger ones ask for the dear ward dishes.
 - **Home levels.** A tent is raised to a cottage, then a house, then a villa. Each level is offered once the villager's favor for it is done and told of (a "Fixings" favor, different at every level), then costs materials and gold. Each raises the meal they expect, widens their stock and unlocks their finer recipes.
 - **Learning.** A villager's first talk after moving in is a scene for everyone present: they introduce themselves and show what they teach. After each home upgrade that gives more to teach, the next talk is another such scene. Until it is over those recipes cannot be crafted, by anyone, and afterwards every player knows them. Songs are taught in the scene of a level reached, by Lark, Finn, Bram, Elowen and Marigold. The board marks a villager with a scene waiting. The end of each favor is a scene too.
 - **Unhappy villagers.** Three days without a meal closes a villager's shop, lessons, errands and services until they are fed.
@@ -244,8 +248,8 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Recipes | Shown by each teacher in an event, for everyone, and tied to the teacher's home level |
 | Songs | Lark, Finn, Bram, Elowen and Marigold teach them, for everyone, in a player's personal event as levels allow |
 | Brews | Odile, by relationship level; discovered by trying ingredients in a cauldron |
-| Achievements | 192 for the settlement, the later ones asking for thousands of harvests, catches and sales, a hundred mine floors, years lived, every skill mastered, every great beast felled, every song learned and every neighbor moved in |
-| Honors | At skill level 10, beside the pair of perks: fourteen, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted, forty kinds of crop, the caldera drake felled, every armor worn and so on) |
+| Achievements | 211 for the settlement, the later ones asking for thousands of harvests, catches and sales, a hundred mine floors, years lived, every skill mastered, every great beast felled, every song learned, every neighbor moved in, and the meals and wards: dishes against heat, cold and dark eaten, minutes held in them under a third-strength ward, travelers fed and dishes made to order |
+| Honors | At skill level 10, beside the pair of perks: seventeen, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted, forty kinds of crop, the caldera drake felled, every armor worn, every ward dish cooked, a dry stomach filled again, five minutes in the dark under Sight III and so on) |
 | Lost books and founders' pages | Found through the valley's work; shared by everyone |
 
 ## Time-gated and recurring events
