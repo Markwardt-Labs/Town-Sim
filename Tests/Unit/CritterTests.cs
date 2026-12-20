@@ -89,7 +89,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
 
         Update(400);
 
-        string[] abroad = ["cricket", "firefly", "click_beetle", "katydid"];
+        string[] abroad = ["cricket", "firefly", "click_beetle", "katydid", "dusk_hawkmoth"];
         game.State.Critters.ShouldNotBeEmpty();
         game.State.Critters.ShouldAllBe(critter => abroad.Contains(critter.Kind));
 

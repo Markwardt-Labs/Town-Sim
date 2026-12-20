@@ -62,9 +62,10 @@ internal sealed class Social : ISocial
         if (!bond.TalkedToday)
         {
             bond.TalkedToday = true;
-            Befriend(player, villager, (context.State.World.Festival.Length > 0 ? 50 : 20) + (state.Mood == "delighted" ? 10 : 0));
+            Befriend(player, villager, ((context.State.World.Festival.Length > 0 ? 50 : 20) + (state.Mood == "delighted" ? 10 : 0)) * (player.Perks.Contains("eveningfriend") && HourWindow.At(context.State.Minutes) is HourWindow.Dusk or HourWindow.Night ? 6 : 5) / 5);
         }
 
+        Keep(context, player, villager, state);
         Cover(context, player, villager);
         Present(context, player, villager);
 
@@ -235,6 +236,43 @@ internal sealed class Social : ISocial
     }
 
     // Holding an umbrella over somebody caught without one warms them to the holder, once a day.
+    // Who is spoken to, and at what hour of their day, is kept for the goals that ask after the neighbors' days.
+    private void Keep(ISimContext context, PlayerState player, string villager, VillagerState state)
+    {
+        WorldFacts world = context.State.World;
+        ScheduleEntry? doing = state.Doing(context.State.Minutes);
+        string? hour = HourWindow.At(context.State.Minutes)?.ToString().ToLowerInvariant();
+
+        if (hour is not null)
+        {
+            world.Count("talk_" + hour);
+
+            if (hour is "dawn" or "dusk" or "night" && world.Total($"{hour}_with_{villager}") == 0)
+            {
+                world.Count($"{hour}_with_{villager}");
+                world.Count(hour + "_kinds");
+            }
+        }
+
+        if (doing is { Companions.Count: > 0 })
+        {
+            world.Count("talk_group");
+        }
+
+        if (context.State.Minutes < 720 && doing is { } morning && morning.Place != "home" && world.Total("morning_with_" + villager) == 0)
+        {
+            world.Count("morning_with_" + villager);
+            world.Count("morning_kinds");
+        }
+
+        int met = player.Relationships.Values.Count(bond => bond.TalkedToday);
+
+        if (met > world.Total("met_in_a_day"))
+        {
+            world.Count("met_in_a_day", met - world.Total("met_in_a_day"));
+        }
+    }
+
     private void Cover(ISimContext context, PlayerState player, string villager)
     {
         VillagerInfo info = context.Catalog.Villager(villager)!;

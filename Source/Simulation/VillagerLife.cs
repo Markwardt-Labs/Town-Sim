@@ -46,6 +46,18 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
                 }
             }
 
+            if (villager.Retort.Length > 0 && context.Active.Any(player => player.Map == villager.Map))
+            {
+                villager.RetortSeconds -= seconds;
+
+                if (villager.RetortSeconds <= 0)
+                {
+                    villager.Bubble = villager.Retort;
+                    villager.BubbleSeconds = 5;
+                    villager.Retort = "";
+                }
+            }
+
             // Someone out with a farmer keeps to the farmer instead of their own plans, as one at the supper keeps their seat.
             if (villager.Following is not null || context.State.Supper.Holds(villager.Id) || context.State.Seek.Holds(villager.Id))
             {
@@ -106,8 +118,17 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
         DayDice dice = new(context.State.World.Seed, context.State.World.Day);
         villager.Chat = 40 + dice.Below(40, "chat", villager.Id, entry.Start, (int)context.State.Minutes);
 
-        if (villager.Bubble.Length > 0 || company.Any(other => other.Bubble.Length > 0) || !context.Active.Any(player => player.Map == villager.Map)
-            || context.Catalog.Activities.FirstOrDefault(known => known.Id == entry.Id) is not { Lines.Count: > 0 } activity)
+        if (villager.Bubble.Length > 0 || company.Any(other => other.Bubble.Length > 0 || other.Retort.Length > 0) || !context.Active.Any(player => player.Map == villager.Map))
+        {
+            return;
+        }
+
+        if (Banter(context, villager, company, dice, entry))
+        {
+            return;
+        }
+
+        if (context.Catalog.Activities.FirstOrDefault(known => known.Id == entry.Id) is not { Lines.Count: > 0 } activity)
         {
             return;
         }
@@ -119,6 +140,41 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
         {
             other.Chat = Math.Max(other.Chat, 12);
         }
+    }
+
+    // Two who know one another now and then trade their own lines instead of the activity's, one answering the other a moment later.
+    private bool Banter(ISimContext context, VillagerState villager, List<VillagerState> company, DayDice dice, ScheduleEntry entry)
+    {
+        if (!dice.Chance(45, "banter", villager.Id, entry.Start, (int)context.State.Minutes))
+        {
+            return false;
+        }
+
+        foreach (VillagerState other in company.OrderBy(known => dice.Roll("partner", villager.Id, known.Id, entry.Start)))
+        {
+            List<PairExchange> trades = [.. context.Catalog.Banter.Where(pair => pair.Between(villager.Id, other.Id)).SelectMany(pair => pair.Exchanges).Where(trade => trade.Starter == villager.Id)];
+
+            if (trades.Count == 0)
+            {
+                continue;
+            }
+
+            PairExchange chosen = trades[dice.Below(trades.Count, "trade", villager.Id, other.Id, entry.Start, (int)context.State.Minutes)];
+            villager.Bubble = chosen.Opening;
+            villager.BubbleSeconds = 5;
+            other.Retort = chosen.Reply;
+            other.RetortSeconds = 3.5f;
+
+            foreach (VillagerState member in company)
+            {
+                member.Chat = Math.Max(member.Chat, 14);
+            }
+
+            context.State.World.Count("banter_heard");
+            return true;
+        }
+
+        return false;
     }
 
     // Returns whether they are where they are meant to be.

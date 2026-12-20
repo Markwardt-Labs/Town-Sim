@@ -30,6 +30,15 @@ internal sealed record HappeningInfo
     /// <summary>Gets the weather it may happen in, or none for any.</summary>
     public IReadOnlyList<Weather> Weathers { get; init; } = [];
 
+    /// <summary>Gets the earliest minute of the day it can take place at, or 0 for one that takes place when the day turns.</summary>
+    public int From { get; init; }
+
+    /// <summary>Gets the latest minute of the day it can take place at, which with <see cref="From" /> set is the end of its window.</summary>
+    public int To { get; init; }
+
+    /// <summary>Gets the running total that is counted for each time it takes place with someone out in the area to see it, or null for none.</summary>
+    public string? Witness { get; init; }
+
     /// <summary>Gets what it leaves lying about.</summary>
     public IReadOnlyList<HappeningSpawn> Spawns { get; init; } = [];
 

@@ -21,6 +21,9 @@ internal sealed record ActivityInfo
     /// <summary>Gets the seasons it belongs to, or none for all of them.</summary>
     public IReadOnlyList<Season> Seasons { get; init; } = [];
 
+    /// <summary>Gets the weather it is for, or none for the fair-weather rule of its cover: a fair day for the open, rain or better for the roofed and anything for the indoors. With some, the weather decides alone and its texts do not shelter from it.</summary>
+    public IReadOnlyList<Weather> Weathers { get; init; } = [];
+
     /// <summary>Gets the fixed point of the day it is for.</summary>
     public DayPart Part { get; init; }
 

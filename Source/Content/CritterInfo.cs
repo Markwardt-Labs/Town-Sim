@@ -15,6 +15,12 @@ internal sealed record CritterInfo
     /// <summary>Gets the parts of the day it is out in, from the start of each until the day moves on.</summary>
     public IReadOnlyList<DayPhase> Phases { get; init; } = [DayPhase.Morning, DayPhase.Afternoon, DayPhase.Evening];
 
+    /// <summary>Gets the earliest minute of the day it is out at, or 0 for no limit beyond its parts of the day.</summary>
+    public int From { get; init; }
+
+    /// <summary>Gets the latest minute of the day it is out at, or 0 for no limit beyond its parts of the day.</summary>
+    public int To { get; init; }
+
     /// <summary>Gets how common it is.</summary>
     public int Weight { get; init; } = 10;
 

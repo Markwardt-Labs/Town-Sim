@@ -117,6 +117,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         game.World.Cleared.UnionWith(catalog.Obstacles.Select(obstacle => obstacle.Id));
         game.Services.Happenings.Options(game.Context).ShouldNotBeEmpty();
         game.World.EncountersToday = 3;
+        game.World.MomentsToday = 2;
         game.Services.Happenings.Options(game.Context).ShouldBeEmpty();
         game.Services.Happenings.Run(game.Context, "mushroom_flush").ShouldBeFalse();
     }

@@ -111,6 +111,7 @@ internal sealed class Critters(ISkills skills) : ICritters
         // Rain sends everything under a leaf, though it is always dry underground and above the clouds.
         return info.Maps.Contains(Place(area)) && info.Seasons.Contains(context.State.World.Season)
             && info.Phases.Contains(context.State.Phase)
+            && (info.From == 0 || (context.State.Minutes >= info.From && context.State.Minutes < info.To))
             && (dry || context.State.World.Weather is not (Weather.Rain or Weather.Storm));
     }
 

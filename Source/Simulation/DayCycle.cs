@@ -47,6 +47,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             return;
         }
 
+        float before = state.Minutes;
         float target = MathF.Min(cap, state.Minutes + (seconds * (Pace ?? context.Catalog.ClockPace)));
 
         // Each part passed is moved on to with the clock at its beginning, however much time was taken at once.
@@ -57,6 +58,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         }
 
         state.Minutes = MathF.Max(state.Minutes, target);
+        happenings.Hour(context, before, state.Minutes);
     }
 
     /// <inheritdoc />
@@ -65,6 +67,14 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         GameState state = context.State;
         WorldFacts world = state.World;
         MapState farm = state.MapOf("settlement")!;
+        int asleep = state.Players.Values.Count(player => player.Activity == PlayerActivity.Sleeping);
+        HashSet<PlayerState> rested = [.. state.Players.Values.Where(player => player.Activity == PlayerActivity.Sleeping && state.Minutes < 1200 && player.Perks.Contains("soundsleeper"))];
+
+        if (asleep > 0)
+        {
+            world.Count(state.Minutes < 1200 ? "early_beds" : state.Minutes >= 1350 ? "late_beds" : "ordinary_beds", asleep);
+        }
+
         // Before the day turns, so that the pot counts against today's purse.
         arena.Close(context);
         // Whoever is still hidden has won, and comes out before anyone is sent home.
@@ -96,6 +106,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         world.Festival = "";
         world.LettersToday = 0;
         world.EncountersToday = 0;
+        world.MomentsToday = 0;
         world.AnnouncementsToday = 0;
         world.NotesToday = 0;
 
@@ -186,7 +197,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
             if (player is { Activity: PlayerActivity.Sleeping, Resting: true })
             {
-                Rise(context, player);
+                Rise(context, player, rested.Contains(player));
                 continue;
             }
 
@@ -196,7 +207,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             player.Activity = PlayerActivity.Idle;
             player.Moving = false;
             player.Buffs.Clear();
-            Rise(context, player);
+            Rise(context, player, rested.Contains(player));
             player.MellowUntil = 0;
             player.BrewUntil = 0;
             player.StrideUntil = 0;
@@ -323,14 +334,17 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
     }
 
     // A night's sleep mends the body unless the stomach is empty, and the morning's hunger comes after.
-    private void Rise(ISimContext context, PlayerState player)
+    private void Rise(ISimContext context, PlayerState player, bool rested)
     {
         if (player.Hunger != Hunger.Starving)
         {
             player.Health = player.MaxHealth;
         }
 
-        player.Burn(wakeHunger, context.State.Minutes);
+        if (!rested)
+        {
+            player.Burn(wakeHunger, context.State.Minutes);
+        }
     }
 
     // A grandfather clock strikes wherever it stands as the day turns on, which the players near it hear.

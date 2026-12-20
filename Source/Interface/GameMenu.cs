@@ -697,7 +697,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         WorldFacts world = state.World;
         StringBuilder now = new($"{Page}|{villager}|{picked}|{made}|{world.Money}|{world.Day}|{world.Tier}|{world.HomeTier}|{world.Projects.Count}|{world.Cleared.Count}|{world.Tasks.Count}{world.Brought.Values.Sum(brought => brought.Values.Sum())}|{world.Mission}|{self.Seen.Count}|{string.Join(',', world.Sites.Select(site => site.Key + site.Value.Gold + site.Value.Delivered.Values.Sum()))}|");
         now.AppendJoin(',', self.Inventory.Select(slot => slot is null ? "" : slot.Item + slot.Count));
-        now.Append('|').AppendJoin(',', state.Villagers.Values.Select(other => $"{other.Arrived}{other.Mood}{self.Relationships.GetValueOrDefault(other.Id)?.Points}{self.Relationships.GetValueOrDefault(other.Id)?.Level}{self.Relationships.GetValueOrDefault(other.Id)?.Task?.Item}{other.HomeTier}{other.Neglect}{other.FedDay}{state.World.Lessons.GetValueOrDefault(other.Id)}"));
+        now.Append('|').AppendJoin(',', state.Villagers.Values.Select(other => $"{other.Arrived}{other.Mood}{self.Relationships.GetValueOrDefault(other.Id)?.Points}{self.Relationships.GetValueOrDefault(other.Id)?.Level}{self.Relationships.GetValueOrDefault(other.Id)?.Task?.Item}{other.HomeTier}{other.Neglect}{other.FedDay}{state.World.Lessons.GetValueOrDefault(other.Id)}{(other.Following is null ? other.Doing(state.Minutes)?.Start : null)}"));
         now.Append('|').Append($"{Page is MenuPage.Pause or MenuPage.Journal && Pad}|{world.Collection.Count}|{world.Total("hay")}|{self.Ring}|{world.Achievements.Count}|");
         now.AppendJoin(',', state.Animals.Select(animal => $"{animal.Id}:{animal.Affection}{animal.Fed}{animal.Name}{animal.Expecting}{animal.IsYoung(state.World.Day)}")).Append('|');
         now.AppendJoin(',', state.Pets.Select(pet => $"{pet.Id}:{pet.Affection}{pet.Name}")).Append('|');
@@ -1577,6 +1577,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             string today = string.Join(", ", new[] { bond?.TalkedToday == true ? "talked" : "", bond?.GiftedToday == true ? "gift given" : "" }.Where(part => part.Length > 0));
             string facts = string.Join(". ", new[] { love, $"Feeling {other.Mood}", today.Length > 0 ? today[..1].ToUpperInvariant() + today[1..] : "" }.Where(part => part.Length > 0)) + ".";
             Note(words, facts, 6, null, 200);
+
+            if (other.Following is null && other.Doing(state.Minutes) is { } doing)
+            {
+                string company = doing.Companions.Count == 0 ? "" : ", with " + string.Join(" and ", doing.Companions.Select(id => services.Catalog.Villager(id)?.Name ?? id));
+                Note(words, doing.Activity + company + ".", 6, null, 200);
+            }
 
             if (bond is { Task: { } wanted })
             {

@@ -139,7 +139,7 @@ internal sealed class Birds(ISkills skills) : IBirds
         bool bath = zone.Objects.Any(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "bird_bath" }
             && Math.Abs(map.CellAt(pair.Key).X - cell.X) <= bathReach && Math.Abs(map.CellAt(pair.Key).Y - cell.Y) <= bathReach);
         List<BirdInfo> coming = [.. context.Catalog.Birds.Where(bird => bird.Seasons.Contains(state.World.Season) && bird.Maps.Contains(zone.Id)
-            && bird.Phases.Contains(state.Phase) && bird.Diet.Contains(feeder.Text ?? "") && (!bird.Bath || bath))];
+            && bird.Phases.Contains(state.Phase) && (bird.From == 0 || (state.Minutes >= bird.From && state.Minutes < bird.To)) && bird.Diet.Contains(feeder.Text ?? "") && (!bird.Bath || bath))];
 
         if (coming.Count == 0)
         {

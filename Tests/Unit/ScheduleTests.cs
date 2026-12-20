@@ -425,7 +425,7 @@ internal sealed class ScheduleTests(Node testScene) : TestClass(testScene)
         }
 
         heard.ShouldNotBeEmpty();
-        heard.ShouldAllBe(line => lines.Contains(line));
+        heard.ShouldAllBe(line => lines.Contains(line) || game.Services.Catalog.Banter.SelectMany(pair => pair.Exchanges).Any(trade => trade.Opening == line || trade.Reply == line));
     }
 
     /// <summary>A whole day, from the first light to the last, is lived at the real pace of the clock with someone watching: nobody is on another map or lost, and by the time they should be, everyone is where they are meant to be.</summary>

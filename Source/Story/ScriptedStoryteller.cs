@@ -195,12 +195,77 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
             words.AddRange(Enumerable.Repeat(greeting.Text, 3));
         }
 
+        words.AddRange(Timely(context, info));
+
         foreach (WeatherLine remark in context.Catalog.WeatherLines.Where(known => known.Weather == context.State.World.Weather))
         {
             words.AddRange(Enumerable.Repeat(remark.Text, 2));
         }
 
         return words[context.Random.Next(words.Count)];
+    }
+
+    // What suits the hour they are spoken to at, and what they are in the middle of: their own words for the hour, a template or a line for the kind of thing they are doing, and a line about whoever they are with.
+    private List<string> Timely(ISimContext context, VillagerInfo info)
+    {
+        float minutes = context.State.Minutes;
+        ICatalog catalog = context.Catalog;
+        List<string> words = [];
+
+        foreach (HourLine line in catalog.HourLines.Where(known => known.Villager == info.Id && known.Window.Holds(minutes)))
+        {
+            words.AddRange(Enumerable.Repeat(line.Text, 5));
+        }
+
+        if (context.State.Villagers.GetValueOrDefault(info.Id) is not { Following: null } villager || villager.Doing(minutes) is not { } entry)
+        {
+            return words;
+        }
+
+        IReadOnlyList<string> tags = catalog.Activities.FirstOrDefault(known => known.Id == entry.Id)?.Tags ?? [];
+        List<DoingLine> templates = [.. catalog.DoingLines.Where(known => known.Match == "*")];
+
+        if (templates.Count > 0)
+        {
+            words.AddRange(Enumerable.Repeat(Told(context, templates[context.Random.Next(templates.Count)], entry), 2));
+        }
+
+        foreach (DoingLine line in catalog.DoingLines.Where(known => known.Match != "*" && known.Suits(entry.Id, tags)))
+        {
+            words.AddRange(Enumerable.Repeat(Told(context, line, entry), 4));
+        }
+
+        if (entry.Companions.Count == 0)
+        {
+            return words;
+        }
+
+        List<DoingLine> general = [.. catalog.CompanionLines.Where(known => known.Match == "*")];
+
+        if (general.Count > 0)
+        {
+            words.AddRange(Enumerable.Repeat(Told(context, general[context.Random.Next(general.Count)], entry), 3));
+        }
+
+        foreach (DoingLine line in catalog.CompanionLines.Where(known => known.Match != "*" && known.Suits(entry.Id, tags)))
+        {
+            words.AddRange(Enumerable.Repeat(Told(context, line, entry), 4));
+        }
+
+        return words;
+    }
+
+    // Puts what they are doing, where and with whom into a line, in the first person.
+    private string Told(ISimContext context, DoingLine line, ScheduleEntry entry)
+    {
+        string[] names = [.. entry.Companions.Select(id => context.Catalog.Villager(id)?.Name.Split(' ')[0] ?? id)];
+        string doing = entry.Activity.Replace("their ", "my ", StringComparison.Ordinal).Replace("themselves", "myself", StringComparison.Ordinal).Replace(" them ", " me ", StringComparison.Ordinal);
+
+        return line.Text
+            .Replace("{doing}", doing, StringComparison.Ordinal)
+            .Replace("{place}", entry.Place.Replace('_', ' '), StringComparison.Ordinal)
+            .Replace("{companion}", names.FirstOrDefault() ?? "a neighbor", StringComparison.Ordinal)
+            .Replace("{company}", string.Join(" and ", names), StringComparison.Ordinal);
     }
 
     private string? Sort(ICatalog catalog, string? item)

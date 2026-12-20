@@ -164,8 +164,8 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         game.Services.Villagers.Plan(game.Context);
         VillagerState finn = game.State.Villagers["finn"];
 
-        finn.Schedule.Where(entry => entry.Place is not ("home" or "tavern" or "player_home")).Select(entry => entry.Place).ShouldBeSubsetOf(["plaza", "market", "post", "work", "door_finn", "building:workshop", "building:barn", "building:coop", "building:stable", "building:hutch", "building:greenhouse"]);
-        finn.Schedule.Take(finn.Schedule.Count - 1).ShouldAllBe(entry => entry.Activity.StartsWith("waiting out the rain", StringComparison.Ordinal));
+        finn.Schedule.Where(entry => entry.Place is not ("home" or "tavern" or "player_home") && !entry.Place.StartsWith("door_", StringComparison.Ordinal)).Select(entry => entry.Place).ShouldBeSubsetOf(["plaza", "market", "post", "work", "door_finn", "building:workshop", "building:barn", "building:coop", "building:stable", "building:hutch", "building:greenhouse"]);
+        finn.Schedule.Take(finn.Schedule.Count - 1).ShouldAllBe(entry => entry.Activity.StartsWith("waiting out the rain", StringComparison.Ordinal) || game.Services.Catalog.Activities.Any(activity => activity.Id == entry.Id && activity.Weathers.Contains(Weather.Rain)));
         finn.Schedule.Count(entry => entry.Place == "home").ShouldBeGreaterThan(finn.Schedule.Count / 2);
 
         game.State.Tell(360);

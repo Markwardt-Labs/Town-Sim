@@ -72,6 +72,11 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             player.ActivitySeconds /= 2;
         }
 
+        if (player.Perks.Contains("firstlight") && context.State.Minutes < 480)
+        {
+            player.ActivitySeconds /= 2;
+        }
+
         if (context.Catalog.Lore(context.State.World, BookEffect.Bite) is > 0 and int sooner)
         {
             player.ActivitySeconds *= (100 - sooner) / 100f;
@@ -204,6 +209,15 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         {
             context.State.World.Count("fish", pair ? 2 : 1);
             context.State.World.Count("caught_" + fish, pair ? 2 : 1);
+
+            if (HourWindow.At(context.State.Minutes) is HourWindow.Dawn)
+            {
+                context.State.World.Count("dawn_catch", pair ? 2 : 1);
+            }
+            else if (HourWindow.At(context.State.Minutes) is HourWindow.Night)
+            {
+                context.State.World.Count("night_catch", pair ? 2 : 1);
+            }
 
             if (context.State.AreaOf(player) == "headland")
             {

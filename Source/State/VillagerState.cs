@@ -82,6 +82,14 @@ internal sealed class VillagerState : IPlaced
     /// <summary>Gets or sets the seconds the bubble stays.</summary>
     public float BubbleSeconds { get; set; }
 
+    /// <summary>Gets or sets what they will answer a neighbor with once the seconds are up, or empty for nothing.</summary>
+    [JsonIgnore]
+    public string Retort { get; set; } = "";
+
+    /// <summary>Gets or sets the seconds until the retort is said.</summary>
+    [JsonIgnore]
+    public float RetortSeconds { get; set; }
+
     /// <summary>Gets or sets the flower wreath last set on them.</summary>
     public string? Wreath { get; set; }
 

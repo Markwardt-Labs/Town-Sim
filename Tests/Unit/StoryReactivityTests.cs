@@ -262,8 +262,10 @@ internal sealed class StoryReactivityTests(Node testScene) : TestClass(testScene
             game.World.Weather = happening.Weathers.Count == 0 ? Weather.Sunny : happening.Weathers[0];
             game.World.Happened.Clear();
             game.World.EncountersToday = 0;
+            game.World.MomentsToday = 0;
             game.World.LettersToday = 0;
             game.State.Enemies.Clear();
+            game.State.Tell(happening.From == 0 ? 360 : happening.From);
 
             if (happening.Area is "corsair" or "mangrove" or "cinder" or "glacier")
             {

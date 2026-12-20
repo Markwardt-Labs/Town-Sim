@@ -12,7 +12,19 @@ internal interface IHappenings
     /// <param name="floor">The new floor.</param>
     void Delve(ISimContext context, MapState floor);
 
-    /// <summary>Lists what could happen today: what the season, the weather, the places the players can get to and how long ago it last happened allow.</summary>
+    /// <summary>Lets what belongs to an hour of the day happen as the clock passes the minute today's dice give it.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="before">The minute the clock was at.</param>
+    /// <param name="after">The minute it is at now.</param>
+    void Hour(ISimContext context, float before, float after);
+
+    /// <summary>Finds the minute of today that a happening with a window would take place at, which only the world's seed and the day decide.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="happening">The happening.</param>
+    /// <returns>The minute, or null for one with no window or one the dice leave out today.</returns>
+    int? Moment(ISimContext context, HappeningInfo happening);
+
+    /// <summary>Lists what could happen now: what the season, the weather, the hour, the places the players can get to and how long ago it last happened allow.</summary>
     /// <param name="context">The game.</param>
     /// <returns>The happenings.</returns>
     IReadOnlyList<HappeningInfo> Options(ISimContext context);
@@ -32,6 +44,8 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
     private readonly int delveChance = 40;
     private readonly int firstDay = 2;
     private readonly int most = 3;
+    private readonly int moments = 2;
+    private readonly int momentChance = 3;
 
     /// <inheritdoc />
     public void NewDay(ISimContext context)
@@ -48,7 +62,7 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
 
         do
         {
-            IReadOnlyList<HappeningInfo> options = Options(context);
+            List<HappeningInfo> options = [.. Options(context).Where(option => option.From == 0)];
 
             if (options.Count == 0)
             {
@@ -90,16 +104,67 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
     }
 
     /// <inheritdoc />
+    public void Hour(ISimContext context, float before, float after)
+    {
+        WorldFacts world = context.State.World;
+
+        if (world.Day < firstDay || world.MomentsToday >= moments)
+        {
+            return;
+        }
+
+        List<(HappeningInfo Happening, int At)> due = [];
+
+        foreach (HappeningInfo happening in context.Catalog.Happenings.Where(found => found.From > 0 && found.From <= after && found.To > before))
+        {
+            if (Moment(context, happening) is { } at && at > before && at <= after)
+            {
+                due.Add((happening, at));
+            }
+        }
+
+        foreach ((HappeningInfo happening, int at) in due.OrderBy(pair => pair.At))
+        {
+            if (world.MomentsToday >= moments)
+            {
+                return;
+            }
+
+            if (Could(context, happening, at))
+            {
+                Happen(context, happening);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public int? Moment(ISimContext context, HappeningInfo happening)
+    {
+        DayDice dice = new(context.State.World.Seed, context.State.World.Day);
+        return happening.From > 0 && dice.Chance(Math.Min(60, happening.Weight * momentChance), "moment", happening.Id)
+            ? happening.From + dice.Below(happening.To - happening.From + 1, "moment_at", happening.Id)
+            : null;
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<HappeningInfo> Options(ISimContext context)
-        => context.State.World.EncountersToday >= most ? [] : [.. context.Catalog.Happenings.Where(happening => Could(context, happening))];
+        => [.. context.Catalog.Happenings.Where(happening => Room(context, happening) && Could(context, happening, context.State.Minutes))];
 
     /// <inheritdoc />
     public bool Run(ISimContext context, string id)
-        => context.Catalog.Happenings.FirstOrDefault(happening => happening.Id == id) is { } found && context.State.World.EncountersToday < most && Could(context, found) && Happen(context, found);
+        => context.Catalog.Happenings.FirstOrDefault(happening => happening.Id == id) is { } found && Room(context, found) && Could(context, found, context.State.Minutes) && Happen(context, found);
 
-    private bool Could(ISimContext context, HappeningInfo happening)
+    private bool Room(ISimContext context, HappeningInfo happening)
+        => happening.From > 0 ? context.State.World.MomentsToday < moments : context.State.World.EncountersToday < most;
+
+    private bool Could(ISimContext context, HappeningInfo happening, float minute)
     {
         WorldFacts world = context.State.World;
+
+        if (happening.From > 0 && (minute < happening.From || minute > happening.To))
+        {
+            return false;
+        }
 
         if ((happening.Seasons.Count > 0 && !happening.Seasons.Contains(world.Season)) || (happening.Weathers.Count > 0 && !happening.Weathers.Contains(world.Weather)))
         {
@@ -215,7 +280,20 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
             context.State.World.Lingering[happening.Id] = context.State.World.Day + happening.Lingers;
         }
 
-        context.State.World.EncountersToday++;
+        if (happening.From > 0)
+        {
+            context.State.World.MomentsToday++;
+        }
+        else
+        {
+            context.State.World.EncountersToday++;
+        }
+
+        if (happening.Witness is { } witnessed && context.Active.Any(player => context.State.AreaOf(player) == happening.Area))
+        {
+            context.State.World.Count(witnessed);
+        }
+
         context.Announce(happening.Text);
         return true;
     }

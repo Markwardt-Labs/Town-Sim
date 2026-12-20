@@ -49120,6 +49120,11 @@ static partial class Art
         Bird("nightjar", longtail, "6c5c4c", "7c6c58", "a89878", "5c4c3c", "5c4c3c", "3c3c44", "6c5c4c", "e8d8a0");
         Bird("pelican", diver, "f0ece4", "d4d4e0", "f8f8fc", "6c7488", "c8c8d8", "f4c870", "e89850");
         Bird("cloud_lark", crested, "e8c0d8", "c89cc8", "fff0f4", "8c64b0", "8c64b0", "f0b840", "f0b840");
+        Bird("song_thrush", plain, "9c7c58", "7c5c3c", "f4ecd8", "6c4c30", "6c4c30", "e0a030", "d8a898");
+        Bird("noon_dove", plain, "d8d0d8", "b8b0bc", "f0e8ec", "9c94a4", "8c849c", "5c5460", "e8a0a0");
+        Bird("dusk_robin", plain, "7c7468", "6c6458", "e86c30", "5c5448", "5c5448", "2c2c34", "6c5c4c");
+        Bird("tawny_owl", upright, "9c6c40", "8c5c34", "d8b888", "6c4428", "7c5030", "e8c860", "d8b878", "f0c030", "e8cc9c");
+        Bird("night_heron", diver, "3c3c4c", "6c7488", "e4e4ec", "5c6478", "4c5468", "2c2c34", "c8b868", "e04030", "d8dce8");
     }
 
     private static void WildTidelings()
@@ -49269,6 +49274,77 @@ static partial class Art
             Pair(c, 6, 3 - f, feeler);
             Pair(c, 5, 2 - f, feeler);
         }, winged, "4c3020", "6c4428", "f4d890");
+
+        Kind("dew_beetle", 2, (c, f) =>
+        {
+            Dome(c, new Ramp("2c5c58", "58a8a0", "b0e8e0"), 7, 4.4f, 3.3f);
+            c.Ball(11.5f, 11, 1.4f, 1.3f, new Ramp("203c3c", "3c7470", "78b0a8"));
+            c.Line(5, 9, 5, 11, "2c5c58").Line(8, 8, 8, 11, "2c5c58").Px(10, 9, "f0fcfc");
+        }, (c, f) =>
+        {
+            Stride(c, f, leg, 2, 3, 5, 8, 10);
+            c.Px(13, 10, leg).Px(14, 9, leg);
+        }, beetle, "58a8a0", "2b1a2c", "b0e8e0");
+
+        Ramp hoverBody = new("5c4410", "d8a828", "f8e088");
+        Kind("hover_fly", 0, (c, f) =>
+        {
+            c.Ball(7.5f, 9, 3.2f, 1.0f, hoverBody);
+            c.Ball(11.5f, 9, 1.2f, 1.2f, new Ramp("2c2410", "6c5420", "b09040"));
+            c.Line(6, 8, 6, 10, "2c2410").Line(8, 8, 8, 10, "2c2410");
+
+            if (f == 0)
+            {
+                c.Ellipse(8, 5.5f, 1.4f, 3, "e4f0f8").Px(8, 5, "f8fcff");
+            }
+            else
+            {
+                c.Ellipse(8, 6, 2.6f, 2, "e4f0f8").Px(8, 6, "f8fcff");
+            }
+        }, (c, f) =>
+        {
+            c.Line(8, 10, 7, 13, leg).Line(10, 10, 11, 13, leg);
+        }, winged, "d8a828", "dcecf8", "f8e088");
+
+        Ramp hawkBody = new("5c3c3c", "b07c78", "e8b8a8");
+        Kind("dusk_hawkmoth", 0, (c, f) =>
+        {
+            c.Ball(7.5f, 9, 3.8f, 1.2f, hawkBody);
+            c.Ball(11.5f, 9, 1.3f, 1.3f, new Ramp("3c2828", "7c5450", "b08880"));
+
+            if (f == 0)
+            {
+                c.Ellipse(8, 5.5f, 2.6f, 2.2f, "c8a488").Px(8, 5, "f0d8c0");
+            }
+            else
+            {
+                c.Ellipse(8, 7, 3.4f, 1.4f, "c8a488").Px(8, 7, "f0d8c0");
+            }
+        }, (c, f) =>
+        {
+            Pair(c, 6, 4 - f, feeler);
+            c.Line(8, 10, 7, 13, leg).Line(10, 10, 11, 13, leg);
+        }, winged, "b07c78", "c8a488", "f0d8c0");
+
+        Ramp moonBody = new("6c8c5c", "c8e8b0", "f4fce8");
+        Kind("moon_moth", 0, (c, f) =>
+        {
+            c.Ball(7.5f, 9, 3.4f, 1.2f, moonBody);
+            c.Ball(11.5f, 9, 1.2f, 1.2f, new Ramp("5c7c4c", "a8c890", "e0f0d0"));
+
+            if (f == 0)
+            {
+                c.Ellipse(8, 5.5f, 2.8f, 2.4f, "d8f0d0").Px(7, 5, "58a060");
+            }
+            else
+            {
+                c.Ellipse(8, 7, 3.6f, 1.5f, "d8f0d0").Px(7, 7, "58a060");
+            }
+        }, (c, f) =>
+        {
+            Pair(c, 6, 4 - f, feeler);
+            c.Line(8, 10, 7, 13, leg).Line(10, 10, 11, 13, leg);
+        }, winged, "c8e8b0", "d8f0d0", "f4fce8");
     }
 }
 

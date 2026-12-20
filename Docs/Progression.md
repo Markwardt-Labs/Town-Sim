@@ -45,7 +45,11 @@ A step completes once its counter has reached its target, whatever order things 
 | 27 | Eat a dish against heat | 1 dish with Warmth eaten | |
 | 28 | Walk into scorching heat | 1 heat place entered | |
 | 29 | Fell a boss with its ward | 1 boss of heat, cold or dark felled with a ring or a meal's ward on | |
-| 30 | A home for everyone | 24 residents | |
+| 30 | Find where three neighbors spend the morning | 3 neighbors found between dawn and noon away from home | |
+| 31 | Talk with neighbors who are out together | 1 talk with a neighbor at a group activity | |
+| 32 | Spend a dusk with a neighbor | 1 neighbor talked to at dusk | |
+| 33 | Stay up past half past ten | 1 night gone to bed after half past ten | |
+| 34 | A home for everyone | 24 residents | |
 
 ## Tabs and menus
 
@@ -248,8 +252,8 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Recipes | Shown by each teacher in an event, for everyone, and tied to the teacher's home level |
 | Songs | Lark, Finn, Bram, Elowen and Marigold teach them, for everyone, in a player's personal event as levels allow |
 | Brews | Odile, by relationship level; discovered by trying ingredients in a cauldron |
-| Achievements | 211 for the settlement, the later ones asking for thousands of harvests, catches and sales, a hundred mine floors, years lived, every skill mastered, every great beast felled, every song learned, every neighbor moved in, and the meals and wards: dishes against heat, cold and dark eaten, minutes held in them under a third-strength ward, travelers fed and dishes made to order |
-| Honors | At skill level 10, beside the pair of perks: seventeen, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted, forty kinds of crop, the caldera drake felled, every armor worn, every ward dish cooked, a dry stomach filled again, five minutes in the dark under Sight III and so on) |
+| Achievements | 241 for the settlement, the later ones asking for thousands of harvests, catches and sales, a hundred mine floors, years lived, every skill mastered, every great beast felled, every song learned, every neighbor moved in, and the meals and wards: dishes against heat, cold and dark eaten, minutes held in them under a third-strength ward, travelers fed and dishes made to order, and the hours of the day: neighbors talked to at dawn, midday, dusk and night, early and late bedtimes, mornings and evenings spent with groups, fish caught at dawn or at night, and the hour-bound sights seen (mists, lamplightings, shooting stars, night markets) |
+| Honors | At skill level 10, beside the pair of perks: twenty, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted, forty kinds of crop, the caldera drake felled, every armor worn, every ward dish cooked, a dry stomach filled again, fish caught at dawn, an evening with every neighbor, going home before dark, five minutes in the dark under Sight III and so on) |
 | Lost books and founders' pages | Found through the valley's work; shared by everyone |
 
 ## Time-gated and recurring events

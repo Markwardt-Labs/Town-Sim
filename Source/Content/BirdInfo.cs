@@ -24,6 +24,12 @@ internal sealed record BirdInfo
     /// <summary>Gets the parts of the day it comes in; once perched it stays until the day moves on.</summary>
     public IReadOnlyList<DayPhase> Phases { get; init; } = [DayPhase.Morning, DayPhase.Afternoon];
 
+    /// <summary>Gets the earliest minute of the day it comes at, or 0 for no limit beyond its parts of the day.</summary>
+    public int From { get; init; }
+
+    /// <summary>Gets the latest minute of the day it comes at, or 0 for no limit beyond its parts of the day.</summary>
+    public int To { get; init; }
+
     /// <summary>Gets a value indicating whether it only comes where there is a bird bath near the feeder.</summary>
     public bool Bath { get; init; }
 

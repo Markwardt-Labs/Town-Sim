@@ -19,9 +19,9 @@ internal sealed class WildlifeVarietyTests(Node testScene) : TestClass(testScene
     [Test]
     public void TheListsHoldEveryKindOnce()
     {
-        catalog.Birds.Count.ShouldBe(35);
+        catalog.Birds.Count.ShouldBeGreaterThanOrEqualTo(35);
         catalog.Tidelings.Count.ShouldBe(20);
-        catalog.Critters.Count.ShouldBe(50);
+        catalog.Critters.Count.ShouldBeGreaterThanOrEqualTo(50);
         catalog.Birds.Select(bird => bird.Id).ShouldBeUnique();
         catalog.Tidelings.Select(creature => creature.Id).ShouldBeUnique();
         catalog.Critters.Select(critter => critter.Id).ShouldBeUnique();

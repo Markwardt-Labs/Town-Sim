@@ -149,6 +149,18 @@ internal interface ICatalog
     /// <summary>Gets what villagers say to a farmer who is hungry, running a meal's effect or ready for the far places.</summary>
     IReadOnlyList<HungerLine> HungerLines { get; }
 
+    /// <summary>Gets what neighbors say only in one stretch of the clock.</summary>
+    IReadOnlyList<HourLine> HourLines { get; }
+
+    /// <summary>Gets what neighbors say about what they are doing, which suits any activity or one kind of them.</summary>
+    IReadOnlyList<DoingLine> DoingLines { get; }
+
+    /// <summary>Gets what neighbors say about those they are out with, which suits any activity or one kind of them.</summary>
+    IReadOnlyList<DoingLine> CompanionLines { get; }
+
+    /// <summary>Gets what particular pairs of neighbors say to one another while they spend a stretch of the day together.</summary>
+    IReadOnlyList<PairBanter> Banter { get; }
+
     /// <summary>Gets what a villager can spend a stretch of the day on, alone or together.</summary>
     IReadOnlyList<ActivityInfo> Activities { get; }
 
@@ -1001,10 +1013,12 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "gear_dragonfly", Seasons = all, Maps = ["skyholm"], Phases = daytime, Weight = 6 },
         ];
         Critters = [.. Critters, .. WildlifeCritters()];
-        Birds = [.. Birds, .. WildlifeBirds()];
+        int firefly = Critters.ToList().FindIndex(critter => critter.Id == "firefly");
+        Critters = [.. Critters.Take(firefly), .. HourCritters(), .. Critters.Skip(firefly)];
+        Birds = [.. Birds, .. WildlifeBirds(), .. HourBirds()];
         Tidelings = [.. Tidelings, .. WildlifeTidelings()];
 
-        foreach ((string id, string name, int price) in WildlifeInsects())
+        foreach ((string id, string name, int price) in WildlifeInsects().Concat(HourInsects()))
         {
             Add(id, name, ItemKind.Bug, price);
         }
@@ -2498,19 +2512,24 @@ internal sealed partial class Catalog : ICatalog
         RainbowFinds = [.. RainbowFinds, .. FlavorRainbowFinds()];
         ShipGifts = [.. ShipGifts, .. FlavorShipGifts()];
         Machines = [.. Machines, .. FlavorMachines()];
-        WeatherLines = [.. WeatherLines, .. FlavorWeatherLines(), .. HungerWeatherLines()];
-        LanternLines = [.. LanternLines, .. FlavorLanternLines(), .. HungerLanternLines()];
-        HeldLines = [.. HeldLines, .. FlavorHeldLines(), .. HungerHeldLines()];
+        WeatherLines = [.. WeatherLines, .. FlavorWeatherLines(), .. HungerWeatherLines(), .. HourWeatherLines()];
+        LanternLines = [.. LanternLines, .. FlavorLanternLines(), .. HungerLanternLines(), .. HourLanternLines()];
+        HeldLines = [.. HeldLines, .. FlavorHeldLines(), .. HungerHeldLines(), .. HourHeldLines()];
         HungerLines = HungerTalk();
-        Activities = [.. Pastimes(), .. TogetherActivities()];
+        Activities = Reworded([.. Pastimes(), .. TogetherActivities(), .. HourPastimes(), .. HourTogether()]);
+        HourLines = HourTalk();
+        DoingLines = DoingTalk();
+        CompanionLines = CompanionTalk();
+        Banter = PairTalk();
         Habits = Tastes();
         DishRequests = HungerRequests();
         Bottles = [.. Bottles.Take(Bottles.Count - 1), .. FlavorBottles(), Bottles[^1]];
         Pages = FlavorPages();
         Bottles = [.. Bottles.Take(Bottles.Count - 1), .. MoreBottles(), Bottles[^1]];
-        Bottles = [.. Bottles.Take(Bottles.Count - 1), .. HungerBottles(), Bottles[^1]];
+        Bottles = [.. Bottles.Take(Bottles.Count - 1), .. HungerBottles(), .. HourBottles(), Bottles[^1]];
         Pages = [.. Pages.Take(9), .. MorePages(), .. Pages.Skip(9)];
         Pages = [.. Pages.Take(9), .. HungerPages(), .. Pages.Skip(9)];
+        Pages = [.. Pages.Take(Pages.Count - 1), .. HourPages(), Pages[^1]];
         Hunts = [.. Hunts, .. MoreHunts()];
         Bounties = [.. Bounties, .. MoreBounties()];
         Curios = [.. Curios, .. MoreCurios().Select(curio => curio.Id)];
@@ -2658,7 +2677,7 @@ internal sealed partial class Catalog : ICatalog
         Keepsakes = [.. Keepsakes, .. IslanderKeepsakes(), .. NewcomerKeepsakes(), .. LatecomerKeepsakes()];
         Chores = [.. Chores, .. IslanderChores(), .. NewcomerChores(), .. LatecomerChores(), .. Duties()];
         Kindnesses = [.. Kindnesses, .. IslanderKindnesses(), .. NewcomerKindnesses(), .. LatecomerKindnesses(), .. MoreKindnesses()];
-        Chats = [.. Chats, .. IslanderChats(), .. NewcomerChats(), .. LatecomerChats(), .. MoreChats(), .. HungerChats()];
+        Chats = [.. Chats, .. IslanderChats(), .. NewcomerChats(), .. LatecomerChats(), .. MoreChats(), .. HungerChats(), .. HourChats()];
         Recipes = [.. Recipes, .. IslanderRecipes(), .. NewcomerRecipes(), .. LatecomerRecipes()];
         Recipes = [.. Recipes, .. KitchenRecipes(), .. HungerRecipes()];
         Achievements = [.. Achievements, .. DepthAchievements()];
@@ -2667,17 +2686,19 @@ internal sealed partial class Catalog : ICatalog
         Perks = [.. Perks, .. DepthPerks2()];
         Achievements = [.. Achievements, .. HungerAchievements()];
         Perks = [.. Perks, .. HungerPerks()];
+        Achievements = [.. Achievements, .. HourAchievements()];
+        Perks = [.. Perks, .. HourPerks()];
         Enemies = Enemies.Concat(WildBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
         Populations = [.. Populations, .. WildBeastPopulations()];
-        Happenings = [.. Happenings, .. WildBeastHappenings(), .. MoreHappenings(), .. HungerHappenings()];
-        Rumors = [.. Rumors, .. MoreRumors(), .. HungerRumors()];
+        Happenings = [.. Happenings, .. WildBeastHappenings(), .. MoreHappenings(), .. HungerHappenings(), .. HourHappenings()];
+        Rumors = [.. Rumors, .. MoreRumors(), .. HungerRumors(), .. HourRumors()];
         Delves = [.. Delves, .. WildBeastDelves()];
         Hunts = [.. Hunts, .. WildBeastHunts()];
         Enemies = Enemies.Concat(RosterBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
         Hunts = [.. Hunts, .. RosterHunts()];
         Delves = [.. Delves, .. RosterDelves()];
         MineTiers = MineRosters();
-        Missions = [.. Missions.Take(Missions.Count - 1), .. CalendarMissions(), .. HungerMissions(), Missions[^1]];
+        Missions = [.. Missions.Take(Missions.Count - 1), .. CalendarMissions(), .. HungerMissions(), .. HourMissions(), Missions[^1]];
         AskVariants = AskAlternates().Concat(AnselAskVariants()).Concat(LindenAskVariants()).Concat(DaceAskVariants()).Concat(RueAskVariants()).ToDictionary();
         Plays = AllPlays();
         plays = Plays.ToDictionary(play => play.Id);

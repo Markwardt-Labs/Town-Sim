@@ -246,7 +246,7 @@ internal sealed class DayPlanner(IVenues venues) : IDayPlanner
 
         return activity.Part == part && activity.From <= tile.Start && tile.Start <= activity.To && activity.Shortest <= length && length <= activity.Longest
             && (activity.Seasons.Count == 0 || activity.Seasons.Contains(day.Season))
-            && activity.Cover >= (day.Weather switch { Weather.Sunny => Cover.Open, Weather.Rain => Cover.Roofed, _ => Cover.Indoors })
+            && (activity.Weathers.Count > 0 ? activity.Weathers.Contains(day.Weather) : activity.Cover >= (day.Weather switch { Weather.Sunny => Cover.Open, Weather.Rain => Cover.Roofed, _ => Cover.Indoors }))
             && day.Open.Has(activity.Needs) && activity.Places.Any(place => place is "home" or "work" or "door" || day.Open.Resolve(place).Count > 0);
     }
 
@@ -295,8 +295,8 @@ internal sealed class DayPlanner(IVenues venues) : IDayPlanner
         return name[(name.IndexOf(':') + 1)..].Replace('_', ' ');
     }
 
-    private string Sheltered(Planning day, string text)
-        => day.Weather switch
+    private string Sheltered(Planning day, string text, ActivityInfo? activity = null)
+        => activity?.Weathers.Count > 0 ? text : day.Weather switch
         {
             Weather.Sunny => text,
             Weather.Snow => "watching the snow fall, " + text,
@@ -449,7 +449,7 @@ internal sealed class DayPlanner(IVenues venues) : IDayPlanner
     private Slot Together(Planning day, Person person, Group group)
     {
         List<string> others = [.. group.Members.Where(member => member != person).Select(member => member.Info.Id)];
-        return new Slot { Entry = new ScheduleEntry { Id = group.Activity.Id, Place = group.Place, Activity = Sheltered(day, group.Text), Companions = others }, Activity = group.Activity, Together = true };
+        return new Slot { Entry = new ScheduleEntry { Id = group.Activity.Id, Place = group.Place, Activity = Sheltered(day, group.Text, group.Activity), Companions = others }, Activity = group.Activity, Together = true };
     }
 
     private Slot Alone(Planning day, Person person, Tile tile, ActivityInfo? previous, ScheduleEntry? last)
@@ -511,7 +511,7 @@ internal sealed class DayPlanner(IVenues venues) : IDayPlanner
         }
 
         day.Uses[(person.Info.Id, chosen.Id)] = day.Uses.GetValueOrDefault((person.Info.Id, chosen.Id)) + 1;
-        string said = Sheltered(day, chosen.Text);
+        string said = Sheltered(day, chosen.Text, chosen.Activity);
         return new Slot { Entry = new ScheduleEntry { Id = chosen.Id, Place = chosen.Place, Activity = said }, Activity = chosen.Activity, Movable = tile.Kind != DayPart.Wake };
     }
 
