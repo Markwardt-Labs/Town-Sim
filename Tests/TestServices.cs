@@ -6,6 +6,7 @@ internal sealed class TestServices
     /// <summary>Builds the object graph.</summary>
     public TestServices()
     {
+        Planner = new DayPlanner(new Venues(Pathfinder));
         Generator = new(Catalog, new MapStitcher(Catalog, new MapGrower(Catalog)));
         Library = new Library(Skills);
         Pastimes = new Pastimes(Social);
@@ -78,7 +79,7 @@ internal sealed class TestServices
         Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics, Recital, Roasting, Tabletop, Boating, Wonders, Florist, Easels, HideAndSeek, Inventions, Skyward, TidePools, Happenings, Islands, Residents);
         Motors = new Motors(Movement, Actions, Combat);
         Waystones = new Waystones(Actions);
-        Villagers = new VillagerLife(Pathfinder, Actions);
+        Villagers = new VillagerLife(Pathfinder, Actions, Planner, new Spots());
         Sewing = new SewingCircle(Social, Provisions);
         Expeditions = new Expeditions();
         Neighbors = new Neighbors();
@@ -88,7 +89,7 @@ internal sealed class TestServices
         Sky = new Sky(Wonders);
         Songs = new Songs(Actions);
         Diving = new Diving(Combat);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Sewing, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse, Wonders, Florist, HideAndSeek, Post, Inventions, Balloons, TidePools, Happenings, Islands);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Sewing, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse, Wonders, Florist, HideAndSeek, Post, Inventions, Balloons, TidePools, Happenings, Islands) { Pace = 0 };
         Director = new DirectorActions(Settlement, Combat, Festivals, Merchant, Provisions, Landing, Happenings);
         Upgrade = new WorldUpgrade();
         Scripted = new ScriptedStoryteller(Director, Errands);
@@ -363,6 +364,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the songs players play.</summary>
     public Songs Songs { get; }
+
+    /// <summary>Gets how the villagers' days are put together.</summary>
+    public DayPlanner Planner { get; }
 
     /// <summary>Gets the villagers' days.</summary>
     public VillagerLife Villagers { get; }

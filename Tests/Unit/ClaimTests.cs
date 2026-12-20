@@ -63,7 +63,7 @@ internal sealed class ClaimTests(Node testScene) : TestClass(testScene)
     {
         game.World.Day = 70;
         game.World.Festival = "Harvest Fair";
-        game.State.Minutes = 1100;
+        game.State.Tell(1100);
         PlayerState first = game.Simulation.Join("Bo", "secret");
         PlayerState second = game.Simulation.Join("Cy", "secret");
         PlayerState other = game.Simulation.Join("Di", "elsewhere");

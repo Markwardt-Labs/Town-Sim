@@ -152,7 +152,7 @@ internal sealed class DirectorFuzzTests(Node testScene) : TestClass(testScene)
 
         world.Letters.ShouldAllBe(letter => letter.Text.Length <= 500 && letter.From.Length > 0);
         world.Festival.Length.ShouldBeLessThanOrEqualTo(40);
-        state.Villagers.Values.ShouldAllBe(villager => villager.Bubble.Length <= 120 && !villager.Bubble.Contains('\n') && villager.Schedule.Count <= 6);
+        state.Villagers.Values.ShouldAllBe(villager => villager.Bubble.Length <= 120 && !villager.Bubble.Contains('\n') && villager.Schedule.Count <= 24);
         state.Enemies.Count.ShouldBeLessThanOrEqualTo(400);
 
         if (call % 25 != 24)

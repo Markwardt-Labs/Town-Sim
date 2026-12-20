@@ -16,12 +16,12 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         bo = game.State.Players.Values.Last();
     }
 
-    /// <summary>A new world is in the morning, and time passing in the world does not move it on.</summary>
+    /// <summary>A new world is in the morning at 6 am, and a clock held still does not move it on.</summary>
     [Test]
-    public void TimeDoesNotPassByItself()
+    public void AHeldClockDoesNotMove()
     {
         game.State.Phase.ShouldBe(DayPhase.Morning);
-        game.State.Minutes.ShouldBe(480);
+        game.State.Minutes.ShouldBe(360);
 
         game.Run(600);
 
@@ -43,7 +43,7 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         game.Run(0.2f);
 
         game.State.Phase.ShouldBe(DayPhase.Afternoon);
-        game.State.Minutes.ShouldBe(840);
+        game.State.Minutes.ShouldBe(720);
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.PhaseChanged && happened.Value == (int)DayPhase.Afternoon);
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.MoveOnEnded);
     }
@@ -263,19 +263,22 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         solo.Activity.ShouldBe(PlayerActivity.Sleeping);
     }
 
-    /// <summary>A minute of the day set from an older save is taken as the part of the day it falls in.</summary>
+    /// <summary>Setting a part of the day the clock is not in puts the clock inside it, and a minute told is taken as the part it falls in.</summary>
     [Test]
-    public void OldMinutesAreTakenAsPhases()
+    public void ThePhaseAndTheClockStayTogether()
     {
-        foreach ((float minutes, DayPhase phase) in ((float, DayPhase)[])[(360, DayPhase.Morning), (719, DayPhase.Morning), (720, DayPhase.Afternoon), (1079, DayPhase.Afternoon), (1080, DayPhase.Evening), (1500, DayPhase.Evening)])
+        foreach ((float minutes, DayPhase phase) in ((float, DayPhase)[])[(360, DayPhase.Morning), (719, DayPhase.Morning), (720, DayPhase.Afternoon), (1079, DayPhase.Afternoon), (1080, DayPhase.Evening), (1380, DayPhase.Evening)])
         {
-            game.State.Minutes = minutes;
+            game.State.Tell(minutes);
             game.State.Phase.ShouldBe(phase, minutes.ToString());
+            game.State.Minutes.ShouldBe(minutes);
         }
 
-        game.State.Phase = DayPhase.Morning;
-        string old = game.Services.Json.Write(game.State).Replace("\"Minutes\":480", "\"Minutes\":1100", StringComparison.Ordinal);
-        game.Services.Json.Read<GameState>(old).Phase.ShouldBe(DayPhase.Evening);
+        game.State.Phase = DayPhase.Afternoon;
+        game.State.Minutes.ShouldBe(840);
+        game.State.Minutes = 1000;
+        game.State.Phase = DayPhase.Afternoon;
+        game.State.Minutes.ShouldBe(1000);
     }
 
     /// <summary>Phases follow one another and stop at evening.</summary>

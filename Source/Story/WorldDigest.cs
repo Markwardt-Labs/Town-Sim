@@ -47,6 +47,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             season = world.Season.ToString(),
             year = world.Year,
             phase = state.Phase.Label,
+            time = state.Time,
             weather = world.Weather.ToString(),
             tomorrow = world.Forecast.ToString(),
             sky = world.Sky.ToString(),
@@ -75,8 +76,8 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
                 role = context.Catalog.Villager(villager.Id)!.Role,
                 mood = villager.Mood,
                 cravingToday = settlement.Craving(context, villager.Id) is { } craving ? context.Catalog.Items[craving].Name : null,
-                now = villager.Following is null ? Stop(villager, state.Phase) : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",
-                later = Ahead(villager, state.Phase),
+                now = villager.Following is null ? Stop(context, villager) : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",
+                later = Ahead(context, villager),
                 daysHere = world.Day - villager.ArrivalDay,
                 outWith = villager.Following is null ? null : state.Players.GetValueOrDefault(villager.Following)?.Name,
                 partner = villager.Partner,
@@ -158,7 +159,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
         {
             Task = task + " Reply in character as JSON.",
             YouFeelAbout = gift is null ? null : context.Catalog.Paintings.TryGetValue(request.Gift!, out PaintingInfo? painting) ? painting.View.Admirers.Contains(info.Id) ? "you love it, a picture of a place dear to you" : "you like it, a picture painted by hand" : info.Loved.Contains(request.Gift!) ? "you love it" : info.Welcomes(request.Gift!) ? "you like it" : info.Disliked.Contains(request.Gift!) ? "you dislike it" : "you appreciate it",
-            Day = $"day {state.World.DayOfSeason} of {state.World.Season}, the {state.Phase.Label.ToLowerInvariant()}, {state.World.Weather}",
+            Day = $"day {state.World.DayOfSeason} of {state.World.Season}, the {state.Phase.Label.ToLowerInvariant()} ({state.Time}), {state.World.Weather}",
             Festival = state.World.Festival,
             AnglersCup = Cup(context),
             YouHaveLost = state.World.LostBy == request.Villager ? "your " + context.Catalog.Keepsakes.First(keepsake => keepsake.Villager == request.Villager).Name : null,
@@ -180,8 +181,8 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             RiddlesYouMayDrop = context.Catalog.Brews.Any(brew => brew.Teacher == request.Villager) ? context.Catalog.Brews.Where(brew => brew.Teacher == request.Villager && !state.World.Brews.Contains(brew.Id)).Select(brew => brew.Riddle) : null,
             FarmAnimals = state.Animals.Select(animal => $"{animal.Name} the {animal.Kind}").Concat(state.Pets.Select(pet => $"{pet.Name} the {context.Catalog.Pets.First(known => known.Kind == pet.Kind).Species}")).Concat(state.Slimes.Select(slime => Kind(context, slime).WithArticle)),
             YourMood = villager.Mood,
-            YourActivity = villager.Following is null ? villager.Stop(state.Phase)?.Activity : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",
-            YourDayAhead = Ahead(villager, state.Phase),
+            YourActivity = villager.Following is null ? Told(context, villager.Doing(state.Minutes)) : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",
+            YourDayAhead = Ahead(context, villager),
             Friendship = $"knows {player.Name} as a {context.Catalog.Bonds[bond.Level].Name.ToLowerInvariant()}, {(bond.Status == RelationshipStatus.None ? "not courting" : bond.Status.ToString().ToLowerInvariant())}",
             Partner = villager.Partner is null ? null : state.Players.GetValueOrDefault(villager.Partner)?.Name,
             Neighbors = state.Villagers.Values.Where(other => other.Arrived && other.Id != villager.Id).Select(other => context.Catalog.Villager(other.Id)!.Name + " the " + context.Catalog.Villager(other.Id)!.Role),
@@ -216,12 +217,16 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
         return notes.Count == 0 ? null : string.Join(", ", notes);
     }
 
-    private string? Stop(VillagerState villager, DayPhase phase)
-        => villager.Stop(phase) is { } stop ? $"{stop.Activity} ({stop.Place})" : null;
+    private string? Stop(ISimContext context, VillagerState villager)
+        => villager.Doing(context.State.Minutes) is { } stop ? $"{Told(context, stop)} ({stop.Place})" : null;
 
-    // What they will do in the phases still to come, for planning around.
-    private IEnumerable<string> Ahead(VillagerState villager, DayPhase phase)
-        => Enum.GetValues<DayPhase>().Where(later => later > phase).Select(later => $"{later.Label.ToLowerInvariant()}: " + string.Join(", then ", villager.Stops(later).Select(stop => $"{stop.Activity} ({stop.Place})")));
+    // What they are doing, with whoever they are doing it with.
+    private string? Told(ISimContext context, ScheduleEntry? entry)
+        => entry is null ? null : entry.Companions.Count == 0 ? entry.Activity : $"{entry.Activity}, with {string.Join(" and ", entry.Companions.Select(id => context.Catalog.Villager(id)?.Name ?? id))}";
+
+    // What they will do for the rest of the day, for planning around.
+    private IEnumerable<string> Ahead(ISimContext context, VillagerState villager)
+        => villager.Schedule.Where(entry => entry.Start > context.State.Minutes).Take(5).Select(entry => $"{DayPhase.Format(entry.Start)}: {Told(context, entry)} ({entry.Place})");
 
     private string SupperNote(ISimContext context)
     {

@@ -91,10 +91,22 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
     /// <inheritdoc />
     public void Gather(ISimContext context, string place)
     {
+        // A festival declared late in the evening gathers them from then on, and they go home to bed after it as on any other night.
+        int from = Math.Max(DayPhase.Evening.Begins, (int)context.State.Minutes / 15 * 15);
+        int until = Math.Min(Math.Max(from + 60, 1320), 1440);
+
         foreach (VillagerState villager in context.State.Villagers.Values)
         {
-            villager.Schedule.RemoveAll(entry => entry.Phase == DayPhase.Evening);
-            villager.Schedule.Add(new ScheduleEntry { Phase = DayPhase.Evening, Place = place, Activity = "celebrating " + context.State.World.Festival });
+            string? spouse = villager.Partner is { } partner && context.State.Players.TryGetValue(partner, out PlayerState? player) && player.Relationship(villager.Id).Status == RelationshipStatus.Married ? player.Name : null;
+            List<ScheduleEntry> evening = [new ScheduleEntry { Start = from, End = until, Id = "festival", Place = place, Activity = "celebrating " + context.State.World.Festival }];
+
+            if (until < 1440)
+            {
+                evening.Add(new ScheduleEntry { Start = until, Id = "night_festival", Place = spouse is null ? "home" : "player_home", Activity = spouse is null ? "turning in after the festival" : $"settling in at home with {spouse}" });
+            }
+
+            context.State.Reschedule(villager, from, 1440, evening);
+            villager.Aimed = null;
         }
     }
 

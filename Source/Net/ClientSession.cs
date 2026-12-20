@@ -244,7 +244,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 
         if (message.Minutes is { } minutes)
         {
-            State.Minutes = minutes;
+            State.Tell(minutes);
         }
 
         if (message.World is { } world)
@@ -293,8 +293,8 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 
     private void Move(Snapshot snapshot)
     {
-        State!.Minutes = snapshot.Minutes;
-        State.TrapSeconds = snapshot.TrapSeconds;
+        State!.TrapSeconds = snapshot.TrapSeconds;
+        State.Tell(snapshot.Minutes);
         State.Arena = snapshot.Arena;
         State.Supper = snapshot.Supper;
         State.Seek = snapshot.Seek;

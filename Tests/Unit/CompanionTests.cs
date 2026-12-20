@@ -352,6 +352,29 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         game.State.Villagers["rowan"].Memories.ShouldContain($"Day 1: spent a good while out with {player.Name}.");
     }
 
+    /// <summary>A spell together counts only once the clock has carried the day on to its next part.</summary>
+    [Test]
+    public void AWalkNeedsAPartOfTheDayToPass()
+    {
+        game.Services.Days.Pace = null;
+        Join("rowan");
+        VillagerState friend = game.State.Villagers["rowan"];
+        friend.FollowingSince.ShouldBe(DayPhase.Morning.Ends);
+
+        game.Simulation.Step(100);
+        game.Services.Companions.Recall(game.Context, friend);
+
+        game.World.Total("companions").ShouldBe(0);
+        friend.Following.ShouldBeNull();
+
+        Join("rowan");
+        game.Simulation.Step(400);
+        game.State.Phase.ShouldBe(DayPhase.Afternoon);
+        game.Services.Companions.Recall(game.Context, friend);
+
+        game.World.Total("companions").ShouldBe(1);
+    }
+
     /// <summary>A companion on a rug or a path is still there to be talked to.</summary>
     [Test]
     public void ACompanionOnARugCanBeReached()

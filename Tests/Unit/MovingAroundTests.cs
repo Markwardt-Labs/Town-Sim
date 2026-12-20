@@ -235,7 +235,7 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         game.Run(0.7f);
         game.State.TrapSeconds.ShouldBe(before + 0.7f, 0.01f);
         game.State.Phase.ShouldBe(DayPhase.Morning);
-        game.State.Minutes.ShouldBe(DayPhase.Morning.Minute);
+        game.State.Minutes.ShouldBe(DayPhase.Morning.Begins);
     }
 
     /// <summary>Nothing happens in a world with nobody in it.</summary>

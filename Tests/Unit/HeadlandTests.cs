@@ -299,7 +299,7 @@ internal sealed class HeadlandTests(Node testScene) : TestClass(testScene)
 
         int Bitten(float minutes)
         {
-            game.State.Minutes = minutes;
+            game.State.Tell(minutes);
             player.Health = 100;
             player.Invulnerable = 0;
             game.State.Enemies.Clear();

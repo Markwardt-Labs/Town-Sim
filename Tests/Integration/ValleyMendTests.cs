@@ -37,7 +37,7 @@ internal sealed class ValleyMendTests(Node testScene) : TestClass(testScene)
         Node2D layer = new();
         TestScene.AddChild(layer);
         Wildlife wildlife = new(screens.Art);
-        game.State.Minutes = 12 * 60;
+        game.State.Tell(12 * 60);
         Rect2 nowhere = new(-100000, -100000, 1, 1);
         wildlife.Step(layer, game.State, game.Farm, waters, nowhere, 0.1f, "settlement");
         // The ducks out on the water are not chased off, so only what stands on land is counted.

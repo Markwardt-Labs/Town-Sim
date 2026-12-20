@@ -56,10 +56,10 @@ internal sealed class CornerAndTroubleTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
-    /// <summary>The corner shows nothing but a picture of the part of the day (the moon at evening), which changes with it and is put away under a menu page.</summary>
+    /// <summary>The corner shows a picture of the part of the day (the moon at evening) with the time beside it, which change with the clock and are put away under a menu page.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task TheCornerShowsOnlyTheTimeOfDay()
+    public async Task TheCornerShowsTheTimeOfDay()
     {
         TestGame game = new();
         Hud hud = new(screens, _ => { });
@@ -75,7 +75,16 @@ internal sealed class CornerAndTroubleTests(Node testScene) : TestClass(testScen
             dial.Texture.ShouldBe(screens.Art.Get(game.State.Dial));
         }
 
+        Label time = hud.GetChildren().OfType<Label>().Single(label => label.Name == "TimeText");
+        game.State.Tell(465);
+        hud.Refresh(game.State, game.Player);
+        time.Text.ShouldBe("7:45 am");
+        game.State.Tell(1380);
+        hud.Refresh(game.State, game.Player);
+        time.Text.ShouldBe("11:00 pm");
         await TestScene.Frames();
+        time.GetGlobalRect().End.X.ShouldBeLessThanOrEqualTo(dial.GetGlobalRect().Position.X);
+        time.GetGlobalRect().Position.Y.ShouldBeLessThan(8);
         dial.GetGlobalRect().End.X.ShouldBeGreaterThan(hud.Size.X - 8);
         dial.GetGlobalRect().Position.Y.ShouldBeLessThan(8);
         hud.Words().ShouldNotContain("Goals");
@@ -85,6 +94,7 @@ internal sealed class CornerAndTroubleTests(Node testScene) : TestClass(testScen
         hud.Paged = true;
         hud.Refresh(game.State, game.Player);
         dial.Visible.ShouldBeFalse();
+        time.Visible.ShouldBeFalse();
         hud.QueueFree();
         await TestScene.Frames();
     }

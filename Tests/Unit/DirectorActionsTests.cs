@@ -78,20 +78,19 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         rowan.Schedule.Single(entry => entry.Phase == DayPhase.Evening).Place.ShouldBe("tavern");
     }
 
-    /// <summary>A phase left out keeps its plan, the villager sets out for a changed phase at once, and the home of a spouse is for spouses.</summary>
+    /// <summary>A phase left out keeps its plan, the villager sets out for a changed phase at once, and a replaced one is filled from its first to its last minute, and the home of a spouse is for spouses.</summary>
     [Test]
     public void ASchedulePlansOnlyThePhasesItNames()
     {
         VillagerState rowan = game.State.Villagers["rowan"];
         List<ScheduleEntry> evening = [.. rowan.Schedule.Where(entry => entry.Phase == DayPhase.Evening)];
-        rowan.Turn = 1;
-        rowan.Settled = DayPhase.Morning;
+        rowan.Aimed = rowan.Schedule[0];
 
         actions.SetSchedule(game.Context, "rowan", [Entry(DayPhase.Morning, "pond")]).ShouldBe("Planned 1 entries.");
 
         rowan.Schedule.Where(entry => entry.Phase == DayPhase.Evening).ShouldBe(evening);
         rowan.Schedule.Single(entry => entry.Phase == DayPhase.Morning).Place.ShouldBe("pond");
-        rowan.Settled.ShouldBeNull();
+        rowan.Aimed.ShouldBeNull();
 
         actions.SetSchedule(game.Context, "rowan", [Entry(DayPhase.Afternoon, "player_home")]).ShouldStartWith("No entry was valid.");
         rowan.Partner = game.Player.Id;
@@ -197,7 +196,7 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         int ores = game.Farm.Objects.Values.Count(found => found.Kind == ObjectKind.Ore);
         actions.Encounter(game.Context, "meteor", "settlement", 2, "").ShouldBe("It happened.");
         game.Farm.Objects.Values.Count(found => found.Kind == ObjectKind.Ore).ShouldBe(ores + 2);
-        game.State.Minutes = 1200;
+        game.State.Tell(1200);
         int wisps = Count("wisp", "ruins");
         actions.Encounter(game.Context, "monsters", "settlement", 3, "").ShouldBe("Monsters never come to the settlement.");
         actions.Encounter(game.Context, "monsters", "ruins", 3, "").ShouldBe("It happened.");

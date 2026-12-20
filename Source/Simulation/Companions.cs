@@ -69,7 +69,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
         }
 
         friend.Following = player.Id;
-        friend.FollowingSince = (int)context.State.Minutes;
+        friend.FollowingSince = context.State.Phase.Ends;
         friend.Chore = 0;
         Say(friend, info.Joins);
         context.Toast(player.Id, $"{name} comes along. {info.Help}");
@@ -355,7 +355,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
         string name = context.Catalog.Villager(villager.Id)!.Name;
 
         // A proper spell together counts for something, once a day: one that saw the day move on, or that lasted to its end.
-        if ((dayEnds || context.State.Minutes > villager.FollowingSince) && player.Relationships.GetValueOrDefault(villager.Id) is { WalkedToday: false } bond)
+        if ((dayEnds || context.State.Minutes >= villager.FollowingSince) && player.Relationships.GetValueOrDefault(villager.Id) is { WalkedToday: false } bond)
         {
             bond.WalkedToday = true;
             bond.Points = Math.Min(2500, bond.Points + 40);

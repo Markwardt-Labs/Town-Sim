@@ -16,9 +16,10 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         game.State.Enemies.Clear();
     }
 
-    /// <summary>Every villager has one or two places for each phase, in any weather, with something to be doing there.</summary>
+
+    /// <summary>Every villager has a day from first light to bedtime in any weather: stretches that follow one another without gaps, each with a place that exists and something to be doing there, ending at home.</summary>
     [Test]
-    public void EveryVillagerHasAllThreePhases()
+    public void EveryVillagerHasAFullDay()
     {
         foreach (Weather weather in Enum.GetValues<Weather>())
         {
@@ -35,15 +36,20 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
 
                 foreach (VillagerState villager in game.State.Villagers.Values)
                 {
-                    foreach (DayPhase phase in Enum.GetValues<DayPhase>())
+                    List<ScheduleEntry> day = villager.Schedule;
+                    string label = $"{villager.Id} {weather} {tavern}";
+                    day.Count.ShouldBeInRange(7, 16, label);
+                    day[0].Start.ShouldBe(360, label);
+                    day[^1].End.ShouldBe(1440, label);
+                    day[^1].Place.ShouldBeOneOf(["home", "player_home"]);
+                    day.ShouldAllBe(entry => entry.Activity.Length > 0 && Known(entry.Place), label);
+
+                    for (int index = 1; index < day.Count; index++)
                     {
-                        List<ScheduleEntry> stops = [.. villager.Schedule.Where(entry => entry.Phase == phase)];
-                        stops.Count.ShouldBeInRange(1, 2, $"{villager.Id} {phase} {weather}");
-                        stops.ShouldAllBe(entry => places.Contains(entry.Place) && entry.Activity.Length > 0);
-                        stops.Select(entry => entry.Place).Distinct().Count().ShouldBe(stops.Count);
+                        day[index].Start.ShouldBe(day[index - 1].End, label);
                     }
 
-                    villager.Schedule.Select(entry => entry.Phase).ShouldBeInOrder();
+                    day.Take(day.Count - 1).ShouldAllBe(entry => entry.End - entry.Start >= 30 && entry.End - entry.Start <= 150, label);
                 }
             }
         }
@@ -62,85 +68,37 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         game.Services.Villagers.Plan(game.Context);
 
         game.State.Villagers.Values.SelectMany(villager => villager.Schedule).Count(entry => entry.Place == "tavern" && entry.Phase == DayPhase.Evening).ShouldBeGreaterThan(3);
-        game.State.Villagers.Values.SelectMany(villager => villager.Schedule).ShouldNotContain(entry => entry.Place == "tavern" && entry.Phase != DayPhase.Evening);
+        game.State.Villagers.Values.SelectMany(villager => villager.Schedule).ShouldNotContain(entry => entry.Place == "tavern" && entry.Start < 660);
     }
 
-    /// <summary>How long they stay is from 40 to 90 seconds, differs between villagers, phases and turns, and is the same every time it is asked.</summary>
+    /// <summary>A villager with two stretches walks to the first, and when the clock reaches the second walks on to its place.</summary>
     [Test]
-    public void TheirStayIsBoundedAndDeterministic()
-    {
-        HashSet<int> seen = [];
-
-        foreach (VillagerState villager in game.State.Villagers.Values)
-        {
-            foreach (DayPhase phase in Enum.GetValues<DayPhase>())
-            {
-                for (villager.Turn = 0; villager.Turn < 40; villager.Turn++)
-                {
-                    int stay = villager.Dwell(phase);
-                    stay.ShouldBeInRange(40, 90);
-                    villager.Dwell(phase).ShouldBe(stay);
-                    seen.Add(stay);
-                }
-            }
-        }
-
-        seen.Count.ShouldBeGreaterThan(30);
-    }
-
-    /// <summary>A villager with two places walks to the first, stays the time planned and drifts to the second and back, never waiting on a phase that is not theirs.</summary>
-    [Test]
-    public void AVillagerDriftsBetweenTheirPlaces()
+    public void AVillagerFollowsTheClockBetweenPlaces()
     {
         VillagerState rowan = game.State.Villagers["rowan"];
         rowan.Schedule =
         [
-            new() { Phase = DayPhase.Morning, Place = "plaza", Activity = "a" },
-            new() { Phase = DayPhase.Morning, Place = "pond", Activity = "b" },
+            new() { Start = 360, End = 600, Place = "plaza", Activity = "a" },
+            new() { Start = 600, End = 720, Place = "pond", Activity = "b" },
         ];
         Cell plaza = game.Farm.PlaceOf("settlement", "plaza");
-        float elapsed = 0;
-        int dwell = rowan.Dwell(DayPhase.Morning);
-        float switched = 0;
+        game.State.Tell(400);
+        Update(90);
 
-        while (elapsed < 400 && rowan.Turn < 2)
-        {
-            Update(0.1f);
-            elapsed += 0.1f;
+        MathF.Abs(rowan.X - plaza.X).ShouldBeLessThan(6);
+        rowan.Moving.ShouldBeFalse();
 
-            if (rowan.Turn == 1 && switched == 0)
-            {
-                switched = elapsed;
-                MathF.Abs(rowan.X - plaza.X).ShouldBeLessThan(6);
-                rowan.Stop(DayPhase.Morning)!.Place.ShouldBe("pond");
-            }
-        }
+        game.State.Tell(610);
+        Update(1);
+        rowan.Moving.ShouldBeTrue();
 
-        switched.ShouldBeInRange(dwell, dwell + 30);
-        rowan.Turn.ShouldBe(2);
-        rowan.Stop(DayPhase.Morning)!.Place.ShouldBe("plaza");
-        elapsed.ShouldBeLessThan(switched + 200);
+        Update(90);
+
+        MathF.Abs(rowan.X - game.Farm.PlaceOf("settlement", "pond").X).ShouldBeLessThan(6);
+        rowan.Moving.ShouldBeFalse();
     }
 
-    /// <summary>Once home with the players in the evening, a spouse stays there.</summary>
-    [Test]
-    public void AnEveningAtThePlayersHomeIsNotLeft()
-    {
-        VillagerState rowan = game.State.Villagers["rowan"];
-        game.State.Phase = DayPhase.Evening;
-        rowan.Schedule =
-        [
-            new() { Phase = DayPhase.Evening, Place = "plaza", Activity = "a" },
-            new() { Phase = DayPhase.Evening, Place = "player_home", Activity = "b" },
-        ];
-
-        Update(600);
-
-        rowan.Turn.ShouldBe(1);
-        rowan.Stop(DayPhase.Evening)!.Place.ShouldBe("player_home");
-    }
-
-    /// <summary>With a single place nobody drifts anywhere.</summary>
+    /// <summary>With a single stretch nobody goes anywhere else.</summary>
     [Test]
     public void ASinglePlaceIsKept()
     {
@@ -149,13 +107,12 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
 
         Update(300);
 
-        rowan.Turn.ShouldBe(0);
         MathF.Abs(rowan.Y - game.Farm.PlaceOf("settlement", "plaza").Y).ShouldBeLessThan(5);
     }
 
-    /// <summary>A new phase sends them to the first place planned for it, and they reach it in good time, walking the settlement's own paths.</summary>
+    /// <summary>The next stretch sends them on, and they reach it in good time, walking the settlement's own paths.</summary>
     [Test]
-    public void AChangeOfPhaseSendsThemOn()
+    public void AChangeOfStretchSendsThemOn()
     {
         game.World.Projects.Add("tavern");
 
@@ -163,9 +120,12 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         {
             game.World.Weather = weather;
             game.Services.Villagers.Plan(game.Context);
-            game.State.Phase = DayPhase.Morning;
             game.State.Villagers.Values.ToList().ForEach(villager => game.Arrive(villager.Id));
-            Reach();
+
+            foreach (int minute in (ReadOnlySpan<int>)[360, 600, 780, 1000, 1200, 1400])
+            {
+                Reach(minute);
+            }
         }
     }
 
@@ -176,17 +136,17 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         VillagerState rowan = game.State.Villagers["rowan"];
         rowan.Schedule = [new() { Phase = DayPhase.Morning, Place = "plaza" }, new() { Phase = DayPhase.Afternoon, Place = "pond" }];
         Update(60);
-        game.State.Phase = DayPhase.Afternoon;
+        game.State.Tell(800);
 
         Update(1);
 
         new Cell((int)rowan.X, (int)rowan.Y).ShouldNotBe(game.Farm.PlaceOf("settlement", "pond"));
         rowan.Moving.ShouldBeTrue();
 
-        game.State.Phase = DayPhase.Morning;
+        game.State.Tell(400);
         Update(60);
         Leave();
-        game.State.Phase = DayPhase.Afternoon;
+        game.State.Tell(800);
 
         Update(0.1f);
 
@@ -195,7 +155,7 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         rowan.Moving.ShouldBeFalse();
     }
 
-    /// <summary>Rain keeps them in, with the evening at the tavern once it is built.</summary>
+    /// <summary>Rain keeps them in, with the evening at the tavern once it is built, and every stretch says so.</summary>
     [Test]
     public void RainMovesThemIndoors()
     {
@@ -204,10 +164,11 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         game.Services.Villagers.Plan(game.Context);
         VillagerState finn = game.State.Villagers["finn"];
 
-        finn.Schedule.Where(entry => entry.Phase != DayPhase.Evening).ShouldAllBe(entry => entry.Place == "home");
-        finn.Schedule.Where(entry => entry.Phase == DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["tavern", "home"]);
-        finn.Schedule[0].Activity.ShouldStartWith("waiting out the rain");
+        finn.Schedule.Where(entry => entry.Place is not ("home" or "tavern" or "player_home")).Select(entry => entry.Place).ShouldBeSubsetOf(["plaza", "market", "post", "work", "door_finn", "building:workshop", "building:barn", "building:coop", "building:stable", "building:hutch", "building:greenhouse"]);
+        finn.Schedule.Take(finn.Schedule.Count - 1).ShouldAllBe(entry => entry.Activity.StartsWith("waiting out the rain", StringComparison.Ordinal));
+        finn.Schedule.Count(entry => entry.Place == "home").ShouldBeGreaterThan(finn.Schedule.Count / 2);
 
+        game.State.Tell(360);
         Update(80);
 
         finn.Map.ShouldBe("house_finn");
@@ -215,9 +176,10 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         game.World.Weather = Weather.Snow;
         game.Services.Villagers.Plan(game.Context);
         finn.Schedule[0].Activity.ShouldStartWith("watching the snow fall");
+        finn.Schedule.Select(entry => entry.Place).ShouldBeSubsetOf(["home", "tavern"]);
     }
 
-    /// <summary>A spouse has the morning and the end of the evening at the players' home, and the day starts there.</summary>
+    /// <summary>A spouse has the morning, supper and the night at the players' home, and the day starts there.</summary>
     [Test]
     public void SpousesLiveAtTheHome()
     {
@@ -231,11 +193,10 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
             game.Services.Villagers.Plan(game.Context);
 
             marigold.Schedule[0].Place.ShouldBe("player_home");
-            marigold.Schedule[0].Phase.ShouldBe(DayPhase.Morning);
+            marigold.Schedule[0].Start.ShouldBe(360);
             marigold.Schedule[^1].Place.ShouldBe("player_home");
-            marigold.Schedule[^1].Phase.ShouldBe(DayPhase.Evening);
-            marigold.Schedule.Count(entry => entry.Phase == DayPhase.Morning).ShouldBeInRange(1, 2);
-            marigold.Schedule.Count(entry => entry.Phase == DayPhase.Evening).ShouldBeInRange(1, 2);
+            marigold.Schedule[^1].End.ShouldBe(1440);
+            marigold.Schedule.Count(entry => entry.Place == "player_home").ShouldBeInRange(3, 4);
             marigold.Schedule[0].Activity.ShouldContain(game.Player.Name);
         }
 
@@ -301,76 +262,76 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         game.State.AreaOf(rowan).ShouldBe("settlement");
     }
 
-    /// <summary>The plan, which place they are at and the phase they last set out for are state the clients are sent, and a save from the days of minutes loads as phases.</summary>
+    /// <summary>The plan is state the clients are sent, and what it says about any minute is the same on both sides.</summary>
     [Test]
     public void ThePlanTravelsAsState()
     {
         game.Services.Villagers.Plan(game.Context);
         VillagerState rowan = game.State.Villagers["rowan"];
-        rowan.Turn = 3;
 
-        VillagerState copy = game.Services.Json.Read<VillagerState>(game.Services.Json.Write(rowan));
+        string json = game.Services.Json.Write(rowan);
+        VillagerState copy = game.Services.Json.Read<VillagerState>(json);
 
-        copy.Turn.ShouldBe(3);
-        copy.Schedule.Select(entry => (entry.Phase, entry.Place, entry.Activity)).ShouldBe(rowan.Schedule.Select(entry => (entry.Phase, entry.Place, entry.Activity)));
+        json.ShouldNotContain("\"Phase\"");
+        copy.Schedule.Select(entry => (entry.Start, entry.End, entry.Id, entry.Place, entry.Activity, string.Join(',', entry.Companions))).ShouldBe(rowan.Schedule.Select(entry => (entry.Start, entry.End, entry.Id, entry.Place, entry.Activity, string.Join(',', entry.Companions))));
 
-        foreach (DayPhase phase in Enum.GetValues<DayPhase>())
+        for (int minute = 360; minute < 1440; minute += 20)
         {
-            copy.Stop(phase)!.Place.ShouldBe(rowan.Stop(phase)!.Place);
-            copy.Dwell(phase).ShouldBe(rowan.Dwell(phase));
+            copy.Doing(minute)!.Place.ShouldBe(rowan.Doing(minute)!.Place);
         }
-
-        VillagerState old = game.Services.Json.Read<VillagerState>("""{"Id":"rowan","Schedule":[{"Minute":360,"Place":"work","Activity":"a"},{"Minute":540,"Place":"plaza","Activity":"b"},{"Minute":720,"Place":"pond","Activity":"c"},{"Minute":900,"Place":"well","Activity":"d"},{"Minute":1080,"Place":"tavern","Activity":"e"},{"Minute":1260,"Place":"home","Activity":"f"}]}""");
-
-        old.Schedule.Select(entry => entry.Phase).ShouldBe([DayPhase.Morning, DayPhase.Morning, DayPhase.Afternoon, DayPhase.Afternoon, DayPhase.Evening, DayPhase.Evening]);
-        game.Services.Json.Write(old).ShouldNotContain("Minute");
     }
 
-    /// <summary>A phase with no plan of its own keeps the last place planned before it, and a villager with no plan at all has no place.</summary>
+    /// <summary>What they are meant to be doing is the stretch that began last, which with a plan that stops short stays the last, and a villager with no plan at all has no place.</summary>
     [Test]
-    public void APhaseWithoutAPlanKeepsTheLastPlace()
+    public void ADayWithoutAPlanKeepsTheLastPlace()
     {
         VillagerState rowan = game.State.Villagers["rowan"];
-        rowan.Schedule = [new() { Phase = DayPhase.Morning, Place = "pond" }, new() { Phase = DayPhase.Morning, Place = "well" }];
-        rowan.Turn = 3;
+        rowan.Schedule = [new() { Start = 360, End = 450, Place = "pond" }, new() { Start = 450, End = 500, Place = "well" }];
 
-        rowan.Stop(DayPhase.Morning)!.Place.ShouldBe("well");
-        rowan.Stop(DayPhase.Evening)!.Place.ShouldBe("well");
+        rowan.Doing(400)!.Place.ShouldBe("pond");
+        rowan.Doing(450)!.Place.ShouldBe("well");
+        rowan.Doing(1300)!.Place.ShouldBe("well");
 
         rowan.Schedule = [new() { Phase = DayPhase.Evening, Place = "home" }];
-        rowan.Stop(DayPhase.Morning)!.Place.ShouldBe("home");
+        rowan.Doing(400)!.Place.ShouldBe("home");
 
         rowan.Schedule = [];
-        rowan.Stop(DayPhase.Morning).ShouldBeNull();
+        rowan.Doing(400).ShouldBeNull();
         Update(1);
     }
 
-    /// <summary>The storyteller is told where each villager is and what they will do in the phases still to come.</summary>
+    /// <summary>The storyteller is told where each villager is and what they will do for the rest of the day.</summary>
     [Test]
     public void TheDigestListsTheDay()
     {
         game.Services.Villagers.Plan(game.Context);
         game.Player.Relationship("rowan").Points = 500;
         game.Player.Relationship("rowan").Level = 1;
+        VillagerState state = game.State.Villagers["rowan"];
+        game.State.Tell(480);
 
         using JsonDocument world = JsonDocument.Parse(game.Services.Digest.World(game.Context));
         JsonElement rowan = world.RootElement.GetProperty("residents").EnumerateArray().First(resident => resident.GetProperty("id").GetString() == "rowan");
+        ScheduleEntry now = state.Doing(480)!;
 
-        rowan.GetProperty("now").GetString().ShouldBe("sawing and sanding at the workshop (work)");
-        rowan.GetProperty("later").GetArrayLength().ShouldBe(2);
-        rowan.GetProperty("later")[0].GetString().ShouldStartWith("afternoon: ");
-        rowan.GetProperty("later")[1].GetString()!.ShouldContain("whittling by the window (home)");
+        rowan.GetProperty("now").GetString()!.ShouldContain(now.Activity);
+        rowan.GetProperty("now").GetString()!.ShouldEndWith($"({now.Place})");
+        rowan.GetProperty("later").GetArrayLength().ShouldBe(Math.Min(5, state.Schedule.Count(entry => entry.Start > 480)));
+        rowan.GetProperty("later")[0].GetString()!.ShouldMatch(@"^\d+:\d\d [ap]m: ");
         world.RootElement.GetProperty("phase").GetString().ShouldBe("Morning");
 
-        game.State.Phase = DayPhase.Evening;
+        game.State.Tell(1400);
 
         using JsonDocument late = JsonDocument.Parse(game.Services.Digest.World(game.Context));
         late.RootElement.GetProperty("residents").EnumerateArray().First().GetProperty("later").GetArrayLength().ShouldBe(0);
 
         using JsonDocument talk = JsonDocument.Parse(JsonSerializer.Serialize(game.Services.Digest.Talk(game.Context, new TalkRequest { Player = game.Player.Id, Villager = "rowan", Ticket = 1 })));
-        talk.RootElement.GetProperty("YourActivity").GetString().ShouldBe("relaxing on the plaza");
+        talk.RootElement.GetProperty("YourActivity").GetString()!.ShouldContain(state.Doing(1400)!.Activity);
         talk.RootElement.GetProperty("YourDayAhead").GetArrayLength().ShouldBe(0);
     }
+
+    private bool Known(string place)
+        => places.Contains(place) || place.StartsWith("door_", StringComparison.Ordinal) || place.StartsWith("building:", StringComparison.Ordinal) || game.Farm.TryPlace("settlement", place, out Cell _);
 
     /// <summary>Every villager has something to say for each part of the day that fits it, and nothing aimed at another part.</summary>
     [Test]
@@ -539,37 +500,32 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    private void Reach()
+    private void Reach(int minute)
     {
-        foreach (DayPhase phase in Enum.GetValues<DayPhase>())
+        game.State.Tell(minute);
+        Dictionary<string, float> reached = [];
+
+        for (float elapsed = 0; elapsed < 100 && reached.Count < game.State.Villagers.Count; elapsed += 0.1f)
         {
-            game.State.Phase = phase;
-            Dictionary<string, float> reached = [];
+            Update(0.1f);
 
-            for (float elapsed = 0; elapsed < 100 && reached.Count < game.State.Villagers.Count; elapsed += 0.1f)
+            foreach (VillagerState villager in game.State.Villagers.Values.Where(villager => !reached.ContainsKey(villager.Id)))
             {
-                Update(0.1f);
-
-                foreach (VillagerState villager in game.State.Villagers.Values.Where(villager => !reached.ContainsKey(villager.Id) && villager.Turn == 0))
+                if (game.State.AreaOf(villager) != "settlement" || new Cell((int)villager.X, (int)villager.Y) == villager.Goal)
                 {
-                    if (game.State.AreaOf(villager) != "settlement" || new Cell((int)villager.X, (int)villager.Y) == villager.Goal)
-                    {
-                        reached[villager.Id] = elapsed;
-                    }
+                    reached[villager.Id] = elapsed;
                 }
             }
+        }
 
-            reached.Keys.ShouldBe(game.State.Villagers.Keys, true, phase.ToString());
+        reached.Keys.ShouldBe(game.State.Villagers.Keys, true, minute.ToString());
+        Update(0.5f);
 
-            foreach (VillagerState villager in game.State.Villagers.Values)
+        foreach (VillagerState villager in game.State.Villagers.Values)
+        {
+            if (villager.Doing(minute)!.Place == "home")
             {
-                villager.Settled.ShouldBe(phase);
-                ScheduleEntry stop = villager.Schedule.First(entry => entry.Phase == phase);
-
-                if (stop.Place == "home")
-                {
-                    villager.Map.ShouldBe("house_" + villager.Id);
-                }
+                villager.Map.ShouldBe("house_" + villager.Id);
             }
         }
     }

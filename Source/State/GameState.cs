@@ -6,15 +6,23 @@ internal sealed class GameState
     /// <summary>Gets or sets the shared facts.</summary>
     public WorldFacts World { get; set; } = new();
 
-    /// <summary>Gets or sets the part of the day, which only changes when the players move on.</summary>
-    public DayPhase Phase { get; set; }
-
-    /// <summary>Gets or sets the minute of the day that stands for the phase (8 am, 2 pm or 8 pm); a minute set is taken as the phase it falls in, which is how older saves told the time.</summary>
-    public float Minutes
+    /// <summary>Gets or sets the part of the day, which follows the clock; setting one the clock is not in puts the clock at a minute that stands for it.</summary>
+    public DayPhase Phase
     {
-        get => Phase.Minute;
-        set => Phase = DayPhase.At(value);
+        get;
+        set
+        {
+            field = value;
+
+            if (Minutes < value.Begins || Minutes >= value.Ends)
+            {
+                Minutes = value.Minute;
+            }
+        }
     }
+
+    /// <summary>Gets or sets the minute of the day, which starts at 6 am and runs while the world does.</summary>
+    public float Minutes { get; set; } = DayPhase.Morning.Begins;
 
     /// <summary>Gets or sets the seconds the floor traps have been running, which is not worth saving: they start again from rest.</summary>
     [JsonIgnore]
@@ -131,6 +139,54 @@ internal static class GameStateExtensions
             && state.Players.All(pair => pair.Key == pair.Value.Id && pair.Value.IsWhole)
             && state.Villagers.All(pair => pair.Key == pair.Value.Id)
             && state.Matches.All(match => match.IsWhole);
+
+        /// <summary>Takes the minute of the day a host has told, along with the part of the day it falls in.</summary>
+        /// <param name="minutes">The minute of the day.</param>
+        public void Tell(float minutes)
+        {
+            state.Phase = DayPhase.At(minutes);
+            state.Minutes = minutes;
+        }
+
+        /// <summary>Replaces what part of a villager's day holds: stretches that run past either end are cut short, and whoever was to share a stretch that goes is left out of the others' company.</summary>
+        /// <param name="villager">The villager.</param>
+        /// <param name="from">The minute the new stretches begin.</param>
+        /// <param name="to">The minute they end.</param>
+        /// <param name="entries">The stretches that take its place, in order.</param>
+        public void Reschedule(VillagerState villager, int from, int to, IEnumerable<ScheduleEntry> entries)
+        {
+            List<ScheduleEntry> kept = [];
+
+            foreach (ScheduleEntry entry in villager.Schedule)
+            {
+                if (entry.End <= from || entry.Start >= to)
+                {
+                    kept.Add(entry);
+                    continue;
+                }
+
+                foreach (string companion in entry.Companions)
+                {
+                    state.Villagers.GetValueOrDefault(companion)?.Schedule.FirstOrDefault(other => other.Start == entry.Start)?.Companions.Remove(villager.Id);
+                }
+
+                if (entry.Start < from)
+                {
+                    kept.Add(new ScheduleEntry { Start = entry.Start, End = from, Place = entry.Place, Activity = entry.Activity });
+                }
+
+                if (entry.End > to)
+                {
+                    kept.Add(new ScheduleEntry { Start = to, End = entry.End, Place = entry.Place, Activity = entry.Activity });
+                }
+            }
+
+            kept.AddRange(entries);
+            villager.Schedule = [.. kept.OrderBy(entry => entry.Start)];
+        }
+
+        /// <summary>Gets the time of day as it is read off a clock.</summary>
+        public string Time => DayPhase.Format(state.Minutes);
 
         /// <summary>Gets the name of the picture on the clock: the sun or the part of the day, and in the evening the moon as it shows tonight.</summary>
         public string Dial => state.Phase == DayPhase.Evening ? state.World.Moon.Icon : state.Phase.Icon;

@@ -2150,7 +2150,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             bool free = !villager.Moving && !greeting && !seated && villager.Following is null && villager.Bubble.Length == 0 && !Talking(state, villager.Id);
 
             // The plan's words only decide how a villager passes the time on the spot; the host knows nothing of it. Nobody sweeps or waters with an umbrella in one hand.
-            if (free && !(caught && resident.Info.Umbrella is not null) && villager.Stop(state.Phase) is { } stop && chores.Find(stop.Activity) is { } chore)
+            if (free && !(caught && resident.Info.Umbrella is not null) && villager.Doing(state.Minutes) is { } stop && chores.Find(stop.Activity) is { } chore)
             {
                 status = chores.Pose(status, chore, villager.Id, clock);
             }
@@ -4090,14 +4090,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         return Math.Clamp(lowest - (top + clear), 0, MathF.Max(0, highest - top));
     }
 
-    private Color Look(DayPhase phase, bool snowy)
-        => phase switch
-        {
-            DayPhase.Morning => new Color(0.9f, 0.97f, 1.04f),
-            DayPhase.Afternoon => new Color(1, 0.84f, 0.6f),
-            _ => snowy ? new Color(0.27f, 0.33f, 0.53f) : new Color(0.23f, 0.25f, 0.48f),
-        };
-
     // Indoors takes a little of the sky's color by day, and is left to its lamps and hearth once it is dark.
     private Color Sheltered()
         => (new Color(1, 0.95f, 0.87f) * Colors.White.Lerp(outdoors, 0.35f)).Lerp(new Color(0.55f, 0.43f, 0.46f), Math.Clamp((0.9f - outdoors.Luminance) * 2.5f, 0, 1));
@@ -4105,16 +4097,18 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private void Shade(GameState state, MapState map, float delta)
     {
         Color color;
-        Color wanted = Look(state.Phase, map.Snowbound(state.World.Season, watching));
+        Color wanted = DayPhase.Tint(state.Minutes, map.Snowbound(state.World.Season, watching));
 
-        // The moon's light comes into the evening, and the darkest nights are the darker for having none.
-        if (state.Phase == DayPhase.Evening)
+        // The moon's light comes in as the dusk falls, and the darkest nights are the darker for having none.
+        float night = DayPhase.Nightfall(state.Minutes);
+
+        if (night > 0)
         {
             float glow = state.World.Moon.Glow;
-            wanted = glow < 0 ? wanted.Lerp(Colors.Black, -glow) : wanted.Lerp(new Color(0.42f, 0.48f, 0.7f), glow);
+            wanted = wanted.Lerp(glow < 0 ? wanted.Lerp(Colors.Black, -glow) : wanted.Lerp(new Color(0.42f, 0.48f, 0.7f), glow), night);
         }
 
-        // Each part of the day has its own still light, which the view eases into over a couple of seconds when the day moves on.
+        // The light follows the clock, and the view eases into it over a couple of seconds when a place or a day is changed.
         outdoors = shaded ? outdoors.Lerp(wanted, Math.Min(1, delta * 1.5f)) : wanted;
         shaded = true;
 

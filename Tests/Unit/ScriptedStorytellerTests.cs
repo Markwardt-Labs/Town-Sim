@@ -107,7 +107,7 @@ internal sealed class ScriptedStorytellerTests(Node testScene) : TestClass(testS
 
         root.GetProperty("settlement").GetString().ShouldBe("Fernhollow");
         root.GetProperty("phase").GetString().ShouldBe("Evening");
-        root.TryGetProperty("time", out _).ShouldBeFalse();
+        root.GetProperty("time").GetString().ShouldBe("8:00 pm");
         root.GetProperty("residents")[0].GetProperty("id").GetString().ShouldBe("rowan");
         root.GetProperty("players")[0].GetProperty("bonds").EnumerateObject().Select(pair => pair.Name).ShouldBe(["rowan"]);
         root.GetProperty("cast").EnumerateArray().Select(entry => entry.GetProperty("id").GetString()).ShouldContain("rowan");

@@ -978,9 +978,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         return label;
     }
 
-    // An effect lasts while the day's minute, which only the phase sets, is before its end.
+    // An effect lasts while the day's minute is before its end, which falls where a part of the day begins or at bed.
     private string Until(float ends)
-        => Enum.GetValues<DayPhase>().Cast<DayPhase?>().FirstOrDefault(phase => phase!.Value.Minute >= ends) is { } over ? $"the {over.Label.ToLowerInvariant()}" : "bed";
+        => Enum.GetValues<DayPhase>().Cast<DayPhase?>().FirstOrDefault(phase => phase!.Value.Begins >= ends) is { } over ? $"the {over.Label.ToLowerInvariant()}" : "bed";
 
     private HBoxContainer Entry(VBoxContainer page, string icon, string text)
     {

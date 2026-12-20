@@ -82,7 +82,7 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
 
                 if (turn % 700 == 699)
                 {
-                    game.State.Minutes = 1559;
+                    game.State.Tell(1559);
                     game.Simulation.Step(0.5f);
                 }
             }

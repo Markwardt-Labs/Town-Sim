@@ -174,6 +174,7 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
         rowan.Mood.ShouldBe("content");
         rowan.Y.ShouldBeGreaterThan(game.Services.Generator.DoorOf("rowan").Y);
         rowan.Schedule.Select(entry => entry.Phase).Distinct().ShouldBe([DayPhase.Morning, DayPhase.Afternoon, DayPhase.Evening]);
+        rowan.Schedule.Count.ShouldBeGreaterThan(6);
     }
 
     private bool Plot(int index)

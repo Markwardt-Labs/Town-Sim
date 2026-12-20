@@ -113,7 +113,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
         bool married = state.Partner is { } partner && context.State.Players.TryGetValue(partner, out PlayerState? spouse) && spouse.Relationship(villager).Status == RelationshipStatus.Married;
         string[] places = ["home", "work", "plaza", "pond", "farm", "tavern", "well", "market", "board", "forest_edge", "mine_entrance", "river_path", "ruins_gate", "ranch", .. married ? (string[])["player_home"] : []];
-        List<ScheduleEntry> valid = [.. plan.Where(entry => places.Contains(entry.Place) && Enum.IsDefined(entry.Phase)).Take(12).GroupBy(entry => entry.Phase).OrderBy(group => group.Key).SelectMany(group => group.Take(2))];
+        List<ScheduleEntry> valid = [.. plan.Where(entry => places.Contains(entry.Place) && entry.Start is >= 360 and < 1440).Take(12).GroupBy(entry => entry.Phase).OrderBy(group => group.Key).SelectMany(group => group.Take(2))];
 
         if (valid.Count == 0)
         {
@@ -144,22 +144,36 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
             }
         }
 
-        // A phase that is not mentioned keeps the plan it had.
-        List<ScheduleEntry> merged = [.. state.Schedule.Where(entry => valid.All(set => set.Phase != entry.Phase)).Concat(valid).OrderBy(entry => entry.Phase)];
-
-        if (married)
+        // A phase that is not mentioned keeps the plan it had, and each that is takes its whole stretch of the clock, shared between its entries.
+        foreach (IGrouping<DayPhase, ScheduleEntry> phase in valid.GroupBy(entry => entry.Phase))
         {
-            KeepHome(state.Schedule, merged, DayPhase.Morning);
-            KeepHome(state.Schedule, merged, DayPhase.Evening);
+            int from = phase.Key.Begins;
+            int to = Math.Min(phase.Key.Ends, 1440);
+
+            // A husband or wife still starts the day at the players' door and ends it there, whatever else is planned around that.
+            if (married && phase.Key == DayPhase.Morning && state.Schedule.FirstOrDefault(entry => entry.Place == "player_home" && entry.Start == from) is { } breakfast)
+            {
+                from = breakfast.End;
+            }
+
+            if (married && phase.Key == DayPhase.Evening && state.Schedule.LastOrDefault() is { Place: "player_home" } bed && bed.Start > from)
+            {
+                to = bed.Start;
+            }
+
+            int split = from + ((to - from) / 2 / 15 * 15);
+            List<ScheduleEntry> entries = [.. phase];
+
+            for (int index = 0; index < entries.Count; index++)
+            {
+                entries[index].Start = entries.Count == 1 || index == 0 ? from : split;
+                entries[index].End = entries.Count == 1 || index == 1 ? to : split;
+            }
+
+            context.State.Reschedule(state, from, to, entries);
         }
 
-        state.Schedule = merged;
-
-        if (valid.Any(entry => entry.Phase == context.State.Phase))
-        {
-            state.Settled = null;
-        }
-
+        state.Aimed = null;
         return $"Planned {valid.Count} entries.";
     }
 
@@ -538,23 +552,6 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         context.State.World.NotesToday++;
         context.State.World.Record(kept);
         return "Noted.";
-    }
-
-    // A husband or wife still starts the day at the players' door and ends it there, whatever else is planned around that.
-    private void KeepHome(IReadOnlyList<ScheduleEntry> before, List<ScheduleEntry> plan, DayPhase phase)
-    {
-        ScheduleEntry? home = before.FirstOrDefault(entry => entry.Phase == phase && entry.Place == "player_home");
-
-        if (home is null || plan.Any(entry => entry.Phase == phase && entry.Place == "player_home"))
-        {
-            return;
-        }
-
-        List<ScheduleEntry> day = [.. plan.Where(entry => entry.Phase == phase).Take(1)];
-        day.Insert(phase == DayPhase.Morning ? 0 : day.Count, home);
-        int at = plan.FindIndex(entry => entry.Phase >= phase);
-        plan.RemoveAll(entry => entry.Phase == phase);
-        plan.InsertRange(at < 0 ? plan.Count : at, day);
     }
 
     private bool Lives(ISimContext context, string villager, [NotNullWhen(true)] out VillagerState? state)

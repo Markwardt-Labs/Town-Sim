@@ -175,7 +175,7 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
         }
 
         world.Derby[player.Id] = world.Derby.GetValueOrDefault(player.Id) + 1;
-        world.Launches.Add(context.State.Phase.Minute);
+        world.Launches.Add((int)context.State.Minutes);
 
         if (world.Launches.Count > mostKept)
         {

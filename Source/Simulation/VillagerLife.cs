@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Villagers walking through their day, which is a place or two for each phase of it.</summary>
+/// <summary>Villagers walking through their day, which is a timed plan of places that the clock of the game picks the current stretch of.</summary>
 internal interface IVillagerLife
 {
     /// <summary>Advances the villagers.</summary>
@@ -14,7 +14,7 @@ internal interface IVillagerLife
 }
 
 /// <inheritdoc />
-internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : IVillagerLife
+internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDayPlanner planner, ISpots spots) : IVillagerLife
 {
     private readonly float blockedSeconds = 8;
 
@@ -23,7 +23,6 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
     /// <inheritdoc />
     public void Update(ISimContext context, float seconds)
     {
-        DayPhase phase = context.State.Phase;
         bool watched = context.Live.Contains("settlement");
 
         foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Arrived))
@@ -58,25 +57,9 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
                 continue;
             }
 
-            // A new phase sends them to the first place planned for it.
-            if (villager.Settled != phase)
+            if (villager.Doing(context.State.Minutes) is { } entry && Follow(context, villager, entry, seconds, watched))
             {
-                (villager.Settled, villager.Turn, villager.Stay) = (phase, 0, 0);
-            }
-
-            IReadOnlyList<ScheduleEntry> stops = villager.Stops(phase);
-
-            // Coming home to the players in the evening is the end of the day, with no drifting off again.
-            if (stops.Count > 0 && Follow(context, villager, stops[villager.Turn % stops.Count].Place, seconds, watched) && stops.Count > 1
-                && !(phase == DayPhase.Evening && stops[villager.Turn % stops.Count].Place == "player_home"))
-            {
-                villager.Stay += seconds;
-
-                if (villager.Stay >= villager.Dwell(phase))
-                {
-                    villager.Turn++;
-                    villager.Stay = 0;
-                }
+                Settle(context, villager, entry, seconds);
             }
         }
     }
@@ -84,109 +67,66 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
     /// <inheritdoc />
     public void Plan(ISimContext context)
     {
-        Weather weather = context.State.World.Weather;
-        bool tavern = context.State.World.Projects.Contains("tavern");
-
-        foreach (VillagerState villager in context.State.Villagers.Values)
+        foreach ((string id, List<ScheduleEntry> entries) in planner.Compose(context))
         {
-            VillagerInfo info = context.Catalog.Villager(villager.Id)!;
-            List<ScheduleEntry> plan = weather is Weather.Sunny ? Fair(info, tavern) : Sheltered(info, weather, tavern);
-
-            // A spouse's day starts and ends in the players' home.
-            if (villager.Partner is { } partner && context.State.Players.TryGetValue(partner, out PlayerState? player) && player.Relationship(villager.Id).Status == RelationshipStatus.Married)
+            if (context.State.Villagers.TryGetValue(id, out VillagerState? villager))
             {
-                Home(plan, player.Name);
+                villager.Schedule = entries;
+                villager.Aimed = null;
             }
-
-            villager.Schedule = plan;
-            (villager.Settled, villager.Turn, villager.Stay) = (null, 0, 0);
         }
     }
 
-    private List<ScheduleEntry> Fair(VillagerInfo info, bool tavern)
+    // Those who are together turn to one another, and now and then one of them says something to the rest.
+    private void Settle(ISimContext context, VillagerState villager, ScheduleEntry entry, float seconds)
     {
-        List<ScheduleEntry> plan = [];
-
-        foreach (RoutineStop stop in info.Routine)
+        if (entry.Companions.Count == 0)
         {
-            bool closed = stop.Place == "tavern" && !tavern;
-            ScheduleEntry entry = new() { Phase = stop.Phase, Place = closed ? "plaza" : stop.Place, Activity = closed ? "relaxing on the plaza" : stop.Activity };
-
-            if (!plan.Any(planned => planned.Phase == entry.Phase && planned.Place == entry.Place))
-            {
-                plan.Add(entry);
-            }
+            return;
         }
 
-        return plan;
-    }
+        List<VillagerState> company = [.. entry.Companions.Select(id => context.State.Villagers.GetValueOrDefault(id)).OfType<VillagerState>().Where(other => other.Map == villager.Map)];
 
-    // Rain, storms and snow keep everyone in, with the evening spent at the tavern once there is one.
-    private List<ScheduleEntry> Sheltered(VillagerInfo info, Weather weather, bool tavern)
-    {
-        string cover = weather switch { Weather.Snow => "watching the snow fall", Weather.Storm => "sheltering from the storm", _ => "waiting out the rain" };
-        string indoors = info.Routine.LastOrDefault(stop => stop.Phase == DayPhase.Evening && stop.Place == "home")?.Activity ?? "keeping warm";
-        List<ScheduleEntry> plan =
-        [
-            new() { Phase = DayPhase.Morning, Place = "home", Activity = $"{cover}, {indoors}" },
-            new() { Phase = DayPhase.Afternoon, Place = "home", Activity = $"{cover}, {indoors}" },
-        ];
-
-        if (tavern)
+        if (company.Count == 0)
         {
-            plan.Add(new() { Phase = DayPhase.Evening, Place = "tavern", Activity = $"{cover} at the tavern" });
+            return;
         }
 
-        plan.Add(new() { Phase = DayPhase.Evening, Place = "home", Activity = $"{cover}, {indoors}" });
-        return plan;
-    }
+        VillagerState nearest = company.OrderBy(other => MathF.Abs(other.X - villager.X) + MathF.Abs(other.Y - villager.Y)).First();
+        float dx = nearest.X - villager.X;
+        float dy = nearest.Y - villager.Y;
+        villager.Facing = MathF.Abs(dx) > MathF.Abs(dy) ? (dx < 0 ? Direction.Left : Direction.Right) : (dy < 0 ? Direction.Up : Direction.Down);
+        villager.Chat -= seconds;
 
-    // The morning begins at the players' door and the evening ends at it.
-    private void Home(List<ScheduleEntry> plan, string player)
-    {
-        List<ScheduleEntry> morning = [.. plan.Where(entry => entry.Phase == DayPhase.Morning)];
-        List<ScheduleEntry> evening = [.. plan.Where(entry => entry.Phase == DayPhase.Evening)];
-
-        if (morning[0].Place == "home")
+        if (villager.Chat > 0)
         {
-            morning[0].Place = "player_home";
-            morning[0].Activity = $"having breakfast with {player}";
-        }
-        else
-        {
-            morning.Insert(0, new ScheduleEntry { Phase = DayPhase.Morning, Place = "player_home", Activity = $"having breakfast with {player}" });
-
-            if (morning.Count > 2)
-            {
-                morning.RemoveAt(morning.Count - 1);
-            }
+            return;
         }
 
-        if (evening[^1].Place == "home")
-        {
-            evening[^1].Place = "player_home";
-            evening[^1].Activity = $"settling in at home with {player}";
-        }
-        else
-        {
-            evening.Add(new ScheduleEntry { Phase = DayPhase.Evening, Place = "player_home", Activity = $"settling in at home with {player}" });
+        DayDice dice = new(context.State.World.Seed, context.State.World.Day);
+        villager.Chat = 40 + dice.Below(40, "chat", villager.Id, entry.Start, (int)context.State.Minutes);
 
-            if (evening.Count > 2)
-            {
-                evening.RemoveAt(0);
-            }
+        if (villager.Bubble.Length > 0 || company.Any(other => other.Bubble.Length > 0) || !context.Active.Any(player => player.Map == villager.Map)
+            || context.Catalog.Activities.FirstOrDefault(known => known.Id == entry.Id) is not { Lines.Count: > 0 } activity)
+        {
+            return;
         }
 
-        plan.RemoveAll(entry => entry.Phase != DayPhase.Afternoon);
-        plan.InsertRange(0, morning);
-        plan.AddRange(evening);
+        villager.Bubble = activity.Lines[dice.Below(activity.Lines.Count, "line", villager.Id, entry.Start, (int)context.State.Minutes)];
+        villager.BubbleSeconds = 5;
+
+        foreach (VillagerState other in company)
+        {
+            other.Chat = Math.Max(other.Chat, 12);
+        }
     }
 
     // Returns whether they are where they are meant to be.
-    private bool Follow(ISimContext context, VillagerState villager, string place, float seconds, bool watched)
+    private bool Follow(ISimContext context, VillagerState villager, ScheduleEntry entry, float seconds, bool watched)
     {
         MapState outside = context.State.MapOf("settlement")!;
         bool married = villager.Partner is not null && context.State.Players.TryGetValue(villager.Partner, out PlayerState? partner) && partner.Relationship(villager.Id).Status == RelationshipStatus.Married;
+        string place = entry.Place;
         string indoors = place == "home" ? "house_" + villager.Id : place == "player_home" && married ? "home" : "";
 
         if (indoors.Length > 0 && villager.Map == indoors)
@@ -196,7 +136,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
 
         if (villager.Map != outside.Id || context.State.AreaOf(villager) != "settlement")
         {
-            Cell door = Anchor(outside, "door_" + (villager.Map == "home" ? "player" : villager.Id));
+            Cell door = spots.Anchor(outside, "door_" + (villager.Map == "home" ? "player" : villager.Id));
             villager.Map = outside.Id;
             villager.X = door.X + 0.5f;
             villager.Y = door.Y + 0.6f;
@@ -205,8 +145,8 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
         }
 
         Cell goal = indoors.Length > 0
-            ? Anchor(outside, "door_" + (indoors == "home" ? "player" : villager.Id))
-            : Spot(context, outside, villager.Id, place);
+            ? spots.Anchor(outside, "door_" + (indoors == "home" ? "player" : villager.Id))
+            : Aim(context, outside, villager, entry);
         Cell here = new((int)villager.X, (int)villager.Y);
 
         // Nobody is there to see them walk, so they are simply where they should be.
@@ -305,53 +245,16 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions) : I
         villager.Journey = 0;
     }
 
-    // A map without the named place sends them to the plaza, or the middle of the settlement when it has no plaza either.
-    private Cell Anchor(MapState outside, string place)
-        => outside.TryPlace("settlement", place, out Cell known) ? known : outside.TryPlace("settlement", "plaza", out Cell plaza) ? plaza : Middle(outside);
-
-    private Cell Middle(MapState outside)
+    private Cell Aim(ISimContext context, MapState outside, VillagerState villager, ScheduleEntry entry)
     {
-        List<Cell> cells = [.. outside.CellsOf("settlement")];
-        return cells.Count == 0 ? new Cell(outside.Width / 2, outside.Height / 2) : new Cell((int)cells.Average(cell => cell.X), (int)cells.Average(cell => cell.Y));
-    }
-
-    private Cell Spot(ISimContext context, MapState outside, string villager, string place)
-    {
-        if (place == "work")
+        if (villager.Aimed != entry || outside.IsBlocked(villager.Spot))
         {
-            // Something may have grown, or been set down, where they usually stand.
-            Cell work = Anchor(outside, "work_" + villager);
-            return outside.IsBlocked(work) ? outside.OpenNear(work) : work;
+            villager.Aimed = entry;
+            villager.Spot = spots.Find(context, outside, villager, entry);
+            DayDice dice = new(context.State.World.Seed, context.State.World.Day);
+            villager.Chat = 15 + dice.Below(25, "arrive", villager.Id, entry.Start);
         }
 
-        string named = place == "tavern" && !context.State.World.Projects.Contains("tavern") ? "plaza" : place;
-        Cell spot = Anchor(outside, named);
-        int index = Math.Max(0, context.Catalog.Villagers.Select((info, order) => (info, order)).FirstOrDefault(pair => pair.info.Id == villager).order);
-
-        // Everyone keeps a place of their own around a shared spot, with elbow room on the open plaza.
-        Cell Offset(int order)
-            => named == "plaza"
-                ? new Cell(spot.X + ((order % 5) * 2) - 4, spot.Y + ((order / 5) * 2) - 1)
-                : new Cell(spot.X + (order % 4) - 1, spot.Y + (order / 4));
-
-        Cell offset = Offset(index);
-        return Unfit(outside, offset) ? Spare(outside, spot, [.. Enumerable.Range(0, context.Catalog.Villagers.Count).Select(Offset)], Enumerable.Range(0, index).Count(order => Unfit(outside, Offset(order)))) : offset;
-    }
-
-    // Nobody waits on the way out to another map, which may lie beyond something not yet cleared.
-    private bool Unfit(MapState outside, Cell cell)
-        => outside.IsBlocked(cell) || outside.Warps.Any(warp => warp.From == cell);
-
-    // Whoever's own tile is built on, under water or a way out takes an open one near the shared spot that is nobody else's.
-    private Cell Spare(MapState outside, Cell spot, IReadOnlyList<Cell> taken, int turn)
-    {
-        int reach = 5;
-
-        return (from y in Enumerable.Range(spot.Y - reach, (reach * 2) + 1)
-                from x in Enumerable.Range(spot.X - reach, (reach * 2) + 1)
-                let cell = new Cell(x, y)
-                where !Unfit(outside, cell) && !taken.Contains(cell)
-                orderby Math.Abs(x - spot.X) + Math.Abs(y - spot.Y), y, x
-                select cell).Skip(turn).DefaultIfEmpty(spot).First();
+        return villager.Spot;
     }
 }

@@ -64,7 +64,7 @@ internal sealed class VillagerPlaceTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>In every season, weather and phase each villager's own day leads to open ground, and no two of them share a tile.</summary>
+    /// <summary>In every season, weather and time of day each villager's own day leads to open ground, and no two of them share a tile.</summary>
     [Test]
     public void EveryAuthoredDayCanBeLived()
     {
@@ -85,27 +85,19 @@ internal sealed class VillagerPlaceTests(Node testScene) : TestClass(testScene)
                         game.Services.Festivals.Gather(game.Context, "plaza");
                     }
 
-                    foreach (DayPhase phase in Enum.GetValues<DayPhase>())
+                    foreach (int minute in (ReadOnlySpan<int>)[360, 480, 600, 735, 800, 930, 1090, 1180, 1340])
                     {
-                        game.State.Phase = phase;
+                        game.State.Tell(minute);
+                        game.State.Villagers.Values.ToList().ForEach(villager => villager.Aimed = null);
+                        game.Services.Villagers.Update(game.Context, 0.01f);
+                        HashSet<(string, Cell)> stood = [];
 
-                        foreach (int turn in (ReadOnlySpan<int>)[0, 1])
+                        foreach (VillagerState villager in game.State.Villagers.Values)
                         {
-                            foreach (VillagerState villager in game.State.Villagers.Values)
-                            {
-                                (villager.Settled, villager.Turn, villager.Stay) = (phase, turn, 0);
-                            }
-
-                            game.Services.Villagers.Update(game.Context, 0.01f);
-                            HashSet<(string, Cell)> stood = [];
-
-                            foreach (VillagerState villager in game.State.Villagers.Values)
-                            {
-                                Cell at = new((int)villager.X, (int)villager.Y);
-                                string told = $"{villager.Id} {season} {weather} {phase} {turn}";
-                                game.State.Maps[villager.Map].IsBlocked(at).ShouldBeFalse(told);
-                                stood.Add((villager.Map, at)).ShouldBeTrue(told);
-                            }
+                            Cell at = new((int)villager.X, (int)villager.Y);
+                            string told = $"{villager.Id} {season} {weather} {minute}";
+                            game.State.Maps[villager.Map].IsBlocked(at).ShouldBeFalse(told);
+                            stood.Add((villager.Map, at)).ShouldBeTrue(told);
                         }
                     }
                 }
@@ -152,7 +144,7 @@ internal sealed class VillagerPlaceTests(Node testScene) : TestClass(testScene)
         game.Clear(game.Farm, start);
         (villager.X, villager.Y) = (start.X + 0.5f, start.Y + 0.6f);
         villager.Schedule = [new ScheduleEntry { Phase = DayPhase.Morning, Place = "plaza", Activity = "waiting" }];
-        (villager.Settled, villager.Map, villager.Goal) = (null, "settlement", default);
+        (villager.Aimed, villager.Map, villager.Goal) = (null, "settlement", default);
         game.Services.Villagers.Update(game.Context, 0.01f);
         villager.Path.Count.ShouldBeGreaterThan(4);
         Cell fenced = villager.Path[3];
@@ -173,7 +165,7 @@ internal sealed class VillagerPlaceTests(Node testScene) : TestClass(testScene)
         foreach (VillagerState villager in game.State.Villagers.Values)
         {
             villager.Schedule = [new ScheduleEntry { Phase = DayPhase.Morning, Place = place, Activity = "waiting" }];
-            (villager.Settled, villager.Map, villager.Goal) = (null, "settlement", default);
+            (villager.Aimed, villager.Map, villager.Goal) = (null, "settlement", default);
         }
 
         game.Services.Villagers.Update(game.Context, 0.01f);

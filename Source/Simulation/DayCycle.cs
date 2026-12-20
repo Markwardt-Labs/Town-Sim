@@ -3,9 +3,17 @@ namespace Markwardt.TownSim;
 /// <summary>What happens between going to bed and waking up.</summary>
 internal interface IDayCycle
 {
+    /// <summary>Gets or sets how many minutes of the day pass in a second of the world running, or null for the catalog's pace; a game under test holds the clock still with 0.</summary>
+    float? Pace { get; set; }
+
     /// <summary>Ends the day and starts the next.</summary>
     /// <param name="context">The game.</param>
     void Advance(ISimContext context);
+
+    /// <summary>Lets the clock run on while the world does, moving the day on to each part its minute reaches.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="seconds">The time passed.</param>
+    void Tick(ISimContext context, float seconds);
 
     /// <summary>Moves a day on from morning to afternoon, or from afternoon to evening.</summary>
     /// <param name="context">The game.</param>
@@ -24,6 +32,32 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 {
     private readonly int phaseHunger = 120;
     private readonly int wakeHunger = 100;
+
+    /// <inheritdoc />
+    public float? Pace { get; set; }
+
+    /// <inheritdoc />
+    public void Tick(ISimContext context, float seconds)
+    {
+        GameState state = context.State;
+        int cap = context.Catalog.ClockCap;
+
+        if (state.Minutes >= cap)
+        {
+            return;
+        }
+
+        float target = MathF.Min(cap, state.Minutes + (seconds * (Pace ?? context.Catalog.ClockPace)));
+
+        // Each part passed is moved on to with the clock at its beginning, however much time was taken at once.
+        while (state.Phase.Following is { } next && target >= next.Begins)
+        {
+            state.Minutes = next.Begins;
+            NextPhase(context);
+        }
+
+        state.Minutes = MathF.Max(state.Minutes, target);
+    }
 
     /// <inheritdoc />
     public void Advance(ISimContext context)
@@ -55,6 +89,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         world.Day++;
         world.Count("days", world.Day - world.Total("days"));
         state.Phase = DayPhase.Morning;
+        state.Minutes = DayPhase.Morning.Begins;
         world.Weather = world.Forecast;
         Chime(context);
         world.Forecast = Roll(context, (Season)(world.Day / 28 % 4));
@@ -253,7 +288,10 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         }
 
         hideAndSeek.End(context);
+        // Moving on never sets the clock back, and from before the next part begins it reaches the beginning.
+        float at = MathF.Max(state.Minutes, next.Begins);
         state.Phase = next;
+        state.Minutes = at;
         // Under the aether lamps everyone picks up sooner.
         int share = state.World.Works.Contains("lamps") ? 2 : 3;
 

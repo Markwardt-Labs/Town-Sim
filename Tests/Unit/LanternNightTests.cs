@@ -54,7 +54,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.World.Festival.ShouldBe("Lantern Night");
         game.World.Holiday.ShouldBe("Lantern Night");
         game.Messages.ShouldContain(message => message.StartsWith("Today is Lantern Night!", StringComparison.Ordinal) && message.Contains("fireworks", StringComparison.Ordinal));
-        game.State.Villagers["rowan"].Schedule.Where(entry => entry.Phase == DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["plaza"]);
+        game.State.Villagers["rowan"].Schedule.Where(entry => entry.Phase == DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["plaza", "home"]);
     }
 
     /// <summary>The director cannot start the festival: the calendar already did, and nothing else can be called on the day.</summary>

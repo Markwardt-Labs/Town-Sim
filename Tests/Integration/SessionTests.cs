@@ -237,6 +237,31 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.State!.Phase.ShouldBe(host.State.Phase);
     }
 
+    /// <summary>A joined player reads the same time of day as the host while the clock runs, and the part of the day changes with it.</summary>
+    [Test]
+    public void TheClientReadsTheHostsClock()
+    {
+        game.Services.Days.Pace = null;
+        host.State.Tell(700);
+        Pump();
+
+        client.State!.Minutes.ShouldBe(host.State.Minutes, 0.001f);
+        client.State.Phase.ShouldBe(DayPhase.Morning);
+
+        for (int step = 0; step < 6; step++)
+        {
+            hostEvents.AddRange(host.Update(5));
+            clientEvents.AddRange(client.Update(0.05f));
+        }
+
+        host.State.Phase.ShouldBe(DayPhase.Afternoon);
+        host.State.Minutes.ShouldBeGreaterThan(720);
+        client.State.Minutes.ShouldBe(host.State.Minutes, 0.001f);
+        client.State.Phase.ShouldBe(DayPhase.Afternoon);
+        client.State.Time.ShouldBe(host.State.Time);
+        hostEvents.Count(happened => happened.Kind == SimEventKind.PhaseChanged).ShouldBe(1);
+    }
+
     /// <summary>What a harvest golem gathers on the host is seen by the client, who can take it out.</summary>
     [Test]
     public void TheGolemsPickingTravels()
@@ -645,6 +670,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     {
         VillagerState villager = host.State.Villagers["rowan"];
         game.Arrive("rowan");
+        villager.Schedule = [new ScheduleEntry { Phase = DayPhase.Morning, Place = "plaza", Activity = "waiting" }];
         Pump();
         await client.DisposeAsync();
         Pump();
@@ -714,25 +740,24 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         VillagerState rowan = host.State.Villagers["rowan"];
         rowan.Schedule =
         [
-            new() { Phase = DayPhase.Morning, Place = "plaza", Activity = "a" },
-            new() { Phase = DayPhase.Morning, Place = "pond", Activity = "b" },
-            new() { Phase = DayPhase.Afternoon, Place = "well", Activity = "c" },
+            new() { Start = 360, End = 600, Place = "plaza", Activity = "a", Companions = ["finn"] },
+            new() { Start = 600, End = 720, Place = "pond", Activity = "b" },
+            new() { Start = 720, End = 1440, Place = "well", Activity = "c" },
         ];
+        host.State.Tell(400);
         Pump(5);
 
-        client.State!.Villagers["rowan"].Schedule.Select(entry => (entry.Phase, entry.Place)).ShouldBe([(DayPhase.Morning, "plaza"), (DayPhase.Morning, "pond"), (DayPhase.Afternoon, "well")]);
+        client.State!.Villagers["rowan"].Schedule.Select(entry => (entry.Start, entry.Place, string.Join(',', entry.Companions))).ShouldBe([(360, "plaza", "finn"), (600, "pond", ""), (720, "well", "")]);
 
         Pump(1500);
 
-        rowan.Turn.ShouldBeGreaterThan(0);
-        client.State.Villagers["rowan"].Turn.ShouldBe(rowan.Turn);
-        client.State.Villagers["rowan"].Stop(client.State.Phase)!.Place.ShouldBe(rowan.Stop(host.State.Phase)!.Place);
+        client.State.Villagers["rowan"].Doing(client.State.Minutes)!.Place.ShouldBe(rowan.Doing(host.State.Minutes)!.Place);
 
-        host.State.Phase = DayPhase.Afternoon;
+        host.State.Tell(800);
         Pump(800);
 
         client.State.Phase.ShouldBe(DayPhase.Afternoon);
-        client.State.Villagers["rowan"].Stop(client.State.Phase)!.Place.ShouldBe("well");
+        client.State.Villagers["rowan"].Doing(client.State.Minutes)!.Place.ShouldBe("well");
         Cell well = host.State.MapOf("settlement")!.PlaceOf("settlement", "well");
         MathF.Abs(rowan.X - well.X).ShouldBeLessThan(5);
         MathF.Abs(client.State.Villagers["rowan"].X - rowan.X).ShouldBeLessThan(0.5f);

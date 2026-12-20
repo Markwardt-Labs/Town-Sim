@@ -95,7 +95,7 @@ internal sealed class SharedTownTests(Node testScene) : TestClass(testScene)
         game.Upgrade("rowan");
         Pump();
 
-        client.State!.Maps.ShouldNotContainKey("house_rowan");
+        client.State!.Maps.ContainsKey("house_rowan").ShouldBe(game.State.Maps.ContainsKey("house_rowan"));
         client.State!.Waystones().ShouldHaveSingleItem().Map.ShouldBe("overworld");
     }
 

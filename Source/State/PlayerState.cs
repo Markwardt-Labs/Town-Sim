@@ -185,7 +185,7 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets the minute of the day the brew's effect ends.</summary>
     public float BrewUntil { get; set; }
 
-    /// <summary>Gets or sets the minute up to which a trickling brew has given what it owes.</summary>
+    /// <summary>Gets or sets the minute the part of the day began that a trickling brew has last given what it owes for.</summary>
     public int BrewSip { get; set; }
 
     /// <summary>Starts a gesture that is only drawn and holds nothing else up.</summary>

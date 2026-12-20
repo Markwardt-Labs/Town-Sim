@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Everything that moves, sent many times a second.</summary>
 internal sealed record Snapshot
 {
-    /// <summary>Gets the minute of the day.</summary>
+    /// <summary>Gets the minute of the day, sent with every snapshot so that every machine reads the same time.</summary>
     public float Minutes { get; init; }
 
     /// <summary>Gets the seconds the floor traps have been running.</summary>

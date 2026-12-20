@@ -12,6 +12,12 @@ internal interface ICatalog
     /// <summary>Gets how many stones can be balanced on a cairn's base.</summary>
     int CairnHeight { get; }
 
+    /// <summary>Gets how many minutes of the day pass in a second of the world running: 0.8, so that morning gives way to evening in fifteen minutes.</summary>
+    float ClockPace { get; }
+
+    /// <summary>Gets the minute of the day, 11 pm, where the clock stops in the evening until the farmers sleep.</summary>
+    int ClockCap { get; }
+
     /// <summary>Gets what it costs to send a present by post.</summary>
     int Postage { get; }
 
@@ -142,6 +148,17 @@ internal interface ICatalog
 
     /// <summary>Gets what villagers say to a farmer who is hungry, running a meal's effect or ready for the far places.</summary>
     IReadOnlyList<HungerLine> HungerLines { get; }
+
+    /// <summary>Gets what a villager can spend a stretch of the day on, alone or together.</summary>
+    IReadOnlyList<ActivityInfo> Activities { get; }
+
+    /// <summary>Gets what villagers like to do with a day.</summary>
+    IReadOnlyList<HabitInfo> Habits { get; }
+
+    /// <summary>Finds what a villager likes to do with a day.</summary>
+    /// <param name="villager">The villager's identifier.</param>
+    /// <returns>Their habits, or null when none are written for them.</returns>
+    HabitInfo? Habit(string villager);
 
     /// <summary>Gets the dishes villagers ask friends for by the effect they give.</summary>
     IReadOnlyList<DishRequestInfo> DishRequests { get; }
@@ -2485,6 +2502,8 @@ internal sealed partial class Catalog : ICatalog
         LanternLines = [.. LanternLines, .. FlavorLanternLines(), .. HungerLanternLines()];
         HeldLines = [.. HeldLines, .. FlavorHeldLines(), .. HungerHeldLines()];
         HungerLines = HungerTalk();
+        Activities = [.. Pastimes(), .. TogetherActivities()];
+        Habits = Tastes();
         DishRequests = HungerRequests();
         Bottles = [.. Bottles.Take(Bottles.Count - 1), .. FlavorBottles(), Bottles[^1]];
         Pages = FlavorPages();
@@ -2669,6 +2688,12 @@ internal sealed partial class Catalog : ICatalog
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, ItemInfo> Items { get; }
+
+    /// <inheritdoc />
+    public float ClockPace { get; } = 0.8f;
+
+    /// <inheritdoc />
+    public int ClockCap { get; } = 1380;
 
     /// <inheritdoc />
     public int Postage { get; } = 25;

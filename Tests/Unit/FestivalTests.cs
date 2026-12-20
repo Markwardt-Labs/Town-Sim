@@ -32,7 +32,8 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
         game.Sleep();
         game.World.Festival.ShouldBe("Blossom Dance");
         List<ScheduleEntry> plan = game.State.Villagers["rowan"].Schedule;
-        plan.Where(entry => entry.Phase == DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["plaza"]);
+        plan.Where(entry => entry.Phase == DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["plaza", "home"]);
+        plan.Single(entry => entry.Id == "festival").Start.ShouldBe(1080);
 
         game.Sleep();
         game.World.Festival.ShouldBeEmpty();
@@ -69,13 +70,10 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
 
         game.Services.Festivals.NewDay(game.Context);
 
-        foreach (string id in (ReadOnlySpan<string>)["marigold", "rowan"])
-        {
-            game.State.Villagers[id].Schedule.Where(entry => entry.Phase == DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["plaza"]);
-        }
-
+        game.State.Villagers["rowan"].Schedule.Where(entry => entry.Phase == DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["plaza", "home"]);
+        game.State.Villagers["marigold"].Schedule.Where(entry => entry.Phase == DayPhase.Evening).Select(entry => entry.Place).ShouldBe(["plaza", "player_home"]);
         game.State.Villagers["marigold"].Schedule[0].Place.ShouldBe("player_home");
-        game.State.Villagers["marigold"].Schedule.Max(entry => entry.Phase).ShouldBe(DayPhase.Evening);
+        game.State.Villagers["marigold"].Schedule[^1].End.ShouldBe(1440);
     }
 
     /// <summary>A dance is had in the evening by those close enough, once.</summary>

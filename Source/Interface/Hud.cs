@@ -12,6 +12,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private VBoxContainer noticed = null!;
     private VBoxContainer messages = null!;
     private TextureRect dial = null!;
+    private Label timeText = null!;
     private HBoxContainer vitals = null!;
     private Control markerKey = null!;
     private Label clock = null!;
@@ -99,6 +100,12 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         dial = ui.Picture(services.Art.Get("ui_morning"), new Vector2(16, 16));
         dial.Name = "TimeOfDay";
         Pin(dial, 1, 0, new Vector2(-20, 4), new Vector2(16, 16));
+
+        timeText = Outlined(ui.Text("", 7, ui.Light));
+        timeText.Name = "TimeText";
+        timeText.HorizontalAlignment = HorizontalAlignment.Right;
+        timeText.VerticalAlignment = VerticalAlignment.Center;
+        Pin(timeText, 1, 0, new Vector2(-84, 4), new Vector2(60, 16));
 
         dial.MouseFilter = MouseFilterEnum.Stop;
         dial.MouseDefaultCursorShape = CursorShape.PointingHand;
@@ -509,6 +516,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     public void Refresh(GameState state, PlayerState self)
     {
         dial.Texture = services.Art.Get(state.Dial);
+        timeText.Text = state.Time;
         ShowMission(state);
 
         NameHeld(self);
@@ -541,6 +549,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         // A menu has its own pack to show, and the hotbar would only peek out from under it.
         toolbar.Visible = !Covered;
         dial.Visible = !Paged;
+        timeText.Visible = !Paged;
     }
 
     // How a game of hide and seek stands, and how near this farmer is to whoever is hidden.

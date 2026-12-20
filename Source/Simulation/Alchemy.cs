@@ -252,9 +252,11 @@ internal sealed class Alchemy : IAlchemy
 
         foreach (PlayerState player in context.Active.Where(player => player.Brew == BrewKind.Wellspring))
         {
-            if (player.BrewSip < context.State.Minutes && context.State.Minutes < player.BrewUntil)
+            int part = context.State.Phase.Begins;
+
+            if (player.BrewSip < part && context.State.Minutes < player.BrewUntil)
             {
-                player.BrewSip = (int)context.State.Minutes;
+                player.BrewSip = part;
                 player.Health = Math.Min(player.MaxHealth, player.Health + sip);
             }
         }

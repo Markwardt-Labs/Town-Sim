@@ -187,6 +187,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     private readonly Dictionary<string, bool> answers = [];
     private string? asker;
     private int asked;
+    private DayPhase goal;
     private float askedFor;
     private readonly float patience = 30;
     private readonly HashSet<string> hushed = [];
@@ -848,6 +849,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             headings.Clear();
             DayEnded = true;
         }
+        else if (!paused)
+        {
+            // Sleepers do not hold the day back: it runs on for whoever is up, and stops at the night's end until they all turn in.
+            days.Tick(context, seconds);
+        }
 
         for (; moves > 0; moves--)
         {
@@ -875,6 +881,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         asker = actor.Id;
         asked = Math.Clamp(steps, 1, left);
+        goal = (DayPhase)((int)context.State.Phase + asked);
         askedFor = 0;
         answers.Clear();
 
@@ -910,7 +917,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         if (voters.All(voter => voter.Activity == PlayerActivity.Sleeping || (answers.TryGetValue(voter.Id, out bool agreed) && agreed)))
         {
-            int steps = asked;
+            // The clock may have moved on of itself while they were deciding.
+            int steps = Math.Max(0, (int)goal - (int)context.State.Phase);
             End();
             return steps;
         }
