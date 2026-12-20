@@ -2518,7 +2518,7 @@ internal sealed partial class Catalog : ICatalog
             Goal("docks", "Sea Dog", "Reach the dock of every far island from the open sea", "docks", 4, 2500),
             Goal("outposts", "Outpost Builder", "Raise the hall of every far island's outpost", "outposts", 4, 3000),
             Goal("islanders", "Island Neighbors", "Have every islander move in", "islanders", 12, 4000),
-            Goal("bosses", "Boss Hunter", "Fell all seven bosses of the islands and the deep", "bosses", 7, 8000),
+            Goal("bosses", "Boss Hunter", "Fell seven of the great beasts of the islands and the deep", "bosses", 7, 8000),
             Goal("mythril_tools", "Mythril Smith", "Upgrade all six tools to mythril", "mythril_tools", 6, 6000),
             Goal("runs", "Shipping Magnate", "Bring ten trade runs home", "runs", 10, 3000),
             Goal("kraken", "Kraken Slayer", "Fell the kraken of the open sea", "slain_kraken", 1, 5000),
@@ -2632,9 +2632,12 @@ internal sealed partial class Catalog : ICatalog
         Recipes = [.. Recipes, .. KitchenRecipes()];
         Achievements = [.. Achievements, .. DepthAchievements()];
         Perks = [.. Perks, .. DepthPerks()];
+        Achievements = [.. Achievements, .. DepthAchievements2()];
+        Perks = [.. Perks, .. DepthPerks2()];
         Enemies = Enemies.Concat(WildBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
         Populations = [.. Populations, .. WildBeastPopulations()];
-        Happenings = [.. Happenings, .. WildBeastHappenings()];
+        Happenings = [.. Happenings, .. WildBeastHappenings(), .. MoreHappenings()];
+        Rumors = [.. Rumors, .. MoreRumors()];
         Delves = [.. Delves, .. WildBeastDelves()];
         Hunts = [.. Hunts, .. WildBeastHunts()];
         Enemies = Enemies.Concat(RosterBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();

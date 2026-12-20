@@ -27,6 +27,9 @@ internal sealed record RumorInfo
     /// <summary>Gets the neighbor who must live here, usually the writer.</summary>
     public string? Resident { get; init; }
 
+    /// <summary>Gets the second neighbor who must live here, for a letter about two of them.</summary>
+    public string? Alongside { get; init; }
+
     /// <summary>Gets the island whose outpost must have reached <see cref="Level" />.</summary>
     public string? Island { get; init; }
 
@@ -35,6 +38,18 @@ internal sealed record RumorInfo
 
     /// <summary>Gets the boss that must have been felled.</summary>
     public string? Boss { get; init; }
+
+    /// <summary>Gets the boss that must still stand, not yet having been felled.</summary>
+    public string? Unfelled { get; init; }
+
+    /// <summary>Gets the song someone must have learned.</summary>
+    public string? Song { get; init; }
+
+    /// <summary>Gets the honor, a perk, that someone playing must have chosen.</summary>
+    public string? Perk { get; init; }
+
+    /// <summary>Gets the offering whose boon must have been granted.</summary>
+    public string? Boon { get; init; }
 
     /// <summary>Gets the refit level the ships must have reached.</summary>
     public int Ships { get; init; }
@@ -47,6 +62,15 @@ internal sealed record RumorInfo
 
     /// <summary>Gets how many bosses must have been felled.</summary>
     public int Bosses { get; init; }
+
+    /// <summary>Gets how many lost books must have been found.</summary>
+    public int Books { get; init; }
+
+    /// <summary>Gets how many times someone must have joined a festival or gathering.</summary>
+    public int Festivals { get; init; }
+
+    /// <summary>Gets how many island outposts must have been raised in full.</summary>
+    public int Outposts { get; init; }
 
     /// <summary>Gets how many island docks must have been reached by ship.</summary>
     public int Docks { get; init; }

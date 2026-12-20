@@ -1480,11 +1480,18 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         bool twice = skills.Lucky(context, player, SkillKind.Farming, 3) || (player.Perks.Contains("grower") && context.Random.Next(100) < 15)
-            || (context.Fortune(BookEffect.Harvest));
+            || (player.Perks.Contains("seedbank") && context.Random.Next(100) < 10) || (context.Fortune(BookEffect.Harvest));
         library.Seek(context, player, "farmers");
         context.Give(player, crop, twice ? 2 : 1);
         player.Do(PlayerAct.Gathering, 0.5f, crop);
         context.State.World.Count("harvest");
+        context.State.World.Count("harvested_" + crop);
+
+        if (context.State.World.Total("harvested_" + crop) == 1)
+        {
+            context.State.World.Count("crop_kinds");
+        }
+
         skills.Practice(context, player, SkillKind.Farming, 8);
 
         // A cross-bred flower has no seed to save.

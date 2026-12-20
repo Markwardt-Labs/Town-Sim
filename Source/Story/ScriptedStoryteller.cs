@@ -12,6 +12,12 @@ internal interface IScriptedStoryteller
     /// <param name="request">The talk.</param>
     /// <returns>The answer.</returns>
     DialogueReply Talk(ISimContext context, TalkRequest request);
+
+    /// <summary>Tells whether the settlement stands as a rumor describes, whatever its rest.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="rumor">The rumor.</param>
+    /// <returns>True when every condition it gives holds.</returns>
+    bool Fits(ISimContext context, RumorInfo rumor);
 }
 
 /// <inheritdoc />
@@ -129,23 +135,35 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
         }
     }
 
-    private bool Fits(ISimContext context, RumorInfo rumor)
+    /// <inheritdoc />
+    public bool Fits(ISimContext context, RumorInfo rumor)
     {
         WorldFacts world = context.State.World;
         int residents = context.State.Villagers.Values.Count(villager => villager.Arrived);
 
         return (rumor.Season is null || rumor.Season == world.Season)
             && (rumor.Weather is null || rumor.Weather == world.Weather)
-            && (rumor.Resident is null || context.State.Villagers.GetValueOrDefault(rumor.Resident) is { Arrived: true })
+            && Lives(context, rumor.Resident)
+            && Lives(context, rumor.Alongside)
             && (rumor.Island is null || world.Total("outpost_" + rumor.Island) >= rumor.Level)
             && (rumor.Boss is null || world.Total("boss_day_" + rumor.Boss) > 0)
+            && (rumor.Unfelled is null || world.Total("boss_day_" + rumor.Unfelled) == 0)
+            && (rumor.Song is null || world.Songs.Contains(rumor.Song))
+            && (rumor.Boon is null || world.Boons.Contains(rumor.Boon))
+            && (rumor.Perk is null || context.Active.Any(player => player.Perks.Contains(rumor.Perk)))
             && world.Total("ship_level") >= rumor.Ships
             && world.Total("bosses") >= rumor.Bosses
             && world.Total("docks") >= rumor.Docks
+            && world.Total("outposts") >= rumor.Outposts
+            && world.Total("books") >= rumor.Books
+            && world.Total("festivals") >= rumor.Festivals
             && residents >= rumor.Residents
             && context.Catalog.Villagers.Count(villager => villager.Island is not null && context.State.Villagers[villager.Id].Arrived) >= rumor.Islanders
             && (!rumor.Armored || context.Active.Any(player => player.Armor is not null));
     }
+
+    private bool Lives(ISimContext context, string? villager)
+        => villager is null || context.State.Villagers.GetValueOrDefault(villager) is { Arrived: true };
 
     // What they say when nobody asks them anything: their own words, what suits this part of the day and the season, the weather when it is worth a remark, and something about what the farmer they are talking to has with them.
     private string Line(ISimContext context, VillagerInfo info, PlayerState? player = null)

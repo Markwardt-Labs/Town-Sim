@@ -110,7 +110,8 @@ internal sealed class Economy(ISkills skills) : IEconomy
             // The steam foundry gets one bar more from the same ore.
             int servings = recipe.Count + (cooked && skills.Lucky(context, player, SkillKind.Cooking, 3) ? 1 : 0)
                 + (item.EndsWith("_bar", StringComparison.Ordinal) && context.State.World.Works.Contains("foundry") ? 1 : 0)
-                + (item.EndsWith("_bar", StringComparison.Ordinal) && player.Perks.Contains("smelter") && context.Random.Next(5) == 0 ? 1 : 0);
+                + (item.EndsWith("_bar", StringComparison.Ordinal) && player.Perks.Contains("smelter") && context.Random.Next(5) == 0 ? 1 : 0)
+                + (cooked && player.Perks.Contains("bigpot") && context.Random.Next(5) == 0 ? 1 : 0);
             player.Inventory.Add(context.Catalog.Items[item], servings);
             served += servings;
             made++;

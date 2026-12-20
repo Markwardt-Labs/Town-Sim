@@ -321,9 +321,15 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
         Cell door = generator.DoorOf(context.State.World, villager);
         state.Arrived = true;
 
+        context.State.World.Count("neighbors");
+
         if (info.Island is not null)
         {
             context.State.World.Count("islanders");
+        }
+        else
+        {
+            context.State.World.Count("valley_folk");
         }
 
         state.ArrivalDay = context.State.World.Day;

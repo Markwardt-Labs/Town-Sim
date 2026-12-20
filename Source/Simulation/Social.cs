@@ -145,7 +145,7 @@ internal sealed class Social : ISocial
         bond.GiftedToday = true;
         bond.GiftsThisWeek += birthday ? 0 : 1;
         int worth = Appeal(context, villager, item);
-        Befriend(player, villager, (birthday ? worth * 3 : worth) * (100 + context.Catalog.Lore(context.State.World, BookEffect.Courtesy)) / 100);
+        Befriend(player, villager, (birthday ? worth * 3 : worth) * (100 + context.Catalog.Lore(context.State.World, BookEffect.Courtesy) + (player.Perks.Contains("dearneighbor") ? 20 : 0)) / 100);
         Hand(context, player, state, item);
         return true;
     }

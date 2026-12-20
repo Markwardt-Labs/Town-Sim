@@ -244,8 +244,8 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Recipes | Shown by each teacher in an event, for everyone, and tied to the teacher's home level |
 | Songs | Lark, Finn, Bram, Elowen and Marigold teach them, for everyone, in a player's personal event as levels allow |
 | Brews | Odile, by relationship level; discovered by trying ingredients in a cauldron |
-| Achievements | 166 for the settlement, the later ones asking for thousands of harvests, catches and sales, a hundred mine floors, years lived and every skill mastered |
-| Honors | At skill level 10, beside the pair of perks: eight, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted and so on) |
+| Achievements | 192 for the settlement, the later ones asking for thousands of harvests, catches and sales, a hundred mine floors, years lived, every skill mastered, every great beast felled, every song learned and every neighbor moved in |
+| Honors | At skill level 10, beside the pair of perks: fourteen, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted, forty kinds of crop, the caldera drake felled, every armor worn and so on) |
 | Lost books and founders' pages | Found through the valley's work; shared by everyone |
 
 ## Time-gated and recurring events

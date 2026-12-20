@@ -1164,6 +1164,16 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         Wear(actor, kind, stack.Item);
 
+        if (kind == ItemKind.Armor)
+        {
+            context.State.World.Count("armor_" + stack.Item);
+
+            if (context.State.World.Total("armor_" + stack.Item) == 1)
+            {
+                context.State.World.Count("armors");
+            }
+        }
+
         if (Spend(actor, CommandKind.Equip))
         {
             context.Sound("craft", actor.Map, actor.X, actor.Y);

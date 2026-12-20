@@ -172,6 +172,14 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             context.Give(player, gathering.Returns[context.Random.Next(gathering.Returns.Count)]);
             social.Befriend(player, villager, gathering.Warmth);
             world.Derby[player.Id] = 1;
+            world.Count("gatherings");
+
+            if (world.Total("gathered_" + holiday) == 0)
+            {
+                world.Count("gathering_kinds");
+            }
+
+            world.Count("gathered_" + holiday);
             state.Bubble = gathering.Words.GetValueOrDefault(villager) ?? gathering.Reply;
             context.Announce($"{player.Name} {gathering.Done} {context.Catalog.Villager(villager)!.Name}.");
         }

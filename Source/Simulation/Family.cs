@@ -116,6 +116,8 @@ internal sealed class Family : IFamily
             return;
         }
 
+        context.State.World.Count("chores");
+
         switch (chore.Kind)
         {
             case ChoreKind.Water:

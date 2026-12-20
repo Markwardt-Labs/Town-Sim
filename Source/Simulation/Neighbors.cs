@@ -55,6 +55,7 @@ internal sealed class Neighbors : INeighbors
 
         player.Kindnesses[villager] = context.State.World.Day;
         player.Favors[villager] = player.Favors.GetValueOrDefault(villager) + 1;
+        context.State.World.Count("kindnesses");
         context.Toast(player.Id, $"{name}: \"{kindness.Words}\"");
         context.Sound("gift", player.Map, player.X, player.Y);
         context.Effect("heart", player.Map, player.X, player.Y - 1);

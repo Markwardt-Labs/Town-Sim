@@ -750,6 +750,11 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         context.State.World.Count("slain");
         context.State.World.Count("slain_" + enemy.Kind);
 
+        if (context.State.World.Total("slain_" + enemy.Kind) == 1)
+        {
+            context.State.World.Count("beast_kinds");
+        }
+
         if (enemy.Kind == "spirit" && player is not null && context.State.World.Holiday == "Spirit Night" && !context.State.World.FestivalClosed)
         {
             context.State.World.Derby[player.Id] = context.State.World.Derby.GetValueOrDefault(player.Id) + 1;

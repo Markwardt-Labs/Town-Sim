@@ -134,6 +134,7 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
         foreach (SongInfo song in context.Catalog.Songs.Where(song => song.Teacher == villager && song.Hearts <= bond.Hearts && !context.State.World.Songs.Contains(song.Id)))
         {
             context.State.World.Songs.Add(song.Id);
+            context.State.World.Count("songs");
             songs.Add(song.Name);
         }
 

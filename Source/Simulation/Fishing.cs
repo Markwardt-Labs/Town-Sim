@@ -190,7 +190,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
 
         bool legend = context.Catalog.Fish.First(known => known.Id == fish).Legendary;
         bool pair = fish != "old_boot" && !legend
-            && ((player.Perks.Contains("trawler") && context.Random.Next(4) == 0) || (player.Enchanted("twin") && context.Random.Next(8) == 0));
+            && ((player.Perks.Contains("trawler") && context.Random.Next(4) == 0) || (player.Enchanted("twin") && context.Random.Next(8) == 0) || (player.Perks.Contains("fullcreel") && context.Random.Next(8) == 0));
         // The water gives up more than boots; a junk bite can be any of the rubbish down there.
         string caught = fish == "old_boot" ? context.Catalog.Junk[context.Random.Next(context.Catalog.Junk.Count)] : fish;
         context.Give(player, caught, pair ? 2 : 1);

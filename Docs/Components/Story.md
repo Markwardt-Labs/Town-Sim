@@ -8,7 +8,7 @@ AI work runs on other threads and reaches the game only through `StoryWorld.Run`
 
 ## When the AI is asked
 
-- A new day: the authored storyteller adds its bit of life (small events, and now and then a rumor: a letter from `Catalog.Rumors` whose conditions the settlement meets, rested for its own number of days, kept as `rumor_<id>`), then the AI plans. `WorldFacts.PlannedDay` is saved, so loading does not plan a day twice.
+- A new day: the authored storyteller adds its bit of life (small events, and now and then a rumor: a letter from `Catalog.Rumors` whose conditions the settlement meets, rested for its own number of days, kept as `rumor_<id>`; a rumor may ask for a season, weather, one or two named neighbors living here, island outposts, bosses felled or still standing, ship refits, docks, lost books found, songs learned, shrine boons, an honor chosen, festivals joined or armor worn, and every condition it gives must hold), then the AI plans. `WorldFacts.PlannedDay` is saved, so loading does not plan a day twice.
 - News in the event log: after a quiet spell (at least 120 seconds between reactions), the newest entries, at most four, are sent together. Entries the AI's own tool calls write are not news, or it would keep answering itself.
 - Time passing: every 300 seconds (first after 240), when there is no news.
 - A talk: at once, one request per exchange. A villager answers one at a time, since several players may be talking to them, and a talk that has ended or moved on while waiting is not asked.
