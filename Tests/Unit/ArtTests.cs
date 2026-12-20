@@ -154,7 +154,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     /// <summary>The faces, shades, trim and scattered details the ground layer lays over the tiles exist.</summary>
     [Test]
     public void EveryTerrainDetailExists()
-        => Have(["cave_face", "deep_face", "cave_floor2", "cave_floor3", "deep_floor2", "deep_floor3", "wallshade_n", "wallshade_w", "wallbase", "wallcap", "decor_weed0", "decor_weed1", "decor_pebble0", "decor_pebble1",
+        => Have(["cave_face", "deep_face", "cave_floor2", "cave_floor3", "deep_floor2", "deep_floor3", "wallbase", "wallcap", "decor_weed0", "decor_weed1", "decor_pebble0", "decor_pebble1",
             .. Enumerable.Range(0, 6).Select(index => "decor_grass" + index), .. Enumerable.Range(0, 4).Select(index => "decor_flower" + index), .. Enumerable.Range(0, 3).Select(index => "decor_dry" + index)]);
 
     /// <summary>Sand laps over a path as grass, alpine grass and snow do, with a lip for every combination of sides, in two variants, and a corner notch.</summary>

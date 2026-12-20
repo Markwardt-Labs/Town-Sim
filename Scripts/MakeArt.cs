@@ -27781,23 +27781,6 @@ static partial class Art
         Add("decor_beam", beam);
     }
 
-    // The soft shade a wall casts on the floor below it, deepest under the brink, or on the floor to its right.
-    private static Canvas WallShade(bool below)
-    {
-        Canvas c = New(16, 16);
-        int[] alpha = below ? [100, 70, 44, 22, 8] : [64, 34, 12];
-        for (int d = 0; d < alpha.Length; d++)
-        {
-            for (int i = 0; i < 16; i++)
-            {
-                int fade = i % 5 == 2 && d > 0 ? 8 : 0;
-                c.Px(below ? i : d, below ? d : i, Rgba.Hex("1c1030", Math.Max(0, alpha[d] - fade)));
-            }
-        }
-
-        return c;
-    }
-
     // The skirting a room's wall ends in and the rail it is capped with.
     private static Canvas Skirting(bool cap)
     {
@@ -27824,8 +27807,6 @@ static partial class Art
             Add(Cut("cave_face", cut), RockFace(CaveWall(), "cave_face", new Ramp("3a2b37", "6c5662", "a8929a"), "46343f", "c8b0b6", cut));
             Add(Cut("deep_face", cut), RockFace(DeepWall(), "deep_face", new Ramp("261c30", "4c3c60", "827098"), "2e2238", "a08cb4", cut));
         }
-        Add("wallshade_n", WallShade(true));
-        Add("wallshade_w", WallShade(false));
         Add("wallbase", Skirting(false));
         Add("wallcap", Skirting(true));
         for (int i = 0; i < 6; i++)

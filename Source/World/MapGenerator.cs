@@ -1312,6 +1312,7 @@ internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IM
         Fill(map, landing + 3, middleRow + 1, 5, 4, style.Land);
         Fill(map, landing - 1, shoreRow - 1, 4, 2, island.Shore ?? style.Land);
         Fill(map, landing, shoreRow + 1, 2, 4, Ground.Bridge);
+        map.TrimThinRock();
         map.Warps.Add(Way(new Cell(landing, shoreRow + 4), "sea", island.Dock));
         map.Warps.Add(Way(new Cell(landing + 1, shoreRow + 4), "sea", new Cell(island.Dock.X + 1, island.Dock.Y)));
         map.Places["spawn"] = island.Spawn;

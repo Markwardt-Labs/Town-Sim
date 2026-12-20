@@ -405,11 +405,118 @@ internal static class MapStateExtensions
         public bool IsRoom => map is "tavern_room" or "home" || map.StartsWith("house_", StringComparison.Ordinal);
     }
 
+    extension(Ground ground)
+    {
+        /// <summary>Gets a value indicating whether it is rock cliff, the outdoor rock that blocks the way and is never thinner than two tiles.</summary>
+        public bool IsRockCliff => ground is Ground.Cliff or Ground.Crag or Ground.Bluff;
+
+        /// <summary>Gets a value indicating whether it is water, a drop, a wall or the void rather than ground a thin cliff would be given back to.</summary>
+        public bool IsHard => ground is Ground.Water or Ground.Void or Ground.Chasm or Ground.Lava or Ground.Wall or Ground.CaveWall or Ground.SandWall or Ground.Bulkhead or Ground.Spring or Ground.Onsen;
+    }
+
     extension(MapState map)
     {
         /// <summary>Gets a value indicating whether it has a size, a tile for every cell of it and nothing outside it.</summary>
         public bool IsWhole => map.Width > 0 && map.Height > 0 && map.Tiles.LongLength == (long)map.Width * map.Height
             && map.Objects.Keys.Concat(map.Soil.Keys).All(map.Holds);
+
+        /// <summary>Finds the rock cliff that is thinner than two tiles in either direction: every tile of cliff, crag or bluff belongs to a block of four, the map's edge counting as rock, and the tiles that fall short are given back, one round after another until none do, to the ground round them. The sea stacks off the headland are crosses a tile wide and are left as they are.</summary>
+        /// <returns>The tiles to change, by index, with the ground each is given back to.</returns>
+        public Dictionary<int, Ground> ThinRock()
+        {
+            Dictionary<int, Ground> given = [];
+            byte[] tiles = [.. map.Tiles];
+            HashSet<int> stacks = [];
+
+            bool Rock(int x, int y)
+                => x < 0 || y < 0 || x >= map.Width || y >= map.Height || ((Ground)tiles[(y * map.Width) + x]).IsRockCliff;
+
+            bool Real(int x, int y)
+                => x >= 0 && y >= 0 && x < map.Width && y < map.Height && ((Ground)tiles[(y * map.Width) + x]).IsRockCliff;
+
+            bool Edge(int x, int y)
+                => x < 0 || y < 0 || x >= map.Width || y >= map.Height;
+
+            for (int index = 0; index < tiles.Length; index++)
+            {
+                int x = index % map.Width;
+                int y = index / map.Width;
+
+                if (Real(x, y) && map.AreaAt(new Cell(x, y)) == "headland" && (Real(x, y - 1) || Edge(x, y - 1)) && (Real(x + 1, y) || Edge(x + 1, y)) && (Real(x, y + 1) || Edge(x, y + 1)) && (Real(x - 1, y) || Edge(x - 1, y))
+                    && !Real(x - 1, y - 1) && !Real(x + 1, y - 1) && !Real(x - 1, y + 1) && !Real(x + 1, y + 1))
+                {
+                    stacks.Add(index);
+
+                    foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(0, -1), (1, 0), (0, 1), (-1, 0)])
+                    {
+                        if (!Edge(x + dx, y + dy))
+                        {
+                            stacks.Add(((y + dy) * map.Width) + x + dx);
+                        }
+                    }
+                }
+            }
+
+            bool Rooted(int x, int y)
+                => (Rock(x, y - 1) && Rock(x + 1, y) && Rock(x + 1, y - 1)) || (Rock(x, y - 1) && Rock(x - 1, y) && Rock(x - 1, y - 1))
+                    || (Rock(x, y + 1) && Rock(x + 1, y) && Rock(x + 1, y + 1)) || (Rock(x, y + 1) && Rock(x - 1, y) && Rock(x - 1, y + 1));
+
+            while (true)
+            {
+                List<(int Index, Ground Ground)> round = [];
+
+                for (int index = 0; index < tiles.Length; index++)
+                {
+                    int x = index % map.Width;
+                    int y = index / map.Width;
+
+                    if (((Ground)tiles[index]).IsRockCliff && !stacks.Contains(index) && !Rooted(x, y))
+                    {
+                        List<Ground> around = [];
+
+                        for (int dy = -1; dy <= 1; dy++)
+                        {
+                            for (int dx = -1; dx <= 1; dx++)
+                            {
+                                if ((dx != 0 || dy != 0) && x + dx >= 0 && y + dy >= 0 && x + dx < map.Width && y + dy < map.Height && !((Ground)tiles[((y + dy) * map.Width) + x + dx]).IsRockCliff)
+                                {
+                                    around.Add((Ground)tiles[((y + dy) * map.Width) + x + dx]);
+                                }
+                            }
+                        }
+
+                        Ground[][] choices = [[.. around.Where(ground => !ground.IsHard && ground is not (Ground.Path or Ground.Bridge))], [.. around.Where(ground => !ground.IsHard)], [.. around]];
+                        Ground[] chosen = choices.First(choice => choice.Length > 0);
+                        round.Add((index, chosen.GroupBy(ground => ground).OrderByDescending(group => group.Count()).ThenBy(group => group.Key).First().Key));
+                    }
+                }
+
+                if (round.Count == 0)
+                {
+                    return given;
+                }
+
+                foreach ((int index, Ground ground) in round)
+                {
+                    tiles[index] = (byte)ground;
+                    given[index] = ground;
+                }
+            }
+        }
+
+        /// <summary>Gives the rock cliff that is thinner than two tiles back to the ground round it.</summary>
+        /// <returns>How many tiles were changed.</returns>
+        public int TrimThinRock()
+        {
+            Dictionary<int, Ground> given = map.ThinRock();
+
+            foreach ((int index, Ground ground) in given)
+            {
+                map.Tiles[index] = (byte)ground;
+            }
+
+            return given.Count;
+        }
 
         /// <summary>Copies the map with only some of its areas filled in, which is how a joined player is given the parts near them; the rest is void.</summary>
         /// <param name="areas">The identifiers of the areas to keep.</param>

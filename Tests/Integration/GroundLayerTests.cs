@@ -652,4 +652,143 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         Depth(-2, -2, 1, 1).ShouldBeLessThan(0);
         layer.Depth(new Vector2(-40, -40)).ShouldBeLessThan(0);
     }
+
+    /// <summary>For every one of the 256 sets of neighbours, each quarter of a tile of a patch, wall or cliff gets the one piece its two sides and its corner call for: a rounded corner when both sides are open, the open side's edge when one is, a nub when only the corner is, and nothing inside the patch, so that a closed side never has a rim and an open one always does.</summary>
+    [Test]
+    public void EveryNeighbourhoodHasAPieceForEachQuarter()
+    {
+        for (int joined = 0; joined < 256; joined++)
+        {
+            for (int quarter = 0; quarter < 4; quarter++)
+            {
+                bool first = (joined & (1 << (quarter * 2))) != 0;
+                bool second = (joined & (1 << (((quarter * 2) + 6) % 8))) != 0;
+                bool between = (joined & (1 << (((quarter * 2) + 7) % 8))) != 0;
+                string? expected = (first, second, between) switch
+                {
+                    (false, false, _) => "outer",
+                    (false, true, _) => "first",
+                    (true, false, _) => "second",
+                    (true, true, false) => "inner",
+                    _ => null,
+                };
+
+                layer.Piece(joined, quarter).ShouldBe(expected, $"mask {joined} quarter {quarter}");
+            }
+        }
+    }
+
+    /// <summary>Rock cliff shows a face only where it is two tiles wide over open ground, so a step one tile wide is a plain ledge and not a stub of wall.</summary>
+    [Test]
+    public void CliffFacesAreNeverStubs()
+    {
+        MapState map = Drawn(
+            "..........",
+            ".RRRR.....",
+            ".RRRR.....",
+            ".RRRRRR...",
+            ".RRRRRR...",
+            "....RRR...",
+            "....RRR...",
+            "..........");
+        layer.Show(map, Season.Spring, (0, 0));
+
+        layer.Faces(new Cell(1, 4), Ground.Cliff).ShouldBeTrue();
+        layer.Faces(new Cell(3, 4), Ground.Cliff).ShouldBeTrue();
+        layer.Faces(new Cell(1, 2), Ground.Cliff).ShouldBeFalse();
+        layer.Faces(new Cell(4, 6), Ground.Cliff).ShouldBeTrue();
+        layer.Faces(new Cell(6, 6), Ground.Cliff).ShouldBeTrue();
+        layer.Faces(new Cell(4, 3), Ground.Cliff).ShouldBeFalse();
+
+        MapState step = Drawn(
+            "..........",
+            ".RRR......",
+            ".RRR......",
+            ".RRRRRR...",
+            "..RRRRR...",
+            "..RRRRR...",
+            "..........");
+        layer.Show(step, Season.Spring, (0, 0));
+        layer.Faces(new Cell(1, 3), Ground.Cliff).ShouldBeFalse();
+        layer.Faces(new Cell(2, 3), Ground.Cliff).ShouldBeFalse();
+        layer.Faces(new Cell(2, 5), Ground.Cliff).ShouldBeTrue();
+    }
+
+    /// <summary>The shadow of a wall fades smoothly with distance, shorter at its end than beside it, with no jump between pixels or across the edge between two tiles, and falls only below and to the right of it.</summary>
+    [Test]
+    public void WallShadowsFadeWithoutSteps()
+    {
+        MapState map = Drawn(
+            "..........",
+            ".RRRR.....",
+            ".RRRR.....",
+            "..........",
+            "..........");
+        layer.Show(map, Season.Spring, (0, 0));
+        float Shade(int x, int y) => layer.Shadow(new Cell(x / 16, y / 16), x % 16, y % 16);
+
+        for (int y = 3 * 16; y < 5 * 16; y++)
+        {
+            for (int x = 0; x < 10 * 16; x++)
+            {
+                Shade(x, y).ShouldBeInRange(0, 0.5f);
+
+                if (x > 0)
+                {
+                    Math.Abs(Shade(x, y) - Shade(x - 1, y)).ShouldBeLessThan(0.17f, $"across at {x},{y}");
+                }
+
+                if (y > 3 * 16)
+                {
+                    Math.Abs(Shade(x, y) - Shade(x, y - 1)).ShouldBeLessThan(0.17f, $"down at {x},{y}");
+                }
+            }
+        }
+
+        Shade(2 * 16, 3 * 16).ShouldBeGreaterThan(0.25f);
+        Shade(2 * 16, (3 * 16) + 14).ShouldBeLessThan(0.05f);
+        Shade((5 * 16) + 1, (3 * 16) + 1).ShouldBeGreaterThan(0);
+        Shade((5 * 16) + 12, (3 * 16) + 1).ShouldBe(0);
+        Shade((1 * 16) - 12, (3 * 16) + 1).ShouldBe(0);
+        Shade(2 * 16, 0).ShouldBe(0);
+    }
+
+    /// <summary>Water that meets rock cliff runs square up to it, its bank straight along the cliff, while the bank beside open ground keeps its natural curve.</summary>
+    [Test]
+    public void WaterIsSquareAgainstCliffAndNaturalAgainstGround()
+    {
+        string[] rows = [.. Enumerable.Range(0, 9).Select(row => row is >= 2 and <= 6 ? "..~~~~~RRR.." : "............")];
+        MapState cliff = Drawn(rows);
+        MapState ground = Drawn([.. rows.Select(row => row.Replace('R', '.'))]);
+        float Edge(MapState map, int y)
+        {
+            layer.Show(map, Season.Spring, (0, 0));
+            return Enumerable.Range(0, 16).Min(down => layer.Depth(new Vector2((6 * 16) + 15.5f, (y * 16) + down + 0.5f)));
+        }
+
+        Edge(cliff, 4).ShouldBeGreaterThan(40);
+        Edge(cliff, 3).ShouldBeGreaterThan(40);
+        Edge(ground, 4).ShouldBeLessThan(8);
+        Edge(ground, 3).ShouldBeLessThan(8);
+
+        MapState corner = Drawn([.. rows.Select((row, y) => y == 2 ? "..~~~~~....." : row)]);
+        layer.Show(corner, Season.Spring, (0, 0));
+        layer.Depth(new Vector2((6 * 16) + 15.5f, (3 * 16) + 8.5f)).ShouldBeGreaterThan(8);
+        layer.Depth(new Vector2((6 * 16) + 8.5f, (2 * 16) + 0.5f)).ShouldBeLessThan(0);
+    }
+
+    private MapState Drawn(params string[] rows)
+    {
+        MapState map = new() { Id = "overworld", Width = rows[0].Length, Height = rows.Length, Tiles = new byte[rows[0].Length * rows.Length] };
+
+        for (int y = 0; y < rows.Length; y++)
+        {
+            for (int x = 0; x < rows[y].Length; x++)
+            {
+                map.Tiles[(y * map.Width) + x] = (byte)(rows[y][x] switch { 'R' => Ground.Cliff, '~' => Ground.Water, _ => Ground.Grass });
+            }
+        }
+
+        return map;
+    }
 }

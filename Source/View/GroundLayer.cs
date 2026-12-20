@@ -33,6 +33,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     // The layer of every tile's ground, read once for a drawing since each is asked for by all the tiles round it, and empty at other times.
     private int[] ranked = [];
     private readonly List<Cell> glints = [];
+
+    // The shadows that walls cast on a tile, painted once for each set of walls round it.
+    private readonly Dictionary<int, ImageTexture> shadows = [];
     // How many tiles of open water lie between each tile and dry ground, out of doors.
     private int[] fathoms = [];
 
@@ -682,7 +685,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Underlie(cell, grass);
 
                     // Only a tile at the rim of a pool shows any ground beside it.
-                    if (Joined(cell, beside => Wet(beside, ground)) != 255)
+                    if (Joined(cell, beside => Squared(cell, beside, ground)) != 255)
                     {
                         Spread(cell, ground);
                     }
@@ -950,21 +953,21 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Vent => "vent" + water,
             Ground.Ash => "ash" + (hash < 20 ? 1 : 0),
             // A cliff seen from the ground below it shows its face.
-            Ground.Crag => map.GroundAt(new Cell(x, y + 1)) is Ground.Crag or Ground.Void ? "crag" : Face("crag_face", cell),
+            Ground.Crag => Faces(cell, Ground.Crag) ? Face("crag_face", cell) : "crag",
             Ground.Lava => "lava" + ((Skin(x, y) * 2) + ((hash + water) % 2)),
             Ground.Basalt => "basalt" + (hash % 2),
             // The second cut, in flower or with dead heather standing out of the snow, is strewn thinly and unevenly.
             Ground.Heath => (Snowy(cell) ? "heath_snow" : "heath") + (Scramble(x, y) % 6 == 0 ? 1 : 0),
             Ground.Shingle => "shingle" + (hash % 2),
             // A sea cliff seen from the ground below it shows its face. Its crown comes in three cuts, the one the birds have streaked strewn thinly so that the streaks show no lattice.
-            Ground.Cliff when Seen(new Cell(x, y + 1)) is Ground.Cliff or Ground.Void => Scramble(x, y) % 11 == 0 ? "cliff2" : Scramble(x, y) % 2 == 0 ? "cliff1" : "cliff",
+            Ground.Cliff when !Faces(cell, Ground.Cliff) => Scramble(x, y) % 11 == 0 ? "cliff2" : Scramble(x, y) % 2 == 0 ? "cliff1" : "cliff",
             Ground.Cliff => Face("cliff_face", cell),
             Ground.Brine => "brine" + (hash < 20 ? 1 : 0),
             // Snow lies thick round the steaming hollow in winter.
             Ground.Tuff => (season == Season.Winter ? "tuff_snow" : "tuff") + (hash % 2),
             Ground.Onsen => "onsen" + water,
             // The bluff seen from the floor below it shows its face.
-            Ground.Bluff => map.GroundAt(new Cell(x, y + 1)) is Ground.Bluff or Ground.Void ? "bluff" : Face("bluff_face", cell),
+            Ground.Bluff => Faces(cell, Ground.Bluff) ? Face("bluff_face", cell) : "bluff",
             Ground.Water => (Scramble(x, y) % 100 < 18 ? "water_crest" : "water") + water,
             Ground.Stone => Cut("stone_floor", cell),
             Ground.Floor => Cut("wood_floor", cell),
@@ -989,6 +992,16 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             _ => "",
         };
     }
+
+    /// <summary>Tells whether a tile of rock shows the face of its wall: it stands over open ground, and so do the tiles of the same rock on one side of it at least, since a face a single tile wide would be a stub jutting from a step, which is drawn as a plain ledge.</summary>
+    /// <param name="cell">The tile of rock.</param>
+    /// <param name="rock">The rock it is.</param>
+    /// <returns>True when its face is shown.</returns>
+    internal bool Faces(Cell cell, Ground rock)
+        => Standing(cell, rock) && (Standing(new Cell(cell.X - 1, cell.Y), rock) || Standing(new Cell(cell.X + 1, cell.Y), rock));
+
+    private bool Standing(Cell cell, Ground rock)
+        => Seen(cell) == rock && Seen(new Cell(cell.X, cell.Y + 1)) != rock && Seen(new Cell(cell.X, cell.Y + 1)) != Ground.Void;
 
     // The upper floors of the Undervault are brass, the middle ones gone to copper and the deep ones cold steel.
     private string Plates(MapState shown)
@@ -1121,11 +1134,15 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private bool Wet(Cell cell, Ground liquid)
         => !map!.Contains(cell) || Seen(cell) == liquid || Seen(cell) == Ground.Bridge;
 
+    // A tile of liquid carries on under the rock cliff beside it, so that its bank runs square up to the rock instead of curving away from it.
+    private bool Squared(Cell cell, Cell beside, Ground liquid)
+        => Wet(beside, liquid) || (Liquid(Seen(cell)) && Seen(beside).IsRockCliff);
+
     // The ground past the bank of a tile of liquid, laid on each quarter of it that the curve of the bank may uncover.
     private void Underlie(Cell cell, Color grass)
     {
         Ground liquid = Seen(cell);
-        int joined = Joined(cell, beside => Wet(beside, liquid));
+        int joined = Joined(cell, beside => Squared(cell, beside, liquid));
 
         for (int quarter = 0; quarter < quarters.Length; quarter++)
         {
@@ -1218,7 +1235,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         for (int bit = 0; bit < 9; bit++)
         {
-            wet |= Wet(new Cell(cell.X + (bit % 3) - 1, cell.Y + (bit / 3) - 1), liquid) ? 1 << bit : 0;
+            wet |= Squared(cell, new Cell(cell.X + (bit % 3) - 1, cell.Y + (bit / 3) - 1), liquid) ? 1 << bit : 0;
         }
 
         if (wet == 511)
@@ -1550,6 +1567,46 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private bool Casts(Ground ground)
         => ground is Ground.Wall or Ground.CaveWall or Ground.Crag or Ground.Cliff or Ground.Bluff or Ground.SandWall or Ground.Bulkhead;
 
+    /// <summary>Gets how dark the shadow of the walls and cliffs round a tile is at one of its pixels. The light comes from the top left, so a wall shades the floor below it and to its right, fading with its distance over six pixels down and four across, and rounding off where the wall ends.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <param name="x">The pixel column, from 0 to 15.</param>
+    /// <param name="y">The pixel row, from 0 to 15.</param>
+    /// <returns>The opacity of the shade, from 0 to 1.</returns>
+    internal float Shadow(Cell cell, int x, int y)
+        => Casters(cell) is int mask and > 0 ? Shadow(mask, x, y) : 0;
+
+    // Which of the walls to the north, north east, west and north west of a tile cast a shadow on it.
+    private int Casters(Cell cell)
+        => Joined(cell, beside => Casts(Seen(beside))) & 0b1100_0011;
+
+    private float Shadow(int casters, int x, int y)
+    {
+        float most = 0;
+
+        foreach ((int bit, int left, int top) in (ReadOnlySpan<(int, int, int)>)[(0, 0, -16), (1, 16, -16), (6, -16, 0), (7, -16, -16)])
+        {
+            if ((casters & (1 << bit)) == 0)
+            {
+                continue;
+            }
+
+            float at = x + 0.5f;
+            float row = y + 0.5f;
+            float beyond = at < left ? (left - at) / 4 : at > left + 16 ? (at - left - 16) / 4 : 0;
+            float down = row > top + 16 ? row - top - 16 : 0;
+
+            if (row < top)
+            {
+                continue;
+            }
+
+            float reach = MathF.Sqrt((beyond * beyond) + ((down / 6) * (down / 6)));
+            most = MathF.Max(most, reach >= 1 ? 0 : 0.4f * (1 - reach) * (1 - reach));
+        }
+
+        return most;
+    }
+
     // Walls and cliffs shade the floor below them and, a little, the floor to their right, since the light comes from the top left.
     private void Shade(Cell cell, Ground ground)
     {
@@ -1558,15 +1615,29 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             return;
         }
 
-        if (Casts(Seen(new Cell(cell.X, cell.Y - 1))))
+        int casters = Casters(cell);
+
+        if (casters == 0)
         {
-            Tile("wallshade_n", cell, Colors.White);
+            return;
         }
 
-        if (Casts(Seen(new Cell(cell.X - 1, cell.Y))))
+        if (!shadows.TryGetValue(casters, out ImageTexture? shadow))
         {
-            Tile("wallshade_w", cell, Colors.White);
+            using Image picture = Image.CreateEmpty(16, 16, false, Image.Format.Rgba8);
+
+            for (int y = 0; y < 16; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    picture.SetPixel(x, y, new Color(28 / 255f, 16 / 255f, 48 / 255f, Shadow(casters, x, y)));
+                }
+            }
+
+            shadows[casters] = shadow = ImageTexture.CreateFromImage(picture);
         }
+
+        DrawTexture(shadow, new Vector2(cell.X * 16, cell.Y * 16));
     }
 
     // The walls of a room end in skirting above the floor and are capped by a rail along the top.

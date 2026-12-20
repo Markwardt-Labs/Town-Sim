@@ -33,6 +33,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
         Lead(growing);
         Wear(growing);
         Clean(growing);
+        growing.Map.TrimThinRock();
         Stand(growing);
         Sow(growing);
         Unplug(growing);
