@@ -24,7 +24,7 @@ internal sealed class SunpetalTests(Node testScene) : TestClass(testScene)
     {
         game.Run(0.2f);
         player.Petals.ShouldBeEmpty();
-        int energy = player.MaxEnergy;
+        int fullness = player.MaxFullness;
         int health = player.MaxHealth;
 
         player.Relationship("rowan").Points = 2000;
@@ -33,7 +33,7 @@ internal sealed class SunpetalTests(Node testScene) : TestClass(testScene)
         game.Run(0.3f);
 
         player.Petals.ShouldBe(["kinship"]);
-        player.MaxEnergy.ShouldBe(energy + 12);
+        player.MaxFullness.ShouldBe(fullness + 50);
         player.MaxHealth.ShouldBe(health + 5);
         game.Messages.Count(message => message.StartsWith("A sunpetal", StringComparison.Ordinal)).ShouldBe(1);
     }

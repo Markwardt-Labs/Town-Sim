@@ -21,7 +21,7 @@ internal enum ItemKind
     /// <summary>A caught fish.</summary>
     Fish,
 
-    /// <summary>Something that restores energy or health.</summary>
+    /// <summary>Something that fills the stomach or restores health.</summary>
     Food,
 
     /// <summary>An object that can be placed in the world.</summary>

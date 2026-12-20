@@ -40,9 +40,6 @@ internal sealed class Sky(IWonders wonders) : ISky
     private readonly int mostLying = 6;
     private readonly int fallen = 5;
     private readonly int leftByDawn = 3;
-    private readonly int auroraEnergy = 20;
-    private readonly int ringEnergy = 10;
-    private readonly int moonEnergy = 25;
     private readonly int moonHealth = 10;
 
     /// <inheritdoc />
@@ -134,7 +131,7 @@ internal sealed class Sky(IWonders wonders) : ISky
             {
                 foreach (PlayerState player in context.Active.Where(player => player.Ring == "star_ring"))
                 {
-                    player.Energy = Math.Min(player.MaxEnergy, player.Energy + ringEnergy);
+                    player.Feed(BuffKind.Vigor, 1, state.Phase.Ends, state.Minutes);
                 }
 
                 Moonrise(context);
@@ -149,7 +146,7 @@ internal sealed class Sky(IWonders wonders) : ISky
         foreach (PlayerState player in context.Active.Where(player => player.AuroraDay != world.Day && !state.Maps[player.Map].IsIndoors))
         {
             player.AuroraDay = world.Day;
-            player.Energy = Math.Min(player.MaxEnergy, player.Energy + auroraEnergy);
+            player.Feed(BuffKind.Vigor, 1, state.Phase.Ends, state.Minutes);
             context.Toast(player.Id, "The northern lights wash over you, and you feel rested.");
         }
     }
@@ -182,7 +179,6 @@ internal sealed class Sky(IWonders wonders) : ISky
         if (context.State.Phase == DayPhase.Evening && context.State.World.Moon == MoonPhase.Full && player.MoonDay != day)
         {
             player.MoonDay = day;
-            player.Energy = Math.Min(player.MaxEnergy, player.Energy + moonEnergy);
             player.Health = Math.Min(player.MaxHealth, player.Health + moonHealth);
             context.Effect("fairy", map.Id, player.X, player.Y - 1);
             context.Sound("chime", map.Id, player.X, player.Y);

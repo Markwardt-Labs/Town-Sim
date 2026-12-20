@@ -85,23 +85,24 @@ internal sealed class SeatingTests(Node testScene) : TestClass(testScene)
     public void ASitRestsOnceInEachPartOfTheDay()
     {
         Place("log_stool");
-        player.Energy = 50;
+        player.Health = 50;
         game.Send(player, CommandKind.Interact, seat);
         game.Run(4);
-        player.Energy.ShouldBe(50);
+        player.Health.ShouldBe(50);
         game.Run(2);
-        player.Energy.ShouldBe(70);
-        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "mend" && happened.Value == 20);
+        player.Health.ShouldBe(60);
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "mend" && happened.Value == 10);
 
         game.Run(10);
         game.Send(player, CommandKind.Use, seat);
         game.Send(player, CommandKind.Interact, seat);
         game.Run(10);
-        player.Energy.ShouldBe(70);
+        player.Health.ShouldBe(60);
 
         game.State.Phase = DayPhase.Afternoon;
         game.Run(0.2f);
-        player.Energy.ShouldBe(90);
+        player.Health.ShouldBe(70);
+        player.Fullness.ShouldBe(player.MaxFullness);
     }
 
     /// <summary>A rested farmer uses up no rest, and a blow knocks a sitter out of their seat.</summary>
@@ -130,7 +131,7 @@ internal sealed class SeatingTests(Node testScene) : TestClass(testScene)
         slime.Health.ShouldBe(health - 7);
         game.Context.Events.ShouldContain(happened => happened.Text == "damage" && happened.Value == 7);
 
-        player.Energy = player.MaxEnergy - 5;
+        player.Fullness = player.MaxFullness - 5;
         player.Inventory[11] = new ItemStack { Item = "bread", Count = 2 };
         game.Send(player, CommandKind.Eat, number: 11);
         game.Context.Events.ShouldContain(happened => happened.Text == "mend" && happened.Value == 5);

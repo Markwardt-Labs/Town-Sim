@@ -39,8 +39,8 @@ internal sealed class Quarry(ISkills skills, ILibrary library) : IQuarry
         {
             context.Effect("glitter", map.Id, x, y - 0.3f);
             string ore = rock.Item switch { "ore_crystal" => "crystal", "ore_obsidian" => "obsidian", "ore_opal" => "fire_opal", "ore_lodestone" => "lodestone", "ore_skystone" => "skystone", "ore_moonstone" => "moonstone", "ore_sulphur" => "sulfur", "ore_saltcrust" => "mineral_salts", _ => rock.Item[4..] + "_ore" };
-            bool keen = player?.ActiveBuff(context.State.Minutes) == BuffKind.Miner;
-            int extra = (keen ? 1 : 0) + (player is not null && skills.Lucky(context, player, SkillKind.Mining, 3) ? 1 : 0)
+            int keen = player?.Keenness(context.State.Minutes) ?? 0;
+            int extra = keen + (player is not null && skills.Lucky(context, player, SkillKind.Mining, 3) ? 1 : 0)
                 + (player?.ActiveBrew(context.State.Minutes) == BrewKind.Fortune ? 1 : 0)
                 + (player?.Perks.Contains("miner") == true ? 1 : 0) + (context.State.World.Boons.Contains("delver") ? 1 : 0)
                 + (guided ? 1 : 0) + gleam + (context.State.World.Works.Contains("drill") ? 1 : 0)

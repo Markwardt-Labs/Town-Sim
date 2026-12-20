@@ -7328,7 +7328,7 @@ static partial class Art
             "..............",
         ];
         Item("health_potion", With(('1', "ff8c84"), ('2', "e43444"), ('3', "9c1c40"), ('X', "e8f4f8")), potion);
-        Item("energy_tonic",
+        Item("vigor_tonic",
             With(('1', "d8fc78"), ('2', "7cd034"), ('3', "3c8c30")),
             "......ll......",
             "......WL......",
@@ -14897,7 +14897,7 @@ static partial class Art
 
     private static void Spreads()
     {
-        foreach (string dish in (string[])["bread", "salt_cod", "pickled_limes", "honey_linctus", "fever_tea", "captains_grog", "plum_duff", "bog_tea", "marsh_cordial", "healing_tea", "coconut_rice", "ash_peppers", "hotground_hash", "spiced_cider", "cinder_chili", "pine_nut_brittle", "trapper_stew", "pickled_smelt", "ice_hole_stew", "winter_broth", "frostberry_cordial", "snowdrift_elixir", "honey_mead", "bee_bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "energy_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea", "trail_mix", "lettuce_wrap", "asparagus_soup", "raspberry_fool", "broccoli_bake", "poached_pear", "fig_tart", "maple_custard", "cheese_souffle", "nettle_soup", "berry_compote", "mint_tea", "forager_plate", "mushroom_skewers", "elderflower_cordial", "rosehip_syrup", "spruce_tea", "lavender_shortbread", "pansy_salad", "sunflower_loaf", "jam_roll", "apricot_turnover", "cloudberry_crepes", "honey_cake", "coconut_macaroon", "coconut_curry", "potato_salad", "egg_sandwich", "ploughmans_plate", "truffle_fries", "garlic_snails", "mushroom_broth", "roe_rolls", "salmon_toast", "sky_sorbet", "ember_stew", "silver_bake", "skyberry_tart", "cloud_broth", "gourd_soup", "glimmer_tart", "loach_fry", "tench_pie", "herbed_chub", "sprout_gratin", "hazel_trout", "catfish_gumbo", "salmon_bake", "pickled_mackerel", "flounder_fillets", "glazed_eel", "octopus_salad", "glowcap_soup", "glowcap_risotto", "myrtle_posset", "cauliflower_gratin", "plum_crumble", "jewel_salad", "olive_focaccia", "honeyed_porridge", "goat_custard", "yak_toastie", "grape_plate", "cream_soup"])
+        foreach (string dish in (string[])["bread", "salt_cod", "pickled_limes", "honey_linctus", "fever_tea", "captains_grog", "plum_duff", "bog_tea", "marsh_cordial", "healing_tea", "coconut_rice", "ash_peppers", "hotground_hash", "spiced_cider", "cinder_chili", "pine_nut_brittle", "trapper_stew", "pickled_smelt", "ice_hole_stew", "winter_broth", "frostberry_cordial", "snowdrift_elixir", "honey_mead", "bee_bread", "mushroom_soup", "fish_stew", "berry_tart", "salad", "pumpkin_pie", "health_potion", "vigor_tonic", "omelet", "pancakes", "pizza", "fish_taco", "fruit_salad", "lotus_dumplings", "cloudberry_cream", "cattail_fritters", "cress_sandwich", "clifftop_omelet", "hot_pot", "chowder", "cranberry_sauce", "stuffed_pepper", "cheesecake", "ratatouille", "mushroom_risotto", "seafood_paella", "blueberry_muffin", "beet_salad", "melon_sorbet", "green_tea", "lemonade", "lemon_tart", "bruschetta", "garlic_bread", "carrot_cake", "borscht", "kale_soup", "grilled_char", "lobster_dinner", "mussel_soup", "oyster_stew", "maple_candy", "cactus_salad", "sunfruit_tart", "banana_bread", "pineapple_smoothie", "pineapple_rice", "frostberry_pie", "smelt_fry", "burbot_chowder", "winter_tonic", "kelp_broth", "urchin_roll", "ship_biscuit", "samphire_salad", "cod_stew", "onsen_egg", "steamed_bun", "yuzu_tea", "coffee_cup", "rice_pudding", "truffle_pasta", "cheese_salad", "deviled_eggs", "nest_noodles", "oat_cookies", "cornbread", "rye_bread", "poppy_cake", "rice_cakes", "yam_pie", "cucumber_sandwich", "leek_tart", "zucchini_bread", "turnip_stew", "strawberry_shortcake", "radish_slaw", "glazed_roots", "cabbage_rolls", "sushi", "caviar_toast", "hearth_pie", "jelly_pudding", "pumpkin_candy", "marshmallow", "toasted_marshmallow", "roast_corn", "baked_potato", "mushroom_skewer", "baked_apple", "spit_trout", "roast_hazelnuts", "snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "watercress_soup", "chestnut_dumplings", "frittata", "butter_tea", "trail_mix", "lettuce_wrap", "asparagus_soup", "raspberry_fool", "broccoli_bake", "poached_pear", "fig_tart", "maple_custard", "cheese_souffle", "nettle_soup", "berry_compote", "mint_tea", "forager_plate", "mushroom_skewers", "elderflower_cordial", "rosehip_syrup", "spruce_tea", "lavender_shortbread", "pansy_salad", "sunflower_loaf", "jam_roll", "apricot_turnover", "cloudberry_crepes", "honey_cake", "coconut_macaroon", "coconut_curry", "potato_salad", "egg_sandwich", "ploughmans_plate", "truffle_fries", "garlic_snails", "mushroom_broth", "roe_rolls", "salmon_toast", "sky_sorbet", "ember_stew", "silver_bake", "skyberry_tart", "cloud_broth", "gourd_soup", "glimmer_tart", "loach_fry", "tench_pie", "herbed_chub", "sprout_gratin", "hazel_trout", "catfish_gumbo", "salmon_bake", "pickled_mackerel", "flounder_fillets", "glazed_eel", "octopus_salad", "glowcap_soup", "glowcap_risotto", "myrtle_posset", "cauliflower_gratin", "plum_crumble", "jewel_salad", "olive_focaccia", "honeyed_porridge", "goat_custard", "yak_toastie", "grape_plate", "cream_soup"])
         {
             Canvas picture = Made($"item_{dish}");
             Canvas small = New(10, 10);
@@ -26269,9 +26269,9 @@ static partial class Art
             Add("ui_moon_" + phase, MoonAt(phase));
         }
 
-        Add("ui_energy", Bolt());
-        Add("ui_energy_warn", Bolt("f8d838", "fff4a0"));
-        Add("ui_energy_low", Bolt("e8402c", "ffb4a4"));
+        Add("ui_hunger", Drumstick());
+        Add("ui_hunger_warn", Drumstick("f8d838", "fff4a0"));
+        Add("ui_hunger_low", Drumstick("e8402c", "ffb4a4"));
         Add("ui_fern", Fern());
         Add("ui_cork", Cork());
         Add("ui_note", Note());
@@ -26411,11 +26411,13 @@ static partial class Art
         return c;
     }
 
-    private static Canvas Bolt(string body = "f8d838", string spark = "fff4a0")
+    private static Canvas Drumstick(string meat = "d8803c", string shine = "ffd49c")
     {
         Canvas c = New(10, 10);
-        c.Poly(body, (6, 1), (2, 5), (4, 5), (3, 9), (8, 4), (5, 4), (7, 1));
-        return c.Outline().Px(4, 4, spark).Px(5, 2, spark);
+        c.Ellipse(4, 4, 3.4f, 3f, meat);
+        c.Line(6, 6, 8, 8, "f4ecd8");
+        c.Px(8, 7, "f4ecd8").Px(7, 8, "f4ecd8");
+        return c.Outline().Px(3, 3, shine).Px(4, 2, shine);
     }
 
     // An arching frond that curls over at its tip, with a pair of two pixel thick leaflets at every step of the stem, longest at the middle and tapering to both ends.

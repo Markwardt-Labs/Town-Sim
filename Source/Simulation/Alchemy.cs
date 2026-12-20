@@ -61,7 +61,7 @@ internal sealed class Alchemy : IAlchemy
     // Parts of the day a mix boils for.
     private readonly int boil = 1;
 
-    private readonly int sip = 40;
+    private readonly int sip = 15;
 
     private readonly int spans = 3;
 
@@ -230,7 +230,7 @@ internal sealed class Alchemy : IAlchemy
         // Nothing but sleep follows the evening, so the cordial's dose is given then and there.
         if (drunk.Effect == BrewKind.Wellspring && phase == DayPhase.Evening)
         {
-            player.Energy = Math.Min(player.MaxEnergy, player.Energy + sip);
+            player.Health = Math.Min(player.MaxHealth, player.Health + sip);
         }
 
         context.Toast(player.Id, drunk.Description);
@@ -255,7 +255,7 @@ internal sealed class Alchemy : IAlchemy
             if (player.BrewSip < context.State.Minutes && context.State.Minutes < player.BrewUntil)
             {
                 player.BrewSip = (int)context.State.Minutes;
-                player.Energy = Math.Min(player.MaxEnergy, player.Energy + sip);
+                player.Health = Math.Min(player.MaxHealth, player.Health + sip);
             }
         }
     }

@@ -5,7 +5,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 {
     private readonly List<SlotButton> slots = [];
     private readonly TextureRect healthIcon = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect, MouseFilter = MouseFilterEnum.Ignore };
-    private readonly TextureRect energyIcon = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect, MouseFilter = MouseFilterEnum.Ignore };
+    private readonly TextureRect hungerIcon = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect, MouseFilter = MouseFilterEnum.Ignore };
     private readonly List<(Label Label, float Left, float Width, bool Said)> toasts = [];
     private readonly List<string> unsent = [];
     private readonly List<(Label Label, float Left)> notices = [];
@@ -179,9 +179,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         vitals.MouseFilter = MouseFilterEnum.Ignore;
         vitals.GrowHorizontal = GrowDirection.Both;
         healthIcon.CustomMinimumSize = new Vector2(16, 20);
-        energyIcon.CustomMinimumSize = new Vector2(20, 20);
+        hungerIcon.CustomMinimumSize = new Vector2(20, 20);
         vitals.AddChild(healthIcon);
-        vitals.AddChild(energyIcon);
+        vitals.AddChild(hungerIcon);
         Pin(vitals, 0.5f, 1, new Vector2(0, -52), new Vector2(0, 20));
 
         string marker = InputMap.ActionGetEvents("tile_marker").OfType<InputEventKey>().Select(press => OS.GetKeycodeString(press.PhysicalKeycode)).FirstOrDefault() ?? "";
@@ -519,10 +519,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
 
         healthIcon.Texture = Vital(self.Health, self.MaxHealth, "ui_health");
-        energyIcon.Texture = Vital(self.Energy, self.MaxEnergy, "ui_energy");
+        hungerIcon.Texture = self.Hunger switch { Hunger.Starving => services.Art.Get("ui_hunger_low"), Hunger.Hungry => services.Art.Get("ui_hunger_warn"), _ => self.ActiveBuffs(state.Minutes).Any() ? services.Art.Get("ui_hunger") : null };
         healthIcon.Visible = healthIcon.Texture is not null;
-        energyIcon.Visible = energyIcon.Texture is not null;
-        vitals.Visible = (healthIcon.Visible || energyIcon.Visible) && !Covered;
+        hungerIcon.Visible = hungerIcon.Texture is not null;
+        vitals.Visible = (healthIcon.Visible || hungerIcon.Visible) && !Covered;
         markerKey.Visible = Aiming && !Covered;
         string timing = self.Dash is { } run ? $"{(run.Next == run.Flags.Count - 1 ? "Back to the post" : $"Flag {run.Next + 1} of {run.Flags.Count - 1}")}   {self.DashSeconds:0.0}s   Gold {run.Gold:0.0}s"
             : self.Map == "arena" ? Bout(state)

@@ -55,12 +55,12 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         game.State.AreaOf(player).ShouldBe("volcano");
     }
 
-    /// <summary>The watering can turns lava beside the farmer into stone that can be walked, at the cost of energy.</summary>
+    /// <summary>The watering can turns lava beside the farmer into stone that can be walked, at the cost of fullness.</summary>
     [Test]
     public void TheCanQuenchesLava()
     {
         PlayerState player = Ready("watering_can");
-        int energy = player.Energy;
+        int fullness = player.Fullness;
         Mountain.GroundAt(Shore).ShouldBe(Ground.Lava);
         Mountain.IsBlocked(Shore).ShouldBeTrue();
 
@@ -69,7 +69,7 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
         Mountain.GroundAt(Shore).ShouldBe(Ground.Basalt);
         Mountain.IsBlocked(Shore).ShouldBeFalse();
         Mountain.GroundAt(new Cell(Shore.X + 1, Shore.Y)).ShouldBe(Ground.Lava);
-        player.Energy.ShouldBe(energy - 2 - 4);
+        player.Fullness.ShouldBe(fullness - 4 - 16);
         game.World.Total("quenched").ShouldBe(1);
         game.Context.ChangedCells.ShouldContain((Mountain.Id, Mountain.Index(Shore)));
     }
@@ -96,28 +96,25 @@ internal sealed class VolcanoTests(Node testScene) : TestClass(testScene)
     {
         PlayerState player = Ready("watering_can");
         player.Ring = "fire_opal_ring";
-        int energy = player.Energy;
+        int fullness = player.Fullness;
 
         game.Use(player, Shore);
 
         Mountain.GroundAt(Shore).ShouldBe(Ground.Basalt);
-        player.Energy.ShouldBe(energy - 2);
+        player.Fullness.ShouldBe(fullness - 4);
     }
 
-    /// <summary>A farmer too tired quenches only as far as their strength goes.</summary>
+    /// <summary>An empty stomach does not stop the quenching, and each tile takes its share down to nothing.</summary>
     [Test]
-    public void QuenchingStopsWhenSpent()
+    public void QuenchingEmptiesTheStomachButNeverRefuses()
     {
         PlayerState player = Ready("watering_can_3");
-        player.Energy = 9;
+        player.Fullness = 30;
 
         game.Use(player, Shore);
 
-        Mountain.GroundAt(Shore).ShouldBe(Ground.Basalt);
-        Mountain.GroundAt(new Cell(Shore.X + 1, Shore.Y)).ShouldBe(Ground.Basalt);
-        Mountain.GroundAt(new Cell(Shore.X + 2, Shore.Y)).ShouldBe(Ground.Lava);
-        player.Energy.ShouldBe(0);
-        game.Messages.ShouldContain("You are too tired to quench any more lava. Eat something.");
+        Enumerable.Range(Shore.X, 3).ShouldAllBe(column => Mountain.GroundAt(new Cell(column, Shore.Y)) == Ground.Basalt);
+        player.Fullness.ShouldBe(0);
     }
 
     /// <summary>The host quenches nothing out of reach, without a can in hand, or for one who is down or busy elsewhere.</summary>

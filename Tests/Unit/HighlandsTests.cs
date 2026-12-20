@@ -72,21 +72,19 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
         Weary();
         Bathe();
 
-        player.Energy.ShouldBe(player.MaxEnergy);
         player.Health.ShouldBe(player.MaxHealth);
         player.Bathed.ShouldBe(game.World.Day);
 
         Weary();
         Bathe();
 
-        player.Energy.ShouldBe(3);
         player.Health.ShouldBe(4);
         game.Messages.ShouldContain("You have soaked long enough for one day.");
 
         game.World.Day++;
         Bathe();
 
-        player.Energy.ShouldBe(player.MaxEnergy);
+        player.Health.ShouldBe(player.MaxHealth);
     }
 
     /// <summary>Each player has their own soak.</summary>
@@ -95,12 +93,12 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
     {
         Bathe();
         PlayerState friend = game.Simulation.Join("Bo");
-        friend.Energy = 5;
+        friend.Health = 5;
         game.Stand(friend, new Cell(pool.X, pool.Y + 1), "highlands");
 
         game.Send(friend, CommandKind.Interact, pool);
 
-        friend.Energy.ShouldBe(friend.MaxEnergy);
+        friend.Health.ShouldBe(friend.MaxHealth);
     }
 
     /// <summary>Alpine forage, rocks and ore come up overnight, within their limits.</summary>
@@ -203,7 +201,6 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
 
     private void Weary()
     {
-        player.Energy = 3;
         player.Health = 4;
     }
 

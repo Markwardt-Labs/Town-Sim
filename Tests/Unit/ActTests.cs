@@ -22,8 +22,8 @@ internal sealed class ActTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EatingIsAnActThatEnds()
     {
-        string food = game.Services.Catalog.Items.Values.First(item => item.IsEdible && item.Energy > 0 && item.Buff == BuffKind.None && item.Kind == ItemKind.Food).Id;
-        player.Energy = 10;
+        string food = game.Services.Catalog.Items.Values.First(item => item.IsEdible && item.Fill > 0 && item.Buff == BuffKind.None && item.Kind == ItemKind.Food).Id;
+        player.Fullness = 10;
         game.Hold(player, food);
 
         game.Send(player, CommandKind.Use, plot);

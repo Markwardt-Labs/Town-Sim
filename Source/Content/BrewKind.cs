@@ -12,7 +12,7 @@ internal enum BrewKind
     /// <summary>Hurts are lighter.</summary>
     Stoneskin,
 
-    /// <summary>Energy trickles back.</summary>
+    /// <summary>Health trickles back.</summary>
     Wellspring,
 
     /// <summary>Swimming under the sea is almost as quick as walking.</summary>

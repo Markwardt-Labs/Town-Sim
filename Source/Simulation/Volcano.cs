@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>The volcano off Gull Isle: quenching its lava, and what a night brings to it.</summary>
 internal interface IVolcano
 {
-    /// <summary>Turns the lava in a row of tiles into basalt, for as long as the farmer has the energy for it.</summary>
+    /// <summary>Turns the lava in a row of tiles into basalt, at a cost in fullness for each.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who holds the watering can.</param>
     /// <param name="map">The map they are on.</param>
@@ -22,23 +22,17 @@ internal interface IVolcano
 /// <inheritdoc />
 internal sealed class Volcano(ICombat combat) : IVolcano
 {
-    private readonly int effort = 4;
+    private readonly int effort = 16;
 
     /// <inheritdoc />
     public void Quench(ISimContext context, PlayerState player, MapState map, IReadOnlyList<Cell> row)
     {
-        int cost = player.Ring == "fire_opal_ring" ? 0 : player.ActiveBrew(context.State.Minutes) == BrewKind.Coldfire ? 1 : effort;
+        int cost = player.Ring == "fire_opal_ring" ? 0 : player.ActiveBrew(context.State.Minutes) == BrewKind.Coldfire ? 4 : effort;
         int cooled = 0;
 
         foreach (Cell cell in row.Where(cell => map.GroundAt(cell) == Ground.Lava))
         {
-            if (player.Energy < cost)
-            {
-                context.Toast(player.Id, "You are too tired to quench any more lava. Eat something.");
-                break;
-            }
-
-            player.Energy -= cost;
+            player.Burn(cost, context.State.Minutes);
             map.SetGround(cell, Ground.Basalt);
             context.Touch(map, cell);
             context.Effect("steam", map.Id, cell.X + 0.5f, cell.Y + 0.5f);

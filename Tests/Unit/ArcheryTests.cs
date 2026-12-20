@@ -92,8 +92,7 @@ internal sealed class ArcheryTests(Node testScene) : TestClass(testScene)
     {
         player.Practice[SkillKind.Combat] = 750;
         player.Ring = "ruby_ring";
-        player.Buff = BuffKind.Might;
-        player.BuffUntil = 2000;
+        player.Feed(BuffKind.Might, 1, 2000, 0);
         player.Perks.Add("fighter");
 
         game.Send(player, CommandKind.Use, new Cell(here.X + 5, here.Y));

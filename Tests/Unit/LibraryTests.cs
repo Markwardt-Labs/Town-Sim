@@ -65,7 +65,7 @@ internal sealed class LibraryTests(Node testScene) : TestClass(testScene)
         TestGame pair = new(7, "Ada", "Bea");
         List<PlayerState> players = [.. pair.State.Players.Values];
         int[] health = [.. players.Select(each => each.MaxHealth)];
-        int[] energy = [.. players.Select(each => each.MaxEnergy)];
+        int[] fullness = [.. players.Select(each => each.MaxFullness)];
         float speed = players[1].Speed(pair.State.Minutes);
 
         foreach (string book in (string[])["surgeon", "rest", "atlas"])
@@ -77,7 +77,7 @@ internal sealed class LibraryTests(Node testScene) : TestClass(testScene)
         }
 
         players.Select(each => each.MaxHealth).ShouldBe(health.Select(before => before + 10));
-        players.Select(each => each.MaxEnergy).ShouldBe(energy.Select(before => before + 15));
+        players.Select(each => each.MaxFullness).ShouldBe(fullness.Select(before => before + 60));
         players[1].Speed(pair.State.Minutes).ShouldBe(speed + 0.3f, 0.001f);
     }
 
@@ -101,7 +101,7 @@ internal sealed class LibraryTests(Node testScene) : TestClass(testScene)
         game.World.Total("seek_atlas").ShouldBe(1);
 
         player.Inventory[19] = new ItemStack { Item = "bread", Count = 1 };
-        player.Energy = 1;
+        player.Fullness = 1;
         game.Send(player, CommandKind.Eat, number: 19);
         game.World.Total("seek_cookery").ShouldBe(1);
     }
@@ -148,7 +148,7 @@ internal sealed class LibraryTests(Node testScene) : TestClass(testScene)
     private void Work(string tool, MapObject thing)
     {
         game.Farm.Objects[game.Farm.Index(field)] = thing;
-        player.Energy = player.MaxEnergy;
+        player.Fullness = player.MaxFullness;
         game.Hold(player, tool);
         game.Use(player, field);
     }

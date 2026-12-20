@@ -27,8 +27,8 @@ internal enum BookEffect
     /// <summary>Everyone walks faster, by the amount in tenths of a tile a second.</summary>
     Stride,
 
-    /// <summary>Everyone has more energy, by the amount.</summary>
-    Energy,
+    /// <summary>Everyone can hold more food, by the amount.</summary>
+    Larder,
 
     /// <summary>Everyone has more health, by the amount.</summary>
     Health,

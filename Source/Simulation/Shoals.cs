@@ -36,7 +36,7 @@ internal sealed class Shoals(ISkills skills) : IShoals
     private readonly int chance = 60;
     private readonly int washes = 2;
     private readonly int gleam = 45;
-    private readonly int effort = 2;
+    private readonly int effort = 8;
 
     // What the gravel holds, each as often as its share says.
     private readonly (string Item, int Share, int Count)[] silt =
@@ -90,12 +90,6 @@ internal sealed class Shoals(ISkills skills) : IShoals
             return;
         }
 
-        if (player.Energy < effort)
-        {
-            context.Toast(player.Id, "You are too tired. Eat something or get some sleep.");
-            return;
-        }
-
         int roll = context.Random.Next(silt.Sum(found => found.Share));
         (string item, int _, int most) = silt[0];
 
@@ -110,7 +104,7 @@ internal sealed class Shoals(ISkills skills) : IShoals
 
         // What a full pack cannot take falls at their feet: turning it away would let a farmer pick what they wash up.
         int count = 1 + context.Random.Next(most);
-        player.Energy -= effort;
+        player.Burn(effort, context.State.Minutes);
         player.Do(PlayerAct.Using, 0.9f, "gold_pan");
         context.Give(player, item, count);
         context.State.World.Count("panned");

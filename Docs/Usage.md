@@ -38,7 +38,7 @@ Every campaign has its own characters. The creator opens when you start a campai
 
 The character is kept in the campaign's save, the host's for friends too, and is yours again whenever you return from the same computer.
 
-The **Self** tab, after the Pack, shows your character with their health and energy, what you wear (rings, hats, boots, tackle, dyed outfit and set gems), the boosts running and your skills. Anywhere in the game, **Customize** on the Self page opens the same controls as a wardrobe; **Apply** changes how you look for everyone at once, and can be done again after a moment, and **Apply** or **Back** returns to the page it was opened from. A dye tints the outfit's first color, and children take their coloring from their parents.
+The **Self** tab, after the Pack, shows your character with their health and fullness (with Hungry or Starving beside it when low), what you wear (rings, hats, boots, tackle, dyed outfit and set gems), the boosts running and your skills. Anywhere in the game, **Customize** on the Self page opens the same controls as a wardrobe; **Apply** changes how you look for everyone at once, and can be done again after a moment, and **Apply** or **Back** returns to the page it was opened from. A dye tints the outfit's first color, and children take their coloring from their parents.
 
 ## Controls
 
@@ -73,19 +73,19 @@ You start a game, come back to one and wake up (or come round after a fall) with
 
 Menu pages carry no title and no gold count: the amber port with a cross set into the top right corner of the panel's frame closes a page, and the gold is listed at the top of the **Pack** page.
 
-On the title screen and in a game's menus and talks, a gamepad moves with the D-pad or left stick and presses with A; typing needs a keyboard. In a game, B closes, the shoulder buttons switch between the tabs you have reached (Pack, Self, Journal, People, Calendar and Map), and the right stick scrolls a page. On the title screen and in a game's menus and talks the arrow keys walk the buttons too, and Enter or Space presses (in a text box, left and right move the caret until it reaches the end of the line); where the next button of a menu page lies well out of sight, or there is none, up and down scroll the page instead. Whatever a gamepad or the arrow keys have picked out is described in a box beside it, as pointing at it with the mouse would: an item in a slot or a shop row, or what falls on a day of the calendar. Sprinting is quicker than a walk but slower than a horse, costs no energy and can be done for as long as you like; it works on your own feet on dry land, not on horseback, in the rowboat or swimming at the reef, and pets and companions hurry to keep up. Holding the use button keeps swinging a tool. Taking something out names it for a moment. Pressing the number of the slot in hand (or clicking it) puts it away, leaving your hands empty until you press it again or pick another slot; the wheel and shoulder buttons always take one out. A square marks the tile in front of you (with the bow, the one under the mouse) only while what is in hand is used on a tile: the hoe, watering can, axe, pickaxe, bug net, bow, seeds, saplings, things to set down, soil treatments, jars, bombs and the gold pan. Weapons, the fishing rod and the diving helmet show none. While a chat line is open nothing you press or click acts in the game (the hotbar's own slots still answer a click); Enter sends it and Esc drops it; a bite on your line shuts the box but keeps what you had typed for the next time you open it. Chat is paced: five lines may follow close on one another and one a second after that. A line refused for coming too fast is not lost: it goes back in the box at once if that is open and empty, and otherwise is there the next time you open it. The map tab appears once the first obstacle has been cleared, and draws only the settlement and the areas opened by cleared obstacles (and the one you stand in); the rest stays blank. It shows the area you are in, with the faces of players and villagers (point at one for the name), animals, the ways out and, if either is there, the rainbow's end and any fairy ring. While you are reeling near the right edge of a map, the fishing gauge stands left of you rather than over you. While you are near the bottom edge of a map the toolbar moves to the top of the screen, so that it covers nothing at your feet.
+On the title screen and in a game's menus and talks, a gamepad moves with the D-pad or left stick and presses with A; typing needs a keyboard. In a game, B closes, the shoulder buttons switch between the tabs you have reached (Pack, Self, Journal, People, Calendar and Map), and the right stick scrolls a page. On the title screen and in a game's menus and talks the arrow keys walk the buttons too, and Enter or Space presses (in a text box, left and right move the caret until it reaches the end of the line); where the next button of a menu page lies well out of sight, or there is none, up and down scroll the page instead. Whatever a gamepad or the arrow keys have picked out is described in a box beside it, as pointing at it with the mouse would: an item in a slot or a shop row, or what falls on a day of the calendar. Sprinting is quicker than a walk but slower than a horse, costs no fullness and can be done for as long as you like; it works on your own feet on dry land, not on horseback, in the rowboat or swimming at the reef, and pets and companions hurry to keep up. Holding the use button keeps swinging a tool. Taking something out names it for a moment. Pressing the number of the slot in hand (or clicking it) puts it away, leaving your hands empty until you press it again or pick another slot; the wheel and shoulder buttons always take one out. A square marks the tile in front of you (with the bow, the one under the mouse) only while what is in hand is used on a tile: the hoe, watering can, axe, pickaxe, bug net, bow, seeds, saplings, things to set down, soil treatments, jars, bombs and the gold pan. Weapons, the fishing rod and the diving helmet show none. While a chat line is open nothing you press or click acts in the game (the hotbar's own slots still answer a click); Enter sends it and Esc drops it; a bite on your line shuts the box but keeps what you had typed for the next time you open it. Chat is paced: five lines may follow close on one another and one a second after that. A line refused for coming too fast is not lost: it goes back in the box at once if that is open and empty, and otherwise is there the next time you open it. The map tab appears once the first obstacle has been cleared, and draws only the settlement and the areas opened by cleared obstacles (and the one you stand in); the rest stays blank. It shows the area you are in, with the faces of players and villagers (point at one for the name), animals, the ways out and, if either is there, the rainbow's end and any fairy ring. While you are reeling near the right edge of a map, the fishing gauge stands left of you rather than over you. While you are near the bottom edge of a map the toolbar moves to the top of the screen, so that it covers nothing at your feet.
 
 Everyone is drawn doing what they do: each tool has its own swing, swords chop, spears thrust and hammers smash, the bow is drawn and loosed, a cast, a wait and a reel are different poses, and eating, picking, gifts and songs, being hit, lying down, soaking, swimming in the reef and riding all have their own movement. Every gesture is acted out by the farmer's pose alone, with nothing drawn over their head, and a dance sets the farmer turning and hopping among drifting notes for a few seconds, with neighbors and children standing close joining in until the dancer walks off. A neighbor standing close answers a wave, a heart, a laugh or a warning in kind, turning to do it, and so does a very fond pet with a trick of its own.
 
 ## A day
 
-A day has three parts, morning, afternoon and evening, shown by an icon in the top right corner of the screen (a rising sun, a high sun or a moon). There is no clock: a part of the day holds for as long as the players like, until a player asks to move it on (T, or a click on the icon, for anyone playing): the choice lists only the parts still ahead (**Afternoon**, **Evening**) and never the next day. Every other player is then asked to **Accept** or **Decline**, and the day moves to that part only when all accept; a refusal, a player leaving or half a minute without an answer drops it. Someone knocked out is not asked, and someone asleep has already agreed. The day then moves to the next part and everyone gets back a third of their energy and health (half once the aether lamps are lit). The next morning comes only from bed: interacting with a bed offers **Sleep** and **Rest**. Sleeping ends the day once everyone is asleep (or knocked out, with at least one asleep), at any time of day. Resting lies in the bed outside every vote: a rester is not asked, is not waited for, and stays in bed through the part of the day or the night turning, with energy and health restored, until they walk off. Staying up costs nothing. The world's own movement holds still only while every player has a menu or a talk open. Overnight, what was left on the ground stays there, and whatever lay in the mine or the barrow turns up on your doorstep; only the newest 60 stacks are kept, though nothing that does not stack is ever lost.
+A day has three parts, morning, afternoon and evening, shown by an icon in the top right corner of the screen (a rising sun, a high sun or a moon). There is no clock: a part of the day holds for as long as the players like, until a player asks to move it on (T, or a click on the icon, for anyone playing): the choice lists only the parts still ahead (**Afternoon**, **Evening**) and never the next day. Every other player is then asked to **Accept** or **Decline**, and the day moves to that part only when all accept; a refusal, a player leaving or half a minute without an answer drops it. Someone knocked out is not asked, and someone asleep has already agreed. The day then moves to the next part and everyone gets back a third of their health (half once the aether lamps are lit) and is 120 fullness hungrier. The next morning comes only from bed: interacting with a bed offers **Sleep** and **Rest**. Sleeping ends the day once everyone is asleep (or knocked out, with at least one asleep), at any time of day. Resting lies in the bed outside every vote: a rester is not asked, is not waited for, and stays in bed through the part of the day or the night turning, with health restored and the morning's hunger taken, until they walk off. Staying up costs nothing. The world's own movement holds still only while every player has a menu or a talk open. Overnight, what was left on the ground stays there, and whatever lay in the mine or the barrow turns up on your doorstep; only the newest 60 stacks are kept, though nothing that does not stack is ever lost.
 
 As you stand or move about, whatever you have in hand that is not a tool, a gold pan, a hat or the umbrella is carried over your head for everyone to see.
 
-The hoe, watering can, axe, pickaxe and war hammer use energy. Restore energy and health by eating (use the item while holding it) or sleeping. Health and energy show as icons above the hotbar only once one falls below two thirds of its full amount: yellow, and red below a third. Running out of energy never slows you down or costs you anything: the tools just wait, and each part of the day that passes gives back a third of your energy and health (half with the aether lamps), while a night's sleep gives back all of it.
+**Hunger and meals.** Your stomach holds 1000 fullness (more with sunpetals, the offering of sun and the book On Eating Well). Each part of the day that passes costs 120 and waking costs 100. The hoe, watering can, axe, pickaxe and war hammer cost fullness per swing (6 for a bare hoe or axe, 4 for a watering can, 8 for the war hammer, less with better tools, the fifth skill level, a soak's glow and light settings; weapons, the bow and the net cost nothing), a gold pan swill 8, a tile of lava 16, and standing in scorching heat, bitter cold or smothering dark 40 every few seconds unless it is warded off (see Heat, cold and dark). Eating something (use it while holding it) fills the stomach by its fill and restores its health; sleeping, resting on a seat, soaking and the like never fill it. Below a quarter you are **Hungry** and walk 0.4 tiles a second slower. At zero you are **Starving**: you walk 1.2 tiles a second slower, weapons and arrows do 30% less damage, tool swings take half as long again, fish put up more of a fight, rock breaks more slowly, and your health no longer comes back as the day moves on or in sleep (sleep still ends the day). Starving never costs health by itself and no tool refuses to work. A meal's effects (below) also ease hunger and wounds. Health and a hunger icon show above the hotbar: health only once it falls below two thirds of its full amount (yellow, and red below a third), the hunger icon only while Hungry (yellow), Starving (red) or any meal effect is running. Each part of the day that passes gives back a third of your health (half with the aether lamps), while a night's sleep gives back all of it.
 
-Interact with a **bench, armchair, picnic blanket, rocking chair, log stool, deck chair, garden swing or hammock** to sit on it (the rocking chair rocks, the swing swings and the hammock sways with you lying in it); walk, or press use or interact, to get up. A few seconds of sitting gives back 20 energy and 10 health, once in each part of a day, and none is used up while you are already rested. A seat holds one farmer. With Rowan living here, a workbench builds the garden swing from 30 wood and 12 fiber; with Finn, a hammock from 16 wood and 40 fiber.
+Interact with a **bench, armchair, picnic blanket, rocking chair, log stool, deck chair, garden swing or hammock** to sit on it (the rocking chair rocks, the swing swings and the hammock sways with you lying in it); walk, or press use or interact, to get up. A few seconds of sitting gives back 10 health, once in each part of a day, and none is used up while you are already rested. A seat holds one farmer. With Rowan living here, a workbench builds the garden swing from 30 wood and 12 fiber; with Finn, a hammock from 16 wood and 40 fiber.
 
 A picnic blanket can be laid with food. Hold a cooked dish and interact to set it out, up to four at a time; the cloth spreads for everyone to see. Interact with anything else in hand to sit down, and on settling you have one helping of what is there, if you have any use for it. With another farmer or a neighbor within a few steps it is worth half as much again, and once a day a neighbor who is near warms to you for it. Taking the blanket up brings along whatever was left on it.
 
@@ -93,7 +93,7 @@ Interact with a **piano, lute on a stand, harp, music stand, hand drum, music bo
 
 Hold a **marshmallow** (Juniper sells them), **corn, potato, wild mushroom, apple, rainbow trout or hazelnut** and interact with a campfire or fireplace to toast it on a stick: it turns in a few seconds, never burns, and comes off as a treat that restores more than it did raw. Walking off or putting it away leaves it raw. Toasting is cooking practice, twice as much when another farmer is toasting beside you, and once a day a neighbor close by warms to the smell. With anything else in hand the fire is for cooking as usual.
 
-Blows show how hard they landed (on you in red), and a meal or a sit shows the energy it gave back. When a new morning comes, a board under the calendar lists what was done the day before: money earned or spent, crops, animal goods, fish, wild finds, monsters, dishes and neighbors helped.
+Blows show how hard they landed (on you in red), and a meal shows the fullness it gave back and a sit the health. When a new morning comes, a board under the calendar lists what was done the day before: money earned or spent, crops, animal goods, fish, wild finds, monsters, dishes and neighbors helped.
 
 ## The sky
 
@@ -102,7 +102,7 @@ Some days something happens overhead, by chance on a clear day, in the part of t
 | Sky | When | What it does |
 | --- | --- | --- |
 | Falling stars | The evening, any season, most often in summer | Five star shards land near whoever is out as the evening begins, up to six lying in a place, to be picked up. A few are left on the farm the next morning, and all are gone the morning after |
-| Aurora | The evening of some winter days | Each farmer who is out of doors under it is rested once, with 20 energy |
+| Aurora | The evening of some winter days | Each farmer who is out of doors under it gets a short Vigor effect, once a day |
 | Rainbow | The afternoon of a clear day after rain or a storm, never in winter | Fish fight less, wild finds sometimes come double, and its end can be found |
 | Morning mist | The morning of some spring and fall days | Fish bite sooner |
 | Sky whales | The afternoon of some clear days, never in winter | A pod drifts over, singing, and answers whoever dances below |
@@ -111,7 +111,7 @@ While a rainbow stands, its foot comes down on one open spot out of doors, somew
 
 While the **sky whales** pass, dance out of doors (F5, or the emote wheel): once that day each farmer is answered by a whale, which lets fall a lump of **cloud amber**. It sells, makes a present Ione loves, and two lumps with a copper bar and 6 wood make a **whale weathervane** at a workbench (Ione teaches it), which turns and reads like any vane. Being answered 5 times between you is an achievement.
 
-**The moon** goes through eight phases, a new one every day, and its picture takes the place of the clock's evening picture. Under a **full moon** the evening is brighter, open water glints silver, a pale **moon hare** comes out on the farm, in the forest and on the highlands to sit and look up (it comes for a carrot like a rabbit), fish bite sooner, and a dance out of doors (F5) once a night mends 25 energy and 10 health. On a **new moon** the evening is darker, and one star shard falls near each farmer who is out (none when a meteor shower is due). The calendar marks full and new moons, and Ione and a telescope say what tonight and tomorrow's moon will be. A **lunar dial** (10 stone, 1 iron bar and 2 star shards at a workbench; Ione teaches it) can be set out anywhere: its brass ring holds the moon as it shows tonight, and interacting with it says tonight's and tomorrow's.
+**The moon** goes through eight phases, a new one every day, and its picture takes the place of the clock's evening picture. Under a **full moon** the evening is brighter, open water glints silver, a pale **moon hare** comes out on the farm, in the forest and on the highlands to sit and look up (it comes for a carrot like a rabbit), fish bite sooner, and a dance out of doors (F5) once a night mends 10 health. On a **new moon** the evening is darker, and one star shard falls near each farmer who is out (none when a meteor shower is due). The calendar marks full and new moons, and Ione and a telescope say what tonight and tomorrow's moon will be. A **lunar dial** (10 stone, 1 iron bar and 2 star shards at a workbench; Ione teaches it) can be set out anywhere: its brass ring holds the moon as it shows tonight, and interacting with it says tonight's and tomorrow's.
 
 Star shards sell, count in the collection and make fine presents. With Ione living here, a workbench can turn them into a **prism lamp** (rainbow, sunset, sea or pearl), a **star lantern** (gold, silver-blue, rose or green), a **star lamp** (2 shards, 1 iron bar, 10 wood), which lights up in the evening, or a **star ring** (3 shards, 1 gold bar). Ask Ione in a talk what the sky holds this evening and tomorrow, or look through a placed **telescope** to learn about tomorrow (each look also changes its look).
 
@@ -135,7 +135,7 @@ Star shards sell, count in the collection and make fine presents. With Ione livi
 - A felled oak (oaks grow in the settlement and by the river) sometimes drops an acorn, and a pine, fir or snow tree (pines in the forest and the ruins) a pinecone; palms and willows give nothing to sow. Use it on settlement grass or dirt to sow that tree, which comes up in four days, ready for a tapper or the axe.
 - Axe: trees give wood and sap, bushes give fiber and (outside winter) blackberries, and interacting with a bush picks 2 or 3 blackberries by hand, once a day, leaving it standing (it shows berries until picked that day, and none in winter). Pickaxe: rocks give stone, ore and coal. On the coast, Gull Isle, Gannet Head, the highlands and Frostpeak a felled tree half the time drops up to 3 hardwood; in the highlands, the Steaming Hollow, Frostpeak, Gannet Head, the dunes and the volcano a plain rock often gives up to 3 granite. Swinging any tool but the rod, net and bow cuts weeds for fiber. The axe or pickaxe also picks placed things back up.
 - Hold a stone, face open water and use it to skip it. It hops up to nine times, as far as the water runs, and seven hops in one throw is an achievement. Each throw spends the stone.
-- Now and then a spot in the shallows glints with gold. Buy a **gold pan** from Bram, hold it beside the sparkle and use it on the water. Each swill costs 2 energy and washes out stone, ore, coal or clay, now and then a geode or a gem, and a spot is good for two. Glints move when the part of the day changes. Washing 25 pans is an achievement.
+- Now and then a spot in the shallows glints with gold. Buy a **gold pan** from Bram, hold it beside the sparkle and use it on the water. Each swill costs 8 fullness and washes out stone, ore, coal or clay, now and then a geode or a gem, and a spot is good for two. Glints move when the part of the day changes. Washing 25 pans is an achievement.
 - Interact with a grown tree to shake it. Once a day each tree may let fall sap, an acorn or a pinecone, or now and then a wild find of the season.
 - Each season has finds of its own, among them **nettle tops** in spring, **elderflower** in summer, **rosehips** in fall and **spruce tips** in winter, which cook into nettle soup (Elowen: 3 nettles, potato), elderflower cordial (Juniper: 3 elderflowers, honey), rosehip syrup (Marigold: 4 rosehips) and spruce tea (Hazel: 3 spruce tips). Nettles also press into green dye and rosehips into red.
 - Wild finds left unpicked go over when the season changes, apart from black pearls, and the new season's begin to come up.
@@ -195,7 +195,7 @@ On rainy and stormy days **puddles** gather on the bare paths, ringed by the fal
 
 ## Fairy rings
 
-On about one morning in three after rain or a storm, spring to fall, a ring of toadstools springs up on a patch of grass somewhere you can walk to, and the news names the area. Stand inside it and **dance** (F5, or the emote wheel): once a day each farmer gets 30 energy and a little something of the season (a wild mushroom, a seasonal find or a four-leaf clover). When two farmers dance in it within a few seconds of each other, each also gets a second one, once a day. The ring is gone by the next morning. The map page marks it, and anyone joining while it is up is told.
+On about one morning in three after rain or a storm, spring to fall, a ring of toadstools springs up on a patch of grass somewhere you can walk to, and the news names the area. Stand inside it and **dance** (F5, or the emote wheel): once a day each farmer gets a short Vigor effect and a little something of the season (a wild mushroom, a seasonal find or a four-leaf clover). When two farmers dance in it within a few seconds of each other, each also gets a second one, once a day. The ring is gone by the next morning. The map page marks it, and anyone joining while it is up is told.
 
 ## Happenings
 
@@ -298,7 +298,7 @@ Marigold teaches the **jack-o'-lantern** (1 pumpkin, 1 coal, at a workbench), wh
 
 ## Pottery
 
-A hoe on mud (the marsh) or on sand beside water now and then turns up **clay**, one in three swings; by the sea, on the coast and Gull Isle, it turns up **kaolin**, a white clay, instead. Each swing costs the usual energy. Elowen teaches the **potter's wheel** (20 wood, 10 stone, 1 iron bar, at a workbench). It throws a **clay pot** from 3 clay in a day or a **tea set** from 3 kaolin in two. A charcoal kiln fires 4 clay into 4 **terracotta tiles**, a floor that is walked over. Elowen also teaches the **garden urn** (3 clay pots, 4 stone). A pot or urn is cream as made and takes a dye held against it, as woven decorations do, giving the dye back when taken up. A tea set is a gift Ione loves and Elowen likes. Taking 30 pieces from wheels and kilns is an achievement.
+A hoe on mud (the marsh) or on sand beside water now and then turns up **clay**, one in three swings; by the sea, on the coast and Gull Isle, it turns up **kaolin**, a white clay, instead. Each swing costs the usual fullness. Elowen teaches the **potter's wheel** (20 wood, 10 stone, 1 iron bar, at a workbench). It throws a **clay pot** from 3 clay in a day or a **tea set** from 3 kaolin in two. A charcoal kiln fires 4 clay into 4 **terracotta tiles**, a floor that is walked over. Elowen also teaches the **garden urn** (3 clay pots, 4 stone). A pot or urn is cream as made and takes a dye held against it, as woven decorations do, giving the dye back when taken up. A tea set is a gift Ione loves and Elowen likes. Taking 30 pieces from wheels and kilns is an achievement.
 
 ## Animals, machines and fruit trees
 
@@ -430,9 +430,9 @@ Each player has six skills, levels 0 to 10, raised by doing and listed on the Se
 
 | Skill | Raised by | Each level | At level 5 | Perk, one of |
 | --- | --- | --- | --- | --- |
-| Farming | Harvests, animal goods | 3% chance of a double harvest | Hoe and watering can cost less energy | **Grower** (harvests double more often) or **Rancher** (animals sometimes give two) |
-| Foraging | Forage, trees, fruit, digging, netting | 4% chance of double forage | Axe costs less energy | **Gatherer** (wild finds double more often) or **Lumberjack** (5 more wood from every tree) |
-| Mining | Rocks and ore | 3% chance of extra ore | Pickaxe costs less energy | **Miner** (one more from ore veins) or **Prospector** (gems twice as often) |
+| Farming | Harvests, animal goods | 3% chance of a double harvest | Hoe and watering can cost less fullness | **Grower** (harvests double more often) or **Rancher** (animals sometimes give two) |
+| Foraging | Forage, trees, fruit, digging, netting | 4% chance of double forage | Axe costs less fullness | **Gatherer** (wild finds double more often) or **Lumberjack** (5 more wood from every tree) |
+| Mining | Rocks and ore | 3% chance of extra ore | Pickaxe costs less fullness | **Miner** (one more from ore veins) or **Prospector** (gems twice as often) |
 | Fishing | Fish landed | Fish fight less | | **Trawler** (sometimes two fish, never a great fish) or **Patient** (fish bite twice as soon) |
 | Combat | Monsters defeated | +1 weapon damage, +5 health | | **Fighter** (weapons hit harder) or **Guardian** (+30 health) |
 | Cooking | Food made at a fire, finer dishes more | 3% chance of an extra serving | | **Chef** (meals restore a quarter more) or **Caterer** (food sells for 20% more) |
@@ -473,14 +473,23 @@ The islands' fruit and the far fish have dishes of their own. Wren teaches potat
 
 The settlement keeps a **cookbook**: the first time anyone cooks a dish, toasted treats included, it is written in. The kitchen shelf of the craft page counts them and says which recipe is not in it yet, and 25 and 70 different dishes are achievements.
 
-Some meals also give a boost that lasts the rest of the current part of the day and the next (to the end of the day when taken after the morning), one at a time, listed on the Pack page. More of a boost already running never cuts it short.
+Some meals also give boosts that last the rest of the current part of the day and the next (to the end of the day when taken after the morning), listed on the Pack page. Several kinds run at once, each at a strength from 1 to 3 (speed adds a quarter more of its bonus per step, might 6, 7 or 9, angler 15, 18 or 22, miner one or two more ore); eating more of a kind already running keeps the greater strength and the later end, and never cuts it short. The duration is the same at every strength.
+
+The better the dish, the more it gives, by what it sells for. Raw finds, crops, fruit, fish, eggs and milk, the preserves (jam, juice, pickles, smoked fish, roe) and the toasted treats give nothing, and nor do the plainest dishes (bread, salad). By worth, a dish gives one boost at strength 1 under 300g, two at strength 1 under 450g, two at strengths 2 and 1 under 550g, two at strength 2 under 650g, three at strengths 2, 2 and 1 under 750g and three at strengths 3, 2 and 2 above that. A few of the finest, among them the ember stew, cinder chili, snowdrift elixir, glowcap risotto and dragonfruit pavlova, are counted a step above their price. Wines, ale and cheeses give boosts like dishes, aged ones the more for their worth. A dish's description lists each of its boosts, the strength marked by one to three I.
+
+Families lean toward kinds: fish dishes give Angler and Fortune, meat dishes, stews and pies Might, Guard and Hearty, sweet and baked dishes Speed and Vigor, mushroom and root dishes Miner and Guard, herbal teas and tonics Vigor, rich desserts, festival dishes and wines Fortune. Warmth goes to hot, spiced dishes, Coolness to chilled, frosty, minty and citrus ones and Sight to carrot, berry, moon and glowcap dishes. Each of the three has dishes at every step, all taught in the valley or on its islands: strength 1 alone on cheap ones (mushroom skewers, kelp broth, coconut curry and fever tea for Warmth; mint tea, cucumber sandwich, lemonade and winter tonic for Coolness; berry compote, radish slaw and carrot cake for Sight), strength 1 beside another boost on middling ones (ratatouille, borscht, ash peppers, spiced cider and hotground hash; frostberry pie, lime ceviche, mango lassi, melon sorbet, ice pear compote and ice hole stew; moon milk, skyberry tart, glimmerberry tart and cloud cap broth), and strength 2 or 3 only on the dear ones (saffron pilaf, ember stew, cinder chili and sunfruit tart; jewel salad, sky melon sorbet, beet salad and snowdrift elixir; glowcap soup, silver bean bake, glowcap risotto and truffle fries).
 
 | Boost | Meals | Effect |
 | --- | --- | --- |
-| Speed | Berry tart, honey pancakes, fruit salad, maple candy, carrot cake, goat cheese salad, deviled quail eggs, snow pea stir-fry, a cup of coffee, green tea, lettuce wraps, blueberry muffin, oat cookies, honey rice cakes, cactus salad, pineapple smoothie, frostberry pie, pumpkin candy, lotus dumplings, cress sandwich, strawberry shortcake, yuzu honey tea, samphire salad, chestnut dumplings, trail mix, maple custard, elderflower cordial, lavender shortbread, jam roll, cloudberry crepes, coconut macaroon, egg sandwich, sky melon sorbet, skyberry tart, glimmerberry tart, mango lassi, dragonfruit tea, travel biscuits, courier's pasty, lime pie | Walk faster |
-| Might | Pumpkin pie, stuffed pepper, cheesecake, lobster dinner, garlic bread, borscht, sushi, truffle pasta, bruschetta, beet salad, rye bread, yam pie, sunfruit tart, pineapple rice, urchin roll, hearth pie, clifftop omelet, cabbage rolls, stuffed artichoke, broccoli bake, goose egg frittata, fig tart, rosehip syrup, cheese souffle, coconut curry, potato salad, dried mushroom broth, ember stew, sprout gratin, potato dumplings, cheese pierogi, saffron pilaf, grouper curry, charred cinder carp, dragonfruit pavlova | Stronger weapons |
-| Angler | Fish stew, fish taco, mussel soup, grilled char, caviar toast, quail nest noodles, lemon tart, seafood paella, poppy seed cake, smelt fry, cloudberry cream, cod stew, asparagus soup, poached pear, spruce tea, pansy salad, truffle fries, roe rolls, smoked salmon toast, cloud cap broth, tench pie, herbed chub, lime ceviche | Easier fishing |
-| Miner | Mushroom soup, chowder, cranberry sauce, oyster stew, kale soup, rice pudding, mushroom risotto, cornbread, burbot chowder, cattail fritters, Hollow hot pot, glazed winter roots, turnip stew, saffron buns, yak butter tea, nettle soup, sunflower loaf, apricot turnover, ploughman's plate, garlic snails, silver bean bake, gear gourd soup, crispy loach, rye kvass, ice pear compote | Rocks break faster, extra ore |
+| Speed | Sweet and baked dishes, teas and cordials, fruit salads, the lighter lunches | Walk faster |
+| Might | Pies, roasts, dumplings, curries, hearty bakes and gratins | Stronger weapons |
+| Angler | Fish dishes, seafood soups and some desserts | Easier fishing |
+| Miner | Mushroom, root and grain dishes | Rocks break faster, extra ore |
+| Guard | Stews, gratins, plain pies, root dishes and the cheeses | Hurts are 10%, 18% or 25% lighter |
+| Vigor | Vigor tonic, herbal teas, fruit desserts and sorbets | Health comes back a point every 3, 2 or 1.2 seconds while on your feet |
+| Hearty | Breads, porridges, dumplings, cakes, ale and aged wines | Fullness drains 25%, 40% or 55% slower, whatever the cause |
+| Fortune | Rich desserts, fish feasts, caviar and wines | A small extra chance of a sunken chest on the line |
+| Warmth, Coolness, Sight | The dishes named above | Heat, cold or the dark drain less and their foes hit softer, up to no harm at all (see Heat, cold and dark) |
 
 ## The supper service
 
@@ -506,11 +515,11 @@ A reward you have no room for is handed over the next time you serve with a slot
 
 ## Sunpetals
 
-Great deeds earn each farmer sunpetals, and each is 12 more energy and 5 more health for good. The journal lists the deeds: a close friend among the neighbors, a skill at level 10, 6 errands, 20 kinds of fish landed between you, a cave wyrm slain, the barrow's king laid to rest, the collection completed and every offering made at the shrine.
+Great deeds earn each farmer sunpetals, and each is 50 more fullness and 5 more health for good. The journal lists the deeds: a close friend among the neighbors, a skill at level 10, 6 errands, 20 kinds of fish landed between you, a cave wyrm slain, the barrow's king laid to rest, the collection completed and every offering made at the shrine.
 
 ## Fighting and the mine
 
-Swing a sword, spear or war hammer at monsters, or shoot them with the bow; neither a blow nor an arrow passes a wall or a rock. Sable's spear reaches farther but only straight ahead. Bram's war hammer hits hard all around, but slowly and for energy. Neither can be upgraded. The khopesh, made from what the barrow's king leaves, hits harder than any of them in a wide sweep. A shot uses one arrow and no energy, flies about eight tiles straight ahead and is stopped by walls, buildings, trees and rock. Sable sells the bow and arrows, ten at a time, and teaches how to make ten from 2 wood and 1 stone.
+Swing a sword, spear or war hammer at monsters, or shoot them with the bow; neither a blow nor an arrow passes a wall or a rock. Sable's spear reaches farther but only straight ahead. Bram's war hammer hits hard all around, but slowly and for fullness. Neither can be upgraded. The khopesh, made from what the barrow's king leaves, hits harder than any of them in a wide sweep. A shot uses one arrow and no fullness, flies about eight tiles straight ahead and is stopped by walls, buildings, trees and rock. Sable sells the bow and arrows, ten at a time, and teaches how to make ten from 2 wood and 1 stone.
 
 Now and then a floor of the mine (from floor 3), the barrow or the Undervault has a **champion**: a crowned, glowing monster with two and a half times the health and a harder blow. It leaves a purse of 50g to 150g, drops more of what its kind drops and sometimes a gem.
 
@@ -578,7 +587,9 @@ Each island has a boss at its far end, and the mine has one on floors 25, 35 and
 
 ### Heat, cold and dark
 
-The Cinder Isles and mine floors 20 to 29 scorch, the Glacier Floes and floors 30 to 39 freeze, and floors from 40 are dark. Every few seconds anyone there without the matching ring (ember, frost or abyss) loses energy, then health down to a floor. Bram teaches the rings, made from island finds; the abyss ring also needs the Rime Sentinel's eye.
+The Cinder Isles and mine floors 20 to 29 scorch, the Glacier Floes and floors 30 to 39 freeze, and floors from 40 are dark. Every few seconds anyone there loses 40 fullness (once and a half as fast on the islands, twice as fast in the dark) and, with an empty stomach, 2 health, never below 10. The matching ring (ember, frost or abyss) wards all of it off. So does the matching meal effect, by strength: Warmth for heat, Coolness for cold and Sight for the dark. The drain runs at 60% of its rate at strength I, 25% at II and stops at III, and health is lost at half the rate at I, a quarter at II and not at all at III. The wrong effect or ring does nothing. Bram teaches the rings, made from island finds; the abyss ring also needs the Rime Sentinel's eye.
+
+The foes there hit harder too. Everything met on those floors and islands, and the Cinder Titan, Ember Colossus and Caldera Drake (heat), the Rime Tyrant, Rime Sentinel and Hoarfang (cold) and the Abyss Warden (dark) wherever they are, deals 35% more damage unless the matching ring is worn or the matching effect is running at any strength. Strength II turns aside 15% of that harm and strength III 30%, beyond what the ring does. Guard lessens every blow as usual, and traps and bombs are not affected.
 
 ### The open sea
 
@@ -605,7 +616,7 @@ Once Sable lives here, the gate by the forest road lets you onto her sand. The w
 | --- | --- |
 | Wave 5 | Champion's helm, once for each farmer there |
 | Wave 10 | Champion's standard to set down, one for the settlement |
-| Wave 15 | Warden's gladius, a wide, quick blade that costs no energy, once for each farmer there |
+| Wave 15 | Warden's gladius, a wide, quick blade that costs no fullness, once for each farmer there |
 
 The journal keeps the best wave and who reached it. Winning wave 5, and wave 12, are achievements.
 
@@ -640,7 +651,7 @@ Once Tamsin lives here, build the **tinker's workshop** (1200g, 80 wood, 40 ston
 
 | Great work | Builder | Sketches (floor) | Cost | Nights | Once built |
 | --- | --- | --- | --- | --- | --- |
-| Aether lamps | Tamsin | Ever-lamp (1) | 1200g, 6 cogs, 3 brass bars, 5 copper bars | 1 | Lamps light the roads, and each part of the day gives back half your energy and health instead of a third |
+| Aether lamps | Tamsin | Ever-lamp (1) | 1200g, 6 cogs, 3 brass bars, 5 copper bars | 1 | Lamps light the roads, and each part of the day gives back half your health instead of a third |
 | Steam drill | Bram | Flywheel (2) | 1800g, 8 cogs, 6 springs, 5 iron bars | 2 | Opens floors below 3, and every ore vein gives one more |
 | Steam foundry | Bram | Crucible (3) | 2000g, 6 brass bars, 4 springs, 80 stone | 2 | Every smelting gives one bar more |
 | Steam pump | Finn | Bellows (4) | 3000g, 4 valves, 2 piston rods, 5 brass bars | 2 | Waters the farm's tilled beds each morning, and opens floors below 6 |
@@ -694,7 +705,7 @@ H gets you on and off the one you have chosen, and G goes to the next of those b
 
 **Coal** from your pack fires a boiler a lump at a time, and the screen shows what is left while you drive. The velocipede needs none.
 
-- **Tractor** (a lump works 40 tiles): as it drives it picks ripe crops and waters dry soil. With a hoe in hand it also tills and cuts weeds, with seeds it tills and sows, and with fertilizer it feeds. It costs no energy.
+- **Tractor** (a lump works 40 tiles): as it drives it picks ripe crops and waters dry soil. With a hoe in hand it also tills and cuts weeds, with seeds it tills and sows, and with fertilizer it feeds. It costs no fullness.
 - **Strider** (30 blows): as you push on it breaks rock, ore, stumps, bushes, weeds and crates ahead, and strikes monsters. Trees fall only while an axe is in hand. It alone goes down into the mine, barrow and Undervault.
 - **Gyrocopter** (30 seconds aloft): flies over water, walls and woods, where nothing on the ground can hurt you, and will not lift without coal. While flying you can use and touch nothing. Set down over open ground; out of coal it glides until there is some under you.
 
@@ -795,7 +806,7 @@ The aquarium and the terrarium (10 wood, 10 fiber, 1 copper bar, made at a workb
 
 Nothing eats or spoils a planted crop, and an empty bed stays tilled. A scarecrow is a decoration to stand at the end of the rows; interact with it while holding a hat to lend it yours, and empty handed to take the hat back (picking it up leaves the hat lying). A crop outside its season simply rests where it stands, without growing, and carries on when its season returns (indoors every crop is in season, and out of doors too once the boiler house is built).
 
-The blacksmith's shop upgrades tools: copper for 5 copper bars and 500g, then iron for 5 iron bars and 2000g, then gold for 5 gold bars and 5000g, then mythril for 5 mythril bars, 15000g and the trophy of a boss (the Croc King's crown for the hoe, the Rime Tyrant's for the watering can, the Cinder Titan's heart for the axe, the Ember Colossus's core for the pickaxe, the captain's spyglass for the rod and the Abyss Warden's sigil for the sword). Better tools cost less energy, the axe, pickaxe and sword hit harder, the hoe and watering can work a longer row and the rod makes fish easier. Nobody is sold a tool they already carry, upgraded or not.
+The blacksmith's shop upgrades tools: copper for 5 copper bars and 500g, then iron for 5 iron bars and 2000g, then gold for 5 gold bars and 5000g, then mythril for 5 mythril bars, 15000g and the trophy of a boss (the Croc King's crown for the hoe, the Rime Tyrant's for the watering can, the Cinder Titan's heart for the axe, the Ember Colossus's core for the pickaxe, the captain's spyglass for the rod and the Abyss Warden's sigil for the sword). Better tools cost less fullness, the axe, pickaxe and sword hit harder, the hoe and watering can work a longer row and the rod makes fish easier. Nobody is sold a tool they already carry, upgraded or not.
 
 Bram teaches rings, each a gem set in a metal bar. Wear one from the pack; only one at a time.
 
@@ -807,9 +818,9 @@ Bram teaches rings, each a gem set in a metal bar. Wear one from the pack; only 
 | Emerald | You walk faster |
 | Diamond | 10% better chance of a double harvest, double forage, extra ore and an extra serving |
 | Scarab | Barrow traps cannot hurt you |
-| Star | 10 energy comes back as each evening begins |
+| Star | A short Vigor effect as each evening begins |
 | Pearl | Swimming under the sea is almost as quick as walking |
-| Fire opal | Quenching lava costs no extra energy |
+| Fire opal | Quenching lava costs no extra fullness |
 | Ember | The heat of the Cinder Isles and mine floors 20 to 29 does not wear you down |
 | Frost | The cold of the Glacier Floes and mine floors 30 to 39 does not wear you down |
 | Abyss | The dark of mine floors 40 and below does not wear you down |
@@ -853,12 +864,12 @@ Once Bram has moved in, his shop also sets gems into your tools. A setting belon
 | Setting | Tool | Cost | Effect |
 | --- | --- | --- | --- |
 | Rich Furrow | Hoe | 1 emerald, 600g | Tilled soil comes up already fertilized three times in ten |
-| Light Hoe | Hoe | 2 topaz, 400g | Hoeing costs no energy |
-| Wellspring | Watering can | 2 topaz, 500g | Watering costs no energy |
+| Light Hoe | Hoe | 2 topaz, 400g | Hoeing costs no fullness |
+| Wellspring | Watering can | 2 topaz, 500g | Watering costs no fullness |
 | Heartwood | Axe | 1 ruby, 800g | Felled trees give half as much wood again |
-| Light Axe | Axe | 2 amethyst, 500g | Chopping costs no energy |
+| Light Axe | Axe | 2 amethyst, 500g | Chopping costs no fullness |
 | Gleam | Pickaxe | 2 ruby, 1200g | Every rock and vein gives one more |
-| Light Pick | Pickaxe | 2 amethyst, 500g | Mining costs no energy |
+| Light Pick | Pickaxe | 2 amethyst, 500g | Mining costs no fullness |
 | Keen Edge | Weapons | 1 diamond, 1500g | Blows and arrows hit a fifth harder |
 | Vigor | Weapons | 2 ruby, 1000g | 5 health back for each foe you fell yourself |
 | Siren Stone | Rod | 2 emerald, 800g | Fish bite sooner |
@@ -994,19 +1005,19 @@ Lark, Finn, Bram, Elowen and Marigold teach songs in the personal event after ea
 
 Odile sells a **cauldron**, and teaches how to make one (2 iron bars and 20 stone at a workbench). Set it down, interact with it and choose two or three different things from your pack: wild finds, crops, fruit, monster remains, and amethyst, topaz, emerald or ruby. Tools, meals, bars, diamonds, relics and other treasures are never taken, nor is anything else worth over 250g (a pumpkin, say), and stones will not brew on their own. Once the day has moved on, interact again to bottle it.
 
-A true mix makes a brew, and the first bottling of each enters the settlement's **brew book** in the journal, which everyone shares. Any other mix makes only a murky draught, good for a little energy: its gems come back, and the cauldron remembers it and warns you next time. The book gives a riddle for each brew still unfound, and Odile names one part of it once you are close enough to them.
+A true mix makes a brew, and the first bottling of each enters the settlement's **brew book** in the journal, which everyone shares. Any other mix makes only a murky draught, good for a little fullness: its gems come back, and the cauldron remembers it and warns you next time. The book gives a riddle for each brew still unfound, and Odile names one part of it once you are close enough to them.
 
 Drink a brew from your pack. It lasts the rest of this part of the day and the next (to the end of the day, in the evening or with Odile along), only one holds at a time, and none can be sold.
 
 | Brew | While it lasts |
 | --- | --- |
-| Wellspring Cordial | 40 energy back each time the day moves on while it lasts (at once if drunk in the evening) |
+| Wellspring Cordial | 15 health back each time the day moves on while it lasts (at once if drunk in the evening) |
 | Quicksilver Tonic | You walk much faster, without adding to a meal's or song's quicker feet |
 | Stoneskin Brew | Blows hurt 30% less |
 | Lure Philtre | Fish bite twice as soon |
 | Gillwater | Swimming under the sea is almost as quick as walking |
 | Fortune Draught | About one time in three, monsters leave double and wild finds come in twos; ore veins give one more |
-| Coldfire Tonic | Quenching lava costs 1 energy a tile instead of 4 |
+| Coldfire Tonic | Quenching lava costs 4 fullness a tile instead of 16 |
 | Ogre's Brew | Weapons and arrows hit harder than after a strengthening meal, which it does not add to |
 
 Discovering every brew, and bottling 20 that work, are achievements.
@@ -1019,11 +1030,11 @@ A villager who is a good friend or better will do you a favor. Talk to them and 
 | --- | --- |
 | Rowan | 40 wood; 20 planks; 8 hardwood |
 | Marigold | Waters all tilled soil on the farm and in the greenhouse; 20 fertilizer; 3 bouquets |
-| Pell | Brings every working machine a day further on; 3 cress sandwiches; 2 energy tonics |
+| Pell | Brings every working machine a day further on; 3 cress sandwiches; 2 vigor tonics |
 | Bram | 3 iron bars; 5 copper bars; 4 bombs |
 | Sable | Makes your weapons hit harder until the day ends; 2 health potions; 5 boar hides |
 | Finn | 25 bait; 3 trout; 2 crab pots |
-| Elowen | Restores your health and energy; 3 mint teas; 8 elderflowers |
+| Elowen | Restores your health; 3 mint teas; 8 elderflowers |
 | Juniper | 2 pizzas; 2 pancakes; 3 mushroom soups |
 | Cassius | 3 geodes; 4 ancient coins; 2 fossils |
 | Hazel | Adds 20 hay to the store; 3 milk; 2 cheese |
@@ -1032,27 +1043,27 @@ A villager who is a good friend or better will do you a favor. Talk to them and 
 | Orrin | 60 stone; 15 granite; 2 amethysts |
 | Samira | 3 cups of coffee; 6 teas; 2 saffron |
 | Ione | 2 star shards; 2 cloud ambers; 8 wisp dust |
-| Lark | Lets you play again the songs you have played today; 2 music boxes; restores your health and energy |
-| Odile | 2 wellspring cordials; 3 energy tonics; 3 health potions |
+| Lark | Lets you play again the songs you have played today; 2 music boxes; restores your health |
+| Odile | 2 wellspring cordials; 3 vigor tonics; 3 health potions |
 | Teasel | 6 bolts of linen; 4 woven rugs; 1 cloth |
 | Halvard | Lights the beacon for tonight without fuel, if it is not yet burning; 2 harbor lamps; 4 sea glass |
 | Yarrow | Draws you a bath, so you set off glowing; 8 mineral salts; 2 yuzu teas |
 | Ansel | 2 trail maps; makes your weapons hit harder until the day ends; 3 lodestones |
-| Linden | Brings every working machine a day further on; 3 honey; restores your health and energy |
-| Dace | 4 tarred ropes; restores your health and energy; 5 smelt |
+| Linden | Brings every working machine a day further on; 3 honey; restores your health |
+| Dace | 4 tarred ropes; restores your health; 5 smelt |
 | Rue | A tea set; waters all tilled soil; 12 kaolin |
 | Mags | 6 ship biscuits; 12 rope; 2 salt cod |
-| Tobias | Restores your health and energy; 2 fever teas; 2 honey linctus |
+| Tobias | Restores your health; 2 fever teas; 2 honey linctus |
 | Isolde | Makes your weapons hit harder until the day ends; 2 doubloons; 1 sea chart |
 | Brindle | 5 bog myrtle; 3 lotus; 2 moss poultices |
-| Fenna | Restores your health and energy; 2 bog teas; 10 cattails |
+| Fenna | Restores your health; 2 bog teas; 10 cattails |
 | Ottoline | 4 toad skins; 3 tanned leather; 3 croc hides |
 | Soot | 30 coal; 8 sulfur; brings every working machine a day further on |
 | Varga | 3 obsidian; 15 kaolin; 1 blown glass |
-| Pyra | Restores your health and energy; 4 ember shards; draws you a bath, so you set off glowing |
+| Pyra | Restores your health; 4 ember shards; draws you a bath, so you set off glowing |
 | Brisa | Makes your weapons hit harder until the day ends; 3 wolf pelts; 1 trapper stew |
 | Ivar | 3 frost ore; 5 smelt; 2 burbot |
-| Hilde | Restores your health and energy; 2 winter broths; 3 yeti fur |
+| Hilde | Restores your health; 2 winter broths; 3 yeti fur |
 
 ## Companions
 
@@ -1064,7 +1075,7 @@ A villager who is a good friend or better will come out with you for the day. Ta
 | Marigold, Hazel | Water dry crops they pass |
 | Elowen, Wren, Teasel | Gather wild things into your pack, leaving what would not fit |
 | Tamsin | Empties finished machines into your pack |
-| Juniper | Gives back 70 energy when you drop below a quarter, twice a day |
+| Juniper | Gives back 200 fullness when you drop below a quarter, twice a day |
 | Rowan | 4 more wood from each tree you fell |
 | Orrin, Rue | 1 more from each rock you break |
 | Finn, Dace | Fish bite sooner |
@@ -1117,13 +1128,13 @@ Interact with an obstacle once its helper lives in the settlement. Materials com
 
 The golem returns a week after it falls.
 
-The highlands have edelweiss, with cloudberries in summer and fall (snow flowers and holly in winter), iron and gold ore, mountain rams, cliff lynxes and crag hawks, arctic char, golden trout and sturgeon, and a treasure chest. Soaking in the hot spring, once a day for each player, restores all energy and health.
+The highlands have edelweiss, with cloudberries in summer and fall (snow flowers and holly in winter), iron and gold ore, mountain rams, cliff lynxes and crag hawks, arctic char, golden trout and sturgeon, and a treasure chest. Soaking in the hot spring, once a day for each player, restores all health.
 
-Frostpeak, above the highlands, is under snow in every season, and whatever falls there falls as snow. Its forage is frostberries, pine nuts and ice blooms, and its blue-flecked veins give frostite (geodes turn up in its rocks too). The frozen lake can be walked, and holes cut in it are fished for ice smelt, burbot (not in summer) and lake trout (not in fall). Frost wolves (pelts), icicle stags and yetis (fur) roam it, and it has a treasure chest. Standing in or beside its hot spring slowly restores energy and health (about 2 and 1 a second) for as long as you stay. Juniper teaches frostberry pie and burbot chowder, Finn smelt fry, Elowen the ice bloom tonic and Orrin two ornaments made of frostite at a workbench: an ice lantern, which lights up in the evening, and an ice sculpture.
+Frostpeak, above the highlands, is under snow in every season, and whatever falls there falls as snow. Its forage is frostberries, pine nuts and ice blooms, and its blue-flecked veins give frostite (geodes turn up in its rocks too). The frozen lake can be walked, and holes cut in it are fished for ice smelt, burbot (not in summer) and lake trout (not in fall). Frost wolves (pelts), icicle stags and yetis (fur) roam it, and it has a treasure chest. Standing in or beside its hot spring slowly restores health (about 1 a second) for as long as you stay. Juniper teaches frostberry pie and burbot chowder, Finn smelt fry, Elowen the ice bloom tonic and Orrin two ornaments made of frostite at a workbench: an ice lantern, which lights up in the evening, and an ice sculpture.
 
 The marsh has reeds to cut for fiber, cattails and bog myrtle, lotus in summer (myrtle and glowcaps in winter), bog toads, reed pipers and marsh mosquitoes, mudfish, koi and snakehead, damselflies and water striders, and a treasure chest.
 
-The Dunes are a desert around a palm-ringed oasis, where it may rain but never snows, with cactus fruit and desert roses, gold and crystal, many places to dig, sand darters, oasis perch and dune eels, scorpions (which leave chitin), dune jackals and sand serpents (scales), tougher than the monsters of the highlands and marsh, scarabs by day, desert moths in the evening, and a treasure chest. Juniper teaches cactus salad and sunfruit tart. A caravan stall by the road, open at any hour with nobody to wait for, sells sunfruit seeds, energy tonics, health potions, bombs, arrows and bone meal.
+The Dunes are a desert around a palm-ringed oasis, where it may rain but never snows, with cactus fruit and desert roses, gold and crystal, many places to dig, sand darters, oasis perch and dune eels, scorpions (which leave chitin), dune jackals and sand serpents (scales), tougher than the monsters of the highlands and marsh, scarabs by day, desert moths in the evening, and a treasure chest. Juniper teaches cactus salad and sunfruit tart. A caravan stall by the road, open at any hour with nobody to wait for, sells sunfruit seeds, vigor tonics, health potions, bombs, arrows and bone meal.
 
 Gull Isle is a tropical island reached by the mended sailboat, where no snow falls. Pineapples and bananas lie among the palms, fresh each morning, black pearls now and then wash up (one at a time), and there are plenty of places to dig for buried finds and a treasure chest. Clownfish, parrotfish (spring and summer) and blue marlin (summer to winter) bite only there, cheeky monkeys (which drop tiki charms and bananas) and coconut crabs roam it, and blue morphos fly by day and atlas moths in the evening. Hazel teaches banana bread, Juniper the pineapple smoothie and Samira pineapple rice.
 
@@ -1150,7 +1161,7 @@ Sea urchins, starfish and now and then a pearl (one at a time) lie on the sea fl
 
 With the sailboat mended and Orrin living here, the choked path on the causeway east of Gull Isle can be cleared. It leads up a mountain of ash and cliffs where lava bars the way: a river from wall to wall, pools, and a moat round the summit and its chest.
 
-**Water quenches lava.** Use the watering can on lava beside you to turn it into basalt you can walk on. A better can quenches a longer row (1, 2, 3 or 4 tiles in a line away from you), and the river is three tiles across, so an iron or gold can opens a way over in one pour. The can never runs dry, but each tile of lava takes 4 energy (1 after a Coldfire Tonic) on top of the usual cost of using the can. A wellspring setting spares only that usual cost, a fire opal ring only what each tile takes. Too tired, you quench only as far as your strength goes.
+**Water quenches lava.** Use the watering can on lava beside you to turn it into basalt you can walk on. A better can quenches a longer row (1, 2, 3 or 4 tiles in a line away from you), and the river is three tiles across, so an iron or gold can opens a way over in one pour. The can never runs dry, but each tile of lava takes 16 fullness (4 after a Coldfire Tonic) on top of the usual cost of using the can. A wellspring setting spares only that usual cost, a fire opal ring only what each tile takes. An empty stomach never stops the quenching.
 
 **The lava flows back overnight.** Anything lying where it returns is washed down to the way in, and everyone wakes at home as usual, so nobody is ever shut in. Nothing can be placed on the volcano, though bombs work there.
 
@@ -1158,7 +1169,7 @@ Rocks and veins of **obsidian** are broken with a pickaxe, **sulfur** is picked 
 
 | Made from the mountain | Of | Taught by |
 | --- | --- | --- |
-| Obsidian blade, hits harder than a gold sword and costs no energy | 15 obsidian, 1 fire opal, 3 gold bars | Bram |
+| Obsidian blade, hits harder than a gold sword and costs no fullness | 15 obsidian, 1 fire opal, 3 gold bars | Bram |
 | Fire opal ring | 2 fire opals, 1 gold bar | Bram |
 | Salamander boots | 6 salamander hides, 5 sulfur, 2 iron bars | Sable |
 | Lava lamp, lights up in the evening | 3 obsidian, 3 sulfur, 1 iron bar | Tamsin |
@@ -1189,7 +1200,7 @@ With the causeway mended and Rowan living here, the washed-out sea stair at the 
 
 With the highlands opened and Orrin living here, the steaming rockfall at the east end of the highlands' road can be cleared. Beyond it a road runs into a walled hollow of warm tuff rock with three hot pools, a small cold tarn and the bathhouse at the head of the valley. Yarrow, a bathhouse keeper, moves into the settlement once the rockfall is cleared. Until then the bathhouse door shows a sign, and the pools are free to anyone.
 
-**Soaking.** Interact with a pool from beside it. You settle into the water, only your head showing, and stay for 24 seconds with "Ahh..." over you. The water mends energy and health bit by bit; moving, a blow, or an enemy within six tiles (which also refuses a new soak) ends it early. A soak that lasts to the end leaves a **glow** for the rest of this part of the day and the next (the rest of the day in winter): you walk a little faster and tools cost 1 less energy to swing, never below 1. The glow comes once a day for each player and is gone after sleep; a second soak the same day still mends but gives nothing more. In winter the pools are surrounded by snow, with bare wet stone at the water's edge, and a soak mends half as fast again. Nothing can be set down in a pool.
+**Soaking.** Interact with a pool from beside it. You settle into the water, only your head showing, and stay for 24 seconds with "Ahh..." over you. The water mends health bit by bit; moving, a blow, or an enemy within six tiles (which also refuses a new soak) ends it early. A soak that lasts to the end leaves a **glow** for the rest of this part of the day and the next (the rest of the day in winter): you walk a little faster and tools cost 2 less fullness to swing, never below 2. The glow comes once a day for each player and is gone after sleep; a second soak the same day still mends but gives nothing more. In winter the pools are surrounded by snow, with bare wet stone at the water's edge, and a soak mends half as fast again. Nothing can be set down in a pool.
 
 **The bathhouse.** Knock at its door once Yarrow has arrived to buy what a soak is better for: wooden buckets, bamboo screens, bath tubs, steam cookers, mineral salts, onsen eggs and steamed buns. Yarrow's favor draws you a bath (the same once-a-day glow), and as a companion Yarrow pours hot tea for a flagging farmer, up to twice a day. A wooden bucket set down can be turned to hold flowers or apples as well as water.
 
@@ -1237,7 +1248,7 @@ A path in the forest leads northwest to an old shrine. Interact with it to give 
 | Offering | Wants | Boon |
 | --- | --- | --- |
 | Seeds | 5 parsnips, 2 cauliflowers, 3 daffodils | Watered crops sometimes grow an extra day |
-| Sun | 5 tomatoes, 5 blueberries, 1 monarch | +30 energy |
+| Sun | 5 tomatoes, 5 blueberries, 1 monarch | +120 fullness |
 | Plenty | 3 pumpkins, 5 apples, 2 honey | Everything sells for a tenth more |
 | Stone | 3 copper bars, 3 iron bars, 1 gold bar, 1 amethyst | One more from ore veins |
 | Water | 2 carp, 2 trout, 1 catfish, 3 sardines | Fish fight less |
@@ -1289,7 +1300,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 | Route | Load | Pays | Days | May bring back |
 | --- | --- | --- | --- | --- |
 | River barges | 5 smoked carp, 3 maple syrup | 1000g | 2 | Brass lamp, ancient coin, cup of coffee |
-| Market round | 20 potatoes | 2600g | 2 | Silk rug, bone meal, energy tonic |
+| Market round | 20 potatoes | 2600g | 2 | Silk rug, bone meal, vigor tonic |
 | Salt road | 4 honey, 3 cheese | 1700g | 3 | Silk rug, desert rose, carved screen |
 | Far cities | 3 cloth, 1 truffle oil, 3 grape wine | 4800g | 5 | Carved screen, diamond, brass lamp |
 
@@ -1308,7 +1319,7 @@ Twenty books of the valley's old library are scattered through its work, and eac
 | The Farmer's Calendar | harvesting crops | one harvest in twenty comes up double |
 | Cookery for One | eating meals | food restores a tenth more |
 | The Walker's Atlas | digging buried spots | walking a little quicker |
-| On Sleeping Well | opening treasure chests | 15 more energy |
+| On Eating Well | opening treasure chests | 60 more fullness |
 | The Keeper's Handbook | gathering animal goods | one time in ten, twice as much |
 | The Tinker's Manual | taking goods from machines | one time in ten, one more (never from a fish pond) |
 | The Sower's Primer | planting seeds | farming practice a tenth quicker, rounded up |
@@ -1342,11 +1353,11 @@ Once anyone has moved in, each season's day 14 and day 24 are festivals, and so 
 | Winter, day 14 | Starlight Feast | When the day ends everyone gets a dish and warmer friendships |
 | Spring, day 24 | Egg Hunt | In the evening 30 painted eggs are hidden around the plaza. Whoever has found the most when the day ends wins the bunny ears (500g if they have them) |
 | Summer, day 19 | Lantern Night | In the evening, hold a paper lantern and interact with a villager to send it up together, and light fireworks with others for the evening show (see below). When the day ends everyone who took part is thanked with warmer friendships |
-| Summer, day 24 | Potluck | In the evening, hold a meal and interact with a villager to add it to the pot. When the day ends friendships warm, the more the pot is worth, and every cook gets an energy tonic |
+| Summer, day 24 | Potluck | In the evening, hold a meal and interact with a villager to add it to the pot. When the day ends friendships warm, the more the pot is worth, and every cook gets an vigor tonic |
 | Fall, day 24 | Spirit Night | Pumpkin spirits come out in the evening and leave candy. Whoever has seen off the most when the day ends wins the witch hat (500g if they have it), and everyone who got one takes home a jack-o'-lantern |
 | Winter, day 24 | Gift Exchange | In the evening, hold a present and interact with a villager. It counts three times over, and they give you something back, sometimes a snowman. Bouquets and pendants are given as usual |
 
-With two villagers here, the AI may also declare a festival on another day, at most once in 14 days, giving everyone playing 60 energy as it begins; villagers gather for it at the tavern once it is built, and on the plaza before. In the evening each player can interact once with a villager, without a gift in hand, to share a bite: some food and warmer friendship.
+With two villagers here, the AI may also declare a festival on another day, at most once in 14 days, mending everyone playing by 30 health as it begins; villagers gather for it at the tavern once it is built, and on the plaza before. In the evening each player can interact once with a villager, without a gift in hand, to share a bite: some food and warmer friendship.
 
 ## Lantern Night, lanterns, fireworks and kites
 
@@ -1453,9 +1464,9 @@ Those who first settled the valley left 24 pages behind, found in order: sometim
 
 ## Playing together
 
-The host runs and saves the game, and up to 7 friends join (8 players in all). A campaign holds up to 64 characters. Progress, money, the home, projects, pets, shrine boons, the field guide, the notes from bottles, the wardens' tallies and the letters are shared. Each player has their own inventory, energy, health, skills, friendships and errands.
+The host runs and saves the game, and up to 7 friends join (8 players in all). A campaign holds up to 64 characters. Progress, money, the home, projects, pets, shrine boons, the field guide, the notes from bottles, the wardens' tallies and the letters are shared. Each player has their own inventory, fullness, health, skills, friendships and errands.
 
-Wave (F1) beside a friend who is waving too and you **high five**: the first of each day gives each of you 10 energy.
+Wave (F1) beside a friend who is waving too and you **high five**: the first of each day gives each of you a short Vigor effect.
 
 To hand something to a friend, hold it and interact with them where there is nothing else to do. The whole stack goes to them; tools and hats cannot be passed this way.
 

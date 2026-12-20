@@ -62,11 +62,11 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
         game.Walk(player, 1, 0);
         player.Activity.ShouldBe(PlayerActivity.Idle);
 
-        player.Energy = 4;
+        player.Fullness = 300;
         game.Sleep();
         game.World.Day.ShouldBe(2);
         game.State.Phase.ShouldBe(DayPhase.Morning);
-        player.Energy.ShouldBe(player.MaxEnergy);
+        player.Fullness.ShouldBe(200);
         player.Activity.ShouldBe(PlayerActivity.Idle);
         player.Map.ShouldBe("home");
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.DayStarted && happened.Value == 2);
@@ -79,20 +79,20 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
         game.World.Money = 20000;
         game.State.Phase = DayPhase.Evening;
         game.State.Enemies.Clear();
-        player.Energy = 100;
+        player.Fullness = 500;
 
         game.Run(600);
 
         game.World.Day.ShouldBe(1);
         game.State.Phase.ShouldBe(DayPhase.Evening);
         game.World.Money.ShouldBe(20000);
-        player.Energy.ShouldBe(100);
+        player.Fullness.ShouldBe(500);
 
         game.Retire();
 
         game.World.Day.ShouldBe(2);
         game.World.Money.ShouldBe(20000);
-        player.Energy.ShouldBe(player.MaxEnergy);
+        player.Fullness.ShouldBe(400);
     }
 
     /// <summary>The forecast becomes the weather, and passing things are cleared away.</summary>

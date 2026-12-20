@@ -53,27 +53,25 @@ internal sealed class MoonTests(Node testScene) : TestClass(testScene)
         game.Services.Sky.Update(game.Context);
         game.Messages.ShouldContain(message => message.StartsWith("A full moon rises", StringComparison.Ordinal));
 
-        player.Energy = 10;
         player.Health = 10;
         game.Send(player, CommandKind.Emote, number: 4);
 
-        player.Energy.ShouldBe(Math.Min(player.MaxEnergy, 35));
         player.Health.ShouldBe(Math.Min(player.MaxHealth, 20));
         player.MoonDay.ShouldBe(20);
 
-        player.Energy = 10;
+        player.Health = 10;
         game.Send(player, CommandKind.Emote, number: 4);
-        player.Energy.ShouldBe(10);
+        player.Health.ShouldBe(10);
 
         game.World.Day = 28;
         game.State.Phase = DayPhase.Afternoon;
         game.Send(player, CommandKind.Emote, number: 4);
-        player.Energy.ShouldBe(10);
+        player.Health.ShouldBe(10);
 
         game.World.Day = 27;
         game.State.Phase = DayPhase.Evening;
         game.Send(player, CommandKind.Emote, number: 4);
-        player.Energy.ShouldBe(10);
+        player.Health.ShouldBe(10);
     }
 
     /// <summary>On the darkest night a lone star falls for each farmer out of doors, and none indoors.</summary>

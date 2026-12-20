@@ -52,20 +52,20 @@ internal sealed class EnchantTests(Node testScene) : TestClass(testScene)
         player.Enchanted("lure").ShouldBeFalse();
     }
 
-    /// <summary>A light setting takes no energy to use its tool, and the others still tire.</summary>
+    /// <summary>A light setting takes no fullness to use its tool, and the others still tire.</summary>
     [Test]
-    public void LightToolsTakeNoEnergy()
+    public void LightToolsTakeNoFullness()
     {
         Give("amethyst", 4);
         Set("light_pick");
-        int energy = player.Energy;
+        int fullness = player.Fullness;
         game.Hold(player, "pickaxe");
         game.Use(player, field);
-        player.Energy.ShouldBe(energy);
+        player.Fullness.ShouldBe(fullness);
 
         game.Hold(player, "axe");
         game.Use(player, field);
-        player.Energy.ShouldBeLessThan(energy);
+        player.Fullness.ShouldBeLessThan(fullness);
     }
 
     /// <summary>Heartwood gets half as much wood again from a tree, and gleam one more from a rock.</summary>

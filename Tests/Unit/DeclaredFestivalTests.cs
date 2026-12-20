@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of taking part in a festival the storyteller called.</summary>
 internal sealed class DeclaredFestivalTests(Node testScene) : TestClass(testScene)
 {
-    private readonly string[] favors = ["bread", "salad", "berry_tart", "energy_tonic", "maple_candy"];
+    private readonly string[] favors = ["bread", "salad", "berry_tart", "vigor_tonic", "maple_candy"];
     private TestGame game = null!;
     private PlayerState player = null!;
     private Cell rowan;

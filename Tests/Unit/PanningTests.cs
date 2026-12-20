@@ -22,14 +22,14 @@ internal sealed class PanningTests(Node testScene) : TestClass(testScene)
         game.State.Glints["settlement"] = new ShoalState { X = water.X, Y = water.Y, Left = 2 };
     }
 
-    /// <summary>A pan at a glint turns something up, costs a little energy and in time washes the spot out.</summary>
+    /// <summary>A pan at a glint turns something up, costs a little fullness and in time washes the spot out.</summary>
     [Test]
     public void AGlintCanBeWashedTwice()
     {
-        int energy = player.Energy;
+        int fullness = player.Fullness;
 
         game.Send(player, CommandKind.Use, water);
-        player.Energy.ShouldBe(energy - 2);
+        player.Fullness.ShouldBe(fullness - 8);
         game.World.Total("panned").ShouldBe(1);
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "pan");
         game.State.Glints.ShouldContainKey("settlement");
@@ -72,11 +72,11 @@ internal sealed class PanningTests(Node testScene) : TestClass(testScene)
     public void PlainWaterGivesNothing()
     {
         game.State.Glints.Clear();
-        int energy = player.Energy;
+        int fullness = player.Fullness;
 
         game.Use(player, water);
 
-        player.Energy.ShouldBe(energy);
+        player.Fullness.ShouldBe(fullness);
         game.World.Total("panned").ShouldBe(0);
     }
 

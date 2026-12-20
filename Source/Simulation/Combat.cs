@@ -85,7 +85,7 @@ internal interface ICombat
 }
 
 /// <inheritdoc />
-internal sealed class Combat(ILibrary library, IMovement movement, ISkills skills, IEnemyMoves moves) : ICombat
+internal sealed class Combat(ILibrary library, IMovement movement, ISkills skills, IEnemyMoves moves, IWards wards) : ICombat
 {
     /// <inheritdoc />
     public void Spawn(ISimContext context, string kind, MapState map, Cell cell)
@@ -407,7 +407,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
                 .OrderBy(player => Distance(enemy, player))
                 .FirstOrDefault();
 
-            if (moves.Busy(context, map, enemy, target, seconds, (player, damage) => Hurt(context, player, damage, Learned(context)), (kind, cell) => called.Add((kind, map, cell))))
+            if (moves.Busy(context, map, enemy, target, seconds, (player, damage, element) => Hurt(context, player, damage, Learned(context), element), (kind, cell) => called.Add((kind, map, cell))))
             {
                 continue;
             }
@@ -422,7 +422,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
                 if (length < 0.75f && target.Invulnerable <= 0)
                 {
-                    Hurt(context, target, info.Damage * (100 + enemy.Fierce) / 100, Learned(context));
+                    Hurt(context, target, info.Damage * (100 + enemy.Fierce) / 100, Learned(context), info.Element ?? "");
                 }
 
                 continue;
@@ -454,7 +454,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             Spawn(context, kind, map, cell);
         }
 
-        moves.Fly(context, seconds, (player, damage) => Hurt(context, player, damage, Learned(context)));
+        moves.Fly(context, seconds, (player, damage, element) => Hurt(context, player, damage, Learned(context), element));
 
         foreach (PlayerState player in players.Where(player => player.Map.IsBarrow || player.Map.IsVault))
         {
@@ -603,7 +603,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     private float Distance(EnemyState enemy, PlayerState player)
         => MathF.Sqrt(((enemy.X - player.X) * (enemy.X - player.X)) + ((enemy.Y - player.Y) * (enemy.Y - player.Y)));
 
-    private void Hurt(ISimContext context, PlayerState player, int damage, int learned = 0)
+    private void Hurt(ISimContext context, PlayerState player, int damage, int learned = 0, string? foe = null)
     {
         // Nothing on the ground reaches a gyrocopter, and a strider's plate takes half of what gets through.
         if (player.Flying)
@@ -614,6 +614,8 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         int dulled = player.Ring == "topaz_ring" ? damage * 7 / 10 : damage;
         dulled = player.Driving == "strider" ? dulled / 2 : dulled;
         dulled = player.ActiveBrew(context.State.Minutes) == BrewKind.Stoneskin ? dulled * 7 / 10 : dulled;
+        dulled = dulled * (100 - player.Warding(context.State.Minutes)) / 100;
+        dulled = foe is null ? dulled : dulled * wards.Bane(player, wards.ElementOf(player.Map, foe), context.State.Minutes) / 100;
         int lamplit = context.Accompanied(player, CompanionKnack.Lantern) && (context.State.Phase == DayPhase.Evening || player.Map.IsUnderground || player.Map == "seacave") ? 20 : 0;
         int bristled = context.State.Pets.Any(pet => pet.Kind == "hedgehog" && pet.Follows == player.Id && pet.Map == player.Map && pet.Affection >= 60) ? 15 : 0;
         if (player.Afloat && player.Map == "sea")

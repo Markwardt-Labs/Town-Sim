@@ -174,23 +174,23 @@ internal sealed class WonderTests(Node testScene) : TestClass(testScene)
     public void ADanceInTheRingIsRewardedOnce()
     {
         Cell ring = Ring();
-        player.Energy = 10;
 
         game.Stand(player, new Cell(ring.X + 3, ring.Y));
         Dance(player);
-        player.Energy.ShouldBe(10);
+        player.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
 
         game.Stand(player, ring);
         game.Send(player, CommandKind.Emote, number: 1);
         game.Run(1.1f);
-        player.Energy.ShouldBe(10);
+        player.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
 
         Dance(player);
-        player.Energy.ShouldBe(40);
+        player.Potency(BuffKind.Vigor, game.State.Minutes).ShouldBe(1);
         Favors(player).ShouldBe(1);
 
+        player.Buffs.Clear();
         Dance(player);
-        player.Energy.ShouldBe(40);
+        player.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
         Favors(player).ShouldBe(1);
         game.World.Totals["rings"].ShouldBe(1);
     }

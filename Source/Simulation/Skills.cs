@@ -24,7 +24,7 @@ internal interface ISkills
     /// <param name="perk">The perk's identifier.</param>
     void Choose(ISimContext context, PlayerState player, string perk);
 
-    /// <summary>Sets a farmer's greatest health and energy to what their skills, perks and the shrine give.</summary>
+    /// <summary>Sets a farmer's greatest health and fullness to what their skills, perks and the shrine give.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The farmer.</param>
     void Refit(ISimContext context, PlayerState player);
@@ -97,7 +97,7 @@ internal sealed class Skills : ISkills
         WorldFacts world = context.State.World;
         player.Stride = context.Catalog.Lore(world, BookEffect.Stride) / 10f;
         int health = 100 + context.Catalog.Lore(world, BookEffect.Health) + (player.Level(SkillKind.Combat) * 5) + (player.Perks.Contains("guardian") ? 30 : 0) + (boons.Contains("heart") ? 30 : 0) + (player.Petals.Count * 5);
-        int energy = 220 + context.Catalog.Lore(world, BookEffect.Energy) + (boons.Contains("sun") ? 30 : 0) + (player.Petals.Count * 12);
+        int fullness = 1000 + context.Catalog.Lore(world, BookEffect.Larder) + (boons.Contains("sun") ? 120 : 0) + (player.Petals.Count * 50);
 
         // What is gained is there to use at once, though not by someone who is down.
         if (player.Activity != PlayerActivity.Downed)
@@ -106,7 +106,7 @@ internal sealed class Skills : ISkills
         }
 
         player.MaxHealth = health;
-        player.Energy = Math.Max(0, player.Energy + energy - player.MaxEnergy);
-        player.MaxEnergy = energy;
+        player.Fullness = Math.Max(0, player.Fullness + fullness - player.MaxFullness);
+        player.MaxFullness = fullness;
     }
 }

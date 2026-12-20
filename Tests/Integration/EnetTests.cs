@@ -28,8 +28,8 @@ internal sealed class EnetTests(Node testScene) : TestClass(testScene)
         host.Send(new PlayerCommand { Kind = CommandKind.Chat, Text = "rich" });
         await Until(host, client, heard, () => client.State!.World.Money == 1234);
 
-        host.State.Players["bo"].Energy = 99;
-        await Until(host, client, heard, () => client.State!.Players["bo"].Energy == 99);
+        host.State.Players["bo"].Fullness = 99;
+        await Until(host, client, heard, () => client.State!.Players["bo"].Fullness == 99);
 
         host.State.Players["bo"].Inventory.Add(game.Services.Catalog.Items["crystal"], 2);
         await client.DisposeAsync();

@@ -108,9 +108,9 @@ internal sealed class MasteryTests(Node testScene) : TestClass(testScene)
         ItemInfo cooked = game.Services.Catalog.Items["bread"];
         wild.Kind.ShouldBe(ItemKind.Forage);
 
-        Eat(null, "cactus_fruit").ShouldBe((10 + wild.Energy, 10 + wild.Health));
-        Eat("botanist", "cactus_fruit").ShouldBe((10 + (wild.Energy * 2), 10 + (wild.Health * 2)));
-        Eat("botanist", "bread").ShouldBe((10 + cooked.Energy, 10 + cooked.Health));
+        Eat(null, "cactus_fruit").ShouldBe((10 + wild.Fill, 10 + wild.Health));
+        Eat("botanist", "cactus_fruit").ShouldBe((10 + (wild.Fill * 2), 10 + (wild.Health * 2)));
+        Eat("botanist", "bread").ShouldBe((10 + cooked.Fill, 10 + cooked.Health));
     }
 
     /// <summary>The forester always gets more sap, and a seed from an oak or a pine.</summary>
@@ -218,16 +218,16 @@ internal sealed class MasteryTests(Node testScene) : TestClass(testScene)
         return count;
     }
 
-    private (int Energy, int Health) Eat(string? perk, string item)
+    private (int Fullness, int Health) Eat(string? perk, string item)
     {
         (TestGame rigged, SimContext context) = Rigged(perk, 0);
-        rigged.Player.Energy = 10;
+        rigged.Player.Fullness = 10;
         rigged.Player.Health = 10;
         rigged.Hold(rigged.Player, item);
 
         rigged.Services.Actions.Eat(context, rigged.Player, 11);
 
-        return (rigged.Player.Energy, rigged.Player.Health);
+        return (rigged.Player.Fullness, rigged.Player.Health);
     }
 
     private (int Sap, int Acorns, int Pinecones) Fell(string? perk, string tree)

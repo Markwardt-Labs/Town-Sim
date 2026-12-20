@@ -120,7 +120,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
                 return false;
             }
 
-            string[] favors = ["bread", "salad", "berry_tart", "energy_tonic", "maple_candy"];
+            string[] favors = ["bread", "salad", "berry_tart", "vigor_tonic", "maple_candy"];
             string favor = favors[context.Random.Next(favors.Length)];
             context.Give(player, favor);
             social.Befriend(player, villager, 80);
@@ -148,7 +148,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
         {
             social.Befriend(player, villager, social.Appeal(context, villager, held.Id) * 3);
             player.Inventory.Remove(held.Id);
-            string[] returns = ["snowman", "energy_tonic", "maple_candy", "cheesecake"];
+            string[] returns = ["snowman", "vigor_tonic", "maple_candy", "cheesecake"];
             string present = returns[context.Random.Next(returns.Length)];
             context.Give(player, present);
             state.Bubble = "For me? And this is for you!";
@@ -313,7 +313,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
         else if (holiday == "Starlight Feast")
         {
             world.FestivalClosed = true;
-            string[] gifts = ["pumpkin_pie", "cheesecake", "energy_tonic"];
+            string[] gifts = ["pumpkin_pie", "cheesecake", "vigor_tonic"];
             HashSet<string> fed = [];
             List<PlayerState> guests = [.. context.Active.Where(player => player.Key is null || fed.Add(player.Key))];
             world.Count("festivals", guests.Count);
@@ -473,7 +473,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
             if (world.Derby.ContainsKey(player.Id))
             {
-                context.Prize(player, giver, "energy_tonic");
+                context.Prize(player, giver, "vigor_tonic");
             }
         }
 

@@ -62,19 +62,19 @@ internal sealed class SkillTests(Node testScene) : TestClass(testScene)
         Enumerable.Range(0, 200).All(_ => game.Services.Skills.Lucky(game.Context, player, SkillKind.Mining, 10)).ShouldBeTrue();
     }
 
-    /// <summary>A tool costs one less energy from the fifth level of its trade, never less than one.</summary>
+    /// <summary>A tool costs one less to swing from the fifth level of its trade, never less than one.</summary>
     [Test]
     public void PractisedHandsTireLess()
     {
         game.Hold(player, "hoe");
-        Spent().ShouldBe(3);
+        Spent().ShouldBe(6);
 
         player.Practice[SkillKind.Farming] = 750;
         game.Farm.Soil.Remove(game.Farm.Index(plot));
-        Spent().ShouldBe(2);
+        Spent().ShouldBe(4);
 
         game.Hold(player, "watering_can_2");
-        Spent().ShouldBe(1);
+        Spent().ShouldBe(2);
     }
 
     /// <summary>The sword hits harder with every combat level, and more after a hearty meal.</summary>
@@ -87,8 +87,7 @@ internal sealed class SkillTests(Node testScene) : TestClass(testScene)
         player.Practice[SkillKind.Combat] = 300;
         Blow().ShouldBe(11);
 
-        player.Buff = BuffKind.Might;
-        player.BuffUntil = game.State.Minutes + 60;
+        player.Feed(BuffKind.Might, 1, game.State.Minutes + 60, 0);
         Blow().ShouldBe(17);
     }
 
@@ -133,9 +132,9 @@ internal sealed class SkillTests(Node testScene) : TestClass(testScene)
     private int Spent()
     {
         player.Activity = PlayerActivity.Idle;
-        player.Energy = player.MaxEnergy;
+        player.Fullness = player.MaxFullness;
         game.Send(player, CommandKind.Use, plot);
-        return player.MaxEnergy - player.Energy;
+        return player.MaxFullness - player.Fullness;
     }
 
     private int Blow()
@@ -162,8 +161,7 @@ internal sealed class SkillTests(Node testScene) : TestClass(testScene)
     {
         TestGame other = new();
         other.Player.Practice[SkillKind.Fishing] = practice;
-        other.Player.Buff = buff;
-        other.Player.BuffUntil = 1000;
+        other.Player.Feed(buff, 1, 1000, 0);
         other.Stand(other.Player, TestAt.Of("settlement", 35, 41));
         other.Player.Activity = PlayerActivity.Casting;
         other.Player.ActivitySeconds = 0.01f;

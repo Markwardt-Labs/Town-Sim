@@ -48,8 +48,8 @@ internal sealed record Mover
     /// <summary>Gets a player's health.</summary>
     public int Health { get; init; }
 
-    /// <summary>Gets a player's energy.</summary>
-    public int Energy { get; init; }
+    /// <summary>Gets how full a player is.</summary>
+    public int Fullness { get; init; }
 
     /// <summary>Gets the time on a player's clock while running a course.</summary>
     public float DashSeconds { get; init; }

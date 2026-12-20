@@ -216,12 +216,12 @@ internal sealed class DirectorActionsTests(Node testScene) : TestClass(testScene
         actions.Festival(game.Context, "Fair", "Come").ShouldStartWith("A festival needs");
         game.State.Phase = DayPhase.Morning;
         actions.Festival(game.Context, "  ", "Come").ShouldStartWith("There is already");
-        game.Player.Energy = 10;
+        game.Player.Health = 10;
 
         actions.Festival(game.Context, "Fair", "Come").ShouldBe("Declared. Everyone gathers at the plaza in the evening.");
 
         game.World.Festival.ShouldBe("Fair");
-        game.Player.Energy.ShouldBe(70);
+        game.Player.Health.ShouldBe(40);
         game.State.Villagers["rowan"].Schedule.ShouldContain(entry => entry.Phase == DayPhase.Evening && entry.Place == "plaza");
         game.State.Villagers["rowan"].Schedule.Select(entry => entry.Phase).ShouldBeInOrder();
         actions.Festival(game.Context, "Again", "Come").ShouldStartWith("There is already");

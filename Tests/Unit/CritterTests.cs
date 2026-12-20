@@ -243,7 +243,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         CritterState far = Add("bumblebee", target.X + 1.4f, target.Y + 0.5f);
         CritterState first = Add("ladybug", target.X + 0.6f, target.Y + 0.5f);
         game.Context.Events.Clear();
-        player.Energy = 0;
+        player.Fullness = 0;
 
         game.Services.Actions.Use(game.Context, player, target);
 
@@ -251,7 +251,7 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.State.Critters.ShouldNotContain(first);
         player.Inventory.CountOf("ladybug").ShouldBe(1);
         player.Activity.ShouldBe(PlayerActivity.Swinging);
-        player.Energy.ShouldBe(0, "netting costs nothing");
+        player.Fullness.ShouldBe(0, "netting costs nothing");
         player.Practice[SkillKind.Foraging].ShouldBe(5);
         game.World.Total("bugs").ShouldBe(1);
         game.World.Total("insect_kinds").ShouldBe(1);

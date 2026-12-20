@@ -37,6 +37,9 @@ internal sealed record EnemyInfo
     /// <summary>Gets how many it spits at once, fanned out.</summary>
     public int Volley { get; init; } = 1;
 
+    /// <summary>Gets what its blows are made of, "heat", "cold" or "dark", which hurts more unless warded off; null for a plain one.</summary>
+    public string? Element { get; init; }
+
     /// <summary>Gets the kind it calls to its side; null for one that calls none.</summary>
     public string? Calls { get; init; }
 

@@ -22,6 +22,9 @@ internal interface IDayCycle
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
     IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, ISewingCircle sewing, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek, IPost post, IInventions inventions, IBalloons balloons, ITidePools tidePools, IHappenings happenings, IIslands islands) : IDayCycle
 {
+    private readonly int phaseHunger = 120;
+    private readonly int wakeHunger = 100;
+
     /// <inheritdoc />
     public void Advance(ISimContext context)
     {
@@ -148,8 +151,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
             if (player is { Activity: PlayerActivity.Sleeping, Resting: true })
             {
-                player.Health = player.MaxHealth;
-                player.Energy = player.MaxEnergy;
+                Rise(context, player);
                 continue;
             }
 
@@ -158,9 +160,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             player.Hooked = null;
             player.Activity = PlayerActivity.Idle;
             player.Moving = false;
-            player.Health = player.MaxHealth;
-            player.Energy = player.MaxEnergy;
-            player.BuffUntil = 0;
+            player.Buffs.Clear();
+            Rise(context, player);
             player.MellowUntil = 0;
             player.BrewUntil = 0;
             player.StrideUntil = 0;
@@ -258,8 +259,12 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         foreach (PlayerState player in state.Players.Values)
         {
-            player.Energy = Math.Min(player.MaxEnergy, player.Energy + (player.MaxEnergy / share));
-            player.Health = Math.Min(player.MaxHealth, player.Health + (player.MaxHealth / share));
+            if (player.Hunger != Hunger.Starving)
+            {
+                player.Health = Math.Min(player.MaxHealth, player.Health + (player.MaxHealth / share));
+            }
+
+            player.Burn(phaseHunger, state.Minutes);
         }
 
         state.Critters.Clear();
@@ -277,6 +282,17 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         return season == Season.Winter
             ? (roll < 40 ? Weather.Snow : Weather.Sunny)
             : roll < 4 ? Weather.Storm : roll < 22 ? Weather.Rain : Weather.Sunny;
+    }
+
+    // A night's sleep mends the body unless the stomach is empty, and the morning's hunger comes after.
+    private void Rise(ISimContext context, PlayerState player)
+    {
+        if (player.Hunger != Hunger.Starving)
+        {
+            player.Health = player.MaxHealth;
+        }
+
+        player.Burn(wakeHunger, context.State.Minutes);
     }
 
     // A grandfather clock strikes wherever it stands as the day turns on, which the players near it hear.

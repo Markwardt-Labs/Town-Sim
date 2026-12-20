@@ -81,28 +81,29 @@ internal sealed class ExpansionTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheHazardsNeedTheirRings()
     {
+        IWards wards = game.Services.Wards;
         IExposure exposure = game.Services.Exposure;
-        exposure.HazardOf("cinder").ShouldBe("heat");
-        exposure.HazardOf("mine25").ShouldBe("heat");
-        exposure.HazardOf("glacier").ShouldBe("cold");
-        exposure.HazardOf("mine35").ShouldBe("cold");
-        exposure.HazardOf("mine45").ShouldBe("dark");
-        exposure.HazardOf("mine15").ShouldBe("");
-        exposure.HazardOf("settlement").ShouldBe("");
+        wards.HazardOf("cinder").ShouldBe("heat");
+        wards.HazardOf("mine25").ShouldBe("heat");
+        wards.HazardOf("glacier").ShouldBe("cold");
+        wards.HazardOf("mine35").ShouldBe("cold");
+        wards.HazardOf("mine45").ShouldBe("dark");
+        wards.HazardOf("mine15").ShouldBe("");
+        wards.HazardOf("settlement").ShouldBe("");
 
         PlayerState player = game.Player;
         player.Map = "cinder";
-        int energy = player.Energy;
+        int fullness = player.Fullness;
         exposure.Update(game.Context, [player], 4.5f);
-        player.Energy.ShouldBeLessThan(energy);
+        player.Fullness.ShouldBe(fullness - 40);
 
         player.Ring = "ember_ring";
-        energy = player.Energy;
+        fullness = player.Fullness;
         exposure.Update(game.Context, [player], 40f);
-        player.Energy.ShouldBe(energy);
+        player.Fullness.ShouldBe(fullness);
 
         player.Ring = "frost_ring";
-        player.Energy = 0;
+        player.Fullness = 0;
         exposure.Update(game.Context, [player], 4.5f);
         player.Health.ShouldBeLessThan(100);
     }

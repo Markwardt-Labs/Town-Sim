@@ -9,10 +9,10 @@ internal interface IEnemyMoves
     /// <param name="enemy">The enemy.</param>
     /// <param name="target">The nearest farmer it can go for, if any.</param>
     /// <param name="seconds">The time passed.</param>
-    /// <param name="strike">Hurts a farmer by so much.</param>
+    /// <param name="strike">Hurts a farmer by so much, with the element of the blow, which is empty for a plain one.</param>
     /// <param name="summon">Brings another enemy of a kind to a tile.</param>
     /// <returns>Whether it is taken up with a move, and so neither walks up nor hurts by its touch.</returns>
-    bool Busy(ISimContext context, MapState map, EnemyState enemy, PlayerState? target, float seconds, Action<PlayerState, int> strike, Action<string, Cell> summon);
+    bool Busy(ISimContext context, MapState map, EnemyState enemy, PlayerState? target, float seconds, Action<PlayerState, int, string> strike, Action<string, Cell> summon);
 
     /// <summary>Breaks off a move that is being gathered or run, as a blow or a lullaby does.</summary>
     /// <param name="enemy">The enemy.</param>
@@ -21,8 +21,8 @@ internal interface IEnemyMoves
     /// <summary>Flies on what has been spat.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
-    /// <param name="strike">Hurts a farmer by so much.</param>
-    void Fly(ISimContext context, float seconds, Action<PlayerState, int> strike);
+    /// <param name="strike">Hurts a farmer by so much, with the element of the blow, which is empty for a plain one.</param>
+    void Fly(ISimContext context, float seconds, Action<PlayerState, int, string> strike);
 }
 
 /// <inheritdoc />
@@ -53,7 +53,7 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
     private readonly float shotLife = 1.4f;
 
     /// <inheritdoc />
-    public bool Busy(ISimContext context, MapState map, EnemyState enemy, PlayerState? target, float seconds, Action<PlayerState, int> strike, Action<string, Cell> summon)
+    public bool Busy(ISimContext context, MapState map, EnemyState enemy, PlayerState? target, float seconds, Action<PlayerState, int, string> strike, Action<string, Cell> summon)
     {
         EnemyInfo info = context.Catalog.Enemies[enemy.Kind];
 
@@ -107,7 +107,7 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
     }
 
     /// <inheritdoc />
-    public void Fly(ISimContext context, float seconds, Action<PlayerState, int> strike)
+    public void Fly(ISimContext context, float seconds, Action<PlayerState, int, string> strike)
     {
         foreach (ShotState shot in context.State.Shots.ToList())
         {
@@ -135,7 +135,7 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
                     // One still reeling from a blow is not hurt again, though what hit them bursts all the same.
                     if (struck.Invulnerable <= 0)
                     {
-                        strike(struck, shot.Power);
+                        strike(struck, shot.Power, "");
                     }
 
                     shot.Life = 0;
@@ -197,7 +197,7 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
         enemy.AimY = dy / length;
     }
 
-    private void Wind(ISimContext context, MapState map, EnemyState enemy, EnemyInfo info, PlayerState? target, float seconds, Action<PlayerState, int> strike, Action<string, Cell> summon)
+    private void Wind(ISimContext context, MapState map, EnemyState enemy, EnemyInfo info, PlayerState? target, float seconds, Action<PlayerState, int, string> strike, Action<string, Cell> summon)
     {
         enemy.ActSeconds -= seconds;
 
@@ -246,7 +246,7 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
     }
 
     // A slam costs a standstill and is seen well ahead, so whoever stays for it is hurt more than by a touch.
-    private void Slam(ISimContext context, MapState map, EnemyState enemy, EnemyInfo info, Action<PlayerState, int> strike)
+    private void Slam(ISimContext context, MapState map, EnemyState enemy, EnemyInfo info, Action<PlayerState, int, string> strike)
     {
         foreach (PlayerState player in context.Active.Where(player => player.Map == enemy.Map && player.Invulnerable <= 0 && player.Activity is not (PlayerActivity.Downed or PlayerActivity.Sleeping)).ToList())
         {
@@ -255,7 +255,7 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
 
             if (MathF.Sqrt((dx * dx) + (dy * dy)) <= slamReach && Clear(map, enemy, player, true))
             {
-                strike(player, info.Damage * (100 + enemy.Fierce) * 3 / 200);
+                strike(player, info.Damage * (100 + enemy.Fierce) * 3 / 200, info.Element ?? "");
             }
         }
 
@@ -291,7 +291,7 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
         context.Sound("gong", enemy.Map, enemy.X, enemy.Y);
     }
 
-    private void Run(ISimContext context, MapState map, EnemyState enemy, EnemyInfo info, float seconds, Action<PlayerState, int> strike)
+    private void Run(ISimContext context, MapState map, EnemyState enemy, EnemyInfo info, float seconds, Action<PlayerState, int, string> strike)
     {
         float stride = info.Speed * gaits[info.Move].Pace * seconds;
         (float x, float y) = movement.Move(map, enemy.X, enemy.Y, enemy.AimX * stride, enemy.AimY * stride);
@@ -303,7 +303,7 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
 
         if (struck is not null)
         {
-            strike(struck, info.Damage * (100 + enemy.Fierce) / 100);
+            strike(struck, info.Damage * (100 + enemy.Fierce) / 100, info.Element ?? "");
             Finish(enemy, info);
             return;
         }

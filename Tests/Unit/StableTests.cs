@@ -65,7 +65,7 @@ internal sealed class StableTests(Node testScene) : TestClass(testScene)
         Mount();
         player.Mounted.ShouldBeTrue();
         player.Speed(600).ShouldBe(8);
-        player.Energy = 0;
+        player.Fullness = 0;
         player.Speed(600).ShouldBe(8, "the horse is not tired");
         float start = player.X;
 

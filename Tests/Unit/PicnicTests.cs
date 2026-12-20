@@ -19,12 +19,12 @@ internal sealed class PicnicTests(Node testScene) : TestClass(testScene)
         game.Stand(Other, TestAt.Of("settlement", 40, 34));
         blanket = new MapObject { Kind = ObjectKind.Placed, Item = "picnic_blanket", Health = 1 };
         game.Farm.Objects[game.Farm.Index(spot)] = blanket;
-        player.Energy = 10;
+        player.Fullness = 10;
     }
 
     private PlayerState Other => game.State.Players.Values.First(other => other.Id != game.Player.Id);
 
-    private int Helping => game.Services.Catalog.Items["omelet"].Energy;
+    private int Helping => game.Services.Catalog.Items["omelet"].Fill;
 
     /// <summary>Dishes are set out one at a time up to four, after which a full hand just sits down.</summary>
     [Test]
@@ -56,13 +56,13 @@ internal sealed class PicnicTests(Node testScene) : TestClass(testScene)
 
         Laid.ShouldBe(1);
         player.Act.ShouldBe(PlayerAct.Eating);
-        player.Energy.ShouldBeGreaterThanOrEqualTo(10 + Helping);
-        int after = player.Energy;
+        player.Fullness.ShouldBeGreaterThanOrEqualTo(10 + Helping);
+        int after = player.Fullness;
 
         game.Services.Seating.Update(game.Context, player, 30);
 
         Laid.ShouldBe(1);
-        player.Energy.ShouldBe(after);
+        player.Fullness.ShouldBe(after);
     }
 
     /// <summary>A helping taken with someone near is worth half as much again.</summary>
@@ -74,7 +74,7 @@ internal sealed class PicnicTests(Node testScene) : TestClass(testScene)
         player.Rested = (game.State.World.Day * 3) + (int)game.State.Phase + 1;
         Sit();
 
-        player.Energy.ShouldBe(10 + (Helping * 3 / 2));
+        player.Fullness.ShouldBe(10 + (Helping * 3 / 2));
     }
 
     /// <summary>A neighbor near the blanket joins in, and is gladder of it only once a day.</summary>
@@ -89,7 +89,7 @@ internal sealed class PicnicTests(Node testScene) : TestClass(testScene)
         Sit();
         int once = player.Relationship("rowan").Points;
         game.Services.Seating.Rise(player);
-        player.Energy = 10;
+        player.Fullness = 10;
         Sit();
 
         once.ShouldBeGreaterThan(before);
@@ -101,9 +101,9 @@ internal sealed class PicnicTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AFullFarmerLeavesTheFood()
     {
-        player.Energy = player.MaxEnergy;
+        player.Fullness = player.MaxFullness;
         player.Health = player.MaxHealth;
-        Lay("omelet", 1);
+        Lay("bread", 1);
         Sit();
 
         Laid.ShouldBe(1);

@@ -194,7 +194,7 @@ internal sealed class FarmingTests(Node testScene) : TestClass(testScene)
         game.Use(player, plot);
 
         game.Farm.Soil.Values.ShouldAllBe(soil => soil.Watered);
-        player.Energy.ShouldBe(player.MaxEnergy - 1);
+        player.Fullness.ShouldBe(player.MaxFullness - 2);
     }
 
     /// <summary>The pickaxe removes empty tilled soil but never a crop.</summary>
@@ -228,15 +228,17 @@ internal sealed class FarmingTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("Your pack is full.");
     }
 
-    /// <summary>A tired farmer cannot work.</summary>
+    /// <summary>A starving farmer still works, with the swing taking half as long again.</summary>
     [Test]
-    public void NoEnergyNoWork()
+    public void AnEmptyStomachStillWorks()
     {
-        player.Energy = 1;
-        Till();
+        player.Fullness = 0;
+        game.Hold(player, "hoe");
+        game.Services.Actions.Use(game.Context, player, plot);
 
-        game.Farm.SoilAt(plot).ShouldBeNull();
-        game.Messages.ShouldContain(message => message.Contains("too tired"));
+        game.Farm.SoilAt(plot).ShouldNotBeNull();
+        player.Fullness.ShouldBe(0);
+        player.ActivitySeconds.ShouldBe(0.48f, 0.001f);
     }
 
     /// <summary>A ripe fruit on a plant that keeps bearing is not lost to the pickaxe.</summary>

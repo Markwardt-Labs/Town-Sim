@@ -18,14 +18,17 @@ internal sealed record ItemInfo
     /// <summary>Gets a value indicating whether it is an award won only once, which is never bought whatever its worth.</summary>
     public bool IsAward { get; init; }
 
-    /// <summary>Gets the energy restored when eaten.</summary>
-    public int Energy { get; init; }
+    /// <summary>Gets the fullness restored when eaten.</summary>
+    public int Fill { get; init; }
 
     /// <summary>Gets the health restored when eaten.</summary>
     public int Health { get; init; }
 
-    /// <summary>Gets the lasting effect of eating it.</summary>
-    public BuffKind Buff { get; init; }
+    /// <summary>Gets the lasting effects of eating it.</summary>
+    public IReadOnlyList<MealBuff> Buffs { get; init; } = [];
+
+    /// <summary>Gets the first of its lasting effects, or none.</summary>
+    public BuffKind Buff => Buffs.Count > 0 ? Buffs[0].Kind : BuffKind.None;
 
     /// <summary>Gets a value indicating whether it is farm supplies, which nobody takes as a present.</summary>
     public bool IsSupply { get; init; }
@@ -37,7 +40,7 @@ internal sealed record ItemInfo
     public bool CanPost => IsGift && Id is not ("bouquet" or "lantern_pendant");
 
     /// <summary>Gets a value indicating whether eating or using it consumes it for a restore.</summary>
-    public bool IsEdible => Energy > 0 || Health > 0 || Kind == ItemKind.Brew;
+    public bool IsEdible => Fill > 0 || Health > 0 || Kind == ItemKind.Brew;
 
     /// <summary>Gets a value indicating whether several share one inventory slot.</summary>
     public bool Stacks => Kind is not (ItemKind.Tool or ItemKind.Hat);

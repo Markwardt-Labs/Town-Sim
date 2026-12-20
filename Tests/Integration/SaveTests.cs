@@ -244,7 +244,7 @@ internal sealed class SaveTests(Node testScene) : TestClass(testScene)
         json.Fingerprint(player).ShouldBe(first);
         json.Fingerprint(villager).ShouldBe(second);
 
-        player.Energy = 1;
+        player.Fullness = 1;
         json.Fingerprint(player).ShouldNotBe(first);
         json.Write(player).ShouldContain("\"X\":5");
 

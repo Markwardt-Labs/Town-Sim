@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>The two neighbors who come to the valley last: Dace the ferryman and Rue the potter, with everything that is said and made of them.</summary>
 internal sealed partial class Catalog
 {
-    private List<(string Id, string Name, ItemKind Kind, int Price, int Energy, int Health, BuffKind Buff)> LatecomerItems()
+    private List<(string Id, string Name, ItemKind Kind, int Price, int Fill, int Health, BuffKind Buff)> LatecomerItems()
         =>
         [
             ("tarred_rope", "Tarred Rope", ItemKind.Resource, 14, 0, 0, BuffKind.None),

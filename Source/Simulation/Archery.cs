@@ -43,9 +43,9 @@ internal sealed class Archery(ICombat combat) : IArchery
 
         int power = 12 + player.Level(SkillKind.Combat)
             + (player.Ring == "ruby_ring" ? 5 : 0)
-            + (player.ActiveBrew(context.State.Minutes) == BrewKind.Ogre ? 12 : player.ActiveBuff(context.State.Minutes) == BuffKind.Might ? 6 : 0)
+            + (player.ActiveBrew(context.State.Minutes) == BrewKind.Ogre ? 12 : player.Might(context.State.Minutes))
             + (player.Perks.Contains("fighter") ? 6 : 0);
-        power = player.Enchanted("keen") ? power * 6 / 5 : power;
+        power = player.Blow(player.Enchanted("keen") ? power * 6 / 5 : power);
         context.State.Arrows.Add(new ArrowState { Id = context.State.World.NextId++, Map = player.Map, X = player.X, Y = player.Y - 0.3f, DriftX = dx / length * pace, DriftY = dy / length * pace, Life = 0.65f, Power = power, Owner = player.Id });
         player.Activity = PlayerActivity.Swinging;
         player.ActivitySeconds = 0.45f;

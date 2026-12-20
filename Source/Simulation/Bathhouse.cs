@@ -32,10 +32,8 @@ internal interface IBathhouse
 /// <inheritdoc />
 internal sealed class Bathhouse : IBathhouse
 {
-    private readonly Dictionary<string, float> carried = [];
     private readonly Dictionary<string, float> mending = [];
     private readonly Dictionary<string, float> steamed = [];
-    private readonly float energyPerSecond = 2f;
     private readonly float healthPerSecond = 1.2f;
     private readonly float reach = 2.2f;
     private readonly float wary = 6f;
@@ -74,7 +72,6 @@ internal sealed class Bathhouse : IBathhouse
         player.Facing = Direction.Down;
         player.Activity = PlayerActivity.Soaking;
         player.ActivitySeconds = SoakSeconds;
-        carried[player.Id] = 0;
         mending[player.Id] = 0;
         steamed[player.Id] = 0;
         context.Sound("splash", player.Map, player.X, player.Y);
@@ -101,10 +98,6 @@ internal sealed class Bathhouse : IBathhouse
 
         // Cold air over warm water is the sweetest soak, and mends a half as much again.
         float rate = context.State.World.Season == Season.Winter ? 1.5f : 1f;
-        float energy = carried.GetValueOrDefault(player.Id) + (energyPerSecond * rate * seconds);
-        int gained = (int)energy;
-        carried[player.Id] = energy - gained;
-        player.Energy = Math.Min(player.MaxEnergy, player.Energy + gained);
         float health = mending.GetValueOrDefault(player.Id) + (healthPerSecond * rate * seconds);
         int mended = (int)health;
         mending[player.Id] = health - mended;
@@ -136,7 +129,6 @@ internal sealed class Bathhouse : IBathhouse
             player.ActivitySeconds = 0;
         }
 
-        carried.Remove(player.Id);
         mending.Remove(player.Id);
         steamed.Remove(player.Id);
     }

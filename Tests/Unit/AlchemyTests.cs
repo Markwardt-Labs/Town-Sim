@@ -218,23 +218,23 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
         player.ActiveBrew(DayPhase.Evening.Minute).ShouldBe(BrewKind.Quicksilver);
     }
 
-    /// <summary>The cordial gives energy back each time the day moves on, and no longer once it has worn off.</summary>
+    /// <summary>The cordial gives health back each time the day moves on, and no longer once it has worn off.</summary>
     [Test]
-    public void EnergyTricklesBack()
+    public void HealthTricklesBack()
     {
         Drink("wellspring_cordial");
-        player.Energy = 10;
+        player.Health = 10;
 
         game.Run(30);
-        player.Energy.ShouldBe(10);
+        player.Health.ShouldBe(10);
 
         game.State.Phase = DayPhase.Afternoon;
         game.Run(0.1f);
-        player.Energy.ShouldBe(50);
+        player.Health.ShouldBe(25);
 
         game.State.Phase = DayPhase.Evening;
         game.Run(0.1f);
-        player.Energy.ShouldBe(50);
+        player.Health.ShouldBe(25);
     }
 
     /// <summary>A cordial drunk in the evening gives its dose at once, as only sleep follows.</summary>
@@ -242,11 +242,11 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
     public void AnEveningCordialIsNotWasted()
     {
         game.State.Phase = DayPhase.Evening;
-        player.Energy = 10;
+        player.Health = 10;
 
         Drink("wellspring_cordial");
 
-        player.Energy.ShouldBeGreaterThanOrEqualTo(50);
+        player.Health.ShouldBeGreaterThanOrEqualTo(25);
     }
 
     /// <summary>A cordial drunk in the afternoon is still working when the evening comes.</summary>
@@ -255,12 +255,12 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
     {
         game.State.Phase = DayPhase.Afternoon;
         Drink("wellspring_cordial");
-        player.Energy = 10;
+        player.Health = 10;
 
         game.State.Phase = DayPhase.Evening;
         game.Run(0.1f);
 
-        player.Energy.ShouldBe(50);
+        player.Health.ShouldBe(25);
     }
 
     /// <summary>Luck turns up two where there was one.</summary>
@@ -294,10 +294,10 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
         game.Stand(player, bank, "volcano");
         game.Clear(game.State.MapOf("volcano")!, bank, 5);
         Drink("coldfire_tonic");
-        player.Energy = 50;
+        player.Fullness = 50;
         game.Hold(player, "watering_can");
         game.Use(player, new Cell(bank.X + 1, bank.Y));
-        player.Energy.ShouldBe(50 - 2 - 1);
+        player.Fullness.ShouldBe(50 - 4 - 4);
 
         float plain = Bite(null);
         Bite("lure_philtre").ShouldBe(plain / 2, 0.01f);

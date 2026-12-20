@@ -158,8 +158,7 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
     public void TheSelfPageTellsWhatIsAtWork()
     {
         player.Activity = PlayerActivity.Sleeping;
-        player.Buff = BuffKind.Speed;
-        player.BuffUntil = game.State.Phase.BoostEnds;
+        player.Feed(BuffKind.Speed, 1, game.State.Phase.BoostEnds, 0);
         menu.Open(MenuPage.Self);
         Refresh();
         menu.Words().ShouldContain("Quickens your step until the evening.");

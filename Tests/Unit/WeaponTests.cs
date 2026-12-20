@@ -17,7 +17,7 @@ internal sealed class WeaponTests(Node testScene) : TestClass(testScene)
         game.Stand(player, here);
     }
 
-    /// <summary>The spear reaches far ahead in a narrow line and costs no energy.</summary>
+    /// <summary>The spear reaches far ahead in a narrow line and costs no fullness.</summary>
     [Test]
     public void ASpearReachesFarInALine()
     {
@@ -32,7 +32,7 @@ internal sealed class WeaponTests(Node testScene) : TestClass(testScene)
         beyond.Health.ShouldBe(360);
         aside.Health.ShouldBe(360);
         behind.Health.ShouldBe(360);
-        player.Energy.ShouldBe(player.MaxEnergy);
+        player.Fullness.ShouldBe(player.MaxFullness);
     }
 
     /// <summary>The hammer hits all around, hard, slowly and at a cost.</summary>
@@ -51,22 +51,22 @@ internal sealed class WeaponTests(Node testScene) : TestClass(testScene)
         (360 - behind.Health).ShouldBe(30);
         (360 - above.Health).ShouldBe(30);
         beyond.Health.ShouldBe(360);
-        player.Energy.ShouldBe(player.MaxEnergy - 4);
+        player.Fullness.ShouldBe(player.MaxFullness - 8);
         player.ActivitySeconds.ShouldBe(0.7f);
     }
 
-    /// <summary>A farmer too tired cannot lift the hammer.</summary>
+    /// <summary>A starving farmer still lifts the hammer, but slower and for seven tenths of the blow.</summary>
     [Test]
-    public void ATiredFarmerCannotSwingTheHammer()
+    public void AStarvingFarmerSwingsWeaker()
     {
         EnemyState ahead = Golem(1, 0);
-        player.Energy = 3;
+        player.Fullness = 0;
 
         Swing("war_hammer");
 
-        ahead.Health.ShouldBe(360);
-        player.Energy.ShouldBe(3);
-        game.Messages.ShouldContain("You are too tired just now. Rest, eat something, or let the day move on.");
+        (360 - ahead.Health).ShouldBe(21);
+        player.Fullness.ShouldBe(0);
+        player.ActivitySeconds.ShouldBe(1.05f, 0.001f);
     }
 
     /// <summary>Combat level, a ruby ring, the fighter's perk and might all add to every weapon.</summary>
@@ -75,15 +75,14 @@ internal sealed class WeaponTests(Node testScene) : TestClass(testScene)
     {
         player.Ring = "ruby_ring";
         player.Perks.Add("fighter");
-        player.Buff = BuffKind.Might;
-        player.BuffUntil = game.State.Minutes + 600;
+        player.Feed(BuffKind.Might, 1, game.State.Minutes + 600, 0);
         player.Practice[SkillKind.Combat] = 100;
         int extra = 5 + 6 + 6 + player.Level(SkillKind.Combat);
 
         foreach ((string weapon, int power) in (ReadOnlySpan<(string, int)>)[("spear", 14), ("war_hammer", 30), ("sword", 8), ("sword_2", 22)])
         {
             game.State.Enemies.Clear();
-            player.Energy = player.MaxEnergy;
+            player.Fullness = player.MaxFullness;
             player.Activity = PlayerActivity.Idle;
             EnemyState enemy = Golem(1, 0);
 

@@ -64,7 +64,7 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         game.Send(bo, CommandKind.Sleep);
         bo.Activity.ShouldBe(PlayerActivity.Sleeping);
         game.State.Phase = DayPhase.Evening;
-        ada.Energy = 10;
+        ada.Health = 10;
 
         game.Run(0.2f);
         game.World.Day.ShouldBe(1);
@@ -75,8 +75,9 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         game.Run(0.2f);
 
         game.World.Day.ShouldBe(2);
-        ada.Energy.ShouldBe(ada.MaxEnergy);
-        bo.Energy.ShouldBe(bo.MaxEnergy);
+        ada.Health.ShouldBe(ada.MaxHealth);
+        ada.Fullness.ShouldBe(ada.MaxFullness - 100);
+        bo.Fullness.ShouldBe(bo.MaxFullness - 100);
     }
 
     /// <summary>What lies outside the mines is still there in the morning, the newest sixty of it.</summary>

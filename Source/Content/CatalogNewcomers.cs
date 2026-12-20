@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>The two neighbors who come to the valley late: Ansel the cartographer and Linden the beekeeper, with everything that is said and made of them.</summary>
 internal sealed partial class Catalog
 {
-    private List<(string Id, string Name, ItemKind Kind, int Price, int Energy, int Health, BuffKind Buff)> NewcomerItems()
+    private List<(string Id, string Name, ItemKind Kind, int Price, int Fill, int Health, BuffKind Buff)> NewcomerItems()
         =>
         [
             ("parchment", "Parchment", ItemKind.Resource, 20, 0, 0, BuffKind.None),
@@ -13,9 +13,9 @@ internal sealed partial class Catalog
             ("valley_atlas", "Valley Atlas", ItemKind.Resource, 1100, 0, 0, BuffKind.None),
             ("beeswax", "Beeswax", ItemKind.Resource, 45, 0, 0, BuffKind.None),
             ("beeswax_candle", "Beeswax Candle", ItemKind.Resource, 140, 0, 0, BuffKind.None),
-            ("honey_mead", "Honey Mead", ItemKind.Food, 360, 100, 45, BuffKind.Might),
+            ("honey_mead", "Honey Mead", ItemKind.Food, 360, 400, 45, BuffKind.Might),
             ("propolis_salve", "Propolis Salve", ItemKind.Resource, 240, 0, 0, BuffKind.None),
-            ("bee_bread", "Bee Bread", ItemKind.Food, 420, 140, 60, BuffKind.Speed),
+            ("bee_bread", "Bee Bread", ItemKind.Food, 420, 560, 60, BuffKind.Speed),
             ("surveyors_hat", "Surveyor's Hat", ItemKind.Hat, 0, 0, 0, BuffKind.None),
             ("bee_veil", "Beekeeper's Veil", ItemKind.Hat, 0, 0, 0, BuffKind.None),
         ];

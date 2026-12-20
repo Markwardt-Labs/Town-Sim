@@ -57,7 +57,7 @@ internal sealed class PerkTests(Node testScene) : TestClass(testScene)
         player.MaxHealth.ShouldBe(160);
         game.Services.Skills.Practice(game.Context, player, SkillKind.Mining, 50);
         player.MaxHealth.ShouldBe(160);
-        player.MaxEnergy.ShouldBe(220);
+        player.MaxFullness.ShouldBe(1000);
     }
 
     /// <summary>The fighter's sword bites deeper.</summary>

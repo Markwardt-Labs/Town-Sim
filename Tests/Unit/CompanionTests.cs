@@ -301,25 +301,25 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
     public void ACookFeedsTheWeary()
     {
         Join("juniper");
-        player.Energy = 10;
+        player.Fullness = 10;
         game.Run(2);
-        player.Energy.ShouldBe(80);
+        player.Fullness.ShouldBe(210);
 
         for (int round = 0; round < 3; round++)
         {
-            player.Energy = 10;
+            player.Fullness = 10;
             game.Run(7);
         }
 
         player.Relationship("juniper").Servings.ShouldBe(2);
-        player.Energy.ShouldBeLessThan(80);
+        player.Fullness.ShouldBeLessThan(210);
 
         // Sending them home and asking again does not fill the basket.
         Ask("juniper");
         Join("juniper");
-        player.Energy = 10;
+        player.Fullness = 10;
         game.Run(7);
-        player.Energy.ShouldBeLessThan(80);
+        player.Fullness.ShouldBeLessThan(210);
 
         game.Sleep();
         player.Relationship("juniper").Servings.ShouldBe(0);

@@ -443,19 +443,19 @@ internal sealed class ArenaTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("chest").ShouldBe(1);
     }
 
-    /// <summary>The gladius cuts wide and costs no energy.</summary>
+    /// <summary>The gladius cuts wide and costs no fullness.</summary>
     [Test]
     public void TheGladiusIsAWeapon()
     {
         game.Hold(player, "gladius");
-        int energy = player.Energy;
+        int fullness = player.Fullness;
         EnemyState beside = new() { Id = 900, Kind = "gladiator", Map = "arena", X = player.X + 1.5f, Y = player.Y, Health = 200 };
         game.State.Enemies.Add(beside);
 
         game.Send(player, CommandKind.Use, new Cell((int)player.X, (int)player.Y + 1));
 
         beside.Health.ShouldBe(162);
-        player.Energy.ShouldBe(energy);
+        player.Fullness.ShouldBe(fullness);
     }
 
     /// <summary>Losing the pot on purpose does not buy more combat practice than the day's purse is worth.</summary>

@@ -342,7 +342,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
                 (player.Map, player.X, player.Y, player.Facing, player.Moving, player.Sprinting) = (mover.Map, mover.X, mover.Y, mover.Facing, mover.Moving, mover.Sprinting);
             }
 
-            (player.Activity, player.ActivitySeconds, player.Invulnerable, player.Health, player.Energy) = (mover.Activity, mover.Seconds, mover.Invulnerable, mover.Health, mover.Energy);
+            (player.Activity, player.ActivitySeconds, player.Invulnerable, player.Health, player.Fullness) = (mover.Activity, mover.Seconds, mover.Invulnerable, mover.Health, mover.Fullness);
             (player.Act, player.ActSeconds, player.ActItem, player.Swings) = (mover.Act, mover.ActSeconds, mover.ActItem, mover.Swings);
             (player.Mounted, player.Ride, player.Afloat) = (mover.Mounted, mover.Ride, mover.Afloat);
             player.DashSeconds = mover.DashSeconds;

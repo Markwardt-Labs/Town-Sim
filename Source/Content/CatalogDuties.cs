@@ -37,7 +37,7 @@ internal sealed partial class Catalog
             new() { Villager = "lark", Kind = ChoreKind.Fetch, Deed = "gathered feathers from under the perches for a hat", Finds = ["feather"], Count = 3 },
             new() { Villager = "lark", Kind = ChoreKind.Tend, Deed = "hummed a lullaby over the coop until the last hen gave in" },
             new() { Villager = "odile", Kind = ChoreKind.Fetch, Deed = "decanted the green flask and kept the sediment", Finds = ["wisp_dust", "bone"] },
-            new() { Villager = "odile", Kind = ChoreKind.Fetch, Deed = "bottled the leftovers and labelled them probably fine", Finds = ["health_potion", "energy_tonic"], Chance = 30 },
+            new() { Villager = "odile", Kind = ChoreKind.Fetch, Deed = "bottled the leftovers and labelled them probably fine", Finds = ["health_potion", "vigor_tonic"], Chance = 30 },
             new() { Villager = "teasel", Kind = ChoreKind.Fetch, Deed = "sewed a button back on for a grateful passerby", Money = 55 },
             new() { Villager = "teasel", Kind = ChoreKind.Fetch, Deed = "finished a bolt of cloth and measured it three times", Finds = ["cloth"], Chance = 20 },
             new() { Villager = "halvard", Kind = ChoreKind.Fetch, Deed = "trimmed the lamp wicks and saved the spare oil", Finds = ["lamp_oil"], Count = 2 },

@@ -34,10 +34,10 @@ internal sealed class GatheringTests(Node testScene) : TestClass(testScene)
         game.Run(2);
         player.Inventory.CountOf("wood").ShouldBeInRange(11, 15);
         game.World.Total("wood").ShouldBe(player.Inventory.CountOf("wood"));
-        player.Energy.ShouldBe(player.MaxEnergy - 27);
+        player.Fullness.ShouldBe(player.MaxFullness - 54);
     }
 
-    /// <summary>An iron axe fells much faster for less energy.</summary>
+    /// <summary>An iron axe fells much faster for less effort.</summary>
     [Test]
     public void BetterToolsHitHarder()
     {
@@ -47,7 +47,7 @@ internal sealed class GatheringTests(Node testScene) : TestClass(testScene)
         Swing(2);
 
         game.Farm.ObjectAt(spot)!.Kind.ShouldBe(ObjectKind.Stump);
-        player.Energy.ShouldBe(player.MaxEnergy - 2);
+        player.Fullness.ShouldBe(player.MaxFullness - 4);
     }
 
     /// <summary>Bushes give fiber and berries, saplings nothing, and weeds fall to any tool.</summary>

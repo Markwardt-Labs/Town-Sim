@@ -53,17 +53,16 @@ internal sealed class WishTests(Node testScene) : TestClass(testScene)
     [Test]
     public void FoodNeverShortensAWish()
     {
-        player.Buff = BuffKind.Speed;
-        player.BuffUntil = 1560;
+        player.Feed(BuffKind.Speed, 1, 1560, 0);
         player.Inventory[20] = new ItemStack { Item = "oat_cookies", Count = 1 };
         player.Inventory[21] = new ItemStack { Item = "cornbread", Count = 1 };
 
         game.Send(player, CommandKind.Eat, number: 20);
-        player.BuffUntil.ShouldBe(1560);
+        player.BuffEnds(BuffKind.Speed).ShouldBe(1560);
 
         game.Send(player, CommandKind.Eat, number: 21);
-        player.Buff.ShouldBe(BuffKind.Miner);
-        player.BuffUntil.ShouldBe(DayPhase.Evening.Begins);
+        player.Potency(BuffKind.Miner, game.State.Minutes).ShouldBe(1);
+        player.BuffEnds(BuffKind.Miner).ShouldBe(DayPhase.Evening.Begins);
     }
 
     /// <summary>An empty purse buys no wish.</summary>
@@ -89,9 +88,9 @@ internal sealed class WishTests(Node testScene) : TestClass(testScene)
         for (int day = 0; day < 200; day++)
         {
             game.World.Day++;
-            player.BuffUntil = 0;
+            player.Buffs.Clear();
             game.Send(player, CommandKind.Interact, well);
-            buffs.Add(player.ActiveBuff(game.State.Minutes));
+            buffs.Add(player.ActiveBuffs(game.State.Minutes).Select(active => active.Kind).FirstOrDefault());
             gems += player.Inventory.CountOf("amethyst") + player.Inventory.CountOf("topaz");
             player.Inventory.Remove("amethyst", player.Inventory.CountOf("amethyst"));
             player.Inventory.Remove("topaz", player.Inventory.CountOf("topaz"));

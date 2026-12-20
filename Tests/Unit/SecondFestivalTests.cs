@@ -179,7 +179,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         Join().ShouldBeFalse("only once each");
         game.World.Pot.ShouldBe(30);
         int points = player.Relationship("rowan").Points;
-        int tonic = player.Inventory.CountOf("energy_tonic");
+        int tonic = player.Inventory.CountOf("vigor_tonic");
 
         game.Services.Festivals.Update(game.Context);
         game.World.FestivalClosed.ShouldBeFalse("the pot is served when the day ends");
@@ -188,7 +188,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
 
         player.Relationship("rowan").Points.ShouldBe(points + 26);
         player.Relationship("finn").Points.ShouldBe(26);
-        player.Inventory.CountOf("energy_tonic").ShouldBe(tonic + 1);
+        player.Inventory.CountOf("vigor_tonic").ShouldBe(tonic + 1);
         game.World.Total("festivals").ShouldBe(1);
         game.Messages.ShouldContain("The potluck is served, and nobody goes home hungry.");
     }
@@ -208,7 +208,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
 
         game.Services.Festivals.Conclude(game.Context);
 
-        bo.Inventory.CountOf("energy_tonic").ShouldBe(1);
+        bo.Inventory.CountOf("vigor_tonic").ShouldBe(1);
         bo.Relationship("rowan").Points.ShouldBeGreaterThan(player.Relationship("rowan").Points);
     }
 
@@ -222,13 +222,13 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
 
         game.Services.Festivals.Conclude(game.Context);
 
-        player.Inventory.CountOf("energy_tonic").ShouldBe(1);
+        player.Inventory.CountOf("vigor_tonic").ShouldBe(1);
         player.Relationship("rowan").Points.ShouldBeGreaterThan(0);
 
         game.Services.Festivals.NewDay(game.Context);
         game.World.Pot.ShouldBe(0);
         game.Services.Festivals.Conclude(game.Context);
-        player.Inventory.CountOf("energy_tonic").ShouldBe(1);
+        player.Inventory.CountOf("vigor_tonic").ShouldBe(1);
         game.Messages.ShouldContain("The potluck pot is empty. Everyone goes home hungry.");
     }
 
@@ -298,7 +298,7 @@ internal sealed class SecondFestivalTests(Node testScene) : TestClass(testScene)
         Join().ShouldBeFalse();
         game.Hold(player, "wood", 3);
         int worth = game.Services.Social.Appeal(game.Context, "rowan", "wood");
-        string[] returns = ["snowman", "energy_tonic", "maple_candy", "cheesecake"];
+        string[] returns = ["snowman", "vigor_tonic", "maple_candy", "cheesecake"];
         int presents = returns.Sum(player.Inventory.CountOf);
         int wood = player.Inventory.CountOf("wood");
 

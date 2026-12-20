@@ -1,19 +1,9 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The heat, the cold and the dark of the far places, which wear a farmer down unless the right ring is worn.</summary>
+/// <summary>The heat, the cold and the dark of the far places, which wear a farmer down unless the right ring or meal holds them off.</summary>
 internal interface IExposure
 {
-    /// <summary>Names what a map wears on those who stay in it.</summary>
-    /// <param name="map">The map's identifier.</param>
-    /// <returns>"heat", "cold" or "dark", or an empty string for a map with none of them.</returns>
-    string HazardOf(string map);
-
-    /// <summary>Tells which ring turns a hazard away.</summary>
-    /// <param name="hazard">The hazard.</param>
-    /// <returns>The ring's identifier.</returns>
-    string WardOf(string hazard);
-
-    /// <summary>Wears down whoever is out in a hazard without its ring, a little for every few seconds they stay.</summary>
+    /// <summary>Wears down whoever is out in a hazard, a little for every few seconds they stay, less with a meal's ward and not at all with its ring.</summary>
     /// <param name="context">The game.</param>
     /// <param name="players">The players who are out and about.</param>
     /// <param name="seconds">How long the step is.</param>
@@ -21,23 +11,13 @@ internal interface IExposure
 }
 
 /// <inheritdoc />
-internal sealed class Exposure(IMovement movement) : IExposure
+internal sealed class Exposure(IMovement movement, IWards wards) : IExposure
 {
     private readonly Dictionary<string, float> worn = [];
     private readonly Dictionary<string, string> told = [];
     private readonly Dictionary<string, float> spun = [];
     private readonly float every = 4f;
-
-    /// <inheritdoc />
-    public string HazardOf(string map)
-        => map == "cinder" || (map.IsMine && map.FloorNumber is >= 20 and < 30) ? "heat"
-            : map == "glacier" || (map.IsMine && map.FloorNumber is >= 30 and < 40) ? "cold"
-            : map.IsMine && map.FloorNumber >= 40 ? "dark"
-            : "";
-
-    /// <inheritdoc />
-    public string WardOf(string hazard)
-        => hazard switch { "heat" => "ember_ring", "cold" => "frost_ring", _ => "abyss_ring" };
+    private readonly int drain = 40;
 
     // A ship near a whirlpool is drawn in, and the bigger the ship the better it stands against the pull.
     private void Churn(ISimContext context, PlayerState player, float seconds)
@@ -81,7 +61,7 @@ internal sealed class Exposure(IMovement movement) : IExposure
         foreach (PlayerState player in players)
         {
             Churn(context, player, seconds);
-            string hazard = player.Activity == PlayerActivity.Downed ? "" : HazardOf(player.Map);
+            string hazard = player.Activity == PlayerActivity.Downed ? "" : wards.HazardOf(player.Map);
 
             if (hazard.Length == 0)
             {
@@ -90,7 +70,9 @@ internal sealed class Exposure(IMovement movement) : IExposure
                 continue;
             }
 
-            if (player.Ring == WardOf(hazard))
+            float strain = wards.Strain(player, player.Map, context.State.Minutes);
+
+            if (strain <= 0)
             {
                 continue;
             }
@@ -101,15 +83,15 @@ internal sealed class Exposure(IMovement movement) : IExposure
                 context.Toast(player.Id, hazard switch { "heat" => "Scorching heat", "cold" => "Bitter cold", _ => "Smothering dark" });
             }
 
-            float spent = worn.GetValueOrDefault(player.Id) + seconds;
+            float spent = worn.GetValueOrDefault(player.Id) + (seconds * (player.Fullness > 0 ? strain : wards.Wear(player, player.Map, context.State.Minutes)));
 
             if (spent >= every)
             {
                 spent -= every;
 
-                if (player.Energy > 0)
+                if (player.Fullness > 0)
                 {
-                    player.Energy = Math.Max(0, player.Energy - 3);
+                    player.Burn(drain, context.State.Minutes);
                 }
                 else
                 {

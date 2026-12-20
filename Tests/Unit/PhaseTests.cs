@@ -100,19 +100,18 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         game.Context.Events.ShouldNotContain(happened => happened.Kind == SimEventKind.AskMoveOn);
     }
 
-    /// <summary>Moving on gives back a third of energy and health, and never more than the most.</summary>
+    /// <summary>Moving on gives back a third of health, never more than the most, and costs each some fullness.</summary>
     [Test]
     public void MovingOnRestsThem()
     {
-        ada.Energy = 10;
         ada.Health = 5;
-        bo.Energy = bo.MaxEnergy - 1;
+        bo.Health = bo.MaxHealth - 1;
 
         MoveOn();
 
-        ada.Energy.ShouldBe(10 + (ada.MaxEnergy / 3));
+        ada.Fullness.ShouldBe(ada.MaxFullness - 120);
         ada.Health.ShouldBe(5 + (ada.MaxHealth / 3));
-        bo.Energy.ShouldBe(bo.MaxEnergy);
+        bo.Health.ShouldBe(bo.MaxHealth);
     }
 
     /// <summary>Someone knocked down is not asked, and does not stop the day moving on.</summary>
@@ -142,7 +141,7 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
 
         game.World.Day.ShouldBe(2);
         game.State.Phase.ShouldBe(DayPhase.Morning);
-        ada.Energy.ShouldBe(ada.MaxEnergy);
+        ada.Fullness.ShouldBe(ada.MaxFullness - 340);
         ada.Map.ShouldBe("home");
     }
 
@@ -228,7 +227,7 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         game.World.Day.ShouldBe(1);
         float x = bo.X;
         float y = bo.Y;
-        bo.Energy = 10;
+        bo.Health = 10;
 
         game.Stand(ada, new Cell(2, 3), "home");
         game.Send(ada, CommandKind.Interact, new Cell(2, 2));
@@ -239,7 +238,8 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         bo.Activity.ShouldBe(PlayerActivity.Sleeping);
         bo.Resting.ShouldBeTrue();
         (bo.X, bo.Y).ShouldBe((x, y));
-        bo.Energy.ShouldBe(bo.MaxEnergy);
+        bo.Health.ShouldBe(bo.MaxHealth);
+        bo.Fullness.ShouldBe(bo.MaxFullness - 100);
         ada.Activity.ShouldBe(PlayerActivity.Idle);
 
         game.Walk(bo, 1, 0);
@@ -357,26 +357,23 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
     [Test]
     public void BoostsLastTwoPhasesAndEndWithTheDay()
     {
-        ada.Buff = BuffKind.Might;
-        ada.BuffUntil = game.State.Phase.BoostEnds;
-        ada.ActiveBuff(game.State.Minutes).ShouldBe(BuffKind.Might);
+        ada.Feed(BuffKind.Might, 1, game.State.Phase.BoostEnds, 0);
+        ada.Potency(BuffKind.Might, game.State.Minutes).ShouldBe(1);
 
         MoveOn();
-        ada.ActiveBuff(game.State.Minutes).ShouldBe(BuffKind.Might);
+        ada.Potency(BuffKind.Might, game.State.Minutes).ShouldBe(1);
 
         MoveOn();
         game.State.Phase.ShouldBe(DayPhase.Evening);
-        ada.ActiveBuff(game.State.Minutes).ShouldBe(BuffKind.None);
+        ada.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
 
-        ada.Buff = BuffKind.Might;
-        ada.BuffUntil = game.State.Phase.BoostEnds;
-        ada.ActiveBuff(game.State.Minutes).ShouldBe(BuffKind.Might);
+        ada.Feed(BuffKind.Might, 1, game.State.Phase.BoostEnds, 0);
+        ada.Potency(BuffKind.Might, game.State.Minutes).ShouldBe(1);
 
         game.Sleep();
 
         game.World.Day.ShouldBe(2);
-        ada.BuffUntil.ShouldBe(0);
-        ada.ActiveBuff(game.State.Minutes).ShouldBe(BuffKind.None);
+        ada.Buffs.ShouldBeEmpty();
     }
 
     private void MoveOn()

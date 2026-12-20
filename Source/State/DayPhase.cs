@@ -38,6 +38,10 @@ internal static class DayPhaseExtensions
         public DayPhase? Following
             => phase switch { DayPhase.Morning => DayPhase.Afternoon, DayPhase.Afternoon => DayPhase.Evening, _ => null };
 
+        /// <summary>Gets the minute the phase is over: where the next begins, or the day's end.</summary>
+        public int Ends
+            => phase.Following?.Begins ?? 1560;
+
         /// <summary>Gets the minute a boost taken in this phase wears off, when it lasts the rest of the phase and the whole of the next one, or until the day ends.</summary>
         public int BoostEnds
             => phase == DayPhase.Morning ? DayPhase.Evening.Begins : 1560;

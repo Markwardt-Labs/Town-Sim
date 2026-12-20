@@ -707,8 +707,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count).Append('|').Append(state.World.Books.Count);
         now.Append('|').Append(self.Outfit).Append(world.Dyes.Count).Append(world.Commission?.Given).Append('|').Append(self.Tackle).Append('|').Append(self.Appearance.Code).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append(world.PaintStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append(self.Armor).Append('|').Append(world.Fish.Count).Append('|').Append(world.Records.Values.Sum(record => record.Length));
-        now.Append('|').Append(state.Phase).Append(self.Energy < self.MaxEnergy || self.Health < self.MaxHealth);
-        now.Append('|').Append(self.Health).Append('/').Append(self.Energy).Append('/').Append(self.MaxHealth).Append('/').Append(self.MaxEnergy).Append(self.Name);
+        now.Append('|').Append(state.Phase).Append(self.Fullness < self.MaxFullness || self.Health < self.MaxHealth).AppendJoin(',', self.ActiveBuffs(state.Minutes).Select(active => $"{active.Kind}{active.Buff.Potency}"));
+        now.Append('|').Append(self.Health).Append('/').Append(self.Fullness).Append('/').Append(self.MaxHealth).Append('/').Append(self.MaxFullness).Append(self.Name);
         now.AppendJoin(',', state.Players.Values.Select(other => $"{other.Connected}{other.Activity is PlayerActivity.Downed}{other.Activity == PlayerActivity.Sleeping}"));
         now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound).Append('|').AppendJoin(',', self.Enchants.Values);
 
@@ -1112,10 +1112,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 text.AddChild(worth);
             }
 
-            if (info.Energy + info.Health > 0)
+            if (info.Fill + info.Health > 0)
             {
                 int percent = self.Relish(info, services.Catalog.Lore(state.World, BookEffect.Meals));
-                Note(text, $"+{info.Energy * percent / 100} energy, +{info.Health * percent / 100} health", 7, services.Ui.Good, 240);
+                Note(text, $"+{info.Fill * percent / 100} fill, +{info.Health * percent / 100} health", 7, services.Ui.Good, 240);
             }
 
             if (info.Kind == ItemKind.Ring)
@@ -1210,14 +1210,14 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         body.AddChild(facts);
         facts.AddChild(services.Ui.Text(self.Name, 8, services.Ui.Heading));
         facts.AddChild(services.Ui.Text($"Health {self.Health}/{self.MaxHealth}", 7));
-        facts.AddChild(services.Ui.Text($"Energy {self.Energy}/{self.MaxEnergy}", 7));
+        facts.AddChild(services.Ui.Text(self.Hunger == Hunger.Fed ? $"Fullness {self.Fullness}/{self.MaxFullness}" : $"Fullness {self.Fullness}/{self.MaxFullness}, {self.Hunger.Word}", 7));
         Button customize = services.Ui.Button("Customize", () => Open(MenuPage.Wardrobe));
         customize.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         facts.AddChild(customize);
 
-        if (self.ActiveBuff(state.Minutes) is not BuffKind.None and BuffKind buff)
+        foreach ((BuffKind kind, ActiveBuff active) in self.ActiveBuffs(state.Minutes))
         {
-            Entry(page, "ui_energy", $"{buff.Telling} until {Until(self.BuffUntil)}.");
+            Entry(page, "ui_hunger", $"{new MealBuff(kind, active.Potency).Telling} until {Until(active.Until)}.");
         }
 
         if (services.Catalog.Brews.FirstOrDefault(brew => brew.Effect == self.ActiveBrew(state.Minutes)) is { } drunk)
@@ -2301,7 +2301,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "emerald_ring" => "you walk faster",
             "scarab_ring" => "the barrow's traps cannot hurt you",
             "pearl_ring" => "you swim almost as fast as you walk under the sea",
-            "fire_opal_ring" => "quenching lava costs no extra energy",
+            "fire_opal_ring" => "quenching lava costs no extra fullness",
             "star_ring" => "you are rested a little as the evening begins",
             _ => "you are luckier at harvest, forage, ore and cooking",
         };

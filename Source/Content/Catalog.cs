@@ -437,8 +437,8 @@ internal sealed partial class Catalog : ICatalog
         }.Concat(FarmCrops()).ToDictionary(crop => crop.Id);
 
         List<ItemInfo> items = [];
-        void Add(string id, string name, ItemKind kind, int price = 0, int energy = 0, int health = 0, BuffKind buff = BuffKind.None, bool supply = false, bool award = false)
-            => items.Add(new ItemInfo { Id = id, Name = name, Kind = kind, Price = price, Energy = energy, Health = health, Buff = buff, IsSupply = supply, IsAward = award });
+        void Add(string id, string name, ItemKind kind, int price = 0, int fill = 0, int health = 0, BuffKind buff = BuffKind.None, bool supply = false, bool award = false)
+            => items.Add(new ItemInfo { Id = id, Name = name, Kind = kind, Price = price, Fill = fill, Health = health, Buffs = buff == BuffKind.None ? [] : [new(buff, 1)], IsSupply = supply, IsAward = award });
 
         (string Id, string Name)[] tools = [("hoe", "Hoe"), ("watering_can", "Watering Can"), ("axe", "Axe"), ("pickaxe", "Pickaxe"), ("rod", "Fishing Rod"), ("sword", "Sword")];
 
@@ -458,7 +458,7 @@ internal sealed partial class Catalog : ICatalog
                 Add(crop.Id + "_seeds", crop.Name + " Seeds", ItemKind.Seed, crop.SeedPrice / 2);
             }
 
-            Add(crop.Id, crop.Name, ItemKind.Produce, crop.Price, 15, 6);
+            Add(crop.Id, crop.Name, ItemKind.Produce, crop.Price, 60, 6);
         }
 
         Add("wood", "Wood", ItemKind.Resource, 2);
@@ -509,33 +509,33 @@ internal sealed partial class Catalog : ICatalog
         Add("wisp_dust", "Wisp Dust", ItemKind.Resource, 40);
         Add("golem_core", "Golem Core", ItemKind.Resource, 600);
         Add("boar_hide", "Boar Hide", ItemKind.Resource, 30);
-        Add("wild_mushroom", "Wild Mushroom", ItemKind.Forage, 40, 18, 8);
+        Add("wild_mushroom", "Wild Mushroom", ItemKind.Forage, 40, 72, 8);
         Add("daffodil", "Daffodil", ItemKind.Forage, 30);
-        Add("blackberry", "Blackberry", ItemKind.Forage, 20, 15, 6);
-        Add("mint_herb", "Wild Mint", ItemKind.Forage, 35, 10, 5);
+        Add("blackberry", "Blackberry", ItemKind.Forage, 20, 60, 6);
+        Add("mint_herb", "Wild Mint", ItemKind.Forage, 35, 40, 5);
         Add("nettle", "Nettle Tops", ItemKind.Forage, 25);
         Add("elderflower", "Elderflower", ItemKind.Forage, 30);
-        Add("rosehip", "Rosehip", ItemKind.Forage, 35, 12, 5);
-        Add("spruce_tips", "Spruce Tips", ItemKind.Forage, 30, 8, 3);
-        Add("glowcap", "Glowcap", ItemKind.Forage, 90, 20, 10);
+        Add("rosehip", "Rosehip", ItemKind.Forage, 35, 48, 5);
+        Add("spruce_tips", "Spruce Tips", ItemKind.Forage, 30, 32, 3);
+        Add("glowcap", "Glowcap", ItemKind.Forage, 90, 80, 10);
         Add("snow_flower", "Snow Flower", ItemKind.Forage, 70);
-        Add("watercress", "Watercress", ItemKind.Forage, 40, 12, 5);
+        Add("watercress", "Watercress", ItemKind.Forage, 40, 48, 5);
         Add("water_lily", "Water Lily", ItemKind.Forage, 65);
-        Add("water_chestnut", "Water Chestnut", ItemKind.Forage, 55, 15, 6);
+        Add("water_chestnut", "Water Chestnut", ItemKind.Forage, 55, 60, 6);
         Add("sea_glass", "Sea Glass", ItemKind.Forage, 70);
         Add("rowboat", "Rowboat", ItemKind.Special, 100, supply: true);
         Add("shell", "River Shell", ItemKind.Forage, 25);
         Add("four_leaf_clover", "Four-Leaf Clover", ItemKind.Forage, 60);
-        Add("sunfish", "Sunfish", ItemKind.Fish, 30, 10, 5);
-        Add("carp", "Carp", ItemKind.Fish, 30, 10, 5);
-        Add("trout", "Rainbow Trout", ItemKind.Fish, 65, 15, 8);
-        Add("salmon", "Salmon", ItemKind.Fish, 75, 15, 8);
-        Add("catfish", "Catfish", ItemKind.Fish, 120, 15, 8);
-        Add("bass", "Bass", ItemKind.Fish, 90, 15, 8);
-        Add("eel", "Eel", ItemKind.Fish, 85, 15, 8);
-        Add("icefish", "Icefish", ItemKind.Fish, 100, 15, 8);
-        Add("cave_fish", "Blind Cavefish", ItemKind.Fish, 140, 15, 8);
-        Add("legend_fish", "Moonfin", ItemKind.Fish, 900, 40, 20);
+        Add("sunfish", "Sunfish", ItemKind.Fish, 30, 40, 5);
+        Add("carp", "Carp", ItemKind.Fish, 30, 40, 5);
+        Add("trout", "Rainbow Trout", ItemKind.Fish, 65, 60, 8);
+        Add("salmon", "Salmon", ItemKind.Fish, 75, 60, 8);
+        Add("catfish", "Catfish", ItemKind.Fish, 120, 60, 8);
+        Add("bass", "Bass", ItemKind.Fish, 90, 60, 8);
+        Add("eel", "Eel", ItemKind.Fish, 85, 60, 8);
+        Add("icefish", "Icefish", ItemKind.Fish, 100, 60, 8);
+        Add("cave_fish", "Blind Cavefish", ItemKind.Fish, 140, 60, 8);
+        Add("legend_fish", "Moonfin", ItemKind.Fish, 900, 160, 20);
         Add("old_boot", "Old Boot", ItemKind.Resource, 1);
         Add("tin_can", "Tin Can", ItemKind.Resource, 2);
         Add("driftwood", "Driftwood", ItemKind.Resource, 2);
@@ -548,20 +548,20 @@ internal sealed partial class Catalog : ICatalog
         Add("oakum", "Oakum", ItemKind.Resource, 1);
         Add("cork_float", "Cork Float", ItemKind.Resource, 1);
         Add("recycling_machine", "Recycling Machine", ItemKind.Placeable, 40);
-        Add("bread", "Bread", ItemKind.Food, 30, 45, 20);
-        Add("berry_compote", "Berry Compote", ItemKind.Food, 60, 55, 25);
-        Add("mint_tea", "Mint Tea", ItemKind.Food, 50, 40, 15);
-        Add("forager_plate", "Forager's Plate", ItemKind.Food, 130, 90, 35);
-        Add("mushroom_skewers", "Mushroom Skewers", ItemKind.Food, 120, 70, 25);
-        Add("mushroom_soup", "Mushroom Soup", ItemKind.Food, 120, 90, 40, BuffKind.Miner);
-        Add("fish_stew", "Fish Stew", ItemKind.Food, 160, 110, 50, BuffKind.Angler);
-        Add("berry_tart", "Berry Tart", ItemKind.Food, 140, 80, 30, BuffKind.Speed);
-        Add("watercress_soup", "Watercress Soup", ItemKind.Food, 220, 70, 30);
-        Add("chestnut_dumplings", "Chestnut Dumplings", ItemKind.Food, 160, 85, 35, BuffKind.Speed);
-        Add("salad", "Spring Salad", ItemKind.Food, 90, 60, 30);
-        Add("pumpkin_pie", "Pumpkin Pie", ItemKind.Food, 450, 150, 70, BuffKind.Might);
+        Add("bread", "Bread", ItemKind.Food, 30, 180, 20);
+        Add("berry_compote", "Berry Compote", ItemKind.Food, 60, 220, 25);
+        Add("mint_tea", "Mint Tea", ItemKind.Food, 50, 160, 15);
+        Add("forager_plate", "Forager's Plate", ItemKind.Food, 130, 360, 35);
+        Add("mushroom_skewers", "Mushroom Skewers", ItemKind.Food, 120, 280, 25);
+        Add("mushroom_soup", "Mushroom Soup", ItemKind.Food, 120, 360, 40, BuffKind.Miner);
+        Add("fish_stew", "Fish Stew", ItemKind.Food, 160, 440, 50, BuffKind.Angler);
+        Add("berry_tart", "Berry Tart", ItemKind.Food, 140, 320, 30, BuffKind.Speed);
+        Add("watercress_soup", "Watercress Soup", ItemKind.Food, 220, 280, 30);
+        Add("chestnut_dumplings", "Chestnut Dumplings", ItemKind.Food, 160, 340, 35, BuffKind.Speed);
+        Add("salad", "Spring Salad", ItemKind.Food, 90, 240, 30);
+        Add("pumpkin_pie", "Pumpkin Pie", ItemKind.Food, 450, 600, 70, BuffKind.Might);
         Add("health_potion", "Health Potion", ItemKind.Food, 80, 0, 75);
-        Add("energy_tonic", "Energy Tonic", ItemKind.Food, 80, 120, 0);
+        Add("vigor_tonic", "Vigor Tonic", ItemKind.Food, 80, 480, 0, BuffKind.Vigor);
         Add("fence", "Fence", ItemKind.Placeable, 2);
         Add("chest", "Chest", ItemKind.Placeable, 10);
         Add("sprinkler", "Sprinkler", ItemKind.Placeable, 40);
@@ -584,11 +584,11 @@ internal sealed partial class Catalog : ICatalog
         Add("bug_hotel", "Bug Hotel", ItemKind.Placeable, 40);
         Add("salvage_sorter", "Salvage Sorter", ItemKind.Placeable, 120);
         Add("aether_condenser", "Aether Condenser", ItemKind.Placeable, 250);
-        Add("sky_sorbet", "Sky Melon Sorbet", ItemKind.Food, 720, 170, 75, BuffKind.Speed);
-        Add("ember_stew", "Ember Stew", ItemKind.Food, 640, 190, 90, BuffKind.Might);
-        Add("silver_bake", "Silver Bean Bake", ItemKind.Food, 620, 180, 80, BuffKind.Miner);
-        Add("gourd_soup", "Gear Gourd Soup", ItemKind.Food, 400, 150, 70, BuffKind.Miner);
-        Add("glimmer_tart", "Glimmerberry Tart", ItemKind.Food, 420, 140, 60, BuffKind.Speed);
+        Add("sky_sorbet", "Sky Melon Sorbet", ItemKind.Food, 720, 680, 75, BuffKind.Speed);
+        Add("ember_stew", "Ember Stew", ItemKind.Food, 640, 760, 90, BuffKind.Might);
+        Add("silver_bake", "Silver Bean Bake", ItemKind.Food, 620, 720, 80, BuffKind.Miner);
+        Add("gourd_soup", "Gear Gourd Soup", ItemKind.Food, 400, 600, 70, BuffKind.Miner);
+        Add("glimmer_tart", "Glimmerberry Tart", ItemKind.Food, 420, 560, 60, BuffKind.Speed);
         Add("aurel_coin", "Aurel Coin", ItemKind.Artifact, 120);
         Add("glass_eye", "Automaton's Glass Eye", ItemKind.Artifact, 160);
         Add("tuning_fork", "Humming Fork", ItemKind.Artifact, 220);
@@ -600,19 +600,19 @@ internal sealed partial class Catalog : ICatalog
         Add("snowball", "Snowball", ItemKind.Special, supply: true);
         Add("wet_sand", "Wet Sand", ItemKind.Special, supply: true);
 
-        Add("egg", "Egg", ItemKind.AnimalGood, 50, 15, 5);
-        Add("large_egg", "Large Egg", ItemKind.AnimalGood, 95, 25, 10);
-        Add("duck_egg", "Duck Egg", ItemKind.AnimalGood, 95, 25, 10);
-        Add("milk", "Milk", ItemKind.AnimalGood, 125, 30, 12);
-        Add("large_milk", "Large Milk", ItemKind.AnimalGood, 190, 45, 20);
+        Add("egg", "Egg", ItemKind.AnimalGood, 50, 60, 5);
+        Add("large_egg", "Large Egg", ItemKind.AnimalGood, 95, 100, 10);
+        Add("duck_egg", "Duck Egg", ItemKind.AnimalGood, 95, 100, 10);
+        Add("milk", "Milk", ItemKind.AnimalGood, 125, 120, 12);
+        Add("large_milk", "Large Milk", ItemKind.AnimalGood, 190, 180, 20);
         Add("wool", "Wool", ItemKind.AnimalGood, 340);
 
-        Add("cheese", "Cheese", ItemKind.Artisan, 230, 60, 25);
-        Add("mayonnaise", "Mayonnaise", ItemKind.Artisan, 150, 20, 8);
-        Add("duck_mayonnaise", "Duck Mayonnaise", ItemKind.Artisan, 260, 30, 12);
+        Add("cheese", "Cheese", ItemKind.Artisan, 230, 240, 25);
+        Add("mayonnaise", "Mayonnaise", ItemKind.Artisan, 150, 80, 8);
+        Add("duck_mayonnaise", "Duck Mayonnaise", ItemKind.Artisan, 260, 120, 12);
         Add("cloth", "Cloth", ItemKind.Artisan, 480);
-        Add("honey", "Honey", ItemKind.Artisan, 100, 30, 10);
-        Add("ale", "Ale", ItemKind.Artisan, 150, 30, 0);
+        Add("honey", "Honey", ItemKind.Artisan, 100, 120, 10);
+        Add("ale", "Ale", ItemKind.Artisan, 150, 120, 0);
 
         Add("amethyst", "Amethyst", ItemKind.Gem, 100);
         Add("topaz", "Topaz", ItemKind.Gem, 90);
@@ -636,40 +636,40 @@ internal sealed partial class Catalog : ICatalog
 
         Collectibles = [.. items.Where(item => item.Kind is ItemKind.Gem or ItemKind.Artifact).Select(item => item.Id)];
 
-        Add("pike", "Pike", ItemKind.Fish, 110, 15, 8);
-        Add("perch", "Perch", ItemKind.Fish, 45, 10, 5);
-        Add("bluegill", "Bluegill", ItemKind.Fish, 50, 10, 5);
-        Add("walleye", "Walleye", ItemKind.Fish, 130, 15, 8);
-        Add("flounder", "Flounder", ItemKind.Fish, 100, 15, 8);
-        Add("grayling", "Grayling", ItemKind.Fish, 110, 15, 8);
-        Add("glowfish", "Glowfish", ItemKind.Fish, 180, 20, 10);
-        Add("sardine", "Sardine", ItemKind.Fish, 40, 10, 5);
-        Add("mackerel", "Mackerel", ItemKind.Fish, 60, 10, 5);
-        Add("tuna", "Tuna", ItemKind.Fish, 140, 20, 10);
+        Add("pike", "Pike", ItemKind.Fish, 110, 60, 8);
+        Add("perch", "Perch", ItemKind.Fish, 45, 40, 5);
+        Add("bluegill", "Bluegill", ItemKind.Fish, 50, 40, 5);
+        Add("walleye", "Walleye", ItemKind.Fish, 130, 60, 8);
+        Add("flounder", "Flounder", ItemKind.Fish, 100, 60, 8);
+        Add("grayling", "Grayling", ItemKind.Fish, 110, 60, 8);
+        Add("glowfish", "Glowfish", ItemKind.Fish, 180, 80, 10);
+        Add("sardine", "Sardine", ItemKind.Fish, 40, 40, 5);
+        Add("mackerel", "Mackerel", ItemKind.Fish, 60, 40, 5);
+        Add("tuna", "Tuna", ItemKind.Fish, 140, 80, 10);
         Add("pufferfish", "Pufferfish", ItemKind.Fish, 200, 0, 0);
-        Add("octopus", "Octopus", ItemKind.Fish, 220, 20, 10);
-        Add("snapper", "Red Snapper", ItemKind.Fish, 90, 15, 8);
-        Add("hazelnut", "Hazelnut", ItemKind.Forage, 50, 20, 8);
+        Add("octopus", "Octopus", ItemKind.Fish, 220, 80, 10);
+        Add("snapper", "Red Snapper", ItemKind.Fish, 90, 60, 8);
+        Add("hazelnut", "Hazelnut", ItemKind.Forage, 50, 80, 8);
         Add("holly", "Holly", ItemKind.Forage, 60);
-        Add("coconut", "Coconut", ItemKind.Forage, 70, 30, 10);
+        Add("coconut", "Coconut", ItemKind.Forage, 70, 120, 10);
         Add("coral", "Coral", ItemKind.Forage, 90);
-        Add("seaweed", "Seaweed", ItemKind.Forage, 25, 10, 5);
+        Add("seaweed", "Seaweed", ItemKind.Forage, 25, 40, 5);
 
-        Add("omelet", "Omelet", ItemKind.Food, 240, 90, 40);
-        Add("pancakes", "Honey Pancakes", ItemKind.Food, 220, 100, 40, BuffKind.Speed);
-        Add("pizza", "Pizza", ItemKind.Food, 420, 150, 60);
-        Add("fish_taco", "Fish Taco", ItemKind.Food, 300, 120, 55, BuffKind.Angler);
-        Add("fruit_salad", "Fruit Salad", ItemKind.Food, 260, 110, 50, BuffKind.Speed);
-        Add("lotus_dumplings", "Lotus Dumplings", ItemKind.Food, 165, 100, 45, BuffKind.Speed);
-        Add("cloudberry_cream", "Cloudberry Cream", ItemKind.Food, 300, 130, 60, BuffKind.Angler);
-        Add("marshmallow", "Marshmallow", ItemKind.Food, 10, 10, 4);
-        Add("toasted_marshmallow", "Toasted Marshmallow", ItemKind.Food, 20, 35, 14);
-        Add("roast_corn", "Roast Corn", ItemKind.Food, 100, 50, 22);
-        Add("baked_potato", "Baked Potato", ItemKind.Food, 120, 55, 24);
-        Add("mushroom_skewer", "Mushroom Skewer", ItemKind.Food, 55, 45, 20);
-        Add("baked_apple", "Baked Apple", ItemKind.Food, 130, 50, 22);
-        Add("spit_trout", "Trout on a Stick", ItemKind.Food, 85, 45, 20);
-        Add("roast_hazelnuts", "Roast Hazelnuts", ItemKind.Food, 65, 40, 18);
+        Add("omelet", "Omelet", ItemKind.Food, 240, 360, 40);
+        Add("pancakes", "Honey Pancakes", ItemKind.Food, 220, 400, 40, BuffKind.Speed);
+        Add("pizza", "Pizza", ItemKind.Food, 420, 600, 60);
+        Add("fish_taco", "Fish Taco", ItemKind.Food, 300, 480, 55, BuffKind.Angler);
+        Add("fruit_salad", "Fruit Salad", ItemKind.Food, 260, 440, 50, BuffKind.Speed);
+        Add("lotus_dumplings", "Lotus Dumplings", ItemKind.Food, 165, 400, 45, BuffKind.Speed);
+        Add("cloudberry_cream", "Cloudberry Cream", ItemKind.Food, 300, 520, 60, BuffKind.Angler);
+        Add("marshmallow", "Marshmallow", ItemKind.Food, 10, 40, 4);
+        Add("toasted_marshmallow", "Toasted Marshmallow", ItemKind.Food, 20, 140, 14);
+        Add("roast_corn", "Roast Corn", ItemKind.Food, 100, 200, 22);
+        Add("baked_potato", "Baked Potato", ItemKind.Food, 120, 220, 24);
+        Add("mushroom_skewer", "Mushroom Skewer", ItemKind.Food, 55, 180, 20);
+        Add("baked_apple", "Baked Apple", ItemKind.Food, 130, 200, 22);
+        Add("spit_trout", "Trout on a Stick", ItemKind.Food, 85, 180, 20);
+        Add("roast_hazelnuts", "Roast Hazelnuts", ItemKind.Food, 65, 160, 18);
         Roasts = new Dictionary<string, string>
         {
             ["marshmallow"] = "toasted_marshmallow",
@@ -680,14 +680,14 @@ internal sealed partial class Catalog : ICatalog
             ["trout"] = "spit_trout",
             ["hazelnut"] = "roast_hazelnuts",
         };
-        Add("cattail_fritters", "Cattail Fritters", ItemKind.Food, 115, 85, 35, BuffKind.Miner);
-        Add("cress_sandwich", "Cress Sandwich", ItemKind.Food, 90, 90, 40, BuffKind.Speed);
-        Add("clifftop_omelet", "Clifftop Omelet", ItemKind.Food, 260, 125, 55, BuffKind.Might);
-        Add("hot_pot", "Hollow Hot Pot", ItemKind.Food, 140, 120, 60, BuffKind.Miner);
-        Add("chowder", "Chowder", ItemKind.Food, 250, 130, 60, BuffKind.Miner);
-        Add("cranberry_sauce", "Cranberry Sauce", ItemKind.Food, 200, 100, 40, BuffKind.Miner);
-        Add("stuffed_pepper", "Stuffed Pepper", ItemKind.Food, 280, 120, 60, BuffKind.Might);
-        Add("cheesecake", "Cheesecake", ItemKind.Food, 480, 170, 70, BuffKind.Might);
+        Add("cattail_fritters", "Cattail Fritters", ItemKind.Food, 115, 340, 35, BuffKind.Miner);
+        Add("cress_sandwich", "Cress Sandwich", ItemKind.Food, 90, 360, 40, BuffKind.Speed);
+        Add("clifftop_omelet", "Clifftop Omelet", ItemKind.Food, 260, 500, 55, BuffKind.Might);
+        Add("hot_pot", "Hollow Hot Pot", ItemKind.Food, 140, 480, 60, BuffKind.Miner);
+        Add("chowder", "Chowder", ItemKind.Food, 250, 520, 60, BuffKind.Miner);
+        Add("cranberry_sauce", "Cranberry Sauce", ItemKind.Food, 200, 400, 40, BuffKind.Miner);
+        Add("stuffed_pepper", "Stuffed Pepper", ItemKind.Food, 280, 480, 60, BuffKind.Might);
+        Add("cheesecake", "Cheesecake", ItemKind.Food, 480, 680, 70, BuffKind.Might);
 
         Fruits = new FruitInfo[]
         {
@@ -711,53 +711,53 @@ internal sealed partial class Catalog : ICatalog
 
         foreach ((string id, string name, int price) in (ReadOnlySpan<(string, string, int)>)[("cherry", "Cherry", 80), ("peach", "Peach", 120), ("orange", "Orange", 100), ("apple", "Apple", 100), ("apricot", "Apricot", 90), ("plum", "Plum", 95), ("pomegranate", "Pomegranate", 140), ("lemon", "Lemon", 90), ("olive", "Olive", 85), ("pear", "Pear", 105), ("fig", "Fig", 115), ("lime", "Lime", 90), ("mango", "Mango", 130), ("dragonfruit", "Dragonfruit", 170), ("ice_pear", "Ice Pear", 150)])
         {
-            Add(id, name, ItemKind.Produce, price, 25, 10);
+            Add(id, name, ItemKind.Produce, price, 100, 10);
             Add(id + "_sapling", name + " Sapling", ItemKind.Sapling, price * 3);
         }
 
         // Tea is a bush rather than a tree, and picked rather than eaten.
         Add("tea", "Tea Leaves", ItemKind.Produce, 40);
         Add("tea_sapling", "Tea Bush", ItemKind.Sapling, 120);
-        Add("ratatouille", "Ratatouille", ItemKind.Food, 330, 140, 60);
-        Add("mushroom_risotto", "Mushroom Risotto", ItemKind.Food, 580, 150, 60, BuffKind.Miner);
-        Add("seafood_paella", "Seafood Paella", ItemKind.Food, 260, 140, 60, BuffKind.Angler);
-        Add("blueberry_muffin", "Blueberry Muffin", ItemKind.Food, 130, 70, 25, BuffKind.Speed);
-        Add("beet_salad", "Beet Salad", ItemKind.Food, 780, 130, 55, BuffKind.Might);
-        Add("melon_sorbet", "Melon Sorbet", ItemKind.Food, 420, 120, 40);
-        Add("nettle_soup", "Nettle Soup", ItemKind.Food, 170, 100, 40, BuffKind.Miner);
-        Add("elderflower_cordial", "Elderflower Cordial", ItemKind.Food, 220, 80, 30, BuffKind.Speed);
-        Add("rosehip_syrup", "Rosehip Syrup", ItemKind.Food, 210, 90, 45, BuffKind.Might);
-        Add("spruce_tea", "Spruce Tea", ItemKind.Food, 160, 70, 30, BuffKind.Angler);
-        Add("poached_pear", "Poached Pear", ItemKind.Food, 310, 110, 45, BuffKind.Angler);
-        Add("fig_tart", "Fig Tart", ItemKind.Food, 520, 150, 60, BuffKind.Might);
-        Add("olive_oil", "Olive Oil", ItemKind.Artisan, 260, 20, 8);
-        Add("green_tea", "Green Tea", ItemKind.Food, 150, 50, 20, BuffKind.Speed);
-        Add("lemonade", "Lemonade", ItemKind.Food, 290, 90, 30);
-        Add("lemon_tart", "Lemon Tart", ItemKind.Food, 260, 100, 35, BuffKind.Angler);
-        Add("bruschetta", "Bruschetta", ItemKind.Food, 420, 130, 55, BuffKind.Might);
+        Add("ratatouille", "Ratatouille", ItemKind.Food, 330, 560, 60);
+        Add("mushroom_risotto", "Mushroom Risotto", ItemKind.Food, 580, 600, 60, BuffKind.Miner);
+        Add("seafood_paella", "Seafood Paella", ItemKind.Food, 260, 560, 60, BuffKind.Angler);
+        Add("blueberry_muffin", "Blueberry Muffin", ItemKind.Food, 130, 280, 25, BuffKind.Speed);
+        Add("beet_salad", "Beet Salad", ItemKind.Food, 780, 520, 55, BuffKind.Might);
+        Add("melon_sorbet", "Melon Sorbet", ItemKind.Food, 420, 480, 40);
+        Add("nettle_soup", "Nettle Soup", ItemKind.Food, 170, 400, 40, BuffKind.Miner);
+        Add("elderflower_cordial", "Elderflower Cordial", ItemKind.Food, 220, 320, 30, BuffKind.Speed);
+        Add("rosehip_syrup", "Rosehip Syrup", ItemKind.Food, 210, 360, 45, BuffKind.Might);
+        Add("spruce_tea", "Spruce Tea", ItemKind.Food, 160, 280, 30, BuffKind.Angler);
+        Add("poached_pear", "Poached Pear", ItemKind.Food, 310, 440, 45, BuffKind.Angler);
+        Add("fig_tart", "Fig Tart", ItemKind.Food, 520, 600, 60, BuffKind.Might);
+        Add("olive_oil", "Olive Oil", ItemKind.Artisan, 260, 80, 8);
+        Add("green_tea", "Green Tea", ItemKind.Food, 150, 200, 20, BuffKind.Speed);
+        Add("lemonade", "Lemonade", ItemKind.Food, 290, 360, 30);
+        Add("lemon_tart", "Lemon Tart", ItemKind.Food, 260, 400, 35, BuffKind.Angler);
+        Add("bruschetta", "Bruschetta", ItemKind.Food, 420, 520, 55, BuffKind.Might);
 
         // Kegs and jars make a different good, with its own price, from each thing put in.
         List<MachineRecipe> machines = [];
-        void Preserve(string input, string prefix, string suffix, string machine, int percent, int bonus, int days, int energy)
+        void Preserve(string input, string prefix, string suffix, string machine, int percent, int bonus, int days, int fill)
         {
             ItemInfo source = items.First(item => item.Id == input);
-            Add($"{prefix}_{input}", $"{source.Name} {suffix}", ItemKind.Artisan, (source.Price * percent / 100) + bonus, energy, energy / 3);
+            Add($"{prefix}_{input}", $"{source.Name} {suffix}", ItemKind.Artisan, (source.Price * percent / 100) + bonus, fill, fill / 12);
             machines.Add(new MachineRecipe { Machine = machine, Input = input, Output = $"{prefix}_{input}", Days = days });
         }
 
         foreach (string fruit in (string[])["apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry", "apricot", "plum", "pomegranate", "sunfruit", "lemon", "raspberry", "pear", "fig", "sky_melon", "glimmerberry", .. FarmFruits])
         {
-            Preserve(fruit, "wine", "Wine", "keg", 300, 0, 3, 30);
-            Preserve(fruit, "jam", "Jam", "preserves_jar", 200, 50, 2, 40);
+            Preserve(fruit, "wine", "Wine", "keg", 300, 0, 3, 120);
+            Preserve(fruit, "jam", "Jam", "preserves_jar", 200, 50, 2, 160);
         }
 
         foreach (string vegetable in (string[])["salt_rice", "ember_pepper", "frost_turnip", "parsnip", "potato", "cauliflower", "tomato", "corn", "pumpkin", "radish", "pepper", "eggplant", "frost_cabbage", "winterroot", "garlic", "carrot", "onion", "beet", "kale", "cucumber", "yam", "leek", "zucchini", "turnip", "snow_pea", "artichoke", "lettuce", "asparagus", "broccoli", "brussels_sprout", "ember_chili", "silver_bean", "gear_gourd", .. FarmVegetables])
         {
-            Preserve(vegetable, "juice", "Juice", "keg", 225, 0, 2, 45);
-            Preserve(vegetable, "pickles", "Pickles", "preserves_jar", 200, 50, 2, 30);
+            Preserve(vegetable, "juice", "Juice", "keg", 225, 0, 2, 180);
+            Preserve(vegetable, "pickles", "Pickles", "preserves_jar", 200, 50, 2, 120);
         }
 
-        Add("cloudberry_jam", "Cloudberry Jam", ItemKind.Artisan, 170, 45, 15);
+        Add("cloudberry_jam", "Cloudberry Jam", ItemKind.Artisan, 170, 180, 15);
 
         machines.AddRange(
         [
@@ -833,7 +833,7 @@ internal sealed partial class Catalog : ICatalog
         Add("clay_pot", "Clay Pot", ItemKind.Placeable, 14);
         Add("garden_urn", "Garden Urn", ItemKind.Placeable, 40);
         Add("terracotta_tile", "Terracotta Tile", ItemKind.Placeable, 2);
-        Add("tea_set", "Tea Set", ItemKind.Artisan, 90, 40, 14);
+        Add("tea_set", "Tea Set", ItemKind.Artisan, 90, 160, 14);
         Add("signpost", "Signpost", ItemKind.Placeable, 5);
         Add("race_post", "Starting Post", ItemKind.Placeable, 10);
         Add("pedestal", "Display Pedestal", ItemKind.Placeable, 20);
@@ -853,34 +853,34 @@ internal sealed partial class Catalog : ICatalog
 
         Add("ember_shard", "Ember Shard", ItemKind.Resource, 90);
         Add("wyrm_scale", "Wyrm Scale", ItemKind.Resource, 900);
-        Add("maple_syrup", "Maple Syrup", ItemKind.Artisan, 110, 20, 8);
-        Add("crayfish", "Crayfish", ItemKind.Forage, 30, 15, 6);
-        Add("mussel", "Mussel", ItemKind.Forage, 25, 10, 5);
-        Add("snail", "Pond Snail", ItemKind.Forage, 20, 10, 5);
-        Add("oyster", "Oyster", ItemKind.Forage, 45, 15, 8);
-        Add("lobster", "Lobster", ItemKind.Forage, 110, 20, 10);
+        Add("maple_syrup", "Maple Syrup", ItemKind.Artisan, 110, 80, 8);
+        Add("crayfish", "Crayfish", ItemKind.Forage, 30, 60, 6);
+        Add("mussel", "Mussel", ItemKind.Forage, 25, 40, 5);
+        Add("snail", "Pond Snail", ItemKind.Forage, 20, 40, 5);
+        Add("oyster", "Oyster", ItemKind.Forage, 45, 60, 8);
+        Add("lobster", "Lobster", ItemKind.Forage, 110, 80, 10);
 
         Add("edelweiss", "Edelweiss", ItemKind.Forage, 90);
-        Add("cloudberry", "Cloudberry", ItemKind.Forage, 60, 20, 8);
+        Add("cloudberry", "Cloudberry", ItemKind.Forage, 60, 80, 8);
 
         // What grows and lies about on Skyholm.
-        Add("skyberry", "Skyberry", ItemKind.Forage, 75, 22, 8);
-        Add("cloud_cap", "Cloud Cap", ItemKind.Forage, 95, 18, 6);
+        Add("skyberry", "Skyberry", ItemKind.Forage, 75, 88, 8);
+        Add("cloud_cap", "Cloud Cap", ItemKind.Forage, 95, 72, 6);
         Add("drift_down", "Drift Down", ItemKind.Forage, 55);
         Add("skystone", "Skystone", ItemKind.Resource, 90);
-        Add("cloud_minnow", "Cloud Minnow", ItemKind.Fish, 70, 10, 5);
-        Add("glass_carp", "Glass Carp", ItemKind.Fish, 240, 20, 10);
-        Add("sky_ray", "Sky Ray", ItemKind.Fish, 620, 35, 18);
-        Add("skyberry_tart", "Skyberry Tart", ItemKind.Food, 360, 130, 55, BuffKind.Speed);
-        Add("cloud_broth", "Cloud Cap Broth", ItemKind.Food, 440, 170, 75, BuffKind.Angler);
+        Add("cloud_minnow", "Cloud Minnow", ItemKind.Fish, 70, 40, 5);
+        Add("glass_carp", "Glass Carp", ItemKind.Fish, 240, 80, 10);
+        Add("sky_ray", "Sky Ray", ItemKind.Fish, 620, 140, 18);
+        Add("skyberry_tart", "Skyberry Tart", ItemKind.Food, 360, 520, 55, BuffKind.Speed);
+        Add("cloud_broth", "Cloud Cap Broth", ItemKind.Food, 440, 680, 75, BuffKind.Angler);
         Add("storm_bell", "Storm Bell", ItemKind.Placeable, 200);
         Add("cloud_globe", "Cloud Globe", ItemKind.Placeable, 220);
         Add("windsock", "Windsock", ItemKind.Placeable, 150);
         Add("balloon_bunch", "Balloon Bunch", ItemKind.Placeable, 150);
         Add("geode", "Geode", ItemKind.Resource, 50);
-        Add("char", "Arctic Char", ItemKind.Fish, 130, 15, 8);
-        Add("golden_trout", "Golden Trout", ItemKind.Fish, 260, 20, 10);
-        Add("sturgeon", "Sturgeon", ItemKind.Fish, 320, 25, 12);
+        Add("char", "Arctic Char", ItemKind.Fish, 130, 60, 8);
+        Add("golden_trout", "Golden Trout", ItemKind.Fish, 260, 80, 10);
+        Add("sturgeon", "Sturgeon", ItemKind.Fish, 320, 100, 12);
 
         Add("net", "Bug Net", ItemKind.Tool);
         Add("gold_pan", "Gold Pan", ItemKind.Special, 40, supply: true);
@@ -989,7 +989,7 @@ internal sealed partial class Catalog : ICatalog
         Offerings =
         [
             new() { Id = "verdant", Name = "Offering of Seeds", Boon = "Crops sometimes grow two days in one.", Needs = Cost(("parsnip", 5), ("cauliflower", 2), ("daffodil", 3)) },
-            new() { Id = "sun", Name = "Offering of Sun", Boon = "Everyone has 30 more energy.", Needs = Cost(("tomato", 5), ("blueberry", 5), ("monarch", 1)) },
+            new() { Id = "sun", Name = "Offering of Sun", Boon = "Everyone's stomach holds 120 more.", Needs = Cost(("tomato", 5), ("blueberry", 5), ("monarch", 1)) },
             new() { Id = "plenty", Name = "Offering of Plenty", Boon = "Everything sells for a tenth more.", Needs = Cost(("pumpkin", 3), ("apple", 5), ("honey", 2)) },
             new() { Id = "delver", Name = "Offering of Stone", Boon = "Ore veins give one more.", Needs = Cost(("copper_bar", 3), ("iron_bar", 3), ("gold_bar", 1), ("amethyst", 1)) },
             new() { Id = "tides", Name = "Offering of Water", Boon = "Fish put up less of a fight.", Needs = Cost(("carp", 2), ("trout", 2), ("catfish", 1), ("sardine", 3)) },
@@ -1024,42 +1024,42 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "thrifty", Skill = SkillKind.Cooking, Level = 10, Name = "Thrifty", Description = "Cooking sometimes uses up nothing." },
         ];
 
-        Add("garlic_bread", "Garlic Bread", ItemKind.Food, 220, 90, 45, BuffKind.Might);
-        Add("carrot_cake", "Carrot Cake", ItemKind.Food, 260, 120, 50, BuffKind.Speed);
-        Add("borscht", "Borscht", ItemKind.Food, 380, 140, 70, BuffKind.Might);
-        Add("kale_soup", "Kale Soup", ItemKind.Food, 270, 130, 60, BuffKind.Miner);
-        Add("grilled_char", "Grilled Char", ItemKind.Food, 220, 110, 55, BuffKind.Angler);
+        Add("garlic_bread", "Garlic Bread", ItemKind.Food, 220, 360, 45, BuffKind.Might);
+        Add("carrot_cake", "Carrot Cake", ItemKind.Food, 260, 480, 50, BuffKind.Speed);
+        Add("borscht", "Borscht", ItemKind.Food, 380, 560, 70, BuffKind.Might);
+        Add("kale_soup", "Kale Soup", ItemKind.Food, 270, 520, 60, BuffKind.Miner);
+        Add("grilled_char", "Grilled Char", ItemKind.Food, 220, 440, 55, BuffKind.Angler);
 
-        Add("lobster_dinner", "Lobster Dinner", ItemKind.Food, 280, 160, 70, BuffKind.Might);
-        Add("mussel_soup", "Mussel Soup", ItemKind.Food, 200, 110, 50, BuffKind.Angler);
-        Add("oyster_stew", "Oyster Stew", ItemKind.Food, 200, 120, 55, BuffKind.Miner);
-        Add("maple_candy", "Maple Candy", ItemKind.Food, 160, 70, 25, BuffKind.Speed);
-        Add("snow_pea_stir_fry", "Snow Pea Stir-Fry", ItemKind.Food, 260, 110, 50, BuffKind.Speed);
-        Add("loach_fry", "Crispy Loach", ItemKind.Food, 190, 110, 50, BuffKind.Miner);
-        Add("tench_pie", "Tench Pie", ItemKind.Food, 440, 150, 70, BuffKind.Angler);
-        Add("herbed_chub", "Herbed Chub", ItemKind.Food, 180, 100, 45, BuffKind.Angler);
-        Add("sprout_gratin", "Sprout Gratin", ItemKind.Food, 520, 150, 65, BuffKind.Might);
-        Add("hazel_trout", "Hazelnut Trout", ItemKind.Food, 380, 130, 55, BuffKind.Angler);
-        Add("catfish_gumbo", "Catfish Gumbo", ItemKind.Food, 520, 150, 65, BuffKind.Might);
-        Add("salmon_bake", "Salmon and Leek Bake", ItemKind.Food, 420, 140, 60, BuffKind.Angler);
-        Add("pickled_mackerel", "Pickled Mackerel", ItemKind.Food, 300, 90, 40, BuffKind.Speed);
-        Add("flounder_fillets", "Flounder Fillets", ItemKind.Food, 400, 120, 50, BuffKind.Angler);
-        Add("glazed_eel", "Glazed Eel", ItemKind.Food, 480, 140, 60, BuffKind.Might);
-        Add("octopus_salad", "Octopus Salad", ItemKind.Food, 620, 160, 70, BuffKind.Angler);
-        Add("glowcap_soup", "Glowcap Soup", ItemKind.Food, 560, 150, 65, BuffKind.Miner);
-        Add("glowcap_risotto", "Glowcap Risotto", ItemKind.Food, 700, 170, 75, BuffKind.Miner);
-        Add("myrtle_posset", "Myrtle Posset", ItemKind.Food, 540, 130, 60, BuffKind.Speed);
-        Add("cauliflower_gratin", "Cauliflower Gratin", ItemKind.Food, 900, 170, 75, BuffKind.Might);
-        Add("plum_crumble", "Plum Crumble", ItemKind.Food, 520, 140, 60, BuffKind.Speed);
-        Add("jewel_salad", "Jewel Salad", ItemKind.Food, 600, 150, 65, BuffKind.Speed);
-        Add("olive_focaccia", "Olive Focaccia", ItemKind.Food, 420, 130, 55, BuffKind.Miner);
-        Add("honeyed_porridge", "Honeyed Porridge", ItemKind.Food, 480, 140, 60, BuffKind.Might);
-        Add("goat_custard", "Goat Milk Custard", ItemKind.Food, 760, 160, 70, BuffKind.Speed);
-        Add("yak_toastie", "Yak Cheese Toastie", ItemKind.Food, 1000, 180, 80, BuffKind.Might);
-        Add("grape_plate", "Grape and Cheese Plate", ItemKind.Food, 700, 150, 65, BuffKind.Speed);
-        Add("cream_soup", "Cream of Leek Soup", ItemKind.Food, 760, 160, 70, BuffKind.Miner);
-        Add("saffron_buns", "Saffron Buns", ItemKind.Food, 360, 130, 55, BuffKind.Miner);
-        Add("stuffed_artichoke", "Stuffed Artichoke", ItemKind.Food, 450, 150, 70, BuffKind.Might);
+        Add("lobster_dinner", "Lobster Dinner", ItemKind.Food, 280, 640, 70, BuffKind.Might);
+        Add("mussel_soup", "Mussel Soup", ItemKind.Food, 200, 440, 50, BuffKind.Angler);
+        Add("oyster_stew", "Oyster Stew", ItemKind.Food, 200, 480, 55, BuffKind.Miner);
+        Add("maple_candy", "Maple Candy", ItemKind.Food, 160, 280, 25, BuffKind.Speed);
+        Add("snow_pea_stir_fry", "Snow Pea Stir-Fry", ItemKind.Food, 260, 440, 50, BuffKind.Speed);
+        Add("loach_fry", "Crispy Loach", ItemKind.Food, 190, 440, 50, BuffKind.Miner);
+        Add("tench_pie", "Tench Pie", ItemKind.Food, 440, 600, 70, BuffKind.Angler);
+        Add("herbed_chub", "Herbed Chub", ItemKind.Food, 180, 400, 45, BuffKind.Angler);
+        Add("sprout_gratin", "Sprout Gratin", ItemKind.Food, 520, 600, 65, BuffKind.Might);
+        Add("hazel_trout", "Hazelnut Trout", ItemKind.Food, 380, 520, 55, BuffKind.Angler);
+        Add("catfish_gumbo", "Catfish Gumbo", ItemKind.Food, 520, 600, 65, BuffKind.Might);
+        Add("salmon_bake", "Salmon and Leek Bake", ItemKind.Food, 420, 560, 60, BuffKind.Angler);
+        Add("pickled_mackerel", "Pickled Mackerel", ItemKind.Food, 300, 360, 40, BuffKind.Speed);
+        Add("flounder_fillets", "Flounder Fillets", ItemKind.Food, 400, 480, 50, BuffKind.Angler);
+        Add("glazed_eel", "Glazed Eel", ItemKind.Food, 480, 560, 60, BuffKind.Might);
+        Add("octopus_salad", "Octopus Salad", ItemKind.Food, 620, 640, 70, BuffKind.Angler);
+        Add("glowcap_soup", "Glowcap Soup", ItemKind.Food, 560, 600, 65, BuffKind.Miner);
+        Add("glowcap_risotto", "Glowcap Risotto", ItemKind.Food, 700, 680, 75, BuffKind.Miner);
+        Add("myrtle_posset", "Myrtle Posset", ItemKind.Food, 540, 520, 60, BuffKind.Speed);
+        Add("cauliflower_gratin", "Cauliflower Gratin", ItemKind.Food, 900, 680, 75, BuffKind.Might);
+        Add("plum_crumble", "Plum Crumble", ItemKind.Food, 520, 560, 60, BuffKind.Speed);
+        Add("jewel_salad", "Jewel Salad", ItemKind.Food, 600, 600, 65, BuffKind.Speed);
+        Add("olive_focaccia", "Olive Focaccia", ItemKind.Food, 420, 520, 55, BuffKind.Miner);
+        Add("honeyed_porridge", "Honeyed Porridge", ItemKind.Food, 480, 560, 60, BuffKind.Might);
+        Add("goat_custard", "Goat Milk Custard", ItemKind.Food, 760, 640, 70, BuffKind.Speed);
+        Add("yak_toastie", "Yak Cheese Toastie", ItemKind.Food, 1000, 720, 80, BuffKind.Might);
+        Add("grape_plate", "Grape and Cheese Plate", ItemKind.Food, 700, 600, 65, BuffKind.Speed);
+        Add("cream_soup", "Cream of Leek Soup", ItemKind.Food, 760, 640, 70, BuffKind.Miner);
+        Add("saffron_buns", "Saffron Buns", ItemKind.Food, 360, 520, 55, BuffKind.Miner);
+        Add("stuffed_artichoke", "Stuffed Artichoke", ItemKind.Food, 450, 600, 70, BuffKind.Might);
 
         Fish =
         [
@@ -1130,83 +1130,83 @@ internal sealed partial class Catalog : ICatalog
 
         Fish = [.. Fish.Take(Fish.Count - 1), .. FlavorFish(), Fish[^1]];
 
-        Add("wreck_grouper", "Wreck Grouper", ItemKind.Fish, 150, 15, 8);
-        Add("mudskipper", "Mudskipper", ItemKind.Fish, 90, 12, 6);
-        Add("cinder_carp", "Cinder Carp", ItemKind.Fish, 170, 15, 8);
-        Add("floe_sprat", "Floe Sprat", ItemKind.Fish, 100, 12, 6);
-        Add("lanternfish", "Lanternfish", ItemKind.Fish, 200, 20, 10);
-        Add("lode_minnow", "Lode Minnow", ItemKind.Fish, 60, 10, 5);
-        Add("frost_dace", "Frost Dace", ItemKind.Fish, 80, 12, 6);
-        Add("ore_loach", "Ore Loach", ItemKind.Fish, 50, 10, 5);
-        Add("cutlass_fish", "Cutlass Fish", ItemKind.Fish, 140, 15, 8);
-        Add("armored_gar", "Armored Gar", ItemKind.Fish, 170, 15, 8);
-        Add("magma_eel", "Magma Eel", ItemKind.Fish, 230, 20, 10);
-        Add("rime_cod", "Rime Cod", ItemKind.Fish, 190, 15, 8);
-        Add("deep_squid", "Deep Squid", ItemKind.Fish, 260, 20, 10);
-        Add("moat_chub", "Moat Chub", ItemKind.Fish, 60, 12, 6);
-        Add("gloom_tench", "Gloom Tench", ItemKind.Fish, 210, 20, 10);
-        Add("ironjaw", "Old Ironjaw", ItemKind.Fish, 800, 40, 20);
-        Add("gearfin", "Gearfin", ItemKind.Fish, 130, 15, 8);
-        Add("lamp_eel", "Lamp Eel", ItemKind.Fish, 260, 25, 12);
-        Add("brass_coelacanth", "Brass Coelacanth", ItemKind.Fish, 900, 40, 20);
-        Add("emperor_koi", "Emperor Koi", ItemKind.Fish, 850, 40, 20);
-        Add("tidewarden", "Tidewarden", ItemKind.Fish, 1000, 40, 20);
-        Add("cattail", "Cattail", ItemKind.Forage, 20, 10, 4);
+        Add("wreck_grouper", "Wreck Grouper", ItemKind.Fish, 150, 60, 8);
+        Add("mudskipper", "Mudskipper", ItemKind.Fish, 90, 48, 6);
+        Add("cinder_carp", "Cinder Carp", ItemKind.Fish, 170, 60, 8);
+        Add("floe_sprat", "Floe Sprat", ItemKind.Fish, 100, 48, 6);
+        Add("lanternfish", "Lanternfish", ItemKind.Fish, 200, 80, 10);
+        Add("lode_minnow", "Lode Minnow", ItemKind.Fish, 60, 40, 5);
+        Add("frost_dace", "Frost Dace", ItemKind.Fish, 80, 48, 6);
+        Add("ore_loach", "Ore Loach", ItemKind.Fish, 50, 40, 5);
+        Add("cutlass_fish", "Cutlass Fish", ItemKind.Fish, 140, 60, 8);
+        Add("armored_gar", "Armored Gar", ItemKind.Fish, 170, 60, 8);
+        Add("magma_eel", "Magma Eel", ItemKind.Fish, 230, 80, 10);
+        Add("rime_cod", "Rime Cod", ItemKind.Fish, 190, 60, 8);
+        Add("deep_squid", "Deep Squid", ItemKind.Fish, 260, 80, 10);
+        Add("moat_chub", "Moat Chub", ItemKind.Fish, 60, 48, 6);
+        Add("gloom_tench", "Gloom Tench", ItemKind.Fish, 210, 80, 10);
+        Add("ironjaw", "Old Ironjaw", ItemKind.Fish, 800, 160, 20);
+        Add("gearfin", "Gearfin", ItemKind.Fish, 130, 60, 8);
+        Add("lamp_eel", "Lamp Eel", ItemKind.Fish, 260, 100, 12);
+        Add("brass_coelacanth", "Brass Coelacanth", ItemKind.Fish, 900, 160, 20);
+        Add("emperor_koi", "Emperor Koi", ItemKind.Fish, 850, 160, 20);
+        Add("tidewarden", "Tidewarden", ItemKind.Fish, 1000, 160, 20);
+        Add("cattail", "Cattail", ItemKind.Forage, 20, 40, 4);
         Add("lotus", "Lotus", ItemKind.Forage, 110);
-        Add("bog_myrtle", "Bog Myrtle", ItemKind.Forage, 55, 10, 8);
+        Add("bog_myrtle", "Bog Myrtle", ItemKind.Forage, 55, 40, 8);
         Add("toad_skin", "Toad Skin", ItemKind.Resource, 45);
-        Add("mudfish", "Mudfish", ItemKind.Fish, 55, 10, 5);
-        Add("koi", "Koi", ItemKind.Fish, 170, 15, 8);
-        Add("snakehead", "Snakehead", ItemKind.Fish, 190, 20, 10);
+        Add("mudfish", "Mudfish", ItemKind.Fish, 55, 40, 5);
+        Add("koi", "Koi", ItemKind.Fish, 170, 60, 8);
+        Add("snakehead", "Snakehead", ItemKind.Fish, 190, 80, 10);
 
-        Add("cactus_fruit", "Cactus Fruit", ItemKind.Forage, 45, 20, 8);
+        Add("cactus_fruit", "Cactus Fruit", ItemKind.Forage, 45, 80, 8);
         Add("desert_rose", "Desert Rose", ItemKind.Forage, 130);
         Add("chitin", "Chitin", ItemKind.Resource, 55);
         Add("serpent_scale", "Serpent Scale", ItemKind.Resource, 90);
-        Add("sand_darter", "Sand Darter", ItemKind.Fish, 70, 10, 5);
-        Add("oasis_perch", "Oasis Perch", ItemKind.Fish, 150, 15, 8);
-        Add("dune_eel", "Dune Eel", ItemKind.Fish, 240, 20, 10);
-        Add("cactus_salad", "Cactus Salad", ItemKind.Food, 240, 110, 50, BuffKind.Speed);
-        Add("sunfruit_tart", "Sunfruit Tart", ItemKind.Food, 800, 190, 90, BuffKind.Might);
+        Add("sand_darter", "Sand Darter", ItemKind.Fish, 70, 40, 5);
+        Add("oasis_perch", "Oasis Perch", ItemKind.Fish, 150, 60, 8);
+        Add("dune_eel", "Dune Eel", ItemKind.Fish, 240, 80, 10);
+        Add("cactus_salad", "Cactus Salad", ItemKind.Food, 240, 440, 50, BuffKind.Speed);
+        Add("sunfruit_tart", "Sunfruit Tart", ItemKind.Food, 800, 760, 90, BuffKind.Might);
 
-        Add("pineapple", "Pineapple", ItemKind.Forage, 110, 40, 15);
-        Add("banana", "Banana", ItemKind.Forage, 50, 30, 10);
+        Add("pineapple", "Pineapple", ItemKind.Forage, 110, 160, 15);
+        Add("banana", "Banana", ItemKind.Forage, 50, 120, 10);
         Add("black_pearl", "Black Pearl", ItemKind.Forage, 450);
         Add("tiki_charm", "Tiki Charm", ItemKind.Resource, 90);
-        Add("clownfish", "Clownfish", ItemKind.Fish, 80, 10, 5);
-        Add("parrotfish", "Parrotfish", ItemKind.Fish, 160, 15, 8);
-        Add("marlin", "Blue Marlin", ItemKind.Fish, 350, 25, 12);
-        Add("banana_bread", "Banana Bread", ItemKind.Food, 320, 130, 55);
-        Add("pineapple_smoothie", "Pineapple Smoothie", ItemKind.Food, 400, 120, 50, BuffKind.Speed);
-        Add("pineapple_rice", "Pineapple Rice", ItemKind.Food, 360, 160, 75, BuffKind.Might);
+        Add("clownfish", "Clownfish", ItemKind.Fish, 80, 40, 5);
+        Add("parrotfish", "Parrotfish", ItemKind.Fish, 160, 60, 8);
+        Add("marlin", "Blue Marlin", ItemKind.Fish, 350, 100, 12);
+        Add("banana_bread", "Banana Bread", ItemKind.Food, 320, 520, 55);
+        Add("pineapple_smoothie", "Pineapple Smoothie", ItemKind.Food, 400, 480, 50, BuffKind.Speed);
+        Add("pineapple_rice", "Pineapple Rice", ItemKind.Food, 360, 640, 75, BuffKind.Might);
 
         // What Frostpeak yields, and what is made of it.
         Add("frost_ore", "Frostite", ItemKind.Resource, 45);
-        Add("frostberry", "Frostberry", ItemKind.Forage, 55, 25, 10);
-        Add("pine_nut", "Pine Nuts", ItemKind.Forage, 60, 25, 8);
+        Add("frostberry", "Frostberry", ItemKind.Forage, 55, 100, 10);
+        Add("pine_nut", "Pine Nuts", ItemKind.Forage, 60, 100, 8);
         Add("ice_bloom", "Ice Bloom", ItemKind.Forage, 150);
         Add("wolf_pelt", "Wolf Pelt", ItemKind.Resource, 65);
         Add("yeti_fur", "Yeti Fur", ItemKind.Resource, 110);
-        Add("smelt", "Ice Smelt", ItemKind.Fish, 75, 10, 5);
-        Add("burbot", "Burbot", ItemKind.Fish, 175, 15, 8);
-        Add("lake_trout", "Lake Trout", ItemKind.Fish, 300, 20, 10);
-        Add("frostberry_pie", "Frostberry Pie", ItemKind.Food, 320, 140, 60, BuffKind.Speed);
-        Add("smelt_fry", "Smelt Fry", ItemKind.Food, 280, 130, 60, BuffKind.Angler);
-        Add("burbot_chowder", "Burbot Chowder", ItemKind.Food, 420, 160, 75, BuffKind.Miner);
-        Add("winter_tonic", "Ice Bloom Tonic", ItemKind.Food, 270, 120, 75);
+        Add("smelt", "Ice Smelt", ItemKind.Fish, 75, 40, 5);
+        Add("burbot", "Burbot", ItemKind.Fish, 175, 60, 8);
+        Add("lake_trout", "Lake Trout", ItemKind.Fish, 300, 80, 10);
+        Add("frostberry_pie", "Frostberry Pie", ItemKind.Food, 320, 560, 60, BuffKind.Speed);
+        Add("smelt_fry", "Smelt Fry", ItemKind.Food, 280, 520, 60, BuffKind.Angler);
+        Add("burbot_chowder", "Burbot Chowder", ItemKind.Food, 420, 640, 75, BuffKind.Miner);
+        Add("winter_tonic", "Ice Bloom Tonic", ItemKind.Food, 270, 480, 75);
         Add("fur_boots", "Fur Boots", ItemKind.Boots, 350);
         Add("ice_lantern", "Ice Lantern", ItemKind.Placeable, 60);
         Add("ice_sculpture", "Ice Sculpture", ItemKind.Placeable, 150);
 
         // What the sunken reef yields, what is made of it and what it takes to get there.
         Add("diving_helmet", "Diving Helmet", ItemKind.Tool);
-        Add("kelp", "Sea Kelp", ItemKind.Forage, 15, 8, 3);
-        Add("sea_urchin", "Sea Urchin", ItemKind.Forage, 70, 20, 8);
+        Add("kelp", "Sea Kelp", ItemKind.Forage, 15, 32, 3);
+        Add("sea_urchin", "Sea Urchin", ItemKind.Forage, 70, 80, 8);
         Add("starfish", "Starfish", ItemKind.Forage, 55);
         Add("glow_jelly", "Glow Jelly", ItemKind.Resource, 40);
         Add("shark_tooth", "Shark Tooth", ItemKind.Resource, 90);
-        Add("kelp_broth", "Kelp Broth", ItemKind.Food, 140, 90, 40);
-        Add("urchin_roll", "Urchin Roll", ItemKind.Food, 320, 140, 60, BuffKind.Might);
+        Add("kelp_broth", "Kelp Broth", ItemKind.Food, 140, 360, 40);
+        Add("urchin_roll", "Urchin Roll", ItemKind.Food, 320, 560, 60, BuffKind.Might);
         Add("pearl_ring", "Pearl Ring", ItemKind.Ring, 520);
         Add("flippers", "Diving Flippers", ItemKind.Boots, 250);
         Add("jelly_lamp", "Jelly Lamp", ItemKind.Placeable, 60);
@@ -1225,24 +1225,24 @@ internal sealed partial class Catalog : ICatalog
         Add("obsidian_obelisk", "Obsidian Obelisk", ItemKind.Placeable, 400);
 
         // What the headland yields, and what is made of it. Lamp oil and the ship's biscuit fetch nothing, so that the beacon cannot be turned into money.
-        Add("samphire", "Samphire", ItemKind.Forage, 45, 20, 8);
+        Add("samphire", "Samphire", ItemKind.Forage, 45, 80, 8);
         Add("sea_thrift", "Sea Thrift", ItemKind.Forage, 85);
-        Add("limpet", "Limpet", ItemKind.Forage, 40, 15, 5);
-        Add("gannet_egg", "Gannet Egg", ItemKind.Forage, 110, 35, 12);
+        Add("limpet", "Limpet", ItemKind.Forage, 40, 60, 5);
+        Add("gannet_egg", "Gannet Egg", ItemKind.Forage, 110, 140, 12);
         Add("sea_salt", "Sea Salt", ItemKind.Resource, 20);
         Add("barnacle", "Barnacle Cluster", ItemKind.Resource, 35);
         Add("petrel_feather", "Petrel Feather", ItemKind.Resource, 50);
         Add("lodestone", "Lodestone", ItemKind.Resource, 70);
         Add("seekers_needle", "Seeker's Needle", ItemKind.Special, 120, supply: true);
         Add("moonstone", "Moonstone", ItemKind.Gem, 520);
-        Add("blenny", "Tide Pool Blenny", ItemKind.Fish, 55, 10, 5);
-        Add("wrasse", "Ballan Wrasse", ItemKind.Fish, 100, 15, 8);
-        Add("cod", "Cod", ItemKind.Fish, 160, 20, 10);
-        Add("conger", "Conger Eel", ItemKind.Fish, 300, 25, 12);
+        Add("blenny", "Tide Pool Blenny", ItemKind.Fish, 55, 40, 5);
+        Add("wrasse", "Ballan Wrasse", ItemKind.Fish, 100, 60, 8);
+        Add("cod", "Cod", ItemKind.Fish, 160, 80, 10);
+        Add("conger", "Conger Eel", ItemKind.Fish, 300, 100, 12);
         Add("lamp_oil", "Lamp Oil", ItemKind.Resource);
-        Add("ship_biscuit", "Ship's Biscuit", ItemKind.Food, 0, 70, 20);
-        Add("samphire_salad", "Samphire Salad", ItemKind.Food, 260, 110, 50, BuffKind.Speed);
-        Add("cod_stew", "Cod Stew", ItemKind.Food, 380, 150, 70, BuffKind.Angler);
+        Add("ship_biscuit", "Ship's Biscuit", ItemKind.Food, 0, 280, 20);
+        Add("samphire_salad", "Samphire Salad", ItemKind.Food, 260, 440, 50, BuffKind.Speed);
+        Add("cod_stew", "Cod Stew", ItemKind.Food, 380, 600, 70, BuffKind.Angler);
         Add("oilskin_hat", "Oilskin Hat", ItemKind.Hat);
         Add("keeper_cap", "Keeper's Cap", ItemKind.Hat);
         Add("sea_boots", "Sea Boots", ItemKind.Boots, 420);
@@ -1272,22 +1272,22 @@ internal sealed partial class Catalog : ICatalog
         Add("buoy", "Painted Buoy", ItemKind.Placeable, 40);
         Add("anchor", "Old Anchor", ItemKind.Placeable, 70);
 
-        foreach ((string id, string name, ItemKind kind, int price, int energy, int health, BuffKind buff) in NewcomerItems().Concat(LatecomerItems()))
+        foreach ((string id, string name, ItemKind kind, int price, int fill, int health, BuffKind buff) in NewcomerItems().Concat(LatecomerItems()))
         {
-            Add(id, name, kind, price, energy, health, buff);
+            Add(id, name, kind, price, fill, health, buff);
         }
 
         // What the steaming hollow yields. Nothing made of it sells for more than it took, so that the pools and the steam cooker cannot be turned into money.
-        Add("steam_fern", "Steam Fern", ItemKind.Forage, 55, 22, 9);
-        Add("yuzu", "Hollow Yuzu", ItemKind.Forage, 70, 18, 8);
-        Add("onsen_cress", "Onsen Cress", ItemKind.Forage, 30, 16, 6);
+        Add("steam_fern", "Steam Fern", ItemKind.Forage, 55, 88, 9);
+        Add("yuzu", "Hollow Yuzu", ItemKind.Forage, 70, 72, 8);
+        Add("onsen_cress", "Onsen Cress", ItemKind.Forage, 30, 64, 6);
         Add("mineral_salts", "Mineral Salts", ItemKind.Resource, 25);
-        Add("steam_loach", "Steam Loach", ItemKind.Fish, 55, 10, 5);
-        Add("copper_koi", "Copper Koi", ItemKind.Fish, 120, 15, 8);
-        Add("hollow_catfish", "Hollow Catfish", ItemKind.Fish, 280, 25, 12);
-        Add("onsen_egg", "Onsen Egg", ItemKind.Food, 75, 55, 22);
-        Add("steamed_bun", "Steamed Bun", ItemKind.Food, 100, 85, 35);
-        Add("yuzu_tea", "Yuzu Honey Tea", ItemKind.Food, 200, 90, 45, BuffKind.Speed);
+        Add("steam_loach", "Steam Loach", ItemKind.Fish, 55, 40, 5);
+        Add("copper_koi", "Copper Koi", ItemKind.Fish, 120, 60, 8);
+        Add("hollow_catfish", "Hollow Catfish", ItemKind.Fish, 280, 100, 12);
+        Add("onsen_egg", "Onsen Egg", ItemKind.Food, 75, 220, 22);
+        Add("steamed_bun", "Steamed Bun", ItemKind.Food, 100, 340, 35);
+        Add("yuzu_tea", "Yuzu Honey Tea", ItemKind.Food, 200, 360, 45, BuffKind.Speed);
         Add("bath_towel", "Bath Towel", ItemKind.Hat);
         Add("bamboo_hat", "Bamboo Hat", ItemKind.Hat);
         Add("steam_cooker", "Steam Vent Cooker", ItemKind.Placeable, 150);
@@ -1299,31 +1299,31 @@ internal sealed partial class Catalog : ICatalog
         Add("champion_standard", "Champion's Standard", ItemKind.Placeable);
         Add("gladius", "Warden's Gladius", ItemKind.Tool);
 
-        Add("goat_milk", "Goat Milk", ItemKind.AnimalGood, 190, 35, 15);
-        Add("truffle", "Truffle", ItemKind.AnimalGood, 420, 30, 15);
+        Add("goat_milk", "Goat Milk", ItemKind.AnimalGood, 190, 140, 15);
+        Add("truffle", "Truffle", ItemKind.AnimalGood, 420, 120, 15);
         Add("angora", "Angora Wool", ItemKind.AnimalGood, 300);
-        Add("goat_cheese", "Goat Cheese", ItemKind.Artisan, 360, 70, 30);
+        Add("goat_cheese", "Goat Cheese", ItemKind.Artisan, 360, 280, 30);
         Add("angora_cloth", "Angora Cloth", ItemKind.Artisan, 560);
-        Add("truffle_oil", "Truffle Oil", ItemKind.Artisan, 700, 20, 10);
-        Add("coffee_cup", "Cup of Coffee", ItemKind.Food, 190, 40, 0, BuffKind.Speed);
-        Add("pale_ale", "Pale Ale", ItemKind.Artisan, 130, 30, 0);
-        Add("rice_pudding", "Rice Pudding", ItemKind.Food, 330, 130, 55, BuffKind.Miner);
-        Add("truffle_pasta", "Truffle Pasta", ItemKind.Food, 620, 180, 80, BuffKind.Might);
-        Add("cheese_salad", "Goat Cheese Salad", ItemKind.Food, 500, 150, 70, BuffKind.Speed);
-        Add("quail_egg", "Quail Egg", ItemKind.AnimalGood, 60, 15, 6);
+        Add("truffle_oil", "Truffle Oil", ItemKind.Artisan, 700, 80, 10);
+        Add("coffee_cup", "Cup of Coffee", ItemKind.Food, 190, 160, 0, BuffKind.Speed);
+        Add("pale_ale", "Pale Ale", ItemKind.Artisan, 130, 120, 0);
+        Add("rice_pudding", "Rice Pudding", ItemKind.Food, 330, 520, 55, BuffKind.Miner);
+        Add("truffle_pasta", "Truffle Pasta", ItemKind.Food, 620, 720, 80, BuffKind.Might);
+        Add("cheese_salad", "Goat Cheese Salad", ItemKind.Food, 500, 600, 70, BuffKind.Speed);
+        Add("quail_egg", "Quail Egg", ItemKind.AnimalGood, 60, 60, 6);
         Add("fleece", "Alpaca Fleece", ItemKind.AnimalGood, 480);
         Add("alpaca_cloth", "Alpaca Cloth", ItemKind.Artisan, 820);
-        Add("deviled_eggs", "Deviled Quail Eggs", ItemKind.Food, 380, 130, 60, BuffKind.Speed);
-        Add("nest_noodles", "Quail Nest Noodles", ItemKind.Food, 340, 150, 65, BuffKind.Angler);
-        Add("goose_egg", "Goose Egg", ItemKind.AnimalGood, 220, 45, 18);
-        Add("yak_milk", "Yak Milk", ItemKind.AnimalGood, 360, 55, 24);
-        Add("goose_mayonnaise", "Goose Mayonnaise", ItemKind.Artisan, 460, 45, 18);
-        Add("yak_cheese", "Yak Cheese", ItemKind.Artisan, 660, 95, 42);
-        Add("frittata", "Goose Egg Frittata", ItemKind.Food, 500, 170, 75, BuffKind.Might);
-        Add("butter_tea", "Yak Butter Tea", ItemKind.Food, 540, 120, 50, BuffKind.Miner);
-        Add("turkey_egg", "Turkey Egg", ItemKind.AnimalGood, 260, 50, 20);
-        Add("maple_custard", "Maple Custard", ItemKind.Food, 640, 180, 80, BuffKind.Speed);
-        Add("cheese_souffle", "Cheese Souffle", ItemKind.Food, 690, 200, 90, BuffKind.Might);
+        Add("deviled_eggs", "Deviled Quail Eggs", ItemKind.Food, 380, 520, 60, BuffKind.Speed);
+        Add("nest_noodles", "Quail Nest Noodles", ItemKind.Food, 340, 600, 65, BuffKind.Angler);
+        Add("goose_egg", "Goose Egg", ItemKind.AnimalGood, 220, 180, 18);
+        Add("yak_milk", "Yak Milk", ItemKind.AnimalGood, 360, 220, 24);
+        Add("goose_mayonnaise", "Goose Mayonnaise", ItemKind.Artisan, 460, 180, 18);
+        Add("yak_cheese", "Yak Cheese", ItemKind.Artisan, 660, 380, 42);
+        Add("frittata", "Goose Egg Frittata", ItemKind.Food, 500, 680, 75, BuffKind.Might);
+        Add("butter_tea", "Yak Butter Tea", ItemKind.Food, 540, 480, 50, BuffKind.Miner);
+        Add("turkey_egg", "Turkey Egg", ItemKind.AnimalGood, 260, 200, 20);
+        Add("maple_custard", "Maple Custard", ItemKind.Food, 640, 720, 80, BuffKind.Speed);
+        Add("cheese_souffle", "Cheese Souffle", ItemKind.Food, 690, 800, 90, BuffKind.Might);
         Add("tapestry", "Woven Tapestry", ItemKind.Placeable, 200);
         Add("compost_bin", "Compost Bin", ItemKind.Placeable, 30);
         Add("mushroom_log", "Mushroom Log", ItemKind.Placeable, 30);
@@ -1368,10 +1368,10 @@ internal sealed partial class Catalog : ICatalog
 
         // A drying rack asks more of the weather than other machines do, and less of the farmer to build.
         Add("drying_rack", "Drying Rack", ItemKind.Placeable, 40);
-        Add("raisins", "Raisins", ItemKind.Artisan, 170, 30, 10);
-        Add("dried_fruit", "Dried Fruit", ItemKind.Artisan, 300, 45, 15);
-        Add("dried_mushrooms", "Dried Mushrooms", ItemKind.Artisan, 220, 30, 10);
-        Add("trail_mix", "Trail Mix", ItemKind.Food, 560, 140, 50, BuffKind.Speed);
+        Add("raisins", "Raisins", ItemKind.Artisan, 170, 120, 10);
+        Add("dried_fruit", "Dried Fruit", ItemKind.Artisan, 300, 180, 15);
+        Add("dried_mushrooms", "Dried Mushrooms", ItemKind.Artisan, 220, 120, 10);
+        Add("trail_mix", "Trail Mix", ItemKind.Food, 560, 560, 50, BuffKind.Speed);
         machines.AddRange(
         [
             new() { Machine = "drying_rack", Input = "grape", Output = "raisins", Days = 2 },
@@ -1390,10 +1390,10 @@ internal sealed partial class Catalog : ICatalog
             machines.Add(new MachineRecipe { Machine = "gem_nursery", Input = gem, Output = gem, Days = days });
         }
 
-        Add("sunflower_honey", "Sunflower Honey", ItemKind.Artisan, 125, 35, 12);
-        Add("tulip_honey", "Tulip Honey", ItemKind.Artisan, 120, 35, 12);
-        Add("lavender_honey", "Lavender Honey", ItemKind.Artisan, 160, 45, 18);
-        Add("blossom_honey", "Blossom Honey", ItemKind.Artisan, 140, 40, 15);
+        Add("sunflower_honey", "Sunflower Honey", ItemKind.Artisan, 125, 140, 12);
+        Add("tulip_honey", "Tulip Honey", ItemKind.Artisan, 120, 140, 12);
+        Add("lavender_honey", "Lavender Honey", ItemKind.Artisan, 160, 180, 18);
+        Add("blossom_honey", "Blossom Honey", ItemKind.Artisan, 140, 160, 15);
         Add("mulch", "Mulch", ItemKind.Special, 3, supply: true);
         Add("bone_meal", "Bone Meal", ItemKind.Special, 8, supply: true);
         Add("acorn", "Acorn", ItemKind.Special, 4, supply: true);
@@ -1429,48 +1429,48 @@ internal sealed partial class Catalog : ICatalog
             machines.Add(new MachineRecipe { Machine = "mill", Input = grain, InputCount = 3, Output = ground, Count = 3, Days = 1 });
         }
 
-        Add("oat_cookies", "Oat Cookies", ItemKind.Food, 260, 100, 40, BuffKind.Speed);
-        Add("cornbread", "Cornbread", ItemKind.Food, 340, 130, 55, BuffKind.Miner);
-        Add("rye_bread", "Rye Bread", ItemKind.Food, 270, 120, 55, BuffKind.Might);
-        Add("poppy_cake", "Poppy Seed Cake", ItemKind.Food, 250, 110, 45, BuffKind.Angler);
-        Add("rice_cakes", "Honey Rice Cakes", ItemKind.Food, 240, 110, 40, BuffKind.Speed);
-        Add("yam_pie", "Yam Pie", ItemKind.Food, 330, 140, 60, BuffKind.Might);
-        Add("cucumber_sandwich", "Cucumber Sandwich", ItemKind.Food, 190, 80, 35);
-        Add("leek_tart", "Leek Tart", ItemKind.Food, 400, 140, 60);
-        Add("zucchini_bread", "Zucchini Bread", ItemKind.Food, 270, 110, 45);
-        Add("lavender_shortbread", "Lavender Shortbread", ItemKind.Food, 230, 100, 40, BuffKind.Speed);
-        Add("pansy_salad", "Pansy Salad", ItemKind.Food, 380, 120, 55, BuffKind.Angler);
-        Add("sunflower_loaf", "Sunflower Loaf", ItemKind.Food, 290, 120, 50, BuffKind.Miner);
-        Add("turnip_stew", "Turnip Stew", ItemKind.Food, 420, 150, 70, BuffKind.Miner);
-        Add("lettuce_wrap", "Lettuce Wraps", ItemKind.Food, 260, 90, 40, BuffKind.Speed);
-        Add("asparagus_soup", "Asparagus Soup", ItemKind.Food, 320, 120, 55, BuffKind.Angler);
-        Add("raspberry_fool", "Raspberry Fool", ItemKind.Food, 310, 110, 45);
-        Add("broccoli_bake", "Broccoli Bake", ItemKind.Food, 470, 150, 70, BuffKind.Might);
-        Add("strawberry_shortcake", "Strawberry Shortcake", ItemKind.Food, 320, 120, 50, BuffKind.Speed);
-        Add("radish_slaw", "Radish Slaw", ItemKind.Food, 210, 80, 35);
-        Add("glazed_roots", "Glazed Winter Roots", ItemKind.Food, 380, 130, 60, BuffKind.Miner);
-        Add("cabbage_rolls", "Cabbage Rolls", ItemKind.Food, 360, 150, 65, BuffKind.Might);
+        Add("oat_cookies", "Oat Cookies", ItemKind.Food, 260, 400, 40, BuffKind.Speed);
+        Add("cornbread", "Cornbread", ItemKind.Food, 340, 520, 55, BuffKind.Miner);
+        Add("rye_bread", "Rye Bread", ItemKind.Food, 270, 480, 55, BuffKind.Might);
+        Add("poppy_cake", "Poppy Seed Cake", ItemKind.Food, 250, 440, 45, BuffKind.Angler);
+        Add("rice_cakes", "Honey Rice Cakes", ItemKind.Food, 240, 440, 40, BuffKind.Speed);
+        Add("yam_pie", "Yam Pie", ItemKind.Food, 330, 560, 60, BuffKind.Might);
+        Add("cucumber_sandwich", "Cucumber Sandwich", ItemKind.Food, 190, 320, 35);
+        Add("leek_tart", "Leek Tart", ItemKind.Food, 400, 560, 60);
+        Add("zucchini_bread", "Zucchini Bread", ItemKind.Food, 270, 440, 45);
+        Add("lavender_shortbread", "Lavender Shortbread", ItemKind.Food, 230, 400, 40, BuffKind.Speed);
+        Add("pansy_salad", "Pansy Salad", ItemKind.Food, 380, 480, 55, BuffKind.Angler);
+        Add("sunflower_loaf", "Sunflower Loaf", ItemKind.Food, 290, 480, 50, BuffKind.Miner);
+        Add("turnip_stew", "Turnip Stew", ItemKind.Food, 420, 600, 70, BuffKind.Miner);
+        Add("lettuce_wrap", "Lettuce Wraps", ItemKind.Food, 260, 360, 40, BuffKind.Speed);
+        Add("asparagus_soup", "Asparagus Soup", ItemKind.Food, 320, 480, 55, BuffKind.Angler);
+        Add("raspberry_fool", "Raspberry Fool", ItemKind.Food, 310, 440, 45);
+        Add("broccoli_bake", "Broccoli Bake", ItemKind.Food, 470, 600, 70, BuffKind.Might);
+        Add("strawberry_shortcake", "Strawberry Shortcake", ItemKind.Food, 320, 480, 50, BuffKind.Speed);
+        Add("radish_slaw", "Radish Slaw", ItemKind.Food, 210, 320, 35);
+        Add("glazed_roots", "Glazed Winter Roots", ItemKind.Food, 380, 520, 60, BuffKind.Miner);
+        Add("cabbage_rolls", "Cabbage Rolls", ItemKind.Food, 360, 600, 65, BuffKind.Might);
 
         Add("spear", "Spear", ItemKind.Tool);
         Add("war_hammer", "War Hammer", ItemKind.Tool);
         Add("fish_pond", "Fish Pond", ItemKind.Placeable, 40);
-        Add("caviar", "Caviar", ItemKind.Artisan, 650, 60, 30);
-        Add("sushi", "Sushi", ItemKind.Food, 420, 150, 70, BuffKind.Might);
-        Add("caviar_toast", "Caviar Toast", ItemKind.Food, 850, 200, 100, BuffKind.Angler);
-        Add("jam_roll", "Jam Roll", ItemKind.Food, 370, 110, 45, BuffKind.Speed);
-        Add("apricot_turnover", "Apricot Turnover", ItemKind.Food, 350, 100, 40, BuffKind.Miner);
-        Add("cloudberry_crepes", "Cloudberry Crepes", ItemKind.Food, 350, 110, 45, BuffKind.Speed);
-        Add("honey_cake", "Lavender Honey Cake", ItemKind.Food, 350, 120, 45);
-        Add("coconut_macaroon", "Coconut Macaroon", ItemKind.Food, 130, 60, 20, BuffKind.Speed);
-        Add("coconut_curry", "Coconut Curry", ItemKind.Food, 260, 120, 55, BuffKind.Might);
-        Add("potato_salad", "Potato Salad", ItemKind.Food, 640, 170, 75, BuffKind.Might);
-        Add("egg_sandwich", "Egg Sandwich", ItemKind.Food, 720, 180, 80, BuffKind.Speed);
-        Add("ploughmans_plate", "Ploughman's Plate", ItemKind.Food, 860, 200, 95, BuffKind.Miner);
-        Add("truffle_fries", "Truffle Fries", ItemKind.Food, 1050, 180, 80, BuffKind.Angler);
-        Add("garlic_snails", "Garlic Snails", ItemKind.Food, 500, 130, 60, BuffKind.Miner);
-        Add("mushroom_broth", "Dried Mushroom Broth", ItemKind.Food, 450, 150, 70, BuffKind.Might);
-        Add("roe_rolls", "Roe Rolls", ItemKind.Food, 200, 90, 40, BuffKind.Angler);
-        Add("salmon_toast", "Smoked Salmon Toast", ItemKind.Food, 660, 170, 80, BuffKind.Angler);
+        Add("caviar", "Caviar", ItemKind.Artisan, 650, 240, 30);
+        Add("sushi", "Sushi", ItemKind.Food, 420, 600, 70, BuffKind.Might);
+        Add("caviar_toast", "Caviar Toast", ItemKind.Food, 850, 800, 100, BuffKind.Angler);
+        Add("jam_roll", "Jam Roll", ItemKind.Food, 370, 440, 45, BuffKind.Speed);
+        Add("apricot_turnover", "Apricot Turnover", ItemKind.Food, 350, 400, 40, BuffKind.Miner);
+        Add("cloudberry_crepes", "Cloudberry Crepes", ItemKind.Food, 350, 440, 45, BuffKind.Speed);
+        Add("honey_cake", "Lavender Honey Cake", ItemKind.Food, 350, 480, 45);
+        Add("coconut_macaroon", "Coconut Macaroon", ItemKind.Food, 130, 240, 20, BuffKind.Speed);
+        Add("coconut_curry", "Coconut Curry", ItemKind.Food, 260, 480, 55, BuffKind.Might);
+        Add("potato_salad", "Potato Salad", ItemKind.Food, 640, 680, 75, BuffKind.Might);
+        Add("egg_sandwich", "Egg Sandwich", ItemKind.Food, 720, 720, 80, BuffKind.Speed);
+        Add("ploughmans_plate", "Ploughman's Plate", ItemKind.Food, 860, 800, 95, BuffKind.Miner);
+        Add("truffle_fries", "Truffle Fries", ItemKind.Food, 1050, 720, 80, BuffKind.Angler);
+        Add("garlic_snails", "Garlic Snails", ItemKind.Food, 500, 520, 60, BuffKind.Miner);
+        Add("mushroom_broth", "Dried Mushroom Broth", ItemKind.Food, 450, 600, 70, BuffKind.Might);
+        Add("roe_rolls", "Roe Rolls", ItemKind.Food, 200, 360, 40, BuffKind.Angler);
+        Add("salmon_toast", "Smoked Salmon Toast", ItemKind.Food, 660, 680, 80, BuffKind.Angler);
         machines.Add(new MachineRecipe { Machine = "preserves_jar", Input = "roe_sturgeon", Output = "caviar", Days = 2 });
 
         (string Id, string Name)[] hats =
@@ -1493,14 +1493,14 @@ internal sealed partial class Catalog : ICatalog
         foreach (FishInfo fish in Fish.Where(fish => fish.Id != "old_boot"))
         {
             ItemInfo caught = items.First(item => item.Id == fish.Id);
-            Add("roe_" + fish.Id, caught.Name + " Roe", ItemKind.Artisan, (caught.Price / 2) + 20, 20, 8);
+            Add("roe_" + fish.Id, caught.Name + " Roe", ItemKind.Artisan, (caught.Price / 2) + 20, 80, 8);
             machines.Add(new MachineRecipe { Machine = "fish_pond", Input = fish.Id, Output = "roe_" + fish.Id, Days = fish.Difficulty >= 60 ? 3 : 2 });
         }
 
         foreach (FishInfo fish in Fish.Where(fish => fish.Id != "old_boot"))
         {
             ItemInfo source = items.First(item => item.Id == fish.Id);
-            Add("smoked_" + fish.Id, "Smoked " + source.Name, ItemKind.Artisan, source.Price * 2, source.Energy + 20, source.Health + 10);
+            Add("smoked_" + fish.Id, "Smoked " + source.Name, ItemKind.Artisan, source.Price * 2, source.Fill + 80, source.Health + 10);
             machines.Add(new MachineRecipe { Machine = "fish_smoker", Input = fish.Id, Output = "smoked_" + fish.Id, Days = 1 });
         }
 
@@ -1537,7 +1537,7 @@ internal sealed partial class Catalog : ICatalog
         ];
 
         // A jar is never sold, so that catching cannot pay by itself. What the tavern's supper earns: its own pie, and keepsakes that fetch nothing.
-        Add("hearth_pie", "Hearth Pie", ItemKind.Food, 320, 170, 80, BuffKind.Might);
+        Add("hearth_pie", "Hearth Pie", ItemKind.Food, 320, 680, 80, BuffKind.Might);
         Add("supper_board", "Supper Board", ItemKind.Placeable);
         Add("supper_candelabra", "Tavern Candelabra", ItemKind.Placeable);
 
@@ -1555,7 +1555,7 @@ internal sealed partial class Catalog : ICatalog
         Add("violet_jelly", "Violet Jelly", ItemKind.Resource, 130);
         Add("pearl_jelly", "Pearl Jelly", ItemKind.Resource, 270);
         Add("prism_jelly", "Prism Jelly", ItemKind.Resource, 420);
-        Add("jelly_pudding", "Jelly Pudding", ItemKind.Food, 150, 110, 45);
+        Add("jelly_pudding", "Jelly Pudding", ItemKind.Food, 150, 440, 45);
         Add("gel_boots", "Gel Soles", ItemKind.Boots, 150);
         Add("jelly_lantern", "Jelly Lantern", ItemKind.Placeable, 60);
         Add("firefly_jar", "Firefly Jar", ItemKind.Placeable, 60);
@@ -1720,7 +1720,7 @@ internal sealed partial class Catalog : ICatalog
             new() { Output = "frost_plate", Count = 2, Ingredients = Cost(("frost_bar", 3), ("steel_plate", 1), ("coal", 3)), Teacher = "bram", Home = 3 },
             new() { Output = "bait", Count = 5, Ingredients = Cost(("slime_gel", 1), ("fiber", 2)), Teacher = "finn" },
             new() { Output = "health_potion", Ingredients = Cost(("mint_herb", 2), ("slime_gel", 2)), Teacher = "elowen" },
-            new() { Output = "energy_tonic", Ingredients = Cost(("mint_herb", 1), ("blackberry", 3)), Teacher = "elowen" },
+            new() { Output = "vigor_tonic", Ingredients = Cost(("mint_herb", 1), ("blackberry", 3)), Teacher = "elowen" },
             new() { Output = "mushroom_soup", Ingredients = Cost(("wild_mushroom", 3)), Teacher = "juniper" },
             new() { Output = "watercress_soup", Ingredients = Cost(("watercress", 2), ("milk", 1)), Teacher = "elowen" },
             new() { Output = "chestnut_dumplings", Ingredients = Cost(("water_chestnut", 2), ("flour", 1)), Teacher = "juniper" },
@@ -1975,13 +1975,13 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "bog_croc", Name = "Bog Croc", Health = 210, Damage = 26, Speed = 2.2f, Move = EnemyMove.Pounce, Drops = Loot(("croc_hide", 0.7f), ("toad_skin", 0.2f)) },
             new() { Id = "corsair_captain", Name = "Captain Blacktide", Health = 520, Damage = 30, Speed = 2f, Move = EnemyMove.Charge, Drops = Loot(("ancient_coin", 1f), ("gold_bar", 1f), ("sea_salt", 0.5f)) },
             new() { Id = "croc_king", Name = "Croc King", Health = 700, Damage = 34, Speed = 1.8f, Move = EnemyMove.Pounce, Drops = Loot(("croc_hide", 1f), ("toad_skin", 0.6f)) },
-            new() { Id = "cinder_titan", Name = "Cinder Titan", Health = 900, Damage = 38, Speed = 1.2f, Move = EnemyMove.Slam, Drops = Loot(("cinder_core", 1f), ("obsidian", 1f), ("fire_opal", 0.5f)) },
-            new() { Id = "rime_tyrant", Name = "Rime Tyrant", Health = 1000, Damage = 40, Speed = 1.4f, Move = EnemyMove.Spit, Shot = "snow", Volley = 3, Drops = Loot(("rime_shard", 1f), ("frost_ore", 1f)) },
-            new() { Id = "ember_colossus", Name = "Ember Colossus", Health = 1100, Damage = 42, Speed = 1f, Move = EnemyMove.Slam, Drops = Loot(("cinder_core", 1f), ("mythril_ore", 1f), ("diamond", 0.6f)) },
-            new() { Id = "rime_sentinel", Name = "Rime Sentinel", Health = 1300, Damage = 46, Speed = 1.1f, Move = EnemyMove.Spit, Shot = "snow", Volley = 2, Drops = Loot(("rime_shard", 1f), ("mythril_ore", 1f)) },
-            new() { Id = "abyss_warden", Name = "Abyss Warden", Health = 1600, Damage = 52, Speed = 1.8f, Move = EnemyMove.Spit, Shot = "ember", Volley = 3, Drops = Loot(("mythril_ore", 1f), ("diamond", 1f)) },
-            new() { Id = "hoarfang", Name = "Hoarfang", Health = 800, Damage = 36, Speed = 2.6f, Move = EnemyMove.Pounce, Drops = Loot(("wolf_pelt", 1f), ("frost_ore", 1f), ("bone", 0.6f)) },
-            new() { Id = "caldera_drake", Name = "Caldera Drake", Health = 1000, Damage = 40, Speed = 2.1f, Move = EnemyMove.Charge, Drops = Loot(("cinder_core", 1f), ("obsidian", 1f), ("fire_opal", 0.8f)) },
+            new() { Id = "cinder_titan", Name = "Cinder Titan", Health = 900, Damage = 38, Speed = 1.2f, Element = "heat", Move = EnemyMove.Slam, Drops = Loot(("cinder_core", 1f), ("obsidian", 1f), ("fire_opal", 0.5f)) },
+            new() { Id = "rime_tyrant", Name = "Rime Tyrant", Health = 1000, Damage = 40, Speed = 1.4f, Element = "cold", Move = EnemyMove.Spit, Shot = "snow", Volley = 3, Drops = Loot(("rime_shard", 1f), ("frost_ore", 1f)) },
+            new() { Id = "ember_colossus", Name = "Ember Colossus", Health = 1100, Damage = 42, Speed = 1f, Element = "heat", Move = EnemyMove.Slam, Drops = Loot(("cinder_core", 1f), ("mythril_ore", 1f), ("diamond", 0.6f)) },
+            new() { Id = "rime_sentinel", Name = "Rime Sentinel", Health = 1300, Damage = 46, Speed = 1.1f, Element = "cold", Move = EnemyMove.Spit, Shot = "snow", Volley = 2, Drops = Loot(("rime_shard", 1f), ("mythril_ore", 1f)) },
+            new() { Id = "abyss_warden", Name = "Abyss Warden", Health = 1600, Damage = 52, Speed = 1.8f, Element = "dark", Move = EnemyMove.Spit, Shot = "ember", Volley = 3, Drops = Loot(("mythril_ore", 1f), ("diamond", 1f)) },
+            new() { Id = "hoarfang", Name = "Hoarfang", Health = 800, Damage = 36, Speed = 2.6f, Element = "cold", Move = EnemyMove.Pounce, Drops = Loot(("wolf_pelt", 1f), ("frost_ore", 1f), ("bone", 0.6f)) },
+            new() { Id = "caldera_drake", Name = "Caldera Drake", Health = 1000, Damage = 40, Speed = 2.1f, Element = "heat", Move = EnemyMove.Charge, Drops = Loot(("cinder_core", 1f), ("obsidian", 1f), ("fire_opal", 0.8f)) },
             new() { Id = "leviathan", Name = "Leviathan", Health = 1500, Damage = 46, Speed = 1.5f, Move = EnemyMove.Slam, Drops = Loot(("kraken_ink", 1f), ("pearl", 1f), ("diamond", 0.6f)) },
             new() { Id = "kraken", Name = "Kraken", Health = 900, Damage = 40, Speed = 1.6f, Move = EnemyMove.Slam, Drops = Loot(("kraken_ink", 1f), ("pearl", 0.8f), ("ship_in_bottle", 0.3f)) },
             new() { Id = "ghost_ship", Name = "Ghost Ship", Health = 420, Damage = 32, Speed = 2.6f, Move = EnemyMove.Charge, Drops = Loot(("ghost_lantern", 0.8f), ("ancient_coin", 0.6f), ("ship_in_bottle", 0.1f)) },
@@ -2193,7 +2193,7 @@ internal sealed partial class Catalog : ICatalog
 
         Voyages =
         [
-            new() { Id = "cities", Name = "the Drowned Cities", Draw = "Aurel parts and curios, with fair gold", LeastGold = 900, MostGold = 1800, Cargo = Cost(("aether_cell", 1), ("logic_drum", 1), ("brass_bar", 3), ("energy_tonic", 2)) },
+            new() { Id = "cities", Name = "the Drowned Cities", Draw = "Aurel parts and curios, with fair gold", LeastGold = 900, MostGold = 1800, Cargo = Cost(("aether_cell", 1), ("logic_drum", 1), ("brass_bar", 3), ("vigor_tonic", 2)) },
             new() { Id = "isles", Name = "the Spice Isles", Draw = "seed that grows nowhere else, with a little gold", LeastGold = 400, MostGold = 800, Cargo = Cost(("sky_melon_seeds", 5), ("ember_chili_seeds", 5), ("silver_bean_seeds", 5)) },
             new() { Id = "forges", Name = "the Mountain Forges", Draw = "metals and gems, with fair gold", LeastGold = 600, MostGold = 1100, Cargo = Cost(("gold_bar", 3), ("iron_bar", 6), ("brass_bar", 4), ("diamond", 1), ("geode", 4)) },
             new() { Id = "markets", Name = "the Far Markets", Draw = "the most gold and nothing else", LeastGold = 1800, MostGold = 2600, Cargo = Cost() },
@@ -2214,7 +2214,7 @@ internal sealed partial class Catalog : ICatalog
 
         Works =
         [
-            new() { Id = "lamps", Name = "Aether Lamps", Villager = "tamsin", Studies = ["filament"], Gold = 1200, Days = 1, Materials = Cost(("brass_cog", 6), ("brass_bar", 3), ("copper_bar", 5), ("beam", 10)), Boon = "Tall lamps light the roads, and each part of the day gives back half your energy and health instead of a third.", Thanks = "Every one of them lit at the first try. Well, at the fourth. Come and see the roads tonight!" },
+            new() { Id = "lamps", Name = "Aether Lamps", Villager = "tamsin", Studies = ["filament"], Gold = 1200, Days = 1, Materials = Cost(("brass_cog", 6), ("brass_bar", 3), ("copper_bar", 5), ("beam", 10)), Boon = "Tall lamps light the roads, and each part of the day gives back half your health instead of a third.", Thanks = "Every one of them lit at the first try. Well, at the fourth. Come and see the roads tonight!" },
             new() { Id = "drill", Name = "Steam Drill", Villager = "bram", Studies = ["flywheel"], Gold = 1800, Days = 2, Materials = Cost(("brass_cog", 8), ("coil_spring", 6), ("iron_bar", 5), ("steel_bar", 8)), Boon = "Clears the rockfall on the third floor of the Undervault, and every ore vein gives one more.", Thanks = "She bites like nothing I ever forged. The way below the third floor is clear." },
             new() { Id = "foundry", Name = "Steam Foundry", Villager = "bram", Studies = ["crucible"], Gold = 2000, Days = 2, Materials = Cost(("brass_bar", 6), ("coil_spring", 4), ("brick", 100), ("slab", 30), ("steel_bar", 4)), Boon = "Every smelting of bars gives one bar more.", Thanks = "The crucible pours itself, and not a drop wasted. I have been doing this wrong for thirty years." },
             new() { Id = "pump", Name = "Steam Pump", Villager = "finn", Studies = ["bellows"], Gold = 3000, Days = 2, Materials = Cost(("pressure_valve", 4), ("piston_rod", 2), ("brass_bar", 5), ("beam", 25), ("steel_plate", 3)), Boon = "Waters every tilled bed on the farm each morning, and drains the sixth floor of the Undervault.", Thanks = "I know water, and this thing knows it better. Your beds will never go thirsty, and the low floors are dry." },
@@ -2277,8 +2277,8 @@ internal sealed partial class Catalog : ICatalog
         Add("harvest_golem", "Harvest Golem", ItemKind.Placeable, 200);
 
         // What the second festival of each season hands out.
-        Add("painted_egg", "Painted Egg", ItemKind.Forage, 20, 10, 4);
-        Add("pumpkin_candy", "Pumpkin Candy", ItemKind.Food, 30, 60, 10, BuffKind.Speed);
+        Add("painted_egg", "Painted Egg", ItemKind.Forage, 20, 40, 4);
+        Add("pumpkin_candy", "Pumpkin Candy", ItemKind.Food, 30, 240, 10, BuffKind.Speed);
         Add("jack_o_lantern", "Jack-o'-Lantern", ItemKind.Placeable, 30);
         Add("flower_press", "Flower Press", ItemKind.Placeable, 20);
         Add("pressed_flower", "Pressed Flower", ItemKind.Artisan, 80);
@@ -2340,7 +2340,7 @@ internal sealed partial class Catalog : ICatalog
         Add("fortune_draught", "Fortune Draught", ItemKind.Brew);
         Add("coldfire_tonic", "Coldfire Tonic", ItemKind.Brew);
         Add("ogre_brew", "Ogre's Brew", ItemKind.Brew);
-        Add("murky_draught", "Murky Draught", ItemKind.Brew, energy: 10, supply: true);
+        Add("murky_draught", "Murky Draught", ItemKind.Brew, fill: 40, supply: true);
 
         // The tailor's dyes, which fetch well under the plants they were made from, and the cloth and woven things that take their colour.
         Dyes =
@@ -2378,39 +2378,39 @@ internal sealed partial class Catalog : ICatalog
         Add("bonnet", "Spring Bonnet", ItemKind.Hat);
         Add("bucket_hat", "Bucket Hat", ItemKind.Hat);
 
-        Add("salt_cod", "Salt Cod", ItemKind.Food, 300, 120, 50, BuffKind.Angler);
+        Add("salt_cod", "Salt Cod", ItemKind.Food, 300, 480, 50, BuffKind.Angler);
         Add("sailcloth", "Sailcloth", ItemKind.Resource, 110);
-        Add("pickled_limes", "Pickled Limes", ItemKind.Food, 440, 110, 45, BuffKind.Speed);
-        Add("honey_linctus", "Honey Linctus", ItemKind.Food, 240, 30, 75);
-        Add("fever_tea", "Fever Tea", ItemKind.Food, 270, 70, 70);
-        Add("captains_grog", "Captain's Grog", ItemKind.Food, 330, 80, 20, BuffKind.Might);
-        Add("plum_duff", "Plum Duff", ItemKind.Food, 380, 140, 60, BuffKind.Might);
+        Add("pickled_limes", "Pickled Limes", ItemKind.Food, 440, 440, 45, BuffKind.Speed);
+        Add("honey_linctus", "Honey Linctus", ItemKind.Food, 240, 120, 75);
+        Add("fever_tea", "Fever Tea", ItemKind.Food, 270, 280, 70);
+        Add("captains_grog", "Captain's Grog", ItemKind.Food, 330, 320, 20, BuffKind.Might);
+        Add("plum_duff", "Plum Duff", ItemKind.Food, 380, 560, 60, BuffKind.Might);
         Add("sea_chart", "Sea Chart", ItemKind.Resource, 480);
-        Add("bog_tea", "Bog Tea", ItemKind.Food, 220, 80, 35, BuffKind.Speed);
+        Add("bog_tea", "Bog Tea", ItemKind.Food, 220, 320, 35, BuffKind.Speed);
         Add("reed_basket", "Reed Basket", ItemKind.Resource, 150);
-        Add("marsh_cordial", "Marsh Cordial", ItemKind.Food, 450, 130, 60, BuffKind.Speed);
-        Add("healing_tea", "Healing Tea", ItemKind.Food, 220, 60, 80);
+        Add("marsh_cordial", "Marsh Cordial", ItemKind.Food, 450, 520, 60, BuffKind.Speed);
+        Add("healing_tea", "Healing Tea", ItemKind.Food, 220, 240, 80);
         Add("moss_poultice", "Moss Poultice", ItemKind.Resource, 160);
         Add("lotus_balm", "Lotus Balm", ItemKind.Resource, 380);
         Add("tanned_leather", "Tanned Leather", ItemKind.Resource, 110);
-        Add("coconut_rice", "Coconut Rice", ItemKind.Food, 110, 140, 60, BuffKind.Might);
+        Add("coconut_rice", "Coconut Rice", ItemKind.Food, 110, 560, 60, BuffKind.Might);
         Add("crocskin_satchel", "Crocskin Satchel", ItemKind.Resource, 380);
-        Add("ash_peppers", "Ash Roasted Peppers", ItemKind.Food, 340, 130, 55, BuffKind.Might);
-        Add("hotground_hash", "Hotground Hash", ItemKind.Food, 520, 160, 70, BuffKind.Miner);
+        Add("ash_peppers", "Ash Roasted Peppers", ItemKind.Food, 340, 520, 55, BuffKind.Might);
+        Add("hotground_hash", "Hotground Hash", ItemKind.Food, 520, 640, 70, BuffKind.Miner);
         Add("fired_mug", "Fired Mug", ItemKind.Resource, 50);
         Add("blown_glass", "Blown Glass", ItemKind.Resource, 260);
         Add("ember_glass", "Ember Glass", ItemKind.Resource, 560);
-        Add("spiced_cider", "Spiced Cider", ItemKind.Food, 480, 120, 50, BuffKind.Speed);
-        Add("cinder_chili", "Cinder Chili", ItemKind.Food, 600, 170, 75, BuffKind.Might);
+        Add("spiced_cider", "Spiced Cider", ItemKind.Food, 480, 480, 50, BuffKind.Speed);
+        Add("cinder_chili", "Cinder Chili", ItemKind.Food, 600, 680, 75, BuffKind.Might);
         Add("hearth_blanket", "Hearth Blanket", ItemKind.Resource, 580);
-        Add("pine_nut_brittle", "Pine Nut Brittle", ItemKind.Food, 320, 100, 40, BuffKind.Speed);
+        Add("pine_nut_brittle", "Pine Nut Brittle", ItemKind.Food, 320, 400, 40, BuffKind.Speed);
         Add("fur_mittens", "Fur Mittens", ItemKind.Resource, 260);
-        Add("trapper_stew", "Trapper's Stew", ItemKind.Food, 520, 160, 70, BuffKind.Might);
-        Add("pickled_smelt", "Pickled Smelt", ItemKind.Food, 340, 120, 50, BuffKind.Angler);
-        Add("ice_hole_stew", "Ice Hole Stew", ItemKind.Food, 540, 170, 75, BuffKind.Angler);
-        Add("winter_broth", "Winter Broth", ItemKind.Food, 300, 110, 60, BuffKind.Miner);
-        Add("frostberry_cordial", "Frostberry Cordial", ItemKind.Food, 290, 90, 55, BuffKind.Might);
-        Add("snowdrift_elixir", "Snowdrift Elixir", ItemKind.Food, 460, 100, 100);
+        Add("trapper_stew", "Trapper's Stew", ItemKind.Food, 520, 640, 70, BuffKind.Might);
+        Add("pickled_smelt", "Pickled Smelt", ItemKind.Food, 340, 480, 50, BuffKind.Angler);
+        Add("ice_hole_stew", "Ice Hole Stew", ItemKind.Food, 540, 680, 75, BuffKind.Angler);
+        Add("winter_broth", "Winter Broth", ItemKind.Food, 300, 440, 60, BuffKind.Miner);
+        Add("frostberry_cordial", "Frostberry Cordial", ItemKind.Food, 290, 360, 55, BuffKind.Might);
+        Add("snowdrift_elixir", "Snowdrift Elixir", ItemKind.Food, 460, 400, 100);
         items.AddRange(KitchenItems());
 
         foreach (DyeInfo dye in Dyes)
@@ -2429,7 +2429,7 @@ internal sealed partial class Catalog : ICatalog
         foreach (string young in items.Where(item => item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id is "cheese" or "goat_cheese" or "yak_cheese" or "ale" or "pale_ale").Select(item => item.Id).ToList())
         {
             ItemInfo source = items.First(item => item.Id == young);
-            Add("aged_" + young, "Aged " + source.Name, ItemKind.Artisan, source.Price * 2, source.Energy + 20, source.Health + 10);
+            Add("aged_" + young, "Aged " + source.Name, ItemKind.Artisan, source.Price * 2, source.Fill + 80, source.Health + 10);
             machines.Add(new MachineRecipe { Machine = "cask", Input = young, Output = "aged_" + young, Days = 7 });
         }
 
@@ -2441,8 +2441,9 @@ internal sealed partial class Catalog : ICatalog
             Add(painting.Id, painting.Name, ItemKind.Painting, price);
         }
 
+        SeasonMeals(items);
         Items = items.ToDictionary(item => item.Id);
-        HashSet<string> poured = ["milk", "large_milk", "goat_milk", "yak_milk", "ale", "pale_ale", "coffee_cup", "green_tea", "lemonade", "pineapple_smoothie", "yuzu_tea", "butter_tea", "health_potion", "energy_tonic", "winter_tonic", "honey_linctus", "fever_tea", "captains_grog", "bog_tea", "marsh_cordial", "healing_tea", "spiced_cider", "frostberry_cordial", "snowdrift_elixir", "honey_mead"];
+        HashSet<string> poured = ["milk", "large_milk", "goat_milk", "yak_milk", "ale", "pale_ale", "coffee_cup", "green_tea", "lemonade", "pineapple_smoothie", "yuzu_tea", "butter_tea", "health_potion", "vigor_tonic", "winter_tonic", "honey_linctus", "fever_tea", "captains_grog", "bog_tea", "marsh_cordial", "healing_tea", "spiced_cider", "frostberry_cordial", "snowdrift_elixir", "honey_mead"];
         Drinks = items.Where(item => item.Kind == ItemKind.Brew || item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id.StartsWith("juice_", StringComparison.Ordinal)).Select(item => item.Id).Concat(poured).Concat(["rye_kvass", "mango_lassi", "dragon_tea", "moon_milk"]).ToHashSet();
 
         Villagers = [.. BuildVillagers(), .. IslanderVillagers(), .. NewcomerVillagers(), .. LatecomerVillagers()];
@@ -2790,7 +2791,7 @@ internal sealed partial class Catalog : ICatalog
     ];
 
     /// <inheritdoc />
-    public IReadOnlySet<string> NotSupper { get; } = new HashSet<string> { "health_potion", "energy_tonic", "winter_tonic", "honey_linctus", "snowdrift_elixir" };
+    public IReadOnlySet<string> NotSupper { get; } = new HashSet<string> { "health_potion", "vigor_tonic", "winter_tonic", "honey_linctus", "snowdrift_elixir" };
 
     /// <inheritdoc />
     public IReadOnlyList<IReadOnlyList<string>> DriftFinds { get; } =
@@ -2819,7 +2820,7 @@ internal sealed partial class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<BrewInfo> Brews { get; } =
     [
-        new() { Id = "wellspring_cordial", Effect = BrewKind.Wellspring, Ingredients = ["wild_mushroom", "mint_herb"], Description = "A good dose of energy comes back to you each time the day moves on.", Teacher = "odile", Hearts = 2, Riddle = "Something that comes up in the dark and something that cools the tongue. Tiredness cannot stand the pair." },
+        new() { Id = "wellspring_cordial", Effect = BrewKind.Wellspring, Ingredients = ["wild_mushroom", "mint_herb"], Description = "A little health comes back to you each time the day moves on.", Teacher = "odile", Hearts = 2, Riddle = "Something that comes up in the dark and something that cools the tongue. Tiredness cannot stand the pair." },
         new() { Id = "quicksilver_tonic", Effect = BrewKind.Quicksilver, Ingredients = ["coffee", "bat_wing"], Description = "Your feet hardly touch the ground.", Teacher = "odile", Hearts = 3, Riddle = "What keeps a farmer awake, shaken up with something that never flies in a straight line." },
         new() { Id = "stoneskin_brew", Effect = BrewKind.Stoneskin, Ingredients = ["bone", "boar_hide"], Description = "Blows hurt you 30% less.", Teacher = "odile", Hearts = 3, Riddle = "What holds a body up and what keeps the weather off it, both off something that meant you harm." },
         new() { Id = "lure_philtre", Effect = BrewKind.Lure, Ingredients = ["slime_gel", "shell"], Description = "Fish bite twice as soon.", Teacher = "odile", Hearts = 4, Riddle = "Fish are fools for a thing that wobbles. Give it the empty house of somebody from the water." },
@@ -2907,12 +2908,12 @@ internal sealed partial class Catalog : ICatalog
     public IReadOnlyList<EnchantInfo> Enchants { get; } =
     [
         new() { Id = "furrow", Name = "Rich Furrow", Tool = "hoe", Gem = "emerald", Count = 1, Gold = 600, Description = "Tilled soil sometimes comes up already fertilized." },
-        new() { Id = "light_hoe", Name = "Light Hoe", Tool = "hoe", Gem = "topaz", Count = 2, Gold = 400, Description = "Hoeing costs no energy." },
-        new() { Id = "wellspring", Name = "Wellspring", Tool = "watering_can", Gem = "topaz", Count = 2, Gold = 500, Description = "Watering costs no energy." },
+        new() { Id = "light_hoe", Name = "Light Hoe", Tool = "hoe", Gem = "topaz", Count = 2, Gold = 400, Description = "Hoeing costs no fullness." },
+        new() { Id = "wellspring", Name = "Wellspring", Tool = "watering_can", Gem = "topaz", Count = 2, Gold = 500, Description = "Watering costs no fullness." },
         new() { Id = "heartwood", Name = "Heartwood", Tool = "axe", Gem = "ruby", Count = 1, Gold = 800, Description = "Felled trees give half as much wood again." },
-        new() { Id = "light_axe", Name = "Light Axe", Tool = "axe", Gem = "amethyst", Count = 2, Gold = 500, Description = "Chopping costs no energy." },
+        new() { Id = "light_axe", Name = "Light Axe", Tool = "axe", Gem = "amethyst", Count = 2, Gold = 500, Description = "Chopping costs no fullness." },
         new() { Id = "gleam", Name = "Gleam", Tool = "pickaxe", Gem = "ruby", Count = 2, Gold = 1200, Description = "Every rock and vein gives one more." },
-        new() { Id = "light_pick", Name = "Light Pick", Tool = "pickaxe", Gem = "amethyst", Count = 2, Gold = 500, Description = "Mining costs no energy." },
+        new() { Id = "light_pick", Name = "Light Pick", Tool = "pickaxe", Gem = "amethyst", Count = 2, Gold = 500, Description = "Mining costs no fullness." },
         new() { Id = "keen", Name = "Keen Edge", Tool = "weapon", Gem = "diamond", Count = 1, Gold = 1500, Description = "Blows and arrows hit a fifth harder." },
         new() { Id = "vigor", Name = "Vigor", Tool = "weapon", Gem = "ruby", Count = 2, Gold = 1000, Description = "Each foe you fell with your own hand gives back 5 health." },
         new() { Id = "lure", Name = "Siren Stone", Tool = "rod", Gem = "emerald", Count = 2, Gold = 800, Description = "Fish bite sooner." },
@@ -3080,7 +3081,7 @@ internal sealed partial class Catalog : ICatalog
     public IReadOnlyList<RouteInfo> Routes { get; } =
     [
         new() { Id = "river_barges", Name = "the river barges", Destination = "the mill towns", Text = "Smoked fish and syrup, down to the mill towns.", Days = 2, Needs = new Dictionary<string, int> { ["smoked_carp"] = 5, ["maple_syrup"] = 3 }, Pay = 1000, Finds = ["brass_lamp", "ancient_coin", "coffee_cup"] },
-        new() { Id = "market_round", Name = "the market round", Destination = "the village stalls", Text = "A cartload of potatoes for the village stalls.", Days = 2, Needs = new Dictionary<string, int> { ["potato"] = 20 }, Pay = 2600, Finds = ["silk_rug", "bone_meal", "energy_tonic"] },
+        new() { Id = "market_round", Name = "the market round", Destination = "the village stalls", Text = "A cartload of potatoes for the village stalls.", Days = 2, Needs = new Dictionary<string, int> { ["potato"] = 20 }, Pay = 2600, Finds = ["silk_rug", "bone_meal", "vigor_tonic"] },
         new() { Id = "salt_road", Name = "the salt road", Destination = "the salt traders", Text = "Honey and cheese keep well, and the salt traders miss both.", Days = 3, Needs = new Dictionary<string, int> { ["honey"] = 4, ["cheese"] = 3 }, Pay = 1700, Finds = ["silk_rug", "desert_rose", "carved_screen"] },
         new() { Id = "far_cities", Name = "the far cities", Destination = "the far cities", Text = "Fine goods for people who pay for fine goods.", Days = 5, Needs = new Dictionary<string, int> { ["cloth"] = 3, ["truffle_oil"] = 1, ["wine_grape"] = 3 }, Pay = 4800, Finds = ["carved_screen", "diamond", "brass_lamp"] },
     ];
@@ -3431,7 +3432,7 @@ internal sealed partial class Catalog : ICatalog
     public IReadOnlyList<ShopItem> Caravan { get; } =
     [
         new() { Item = "sunfruit_seeds", Price = 200 },
-        new() { Item = "energy_tonic", Price = 130 },
+        new() { Item = "vigor_tonic", Price = 130 },
         new() { Item = "health_potion", Price = 160 },
         new() { Item = "bomb", Price = 60 },
         new() { Item = "arrow", Price = 40, Count = 10 },
@@ -3738,7 +3739,7 @@ internal sealed partial class Catalog : ICatalog
                 Craft = "Forest", Lesson = "tonics and remedies from the woods",
                 ArrivalCondition = "Ancient fallen log cleared.",
                 Loved = ["glowcap", "snow_flower", "wisp_dust"], Liked = ["mushroom_skewers", "mint_tea", "forager_plate", "pressed_flower", "watercress", "nettle", "elderflower", "nettle_soup", "mint_herb", "wild_mushroom", "daffodil", "blackberry", "honey", "hazelnut", "star_shard", "coral", "edelweiss", "tea_set", "garlic", "firefly", "lotus", "bog_myrtle", "damselfly", "lavender", "lavender_honey", "green_tea", "poppy", "aster", "star_poppy", "moon_aster", "leek", "leek_tart", "mushroom_broth"], Disliked = ["boar_hide", "coal", "bat_wing"],
-                Stock = [Sells("health_potion", 120), Sells("energy_tonic", 120), Sells("mint_herb", 70)],
+                Stock = [Sells("health_potion", 120), Sells("vigor_tonic", 120), Sells("mint_herb", 70)],
                 Room = new() { Wall = "wall_panels", Rug = "green" },
                 Furniture = ["mushroom_log", "potted_fern", "clay_pot", "rocking_chair", "flower_pot", "garden_urn"],
                 Lines = ["You smell of mine dust. Chew some mint.", "The forest gives to those who do not grab.", "I was just listening to the moss.", "Rest is also medicine. I prescribe it.", "Elderflower in a vase keeps a room honest. Try it, and then ask me over.", "Whatever is wrong with you, a walk will help. If not, a walk will at least take you away from it.", "I have not told anyone where I find the good chamomile. I have not told the chamomile either.", "The mushrooms hold their meetings after rain. I never interrupt.", "You are very loud on the path. I mean it kindly. The birds have all moved to a better address.", "Do not name a plant too quickly. It will hold you to the name.", "Every weed is a medicine that has not been introduced to the right person.", "I walk slowly so the forest has time to decide whether to tell me things."],
@@ -3773,7 +3774,7 @@ internal sealed partial class Catalog : ICatalog
                 ],
                 BirthSeason = Season.Spring,
                 BirthDay = 22,
-                Presents = [new("energy_tonic", 3), new("glowcap", 3), new("amethyst_ring", 1)],
+                Presents = [new("vigor_tonic", 3), new("glowcap", 3), new("amethyst_ring", 1)],
                 PostThanks = "what a lovely thing to find on the step. I did not tell anyone I wanted it, which makes me wonder how you listen.",
             },
             new()
@@ -3839,8 +3840,8 @@ internal sealed partial class Catalog : ICatalog
                 Offers = "Lore of the ruins and the Aurel who built in brass, the thorn ward, growth blessings and a collection of gems and relics to add to.",
                 Craft = "Relic", Lesson = "curious things out of old stone and relics",
                 ArrivalCondition = "Mine floor 5 reached.",
-                Loved = ["crystal", "golem_core", "legend_fish"], Liked = ["gold_bar", "energy_tonic", "glowcap", "salad", "fossil", "rune_tablet", "diamond", "geode", "star_shard", "stag_beetle", "coffee_cup", "tiki_charm", "atlas_moth", "green_tea", "fire_opal", "garlic_snails", "aurel_coin", "glass_eye", "tuning_fork", "star_plate"], Disliked = ["fiber", "old_boot", "tin_can", "boar_hide"],
-                Stock = [Sells("crystal", 400, 4), Sells("energy_tonic", 140), Sells("lantern_pendant", 2000), Sells("globe", 500)],
+                Loved = ["crystal", "golem_core", "legend_fish"], Liked = ["gold_bar", "vigor_tonic", "glowcap", "salad", "fossil", "rune_tablet", "diamond", "geode", "star_shard", "stag_beetle", "coffee_cup", "tiki_charm", "atlas_moth", "green_tea", "fire_opal", "garlic_snails", "aurel_coin", "glass_eye", "tuning_fork", "star_plate"], Disliked = ["fiber", "old_boot", "tin_can", "boar_hide"],
+                Stock = [Sells("crystal", 400, 4), Sells("vigor_tonic", 140), Sells("lantern_pendant", 2000), Sells("globe", 500)],
                 Room = new() { Wall = "wall_panels", Floor = "floor_walnut", Rug = "ochre" },
                 Furniture = ["bookshelf", "grandfather_clock", "globe", "armchair", "brass_lamp", "bookshelf"],
                 Lines = ["Extraordinary! A completely ordinary pebble. Look at it.", "The ruins hummed in B flat last night. Troubling.", "I have been rude to the academy in a very long letter.", "Do you ever feel the ground is remembering something?", "I read of an aster that blooms silver where its parents never could. I should dearly like to see one standing in water.", "The Aurel left no books. I begin to suspect they wrote in gears.", "I have drafted a monograph on the valley's gates. It is eleven pages on one hinge.", "A good question is worth three answers. A bad question is worth a letter to the academy.", "I lost my spectacles for a whole hour yesterday. They were on my head, enjoying the view.", "Handwriting is the soul on a leash. Mine is on a very fine leash.", "I find that the older a mystery is, the more politely it refuses to be solved.", "A footnote is the polite way to admit one has no idea. I have forty-one.", "I read aloud to the ruins on Thursdays. They are very attentive, and make no corrections."],
@@ -4519,14 +4520,14 @@ internal static class CatalogExtensions
                 lines.Add($"Bites {Turns(caught.Seasons)}");
             }
 
-            if (info.Energy > 0 || info.Health > 0)
+            if (info.Fill > 0 || info.Health > 0)
             {
-                lines.Add(string.Join(", ", new[] { info.Energy > 0 ? $"+{info.Energy} energy" : "", info.Health > 0 ? $"+{info.Health} health" : "" }.Where(part => part.Length > 0)));
+                lines.Add(string.Join(", ", new[] { info.Fill > 0 ? $"+{info.Fill} fill" : "", info.Health > 0 ? $"+{info.Health} health" : "" }.Where(part => part.Length > 0)));
             }
 
-            if (info.Buff != BuffKind.None)
+            foreach (MealBuff meal in info.Buffs)
             {
-                lines.Add(info.Buff.Telling);
+                lines.Add(meal.Telling);
             }
 
             if (item == "canvas")

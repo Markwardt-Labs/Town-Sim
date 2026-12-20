@@ -291,13 +291,13 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
             case CompanionKnack.Cook:
                 Relationship fed = leader.Relationship(villager.Id);
 
-                if (fed.Servings >= 2 || leader.Activity == PlayerActivity.Downed || leader.Energy >= leader.MaxEnergy / 4)
+                if (fed.Servings >= 2 || leader.Activity == PlayerActivity.Downed || leader.Hunger == Hunger.Fed)
                 {
                     return 1;
                 }
 
                 fed.Servings++;
-                leader.Energy = Math.Min(leader.MaxEnergy, leader.Energy + 70);
+                leader.Fill(200);
                 Say(villager, "Sit. Eat. Then carry on.");
                 context.Effect("heart", map.Id, leader.X, leader.Y - 1.4f);
                 context.Sound("eat", map.Id, leader.X, leader.Y);
@@ -306,13 +306,13 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
             case CompanionKnack.Kettle:
                 Relationship poured = leader.Relationship(villager.Id);
 
-                if (poured.Servings >= 2 || leader.Activity == PlayerActivity.Downed || (leader.Energy >= leader.MaxEnergy / 4 && leader.Health >= leader.MaxHealth * 2 / 5))
+                if (poured.Servings >= 2 || leader.Activity == PlayerActivity.Downed || (leader.Hunger == Hunger.Fed && leader.Health >= leader.MaxHealth * 2 / 5))
                 {
                     return 1;
                 }
 
                 poured.Servings++;
-                leader.Energy = Math.Min(leader.MaxEnergy, leader.Energy + 30);
+                leader.Fill(80);
                 leader.Health = Math.Min(leader.MaxHealth, leader.Health + 20);
                 Say(villager, "Drink. It is still hot.");
                 context.Effect("steam", map.Id, leader.X, leader.Y);

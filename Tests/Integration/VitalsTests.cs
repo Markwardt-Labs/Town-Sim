@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of the health and energy icons above the hotbar.</summary>
+/// <summary>Tests of the health and hunger icons above the hotbar.</summary>
 internal sealed class VitalsTests(Node testScene) : TestClass(testScene)
 {
     private ScreenServices screens = null!;
@@ -20,7 +20,7 @@ internal sealed class VitalsTests(Node testScene) : TestClass(testScene)
         GC.WaitForPendingFinalizers();
     }
 
-    /// <summary>Nothing shows above two thirds, yellow icons show between a third and two thirds, and red ones below a third.</summary>
+    /// <summary>Health shows nothing above two thirds, yellow between a third and two thirds and red below a third; hunger shows only below a quarter or while a meal's effect works.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task IconsShowOnlyWhenAResourceRunsLow()
@@ -43,15 +43,26 @@ internal sealed class VitalsTests(Node testScene) : TestClass(testScene)
         vitals.Visible.ShouldBeTrue();
         icons[0].Visible.ShouldBeTrue();
         icons[0].Texture.ShouldBe(screens.Art.Get("ui_health_warn"));
-        icons[1].Visible.ShouldBeFalse("energy is full");
+        icons[1].Visible.ShouldBeFalse("the stomach is full");
 
         Show(hud, game, 0.2, 0.5);
         icons[0].Texture.ShouldBe(screens.Art.Get("ui_health_low"));
-        icons[1].Texture.ShouldBe(screens.Art.Get("ui_energy_warn"));
+        icons[1].Visible.ShouldBeFalse("half full is not hungry");
 
-        Show(hud, game, 1.0, 0.1);
+        Show(hud, game, 1.0, 0.2);
         icons[0].Visible.ShouldBeFalse();
-        icons[1].Texture.ShouldBe(screens.Art.Get("ui_energy_low"));
+        icons[1].Texture.ShouldBe(screens.Art.Get("ui_hunger_warn"));
+
+        Show(hud, game, 1.0, 0);
+        icons[1].Texture.ShouldBe(screens.Art.Get("ui_hunger_low"));
+
+        Show(hud, game, 1.0, 1.0);
+        player.Feed(BuffKind.Guard, 1, game.State.Phase.BoostEnds, game.State.Minutes);
+        hud.Refresh(game.State, player);
+        vitals.Visible.ShouldBeTrue("a meal's effect is at work");
+        icons[0].Visible.ShouldBeFalse();
+        icons[1].Texture.ShouldBe(screens.Art.Get("ui_hunger"));
+        player.Buffs.Clear();
 
         hud.Covered = true;
         Show(hud, game, 0.1, 0.1);
@@ -89,10 +100,10 @@ internal sealed class VitalsTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
-    private void Show(Hud hud, TestGame game, double health, double energy)
+    private void Show(Hud hud, TestGame game, double health, double fullness)
     {
         game.Player.Health = (int)Math.Round(game.Player.MaxHealth * health, MidpointRounding.AwayFromZero);
-        game.Player.Energy = (int)Math.Round(game.Player.MaxEnergy * energy, MidpointRounding.AwayFromZero);
+        game.Player.Fullness = (int)Math.Round(game.Player.MaxFullness * fullness, MidpointRounding.AwayFromZero);
         hud.Refresh(game.State, game.Player);
     }
 }

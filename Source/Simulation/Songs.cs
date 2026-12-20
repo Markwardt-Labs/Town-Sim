@@ -105,7 +105,7 @@ internal sealed class Songs(IActions actions) : ISongs
         float now = context.State.Minutes;
 
         // Anything already speeding them for as long as the song would leaves it nothing to do.
-        if (player.StrideUntil >= ends || (player.ActiveBuff(now) == BuffKind.Speed && player.BuffUntil >= ends) || (player.ActiveBrew(now) == BrewKind.Quicksilver && player.BrewUntil >= ends))
+        if (player.StrideUntil >= ends || (player.Potency(BuffKind.Speed, now) > 0 && player.BuffEnds(BuffKind.Speed) >= ends) || (player.ActiveBrew(now) == BrewKind.Quicksilver && player.BrewUntil >= ends))
         {
             return "Your feet are light enough already.";
         }
@@ -240,16 +240,14 @@ internal sealed class Songs(IActions actions) : ISongs
     private string? Boost(ISimContext context, PlayerState player, BuffKind buff)
     {
         int ends = context.State.Phase.BoostEnds;
-        BuffKind active = player.ActiveBuff(context.State.Minutes);
 
-        // One meal's boost at a time: a song neither replaces another kind nor adds to one that already lasts as long.
-        if (active != BuffKind.None && (active != buff || player.BuffUntil >= ends))
+        // A song adds nothing to a boost of its kind that already lasts as long.
+        if (player.Potency(buff, context.State.Minutes) > 0 && player.BuffEnds(buff) >= ends)
         {
             return "A boost is working in you already.";
         }
 
-        player.Buff = buff;
-        player.BuffUntil = ends;
+        player.Feed(buff, 1, ends, context.State.Minutes);
         return null;
     }
 

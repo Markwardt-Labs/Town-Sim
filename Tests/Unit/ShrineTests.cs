@@ -103,19 +103,19 @@ internal sealed class ShrineTests(Node testScene) : TestClass(testScene)
         game.Simulation.Join("Bo");
         PlayerState friend = game.State.Players["bo"];
         game.Simulation.Leave("bo");
-        player.Energy = 10;
+        player.Fullness = 10;
         Fill("sun");
 
         Offer("sun");
 
         game.World.Boons.ShouldBe(["sun"]);
         game.World.Total("offerings").ShouldBe(1);
-        player.MaxEnergy.ShouldBe(250);
-        player.Energy.ShouldBe(40);
-        friend.MaxEnergy.ShouldBe(250);
-        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Announce && happened.Text == "The Offering of Sun is complete! Everyone has 30 more energy.");
+        player.MaxFullness.ShouldBe(1120);
+        player.Fullness.ShouldBe(130);
+        friend.MaxFullness.ShouldBe(1120);
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Announce && happened.Text == "The Offering of Sun is complete! Everyone's stomach holds 120 more.");
 
-        game.Simulation.Join("Cy").MaxEnergy.ShouldBe(250);
+        game.Simulation.Join("Cy").MaxFullness.ShouldBe(1120);
     }
 
     /// <summary>Someone who joins later is given the boons won without them.</summary>
@@ -150,7 +150,7 @@ internal sealed class ShrineTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(money + 10000);
         game.State.MapOf("forest")!.Buildings.Single(building => building.Id == "shrine").Sprite.ShouldBe("shrine_lit");
         game.Context.ChangedMaps.ShouldContain(game.State.MapOf("forest")!.Id);
-        player.MaxEnergy.ShouldBe(250);
+        player.MaxFullness.ShouldBe(1120);
         player.MaxHealth.ShouldBe(130);
         game.Services.Achievements.Check(game.Context);
         game.World.Achievements.ShouldContain("shrine");

@@ -67,12 +67,12 @@ internal sealed class CookingTests(Node testScene) : TestClass(testScene)
         player.Perks.Add("chef");
         player.Perks.Add("gourmet");
         player.Perks.Add("caterer");
-        player.Energy = 10;
+        player.Fullness = 10;
         game.Hold(player, "blueberry_muffin");
         game.Send(player, CommandKind.Use, here);
 
-        player.Energy.ShouldBe(10 + (muffin.Energy * 125 / 100));
-        player.BuffUntil.ShouldBe(1560);
+        player.Fullness.ShouldBe(10 + (muffin.Fill * 125 / 100));
+        player.BuffEnds(BuffKind.Speed).ShouldBe(1560);
         player.Premium(ItemKind.Food).ShouldBe(20);
     }
 

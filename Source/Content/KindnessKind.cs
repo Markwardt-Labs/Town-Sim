@@ -9,7 +9,7 @@ internal enum KindnessKind
     /// <summary>Waters every tilled tile on the farm and in the greenhouse.</summary>
     Water,
 
-    /// <summary>Restores health and energy.</summary>
+    /// <summary>Restores health.</summary>
     Heal,
 
     /// <summary>Adds to the hay store.</summary>

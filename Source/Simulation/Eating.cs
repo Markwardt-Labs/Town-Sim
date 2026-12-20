@@ -14,7 +14,7 @@ internal interface IEating
     /// <param name="context">The game.</param>
     /// <param name="player">The farmer.</param>
     /// <param name="food">What is eaten.</param>
-    /// <param name="generosity">How much of its usual energy and health it gives, in percent.</param>
+    /// <param name="generosity">How much of its usual fill and health it gives, in percent.</param>
     void Swallow(ISimContext context, PlayerState player, ItemInfo food, int generosity = 100);
 }
 
@@ -29,13 +29,13 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
     public void Swallow(ISimContext context, PlayerState player, ItemInfo food, int generosity = 100)
     {
         int percent = player.Relish(food, context.Catalog.Lore(context.State.World, BookEffect.Meals)) * generosity / 100;
-        int tired = player.Energy;
-        player.Energy = Math.Min(player.MaxEnergy, player.Energy + (food.Energy * percent / 100));
+        int hungry = player.Fullness;
+        player.Fill(food.Fill * percent / 100);
         player.Health = Math.Min(player.MaxHealth, player.Health + (food.Health * percent / 100));
 
-        if (player.Energy > tired)
+        if (player.Fullness > hungry)
         {
-            context.Effect("mend", player.Map, player.X, player.Y - 1.6f, player.Energy - tired);
+            context.Effect("mend", player.Map, player.X, player.Y - 1.6f, player.Fullness - hungry);
         }
 
         if (food.Kind == ItemKind.Food)
@@ -48,22 +48,13 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
         player.Do(PlayerAct.Eating, 2.05f, food.Id);
         alchemy.Drink(context, player, food.Id);
 
-        if (food.Buff == BuffKind.None)
-        {
-            return;
-        }
-
-        // More of the boost already running never cuts it short, as one wished for lasts all day.
+        // More of a boost already running never cuts it short, as one wished for lasts all day.
         float lasts = player.Perks.Contains("gourmet") ? 1560 : context.State.Phase.BoostEnds;
-        player.BuffUntil = player.ActiveBuff(context.State.Minutes) == food.Buff ? MathF.Max(player.BuffUntil, lasts) : lasts;
-        player.Buff = food.Buff;
-        string effect = food.Buff switch
+
+        foreach (MealBuff buff in food.Buffs)
         {
-            BuffKind.Speed => "You feel light on your feet.",
-            BuffKind.Might => "You feel strong.",
-            BuffKind.Angler => "The fish seem less wily.",
-            _ => "Your eyes catch every glint of ore.",
-        };
-        context.Toast(player.Id, effect);
+            player.Feed(buff.Kind, buff.Potency, lasts, context.State.Minutes);
+            context.Toast(player.Id, buff.Kind.Feeling);
+        }
     }
 }

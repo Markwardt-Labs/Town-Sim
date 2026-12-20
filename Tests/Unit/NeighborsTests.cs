@@ -85,11 +85,10 @@ internal sealed class NeighborsTests(Node testScene) : TestClass(testScene)
     public void HealingHayAndTheDrill()
     {
         player.Health = 1;
-        player.Energy = 1;
         Talk("elowen", 1500);
         Ask("elowen");
         player.Health.ShouldBe(player.MaxHealth);
-        player.Energy.ShouldBe(player.MaxEnergy);
+        player.Fullness.ShouldBe(player.MaxFullness);
 
         int hay = game.World.Total("hay");
         Talk("hazel", 1500);
@@ -98,22 +97,21 @@ internal sealed class NeighborsTests(Node testScene) : TestClass(testScene)
 
         Talk("sable", 1500);
         Ask("sable");
-        player.ActiveBuff(25 * 60).ShouldBe(BuffKind.Might);
+        player.Potency(BuffKind.Might, 25 * 60).ShouldBe(1);
         player.Conversation = null;
         game.Sleep();
-        player.ActiveBuff(game.State.Minutes).ShouldBe(BuffKind.None);
+        player.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
     }
 
-    /// <summary>Sable's drill is held back, and not spent, while another boost is running.</summary>
+    /// <summary>Sable's drill is held back, and not spent, while one as long is running.</summary>
     [Test]
-    public void TheDrillWaitsOutAnotherBoost()
+    public void TheDrillWaitsOutAnotherDrill()
     {
-        player.Buff = BuffKind.Angler;
-        player.BuffUntil = 26 * 60;
+        player.Feed(BuffKind.Might, 1, 26 * 60, 0);
         Talk("sable", 1500);
         Ask("sable");
 
-        player.ActiveBuff(game.State.Minutes).ShouldBe(BuffKind.Angler);
+        player.Potency(BuffKind.Might, game.State.Minutes).ShouldBe(1);
         player.Kindnesses.ShouldNotContainKey("sable");
     }
 

@@ -202,7 +202,7 @@ internal sealed class LoreVarietyTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>A boosting song gives its meal boost to the end of the day's part, replaces nothing else and is kept when it would add nothing.</summary>
+    /// <summary>A boosting song gives its meal boost to the end of the day's part, adds to other boosts and is kept when it would add nothing.</summary>
     [Test]
     public void TheBoostingSongsGiveTheirBoost()
     {
@@ -210,22 +210,22 @@ internal sealed class LoreVarietyTests(Node testScene) : TestClass(testScene)
         float now = game.State.Minutes;
 
         Play("chantey");
-        player.ActiveBuff(now).ShouldBe(BuffKind.Angler);
-        player.BuffUntil.ShouldBe(game.State.Phase.BoostEnds);
+        player.Potency(BuffKind.Angler, now).ShouldBe(1);
+        player.BuffEnds(BuffKind.Angler).ShouldBe(game.State.Phase.BoostEnds);
         player.Sung.ShouldContainKey("chantey");
 
         Play("polka");
-        player.ActiveBuff(now).ShouldBe(BuffKind.Angler);
-        player.Sung.ShouldNotContainKey("polka");
+        player.Potency(BuffKind.Angler, now).ShouldBe(1);
+        player.Potency(BuffKind.Miner, now).ShouldBe(1);
 
         player.Sung.Clear();
         Play("chantey");
         player.Sung.ShouldBeEmpty();
 
-        player.BuffUntil = 0;
+        player.Buffs.Clear();
         Play("polka");
-        player.ActiveBuff(now).ShouldBe(BuffKind.Miner);
-        player.BuffUntil.ShouldBe(game.State.Phase.BoostEnds);
+        player.Potency(BuffKind.Miner, now).ShouldBe(1);
+        player.BuffEnds(BuffKind.Miner).ShouldBe(game.State.Phase.BoostEnds);
     }
 
     /// <summary>The mender's air heals the player and the farmers near, the hurt only, and is kept when nobody is hurt.</summary>
@@ -374,7 +374,7 @@ internal sealed class LoreVarietyTests(Node testScene) : TestClass(testScene)
         {
             angler.Activity = PlayerActivity.Idle;
             angler.Hooked = null;
-            angler.Energy = angler.MaxEnergy;
+            angler.Fullness = angler.MaxFullness;
             trial.Hold(angler, "rod");
             trial.Context.Events.Clear();
             trial.Send(angler, CommandKind.Use, water);

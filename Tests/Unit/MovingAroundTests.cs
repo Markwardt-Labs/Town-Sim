@@ -34,12 +34,12 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         second.Id.ShouldBe("ada 2");
         second.Name.ShouldBe("Ada 2");
 
-        player.Energy = 3;
+        player.Fullness = 3;
         game.Simulation.Leave(player.Id);
         game.Simulation.Leave("nobody");
         player.Connected.ShouldBeFalse();
         game.Simulation.Join("ada").ShouldBeSameAs(player);
-        player.Energy.ShouldBe(3);
+        player.Fullness.ShouldBe(3);
         player.Connected.ShouldBeTrue();
 
         game.Simulation.Join("").Id.ShouldBe("farmer");
@@ -64,11 +64,11 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         game.Run(0.2f);
         player.Moving.ShouldBeFalse();
 
-        player.Energy = 0;
+        player.Fullness = 0;
         x = player.X;
         game.Walk(player, -1, 0);
         game.Run(1);
-        player.X.ShouldBe(x - 5f, 0.01f, "running out of energy does not slow anyone down");
+        player.X.ShouldBe(x - 3.8f, 0.01f, "an empty stomach slows the walk by one and a fifth tiles a second");
         player.Facing.ShouldBe(Direction.Left);
     }
 
@@ -300,7 +300,7 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         player.Activity.ShouldBe(PlayerActivity.Sleeping);
     }
 
-    /// <summary>A sprint covers more ground than a walk and costs no energy, and ends when the feet stop.</summary>
+    /// <summary>A sprint covers more ground than a walk and costs no fullness, and ends when the feet stop.</summary>
     [Test]
     public void SprintingIsQuickerThanWalking()
     {
@@ -318,13 +318,13 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
 
         float walked = Covered(0);
         player.Sprinting.ShouldBeFalse();
-        int energy = player.Energy;
+        int fullness = player.Fullness;
 
         float ran = Covered(1);
 
         player.Sprinting.ShouldBeTrue();
         ran.ShouldBe(walked * 7 / 5, 0.1f);
-        player.Energy.ShouldBe(energy);
+        player.Fullness.ShouldBe(fullness);
 
         game.Walk(player, 0, 0);
         game.Run(0.1f);
@@ -382,7 +382,7 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         player.Held.ShouldBe("wood");
     }
 
-    /// <summary>Eating restores energy and health, but not when already full.</summary>
+    /// <summary>Eating fills the stomach and restores health, but not when already full.</summary>
     [Test]
     public void FoodIsEaten()
     {
@@ -390,17 +390,17 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("bread").ShouldBe(3);
         game.Messages.ShouldContain("You are already full.");
 
-        player.Energy = 10;
+        player.Fullness = 10;
         player.Health = 10;
         game.Send(player, CommandKind.Eat, number: 7);
-        player.Energy.ShouldBe(55);
+        player.Fullness.ShouldBe(190);
         player.Health.ShouldBe(30);
 
         game.Send(player, CommandKind.Eat, number: 0);
         game.Send(player, CommandKind.Eat, number: 99);
         game.Hold(player, "bread");
         game.Use(player, new Cell(0, 0));
-        player.Energy.ShouldBe(100);
+        player.Fullness.ShouldBe(370);
         player.Inventory[11].ShouldBeNull();
     }
 

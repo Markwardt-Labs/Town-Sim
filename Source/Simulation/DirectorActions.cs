@@ -493,7 +493,7 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
 
         foreach (PlayerState player in context.Active)
         {
-            player.Energy = Math.Min(player.MaxEnergy, player.Energy + 60);
+            player.Health = Math.Min(player.MaxHealth, player.Health + 30);
         }
 
         context.Announce($"{context.State.World.Festival}: {Words(text, 140, "Everyone is welcome this evening.")}");

@@ -42,7 +42,6 @@ internal interface IWonders
 internal sealed class Wonders(IPathfinder pathfinder) : IWonders
 {
     private readonly int ringChance = 3;
-    private readonly int ringEnergy = 30;
     private readonly float ringBeat = 4;
     private readonly int leastGold = 150;
     private readonly int mostGold = 350;
@@ -167,7 +166,7 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
         if (player.RingDay != day)
         {
             player.RingDay = day;
-            player.Energy = Math.Min(player.MaxEnergy, player.Energy + ringEnergy);
+            player.Feed(BuffKind.Vigor, 1, context.State.Phase.Ends, context.State.Minutes);
             context.State.World.Count("rings");
             context.Toast(player.Id, $"The ring hums along with your dance. You feel light, and find {Favor(context, player)} at your feet.");
             Delight(context, player);

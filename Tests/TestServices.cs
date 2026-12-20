@@ -10,7 +10,8 @@ internal sealed class TestServices
         Library = new Library(Skills);
         Pastimes = new Pastimes(Social);
         Machines = new Machines(Library);
-        Combat = new Combat(Library, Movement, Skills, new EnemyMoves(Movement));
+        Wards = new Wards();
+        Combat = new Combat(Library, Movement, Skills, new EnemyMoves(Movement), Wards);
         Quarry = new Quarry(Skills, Library);
         Bombs = new Bombs(Quarry, Combat, Pastimes);
         Merchant = new Merchant(Pastimes);
@@ -68,7 +69,7 @@ internal sealed class TestServices
         Inventions = new Inventions(Settlement, Social);
         Balloons = new Balloons();
         Skyward = new Skyward();
-        Exposure = new Exposure(Movement);
+        Exposure = new Exposure(Movement, Wards);
         Sea = new Sea(Combat);
         Residents = new Residents();
         Fleet = new Fleet(Settlement);
@@ -341,6 +342,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the far places' hazards.</summary>
     public Exposure Exposure { get; }
+
+    /// <summary>Gets what holds the far places' hazards off.</summary>
+    public Wards Wards { get; }
 
     /// <summary>Gets the founders' pages.</summary>
     public Pages Pages { get; }

@@ -1255,8 +1255,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 2 => (BuffKind.Angler, "You feel the fish will be kind."),
                 _ => (BuffKind.Miner, "You feel the rocks will be soft."),
             };
-            player.Buff = buff;
-            player.BuffUntil = 1560;
+            player.Feed(buff, 1, 1560, context.State.Minutes);
             context.Toast(player.Id, words);
         }
         else if (roll < 14)
@@ -1281,7 +1280,6 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         player.Bathed = context.State.World.Day;
-        player.Energy = player.MaxEnergy;
         player.Health = player.MaxHealth;
         player.Mounted = false;
         context.Toast(player.Id, "The hot water soaks every ache away.");
@@ -1563,7 +1561,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         // The barrow's chests hold what was buried with its dead, and the king's is the richest.
-        string[] finds = kings ? ["diamond"] : map.Id.IsVault ? (map.Id.FloorNumber > 6 ? ["aether_cell", "logic_drum"] : ["pressure_valve", "piston_rod", "brass_bar"]) : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "energy_tonic"] : map.Id == "reef" && !stray ? ["pearl", "doubloon", "gold_bar"] : map.Id == "volcano" && !stray ? ["fire_opal", "diamond", "gold_bar"] : map.Id == "skyholm" && !stray ? ["skystone", "diamond", "gold_bar"] : map.Id == "sea" ? ["doubloon", "gold_bar", "pearl", "diamond"] : context.Catalog.Islands.FirstOrDefault(island => island.Id == map.Id) is { } wild ? (string[])[.. wild.Loot, "gold_bar"] : map.Id.IsMine && map.Id.FloorNumber >= 20 ? ["mythril_ore", "mythril_ore", "diamond", "gold_bar"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "energy_tonic"];
+        string[] finds = kings ? ["diamond"] : map.Id.IsVault ? (map.Id.FloorNumber > 6 ? ["aether_cell", "logic_drum"] : ["pressure_valve", "piston_rod", "brass_bar"]) : map.Id.IsBarrow ? ["gold_bar", "emerald", "ruby", "spirit_ash", "vigor_tonic"] : map.Id == "reef" && !stray ? ["pearl", "doubloon", "gold_bar"] : map.Id == "volcano" && !stray ? ["fire_opal", "diamond", "gold_bar"] : map.Id == "skyholm" && !stray ? ["skystone", "diamond", "gold_bar"] : map.Id == "sea" ? ["doubloon", "gold_bar", "pearl", "diamond"] : context.Catalog.Islands.FirstOrDefault(island => island.Id == map.Id) is { } wild ? (string[])[.. wild.Loot, "gold_bar"] : map.Id.IsMine && map.Id.FloorNumber >= 20 ? ["mythril_ore", "mythril_ore", "diamond", "gold_bar"] : ["gold_bar", "crystal", "iron_bar", "pumpkin_pie", "vigor_tonic"];
         string item = finds[context.Random.Next(finds.Length)];
         int money = kings ? context.Random.Next(600, 1000) : context.Random.Next(100, 400);
         context.State.World.Money += money;
@@ -1582,7 +1580,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     // The spear reaches far in a line; the hammer hits everything around, slowly and at a cost.
     private void Fight(ISimContext context, PlayerState player, string weapon, int tier)
     {
-        int might = player.ActiveBrew(context.State.Minutes) == BrewKind.Ogre ? 12 : player.ActiveBuff(context.State.Minutes) == BuffKind.Might ? 6 : 0;
+        int might = player.ActiveBrew(context.State.Minutes) == BrewKind.Ogre ? 12 : player.Might(context.State.Minutes);
         int ring = player.Ring == "ruby_ring" ? 5 : 0;
         int perk = player.Perks.Contains("fighter") ? 6 : 0;
         int skill = player.Level(SkillKind.Combat) + might + ring + perk;
@@ -1593,7 +1591,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             int level = context.State.World.Total("ship_level");
             context.Sound("blast", player.Map, player.X, player.Y);
             context.Effect("blast", player.Map, player.X + ((player.Facing == Direction.Left ? -1 : player.Facing == Direction.Right ? 1 : 0) * 2.5f), player.Y + ((player.Facing == Direction.Up ? -1 : player.Facing == Direction.Down ? 1 : 0) * 2.5f));
-            combat.Strike(context, player, 22 + (10 * level) + (skill / 2), 5.5f, 0.5f);
+            combat.Strike(context, player, player.Blow(22 + (10 * level) + (skill / 2)), 5.5f, 0.5f);
             return;
         }
 
@@ -1606,7 +1604,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             "obsidian_blade" => (44 + skill, 2f, 0.2f),
             _ => (8 + (tier * 7) + skill, 1.8f, 0.35f),
         };
-        combat.Strike(context, player, player.Enchanted("keen") ? power * 6 / 5 : power, reach, spread);
+        combat.Strike(context, player, player.Blow(player.Enchanted("keen") ? power * 6 / 5 : power), reach, spread);
     }
 
     private void Swing(ISimContext context, PlayerState player, MapState map, Cell target, string tool, int tier)
@@ -1626,15 +1624,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             cost = 0;
         }
 
-        if (player.Energy < cost)
-        {
-            context.Toast(player.Id, "You are too tired just now. Rest, eat something, or let the day move on.");
-            return;
-        }
-
-        player.Energy -= cost;
+        player.Burn(cost * 2, context.State.Minutes);
         player.Activity = PlayerActivity.Swinging;
-        player.ActivitySeconds = tool == "war_hammer" ? 0.7f : 0.32f;
+        player.ActivitySeconds = (tool == "war_hammer" ? 0.7f : 0.32f) * (player.Hunger == Hunger.Starving ? 1.5f : 1f);
         player.Swings++;
         player.Moving = false;
         MapObject? found = map.ObjectAt(target);
@@ -2125,8 +2117,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         context.Sound("mine", map.Id, target.X, target.Y);
         context.Effect("chip", map.Id, target.X + 0.5f, target.Y + 0.3f);
-        bool keen = player.ActiveBuff(context.State.Minutes) == BuffKind.Miner;
-        found.Health -= 1 + tier + (keen ? 1 : 0);
+        int keen = player.Keenness(context.State.Minutes);
+
+        // A starving farmer's blow glances off one time in three.
+        found.Health -= player.Hunger == Hunger.Starving && player.Swings % 3 == 0 ? 0 : 1 + tier + keen;
         context.Touch(map, target);
 
         if (found.Health <= 0)

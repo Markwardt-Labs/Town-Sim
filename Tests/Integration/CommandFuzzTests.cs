@@ -330,9 +330,9 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
                 yield return $"{player.Id} holds slot {player.Selected}";
             }
 
-            if (player.Health < 0 || player.Health > player.MaxHealth || player.Energy > player.MaxEnergy)
+            if (player.Health < 0 || player.Health > player.MaxHealth || player.Fullness > player.MaxFullness)
             {
-                yield return $"{player.Id} health {player.Health}/{player.MaxHealth} energy {player.Energy}/{player.MaxEnergy}";
+                yield return $"{player.Id} health {player.Health}/{player.MaxHealth} fullness {player.Fullness}/{player.MaxFullness}";
             }
 
             foreach ((string name, string? worn) in (IEnumerable<(string, string?)>)[("ring", player.Ring), ("hat", player.Hat), ("boots", player.Boots), ("armor", player.Armor), ("tackle", player.Tackle)])

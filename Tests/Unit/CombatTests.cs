@@ -35,7 +35,7 @@ internal sealed class CombatTests(Node testScene) : TestClass(testScene)
         game.State.Enemies.ShouldNotContain(slime);
         game.World.Total("slain").ShouldBe(1);
         game.World.Total("slain_slime").ShouldBe(1);
-        player.Energy.ShouldBe(player.MaxEnergy);
+        player.Fullness.ShouldBe(player.MaxFullness);
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "defeat");
     }
 

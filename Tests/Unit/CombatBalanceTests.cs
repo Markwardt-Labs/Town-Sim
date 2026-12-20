@@ -144,19 +144,19 @@ internal sealed class CombatBalanceTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("sword").ShouldBe(sword);
     }
 
-    /// <summary>A passing part of the day gives back a third of health and energy, so healing is never far off.</summary>
+    /// <summary>A passing part of the day gives back a third of health and empties the stomach a little, so healing is never far off.</summary>
     [Test]
     public void ThePhasesHeal()
     {
         TestGame game = new();
         PlayerState player = game.Player;
         player.Health = 10;
-        player.Energy = 0;
+        player.Fullness = 500;
 
         game.Services.Days.NextPhase(game.Context);
 
         player.Health.ShouldBe(10 + (player.MaxHealth / 3));
-        player.Energy.ShouldBe(player.MaxEnergy / 3);
+        player.Fullness.ShouldBe(380);
     }
 
     // The average strength of what a floor holds, over a dozen days of layouts: health times a touch's damage.
@@ -258,6 +258,6 @@ internal sealed class CombatBalanceTests(Node testScene) : TestClass(testScene)
 
         game.Services.Skills.Refit(game.Context, player);
         player.Health = player.MaxHealth;
-        player.Energy = player.MaxEnergy;
+        player.Fullness = player.MaxFullness;
     }
 }

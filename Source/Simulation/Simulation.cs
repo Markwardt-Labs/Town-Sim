@@ -179,6 +179,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     private readonly Dictionary<string, (float X, float Y, bool Sprint)> headings = [];
     private readonly HashSet<string> knocked = [];
     private readonly Dictionary<string, float> soaking = [];
+    private readonly Dictionary<string, float> mending = [];
     private readonly Dictionary<string, float> restyled = [];
     private float noted;
     // How many seconds each owes for what everyone else was made to see or hear of them lately, and who has been told to slow down.
@@ -823,6 +824,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             sky.Update(context);
             shoals.Update(context);
             Soak(players, seconds);
+            Mend(players, seconds);
             arena.Update(context, seconds);
             supper.Update(context, seconds);
             recital.Update(context, seconds);
@@ -1223,6 +1225,32 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     private bool Slot(int slot)
         => slot is >= 0 and < 36;
 
+    // A meal's vigor knits wounds a point at a time while the farmer is on their feet.
+    private void Mend(IReadOnlyList<PlayerState> players, float seconds)
+    {
+        foreach (PlayerState player in players)
+        {
+            int vigor = player.Activity == PlayerActivity.Downed ? 0 : player.Potency(BuffKind.Vigor, context.State.Minutes);
+
+            if (vigor == 0 || player.Health >= player.MaxHealth)
+            {
+                mending.Remove(player.Id);
+                continue;
+            }
+
+            float mended = mending.GetValueOrDefault(player.Id) + seconds;
+            float every = vigor switch { 1 => 3f, 2 => 2f, _ => 1.2f };
+
+            if (mended >= every)
+            {
+                mended -= every;
+                player.Health = Math.Min(player.MaxHealth, player.Health + 1);
+            }
+
+            mending[player.Id] = mended;
+        }
+    }
+
     // Warm water in or beside which a farmer lingers puts them right little by little, for as long as they stay.
     private void Soak(IReadOnlyList<PlayerState> players, float seconds)
     {
@@ -1241,9 +1269,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             {
                 soaked -= 3;
 
-                if (player.Energy < player.MaxEnergy || player.Health < player.MaxHealth)
+                if (player.Health < player.MaxHealth)
                 {
-                    player.Energy = Math.Min(player.MaxEnergy, player.Energy + 6);
                     player.Health = Math.Min(player.MaxHealth, player.Health + 3);
                     context.Effect("heart", player.Map, player.X, player.Y - 1.4f);
                 }
@@ -1276,7 +1303,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             if (player.HighFived != day)
             {
                 player.HighFived = day;
-                player.Energy = Math.Min(player.MaxEnergy, player.Energy + 10);
+                player.Feed(BuffKind.Vigor, 1, context.State.Phase.Ends, context.State.Minutes);
                 context.Toast(player.Id, $"High five with {partner.Name}! That puts a spring in your step.");
             }
         }

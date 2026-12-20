@@ -25,7 +25,6 @@ internal interface ISeating
 /// <inheritdoc />
 internal sealed class Seating(IDaydreams daydreams, IPicnics picnics) : ISeating
 {
-    private readonly int energy = 20;
     private readonly int health = 10;
     private readonly float settling = 5;
 
@@ -82,20 +81,16 @@ internal sealed class Seating(IDaydreams daydreams, IPicnics picnics) : ISeating
         // One rest in each part of a day, and none is used up while there is nothing to mend.
         int part = (context.State.World.Day * 3) + (int)context.State.Phase + 1;
 
-        if (player.Rested == part || (player.Energy >= player.MaxEnergy && player.Health >= player.MaxHealth))
+        if (player.Rested == part || player.Health >= player.MaxHealth)
         {
             return;
         }
 
-        int before = player.Energy;
-        player.Energy = Math.Min(player.MaxEnergy, player.Energy + energy);
+        int before = player.Health;
         player.Health = Math.Min(player.MaxHealth, player.Health + health);
         player.Rested = part;
 
-        if (player.Energy > before)
-        {
-            context.Effect("mend", player.Map, seat.X + 0.5f, seat.Y - 0.8f, player.Energy - before);
-        }
+        context.Effect("mend", player.Map, seat.X + 0.5f, seat.Y - 0.8f, player.Health - before);
 
         context.Toast(player.Id, found.Item == "hammock" ? "A good doze. You feel a little rested." : "A good sit. You feel a little rested.");
     }

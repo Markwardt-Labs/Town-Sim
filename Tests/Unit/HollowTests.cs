@@ -105,12 +105,11 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         game.Services.Generator.DoorOf("yarrow").ShouldBe(TestAt.Of("settlement", 4, 9));
     }
 
-    /// <summary>A soak restores energy and health bit by bit, and the glow comes only at the end.</summary>
+    /// <summary>A soak restores health bit by bit, and the glow comes only at the end.</summary>
     [Test]
     public void SoakingMendsGraduallyAndLeavesAGlow()
     {
         Cell pool = AtThePool();
-        player.Energy = 10;
         player.Health = 10;
 
         game.Send(player, CommandKind.Interact, pool);
@@ -120,7 +119,6 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
 
         game.Run(6);
         player.Activity.ShouldBe(PlayerActivity.Soaking);
-        player.Energy.ShouldBeInRange(18, 30);
         player.Health.ShouldBeGreaterThan(10);
         player.Health.ShouldBeLessThan(player.MaxHealth);
         player.Mellow(game.State.Minutes).ShouldBeFalse();
@@ -139,19 +137,17 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
     public void ASoakNeverMendsPastTheMaximum()
     {
         Cell pool = AtThePool();
-        player.Energy = player.MaxEnergy - 5;
         player.Health = player.MaxHealth - 2;
 
         game.Send(player, CommandKind.Interact, pool);
         game.Run(game.Services.Bathhouse.SoakSeconds + 1);
 
-        player.Energy.ShouldBe(player.MaxEnergy);
         player.Health.ShouldBe(player.MaxHealth);
 
-        player.Energy = 0;
+        player.Health = 1;
         game.Send(player, CommandKind.Interact, pool);
         game.Run(1);
-        player.Energy.ShouldBeLessThan(10);
+        player.Health.ShouldBeLessThan(10);
     }
 
     /// <summary>Walking away climbs out of the water and leaves no glow.</summary>
@@ -290,10 +286,10 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
             player = game.Player;
             game.World.Day = season == Season.Winter ? 85 : 29;
             Cell pool = AtThePool();
-            player.Energy = 0;
+            player.Health = 10;
             game.Send(player, CommandKind.Interact, pool);
             game.Run(5);
-            return player.Energy;
+            return player.Health;
         }
 
         int summer = Mended(Season.Summer);
@@ -315,16 +311,16 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         crew.State.Enemies.Clear();
         crew.Stand(first, new Cell(pool.X, pool.Y - 1), "hollow");
         crew.Stand(second, new Cell(pool.X, pool.Y - 1), "hollow");
-        first.Energy = 0;
-        second.Energy = 0;
+        first.Health = 10;
+        second.Health = 10;
 
         crew.Send(first, CommandKind.Interact, pool);
         crew.Run(2);
 
         first.Activity.ShouldBe(PlayerActivity.Soaking);
         second.Activity.ShouldNotBe(PlayerActivity.Soaking);
-        first.Energy.ShouldBeGreaterThan(0);
-        second.Energy.ShouldBe(0);
+        first.Health.ShouldBeGreaterThan(10);
+        second.Health.ShouldBe(10);
 
         crew.Run(crew.Services.Bathhouse.SoakSeconds);
         first.Mellow(crew.State.Minutes).ShouldBeTrue();
@@ -386,12 +382,12 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         keeper.Map = player.Map;
         keeper.X = player.X;
         keeper.Y = player.Y;
-        player.Energy = 5;
+        player.Fullness = 5;
         player.Health = 10;
 
         game.Run(2);
 
-        player.Energy.ShouldBeGreaterThanOrEqualTo(35);
+        player.Fullness.ShouldBeGreaterThanOrEqualTo(35);
         player.Health.ShouldBeGreaterThanOrEqualTo(30);
         player.Relationship("yarrow").Servings.ShouldBe(1);
     }

@@ -131,37 +131,33 @@ internal sealed class SkyTests(Node testScene) : TestClass(testScene)
         game.World.Sky = SkyEvent.Aurora;
         game.State.Phase = DayPhase.Evening;
         game.Stand(player, new Cell(3, 3), "home");
-        player.Energy = 50;
 
         game.Services.Sky.Update(game.Context);
-        player.Energy.ShouldBe(50);
+        player.Potency(BuffKind.Vigor, game.State.Minutes).ShouldBe(0);
 
         game.Stand(player, TestAt.Of("settlement", 40, 36));
         game.Services.Sky.Update(game.Context);
+        player.Potency(BuffKind.Vigor, game.State.Minutes).ShouldBe(1);
+        player.Buffs.Clear();
         game.Services.Sky.Update(game.Context);
 
-        player.Energy.ShouldBe(50 + 20, "once");
+        player.Potency(BuffKind.Vigor, game.State.Minutes).ShouldBe(0, "once");
+        player.Fullness.ShouldBe(player.MaxFullness);
     }
 
-    /// <summary>The star ring restores a little as the evening begins, whatever the sky, and never past the greatest energy.</summary>
+    /// <summary>The star ring mends a little over the evening that begins, whatever the sky, and fills nothing.</summary>
     [Test]
     public void TheStarRingRestoresAsEveningBegins()
     {
         player.Ring = "star_ring";
-        player.Energy = 50;
         game.Services.Sky.Update(game.Context);
-        player.Energy.ShouldBe(50);
+        player.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
 
         game.State.Phase = DayPhase.Evening;
         game.Services.Sky.Update(game.Context);
         game.Services.Sky.Update(game.Context);
-        player.Energy.ShouldBe(60);
-
-        game.Sleep();
-        player.Energy = player.MaxEnergy;
-        game.State.Phase = DayPhase.Evening;
-        game.Services.Sky.Update(game.Context);
-        player.Energy.ShouldBe(player.MaxEnergy);
+        player.Potency(BuffKind.Vigor, game.State.Minutes).ShouldBe(1);
+        player.Fullness.ShouldBe(player.MaxFullness);
     }
 
     /// <summary>In the mist fish bite sooner.</summary>

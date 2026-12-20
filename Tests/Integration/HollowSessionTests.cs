@@ -41,14 +41,14 @@ internal sealed class HollowSessionTests(Node testScene) : TestClass(testScene)
         PlayerState bo = host.State.Players["bo"];
         host.State.Enemies.Clear();
         game.Stand(bo, new Cell(pool.X, pool.Y - 1), "hollow");
-        bo.Energy = 5;
+        bo.Health = 5;
         Pump(4);
 
         client.Send(new PlayerCommand { Kind = CommandKind.Interact, X = pool.X, Y = pool.Y });
         Pump(10);
 
         client.State!.Players["bo"].Activity.ShouldBe(PlayerActivity.Soaking);
-        client.State.Players["bo"].Energy.ShouldBeGreaterThan(5);
+        client.State.Players["bo"].Health.ShouldBeGreaterThan(5);
 
         Pump((int)(game.Services.Bathhouse.SoakSeconds * 10) + 20);
 

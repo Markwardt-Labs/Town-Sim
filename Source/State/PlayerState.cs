@@ -82,11 +82,15 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets the most health.</summary>
     public int MaxHealth { get; set; } = 100;
 
-    /// <summary>Gets or sets the energy.</summary>
-    public int Energy { get; set; } = 220;
+    /// <summary>Gets or sets how full their stomach is, from nothing at all up to <see cref="MaxFullness" />.</summary>
+    public int Fullness { get; set; } = 1000;
 
-    /// <summary>Gets or sets the most energy.</summary>
-    public int MaxEnergy { get; set; } = 220;
+    /// <summary>Gets or sets the most they can hold.</summary>
+    public int MaxFullness { get; set; } = 1000;
+
+    /// <summary>Gets how hungry they are.</summary>
+    [JsonIgnore]
+    public Hunger Hunger => Fullness <= 0 ? Hunger.Starving : Fullness * 4 < MaxFullness ? Hunger.Hungry : Hunger.Fed;
 
     /// <summary>Gets or sets the inventory; the first twelve slots are the hotbar.</summary>
     public List<ItemStack?> Inventory { get; set; } = [.. Enumerable.Repeat<ItemStack?>(null, 36)];
@@ -172,11 +176,8 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets the practice gained in each skill.</summary>
     public Dictionary<SkillKind, int> Practice { get; set; } = [];
 
-    /// <summary>Gets or sets the effect of the last good meal.</summary>
-    public BuffKind Buff { get; set; }
-
-    /// <summary>Gets or sets the minute of the day the meal's effect ends.</summary>
-    public float BuffUntil { get; set; }
+    /// <summary>Gets or sets the effects of good meals at work, by kind.</summary>
+    public Dictionary<BuffKind, ActiveBuff> Buffs { get; set; } = [];
 
     /// <summary>Gets or sets the effect of the last brew drunk.</summary>
     public BrewKind Brew { get; set; }
@@ -456,7 +457,7 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Tells how much good food does this farmer: a botanist gets twice the good of wild food, and a chef a quarter more of any meal.</summary>
     /// <param name="food">What is eaten.</param>
     /// <param name="cookery">What the library's books add to the good a meal does, in percent.</param>
-    /// <returns>The share of its energy and health that is got, in percent.</returns>
+    /// <returns>The share of its fill and health that is got, in percent.</returns>
     public int Relish(ItemInfo food, int cookery)
         => (food.Kind == ItemKind.Forage && Perks.Contains("botanist") ? 200 : food.Kind == ItemKind.Food && Perks.Contains("chef") ? 125 : 100)
             + (food.Kind == ItemKind.Food ? cookery : 0);
@@ -478,19 +479,87 @@ internal sealed class PlayerState : IPlaced
         return (Practice.GetValueOrDefault(skill) - from) / (float)(steps[level] - from);
     }
 
-    /// <summary>Gets the effect of a meal still at work.</summary>
+    /// <summary>Gets how strongly an effect of a meal is at work.</summary>
+    /// <param name="kind">The effect.</param>
     /// <param name="minutes">The minute of the day.</param>
-    /// <returns>The effect.</returns>
-    public BuffKind ActiveBuff(float minutes)
-        => minutes < BuffUntil ? Buff : BuffKind.None;
+    /// <returns>From 1 to 3, or 0 when it is not at work.</returns>
+    public int Potency(BuffKind kind, float minutes)
+        => Buffs.TryGetValue(kind, out ActiveBuff? found) && minutes < found.Until ? found.Potency : 0;
 
-    /// <summary>Gets the speed of travel, sprinting included; the host and a joined player's prediction share it.</summary>
+    /// <summary>Puts an effect to work: one already at work keeps the greater strength and the later end.</summary>
+    /// <param name="kind">The effect.</param>
+    /// <param name="potency">How strong it is, from 1 to 3.</param>
+    /// <param name="until">The minute of the day it ends.</param>
+    /// <param name="minutes">The minute of the day now.</param>
+    public void Feed(BuffKind kind, int potency, float until, float minutes)
+        => Buffs[kind] = Buffs.TryGetValue(kind, out ActiveBuff? found) && minutes < found.Until
+            ? new ActiveBuff { Potency = Math.Max(found.Potency, potency), Until = MathF.Max(found.Until, until) }
+            : new ActiveBuff { Potency = potency, Until = until };
+
+    /// <summary>Gets the minute of the day an effect ends.</summary>
+    /// <param name="kind">The effect.</param>
+    /// <returns>The minute, or 0 when it never worked.</returns>
+    public float BuffEnds(BuffKind kind)
+        => Buffs.TryGetValue(kind, out ActiveBuff? found) ? found.Until : 0;
+
+    /// <summary>Gets the effects at work.</summary>
+    /// <param name="minutes">The minute of the day.</param>
+    /// <returns>Each kind with its strength.</returns>
+    public IEnumerable<(BuffKind Kind, ActiveBuff Buff)> ActiveBuffs(float minutes)
+        => Buffs.Where(pair => minutes < pair.Value.Until).Select(pair => (pair.Key, pair.Value));
+
+    /// <summary>Empties the stomach by an amount, less so for a hearty eater.</summary>
+    /// <param name="amount">What the work or the time costs.</param>
+    /// <param name="minutes">The minute of the day.</param>
+    public void Burn(int amount, float minutes)
+        => Fullness = Math.Max(0, Fullness - (amount * (100 - new[] { 0, 25, 40, 55 }[Potency(BuffKind.Hearty, minutes)]) / 100));
+
+    /// <summary>Fills the stomach by an amount, up to the most it holds.</summary>
+    /// <param name="amount">What is eaten.</param>
+    public void Fill(int amount)
+        => Fullness = Math.Min(MaxFullness, Fullness + amount);
+
+    /// <summary>Gets how much less every hurt is, in hundredths, for a meal's guard.</summary>
+    /// <param name="minutes">The minute of the day.</param>
+    /// <returns>The share turned aside.</returns>
+    public int Warding(float minutes)
+        => new[] { 0, 10, 18, 25 }[Potency(BuffKind.Guard, minutes)];
+
+    /// <summary>Gets how much harder a meal's might makes the sword hit.</summary>
+    /// <param name="minutes">The minute of the day.</param>
+    /// <returns>The strength added, a quarter more for each strength past the first.</returns>
+    public int Might(float minutes)
+        => Potency(BuffKind.Might, minutes) is > 0 and int strong ? 6 + (6 * (strong - 1) / 4) : 0;
+
+    /// <summary>Gets how much more a meal's eye for ore gets out of a seam and a swing.</summary>
+    /// <param name="minutes">The minute of the day.</param>
+    /// <returns>The extra, two at the strongest.</returns>
+    public int Keenness(float minutes)
+        => Math.Min(Potency(BuffKind.Miner, minutes), 2);
+
+    /// <summary>Gets how much more often a meal's fortune turns up what is rare, in percent.</summary>
+    /// <param name="minutes">The minute of the day.</param>
+    /// <returns>The extra chance, small.</returns>
+    public int Luck(float minutes)
+        => Potency(BuffKind.Fortune, minutes) * 2;
+
+    /// <summary>Gets a blow's strength once hunger has had its say.</summary>
+    /// <param name="power">The strength.</param>
+    /// <returns>The strength, less when starving.</returns>
+    public int Blow(int power)
+        => Hunger == Hunger.Starving ? power * 7 / 10 : power;
+
+    /// <summary>Gets the speed of travel, sprinting included and, on foot, hunger counted; the host and a joined player's prediction share it.</summary>
     /// <param name="minutes">The minute of the day.</param>
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
-        // Water drags at every step, which flippers more than make up for, and a pearl ring or gillwater makes up for in part.
-        => Afloat ? (4.2f + Stride) : (Mounted ? Driving switch { "velocipede" => 11f, "tractor" => 5f, "strider" => 4.5f, "gyrocopter" => 10f, _ => 8f } : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "leviathan_ring" ? 5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : ActiveBuff(minutes) == BuffKind.Speed || minutes < StrideUntil ? 1.5f : 0) + Hurry + (Ring == "emerald_ring" ? 0.8f : 0) + Stride + (Mellow(minutes) ? 0.6f : 0)
-            + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, "sea_boots" => 0.5f, "piston_boots" => 0.8f, "hoarfang_boots" => 0.7f, _ => 0f };
+        => MathF.Max(1f, Pace(minutes) - (Mounted || Afloat ? 0 : Hunger.Drag));
+
+    /// <summary>Gets how fast a meal's speed makes them go.</summary>
+    /// <param name="minutes">The minute of the day.</param>
+    /// <returns>Tiles a second more, up a quarter of that for each strength past the first.</returns>
+    public float Haste(float minutes)
+        => Potency(BuffKind.Speed, minutes) is > 0 and int swift ? 1.5f * (1 + (0.25f * (swift - 1))) : 0;
 
     /// <summary>Gets the coat or paint this farmer has on a ride.</summary>
     /// <param name="ride">"horse" or a vehicle.</param>
@@ -517,6 +586,11 @@ internal sealed class PlayerState : IPlaced
         return found;
     }
 
+    private float Pace(float minutes)
+        // Water drags at every step, which flippers more than make up for, and a pearl ring or gillwater makes up for in part.
+        => Afloat ? (4.2f + Stride) : (Mounted ? Driving switch { "velocipede" => 11f, "tractor" => 5f, "strider" => 4.5f, "gyrocopter" => 10f, _ => 8f } : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "leviathan_ring" ? 5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : MathF.Max(minutes < StrideUntil ? 1.5f : 0, Haste(minutes))) + Hurry + (Ring == "emerald_ring" ? 0.8f : 0) + Stride + (Mellow(minutes) ? 0.6f : 0)
+            + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, "sea_boots" => 0.5f, "piston_boots" => 0.8f, "hoarfang_boots" => 0.7f, _ => 0f };
+
     private int[] Steps()
         => [50, 150, 300, 500, 750, 1100, 1500, 2000, 2600, 3300];
 }
@@ -531,7 +605,7 @@ internal static class PlayerStateExtensions
         /// <returns>False when they are full and it would do nothing else for them.</returns>
         public bool Wants(ItemInfo food)
             // A brew that only works its effect is worth drinking on a full stomach.
-            => food.Buff != BuffKind.None || (food.Kind == ItemKind.Brew && food.Energy <= 0) || player.Energy < player.MaxEnergy || player.Health < player.MaxHealth;
+            => food.Buffs.Count > 0 || (food.Kind == ItemKind.Brew && food.Fill <= 0) || player.Fullness < player.MaxFullness || player.Health < player.MaxHealth;
 
         /// <summary>Gets a value indicating whether the pack is of the right size and what is held is a slot of its hotbar.</summary>
         public bool IsWhole => player.Inventory.Count == 36 && player.Selected is >= 0 and < 12;

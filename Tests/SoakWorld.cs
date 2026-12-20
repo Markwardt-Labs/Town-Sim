@@ -643,7 +643,7 @@ internal sealed class SoakWorld : IDisposable
             return;
         }
 
-        player.Energy = player.MaxEnergy;
+        player.Fullness = player.MaxFullness;
         SoilState? soil = map.SoilAt(plot);
 
         if (soil is null)
@@ -698,7 +698,7 @@ internal sealed class SoakWorld : IDisposable
 
         for (int swing = random.Next(1, 9); swing > 0 && player.Activity == PlayerActivity.Idle; swing--)
         {
-            player.Energy = player.MaxEnergy;
+            player.Fullness = player.MaxFullness;
             Act(player, random.Next(6) == 0 ? CommandKind.Interact : CommandKind.Use, thing);
         }
     }
@@ -716,7 +716,7 @@ internal sealed class SoakWorld : IDisposable
 
         Cell target = banks.OrderBy(cell => Math.Abs(cell.X + 0.5f - player.X) + Math.Abs(cell.Y + 0.6f - player.Y)).First();
         Hold(player, Any<string>(["rod", "rod_2", "rod_3", "rowboat"]), 1);
-        player.Energy = player.MaxEnergy;
+        player.Fullness = player.MaxFullness;
         Act(player, CommandKind.Use, target);
 
         for (int wait = 0; wait < 60 && player.Activity == PlayerActivity.Casting; wait++)
@@ -751,7 +751,7 @@ internal sealed class SoakWorld : IDisposable
 
         for (int swing = random.Next(1, 8); swing > 0 && State.Enemies.Contains(foe) && player.Activity == PlayerActivity.Idle; swing--)
         {
-            player.Energy = player.MaxEnergy;
+            player.Fullness = player.MaxFullness;
             player.Health = random.Next(8) == 0 ? 1 : player.MaxHealth;
             Act(player, CommandKind.Use, new Cell((int)foe.X, (int)foe.Y));
             Run(random.Next(1, 5) * 0.3f);
@@ -794,7 +794,7 @@ internal sealed class SoakWorld : IDisposable
         if (random.Next(6) == 0)
         {
             Hold(player, "axe_3", 1);
-            player.Energy = player.MaxEnergy;
+            player.Fullness = player.MaxFullness;
             Act(player, CommandKind.Use, thing);
         }
     }
@@ -894,7 +894,7 @@ internal sealed class SoakWorld : IDisposable
             _ => Any(handy).Id,
         };
         Hold(player, item, random.Next(1, 6));
-        player.Energy = random.Next(10) == 0 ? random.Next(0, 5) : player.MaxEnergy;
+        player.Fullness = random.Next(10) == 0 ? random.Next(0, 5) : player.MaxFullness;
 
         for (int again = random.Next(1, 4); again > 0; again--)
         {
@@ -1298,9 +1298,9 @@ internal sealed class SoakWorld : IDisposable
                 Fault("pack", $"{player.Id} has a pack of {player.Inventory.Count} and holds slot {player.Selected}: {last}");
             }
 
-            if (player.Health < 0 || player.Health > player.MaxHealth || player.Energy < 0 || player.Energy > player.MaxEnergy)
+            if (player.Health < 0 || player.Health > player.MaxHealth || player.Fullness < 0 || player.Fullness > player.MaxFullness)
             {
-                Fault("vigor", $"{player.Id} has health {player.Health}/{player.MaxHealth} and energy {player.Energy}/{player.MaxEnergy}: {last}");
+                Fault("vigor", $"{player.Id} has health {player.Health}/{player.MaxHealth} and fullness {player.Fullness}/{player.MaxFullness}: {last}");
             }
 
             if (!State.Maps.TryGetValue(player.Map, out MapState? map))

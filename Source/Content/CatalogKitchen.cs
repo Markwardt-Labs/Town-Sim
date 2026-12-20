@@ -6,21 +6,21 @@ internal sealed partial class Catalog
     private List<ItemInfo> KitchenItems()
         =>
         [
-            Dish("potato_dumplings", "Potato Dumplings", 420, 140, 60, BuffKind.Might),
-            Dish("rye_kvass", "Rye Kvass", 430, 100, 45, BuffKind.Miner),
-            Dish("cheese_pierogi", "Cheese Pierogi", 600, 160, 70, BuffKind.Might),
-            Dish("mango_lassi", "Mango Lassi", 400, 110, 45, BuffKind.Speed),
-            Dish("saffron_pilaf", "Saffron Pilaf", 560, 160, 70, BuffKind.Might),
-            Dish("lime_ceviche", "Lime Ceviche", 330, 120, 50, BuffKind.Angler),
-            Dish("grouper_curry", "Grouper Curry", 440, 150, 65, BuffKind.Might),
-            Dish("dragon_tea", "Dragonfruit Tea", 250, 90, 40, BuffKind.Speed),
-            Dish("travel_biscuits", "Travel Biscuits", 110, 70, 25, BuffKind.Speed),
-            Dish("courier_pasty", "Courier's Pasty", 520, 150, 65, BuffKind.Speed),
-            Dish("ice_pear_compote", "Ice Pear Compote", 480, 130, 55, BuffKind.Miner),
-            Dish("charred_carp", "Charred Cinder Carp", 400, 130, 55, BuffKind.Might),
-            Dish("moon_milk", "Moon Milk", 330, 80, 60),
-            Dish("lime_pie", "Lime Pie", 370, 130, 55, BuffKind.Speed),
-            Dish("dragonfruit_pavlova", "Dragonfruit Pavlova", 560, 180, 80, BuffKind.Might),
+            Dish("potato_dumplings", "Potato Dumplings", 420, 560, 60, BuffKind.Might),
+            Dish("rye_kvass", "Rye Kvass", 430, 400, 45, BuffKind.Miner),
+            Dish("cheese_pierogi", "Cheese Pierogi", 600, 640, 70, BuffKind.Might),
+            Dish("mango_lassi", "Mango Lassi", 400, 440, 45, BuffKind.Speed),
+            Dish("saffron_pilaf", "Saffron Pilaf", 560, 640, 70, BuffKind.Might),
+            Dish("lime_ceviche", "Lime Ceviche", 330, 480, 50, BuffKind.Angler),
+            Dish("grouper_curry", "Grouper Curry", 440, 600, 65, BuffKind.Might),
+            Dish("dragon_tea", "Dragonfruit Tea", 250, 360, 40, BuffKind.Speed),
+            Dish("travel_biscuits", "Travel Biscuits", 110, 280, 25, BuffKind.Speed),
+            Dish("courier_pasty", "Courier's Pasty", 520, 600, 65, BuffKind.Speed),
+            Dish("ice_pear_compote", "Ice Pear Compote", 480, 520, 55, BuffKind.Miner),
+            Dish("charred_carp", "Charred Cinder Carp", 400, 520, 55, BuffKind.Might),
+            Dish("moon_milk", "Moon Milk", 330, 320, 60),
+            Dish("lime_pie", "Lime Pie", 370, 520, 55, BuffKind.Speed),
+            Dish("dragonfruit_pavlova", "Dragonfruit Pavlova", 560, 720, 80, BuffKind.Might),
             new() { Id = "trophy_mount", Name = "Hunter's Trophy", Kind = ItemKind.Placeable, Price = 70 },
             new() { Id = "parcel_stack", Name = "Parcel Stack", Kind = ItemKind.Placeable, Price = 24 },
             new() { Id = "stone_trough", Name = "Stone Trough", Kind = ItemKind.Placeable, Price = 40 },
@@ -59,6 +59,6 @@ internal sealed partial class Catalog
             new() { Output = "lavender_soap", Count = 2, Ingredients = Cost(("lavender", 2), ("sap", 2)), Teacher = "yarrow", Home = 2 },
         ];
 
-    private ItemInfo Dish(string id, string name, int price, int energy, int health, BuffKind buff = BuffKind.None)
-        => new() { Id = id, Name = name, Kind = ItemKind.Food, Price = price, Energy = energy, Health = health, Buff = buff };
+    private ItemInfo Dish(string id, string name, int price, int fill, int health, BuffKind buff = BuffKind.None)
+        => new() { Id = id, Name = name, Kind = ItemKind.Food, Price = price, Fill = fill, Health = health, Buffs = buff == BuffKind.None ? [] : [new(buff, 1)] };
 }

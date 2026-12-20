@@ -71,20 +71,18 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
         game.State.Enemies.Clear();
         Weary(TestAt.Of("frostpeak", 32, 21));
         game.Run(2);
-        player.Energy.ShouldBe(10);
+        player.Health.ShouldBe(20);
         game.Run(4.5f);
-        player.Energy.ShouldBe(22);
         player.Health.ShouldBe(26);
 
         game.State.MapOf("frostpeak")!.GroundAt(TestAt.Of("frostpeak", 27, 21)).ShouldNotBe(Ground.Spring);
         game.State.MapOf("frostpeak")!.GroundAt(TestAt.Of("frostpeak", 28, 21)).ShouldBe(Ground.Spring);
         Weary(TestAt.Of("frostpeak", 27, 21));
         game.Run(3.5f);
-        player.Energy.ShouldBe(16);
+        player.Health.ShouldBe(23);
 
         Weary(TestAt.Of("frostpeak", 21, 21));
         game.Run(7);
-        player.Energy.ShouldBe(10);
         player.Health.ShouldBe(20);
     }
 
@@ -97,7 +95,7 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Menu, number: 1);
         game.Run(10);
 
-        player.Energy.ShouldBe(10);
+        player.Health.ShouldBe(20);
     }
 
     /// <summary>The peak's fish bite only there, at least two in every season, and can be raised and smoked.</summary>
@@ -245,7 +243,6 @@ internal sealed class FrostpeakTests(Node testScene) : TestClass(testScene)
     private void Weary(Cell cell)
     {
         game.Stand(player, cell, "frostpeak");
-        player.Energy = 10;
         player.Health = 20;
     }
 

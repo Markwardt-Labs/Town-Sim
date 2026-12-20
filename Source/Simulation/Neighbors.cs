@@ -78,13 +78,12 @@ internal sealed class Neighbors : INeighbors
             case KindnessKind.Water:
                 return Water(context);
             case KindnessKind.Heal:
-                if (player.Health >= player.MaxHealth && player.Energy >= player.MaxEnergy)
+                if (player.Health >= player.MaxHealth)
                 {
                     return false;
                 }
 
                 player.Health = player.MaxHealth;
-                player.Energy = player.MaxEnergy;
                 return true;
             case KindnessKind.Hay:
                 context.State.World.Count("hay", kindness.Count);
@@ -107,15 +106,12 @@ internal sealed class Neighbors : INeighbors
                 player.MellowUntil = context.State.World.GlowEnds(context.State.Phase);
                 return true;
             case KindnessKind.Drill:
-                BuffKind active = player.ActiveBuff(context.State.Minutes);
-
-                if (active != BuffKind.None && (active != BuffKind.Might || player.BuffUntil >= 26 * 60))
+                if (player.Potency(BuffKind.Might, context.State.Minutes) > 0 && player.BuffEnds(BuffKind.Might) >= 26 * 60)
                 {
                     return false;
                 }
 
-                player.Buff = BuffKind.Might;
-                player.BuffUntil = 26 * 60;
+                player.Feed(BuffKind.Might, 1, 26 * 60, context.State.Minutes);
                 return true;
             default:
                 return false;
