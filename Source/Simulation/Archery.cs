@@ -42,7 +42,7 @@ internal sealed class Archery(ICombat combat) : IArchery
         }
 
         int power = 12 + player.Level(SkillKind.Combat)
-            + (player.Ring == "ruby_ring" ? 5 : 0)
+            + (player.Ring == "ruby_ring" ? 5 : 0) + context.Catalog.Worn(player, GearEffect.Might)
             + (player.ActiveBrew(context.State.Minutes) == BrewKind.Ogre ? 12 : player.Might(context.State.Minutes))
             + (player.Perks.Contains("fighter") ? 6 : 0);
         power = player.Blow(player.Enchanted("keen") ? power * 6 / 5 : power);

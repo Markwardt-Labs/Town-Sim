@@ -6,11 +6,11 @@ internal sealed class PlayContentTests(Node testScene) : TestClass(testScene)
     private readonly Catalog catalog = new();
     private readonly string[] emotes = ["wave", "heart", "laugh", "lookout", "dance"];
 
-    /// <summary>Each villager has an introduction and five steps of knowing them, and each task its end, and nothing else.</summary>
+    /// <summary>Each villager has an introduction and five steps of knowing them, and three scenes of their own story, and each task its end, and nothing else.</summary>
     [Test]
     public void EveryVillagerAndTaskHasItsScenes()
     {
-        List<string> expected = [.. catalog.Villagers.SelectMany(villager => new[] { $"{villager.Id}_intro" }.Concat(Enumerable.Range(1, 5).Select(level => $"{villager.Id}_bond{level}")).Concat(Enumerable.Range(1, 5).Select(level => $"{villager.Id}_ask{level}"))), .. catalog.Tasks.Select(task => task.Id)];
+        List<string> expected = [.. catalog.Villagers.SelectMany(villager => new[] { $"{villager.Id}_intro" }.Concat(Enumerable.Range(1, 5).Select(level => $"{villager.Id}_bond{level}")).Concat(Enumerable.Range(1, 5).Select(level => $"{villager.Id}_ask{level}")).Concat(Enumerable.Range(1, 3).Select(number => $"{villager.Id}_arc{number}"))), .. catalog.Tasks.Select(task => task.Id)];
 
         catalog.Plays.Select(play => play.Id).Order().ToList().ShouldBe([.. expected.Order()]);
         catalog.Plays.ShouldAllBe(play => play.Id.StartsWith(play.Villager + "_", StringComparison.Ordinal) || catalog.Task(play.Id)!.Villager == play.Villager);
@@ -36,9 +36,11 @@ internal sealed class PlayContentTests(Node testScene) : TestClass(testScene)
     public void EveryScenePlaysOutRichly()
     {
         List<string> faults = [];
+        HashSet<string> told = [.. catalog.Arcs.SelectMany(arc => arc.Scenes).Select(scene => scene.Id)];
 
         foreach (PlayInfo play in catalog.Plays.Where(play => !play.Id.Contains("_ask", StringComparison.Ordinal)))
         {
+            bool arc = told.Contains(play.Id);
             bool intro = play.Id.EndsWith("_intro", StringComparison.Ordinal);
             bool bond = play.Id.Contains("_bond", StringComparison.Ordinal);
             int most = bond ? 24 : 16;
@@ -79,14 +81,19 @@ internal sealed class PlayContentTests(Node testScene) : TestClass(testScene)
                 faults.Add($"{play.Id}: teach beats");
             }
 
-            if (play.Beats.Count(beat => beat.Kind == BeatKind.Result) > (intro || bond ? 0 : 1))
+            if (play.Beats.Count(beat => beat.Kind == BeatKind.Result) > (intro || bond || arc ? 0 : 1))
             {
                 faults.Add($"{play.Id}: result beats");
             }
 
-            if (!bond && play.Beats.Any(beat => beat.Kind == BeatKind.Ask))
+            if (!bond && !arc && play.Beats.Any(beat => beat.Kind == BeatKind.Ask))
             {
                 faults.Add($"{play.Id}: asks");
+            }
+
+            if (arc && play.Beats.Count(beat => beat.Kind == BeatKind.Ask) != 1)
+            {
+                faults.Add($"{play.Id}: does not ask once");
             }
 
             if (bond && !play.Beats.Any(beat => beat.Kind == BeatKind.Ask))

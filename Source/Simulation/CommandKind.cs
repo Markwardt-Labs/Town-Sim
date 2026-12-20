@@ -237,6 +237,9 @@ internal enum CommandKind
     /// <summary>Give the villager in Text what they ask before their home is raised, from the pack: Number of it, or as many as are wanted if Number is 0. Needs the message board.</summary>
     Provide,
 
+    /// <summary>Begin the next scene of the personal story of the villager being talked to, named in Text, once the player is close enough, the hour and the place suit it and nothing else is under way.</summary>
+    Arc,
+
     /// <summary>Begin the event of the finished task in Text with the villager being talked to; it starts only when every player who is not resting is by them.</summary>
     Tell,
 }

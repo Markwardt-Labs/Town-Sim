@@ -313,6 +313,18 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets what each villager has taught the settlement in their events, as the home level they had at the time, plus one; a villager not listed has taught nothing, and what they taught is known to every player.</summary>
     public Dictionary<string, int> Lessons { get; set; } = [];
 
+    /// <summary>Gets or sets the entries of the valley's lore that have been found, by identifier, shared by everyone.</summary>
+    public HashSet<string> Lore { get; set; } = [];
+
+    /// <summary>Gets or sets the recipes a villager's story has taught, by the item they make, shared by everyone.</summary>
+    public HashSet<string> Taught { get; set; } = [];
+
+    /// <summary>Gets or sets the wares a villager's story has put on their shelf, as the villager and the item joined by a colon.</summary>
+    public HashSet<string> Stocked { get; set; } = [];
+
+    /// <summary>Gets or sets the villagers whose personal story someone has seen to its end.</summary>
+    public HashSet<string> Told { get; set; } = [];
+
     /// <summary>Gets or sets the songs the settlement has learned, by identifier.</summary>
     public HashSet<string> Songs { get; set; } = [];
 
@@ -449,11 +461,33 @@ internal sealed class WorldFacts
     public int Total(string key)
         => Totals.GetValueOrDefault(key);
 
-    /// <summary>Adds to a running total.</summary>
+    /// <summary>Adds to a running total, and for the five kinds of work the Almanac asks after, tallies the season it was done in.</summary>
     /// <param name="key">The total.</param>
     /// <param name="amount">The amount.</param>
     public void Count(string key, int amount = 1)
-        => Totals[key] = Total(key) + amount;
+    {
+        int before = Total(key);
+        Totals[key] = before + amount;
+
+        if (key is not ("harvest" or "fish" or "forage" or "slain" or "sold"))
+        {
+            return;
+        }
+
+        string season = $"almanac_{key}_{(int)Season}";
+        int seasonal = Total(season);
+        Totals[season] = seasonal + amount;
+
+        if (seasonal < 10 && seasonal + amount >= 10)
+        {
+            Count($"almanac_{key}");
+
+            if (Total($"almanac_{key}") == 4)
+            {
+                Count("almanac");
+            }
+        }
+    }
 
     /// <summary>Records something that happened, keeping the newest sixty.</summary>
     /// <param name="entry">What happened.</param>

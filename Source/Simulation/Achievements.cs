@@ -22,6 +22,11 @@ internal sealed class Achievements : IAchievements
             {
                 world.Money += goal.Reward;
                 context.Announce($"Achievement: {goal.Name}! {goal.Description}. ({goal.Reward}g)");
+
+                if (goal.Gift is not null)
+                {
+                    world.Letters.Add(new Letter { Id = world.NextId++, From = "The valley", Text = $"For {goal.Name}, with the valley's thanks.", Gift = goal.Gift, Day = world.Day });
+                }
             }
         }
 

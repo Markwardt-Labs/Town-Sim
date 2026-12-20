@@ -564,6 +564,7 @@ static partial class Art
         WildlifeVariety();
         Seekers();
         Winter();
+        Delving();
         Directory.CreateDirectory(folder);
         Pack(folder);
         Png.Save(Path.Combine(folder, "Title.png"), Title());
@@ -50151,4 +50152,173 @@ static partial class Art
             Worn(scarf, 2, [.. Side(scarfTop[..2]), .. Side(scarfTop[2..]), Rw(3, "LMMMMMMMMMD"), Rw(10, "MD"), Rw(11, "D")]),
             Worn(scarf, 2, [Rw(6, "xxXX"), Rw(5, "xzzxXX"), Rb(4, 8), Rb(3, 10, 3, 2), Rw(3, "abababababab"[..10]), Rw(3, "LMMMMMMMMD"), Rw(4, "MMMMMMMD"), Rw(5, "MDDDDM")]));
     }
+}
+
+// The deep floors' toughened beasts and lesser masters, the fixtures of their rooms, and the drops, gear and keepsakes that come of them.
+static partial class Art
+{
+    private static void Delving()
+    {
+        Armored("plated_skeleton", "skeleton", "8c98a8");
+        Swift("razor_bat", "bat", "5c8cc4");
+        Volatile("powder_slime", "slime", "e8a040");
+        Mending("lichen_spider", "spider", "7cb050");
+        Armored("slag_ram", "ram", "b4502c");
+        Swift("rime_stalker", "frost_wolf", "9cd4f0");
+        Mending("gloom_shade", "shade", "3c2c6c");
+        Armored("gilded_mummy", "mummy", "d8b050");
+        Volatile("bloat_scarab", "scarab_swarm", "b8c060");
+        Mending("canopic_spirit", "urn_spirit", "c8a078");
+        Armored("hardened_sentry", "brass_sentry", "7c8ca0");
+        Volatile("overpressure_sprite", "boiler_sprite", "e87858");
+        Master("gravelback", "golem", "8c7c68");
+        Master("tomb_warden", "mummy", "5c8c78");
+        Master("furnace_sentinel", "brass_sentry", "c0502c");
+
+        Fixture("stele", c => c.Rect(5, 2, 6, 13, "8c8c9c").Rect(6, 3, 4, 11, "b4b4c4").Rect(7, 5, 2, 1, "6c6c7c").Rect(7, 7, 2, 1, "6c6c7c").Rect(7, 9, 2, 1, "6c6c7c").Rect(4, 14, 8, 1, "6c6c7c"));
+        Fixture("lantern_alcove", c => c.Rect(3, 3, 10, 12, "5c4c44").Rect(5, 5, 6, 8, "2c2430").Ellipse(8, 9, 2.5f, 3.2f, "f0c050").Ellipse(8, 9, 1.4f, 2, "fff0a0").Rect(7, 4, 2, 1, "8c7c6c"));
+        Fixture("hermit_pack", c => c.Ball(8, 10, 5.5f, 5, "8c6c4c").Rect(4, 6, 8, 2, "6c4c34").Rect(7, 3, 2, 3, "c8b898").Rect(5, 13, 6, 2, "5c4030").Px(6, 9, "d8c8a0"));
+        Fixture("cursed_shrine", c => c.Rect(3, 12, 10, 3, "6c5c78").Rect(5, 7, 6, 5, "8c7c98").Poly("a898b8", (4, 7), (8, 2), (12, 7)).Ellipse(8, 9, 1.4f, 1.4f, "d85050").Px(8, 9, "fff0f0"));
+        Fixture("ghost_miner", c => c.Ball(8, 8, 4.5f, 6, "c4d4e8").Rect(5, 13, 6, 2, "a4b4c8").Rect(5, 6, 2, 2, "2c3448").Rect(9, 6, 2, 2, "2c3448").Rect(7, 9, 2, 1, "4c5468").Rect(5, 2, 6, 2, "e8c050"));
+        Fixture("tomb_scribe", c => c.Ball(8, 9, 4.5f, 5.5f, "d8c8a0").Rect(5, 2, 6, 3, "e8c050").Rect(5, 7, 2, 2, "3c2c1c").Rect(9, 7, 2, 2, "3c2c1c").Rect(11, 10, 3, 5, "f4ecd8").Rect(12, 11, 1, 1, "6c5c4c"));
+        Fixture("vault_archivist", c => c.Rect(4, 3, 8, 11, "8c9cb0").Rect(5, 5, 6, 3, "2c3c4c").Ellipse(8, 6.5f, 1.2f, 1.2f, "f0c050").Rect(5, 10, 6, 2, "5c6c80").Rect(3, 14, 10, 1, "4c5c70"));
+
+        Lump("plate_scrap", "7c8494", "aab4c4", "d8e0ec");
+        Wing("razor_wing", "5c7ca4", "a4c4e8");
+        Orb("powder_gel", "c88830", "f0b848", "fff0b0");
+        Wing("lichen_silk", "6ca050", "c8ecb0");
+        Plate("slag_plate", "6c3c30", "a8583c", "e89860");
+        Lump("rime_flake", "7cb0d0", "b8e4f4", "f4ffff");
+        Orb("gloam_pearl", "3c2c6c", "6c54a8", "c8b8f0");
+        Lump("tomb_gilt", "a07830", "d8b050", "fff0a0");
+        Lump("bloat_shell", "88903c", "b8c060", "e8f0a0");
+        Lump("canopic_clay", "8c6040", "c8a078", "ecd0a8");
+        Plate("vault_plate", "5c6c80", "8ca0b8", "d0e0f0");
+        Orb("vault_fuse", "a04030", "e87858", "ffd0a0");
+        Orb("gravel_heart", "5c5448", "8c8070", "c8bca0");
+        Orb("tomb_censer", "3c6c58", "5c9c80", "b8f0d0");
+        Orb("furnace_core", "a03820", "e86830", "ffe098");
+        Bar("tempered_plate", "6c7488", "a4b0c8", "e8f0ff");
+        Bar("gilded_bar", "a07830", "d8b050", "fff0a0");
+        Bar("vault_alloy", "4c6480", "7c9cc0", "d0e8ff");
+        Bar("slag_ingot", "5c3028", "984c34", "e89060");
+        Cloth("lichen_cloth", "5c8c48", "8cc470", "d0f0b0");
+        Cloth("frost_glass", "7cb0d0", "b8e4f4", "f4ffff");
+
+        Gear("spoon_charm", c => c.Ring(5.5f, "d8d8e0").Rect(7, 4, 2, 5, "b8b8c8").Ellipse(8, 11, 2.5f, 2, "e8e8f0"));
+        Gear("thermos_charm", c => c.Ring(5.5f, "b86c34").Rect(6, 4, 4, 8, "5c8cb0").Rect(6, 3, 4, 2, "c8c8d4").Rect(7, 6, 1, 4, "a8d0e8"));
+        Gear("ladle_ring", c => c.Ring(5.5f, "a8a8b8").Ellipse(8, 5, 2.4f, 1.8f, "d8d8e8").Rect(7, 7, 2, 6, "8c8c9c"));
+        Gear("prospector_ring", c => c.Ring(5.5f, "d8b050").Poly("78a8d8", (8, 2), (11, 5), (8, 8), (5, 5)).Px(7, 4, "e0f4ff"));
+        Gear("duelist_ring", c => c.Ring(5.5f, "c8c8d8").Rect(7, 2, 2, 7, "e8e8f4").Rect(5, 8, 6, 1, "a04030").Px(8, 2, "ffffff"));
+        Gear("scavenger_ring", c => c.Ring(5.5f, "8c6040").Poly("e8d890", (8, 2), (11, 6), (8, 9), (5, 6)).Rect(7, 5, 2, 2, "6c4c34"));
+        Gear("wardkeep_ring", c => c.Ring(5.5f, "d8b050").Ellipse(8, 5, 2.2f, 2.2f, "e87040").Ellipse(8, 5, 1.2f, 1.2f, "70b0e8").Px(8, 5, "3c2c6c"));
+        Gear("tremor_boots", c => Boot(c, "6c5c4c", "a89478", "8c8c9c"));
+        Gear("trailblazer_boots", c => Boot(c, "4c6c3c", "8cac60", "e8d890"));
+        Gear("slag_boots", c => Boot(c, "5c3028", "984c34", "e89060"));
+        Gear("cooks_apron", c => c.Rect(4, 3, 8, 11, "f4ecd8").Rect(5, 2, 6, 2, "d8d0b8").Rect(5, 7, 6, 4, "e0d8bc").Rect(7, 8, 2, 1, "c8503c").Rect(3, 3, 1, 2, "d8d0b8").Rect(12, 3, 1, 2, "d8d0b8"));
+        Gear("plated_vest", c => Vest(c, "6c7488", "a4b0c8", "5c4030"));
+        Gear("gilded_cuirass", c => Vest(c, "a07830", "d8b050", "5c3c28"));
+        Gear("vault_harness", c => Vest(c, "4c6480", "7c9cc0", "c8d4e0"));
+        Gear("lunch_pail", c => c.Rect(3, 6, 10, 8, "a8a8b8").Rect(3, 6, 10, 2, "d0d0dc").Rect(7, 9, 2, 2, "6c6c7c").Line(4, 6, 8, 2, "8c8c9c").Line(12, 6, 8, 2, "8c8c9c").Rect(3, 13, 10, 1, "6c6c7c"));
+        Gear("miners_lantern", c => c.Rect(5, 4, 6, 9, "5c5c6c").Rect(6, 5, 4, 7, "f0c050").Rect(7, 6, 2, 5, "fff0a0").Rect(5, 3, 6, 1, "8c8c9c").Rect(7, 1, 2, 2, "8c8c9c").Rect(4, 13, 8, 1, "3c3c4c"));
+
+        Gear("pencil_stub", c => c.Line(3, 13, 12, 4, "e8b030").Line(4, 13, 13, 4, "c88c20").Rect(2, 13, 2, 2, "3c2c1c").Rect(12, 3, 2, 2, "e898a0"));
+        Gear("iron_poppy", c => c.Ellipse(8, 6, 4, 3.4f, "c03c30").Ellipse(8, 6, 1.8f, 1.6f, "2c2430").Rect(8, 9, 1, 5, "4c6c3c").Rect(9, 11, 3, 1, "4c6c3c"));
+        Gear("postmark_stamp", c => c.Rect(3, 8, 10, 5, "8c5c3c").Rect(6, 3, 4, 5, "b8845c").Rect(4, 9, 8, 3, "d8c8a0").Rect(6, 10, 4, 1, "a04030"));
+        Gear("hazel_bell", c => c.Ball(8, 8, 4.5f, 4.5f, "d8b050").Rect(3, 11, 10, 2, "b88c30").Ellipse(8, 14, 1.4f, 1.2f, "6c4c20").Rect(7, 2, 2, 2, "8c6c30"));
+        Gear("pressed_sprig", c => c.Line(4, 13, 11, 3, "5c8c48").Ellipse(7, 7, 2.2f, 1.4f, "8cc470").Ellipse(10, 5, 2, 1.2f, "8cc470").Ellipse(5, 10, 2, 1.2f, "6ca050"));
+        Gear("finn_float", c => c.Ball(8, 8, 3.6f, 5, "f4ecd8").Rect(5, 4, 6, 4, "c8503c").Rect(7, 1, 2, 3, "8c8c9c").Rect(7, 13, 2, 2, "8c8c9c"));
+        Gear("lark_whistle", c => c.Rect(3, 6, 10, 4, "c8a068").Rect(3, 6, 10, 1, "e8c890").Rect(10, 5, 3, 1, "8c6c40").Ellipse(6, 8, 1, 1, "3c2c1c").Rect(13, 7, 1, 2, "d8b050"));
+        Gear("stray_collar", c => c.Ring(5, "b04830").Rect(7, 12, 2, 3, "d8b050").Px(8, 13, "fff0a0"));
+    }
+
+    private static void Variant(string name, string source, string tint, float strength, Action<Canvas, int, int, int> mark)
+    {
+        Canvas painted = Sprites.Single(sprite => sprite.Name == "enemy_" + source).Image;
+        Canvas copy = New(painted.W, painted.H);
+        Rgba toward = tint;
+
+        for (int y = 0; y < painted.H; y++)
+        {
+            for (int x = 0; x < painted.W; x++)
+            {
+                Rgba was = painted.Get(x, y);
+                copy.Px(x, y, was.A > 0 ? was.Mix(toward, strength) : was);
+            }
+        }
+
+        int width = painted.W / 2;
+        mark(copy, 0, width, painted.H);
+        mark(copy, width, width, painted.H);
+        Add("enemy_" + name, copy);
+    }
+
+    private static void Armored(string name, string source, string tint)
+        => Variant(name, source, tint, 0.45f, (c, x, w, h) => c.Rect(x + (w / 2) - 3, (h / 2) - 1, 6, 2, "c8ccd8").Px(x + (w / 2) - 3, h / 2, "6c7488").Px(x + (w / 2) + 2, h / 2, "6c7488"));
+
+    private static void Swift(string name, string source, string tint)
+        => Variant(name, source, tint, 0.4f, (c, x, w, h) => c.Line(x, h / 2, x + 3, h / 2, "e8f0ff").Line(x, (h / 2) + 2, x + 2, (h / 2) + 2, "c8d8f0"));
+
+    private static void Volatile(string name, string source, string tint)
+        => Variant(name, source, tint, 0.4f, (c, x, w, h) => c.Rect(x + (w / 2) - 1, (h / 2) - 1, 2, 2, "fff0a0").Px(x + (w / 2) + 2, h / 2, "ffb840").Px(x + (w / 2) - 3, (h / 2) + 1, "ffb840"));
+
+    private static void Mending(string name, string source, string tint)
+        => Variant(name, source, tint, 0.4f, (c, x, w, h) => c.Rect(x + w - 4, 1, 3, 1, "a8f080").Rect(x + w - 3, 0, 1, 3, "a8f080"));
+
+    private static void Master(string name, string source, string tint)
+        => Variant(name, source, tint, 0.35f, (c, x, w, h) => c.Rect(x + (w / 2) - 4, 0, 8, 1, "f0d070").Px(x + (w / 2) - 4, 1, "f0d070").Px(x + (w / 2) - 1, 1, "f0d070").Px(x + (w / 2) + 2, 1, "f0d070").Px(x + (w / 2) + 3, 1, "f0d070"));
+
+    private static void Fixture(string name, Action<Canvas> draw)
+    {
+        Canvas c = New(16, 16);
+        draw(c);
+        Add($"fixture_{name}", c.Outline());
+    }
+
+    private static void Gear(string name, Action<Canvas> draw)
+        => Drawn(name, draw);
+
+    private static Canvas Ring(this Canvas c, float radius, Rgba band)
+    {
+        for (int y = 0; y < 16; y++)
+        {
+            for (int x = 0; x < 16; x++)
+            {
+                float dx = x + 0.5f - 8;
+                float dy = (y + 0.5f - 9) / 0.9f;
+                float away = MathF.Sqrt((dx * dx) + (dy * dy));
+
+                if (away <= radius && away >= radius - 1.8f)
+                {
+                    c.Px(x, y, band);
+                }
+            }
+        }
+
+        return c;
+    }
+
+    private static void Lump(string name, string dark, string mid, string light)
+        => Drawn(name, c => c.Ball(8, 9, 5.5f, 4.5f, new Ramp(dark, mid, light)).Rect(5, 7, 2, 1, light).Px(10, 11, dark));
+
+    private static void Orb(string name, string dark, string mid, string light)
+        => Drawn(name, c => c.Ball(8, 8, 5, 5, new Ramp(dark, mid, light)).Rect(5, 5, 2, 2, light).Px(10, 10, dark));
+
+    private static void Wing(string name, string dark, string light)
+        => Drawn(name, c => c.Poly(dark, (2, 12), (5, 3), (9, 6), (13, 2), (13, 12)).Poly(light, (4, 11), (6, 5), (9, 8), (12, 4), (12, 11)).Line(3, 12, 12, 4, dark));
+
+    private static void Plate(string name, string dark, string mid, string light)
+        => Drawn(name, c => c.Rect(3, 4, 10, 9, dark).Rect(4, 5, 8, 7, mid).Rect(4, 5, 8, 1, light).Px(5, 7, light).Px(10, 7, light).Px(5, 10, light).Px(10, 10, light));
+
+    private static void Bar(string name, string dark, string mid, string light)
+        => Drawn(name, c => c.Poly(mid, (2, 12), (5, 5), (13, 5), (14, 12)).Rect(2, 12, 12, 1, dark).Rect(5, 5, 8, 1, light).Rect(4, 8, 8, 1, dark).Px(6, 6, "ffffff"));
+
+    private static void Cloth(string name, string dark, string mid, string light)
+        => Drawn(name, c => c.Rect(3, 4, 10, 9, mid).Rect(3, 4, 10, 1, light).Rect(3, 12, 10, 1, dark).Rect(5, 4, 1, 9, dark).Rect(9, 4, 1, 9, dark).Rect(3, 8, 10, 1, dark));
+
+    private static void Boot(Canvas c, string dark, string mid, string trim)
+        => c.Rect(5, 2, 5, 9, mid).Rect(5, 2, 5, 1, trim).Rect(4, 10, 9, 4, mid).Rect(4, 13, 9, 1, dark).Rect(5, 2, 1, 9, dark).Px(11, 11, trim);
+
+    private static void Vest(Canvas c, string dark, string mid, string trim)
+        => c.Rect(3, 3, 10, 11, mid).Rect(5, 3, 2, 2, trim).Rect(9, 3, 2, 2, trim).Rect(3, 3, 1, 11, dark).Rect(12, 3, 1, 11, dark).Rect(7, 5, 2, 9, dark).Rect(4, 7, 3, 1, trim).Rect(9, 7, 3, 1, trim).Rect(3, 13, 10, 1, dark);
 }

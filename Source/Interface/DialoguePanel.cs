@@ -271,6 +271,11 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                     Deed(words, () => send(new PlayerCommand { Kind = CommandKind.Personal, Text = talk.Villager }));
                 }
 
+                if (services.Errands.Chapter(services.Catalog, self, talk.Villager, state.Minutes) is { } chapter)
+                {
+                    Deed(chapter.Title, () => send(new PlayerCommand { Kind = CommandKind.Arc, Text = talk.Villager }));
+                }
+
                 if (services.Neighbors.Open(services.Catalog, self, talk.Villager, state.World.Day) is { } kindness)
                 {
                     Deed($"Ask a kindness: {kindness.Title}", () => send(new PlayerCommand { Kind = CommandKind.Kindness, Text = talk.Villager }));
@@ -292,7 +297,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                     Deed(done.Title, () => send(new PlayerCommand { Kind = CommandKind.Tell, Text = done.Id }));
                 }
 
-                if (services.Catalog.Villager(talk.Villager)!.Stock.Count > 0)
+                if (services.Catalog.Shelf(state.World, services.Catalog.Villager(talk.Villager)!).Count > 0)
                 {
                     Deed("Browse wares", () => Shop?.Invoke(talk.Villager));
                 }

@@ -47,7 +47,7 @@ internal interface IWards
 }
 
 /// <inheritdoc />
-internal sealed class Wards : IWards
+internal sealed class Wards(ICatalog catalog) : IWards
 {
     private readonly float[] strains = [1f, 0.6f, 0.25f, 0f];
     private readonly float[] wears = [1f, 0.5f, 0.25f, 0f];
@@ -79,7 +79,8 @@ internal sealed class Wards : IWards
         }
 
         float harshness = map.IsMine && map.FloorNumber >= 40 ? 2f : map is "cinder" or "glacier" ? 1.5f : 1f;
-        return harshness * strains[player.Potency(BuffOf(hazard), minutes)] * (player.Perks.Contains("deepwalker") ? 0.75f : 1f);
+        float eased = hazard == "dark" ? (100 - catalog.Worn(player, GearEffect.DarkEase)) / 100f : 1f;
+        return harshness * strains[player.Potency(BuffOf(hazard), minutes)] * (player.Perks.Contains("deepwalker") ? 0.75f : 1f) * eased;
     }
 
     /// <inheritdoc />
@@ -97,5 +98,5 @@ internal sealed class Wards : IWards
     public int Bane(PlayerState player, string element, float minutes)
         => element.Length == 0 ? 100
             : player.Ring == RingOf(element) ? 100
-            : banes[player.Potency(BuffOf(element), minutes)];
+            : Math.Max(60, banes[player.Potency(BuffOf(element), minutes)] - catalog.Worn(player, GearEffect.Bane));
 }

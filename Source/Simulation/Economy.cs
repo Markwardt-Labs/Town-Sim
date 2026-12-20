@@ -182,12 +182,17 @@ internal sealed class Economy(ISkills skills) : IEconomy
             return context.State.World.Cleared.Contains("dunegate") ? context.Catalog.Caravan : null;
         }
 
+        if (seller == "hermit")
+        {
+            return context.Catalog.HermitWares;
+        }
+
         if (seller == "sea_merchant")
         {
             return context.State.Maps.ContainsKey("sea") ? context.Catalog.SeaWares : null;
         }
 
-        return context.Catalog.Villager(seller) is { } info && context.State.Villagers[seller].Arrived ? info.Stock : null;
+        return context.Catalog.Villager(seller) is { } info && context.State.Villagers[seller].Arrived ? context.Catalog.Shelf(context.State.World, info) : null;
     }
 
     // The merchant carries one of each thing, so what one farmer buys is gone for the others.

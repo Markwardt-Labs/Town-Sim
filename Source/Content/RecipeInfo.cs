@@ -31,12 +31,12 @@ internal static class RecipeInfoExtensions
         /// <param name="state">The game.</param>
         /// <returns>True when it may be made.</returns>
         public bool Taught(GameState state)
-            => recipe.Teacher is null || state.Villagers[recipe.Teacher] is { Arrived: true } teacher && teacher.HomeTier >= recipe.Home;
+            => recipe.Teacher is null || state.World.Taught.Contains(recipe.Output) || state.Villagers[recipe.Teacher] is { Arrived: true } teacher && teacher.HomeTier >= recipe.Home;
 
         /// <summary>Tells whether the settlement has been shown how to make it, which every player then knows: it has no teacher, or the teacher has taught it, in an event, at the home level it asks for.</summary>
         /// <param name="state">The game.</param>
         /// <returns>True when it is known.</returns>
         public bool KnownBy(GameState state)
-            => recipe.Teacher is null || state.World.Lessons.GetValueOrDefault(recipe.Teacher) > recipe.Home;
+            => recipe.Teacher is null || state.World.Taught.Contains(recipe.Output) || state.World.Lessons.GetValueOrDefault(recipe.Teacher) > recipe.Home;
     }
 }

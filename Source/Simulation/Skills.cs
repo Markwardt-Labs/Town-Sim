@@ -95,7 +95,7 @@ internal sealed class Skills : ISkills
     {
         HashSet<string> boons = context.State.World.Boons;
         WorldFacts world = context.State.World;
-        player.Stride = context.Catalog.Lore(world, BookEffect.Stride) / 10f;
+        player.Stride = (context.Catalog.Lore(world, BookEffect.Stride) + context.Catalog.Worn(player, GearEffect.Stride)) / 10f;
         int health = 100 + context.Catalog.Lore(world, BookEffect.Health) + (player.Level(SkillKind.Combat) * 5) + (player.Perks.Contains("guardian") ? 30 : 0) + (boons.Contains("heart") ? 30 : 0) + (player.Petals.Count * 5);
         int fullness = 1000 + context.Catalog.Lore(world, BookEffect.Larder) + (boons.Contains("sun") ? 120 : 0) + (player.Petals.Count * 50);
 

@@ -266,6 +266,9 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets the day a fairy ring last rewarded them for dancing with another farmer.</summary>
     public int RingShared { get; set; }
 
+    /// <summary>Gets or sets how many scenes of each villager's personal story they have seen, by villager.</summary>
+    public Dictionary<string, int> Arcs { get; set; } = [];
+
     /// <summary>Gets or sets the villagers whose errands they have run.</summary>
     public HashSet<string> Errands { get; set; } = [];
 

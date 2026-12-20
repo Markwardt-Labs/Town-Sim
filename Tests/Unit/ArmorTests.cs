@@ -70,7 +70,7 @@ internal sealed class ArmorTests(Node testScene) : TestClass(testScene)
     public void IslandGoodsCanBeHad()
     {
         ICatalog catalog = game.Services.Catalog;
-        IEnumerable<ItemInfo> armor = catalog.Items.Values.Where(item => item.Kind == ItemKind.Armor);
+        IEnumerable<ItemInfo> armor = catalog.Items.Values.Where(item => item.Kind == ItemKind.Armor && !catalog.Gear.ContainsKey(item.Id));
         armor.Count().ShouldBe(6);
         armor.Select(item => item.Id).Except(catalog.Recipes.Where(recipe => recipe.Teacher == "bram").Select(recipe => recipe.Output)).ShouldBeEmpty();
 

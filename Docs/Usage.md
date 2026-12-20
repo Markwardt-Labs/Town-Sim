@@ -565,6 +565,22 @@ Bombs (made from Bram's recipe, or bought from him) are set down by using one on
 
 Monsters never enter the settlement or go for a farmer standing in it, so nothing follows one home; only the pumpkin spirits of Spirit Night are let in.
 
+## Stories
+
+Every villager has a story of three scenes. From a talk with them, a title appears among the choices once the friendship is there and, for some, the hour or the place is right (dawn, midday, afternoon, dusk or night; a few are told in the villager's own house at night). A scene plays like any other: a gesture answers each question, a warm one warms, and each answer carries a small consequence: friendship, a nudge to a skill, a keepsake, a page of lore, a ware that villager then sells, or a recipe taught early. The consequences go to whoever was in the scene. The last scene closes the story, which counts toward the long goals; the journal's chronicle lists the lore found and the stories told. Nothing in a story is needed to progress.
+
+## Rooms of the deep floors
+
+About two days in five a floor of the mine, barrow or Undervault has a room, the same all day for everyone: a cluster of ore, a garden of glowcaps, a chest with sleeping guards (walking up to them wakes them), a gauntlet of traps, a patrolling pack of toughened beasts, a hermit's pack that sells a few wares, a lantern alcove that heals and fills a little (a couple of uses), a shrine that blesses or curses once, a keeper (a miner's ghost, a barrow scribe, an archivist) who tells a page of lore and leaves a little money once, or a carved stele with a line to read. The arrival message names what is on the floor. Floors 20 to 29, 30 to 39 and from 40 have rooms of heat, cold and dark.
+
+Toughened beasts carry one trait: armor turns aside a share of every sword or arrow blow (not bombs), swift ones run, volatile ones burst when they fall and hurt whoever stands close, and mending ones recover health once left alone for a moment. Three lesser masters (the Gravelback on mine floor 12, the Tomb Warden on barrow floor 6, the Furnace Sentinel on Undervault floor 5) lair for good, pay a purse and leave a crafting trophy, and return three days after a fall.
+
+## Meal gear and the long goals
+
+Rings, boots, armor and tackle made from the deep floors' drops: the spoon charm (hearty meals last half again as long), the thermos charm (the same for meals against heat, cold and dark), the cook's apron (the first effect of a meal a strength stronger), the ladle ring (meals fill more), the lunch pail (worn as tackle: eats the best meal in the pack when the stomach runs dry), the miner's lantern (tackle: the dark wears a third less), the wardkeeper's ring (wards hold harder), the duelist's ring (harder blows), the prospector's ring (extra ore), the scavenger's ring (more drops), trailblazer boots (faster), and tremor boots, slag boots, the plated vest, gilded cuirass and vault harness (monsters hurt less, the whole never more than sixty hundredths). Each is taught by a neighbor at a home level, or early by that neighbor's story.
+
+The long goals send a gift by post (a hat, a lamp, a clock, a hammock) beside a little money: stories heard, lore and carvings found, lanterns rested by, shrines that blessed, lesser masters felled, the Ward Walker ladder (three minutes in each of heat, cold and dark under a first, then second, then third strength ward) and the Almanac (ten harvests, catches, foraged things, beasts or sales in each of the four seasons).
+
 ## The deep mine
 
 Below floor 19 the ladder is shut until its shaft is cleared (see Obstacles), and from then on each stratum has its own beasts and ore. Floors 20 to 29 are the Ember Depths: lava pools on every floor, with embers, magma slimes, cinder bats, shades, cliff lynxes and steam newts. Floors 30 to 39 are the Rime Deeps, with pools of black water and frost wolves, shades, ghosts, magma slimes, icicle stags and mountain rams. From floor 40 is the Abyss, with shades, ghosts, salamanders, wisps, lantern eels, drowned sailors and rime wraiths. Beasts down here keep growing tougher with each floor. **Mythril ore** shows up in the seams, rarer in the Ember Depths and commoner with each stratum, and the chests below floor 20 hold it too. A magma slime or a salamander sometimes drops a **cinder core**.

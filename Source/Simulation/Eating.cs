@@ -16,6 +16,12 @@ internal interface IEating
     /// <param name="food">What is eaten.</param>
     /// <param name="generosity">How much of its usual fill and health it gives, in percent.</param>
     void Swallow(ISimContext context, PlayerState player, ItemInfo food, int generosity = 100);
+
+    /// <summary>Has a farmer with a lunch pail eat the first food in their pack the moment their stomach is empty.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The farmer.</param>
+    /// <returns>True when something was eaten.</returns>
+    bool Pack(ISimContext context, PlayerState player);
 }
 
 /// <inheritdoc />
@@ -28,7 +34,7 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
     /// <inheritdoc />
     public void Swallow(ISimContext context, PlayerState player, ItemInfo food, int generosity = 100)
     {
-        int percent = player.Relish(food, context.Catalog.Lore(context.State.World, BookEffect.Meals)) * generosity / 100;
+        int percent = (player.Relish(food, context.Catalog.Lore(context.State.World, BookEffect.Meals)) + context.Catalog.Worn(player, GearEffect.MealFill)) * generosity / 100;
         int hungry = player.Fullness;
         player.Fill(food.Fill * percent / 100);
         player.Health = Math.Min(player.MaxHealth, player.Health + (food.Health * percent / 100));
@@ -53,10 +59,15 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
 
         WorldFacts world = context.State.World;
 
-        foreach (MealBuff buff in food.Buffs)
+        int sharper = context.Catalog.Worn(player, GearEffect.MealPotency);
+
+        foreach ((MealBuff buff, int index) in food.Buffs.Select((buff, index) => (buff, index)))
         {
             bool ward = buff.Kind is BuffKind.Warmth or BuffKind.Coolness or BuffKind.Sight;
-            player.Feed(buff.Kind, buff.Potency, ward && player.Perks.Contains("hearthkeeper") ? 1560 : lasts, context.State.Minutes);
+            float until = ward && player.Perks.Contains("hearthkeeper") ? 1560 : lasts;
+            int longer = buff.Kind == BuffKind.Hearty ? context.Catalog.Worn(player, GearEffect.HeartyLong) : ward ? context.Catalog.Worn(player, GearEffect.WardLong) : 0;
+            until = longer > 0 && until < 1560 ? Math.Min(1560, context.State.Minutes + ((until - context.State.Minutes) * (100 + longer) / 100)) : until;
+            player.Feed(buff.Kind, Math.Min(3, buff.Potency + (index == 0 ? sharper : 0)), until, context.State.Minutes);
             context.Toast(player.Id, buff.Kind.Feeling);
             string tally = "meal_" + buff.Kind.ToString().ToLowerInvariant();
 
@@ -87,5 +98,25 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
         {
             world.Count("starved_fed");
         }
+    }
+
+    /// <inheritdoc />
+    public bool Pack(ISimContext context, PlayerState player)
+    {
+        if (player.Fullness > 0 || player.Activity is PlayerActivity.Downed or PlayerActivity.Sleeping || context.Catalog.Worn(player, GearEffect.Pail) <= 0)
+        {
+            return false;
+        }
+
+        ItemInfo? food = player.Inventory.Where(stack => stack is not null).Select(stack => context.Catalog.Items[stack!.Item]).Where(item => item.Kind == ItemKind.Food && item.Fill > 0).OrderByDescending(item => item.Buffs.Count).ThenByDescending(item => item.Fill).FirstOrDefault();
+
+        if (food is null || !player.Inventory.Remove(food.Id, 1))
+        {
+            return false;
+        }
+
+        Swallow(context, player, food);
+        context.Toast(player.Id, "The lunch pail is opened.");
+        return true;
     }
 }

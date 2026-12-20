@@ -54,6 +54,20 @@ internal interface IErrands
     /// <param name="villager">The villager.</param>
     void Personal(ISimContext context, PlayerState player, string villager);
 
+    /// <summary>Finds the next scene of a villager's personal story that a player can have told now.</summary>
+    /// <param name="catalog">The content.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="villager">The villager.</param>
+    /// <param name="minutes">The minute of the day.</param>
+    /// <returns>The scene, or null when the story is told, they are not yet close enough, or the hour or the place does not suit it.</returns>
+    ArcScene? Chapter(ICatalog catalog, PlayerState player, string villager, float minutes);
+
+    /// <summary>Begins the next scene of a villager's personal story, for the player alone.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player, talking with the villager.</param>
+    /// <param name="villager">The villager.</param>
+    void Story(ISimContext context, PlayerState player, string villager);
+
     /// <summary>Hands over what an errand asked for.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The farmer.</param>
@@ -187,6 +201,34 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
         }
 
         cinema.Begin(context, player, new SceneRun { Play = $"{villager}_bond{bond.Level}", Kind = SceneKind.Bond, Villager = villager, Personal = true, Songs = songs });
+    }
+
+    /// <inheritdoc />
+    public ArcScene? Chapter(ICatalog catalog, PlayerState player, string villager, float minutes)
+        => catalog.Arcs.FirstOrDefault(arc => arc.Villager == villager) is { } story
+            && story.Scenes.ElementAtOrDefault(player.Arcs.GetValueOrDefault(villager)) is { } next
+            && (player.Relationships.GetValueOrDefault(villager)?.Hearts ?? 0) >= next.Hearts
+            && (next.Window is not { } window || window.Holds(minutes))
+            && (next.Map is null || next.Map == player.Map)
+                ? next
+                : null;
+
+    /// <inheritdoc />
+    public void Story(ISimContext context, PlayerState player, string villager)
+    {
+        if (!context.State.Villagers.TryGetValue(villager, out VillagerState? neighbor) || !neighbor.Arrived || player.Conversation is not { Staged: false } talk || talk.Villager != villager
+            || Chapter(context.Catalog, player, villager, context.State.Minutes) is not { } scene)
+        {
+            return;
+        }
+
+        if (context.State.Scene is not null)
+        {
+            context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} is busy.");
+            return;
+        }
+
+        cinema.Begin(context, player, new SceneRun { Play = scene.Id, Kind = SceneKind.Arc, Villager = villager, Task = scene.Id, Personal = true });
     }
 
     /// <inheritdoc />

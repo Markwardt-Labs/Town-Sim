@@ -698,7 +698,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         StringBuilder now = new($"{Page}|{villager}|{picked}|{made}|{world.Money}|{world.Day}|{world.Tier}|{world.HomeTier}|{world.Projects.Count}|{world.Cleared.Count}|{world.Tasks.Count}{world.Brought.Values.Sum(brought => brought.Values.Sum())}|{world.Mission}|{self.Seen.Count}|{string.Join(',', world.Sites.Select(site => site.Key + site.Value.Gold + site.Value.Delivered.Values.Sum()))}|");
         now.AppendJoin(',', self.Inventory.Select(slot => slot is null ? "" : slot.Item + slot.Count));
         now.Append('|').AppendJoin(',', state.Villagers.Values.Select(other => $"{other.Arrived}{other.Mood}{self.Relationships.GetValueOrDefault(other.Id)?.Points}{self.Relationships.GetValueOrDefault(other.Id)?.Level}{self.Relationships.GetValueOrDefault(other.Id)?.Task?.Item}{other.HomeTier}{other.Neglect}{other.FedDay}{state.World.Lessons.GetValueOrDefault(other.Id)}{(other.Following is null ? other.Doing(state.Minutes)?.Start : null)}"));
-        now.Append('|').Append($"{Page is MenuPage.Pause or MenuPage.Journal && Pad}|{world.Collection.Count}|{world.Total("hay")}|{self.Ring}|{world.Achievements.Count}|");
+        now.Append('|').Append($"{Page is MenuPage.Pause or MenuPage.Journal && Pad}|{world.Collection.Count}|{world.Total("hay")}|{self.Ring}|{world.Achievements.Count}|{world.Lore.Count}|{world.Told.Count}|");
         now.AppendJoin(',', state.Animals.Select(animal => $"{animal.Id}:{animal.Affection}{animal.Fed}{animal.Name}{animal.Expecting}{animal.IsYoung(state.World.Day)}")).Append('|');
         now.AppendJoin(',', state.Pets.Select(pet => $"{pet.Id}:{pet.Affection}{pet.Name}")).Append('|');
         now.AppendJoin(',', world.Wares.Select(ware => ware.Item)).Append('|');
@@ -1128,7 +1128,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             if (info.Kind == ItemKind.Tackle)
             {
-                Note(text, $"On the line, {Knack(info.Id)}.", 7, null, 240);
+                Note(text, $"{(services.Catalog.Gear.ContainsKey(info.Id) ? "Carried" : "On the line")}, {Knack(info.Id)}.", 7, null, 240);
             }
 
             if (info.Kind == ItemKind.Boots)
@@ -1239,7 +1239,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (self.Tackle is { } tackle)
         {
-            HBoxContainer fitted = Entry(page, "item_" + tackle, $"On your line, the {services.Catalog.Items[tackle].Name.ToLowerInvariant()}: {Knack(tackle)}.");
+            HBoxContainer fitted = Entry(page, "item_" + tackle, $"{(services.Catalog.Gear.ContainsKey(tackle) ? "Carrying" : "On your line")}, the {services.Catalog.Items[tackle].Name.ToLowerInvariant()}: {Knack(tackle)}.");
             fitted.AddChild(services.Ui.Button("Take off", () => send(new PlayerCommand { Kind = CommandKind.Equip, Number = -3 })));
         }
 
@@ -1421,6 +1421,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (world.Pages > 0)
         {
             Founders(page, state);
+        }
+
+        if (world.Lore.Any(id => services.Catalog.Chronicle.Any(entry => entry.Id == id)) || world.Told.Count > 0)
+        {
+            Chronicle(page, state);
         }
 
         if (world.Bottles > 0)
@@ -1990,6 +1995,17 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
+    private void Chronicle(VBoxContainer page, GameState state)
+    {
+        List<LoreInfo> found = [.. services.Catalog.Chronicle.Where(entry => state.World.Lore.Contains(entry.Id))];
+        Note(page, $"Chronicle {found.Count}/{services.Catalog.Chronicle.Count}, stories told {state.World.Told.Count}/{services.Catalog.Arcs.Count}", 8, services.Ui.Heading);
+
+        foreach (LoreInfo entry in found)
+        {
+            Entry(page, "item_journal_page", $"{entry.Title}, from {entry.Source}: {entry.Text}");
+        }
+    }
+
     private void Founders(VBoxContainer page, GameState state)
     {
         Note(page, $"Founders' journal {state.World.Pages}/{services.Catalog.Pages.Count}", 8, services.Ui.Heading);
@@ -2295,7 +2311,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     }
 
     private string Boon(string ring)
-        => ring switch
+        => services.Catalog.Gear.TryGetValue(ring, out GearInfo? gear) ? gear.Telling : ring switch
         {
             "ruby_ring" => "your weapons hit harder",
             "ember_ring" => "the heat of the cinder isles and the Ember Depths cannot touch you",
@@ -2313,7 +2329,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         };
 
     private string Tread(string boots)
-        => boots switch
+        => services.Catalog.Gear.TryGetValue(boots, out GearInfo? gear) ? gear.Telling : boots switch
         {
             "springheel_boots" or "gel_boots" => "you walk faster and are hurt a little less",
             "linen_boots" => "you walk faster and are hurt a fifth less",
@@ -2329,7 +2345,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         };
 
     private string Plate(string armor)
-        => armor switch
+        => services.Catalog.Gear.TryGetValue(armor, out GearInfo? gear) ? gear.Telling : armor switch
         {
             "buccaneer_coat" => "monsters and bombs hurt you a sixth less",
             "crocskin_vest" => "monsters and bombs hurt you a fifth less",
@@ -2340,7 +2356,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         };
 
     private string Knack(string tackle)
-        => tackle switch
+        => services.Catalog.Gear.TryGetValue(tackle, out GearInfo? gear) ? gear.Telling : tackle switch
         {
             "spinner" => "fish bite sooner",
             "cork_bobber" => "fish fight less",
@@ -2770,7 +2786,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "merchant" => state.World.Wares,
             "caravan" => services.Catalog.Caravan,
             "sea_merchant" => services.Catalog.SeaWares,
-            _ => services.Catalog.Villager(villager)!.Stock.Where(offer => offer.Tier <= state.World.Tier),
+            "hermit" => services.Catalog.HermitWares,
+            _ => services.Catalog.Shelf(state.World, services.Catalog.Villager(villager)!).Where(offer => offer.Tier <= state.World.Tier),
         };
 
         if (villager == "merchant" && state.World.Wares.Count == 0)

@@ -80,4 +80,7 @@ internal enum ObjectKind
 
     /// <summary>The box outside a neighbor's home where their daily meal is left; the item is the box and the text the neighbor.</summary>
     Supplies,
+
+    /// <summary>A fixed thing of a dungeon floor, such as a stele, a shrine or a hermit's pack, named by its item and read or used by interacting.</summary>
+    Fixture,
 }

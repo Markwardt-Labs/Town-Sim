@@ -11,12 +11,12 @@ internal sealed class TestServices
         Library = new Library(Skills);
         Pastimes = new Pastimes(Social);
         Machines = new Machines(Library);
-        Wards = new Wards();
+        Wards = new Wards(Catalog);
         Combat = new Combat(Library, Movement, Skills, new EnemyMoves(Movement), Wards);
         Quarry = new Quarry(Skills, Library);
         Bombs = new Bombs(Quarry, Combat, Pastimes);
         Merchant = new Merchant(Pastimes);
-        Cinema = new Cinema(Movement);
+        Cinema = new Cinema(Movement, Skills);
         Settlement = new Settlement(Generator, Cinema);
         Economy = new Economy(Skills);
         Ranch = new Ranch(Movement, Skills, Library, Generator);
@@ -63,14 +63,15 @@ internal sealed class TestServices
         Boating = new Boating(Movement);
         Wonders = new Wonders(Pathfinder);
         Landing = new Landing();
-        Happenings = new Happenings(Combat, Landing);
+        FloorEvents = new FloorEvents(Combat, Landing, Wards);
+        Happenings = new Happenings(Combat, Landing, FloorEvents);
         Easels = new Easels(Social);
         HideAndSeek = new HideAndSeek(Social);
         Post = new Post(Social);
         Inventions = new Inventions(Settlement, Social);
         Balloons = new Balloons();
         Skyward = new Skyward();
-        Exposure = new Exposure(Movement, Wards);
+        Exposure = new Exposure(Movement, Wards, Eating);
         Sea = new Sea(Combat);
         Residents = new Residents();
         Fleet = new Fleet(Settlement);
@@ -97,6 +98,9 @@ internal sealed class TestServices
         Wire = new Wire(Json);
         Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Sewing, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals, Recital, Roasting, Tabletop, Boating, Wonders, Easels, HideAndSeek, Post, Pastimes, Inventions, Skyward, Motors, Balloons, Islands, Exposure, Fleet, Residents);
     }
+
+    /// <summary>Gets the rooms of the dungeon floors.</summary>
+    public FloorEvents FloorEvents { get; }
 
     /// <summary>Gets where what turns up out of doors is put.</summary>
     public Landing Landing { get; }

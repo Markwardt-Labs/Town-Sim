@@ -20,4 +20,7 @@ internal sealed record AchievementInfo
 
     /// <summary>Gets the money paid.</summary>
     public required int Reward { get; init; }
+
+    /// <summary>Gets what is sent to the world in a letter when the goal is met, a cosmetic or a utility piece, or nothing.</summary>
+    public string? Gift { get; init; }
 }

@@ -654,6 +654,9 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Urn:
                 combat.Smash(context, player, map, target);
                 break;
+            case ObjectKind.Fixture:
+                happenings.Fixture(context, player, map, target, found);
+                break;
             default:
                 // A pet or a friend standing on a path or beside a lamp is still there to be reached.
                 if (!Share(context, player, target) && !Greet(context, player, along))
@@ -796,7 +799,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             }
 
             string within = context.State.Enemies.Any(enemy => enemy.Map == map && enemy.Kind == "barrow_king") ? ": the Barrow King stirs" : "";
-            context.Toast(player.Id, $"Barrow floor {floor}{within}");
+            context.Toast(player.Id, $"Barrow floor {floor}{within}{happenings.Sight(context, context.State.Maps[map])}");
         }
         else if (map.IsVault)
         {
@@ -810,7 +813,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             string sight = context.State.Enemies.Any(enemy => enemy.Map == map && enemy.Kind == "brass_colossus") ? ": something vast is walking"
                 : context.Catalog.Studies.Any(study => study.Floor == floor && !context.State.World.Studies.Contains(study.Id)) ? ": an old machine stands here, waiting to be sketched"
                 : "";
-            context.Toast(player.Id, $"Undervault floor {floor}{sight}");
+            context.Toast(player.Id, $"Undervault floor {floor}{sight}{happenings.Sight(context, context.State.Maps[map])}");
         }
         else if (map.IsMine)
         {
@@ -832,7 +835,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 _ when context.Catalog.Depths.LastOrDefault(depth => floor >= depth.From) is { } stratum => $": {stratum.Name}, {stratum.Sight}",
                 _ => "",
             };
-            context.Toast(player.Id, $"Mine floor {floor}{sight}");
+            context.Toast(player.Id, $"Mine floor {floor}{sight}{happenings.Sight(context, context.State.Maps[map])}");
         }
         else if (map == "sea")
         {
@@ -1581,7 +1584,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     private void Fight(ISimContext context, PlayerState player, string weapon, int tier)
     {
         int might = player.ActiveBrew(context.State.Minutes) == BrewKind.Ogre ? 12 : player.Might(context.State.Minutes);
-        int ring = player.Ring == "ruby_ring" ? 5 : 0;
+        int ring = (player.Ring == "ruby_ring" ? 5 : 0) + context.Catalog.Worn(player, GearEffect.Might);
         int perk = player.Perks.Contains("fighter") ? 6 : 0;
         int skill = player.Level(SkillKind.Combat) + might + ring + perk;
 

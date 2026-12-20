@@ -7,10 +7,24 @@ internal interface IHappenings
     /// <param name="context">The game.</param>
     void NewDay(ISimContext context);
 
-    /// <summary>Lays the day's condition over an underground floor as it is made: extra ore or enemies on the floors it touches.</summary>
+    /// <summary>Lays the day's condition over an underground floor as it is made, and the floor's own room and lesser master: extra ore or enemies on the floors it touches.</summary>
     /// <param name="context">The game.</param>
     /// <param name="floor">The new floor.</param>
     void Delve(ISimContext context, MapState floor);
+
+    /// <summary>Uses a fixture standing on a dungeon floor.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="map">The floor.</param>
+    /// <param name="target">The tile of the fixture.</param>
+    /// <param name="fixture">The fixture.</param>
+    void Fixture(ISimContext context, PlayerState player, MapState map, Cell target, MapObject fixture);
+
+    /// <summary>Tells what is special about a dungeon floor today, if anything.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="floor">The floor.</param>
+    /// <returns>A few words on what is to be seen, or an empty string.</returns>
+    string Sight(ISimContext context, MapState floor);
 
     /// <summary>Lets what belongs to an hour of the day happen as the clock passes the minute today's dice give it.</summary>
     /// <param name="context">The game.</param>
@@ -37,7 +51,7 @@ internal interface IHappenings
 }
 
 /// <inheritdoc />
-internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
+internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents floors) : IHappenings
 {
     private readonly int chance = 55;
     private readonly int another = 20;
@@ -78,8 +92,17 @@ internal sealed class Happenings(ICombat combat, ILanding landing) : IHappenings
     }
 
     /// <inheritdoc />
+    public string Sight(ISimContext context, MapState floor)
+        => floors.Rolled(context, floor) is { } found ? $". {char.ToUpperInvariant(found.Sight[0])}{found.Sight[1..]}" : "";
+
+    /// <inheritdoc />
+    public void Fixture(ISimContext context, PlayerState player, MapState map, Cell target, MapObject fixture)
+        => floors.Use(context, player, map, target, fixture);
+
+    /// <inheritdoc />
     public void Delve(ISimContext context, MapState floor)
     {
+        floors.Decorate(context, floor);
         string kind = floor.Id.IsMine ? "mine" : floor.Id.IsBarrow ? "barrow" : "vault";
 
         if (context.Catalog.Delves.FirstOrDefault(found => found.Id == context.State.World.Delve && found.Floors == kind) is not { } delve)

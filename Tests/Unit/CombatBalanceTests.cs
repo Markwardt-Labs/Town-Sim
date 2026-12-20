@@ -170,7 +170,7 @@ internal sealed class CombatBalanceTests(Node testScene) : TestClass(testScene)
             game.World.Day = day;
             game.Services.Actions.Map(game.Context, "mine" + floor);
 
-            foreach (EnemyState enemy in game.State.Enemies.Where(enemy => enemy.Map == "mine" + floor && enemy.Kind != "wyrm" && game.Services.Catalog.Bosses.All(boss => boss.Kind != enemy.Kind)))
+            foreach (EnemyState enemy in game.State.Enemies.Where(enemy => enemy.Map == "mine" + floor && enemy.Kind != "wyrm" && game.Services.Catalog.Bosses.All(boss => boss.Kind != enemy.Kind) && game.Services.Catalog.MiniBosses.All(boss => boss.Kind != enemy.Kind)))
             {
                 found.Add(enemy.Health * game.Services.Catalog.Enemies[enemy.Kind].Damage * (100 + enemy.Fierce) / 100f);
             }

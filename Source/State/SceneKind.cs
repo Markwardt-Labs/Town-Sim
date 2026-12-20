@@ -11,4 +11,7 @@ internal enum SceneKind
 
     /// <summary>A step in a villager coming to know one player, told to that player alone.</summary>
     Bond,
+
+    /// <summary>A scene of a villager's personal story, told to one player alone, whose answers carry small consequences.</summary>
+    Arc,
 }

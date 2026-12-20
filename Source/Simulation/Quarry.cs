@@ -44,7 +44,8 @@ internal sealed class Quarry(ISkills skills, ILibrary library) : IQuarry
                 + (player?.ActiveBrew(context.State.Minutes) == BrewKind.Fortune ? 1 : 0)
                 + (player?.Perks.Contains("miner") == true ? 1 : 0) + (context.State.World.Boons.Contains("delver") ? 1 : 0)
                 + (guided ? 1 : 0) + gleam + (context.State.World.Works.Contains("drill") ? 1 : 0)
-                + (player?.Perks.Contains("hoardkeeper") == true && context.Random.Next(4) == 0 ? 1 : 0);
+                + (player?.Perks.Contains("hoardkeeper") == true && context.Random.Next(4) == 0 ? 1 : 0)
+                + (player is not null && context.Random.Next(100) < context.Catalog.Worn(player, GearEffect.OreLuck) ? 1 : 0);
             if (rock.Item == "ore_cogs")
             {
                 // Whole parts come out of it, so skill gets no more than one extra, and now and then a spring is still coiled inside.

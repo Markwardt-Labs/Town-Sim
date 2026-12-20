@@ -79,7 +79,7 @@ internal sealed class MineThemeTests(Node testScene) : TestClass(testScene)
 
             game.Services.Actions.Travel(game.Context, player, $"mine{floor}", null);
 
-            game.Messages.ShouldContain($"Mine floor {floor}{words}");
+            game.Messages.ShouldContain(message => message.StartsWith($"Mine floor {floor}{words}", StringComparison.Ordinal));
         }
     }
 
@@ -121,7 +121,7 @@ internal sealed class MineThemeTests(Node testScene) : TestClass(testScene)
                 game.State.Enemies.Clear();
                 MapState mine = game.Services.Actions.Map(game.Context, $"mine{floor}");
 
-                if (mine.Theme != "infested")
+                if (mine.Theme != "infested" || floor == 12 || game.Services.FloorEvents.Rolled(game.Context, mine) is not null)
                 {
                     continue;
                 }

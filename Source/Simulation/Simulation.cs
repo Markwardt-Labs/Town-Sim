@@ -702,6 +702,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Personal:
                 errands.Personal(context, actor, command.Text);
                 break;
+            case CommandKind.Arc:
+                errands.Story(context, actor, command.Text);
+                break;
             case CommandKind.ChoosePerk:
                 skills.Choose(context, actor, command.Text);
                 break;
@@ -938,7 +941,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
     // A command comes off the network, so what belongs to a screen is heeded only from whoever the host showed it to. It is not asked how near they are now, as keepers walk off while the screen is up.
     private bool Admitted(PlayerState actor, PlayerCommand command)
-        => !(actor.Visiting is { } host && context.State.Villagers.TryGetValue(host, out VillagerState? keeper) && keeper.Unhappy && command.Kind is CommandKind.Buy or CommandKind.Sell or CommandKind.Upgrade or CommandKind.Enchant or CommandKind.BuyAnimal or CommandKind.AdoptPet or CommandKind.Christen or CommandKind.Donate or CommandKind.Supper or CommandKind.Expedition or CommandKind.Errand or CommandKind.Personal or CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo or CommandKind.Commission)
+        => !(actor.Visiting is { } host && context.State.Villagers.TryGetValue(host, out VillagerState? keeper) && keeper.Unhappy && command.Kind is CommandKind.Buy or CommandKind.Sell or CommandKind.Upgrade or CommandKind.Enchant or CommandKind.BuyAnimal or CommandKind.AdoptPet or CommandKind.Christen or CommandKind.Donate or CommandKind.Supper or CommandKind.Expedition or CommandKind.Errand or CommandKind.Personal or CommandKind.Arc or CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo or CommandKind.Commission)
         && command.Kind switch
         {
             CommandKind.Buy => actor.Visiting == command.Target,
@@ -953,7 +956,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Donate => actor.Visiting == "cassius",
             CommandKind.Supper => actor.Visiting == "juniper",
             CommandKind.Expedition => actor.Visiting == "samira",
-            CommandKind.Errand or CommandKind.Personal => actor.Visiting == command.Text,
+            CommandKind.Errand or CommandKind.Personal or CommandKind.Arc => actor.Visiting == command.Text,
             CommandKind.Build => actor.Visiting == "site",
             CommandKind.Deposit => actor.Visiting == "site",
             CommandKind.Plan => command.Text.Length == 0 || (actor.Visiting == "site" && command.Text.StartsWith("move:", StringComparison.Ordinal)) || (command.Text.StartsWith("tent_", StringComparison.Ordinal) ? actor.Visiting == "board" : actor.Visiting == "rowan"),
@@ -1212,6 +1215,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         {
             actor.Tackle = item;
         }
+
+        skills.Refit(context, actor);
     }
 
     // Takes in which way a player is holding, whatever they are doing.

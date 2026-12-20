@@ -33,11 +33,17 @@ internal sealed class EnemyState : IPlaced
     /// <summary>Gets or sets whether it is a champion: bigger of health and blow than its kind, and worth more.</summary>
     public bool Champion { get; set; }
 
+    /// <summary>Gets or sets the health it has mended that is less than a whole point so far.</summary>
+    public float Mended { get; set; }
+
     /// <summary>Gets or sets the seconds it is still flinching.</summary>
     public float Hurt { get; set; }
 
     /// <summary>Gets or sets the seconds it is still asleep, neither moving nor hurting anyone.</summary>
     public float Dozing { get; set; }
+
+    /// <summary>The dozing time of a guard asleep beside what it keeps, which wakes at a blow or at someone coming close.</summary>
+    public static readonly float Guarding = 20000;
 
     /// <summary>Gets a value indicating whether it is lying in wait, looking like something else.</summary>
     [JsonIgnore]

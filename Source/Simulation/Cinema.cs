@@ -37,7 +37,7 @@ internal interface ICinema
 }
 
 /// <inheritdoc />
-internal sealed class Cinema(IMovement movement) : ICinema
+internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
 {
     private readonly Dictionary<string, (float X, float Y)> goals = [];
     private readonly Dictionary<string, float> stuck = [];
@@ -164,6 +164,11 @@ internal sealed class Cinema(IMovement movement) : ICinema
         if (beat.Options[index].Warm)
         {
             run.Warm++;
+        }
+
+        if (beat.Options[index].Outcome is { Length: > 0 } outcome)
+        {
+            run.Outcomes.Add(outcome);
         }
 
         run.Branch = index;
@@ -439,11 +444,76 @@ internal sealed class Cinema(IMovement movement) : ICinema
                 }
 
                 break;
+            case SceneKind.Arc:
+                if (here.Count > 0)
+                {
+                    Conclude(context, run, here[0]);
+                }
+
+                break;
         }
 
         Release(context, run, here);
         context.Effect("heart", teller.Map, teller.X, teller.Y - 1.4f);
         context.Sound("gift", teller.Map, teller.X, teller.Y);
+    }
+
+    // The scene of a story is marked seen, and what the answers given earned is handed over, all to the one player it was told to.
+    private void Conclude(ISimContext context, SceneRun run, PlayerState player)
+    {
+        WorldFacts world = context.State.World;
+        ArcInfo? arc = context.Catalog.Arcs.FirstOrDefault(known => known.Villager == run.Villager);
+        int index = arc?.Scenes.ToList().FindIndex(scene => scene.Id == run.Task) ?? -1;
+
+        if (arc is null || index < 0)
+        {
+            return;
+        }
+
+        Relationship bond = player.Relationship(run.Villager);
+        bond.Points = Math.Clamp(bond.Points + (40 * run.Warm), 0, 2500);
+        player.Arcs[run.Villager] = Math.Max(player.Arcs.GetValueOrDefault(run.Villager), index + 1);
+        world.Count("arc_scenes");
+
+        foreach (string outcome in run.Outcomes)
+        {
+            Reward(context, player, arc, outcome);
+        }
+
+        if (index == arc.Scenes.Count - 1 && world.Told.Add(run.Villager))
+        {
+            world.Count("arcs_told");
+        }
+    }
+
+    private void Reward(ISimContext context, PlayerState player, ArcInfo arc, string outcome)
+    {
+        string[] parts = outcome.Split(':');
+        WorldFacts world = context.State.World;
+
+        switch (parts[0])
+        {
+            case "item":
+                context.Give(player, parts[1], parts.Length > 2 ? int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture) : 1);
+                break;
+            case "points":
+                Relationship bond = player.Relationship(arc.Villager);
+                bond.Points = Math.Clamp(bond.Points + int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture), 0, 2500);
+                break;
+            case "skill":
+                skills.Practice(context, player, Enum.Parse<SkillKind>(parts[1], true), int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture));
+                break;
+            case "lore" when world.Lore.Add(parts[1]):
+                world.Count("lore");
+                context.Events.Add(new SimEvent { Kind = SimEventKind.Learned, Player = player.Id, Text = "Lore Found" });
+                break;
+            case "recipe" when world.Taught.Add(parts[1]):
+                context.Events.Add(new SimEvent { Kind = SimEventKind.Learned, Player = player.Id, Text = "Recipe Learned" });
+                break;
+            case "stock" when world.Stocked.Add($"{arc.Villager}:{parts[1]}"):
+                context.Events.Add(new SimEvent { Kind = SimEventKind.Learned, Player = player.Id, Text = "Ware Stocked" });
+                break;
+        }
     }
 
     private void Release(ISimContext context, SceneRun run, List<PlayerState> here)

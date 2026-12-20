@@ -130,6 +130,21 @@ internal sealed class Provisions : IProvisions
         ["star_shard"] = [],
         ["cloud_amber"] = [],
         ["painted_egg"] = [],
+        ["plate_scrap"] = ["mine"],
+        ["razor_wing"] = ["mine"],
+        ["powder_gel"] = ["mine"],
+        ["lichen_silk"] = ["mine"],
+        ["slag_plate"] = ["mine20"],
+        ["rime_flake"] = ["mine30"],
+        ["gloam_pearl"] = ["mine40"],
+        ["tomb_gilt"] = ["barrow1"],
+        ["bloat_shell"] = ["barrow1"],
+        ["canopic_clay"] = ["barrow1"],
+        ["vault_plate"] = ["vault4"],
+        ["vault_fuse"] = ["vault4"],
+        ["gravel_heart"] = [],
+        ["tomb_censer"] = [],
+        ["furnace_core"] = [],
     };
 
     // Machines that only turn up a little of what is ordinarily gathered, so they say nothing about how it is come by.

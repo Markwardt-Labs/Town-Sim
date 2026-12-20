@@ -69,6 +69,9 @@ internal sealed class SceneRun
     /// <summary>Gets or sets who said it.</summary>
     public string Speaker { get; set; } = "";
 
+    /// <summary>Gets or sets what the answers given so far have earned, as the catalog words it.</summary>
+    public List<string> Outcomes { get; set; } = [];
+
     /// <summary>Gets or sets how many answers that warmed the villager the player has given.</summary>
     public int Warm { get; set; }
 }

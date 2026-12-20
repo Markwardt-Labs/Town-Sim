@@ -276,6 +276,27 @@ internal interface ICatalog
     /// <summary>Gets what the underground floors may be like on a given day.</summary>
     IReadOnlyList<DelveInfo> Delves { get; }
 
+    /// <summary>Gets the rooms and conditions a single dungeon floor may have for a day.</summary>
+    IReadOnlyList<FloorEventInfo> FloorEvents { get; }
+
+    /// <summary>Gets the lesser lairs of the dungeons, whose masters leave a crafting drop rather than a trophy.</summary>
+    IReadOnlyList<BossInfo> MiniBosses { get; }
+
+    /// <summary>Gets the personal stories of the villagers, one each.</summary>
+    IReadOnlyList<ArcInfo> Arcs { get; }
+
+    /// <summary>Gets the pages of the valley's lore.</summary>
+    IReadOnlyList<LoreInfo> Chronicle { get; }
+
+    /// <summary>Gets the words cut into stone in the dungeons and the country.</summary>
+    IReadOnlyList<InscriptionInfo> Inscriptions { get; }
+
+    /// <summary>Gets what the worn pieces of gear do, by item.</summary>
+    IReadOnlyDictionary<string, GearInfo> Gear { get; }
+
+    /// <summary>Gets what the hermit of the deep floors sells.</summary>
+    IReadOnlyList<ShopItem> HermitWares { get; }
+
     /// <summary>Gets the enemies that roam each area every day.</summary>
     IReadOnlyList<PopulationInfo> Populations { get; }
 
@@ -1559,6 +1580,7 @@ internal sealed partial class Catalog : ICatalog
         machines.Add(new MachineRecipe { Machine = "aether_condenser", Input = "crystal", InputCount = 2, Output = "aether_cell", Days = 4 });
         machines.Add(new MachineRecipe { Machine = "steam_cooker", Input = "egg", Output = "onsen_egg", Days = 1 });
         machines.Add(new MachineRecipe { Machine = "steam_cooker", Input = "flour", InputCount = 2, Output = "steamed_bun", Days = 1 });
+        machines.AddRange(DelveMachines());
         Machines = machines;
 
         Slimes =
@@ -2450,6 +2472,7 @@ internal sealed partial class Catalog : ICatalog
         Add("snowdrift_elixir", "Snowdrift Elixir", ItemKind.Food, 460, 400, 100);
         items.AddRange(KitchenItems());
         items.AddRange(HungerItems());
+        items.AddRange(DelveItems());
 
         foreach (DyeInfo dye in Dyes)
         {
@@ -2700,8 +2723,19 @@ internal sealed partial class Catalog : ICatalog
         MineTiers = MineRosters();
         Missions = [.. Missions.Take(Missions.Count - 1), .. CalendarMissions(), .. HungerMissions(), .. HourMissions(), Missions[^1]];
         AskVariants = AskAlternates().Concat(AnselAskVariants()).Concat(LindenAskVariants()).Concat(DaceAskVariants()).Concat(RueAskVariants()).ToDictionary();
-        Plays = AllPlays();
+        stories = AllStories();
+        Plays = [.. AllPlays(), .. ArcPlays()];
         plays = Plays.ToDictionary(play => play.Id);
+        Arcs = BuildArcs();
+        Chronicle = BuildChronicle();
+        Inscriptions = BuildInscriptions();
+        FloorEvents = BuildFloorEvents();
+        MiniBosses = BuildMiniBosses();
+        Gear = BuildGear();
+        Enemies = Enemies.Concat(EliteBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
+        Recipes = [.. Recipes, .. GearRecipes(), .. DelveRecipes()];
+        Chats = [.. Chats, .. ArcChats()];
+        Achievements = [.. Achievements, .. StoryGoals(), .. DeepGoals(), .. AlmanacGoals()];
     }
 
     /// <inheritdoc />

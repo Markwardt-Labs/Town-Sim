@@ -86,6 +86,8 @@ internal sealed class MineRosterTests(Node testScene) : TestClass(testScene)
                 MapState mine = game.Services.Actions.Map(game.Context, $"mine{floor}");
                 HashSet<string> allowed = floor >= 20 ? [.. catalog.Depths[0].Beasts] : [.. catalog.MineTiers.Where(tier => floor >= tier.FromFloor && floor <= tier.ToFloor && (tier.Theme is null || tier.Theme == mine.Theme)).SelectMany(tier => tier.Kinds.Keys)];
                 allowed.UnionWith(["wyrm", "cog_beetle", "mimic"]);
+                allowed.UnionWith(game.Services.FloorEvents.Rolled(game.Context, mine)?.Beasts.Select(beast => beast.Kind) ?? []);
+                allowed.UnionWith(catalog.MiniBosses.Where(lair => lair.Place == mine.Id).Select(lair => lair.Kind));
 
                 game.State.Enemies.Where(enemy => enemy.Map == mine.Id).ShouldAllBe(enemy => allowed.Contains(enemy.Kind), $"floor {floor} day {day} {mine.Theme}");
             }

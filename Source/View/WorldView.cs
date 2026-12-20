@@ -1742,6 +1742,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             ObjectKind.FairyRing => "fairy_ring",
             ObjectKind.TidePool => "tidepool_" + found.Item,
             ObjectKind.Figure => $"{found.Item}_{Math.Clamp(found.Health, 1, 3)}",
+            ObjectKind.Fixture => "fixture_" + found.Item,
             ObjectKind.LadderDown or ObjectKind.DigSpot or ObjectKind.Trap => null,
             ObjectKind.Scenery when found.Item == "ship_berth" => null,
             ObjectKind.GiantCrop => found.Health > 0 ? "giant_" + found.Item : null,

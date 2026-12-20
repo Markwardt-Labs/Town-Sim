@@ -43,6 +43,15 @@ internal sealed record EnemyInfo
     /// <summary>Gets the kind it calls to its side; null for one that calls none.</summary>
     public string? Calls { get; init; }
 
+    /// <summary>Gets how much of every blow of a sword or an arrow its plates turn aside, in percent; bombs go through them.</summary>
+    public int Armor { get; init; }
+
+    /// <summary>Gets how much health it mends each second, once it has been left alone for a few seconds.</summary>
+    public int Mend { get; init; }
+
+    /// <summary>Gets the hurt its death gives to every farmer close by, or 0 for one that does not burst.</summary>
+    public int Burst { get; init; }
+
     /// <summary>Gets the items it can leave behind, with the chance of each.</summary>
     public required IReadOnlyDictionary<string, float> Drops { get; init; }
 }

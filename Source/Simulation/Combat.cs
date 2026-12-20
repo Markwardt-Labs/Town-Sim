@@ -184,7 +184,8 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             // A great beast is barely moved by a blow and does not flinch, so a boss cannot be held off by swinging alone.
             bool heavy = context.Catalog.Enemies[enemy.Kind].IsHeavy;
             float push = heavy ? 2.5f : 7;
-            int dealt = Pulled(context, player, enemy, power);
+            int dealt = Plated(context, enemy, Pulled(context, player, enemy, power));
+            enemy.Dozing = enemy.Dozing >= EnemyState.Guarding - 1 && !enemy.Disguised ? 0 : enemy.Dozing;
             enemy.Health -= dealt;
             enemy.Hurt = 0.25f;
             enemy.PushX = distance > 0 ? dx / distance * push : faceX * push;
@@ -246,6 +247,8 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     /// <inheritdoc />
     public void Wound(ISimContext context, PlayerState owner, EnemyState enemy, int power)
     {
+        power = Plated(context, enemy, power);
+        enemy.Dozing = enemy.Dozing >= EnemyState.Guarding - 1 && !enemy.Disguised ? 0 : enemy.Dozing;
         enemy.Health -= power;
         enemy.Hurt = 0.25f;
         context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 0.4f);
@@ -373,6 +376,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
             EnemyInfo info = context.Catalog.Enemies[enemy.Kind];
             enemy.Hurt = MathF.Max(0, enemy.Hurt - seconds);
+            Mend(enemy, info, seconds);
 
             if (enemy.PushX != 0 || enemy.PushY != 0)
             {
@@ -386,6 +390,12 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             {
                 Spring(context, enemy, players);
                 continue;
+            }
+
+            if (enemy.Dozing >= EnemyState.Guarding - 1 && players.Any(player => player.Map == enemy.Map && player.Activity != PlayerActivity.Downed && Distance(enemy, player) < 2.2f))
+            {
+                enemy.Dozing = 0;
+                context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 1f);
             }
 
             if (enemy.Dozing > 0)
@@ -459,6 +469,36 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         foreach (PlayerState player in players.Where(player => player.Map.IsBarrow || player.Map.IsVault))
         {
             Trip(context, player);
+        }
+    }
+
+    // Plates turn aside a share of every sword or arrow, and bombs, which do their own harm, go through them.
+    private int Plated(ISimContext context, EnemyState enemy, int power)
+        => context.Catalog.Enemies[enemy.Kind].Armor is > 0 and int armor ? Math.Max(1, power * (100 - armor) / 100) : power;
+
+    // One that mends does so only once it has been left alone for a moment, so a steady attacker out-damages it.
+    private void Mend(EnemyState enemy, EnemyInfo info, float seconds)
+    {
+        if (info.Mend <= 0 || enemy.Hurt > 0 || enemy.Vigor <= 0 || enemy.Health >= enemy.Vigor)
+        {
+            return;
+        }
+
+        enemy.Mended += info.Mend * seconds;
+        int whole = (int)enemy.Mended;
+        enemy.Mended -= whole;
+        enemy.Health = Math.Min(enemy.Vigor, enemy.Health + whole);
+    }
+
+    // A volatile beast bursts when it falls, hurting whoever stands close, which a bow or a bomb thrown from afar spares.
+    private void Burst(ISimContext context, EnemyState enemy, int hurt)
+    {
+        context.Effect("blast", enemy.Map, enemy.X, enemy.Y);
+        context.Sound("blast", enemy.Map, enemy.X, enemy.Y);
+
+        foreach (PlayerState near in context.Active.Where(player => player.Map == enemy.Map && player.Activity != PlayerActivity.Downed && player.Invulnerable <= 0 && MathF.Abs(player.X - enemy.X) + MathF.Abs(player.Y - enemy.Y) < 3))
+        {
+            Hurt(context, near, hurt);
         }
     }
 
@@ -629,7 +669,8 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         }
 
         int before = player.Health;
-        player.Health = Math.Max(0, player.Health - (dulled * Math.Max(20, 100 - player.Guard - learned - lamplit - bristled) / 100));
+        int worn = Math.Min(60, player.Guard + context.Catalog.Worn(player, GearEffect.Guard));
+        player.Health = Math.Max(0, player.Health - (dulled * Math.Max(20, 100 - worn - learned - lamplit - bristled) / 100));
         player.Invulnerable = 1;
 
         if (player.Activity is PlayerActivity.Soaking or PlayerActivity.Sitting)
@@ -776,10 +817,17 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             Plunder(context, player, enemy);
         }
 
+        int plunder = player is null ? 0 : context.Catalog.Worn(player, GearEffect.Plunder);
+
+        if (context.Catalog.Enemies[enemy.Kind].Burst is > 0 and int burst)
+        {
+            Burst(context, enemy, burst);
+        }
+
         foreach ((string item, float chance) in context.Catalog.Enemies[enemy.Kind].Drops)
         {
             // A champion has had longer to gather things up.
-            if (context.Random.NextSingle() < (enemy.Champion ? chance * 2 : chance))
+            if (context.Random.NextSingle() < (enemy.Champion ? chance * 2 : chance) * (100 + plunder) / 100)
             {
                 (float x, float y) = Landing(context, player, enemy, enemy.X + context.Random.NextSingle() - 0.5f);
                 context.Drop(item, share, enemy.Map, x, y);
@@ -832,6 +880,22 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             {
                 context.Give(slayer, "horned_helm");
             }
+        }
+        else if (context.Catalog.MiniBosses.FirstOrDefault(boss => boss.Kind == enemy.Kind) is { } lesser)
+        {
+            string day = "mini_day_" + lesser.Kind;
+            context.State.World.Count(day, context.State.World.Day - context.State.World.Total(day));
+            context.State.World.Money += lesser.Purse;
+            context.State.World.Count("mini_bosses");
+
+            if (context.State.World.Total("slain_" + lesser.Kind) == 1)
+            {
+                context.State.World.Count("mini_kinds");
+            }
+
+            context.Announce($"{context.Catalog.Enemies[lesser.Kind].Name} has fallen!");
+            (float x, float y) = Landing(context, player, enemy, enemy.X);
+            context.Drop(lesser.Trophy, share, enemy.Map, x, y);
         }
         else if (context.Catalog.Bosses.FirstOrDefault(boss => boss.Kind == enemy.Kind) is { } fallen)
         {
