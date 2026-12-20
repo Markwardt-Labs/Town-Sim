@@ -414,7 +414,7 @@ internal sealed class ArmPainter(TopPainter tops)
         int toward = Toward(s, swing);
         int resting = s.Rig.HandsOut && !s.Rig.Slim ? -1 : 0;
 
-        // A walk is slow enough to read every pixel, so its arms keep their length at rest and the hand moves instead: an arm coming toward the viewer hangs as it does at rest from the front, with the other a row shorter, and kicks its hand out clear of the body from behind, and one going away is shorter, from behind ending in a dark nub as its hand passes out of sight.
+        // A walk is slow enough to read every pixel, so its arms keep their length and columns and only the hand moves a row. From the front the arm coming toward the viewer hangs a row longer than the other, which hangs as at rest and rides up with the body's rise on the step. From behind an arm coming toward the viewer hangs as at rest and kicks its hand out clear of the body, and one going away is shorter, ending in a dark nub as its hand passes out of sight.
         if (s.Pose.Stroll && toward != 0)
         {
             if (toward < 0 && s.View == Facing.Back)
@@ -424,8 +424,8 @@ internal sealed class ArmPainter(TopPainter tops)
             }
             else if (toward < 0)
             {
-                Sleeve(hand - 2, -1);
-                Mitten(hand - 1, 0);
+                Sleeve(hand - 1);
+                Mitten(hand, resting);
             }
             else if (s.View == Facing.Back)
             {
@@ -442,8 +442,8 @@ internal sealed class ArmPainter(TopPainter tops)
             }
             else
             {
-                Sleeve(hand - 1);
-                Mitten(hand, resting);
+                Sleeve(hand, 1);
+                Mitten(hand + 1, resting);
             }
 
             return;

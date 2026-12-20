@@ -2371,6 +2371,84 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         return count;
     }
 
+    /// <summary>Walking toward the viewer, each hand keeps its columns and joins the body, never moves more than a row between frames, and the arm swinging forward hangs a row lower than the one swinging back, opposite the leg that steps forward.</summary>
+    [Test]
+    public void WalkingTowardTheViewerSwingsTheArmsAgainstTheLegs()
+    {
+        foreach (BodyType body in new[] { BodyType.Masculine, BodyType.Feminine })
+        {
+            foreach (int skin in new[] { 0, 2, 5 })
+            {
+                Appearance look = appearance with { Body = body, Skin = skin, Hair = 0, Outfit = 0, OutfitVariant = 0, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
+                CharacterStrip strip = painter.Paint(look, "walk");
+                Palette palette = new(look, null);
+                Rgba shoe = palette.Shoe.Mid;
+                (int Left, int Right)[] columns = new (int, int)[strip.Frames];
+                (int Left, int Right)[] hands = new (int, int)[strip.Frames];
+                (int Left, int Right)[] feet = new (int, int)[strip.Frames];
+
+                for (int frame = 0; frame < strip.Frames; frame++)
+                {
+                    Rgba At(int x, int y)
+                    {
+                        int at = (((y * strip.Frames * 16) + (frame * 16) + x) * 4);
+
+                        return new Rgba(strip.Pixels[at], strip.Pixels[at + 1], strip.Pixels[at + 2], strip.Pixels[at + 3]);
+                    }
+
+                    int Hand(bool left)
+                    {
+                        List<(int X, int Y)> found = [.. Enumerable.Range(19, 6).SelectMany(y => Enumerable.Range(left ? 0 : 8, 8).Select(x => (X: x, Y: y))).Where(point => At(point.X, point.Y) == palette.Skin.Mid)];
+
+                        found.ShouldNotBeEmpty($"{body} skin {skin} frame {frame} has a hand on the {(left ? "left" : "right")}");
+
+                        foreach ((int x, int y) in found)
+                        {
+                            for (int column = left ? x : 8; column <= (left ? 7 : x); column++)
+                            {
+                                (At(column, y).A != 0).ShouldBeTrue($"{body} skin {skin} frame {frame} hand at {x},{y} joins the body");
+                            }
+                        }
+
+                        int outer = left ? found.Min(point => point.X) : found.Max(point => point.X);
+                        columns[frame] = left ? (outer, columns[frame].Right) : (columns[frame].Left, outer);
+
+                        return found.Max(point => point.Y);
+                    }
+
+                    int Foot(bool left)
+                        => Enumerable.Range(24, 8).Last(y => Enumerable.Range(left ? 0 : 8, 8).Any(x => At(x, y) == shoe));
+
+                    hands[frame] = (Hand(true), Hand(false));
+                    feet[frame] = (Foot(true), Foot(false));
+                }
+
+                for (int frame = 0; frame < strip.Frames; frame++)
+                {
+                    int next = (frame + 1) % strip.Frames;
+                    Math.Abs(hands[frame].Left - hands[next].Left).ShouldBeLessThanOrEqualTo(1, $"{body} skin {skin} left hand frames {frame} and {next}");
+                    Math.Abs(hands[frame].Right - hands[next].Right).ShouldBeLessThanOrEqualTo(1, $"{body} skin {skin} right hand frames {frame} and {next}");
+                }
+
+                for (int frame = 1; frame < strip.Frames; frame++)
+                {
+                    columns[frame].Left.ShouldBe(columns[0].Left, $"{body} skin {skin} left hand column in frame {frame}");
+                    columns[frame].Right.ShouldBe(columns[0].Right, $"{body} skin {skin} right hand column in frame {frame}");
+                }
+
+                foreach (int frame in new[] { 1, 3 })
+                {
+                    bool leftLegLeads = feet[frame].Left > feet[frame].Right;
+                    (int forward, int back) = leftLegLeads ? (hands[frame].Right, hands[frame].Left) : (hands[frame].Left, hands[frame].Right);
+                    forward.ShouldBe(back + 1, $"{body} skin {skin} frame {frame}: the arm opposite the leading leg hangs a row lower");
+                }
+
+                hands[0].Left.ShouldBe(hands[0].Right);
+                hands[2].Left.ShouldBe(hands[2].Right);
+            }
+        }
+    }
+
     private static (int Top, int Bottom) Extent(CharacterStrip strip)
     {
         int top = 32;
