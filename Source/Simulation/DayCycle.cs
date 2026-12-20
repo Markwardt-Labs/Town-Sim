@@ -28,7 +28,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, ISewingCircle sewing, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek, IPost post, IInventions inventions, IBalloons balloons, ITidePools tidePools, IHappenings happenings, IIslands islands) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, ISewingCircle sewing, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek, IPost post, IInventions inventions, IBalloons balloons, ITidePools tidePools, IHappenings happenings, IIslands islands, IFarmTroubles troubles) : IDayCycle
 {
     private readonly int phaseHunger = 120;
     private readonly int wakeHunger = 100;
@@ -133,6 +133,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             Water(context, glass, false);
         }
 
+        troubles.NewDay(context);
         giants.Sprout(context, farm);
 
         if (glass is not null)
@@ -490,6 +491,13 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         foreach (Zone zone in context.State.Zones().Where(zone => zone.Id is "settlement" or "forest" or "river" or "ruins" or "coast" or "highlands" or "marsh" or "dunes" or "isle" or "frostpeak" or "headland" or "seacave" or "hollow" or "skyholm"))
         {
             MapState map = zone.Map;
+            string[] gleaned = [.. context.Catalog.Gleanings.Where(gleaning => gleaning.Area == zone.Id && gleaning.Seasons.Contains(season)).Select(gleaning => gleaning.Item)];
+
+            if (gleaned.Length > 0)
+            {
+                Sprout(context, zone, 2, () => new MapObject { Kind = ObjectKind.Forage, Item = gleaned[context.Random.Next(gleaned.Length)], Health = 1 }, 24);
+            }
+
             if (zone.Id == "highlands")
             {
                 string[] alpine = season == Season.Winter ? ["snow_flower", "holly"] : season == Season.Spring ? ["edelweiss", "mint_herb"] : ["edelweiss", "cloudberry", "cloudberry"];

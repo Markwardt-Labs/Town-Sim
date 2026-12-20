@@ -198,6 +198,16 @@ The Anglers' Cup is separate from the festivals, so it never takes the `Festival
 
 Bottle notes are read in a fixed order and counted in `WorldFacts`. No bottle comes up once the unread notes are all spoken for by bottles in players' packs.
 
+## Troubles, hidden places and paired deeds
+
+`FarmTroubles` runs on each new day from the sixth: for the first trouble that matches the season and weather and passes its chance, each planted outdoor tile rolls its share, and a warded tile (a ward object within the trouble's reach, or a pet of the named kind) is counted as turned instead of hurt. A trouble eats, sets back or dries, and announces what happened. The honor `wardkeeper` of any player present lowers the share by a third.
+
+`Secrets` lays each secret that is still to be found as a fixture object (item `secret_<kind>`, text the secret's id) once per world where its area exists, through `ILanding`. Opening one is validated on the host against season, hour, weather, ward buff and the held item, and is recorded as a lore page, so a save keeps what is found.
+
+`Duos` keeps a short list of deed marks on the state (`[JsonIgnore]`, host only). A second deed of the same kind from another connected player on the same map within the duo's window and reach pays both, up to six pairs a day; a lone connected player is paid a smaller share up to twice a day. Hooks for each kind are placed where the deed completes: a landed fish, a harvest, a cooked dish, a dig, a broken rock, the dance gesture, a hand-over to a player or a neighbor and a joined festival.
+
+`Merchant` also places a visitor's cart on the days it does not call, chosen by `ICatalog.Visitor(day)`; the cart is a building with the sprite `visitor_<id>`, and the shop it opens is the same merchant shop, filled from the visitor's stock.
+
 ## The merchant and pets
 
 The merchant's cart is a building added to the settlement for the day, placed only on ground clear of everything but snowmen, so nothing of a player's is moved. What it still sells is in `WorldFacts.Wares`, one of each, and is bought through the same command as a shop's goods.

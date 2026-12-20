@@ -20,7 +20,7 @@ internal sealed class LegendaryFishTests(Node testScene) : TestClass(testScene)
     {
         List<FishInfo> great = [.. game.Services.Catalog.Fish.Where(fish => fish.Legendary)];
 
-        great.Select(fish => fish.Id).ShouldBe(["legend_fish", "ironjaw", "emperor_koi", "tidewarden", "brass_coelacanth"], ignoreOrder: true);
+        great.Select(fish => fish.Id).ShouldBe(["legend_fish", "ironjaw", "emperor_koi", "tidewarden", "brass_coelacanth", "glass_sturgeon", "bog_king", "silver_marlin", "snow_ghost"], ignoreOrder: true);
         great.ShouldAllBe(fish => fish.Weight <= 2 && fish.Difficulty >= 90);
         great.ShouldAllBe(fish => game.Services.Catalog.Items[fish.Id].Kind == ItemKind.Fish);
     }

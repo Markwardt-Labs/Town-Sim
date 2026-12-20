@@ -389,6 +389,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 else if (command.Number == 4)
                 {
                     wonders.Dance(context, actor);
+                    context.Deed(actor, "dance");
                     sky.Hail(context, actor);
                 }
             }

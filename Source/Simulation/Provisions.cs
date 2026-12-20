@@ -197,8 +197,8 @@ internal sealed class Provisions : IProvisions
             return places.Any(map => Open(context, map)) || (depths.TryGetValue(item, out int floor) && context.State.World.Total("depth") >= floor);
         }
 
-        // A wild find of another season or one out of reach on the water, an old relic or a lucky clover that turns up by chance, or an insect with no net to take it.
-        if (catalog.ForageFinds.Concat(catalog.DriftFinds).Any(finds => finds.Contains(item)) || catalog.Items[item].Kind == ItemKind.Artifact || item == "four_leaf_clover")
+        // A wild find of another season, one out of reach or one that comes up only in its own area and season, an old relic or a lucky clover that turns up by chance, or an insect with no net to take it.
+        if (catalog.ForageFinds.Concat(catalog.DriftFinds).Any(finds => finds.Contains(item)) || catalog.Gleanings.Any(gleaning => gleaning.Item == item) || catalog.Items[item].Kind == ItemKind.Artifact || item == "four_leaf_clover")
         {
             return false;
         }
@@ -254,7 +254,7 @@ internal sealed class Provisions : IProvisions
         ICatalog catalog = context.Catalog;
         Season season = state.World.Season;
 
-        if (Stored(context, item) || ForSale(context, item) || catalog.ForageFinds[(int)season].Contains(item) || Adrift(context, item))
+        if (Stored(context, item) || ForSale(context, item) || catalog.ForageFinds[(int)season].Contains(item) || Adrift(context, item) || catalog.Gleanings.Any(gleaning => gleaning.Item == item && gleaning.Seasons.Contains(season) && Open(context, gleaning.Area)))
         {
             return true;
         }

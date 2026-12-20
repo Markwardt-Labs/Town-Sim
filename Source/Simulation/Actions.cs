@@ -417,6 +417,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Touch(map, target);
                 bool twice = (context.State.Villagers["elowen"].Arrived && context.Random.Next(3) == 0) || skills.Lucky(context, player, SkillKind.Foraging, 4)
                     || (player.Perks.Contains("gatherer") && context.Random.Next(4) == 0)
+                    || (player.Perks.Contains("wildlarder") && context.Catalog.Gleanings.Any(gleaning => gleaning.Item == found.Item) && context.Random.Next(3) == 0)
                     || (player.ActiveBrew(context.State.Minutes) == BrewKind.Fortune && context.Random.Next(100) < 30)
                     || (map.Id != "reef" && context.State.Overhead == SkyEvent.Rainbow && context.Random.Next(3) == 0)
                     || (context.Fortune(BookEffect.Forage));
@@ -430,6 +431,17 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 player.Do(PlayerAct.Gathering, 0.5f, found.Item);
                 library.Seek(context, player, "hedgerow");
                 context.State.World.Count("forage");
+
+                if (context.Catalog.Gleanings.Any(gleaning => gleaning.Item == found.Item))
+                {
+                    if (context.State.World.Total("gleaned_" + found.Item) == 0)
+                    {
+                        context.State.World.Count("gleaned_kinds");
+                    }
+
+                    context.State.World.Count("gleaned_" + found.Item);
+                }
+
                 skills.Practice(context, player, SkillKind.Foraging, 7);
 
                 if (map.GroundAt(target) == Ground.Water)
@@ -1177,6 +1189,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         {
             context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "merchant" });
         }
+        else if (building.Id == "visitor")
+        {
+            Visit(context, player, building);
+        }
         else if (building.Id == "caravan")
         {
             context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "caravan" });
@@ -1222,6 +1238,34 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         string record = best > 0 ? $"The best so far is wave {best}, by {context.State.Arena.Champions}." : "Nobody has won a wave yet.";
         string now = context.State.Arena.Running ? "A bout is on: join in!" : "Strike the gong to begin.";
         context.Toast(player.Id, $"Sable: \"{now} {record}\"");
+    }
+
+    // A wanderer's cart: hand over what they want once a day for what they give, or look at their stock.
+    private void Visit(ISimContext context, PlayerState player, BuildingState cart)
+    {
+        WorldFacts world = context.State.World;
+        string id = cart.Sprite["visitor_".Length..];
+
+        if (context.Catalog.Visitors.FirstOrDefault(known => known.Id == id) is not { } visitor)
+        {
+            context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "merchant" });
+            return;
+        }
+
+        string key = "visited_" + id;
+
+        if (world.Total(key) != world.Day && player.Held == visitor.Wants && player.Inventory.CountOf(visitor.Wants) >= visitor.WantsCount)
+        {
+            player.Inventory.Remove(visitor.Wants, visitor.WantsCount);
+            world.Totals[key] = world.Day;
+            world.Count("visitor_gifts");
+            context.Give(player, visitor.Gives, visitor.GivesCount);
+            context.Toast(player.Id, visitor.Thanks);
+            return;
+        }
+
+        context.Toast(player.Id, visitor.Greeting);
+        context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "merchant" });
     }
 
     // A coin in the well, once a day: mostly it brings a little luck that lasts until bed.
@@ -1487,6 +1531,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         player.Do(PlayerAct.Gathering, 0.5f, crop);
         context.State.World.Count("harvest");
         context.State.World.Count("harvested_" + crop);
+        context.Deed(player, "harvest");
 
         if (context.State.World.Total("harvested_" + crop) == 1)
         {
@@ -1915,11 +1960,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Toast(player.Id, $"You gave {friend.Name} {given}.");
         context.Toast(friend.Id, $"{player.Name} gave you {given}.");
         context.Sound("gift", player.Map, friend.X, friend.Y);
+        context.Deed(player, "handoff");
+        context.Deed(friend, "handoff");
         return true;
     }
 
     private void Dig(ISimContext context, PlayerState player, MapState map, Cell target)
     {
+        context.Deed(player, "dig");
         map.Objects.Remove(map.Index(target));
         context.Touch(map, target);
         int roll = context.Random.Next(100);
@@ -2133,6 +2181,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (found.Health <= 0)
         {
             quarry.Break(context, player, map, target, found);
+            context.Deed(player, "rocks");
         }
     }
 

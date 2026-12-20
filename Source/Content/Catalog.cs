@@ -315,6 +315,32 @@ internal interface ICatalog
     /// <summary>Gets the small one-day gatherings of the calendar, one a season, between the great festivals.</summary>
     IReadOnlyList<GatheringInfo> Gatherings { get; }
 
+    /// <summary>Gets the natures a farm animal can have.</summary>
+    IReadOnlyList<TemperamentInfo> Temperaments { get; }
+
+    /// <summary>Gets the troubles that can strike the planted fields.</summary>
+    IReadOnlyList<FarmTroubleInfo> FarmTroubles { get; }
+
+    /// <summary>Gets the wild forage that sprouts by area and season.</summary>
+    IReadOnlyList<GleaningInfo> Gleanings { get; }
+
+    /// <summary>Gets the museum sets that pay out when completed.</summary>
+    IReadOnlyList<CollectionSet> CollectionSets { get; }
+
+    /// <summary>Gets the hidden places of the wild.</summary>
+    IReadOnlyList<SecretInfo> Secrets { get; }
+
+    /// <summary>Gets the travelling visitors who bring a cart on market-less days.</summary>
+    IReadOnlyList<VisitorInfo> Visitors { get; }
+
+    /// <summary>Gets the deeds two players do together.</summary>
+    IReadOnlyList<DuoInfo> Duos { get; }
+
+    /// <summary>Finds the visitor who comes on a day.</summary>
+    /// <param name="day">The day number.</param>
+    /// <returns>The visitor, or null when none comes.</returns>
+    VisitorInfo? Visitor(int day);
+
     /// <summary>Gets the letters the authored storyteller writes as the settlement comes to stand a certain way.</summary>
     IReadOnlyList<RumorInfo> Rumors { get; }
 
@@ -431,16 +457,16 @@ internal sealed partial class Catalog : ICatalog
         {
             new() { Id = "parsnip", Name = "Parsnip", Days = 3, Seasons = spring, SeedPrice = 20, Price = 40 },
             new() { Id = "potato", Name = "Potato", Days = 5, Seasons = spring, SeedPrice = 45, Price = 90 },
-            new() { Id = "cauliflower", Name = "Cauliflower", Days = 8, Seasons = spring, SeedPrice = 80, Price = 190 },
+            new() { Id = "cauliflower", Name = "Cauliflower", Days = 8, Seasons = spring, SeedPrice = 80, Price = 190, Giant = true },
             new() { Id = "wheat", Name = "Wheat", Days = 4, Seasons = [Season.Summer, Season.Fall], SeedPrice = 15, Price = 35 },
             new() { Id = "strawberry", Name = "Strawberry", Days = 6, Regrow = 3, Seasons = spring, SeedPrice = 100, Price = 70 },
             new() { Id = "tomato", Name = "Tomato", Days = 7, Regrow = 3, Seasons = summer, SeedPrice = 60, Price = 65 },
             new() { Id = "blueberry", Name = "Blueberry", Days = 9, Regrow = 3, Seasons = summer, SeedPrice = 90, Price = 80 },
             new() { Id = "corn", Name = "Corn", Days = 8, Regrow = 4, Seasons = [Season.Summer, Season.Fall], SeedPrice = 100, Price = 75 },
-            new() { Id = "pumpkin", Name = "Pumpkin", Days = 9, Seasons = fall, SeedPrice = 100, Price = 280 },
+            new() { Id = "pumpkin", Name = "Pumpkin", Days = 9, Seasons = fall, SeedPrice = 100, Price = 280, Giant = true },
             new() { Id = "winterroot", Name = "Winter Root", Days = 5, Seasons = [Season.Winter], SeedPrice = 40, Price = 100 },
             new() { Id = "radish", Name = "Radish", Days = 4, Seasons = spring, SeedPrice = 30, Price = 65 },
-            new() { Id = "melon", Name = "Melon", Days = 10, Seasons = summer, SeedPrice = 90, Price = 250 },
+            new() { Id = "melon", Name = "Melon", Days = 10, Seasons = summer, SeedPrice = 90, Price = 250, Giant = true },
             new() { Id = "pepper", Name = "Pepper", Days = 5, Regrow = 3, Seasons = summer, SeedPrice = 50, Price = 45 },
             new() { Id = "eggplant", Name = "Eggplant", Days = 6, Regrow = 4, Seasons = fall, SeedPrice = 45, Price = 70 },
             new() { Id = "cranberry", Name = "Cranberry", Days = 7, Regrow = 3, Seasons = fall, SeedPrice = 120, Price = 60 },
@@ -490,7 +516,7 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "dusk_sunflower", Name = "Dusk Sunflower", Days = 8, Seasons = summer, SeedPrice = 0, Price = 380, Parents = ["sunflower", "lavender"] },
             new() { Id = "star_poppy", Name = "Starburst Poppy", Days = 6, Seasons = summer, SeedPrice = 0, Price = 260, Parents = ["poppy", "aster"] },
             new() { Id = "moon_aster", Name = "Moonlit Aster", Days = 6, Seasons = fall, SeedPrice = 0, Price = 300, Parents = ["aster", "pansy"] },
-        }.Concat(FarmCrops()).ToDictionary(crop => crop.Id);
+        }.Concat(FarmCrops()).Concat(HarvestCrops()).ToDictionary(crop => crop.Id);
 
         List<ItemInfo> items = [];
         void Add(string id, string name, ItemKind kind, int price = 0, int fill = 0, int health = 0, BuffKind buff = BuffKind.None, bool supply = false, bool award = false)
@@ -685,7 +711,7 @@ internal sealed partial class Catalog : ICatalog
         Add("cloud_amber", "Cloud Amber", ItemKind.Forage, 180);
         Add("pearl", "Sea Pearl", ItemKind.Gem, 260);
         Add("doubloon", "Sunken Doubloon", ItemKind.Artifact, 220);
-        foreach ((string id, string name, int price) in MoreRelics().Concat(MoreCurios()))
+        foreach ((string id, string name, int price) in MoreRelics().Concat(MoreCurios()).Concat(SetRelics()))
         {
             Add(id, name, ItemKind.Artifact, price);
         }
@@ -801,13 +827,13 @@ internal sealed partial class Catalog : ICatalog
             machines.Add(new MachineRecipe { Machine = machine, Input = input, Output = $"{prefix}_{input}", Days = days });
         }
 
-        foreach (string fruit in (string[])["apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry", "apricot", "plum", "pomegranate", "sunfruit", "lemon", "raspberry", "pear", "fig", "sky_melon", "glimmerberry", .. FarmFruits])
+        foreach (string fruit in (string[])["apple", "cherry", "peach", "orange", "strawberry", "blueberry", "cranberry", "grape", "melon", "blackberry", "apricot", "plum", "pomegranate", "sunfruit", "lemon", "raspberry", "pear", "fig", "sky_melon", "glimmerberry", .. FarmFruits, .. HarvestFruits])
         {
             Preserve(fruit, "wine", "Wine", "keg", 300, 0, 3, 120);
             Preserve(fruit, "jam", "Jam", "preserves_jar", 200, 50, 2, 160);
         }
 
-        foreach (string vegetable in (string[])["salt_rice", "ember_pepper", "frost_turnip", "parsnip", "potato", "cauliflower", "tomato", "corn", "pumpkin", "radish", "pepper", "eggplant", "frost_cabbage", "winterroot", "garlic", "carrot", "onion", "beet", "kale", "cucumber", "yam", "leek", "zucchini", "turnip", "snow_pea", "artichoke", "lettuce", "asparagus", "broccoli", "brussels_sprout", "ember_chili", "silver_bean", "gear_gourd", .. FarmVegetables])
+        foreach (string vegetable in (string[])["salt_rice", "ember_pepper", "frost_turnip", "parsnip", "potato", "cauliflower", "tomato", "corn", "pumpkin", "radish", "pepper", "eggplant", "frost_cabbage", "winterroot", "garlic", "carrot", "onion", "beet", "kale", "cucumber", "yam", "leek", "zucchini", "turnip", "snow_pea", "artichoke", "lettuce", "asparagus", "broccoli", "brussels_sprout", "ember_chili", "silver_bean", "gear_gourd", .. FarmVegetables, .. HarvestVegetables])
         {
             Preserve(vegetable, "juice", "Juice", "keg", 225, 0, 2, 180);
             Preserve(vegetable, "pickles", "Pickles", "preserves_jar", 200, 50, 2, 120);
@@ -1186,7 +1212,7 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "old_boot", Waters = ["corsair", "mangrove", "cinder", "glacier", "sea", "settlement", "river", "forest", "ruins", "mine", "coast", "highlands", "marsh", "dunes", "isle", "frostpeak", "headland", "hollow", "vault", "skyholm"], Seasons = all, Length = 30, Difficulty = 5, Weight = 3 },
         ];
 
-        Fish = [.. Fish.Take(Fish.Count - 1), .. FlavorFish(), Fish[^1]];
+        Fish = [.. Fish.Take(Fish.Count - 1), .. FlavorFish(), .. WaterFish(), Fish[^1]];
 
         Add("wreck_grouper", "Wreck Grouper", ItemKind.Fish, 150, 60, 8);
         Add("mudskipper", "Mudskipper", ItemKind.Fish, 90, 48, 6);
@@ -1548,6 +1574,8 @@ internal sealed partial class Catalog : ICatalog
             Add(id, name, ItemKind.Hat);
         }
 
+        items.AddRange(WaterItems());
+
         foreach (FishInfo fish in Fish.Where(fish => fish.Id != "old_boot"))
         {
             ItemInfo caught = items.First(item => item.Id == fish.Id);
@@ -1581,6 +1609,7 @@ internal sealed partial class Catalog : ICatalog
         machines.Add(new MachineRecipe { Machine = "steam_cooker", Input = "egg", Output = "onsen_egg", Days = 1 });
         machines.Add(new MachineRecipe { Machine = "steam_cooker", Input = "flour", InputCount = 2, Output = "steamed_bun", Days = 1 });
         machines.AddRange(DelveMachines());
+        machines.AddRange(HarvestMachines());
         Machines = machines;
 
         Slimes =
@@ -2473,6 +2502,10 @@ internal sealed partial class Catalog : ICatalog
         items.AddRange(KitchenItems());
         items.AddRange(HungerItems());
         items.AddRange(DelveItems());
+        items.AddRange(HarvestItems());
+        items.AddRange(SeasonDayItems());
+        items.AddRange(GleaningItems());
+        items.AddRange(SecretItems());
 
         foreach (DyeInfo dye in Dyes)
         {
@@ -2505,7 +2538,7 @@ internal sealed partial class Catalog : ICatalog
         SeasonMeals(items);
         Items = items.ToDictionary(item => item.Id);
         HashSet<string> poured = ["milk", "large_milk", "goat_milk", "yak_milk", "ale", "pale_ale", "coffee_cup", "green_tea", "lemonade", "pineapple_smoothie", "yuzu_tea", "butter_tea", "health_potion", "vigor_tonic", "winter_tonic", "honey_linctus", "fever_tea", "captains_grog", "bog_tea", "marsh_cordial", "healing_tea", "spiced_cider", "frostberry_cordial", "snowdrift_elixir", "honey_mead"];
-        Drinks = items.Where(item => item.Kind == ItemKind.Brew || item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id.StartsWith("juice_", StringComparison.Ordinal)).Select(item => item.Id).Concat(poured).Concat(["rye_kvass", "mango_lassi", "dragon_tea", "moon_milk"]).Concat(HungerDrinks()).ToHashSet();
+        Drinks = items.Where(item => item.Kind == ItemKind.Brew || item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id.StartsWith("juice_", StringComparison.Ordinal)).Select(item => item.Id).Concat(poured).Concat(["rye_kvass", "mango_lassi", "dragon_tea", "moon_milk"]).Concat(HungerDrinks()).Concat(HarvestDrinks()).Concat(SeasonDayDrinks()).ToHashSet();
 
         Villagers = [.. BuildVillagers(), .. IslanderVillagers(), .. NewcomerVillagers(), .. LatecomerVillagers()];
         Errands =
@@ -2549,10 +2582,10 @@ internal sealed partial class Catalog : ICatalog
         Bottles = [.. Bottles.Take(Bottles.Count - 1), .. FlavorBottles(), Bottles[^1]];
         Pages = FlavorPages();
         Bottles = [.. Bottles.Take(Bottles.Count - 1), .. MoreBottles(), Bottles[^1]];
-        Bottles = [.. Bottles.Take(Bottles.Count - 1), .. HungerBottles(), .. HourBottles(), Bottles[^1]];
+        Bottles = [.. Bottles.Take(Bottles.Count - 1), .. HungerBottles(), .. HourBottles(), .. HarvestBottles(), Bottles[^1]];
         Pages = [.. Pages.Take(9), .. MorePages(), .. Pages.Skip(9)];
         Pages = [.. Pages.Take(9), .. HungerPages(), .. Pages.Skip(9)];
-        Pages = [.. Pages.Take(Pages.Count - 1), .. HourPages(), Pages[^1]];
+        Pages = [.. Pages.Take(Pages.Count - 1), .. HourPages(), .. HarvestPages(), Pages[^1]];
         Hunts = [.. Hunts, .. MoreHunts()];
         Bounties = [.. Bounties, .. MoreBounties()];
         Curios = [.. Curios, .. MoreCurios().Select(curio => curio.Id)];
@@ -2700,7 +2733,7 @@ internal sealed partial class Catalog : ICatalog
         Keepsakes = [.. Keepsakes, .. IslanderKeepsakes(), .. NewcomerKeepsakes(), .. LatecomerKeepsakes()];
         Chores = [.. Chores, .. IslanderChores(), .. NewcomerChores(), .. LatecomerChores(), .. Duties()];
         Kindnesses = [.. Kindnesses, .. IslanderKindnesses(), .. NewcomerKindnesses(), .. LatecomerKindnesses(), .. MoreKindnesses()];
-        Chats = [.. Chats, .. IslanderChats(), .. NewcomerChats(), .. LatecomerChats(), .. MoreChats(), .. HungerChats(), .. HourChats()];
+        Chats = [.. Chats, .. IslanderChats(), .. NewcomerChats(), .. LatecomerChats(), .. MoreChats(), .. HungerChats(), .. HourChats(), .. HarvestChats()];
         Recipes = [.. Recipes, .. IslanderRecipes(), .. NewcomerRecipes(), .. LatecomerRecipes()];
         Recipes = [.. Recipes, .. KitchenRecipes(), .. HungerRecipes()];
         Achievements = [.. Achievements, .. DepthAchievements()];
@@ -2713,8 +2746,8 @@ internal sealed partial class Catalog : ICatalog
         Perks = [.. Perks, .. HourPerks()];
         Enemies = Enemies.Concat(WildBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
         Populations = [.. Populations, .. WildBeastPopulations()];
-        Happenings = [.. Happenings, .. WildBeastHappenings(), .. MoreHappenings(), .. HungerHappenings(), .. HourHappenings()];
-        Rumors = [.. Rumors, .. MoreRumors(), .. HungerRumors(), .. HourRumors()];
+        Happenings = [.. Happenings, .. WildBeastHappenings(), .. MoreHappenings(), .. HungerHappenings(), .. HourHappenings(), .. RoadsideHappenings()];
+        Rumors = [.. Rumors, .. MoreRumors(), .. HungerRumors(), .. HourRumors(), .. HarvestRumors()];
         Delves = [.. Delves, .. WildBeastDelves()];
         Hunts = [.. Hunts, .. WildBeastHunts()];
         Enemies = Enemies.Concat(RosterBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
@@ -2735,6 +2768,16 @@ internal sealed partial class Catalog : ICatalog
         Enemies = Enemies.Concat(EliteBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
         Recipes = [.. Recipes, .. GearRecipes(), .. DelveRecipes()];
         Chats = [.. Chats, .. ArcChats()];
+        Recipes = [.. Recipes, .. HarvestRecipes(), .. WaterRecipes(), .. GleaningRecipes(), .. SeasonDayRecipes()];
+        Achievements = [.. Achievements, .. HarvestAchievements()];
+        Perks = [.. Perks, .. HarvestPerks()];
+        Missions = [.. Missions.Take(Missions.Count - 1), .. HarvestMissions(), Missions[^1]];
+        Gleanings = BuildGleanings();
+        Gatherings = [.. Gatherings, .. SeasonGatherings()];
+        Activities = [.. Activities, .. SeasonPrep()];
+        Chronicle = [.. Chronicle, .. SecretPages(), .. WaterLegends()];
+        Caravan = [.. Caravan, .. HarvestCaravan()];
+        Villagers = [.. Villagers.Select(villager => villager.Id == "marigold" ? villager with { Stock = [.. villager.Stock, .. HarvestSeeds()] } : villager)];
         Achievements = [.. Achievements, .. StoryGoals(), .. DeepGoals(), .. AlmanacGoals()];
     }
 
@@ -3522,7 +3565,7 @@ internal sealed partial class Catalog : ICatalog
     ];
 
     /// <inheritdoc />
-    public IReadOnlyList<ShopItem> Caravan { get; } =
+    public IReadOnlyList<ShopItem> Caravan { get; private set; } =
     [
         new() { Item = "sunfruit_seeds", Price = 200 },
         new() { Item = "vigor_tonic", Price = 130 },

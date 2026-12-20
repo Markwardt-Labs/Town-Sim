@@ -51,7 +51,7 @@ internal interface IHappenings
 }
 
 /// <inheritdoc />
-internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents floors) : IHappenings
+internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents floors, ISecrets secrets) : IHappenings
 {
     private readonly int chance = 55;
     private readonly int another = 20;
@@ -64,6 +64,7 @@ internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents 
     /// <inheritdoc />
     public void NewDay(ISimContext context)
     {
+        secrets.NewDay(context);
         Linger(context);
         Choose(context);
 
@@ -97,7 +98,15 @@ internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents 
 
     /// <inheritdoc />
     public void Fixture(ISimContext context, PlayerState player, MapState map, Cell target, MapObject fixture)
-        => floors.Use(context, player, map, target, fixture);
+    {
+        if (fixture.Item.StartsWith("secret_", StringComparison.Ordinal))
+        {
+            secrets.Use(context, player, map, target, fixture);
+            return;
+        }
+
+        floors.Use(context, player, map, target, fixture);
+    }
 
     /// <inheritdoc />
     public void Delve(ISimContext context, MapState floor)

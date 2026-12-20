@@ -24,6 +24,7 @@ internal sealed class Museum(ISocial social) : IMuseum
             return;
         }
 
+        string given = stack.Item;
         string name = context.Catalog.Items[stack.Item].Name;
         stack.Count--;
 
@@ -49,6 +50,21 @@ internal sealed class Museum(ISocial social) : IMuseum
         {
             world.Money += reward;
             context.Announce(reward == 5000 ? $"The collection is complete! A grateful academy sends {reward}g." : $"A patron admires the collection and sends {reward}g.");
+        }
+
+        foreach (CollectionSet set in context.Catalog.CollectionSets.Where(found => found.Items.Contains(given) && found.Items.All(world.Collection.Contains) && world.Total("set_" + found.Id) == 0))
+        {
+            world.Count("set_" + set.Id);
+            world.Count("sets");
+            world.Money += set.Money;
+
+            if (set.Reward is { } prize)
+            {
+                context.Give(player, prize, set.RewardCount);
+            }
+
+            context.Events.Add(new SimEvent { Kind = SimEventKind.Learned, Player = player.Id, Text = "Set Completed" });
+            context.Announce($"{set.Name} is complete, and the academy sends {set.Money}g. {set.Line}");
         }
     }
 }

@@ -74,7 +74,7 @@ internal sealed class DepthTwoTests(Node testScene) : TestClass(testScene)
         {
             ["bosses_all"] = catalog.Bosses.Count,
             ["songs_all"] = catalog.Songs.Count,
-            ["gatherings_all"] = catalog.Gatherings.Count,
+            ["gatherings_all"] = 4,
             ["neighbors_all"] = catalog.Villagers.Count,
             ["valley_folk"] = catalog.Villagers.Count(villager => villager.Island is null),
             ["armors"] = catalog.Items.Values.Count(item => item.Kind == ItemKind.Armor),

@@ -28,10 +28,10 @@ internal sealed class CalendarDepthTests(Node testScene) : TestClass(testScene)
             game.Services.Catalog.Gathering(season.Gathering).ShouldNotBeNull();
             names.Add(season.Gathering).ShouldBeTrue();
             season.GatheringDay.ShouldNotBeOneOf(7, 14, 19, 21, 24, 28);
-            Enumerable.Range(1, 28).Count(day => season.FestivalOn(day) is not null).ShouldBe(season == Season.Summer ? 4 : 3);
+            Enumerable.Range(1, 28).Count(day => season.FestivalOn(day) is not null).ShouldBe((season == Season.Summer ? 4 : 3) + season.MoreGatherings.Count);
         }
 
-        game.Services.Catalog.Gatherings.Count.ShouldBe(4);
+        game.Services.Catalog.Gatherings.Count.ShouldBe(4 + 8);
         game.Services.Catalog.Gathering(null).ShouldBeNull();
         game.Services.Catalog.Gathering("Egg Hunt").ShouldBeNull();
     }
@@ -223,7 +223,7 @@ internal sealed class CalendarDepthTests(Node testScene) : TestClass(testScene)
         int sail = missions.ToList().FindIndex(mission => mission.Counter == "islands");
         sail.ShouldBeGreaterThan(missions.ToList().FindIndex(mission => mission.Counter == "upgrades" && mission.Target == 5));
         missions.Select(mission => mission.Counter).Skip(sail).Take(6).ShouldBe(["islands", "outposts", "bosses", "ship_level", "bounties", "companions"]);
-        missions.Select(mission => mission.Counter).Skip(sail + 6).SkipLast(1).ShouldBe(["meal_warmth", "entered_heat", "ward_bosses", "morning_kinds", "talk_group", "dusk_kinds", "late_beds"]);
+        missions.Select(mission => mission.Counter).Skip(sail + 6).SkipLast(1).ShouldBe(["meal_warmth", "entered_heat", "ward_bosses", "morning_kinds", "talk_group", "dusk_kinds", "late_beds", "gleaned_kinds", "troubles_turned", "baits_used", "secrets", "visitor_gifts", "duos", "sets"]);
 
         game.World.Mission = sail;
         game.Services.Settlement.Advance(game.Context);

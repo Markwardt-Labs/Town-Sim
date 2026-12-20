@@ -79,6 +79,7 @@ internal sealed class DayPlanner(IVenues venues) : IDayPlanner
             Open = venues.Open(context),
             Weather = world.Weather,
             Season = world.Season,
+            DayOfSeason = world.DayOfSeason,
             Week = (world.DayOfSeason - 1) % 7,
             Tiles = Tiles(dice),
             People = [.. cast.Select((info, order) => Profile(context, info, order))],
@@ -246,6 +247,7 @@ internal sealed class DayPlanner(IVenues venues) : IDayPlanner
 
         return activity.Part == part && activity.From <= tile.Start && tile.Start <= activity.To && activity.Shortest <= length && length <= activity.Longest
             && (activity.Seasons.Count == 0 || activity.Seasons.Contains(day.Season))
+            && (activity.Days.Count == 0 || activity.Days.Contains(day.DayOfSeason))
             && (activity.Weathers.Count > 0 ? activity.Weathers.Contains(day.Weather) : activity.Cover >= (day.Weather switch { Weather.Sunny => Cover.Open, Weather.Rain => Cover.Roofed, _ => Cover.Indoors }))
             && day.Open.Has(activity.Needs) && activity.Places.Any(place => place is "home" or "work" or "door" || day.Open.Resolve(place).Count > 0);
     }
@@ -630,6 +632,8 @@ internal sealed class DayPlanner(IVenues venues) : IDayPlanner
         public required Weather Weather { get; init; }
 
         public required Season Season { get; init; }
+
+        public required int DayOfSeason { get; init; }
 
         public required int Week { get; init; }
 

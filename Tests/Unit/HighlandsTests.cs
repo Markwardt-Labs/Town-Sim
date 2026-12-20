@@ -114,8 +114,9 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
             game.Services.Days.Advance(game.Context);
 
             List<MapObject> forage = [.. Things().Select(pair => pair.Value).Where(found => found.Kind == ObjectKind.Forage)];
-            forage.Count.ShouldBe(4);
-            forage.ShouldAllBe(found => expected.Contains(found.Item));
+            string[] gleaned = [.. game.Services.Catalog.Gleanings.Where(gleaning => gleaning.Area == "highlands" && gleaning.Seasons.Contains(game.World.Season)).Select(gleaning => gleaning.Item)];
+            forage.Count.ShouldBe(gleaned.Length > 0 ? 6 : 4);
+            forage.ShouldAllBe(found => expected.Contains(found.Item) || gleaned.Contains(found.Item));
             Things().Count(pair => pair.Value.Kind == ObjectKind.Rock).ShouldBe(3);
             Things().Count(pair => pair.Value.Kind == ObjectKind.Ore && (pair.Value.Item == "ore_gold" || pair.Value.Item == "ore_iron")).ShouldBe(2);
             Things().Select(pair => pair.Key).ShouldAllBe(index => highlands.GroundAt(highlands.CellAt(index)) == Ground.Alpine);

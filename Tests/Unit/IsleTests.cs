@@ -118,7 +118,7 @@ internal sealed class IsleTests(Node testScene) : TestClass(testScene)
 
         foreach (Season season in Enum.GetValues<Season>())
         {
-            catalog.Fish.Count(fish => fish.Id != "old_boot" && fish.Waters.Contains("isle") && fish.Seasons.Contains(season)).ShouldBe(season is Season.Summer ? 3 : 2);
+            catalog.Fish.Count(fish => fish.Id != "old_boot" && fish.Waters.Contains("isle") && fish.Seasons.Contains(season)).ShouldBe(season is Season.Summer ? 4 : 2);
         }
     }
 

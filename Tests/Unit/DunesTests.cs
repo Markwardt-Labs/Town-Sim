@@ -191,8 +191,9 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
 
         List<MapObject> here = [.. cells.Select(dunes.ObjectAt).OfType<MapObject>()];
         List<MapObject> forage = [.. here.Where(found => found.Kind == ObjectKind.Forage)];
-        forage.Count.ShouldBe(4);
-        forage.ShouldAllBe(found => found.Item == "cactus_fruit" || found.Item == "desert_rose");
+        string[] gleaned = [.. game.Services.Catalog.Gleanings.Where(gleaning => gleaning.Area == "dunes" && gleaning.Seasons.Contains(game.World.Season)).Select(gleaning => gleaning.Item)];
+        forage.Count.ShouldBe(gleaned.Length > 0 ? 6 : 4);
+        forage.ShouldAllBe(found => found.Item == "cactus_fruit" || found.Item == "desert_rose" || gleaned.Contains(found.Item));
         here.Count(found => found.Kind == ObjectKind.Ore).ShouldBe(2);
         here.Count(found => found.Kind == ObjectKind.DigSpot).ShouldBe(2);
     }

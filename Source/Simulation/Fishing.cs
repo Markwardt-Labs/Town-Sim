@@ -56,7 +56,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         player.Moving = false;
         player.ActivitySeconds = 1.5f + (context.Random.NextSingle() * 4);
 
-        if (player.Inventory.CountOf("bait") > 0)
+        if (player.Inventory.CountOf("bait") > 0 || Baits(context).Any(bait => player.Inventory.CountOf(bait) > 0))
         {
             player.ActivitySeconds /= 2;
         }
@@ -146,7 +146,18 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
 
         // The bait goes with the bite, so a cast reeled back in costs nothing.
         player.Inventory.Remove("bait");
-        FishInfo fish = Choose(context, context.State.AreaOf(player));
+        FishInfo fish = Choose(context, player, context.State.AreaOf(player));
+
+        if (fish.Bait is { } taken)
+        {
+            context.State.World.Count("baits_used");
+
+            if (!(player.Perks.Contains("legendlure") && context.Random.Next(2) == 0))
+            {
+                player.Inventory.Remove(taken);
+            }
+        }
+
         player.Hooked = fish.Id;
         player.Activity = PlayerActivity.Reeling;
         player.ActivitySeconds = reelSeconds;
@@ -208,6 +219,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         if (fish != "old_boot")
         {
             context.State.World.Count("fish", pair ? 2 : 1);
+            context.Deed(player, "net");
             context.State.World.Count("caught_" + fish, pair ? 2 : 1);
 
             if (HourWindow.At(context.State.Minutes) is HourWindow.Dawn)
@@ -251,6 +263,13 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         if (legend)
         {
             context.Announce($"{player.Name} landed the legendary {context.Catalog.Items[fish].Name}!");
+
+            if (context.Catalog.Chronicle.FirstOrDefault(page => page.Id == "legend_" + fish) is { } story && context.State.World.Lore.Add(story.Id))
+            {
+                context.State.World.Count("legends");
+                context.Events.Add(new SimEvent { Kind = SimEventKind.Learned, Player = player.Id, Text = "Legend Learned" });
+                context.Toast(player.Id, story.Title);
+            }
         }
     }
 
@@ -291,16 +310,25 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         pages.Find(context, player, 50);
     }
 
-    private FishInfo Choose(ISimContext context, string map)
+    private IEnumerable<string> Baits(ISimContext context)
+        => context.Catalog.Fish.Select(fish => fish.Bait).OfType<string>().Distinct();
+
+    private bool Bites(ISimContext context, PlayerState player, FishInfo fish)
+        => fish.Seasons.Contains(context.State.World.Season)
+            && (fish.Hours.Count == 0 || fish.Hours.Any(window => window.Holds(context.State.Minutes)))
+            && (fish.Weathers.Count == 0 || fish.Weathers.Contains(context.State.World.Weather))
+            && (fish.Bait is null || player.Inventory.CountOf(fish.Bait) > 0);
+
+    private FishInfo Choose(ISimContext context, PlayerState player, string map)
     {
         // Every floor of a dungeon shares its waters.
         string water = map.IsMine ? "mine" : map.IsVault ? "vault" : map;
-        List<FishInfo> biting = [.. context.Catalog.Fish.Where(fish => fish.Waters.Contains(water) && fish.Seasons.Contains(context.State.World.Season))];
-        int roll = context.Random.Next(biting.Sum(fish => fish.Weight));
+        List<FishInfo> biting = [.. context.Catalog.Fish.Where(fish => fish.Waters.Contains(water) && Bites(context, player, fish))];
+        int roll = context.Random.Next(biting.Sum(fish => fish.Bait is null ? fish.Weight : fish.Weight * 2));
 
         foreach (FishInfo fish in biting)
         {
-            roll -= fish.Weight;
+            roll -= fish.Bait is null ? fish.Weight : fish.Weight * 2;
 
             if (roll < 0)
             {

@@ -69,6 +69,14 @@ internal sealed class GameState
     /// <summary>Gets or sets the slimes kept in the hutch.</summary>
     public List<SlimeState> Slimes { get; set; } = [];
 
+    /// <summary>Gets the deeds a partner may still match, which are not kept.</summary>
+    [JsonIgnore]
+    public List<DeedMark> Deeds { get; } = [];
+
+    /// <summary>Gets how many pairs of each kind of deed have been paid on the day they were last paid, which is not kept.</summary>
+    [JsonIgnore]
+    public Dictionary<string, (int Day, int Count)> DeedDays { get; } = [];
+
     /// <summary>Gets or sets the pets that have been taken in.</summary>
     public List<PetState> Pets { get; set; } = [];
 

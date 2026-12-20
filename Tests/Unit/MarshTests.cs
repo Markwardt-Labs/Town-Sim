@@ -79,8 +79,9 @@ internal sealed class MarshTests(Node testScene) : TestClass(testScene)
 
             // What drifts on the open water comes by its own rule, and is left out here.
             List<MapObject> forage = [.. Ashore().Where(found => found.Kind == ObjectKind.Forage)];
-            forage.Count.ShouldBe(4);
-            forage.ShouldAllBe(found => expected.Contains(found.Item));
+            string[] gleaned = [.. game.Services.Catalog.Gleanings.Where(gleaning => gleaning.Area == "marsh" && gleaning.Seasons.Contains(game.World.Season)).Select(gleaning => gleaning.Item)];
+            forage.Count.ShouldBe(gleaned.Length > 0 ? 6 : 4);
+            forage.ShouldAllBe(found => expected.Contains(found.Item) || gleaned.Contains(found.Item));
             Things().Count(pair => pair.Value.Kind == ObjectKind.Weed).ShouldBe(3);
             Things().Count(pair => pair.Value.Kind == ObjectKind.DigSpot).ShouldBe(1);
             Things().Select(pair => pair.Key).Where(index => marsh.GroundAt(marsh.CellAt(index)) != Ground.Water).ShouldAllBe(index => marsh.GroundAt(marsh.CellAt(index)) == Ground.Mud || marsh.GroundAt(marsh.CellAt(index)) == Ground.Grass);

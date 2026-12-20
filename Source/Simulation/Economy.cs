@@ -123,6 +123,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
         {
             // A finer dish teaches more than a loaf does.
             skills.Practice(context, player, SkillKind.Cooking, made * (8 + (context.Catalog.Items[item].Price / 40)));
+            context.Deed(player, "meal");
             context.State.World.Count("meals", served);
             context.Cooked(player, item);
         }

@@ -4,7 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed partial class Catalog
 {
     /// <inheritdoc />
-    public IReadOnlyList<GatheringInfo> Gatherings { get; } =
+    public IReadOnlyList<GatheringInfo> Gatherings { get; private set; } =
     [
         new()
         {

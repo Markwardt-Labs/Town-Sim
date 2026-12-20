@@ -49,7 +49,14 @@ A step completes once its counter has reached its target, whatever order things 
 | 31 | Talk with neighbors who are out together | 1 talk with a neighbor at a group activity | |
 | 32 | Spend a dusk with a neighbor | 1 neighbor talked to at dusk | |
 | 33 | Stay up past half past ten | 1 night gone to bed after half past ten | |
-| 34 | A home for everyone | 24 residents | |
+| 34 | Pick a wild find that grows only in season | 1 kind of seasonal wild find picked | |
+| 35 | Turn a farm trouble away with a ward | 1 trouble turned away | |
+| 36 | Take a bite on a special bait | 1 bite on a special bait | |
+| 37 | Open a hidden place | 1 secret opened | |
+| 38 | Hand a visitor what they asked for | 1 visitor request met | |
+| 39 | Do a deed side by side with a neighbor | 1 paired deed | |
+| 40 | Complete a museum set | 1 museum set completed | |
+| 41 | A home for everyone | 24 residents | |
 
 ## Tabs and menus
 
@@ -254,9 +261,12 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Recipes | Shown by each teacher in an event, for everyone, and tied to the teacher's home level |
 | Songs | Lark, Finn, Bram, Elowen and Marigold teach them, for everyone, in a player's personal event as levels allow |
 | Brews | Odile, by relationship level; discovered by trying ingredients in a cauldron |
-| Achievements | 264 for the settlement, the later ones asking for thousands of harvests, catches and sales, a hundred mine floors, years lived, every skill mastered, every great beast felled, every song learned, every neighbor moved in, and the meals and wards: dishes against heat, cold and dark eaten, minutes held in them under a third-strength ward, travelers fed and dishes made to order, and the hours of the day: neighbors talked to at dawn, midday, dusk and night, early and late bedtimes, mornings and evenings spent with groups, fish caught at dawn or at night, and the hour-bound sights seen (mists, lamplightings, shooting stars, night markets), and the long goals that send a keepsake, a hat or a piece of furniture by post rather than money: neighbors' stories heard to their end up to every one (Hearth of the Valley), pages of lore and carvings read in the deep floors, lanterns rested by, shrines that blessed, lesser masters felled, the Ward Walker ladder (heat, cold and dark each walked under a first, second and third strength ward) and the Almanac (ten of a kind of work in each of the four seasons, for harvests, catches, foraging, beasts felled and sales) |
+| Achievements | 319 for the settlement, the later ones asking for thousands of harvests, catches and sales, a hundred mine floors, years lived, every skill mastered, every great beast felled, every song learned, every neighbor moved in, and the meals and wards: dishes against heat, cold and dark eaten, minutes held in them under a third-strength ward, travelers fed and dishes made to order, and the hours of the day: neighbors talked to at dawn, midday, dusk and night, early and late bedtimes, mornings and evenings spent with groups, fish caught at dawn or at night, and the hour-bound sights seen (mists, lamplightings, shooting stars, night markets), and the long goals that send a keepsake, a hat or a piece of furniture by post rather than money: neighbors' stories heard to their end up to every one (Hearth of the Valley), pages of lore and carvings read in the deep floors, lanterns rested by, shrines that blessed, lesser masters felled, the Ward Walker ladder (heat, cold and dark each walked under a first, second and third strength ward) and the Almanac (ten of a kind of work in each of the four seasons, for harvests, catches, foraging, beasts felled and sales); the harvest crops and the farm troubles turned away, the four legendary fish and bites on special baits, the seasonal wild finds, the museum sets, the hidden places by kind, the visitors' requests, the paired deeds and the extra seasonal gatherings |
 | Stories | Each villager has a story of three scenes, begun from the talk once the hearts and the hour allow (two hearts, then six, then eight; some at night in their own house). It never gates a feature: its rewards are small things (a keepsake, a skill nudge, friendship, a page of lore), a ware the villager then sells and, for thirteen of them, a recipe taught early that the teacher otherwise shows at a home level |
-| Honors | At skill level 10, beside the pair of perks: twenty, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted, forty kinds of crop, the caldera drake felled, every armor worn, every ward dish cooked, a dry stomach filled again, fish caught at dawn, an evening with every neighbor, going home before dark, five minutes in the dark under Sight III and so on) |
+| Honors | At skill level 10, beside the pair of perks: twenty-three, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted, forty kinds of crop, the caldera drake felled, every armor worn, every ward dish cooked, a dry stomach filled again, fish caught at dawn, an evening with every neighbor, going home before dark, five minutes in the dark under Sight III, ten turned-away farm troubles, the four legendary fish and every seasonal wild find) |
+| Secrets | 24 hidden places across the wild country, never needed for anything else: each opens for a season, an hour of the day, a kind of weather, a ward meal or a held item, and pays a little with a journal page |
+| Museum sets | Nine sets of relics and gems, each paid once when its last piece is given to Cassius |
+| Wild finds | 24 seasonal finds by area, picked by whoever walks there; none gates anything beyond a few dishes |
 | Lost books and founders' pages | Found through the valley's work; shared by everyone |
 
 ## Time-gated and recurring events
@@ -264,6 +274,9 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Event | When it begins |
 | --- | --- |
 | Festivals | Once anyone lives here: days 14 and 24 of every season, Lantern Night (summer 19) and a small gathering each season (spring 9, summer 3, fall 10, winter 8) |
+| Extra gatherings | Seedling Market (spring 4), Kite Day (spring 17), Ribbon Parade (summer 10), Melon Fair (summer 27), Scarecrow Contest (fall 3), Mushroom Fair (fall 20), Lamp Market (winter 3) and Snow Games (winter 18), with neighbors setting up on the plaza the day or two before |
+| Visitors' carts | Ten wanderers, each on a weekday of the first four of the week in their own seasons, on the days the traveling merchant does not call |
+| Farm troubles | From day 6: crows, aphids, blight, heat, frost and slugs strike planted fields in their seasons, and a ward close by turns each away |
 | Anglers' Cup | Day 7 of each season, once a neighbor who fishes lives here |
 | Valley Show | Every seventh day: the 7th, 14th, 21st and 28th |
 | Market's call | Weekly, once the market stands |

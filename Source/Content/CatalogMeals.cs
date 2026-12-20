@@ -194,7 +194,7 @@ internal sealed partial class Catalog
         glowcap_risotto: Sight Miner Guard
         cinder_chili: Warmth Might Hearty
         ember_stew: Warmth Might Guard
-        """).Concat(ParseMeals(hungerMeals)).ToDictionary();
+        """).Concat(ParseMeals(hungerMeals)).Concat(ParseMeals(harvestMeals)).Concat(ParseMeals(waterMeals)).Concat(ParseMeals(gleanMeals)).Concat(ParseMeals(seasonDayMeals)).ToDictionary();
 
     private readonly string[] richestMeals = ["snowdrift_elixir", "glowcap_risotto", "cinder_chili", "ember_stew", "caldera_feast", "glacier_bake", "deep_lantern_pie"];
 

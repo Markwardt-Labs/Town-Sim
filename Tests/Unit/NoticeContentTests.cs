@@ -18,7 +18,7 @@ internal sealed class NoticeContentTests(Node testScene) : TestClass(testScene)
             game.World.Day = day;
             Season season = game.World.Season;
             IEnumerable<string> fish = game.Services.Catalog.Fish.Where(fish => fish.Waters.Contains("settlement") && fish.Seasons.Contains(season)).Select(fish => fish.Id);
-            IEnumerable<string> wild = game.Services.Catalog.ForageFinds[(int)season];
+            IEnumerable<string> wild = [.. game.Services.Catalog.ForageFinds[(int)season], .. game.Services.Catalog.Gleanings.Where(gleaning => gleaning.Area == "settlement" && gleaning.Seasons.Contains(season)).Select(gleaning => gleaning.Item)];
 
             IEnumerable<string> asked = Asked(game);
 

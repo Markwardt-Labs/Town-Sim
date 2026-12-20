@@ -149,6 +149,13 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             animal.Ready = false;
             int count = (player.Perks.Contains("rancher") && context.Random.Next(4) == 0) || (context.Fortune(BookEffect.Goods))
                 || (animal.Golden && info.FineProduct is null && context.Random.Next(2) == 0) ? 2 : 1;
+            TemperamentInfo nature = Nature(context, animal);
+
+            if (count == 1 && nature.Bounty > 0 && context.Random.Next(100) < nature.Bounty)
+            {
+                count = 2;
+            }
+
             library.Seek(context, player, "keeper");
             context.Give(player, product, count);
             player.Do(PlayerAct.Gathering, 0.5f, product);
@@ -165,14 +172,24 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
         {
             animal.Treated = true;
             animal.Munching = 2.5f;
-            animal.Affection = Math.Min(200, animal.Affection + 15);
+            bool favorite = Favorite(context, animal) == food;
+            animal.Affection = Math.Min(200, animal.Affection + Math.Max(5, 15 + Nature(context, animal).Treat + (favorite ? 10 : 0)));
+
+            if (favorite)
+            {
+                context.State.World.Count("favorite_treats");
+                context.Toast(player.Id, $"{animal.Name} loves {context.Catalog.Items[food].Name.ToLowerInvariant()}.");
+            }
+
             context.Feed(player, animal.Map, animal.X, animal.Y);
             context.Sound(info.Call, player.Map, animal.X, animal.Y);
         }
         else if (!animal.Petted)
         {
             animal.Petted = true;
-            animal.Affection = Math.Min(200, animal.Affection + 10 + context.Catalog.Lore(context.State.World, BookEffect.Fondness));
+            TemperamentInfo mood = Nature(context, animal);
+            animal.Affection = Math.Min(200, animal.Affection + Math.Max(3, 10 + mood.Pet + context.Catalog.Lore(context.State.World, BookEffect.Fondness)));
+            context.Toast(player.Id, $"{animal.Name} is {mood.Name}.");
             library.Seek(context, player, "barn");
             context.Effect("heart", player.Map, animal.X, animal.Y - 1);
             context.Sound(info.Call, player.Map, animal.X, animal.Y);
@@ -273,6 +290,12 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             context.Toast(null, $"{hungry} of your animals {(hungry == 1 ? "is waiting for hay. It carries" : "are waiting for hay. They carry")} on once there is some in the coop or barn.");
         }
     }
+
+    private TemperamentInfo Nature(ISimContext context, AnimalState animal)
+        => context.Catalog.Temperaments[Math.Abs((animal.Id * 7) + animal.Kind.Length) % context.Catalog.Temperaments.Count];
+
+    private string Favorite(ISimContext context, AnimalState animal)
+        => context.Catalog.Animals[animal.Kind].Treats[Math.Abs(animal.Id) % context.Catalog.Animals[animal.Kind].Treats.Count];
 
     private string FreeName(ISimContext context)
         => names.FirstOrDefault(free => context.State.Animals.All(animal => animal.Name != free)) ?? "Pip";

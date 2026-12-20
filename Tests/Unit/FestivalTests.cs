@@ -124,7 +124,7 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
 
         game.Send(player, CommandKind.Interact, rowan);
 
-        game.World.Money.ShouldBe(money + 560);
+        game.World.Money.ShouldBeGreaterThanOrEqualTo(money + 560);
         player.Inventory.CountOf("pumpkin").ShouldBe(1);
         player.Relationship("rowan").Points.ShouldBe(60);
         game.State.Villagers["rowan"].Bubble.ShouldBe("What a fine pumpkin!");

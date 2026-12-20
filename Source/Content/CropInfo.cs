@@ -24,6 +24,9 @@ internal sealed record CropInfo
     /// <summary>Gets the sale price of the produce.</summary>
     public required int Price { get; init; }
 
+    /// <summary>Gets a value indicating whether a ripe three by three patch of it can grow into one giant crop.</summary>
+    public bool Giant { get; init; }
+
     /// <summary>Gets the two flowers that must bloom side by side to bring this one up, or none for a crop grown from seed.</summary>
     public IReadOnlyList<string> Parents { get; init; } = [];
 

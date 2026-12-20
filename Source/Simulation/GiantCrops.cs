@@ -20,8 +20,6 @@ internal interface IGiantCrops
 /// <inheritdoc />
 internal sealed class GiantCrops(ISkills skills) : IGiantCrops
 {
-    private readonly HashSet<string> able = ["cauliflower", "melon", "pumpkin"];
-
     /// <inheritdoc />
     public void Sprout(ISimContext context, MapState map)
     {
@@ -30,7 +28,7 @@ internal sealed class GiantCrops(ISkills skills) : IGiantCrops
             Cell corner = map.CellAt(index);
             List<Cell> square = [.. from y in Enumerable.Range(corner.Y, 3) from x in Enumerable.Range(corner.X, 3) select new Cell(x, y)];
 
-            if (corner.X + 2 >= map.Width || map.SoilAt(corner) is not { Crop: { } crop } || !able.Contains(crop)
+            if (corner.X + 2 >= map.Width || map.SoilAt(corner) is not { Crop: { } crop } || !context.Catalog.Crops[crop].Giant
                 || !square.All(cell => map.SoilAt(cell) is { Harvested: false } soil && soil.Crop == crop && soil.Days >= context.Catalog.Crops[crop].Days && map.ObjectAt(cell) is null && !context.Occupied(map, cell) && !context.State.IsDoorway(map, cell)))
             {
                 continue;

@@ -90,6 +90,7 @@ internal sealed class Social : ISocial
             return false;
         }
 
+        context.Deed(player, "handoff");
         VillagerState state = context.State.Villagers[villager];
         VillagerInfo info = context.Catalog.Villager(villager)!;
         Relationship bond = player.Relationship(villager);

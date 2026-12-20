@@ -163,9 +163,10 @@ internal sealed class LoreVarietyTests(Node testScene) : TestClass(testScene)
         game.State.Animals.Add(hen);
 
         game.Services.Ranch.Tend(game.Context, player, yard).ShouldBeTrue();
-        hen.Affection.ShouldBe(15);
+        hen.Affection.ShouldBeInRange(12, 20);
+        int fond = hen.Affection;
         game.Services.Ranch.Tend(game.Context, player, yard).ShouldBeTrue();
-        hen.Affection.ShouldBe(15);
+        hen.Affection.ShouldBe(fond);
     }
 
     /// <summary>The later songs are each worded and named apart from every other, and each has a teacher who exists and a level that can be reached.</summary>

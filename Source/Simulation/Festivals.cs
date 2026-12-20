@@ -202,6 +202,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
 
         world.Attended.Add(player.Id);
         world.Count("festivals");
+        context.Deed(player, "festival");
 
         // The machine is noted too, so that another character of its own cannot claim a second prize.
         if (player.Key is not null)

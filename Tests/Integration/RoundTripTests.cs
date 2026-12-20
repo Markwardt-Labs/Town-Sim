@@ -82,7 +82,7 @@ internal sealed class RoundTripTests(Node testScene) : TestClass(testScene)
     public void EveryPartOfTheGameIsSent()
     {
         string[] whole = [nameof(GameState.World), nameof(GameState.Players), nameof(GameState.Villagers), nameof(GameState.Maps), nameof(GameState.Phase), nameof(GameState.Minutes)];
-        string[] hostOnly = [nameof(GameState.Netted), nameof(GameState.Scene), nameof(GameState.Sounding)];
+        string[] hostOnly = [nameof(GameState.Netted), nameof(GameState.Scene), nameof(GameState.Sounding), nameof(GameState.Deeds), nameof(GameState.DeedDays)];
         string[] snapshot = [.. typeof(Snapshot).GetProperties().Select(property => property.Name)];
 
         string[] missing = [.. typeof(GameState).GetProperties().Select(property => property.Name).Where(name => !whole.Contains(name) && !hostOnly.Contains(name) && !snapshot.Contains(name))];

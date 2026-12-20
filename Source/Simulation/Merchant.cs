@@ -46,14 +46,15 @@ internal sealed class Merchant(IPastimes pastimes) : IMerchant
         WorldFacts world = context.State.World;
         MapState farm = context.State.MapOf("settlement")!;
 
-        if (farm.Buildings.RemoveAll(building => building.Id == "merchant") > 0)
+        if (farm.Buildings.RemoveAll(building => building.Id is "merchant" or "visitor") > 0)
         {
             context.Touch(farm);
         }
 
         world.Wares.Clear();
+        VisitorInfo? visitor = Calls(world.Day) ? null : context.Catalog.Visitor(world.Day);
 
-        if (!Calls(world.Day) || !context.State.Villagers.Values.Any(villager => villager.Arrived))
+        if ((!Calls(world.Day) && visitor is null) || !context.State.Villagers.Values.Any(villager => villager.Arrived))
         {
             return;
         }
@@ -81,8 +82,16 @@ internal sealed class Merchant(IPastimes pastimes) : IMerchant
             }
         }
 
-        farm.Buildings.Add(new BuildingState { Id = "merchant", Sprite = "merchant_cart", X = at.X, Y = at.Y, Width = 3, Height = 2 });
+        farm.Buildings.Add(new BuildingState { Id = visitor is null ? "merchant" : "visitor", Sprite = visitor is null ? "merchant_cart" : "visitor_" + visitor.Id, X = at.X, Y = at.Y, Width = 3, Height = 2 });
         context.Touch(farm);
+
+        if (visitor is not null)
+        {
+            world.Wares.AddRange(visitor.Stock.Select(stock => new ShopItem { Item = stock.Item, Price = stock.Price }));
+            context.Toast(null, $"{visitor.Name} has set up a cart on the plaza.");
+            return;
+        }
+
         List<(string Item, int Price)> left = [.. goods];
 
         for (int count = 0; count < 6; count++)

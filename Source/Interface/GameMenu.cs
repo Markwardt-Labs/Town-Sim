@@ -967,6 +967,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             }
         }
 
+        foreach (CollectionSet set in services.Catalog.CollectionSets)
+        {
+            int held = set.Items.Count(state.World.Collection.Contains);
+            Note(page, $"{set.Name} {held}/{set.Items.Count}{(state.World.Total("set_" + set.Id) > 0 ? ", complete" : "")}", 7, state.World.Total("set_" + set.Id) > 0 ? services.Ui.Good : null);
+        }
     }
 
     private Label Note(VBoxContainer page, string text, int size = 7, Color? color = null, int width = 290)
@@ -2256,7 +2261,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             string where = string.Join(", ", fish.Waters.Select(place => place switch { "vault" => "the Undervault", "settlement" => "farm", "isle" => "Gull Isle", "frostpeak" => "Frostpeak", "headland" => "Gannet Head", "seacave" => "the sea cave", "hollow" => "the Steaming Hollow", "skyholm" => "Skyholm", _ => place }));
             string when = fish.Seasons.Count == 4 ? "any season" : string.Join("/", fish.Seasons);
             string best = state.World.Records.TryGetValue(fish.Id, out FishRecord? record) ? $"; best {record.Length} cm, {record.Angler}" : "";
-            Entry(page, caught ? "item_" + fish.Id : "item_rod", $"{(caught ? services.Catalog.Items[fish.Id].Name : "???")}{(fish.Legendary ? " (a great fish)" : "")}: {where}; {when}{best}");
+            string how = fish.Conditions(services.Catalog) is { Length: > 0 } conditions ? $"; {conditions}" : "";
+            Entry(page, caught ? "item_" + fish.Id : "item_rod", $"{(caught ? services.Catalog.Items[fish.Id].Name : "???")}{(fish.Legendary ? " (a great fish)" : "")}: {where}; {when}{how}{best}");
         }
     }
 
