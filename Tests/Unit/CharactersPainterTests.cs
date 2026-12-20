@@ -59,6 +59,56 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>Every outfit's footwear is as many rows tall from the front and the back as in profile when standing, and a walk lifts a stepping foot by at most the one row it already does for plain shoes.</summary>
+    [Test]
+    public void FootwearIsAsTallInEveryViewForEveryOutfit()
+    {
+        foreach (BodyType body in new[] { BodyType.Masculine, BodyType.Feminine })
+        {
+            for (int outfit = 0; outfit < Wardrobe.Outfits.Count; outfit++)
+            {
+                for (int variant = 0; variant < Wardrobe.Outfits[outfit].Variants.Count; variant++)
+                {
+                    Appearance look = appearance with { Body = body, Hair = 0, Outfit = outfit, OutfitVariant = variant, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
+                    string where = $"{body} {Wardrobe.Outfits[outfit].Name} {Wardrobe.Outfits[outfit].Variants[variant].Name}";
+                    int standing = FootwearRows(look, "idle", Direction.Right, 0);
+
+                    foreach (Direction direction in new[] { Direction.Down, Direction.Up })
+                    {
+                        FootwearRows(look, "idle", direction, 0).ShouldBe(standing, $"{where} standing {direction}");
+
+                        foreach (string animation in (string[])["idle", "walk"])
+                        {
+                            CharacterStrip strip = painter.Paint(look, animation);
+
+                            for (int frame = 0; frame < strip.Frames; frame++)
+                            {
+                                FootwearRows(strip, look, direction, frame).ShouldBeInRange(standing, standing + 1, $"{where} {animation} {direction} {frame}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>The jacket with trousers wears tall boots whose shaft is no longer from the front and the back than in profile.</summary>
+    [Test]
+    public void TheJacketWithTrousersWearsBootsAsTallInEveryView()
+    {
+        int jacket = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Jacket");
+        int trousers = Wardrobe.Outfits[jacket].Variants.ToList().FindIndex(variant => variant.Name == "Trousers");
+
+        foreach (BodyType body in new[] { BodyType.Masculine, BodyType.Feminine })
+        {
+            Appearance look = appearance with { Body = body, Hair = 0, Outfit = jacket, OutfitVariant = trousers, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
+
+            FootwearRows(look, "idle", Direction.Right, 0).ShouldBe(4);
+            FootwearRows(look, "idle", Direction.Down, 0).ShouldBe(4, $"{body} from the front");
+            FootwearRows(look, "idle", Direction.Up, 0).ShouldBe(4, $"{body} from behind");
+        }
+    }
+
     /// <summary>In profile nothing at the waist or hips, an arm, a hand or a skirt (a scarf may hang), reaches back past the back of the torso, where it would read as a butt sticking out.</summary>
     [Test]
     public void NothingSticksOutBehindTheBackInProfile()
@@ -2092,6 +2142,17 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
     private static (int X, int Y)[] Inked(byte[] cell, Rgba ink)
         => [.. Enumerable.Range(0, 32).SelectMany(y => Enumerable.Range(0, 16).Select(x => (X: x, Y: y))).Where(at => PixelAt(cell, at.X, at.Y) == ink)];
+
+    private int FootwearRows(Appearance look, string animation, Direction direction, int frame)
+        => FootwearRows(painter.Paint(look, animation), look, direction, frame);
+
+    private static int FootwearRows(CharacterStrip strip, Appearance look, Direction direction, int frame)
+    {
+        Ramp shoe = new Palette(look, null).Shoe;
+        byte[] cell = Cell(strip, (int)direction, frame);
+
+        return Enumerable.Range(24, 8).Count(y => Enumerable.Range(0, 16).Any(x => PixelAt(cell, x, y) == shoe.Light || PixelAt(cell, x, y) == shoe.Mid));
+    }
 
     private static Rgba PixelAt(byte[] cell, int x, int y)
     {

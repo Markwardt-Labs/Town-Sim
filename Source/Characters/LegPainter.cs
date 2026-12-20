@@ -193,10 +193,8 @@ internal sealed class LegPainter
         }
         else if (shoes == 3 && upright)
         {
-            for (int y = row - 4; y <= row - 2; y++)
-            {
-                l.Row(y, left, left + width - 1, shoe, y == row - 4 ? Tone.Light : Tone.Mid);
-            }
+            l.Row(row - 3, left, left + width - 1, shoe, Tone.Mid);
+            l.Row(row - 2, left, left + width - 1, shoe, Tone.Mid);
         }
         else if (shoes == 4)
         {
