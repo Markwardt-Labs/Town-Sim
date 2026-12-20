@@ -3721,6 +3721,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void MovingOn(VBoxContainer page, GameState state)
     {
+        Note(page, state.Phase.Label, 8, services.Ui.Heading);
         DayPhase? next = state.Phase.Following;
         int steps = 0;
 

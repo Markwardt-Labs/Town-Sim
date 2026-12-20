@@ -127,6 +127,9 @@ internal sealed class MoonTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Interact, spot);
 
         game.Messages.ShouldContain(message => message.EndsWith("The Blossom Dance is tomorrow.", StringComparison.Ordinal));
+        string part = game.State.Phase.Label.ToLowerInvariant();
+        game.Messages.ShouldContain(message => message.StartsWith($"It is {part}. ", StringComparison.Ordinal));
+        game.Messages.ShouldNotContain(message => System.Text.RegularExpressions.Regex.IsMatch(message, @"\d:\d\d"));
         game.Farm.ObjectAt(spot)!.Look.ShouldBe(1);
     }
 

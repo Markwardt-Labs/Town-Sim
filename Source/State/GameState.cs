@@ -193,7 +193,7 @@ internal static class GameStateExtensions
             villager.Schedule = [.. kept.OrderBy(entry => entry.Start)];
         }
 
-        /// <summary>Gets the time of day as it is read off a clock.</summary>
+        /// <summary>Gets the time of day as it is read off a clock, which only the storyteller's digest and tests read: no player is shown it.</summary>
         public string Time => DayPhase.Format(state.Minutes);
 
         /// <summary>Gets the name of the picture on the clock: the sun or the part of the day, and in the evening the moon as it shows tonight.</summary>

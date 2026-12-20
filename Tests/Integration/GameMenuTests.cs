@@ -506,12 +506,13 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         Offered().Where(words => words.Length > 0).ShouldBe(["Afternoon", "Evening"]);
-        menu.Words().ShouldBeEmpty();
+        menu.Words().Split('\n', StringSplitOptions.RemoveEmptyEntries).ShouldBe(["Morning"]);
 
         game.State.Phase = DayPhase.Afternoon;
         menu.Open(MenuPage.MoveOn);
         Refresh();
         Offered().Where(words => words.Length > 0).ShouldBe(["Evening"]);
+        menu.Words().Split('\n', StringSplitOptions.RemoveEmptyEntries).ShouldBe(["Afternoon"]);
         sent.ShouldNotContain(command => command.Kind == CommandKind.MoveOn);
 
         menu.Press("Evening");
@@ -524,6 +525,24 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
         menu.Press("Evening");
         sent.Single().Number.ShouldBe(2);
+    }
+
+    /// <summary>The popup opened from the corner names the current part of the day first, ahead of the later parts it offers.</summary>
+    [Test]
+    public void MovingOnNamesTheCurrentPartFirst()
+    {
+        game.State.Phase = DayPhase.Morning;
+        menu.Open(MenuPage.MoveOn);
+        Refresh();
+
+        Label heading = menu.All<Label>().First(label => label.Text.Length > 0);
+        heading.Text.ShouldBe("Morning");
+        Button first = menu.All<Button>().First(button => button.Text is "Afternoon" or "Evening");
+        heading.GetIndex().ShouldBeLessThan(first.GetIndex());
+        heading.GetParent().ShouldBe(first.GetParent());
+        menu.Buttons("Morning").ShouldBeEmpty();
+        menu.Press("Afternoon");
+        sent.Single().Number.ShouldBe(1);
     }
 
     /// <summary>Being asked to move on shows who asked and the part of the day, and answering sends the vote; putting it away is a refusal.</summary>

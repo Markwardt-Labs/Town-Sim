@@ -575,7 +575,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
                     if (found.Item == "grandfather_clock")
                     {
-                        context.Toast(player.Id, $"It is {context.State.Time}. {context.State.World.CalendarNews}");
+                        context.Toast(player.Id, $"It is {context.State.Phase.Label.ToLowerInvariant()}. {context.State.World.CalendarNews}");
                     }
 
                     if (found.Item == "telescope")
