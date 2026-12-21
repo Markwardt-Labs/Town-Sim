@@ -34,7 +34,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private int[] ranked = [];
     private readonly List<Cell> glints = [];
 
-    // The shadows that walls cast on a tile, painted once for each set of walls round it.
+    // The shadows that wall faces cast on a tile, painted once for each set of faces round it.
     private readonly Dictionary<int, ImageTexture> shadows = [];
     // How many tiles of open water lie between each tile and dry ground, out of doors.
     private int[] fathoms = [];
@@ -1523,14 +1523,21 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         return new Color(light, light * (1 - (0.08f * red)), light * (1 - (0.16f * red)));
     }
 
+    /// <summary>Gets the part of the sheet that a quad of ground is sampled from: a hair inside the part wanted, since at some window scales and camera positions the interpolated texture coordinate of a pixel on the edge of a quad falls a little outside it, onto the clear padding of the sheet, and leaves a hairline of background showing between tiles.</summary>
+    /// <param name="source">The part wanted, in pixels of the sheet.</param>
+    /// <returns>The part to sample.</returns>
+    internal Rect2 Sampled(Rect2 source)
+        => source.Grow(-0.05f);
+
     // Part of a grass or earth tile, its tint changing from one corner of the part to the next.
     private void Shaded(string name, Cell cell, Func<float, float, Color> tint, Rect2 part)
     {
         Rect2 region = art.Region(name);
         Vector2 size = art.Sheet.GetSize();
         Vector2 origin = new Vector2(cell.X * 16, cell.Y * 16) + part.Position;
-        Vector2 from = (region.Position + part.Position) / size;
-        Vector2 to = (region.Position + part.End) / size;
+        Rect2 sampled = Sampled(new Rect2(region.Position + part.Position, part.Size));
+        Vector2 from = sampled.Position / size;
+        Vector2 to = sampled.End / size;
         float left = cell.X + (part.Position.X / 16);
         float top = cell.Y + (part.Position.Y / 16);
         float right = cell.X + (part.End.X / 16);
@@ -1567,23 +1574,27 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private bool Casts(Ground ground)
         => ground is Ground.Wall or Ground.CaveWall or Ground.Crag or Ground.Cliff or Ground.Bluff or Ground.SandWall or Ground.Bulkhead;
 
-    /// <summary>Gets how dark the shadow of the walls and cliffs round a tile is at one of its pixels. The light comes from the top left, so a wall shades the floor below it and to its right, fading with its distance over six pixels down and four across, and rounding off where the wall ends.</summary>
+    /// <summary>Gets how much darker the ground is at one pixel of a tile for the shadow of the wall faces above it: black laid over the ground, so the ground darkens by that share of its own colour, never by more than 12 percent. The light comes from the top left, so a face shades the ground below it, eight pixels deep, and a little past its two ends, seven pixels to the right and five to the left, rounding off there; walls and cliffs that show no face cast none.</summary>
     /// <param name="cell">The tile.</param>
     /// <param name="x">The pixel column, from 0 to 15.</param>
     /// <param name="y">The pixel row, from 0 to 15.</param>
-    /// <returns>The opacity of the shade, from 0 to 1.</returns>
+    /// <returns>The opacity of the shade, from 0 to 0.12.</returns>
     internal float Shadow(Cell cell, int x, int y)
         => Casters(cell) is int mask and > 0 ? Shadow(mask, x, y) : 0;
 
-    // Which of the walls to the north, north east, west and north west of a tile cast a shadow on it.
+    // Which of the faces to the north, north east and north west of a tile shade it.
     private int Casters(Cell cell)
-        => Joined(cell, beside => Casts(Seen(beside))) & 0b1100_0011;
+        => Joined(cell, Throws) & 0b1000_0011;
+
+    // A wall shows a face when something is open to stand below it: rock only when it draws one, other walls when the tile below is not wall.
+    private bool Throws(Cell cell)
+        => Seen(cell) is Ground.Cliff or Ground.Crag or Ground.Bluff ? Faces(cell, Seen(cell)) : Casts(Seen(cell)) && !Casts(Seen(new Cell(cell.X, cell.Y + 1))) && Seen(new Cell(cell.X, cell.Y + 1)) != Ground.Void;
 
     private float Shadow(int casters, int x, int y)
     {
         float most = 0;
 
-        foreach ((int bit, int left, int top) in (ReadOnlySpan<(int, int, int)>)[(0, 0, -16), (1, 16, -16), (6, -16, 0), (7, -16, -16)])
+        foreach ((int bit, int left, int top) in (ReadOnlySpan<(int, int, int)>)[(0, 0, -16), (1, 16, -16), (7, -16, -16)])
         {
             if ((casters & (1 << bit)) == 0)
             {
@@ -1591,23 +1602,21 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             }
 
             float at = x + 0.5f;
-            float row = y + 0.5f;
-            float beyond = at < left ? (left - at) / 4 : at > left + 16 ? (at - left - 16) / 4 : 0;
-            float down = row > top + 16 ? row - top - 16 : 0;
+            float down = y + 0.5f - top - 16;
+            float beyond = at < left ? (left - at) / 5 : at > left + 16 ? (at - left - 16) / 7 : 0;
+            float reach = MathF.Sqrt((beyond * beyond) + ((down / 8) * (down / 8)));
 
-            if (row < top)
+            if (reach < 1)
             {
-                continue;
+                float rest = 1 - reach;
+                most = MathF.Max(most, 0.12f * rest * rest * (3 - (2 * rest)));
             }
-
-            float reach = MathF.Sqrt((beyond * beyond) + ((down / 6) * (down / 6)));
-            most = MathF.Max(most, reach >= 1 ? 0 : 0.4f * (1 - reach) * (1 - reach));
         }
 
         return most;
     }
 
-    // Walls and cliffs shade the floor below them and, a little, the floor to their right, since the light comes from the top left.
+    // Walls and cliffs shade the floor below their faces, and a little past the ends of them.
     private void Shade(Cell cell, Ground ground)
     {
         if (Casts(ground) || ground is Ground.Water or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm or Ground.Vent or Ground.Void or Ground.Bridge)
@@ -1630,7 +1639,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             {
                 for (int x = 0; x < 16; x++)
                 {
-                    picture.SetPixel(x, y, new Color(28 / 255f, 16 / 255f, 48 / 255f, Shadow(casters, x, y)));
+                    picture.SetPixel(x, y, new Color(0, 0, 0, Shadow(casters, x, y)));
                 }
             }
 

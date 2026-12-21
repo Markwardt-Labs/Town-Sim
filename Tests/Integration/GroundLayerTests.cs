@@ -714,9 +714,9 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.Faces(new Cell(2, 5), Ground.Cliff).ShouldBeTrue();
     }
 
-    /// <summary>The shadow of a wall fades smoothly with distance, shorter at its end than beside it, with no jump between pixels or across the edge between two tiles, and falls only below and to the right of it.</summary>
+    /// <summary>The shadow of a wall face is a faint shade, at most twelve percent, that fades smoothly with distance over eight pixels below the face and a few past its ends, with no jump between pixels or across the edge between two tiles, and falls nowhere else.</summary>
     [Test]
-    public void WallShadowsFadeWithoutSteps()
+    public void WallShadowsAreFaintAndFadeWithoutSteps()
     {
         MapState map = Drawn(
             "..........",
@@ -726,31 +726,88 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
             "..........");
         layer.Show(map, Season.Spring, (0, 0));
         float Shade(int x, int y) => layer.Shadow(new Cell(x / 16, y / 16), x % 16, y % 16);
+        float most = 0;
 
-        for (int y = 3 * 16; y < 5 * 16; y++)
+        for (int y = 0; y < 5 * 16; y++)
         {
             for (int x = 0; x < 10 * 16; x++)
             {
-                Shade(x, y).ShouldBeInRange(0, 0.5f);
+                most = Math.Max(most, Shade(x, y));
+                Shade(x, y).ShouldBeInRange(0, 0.12f);
+
+                if (y < 3 * 16)
+                {
+                    Shade(x, y).ShouldBe(0, $"above the face at {x},{y}");
+                }
 
                 if (x > 0)
                 {
-                    Math.Abs(Shade(x, y) - Shade(x - 1, y)).ShouldBeLessThan(0.17f, $"across at {x},{y}");
+                    Math.Abs(Shade(x, y) - Shade(x - 1, y)).ShouldBeLessThan(0.04f, $"across at {x},{y}");
                 }
 
                 if (y > 3 * 16)
                 {
-                    Math.Abs(Shade(x, y) - Shade(x, y - 1)).ShouldBeLessThan(0.17f, $"down at {x},{y}");
+                    Math.Abs(Shade(x, y) - Shade(x, y - 1)).ShouldBeLessThan(0.04f, $"down at {x},{y}");
                 }
             }
         }
 
-        Shade(2 * 16, 3 * 16).ShouldBeGreaterThan(0.25f);
-        Shade(2 * 16, (3 * 16) + 14).ShouldBeLessThan(0.05f);
+        most.ShouldBeGreaterThan(0.1f);
+
+        for (int y = (3 * 16) + 1; y < (3 * 16) + 8; y++)
+        {
+            Shade(2 * 16, y).ShouldBeLessThanOrEqualTo(Shade(2 * 16, y - 1));
+        }
+
+        Shade(2 * 16, (3 * 16) + 8).ShouldBe(0);
+        Shade(2 * 16, (3 * 16) + 15).ShouldBe(0);
+        Shade(2 * 16, 4 * 16).ShouldBe(0);
         Shade((5 * 16) + 1, (3 * 16) + 1).ShouldBeGreaterThan(0);
-        Shade((5 * 16) + 12, (3 * 16) + 1).ShouldBe(0);
-        Shade((1 * 16) - 12, (3 * 16) + 1).ShouldBe(0);
-        Shade(2 * 16, 0).ShouldBe(0);
+        Shade((5 * 16) + 1, (3 * 16) + 1).ShouldBeLessThan(Shade(2 * 16, 3 * 16));
+        Shade((5 * 16) + 7, (3 * 16) + 1).ShouldBe(0);
+        Shade((1 * 16) - 1, (3 * 16) + 1).ShouldBeGreaterThan(0);
+        Shade((1 * 16) - 6, (3 * 16) + 1).ShouldBe(0);
+        Shade((5 * 16) + 1, (2 * 16) + 8).ShouldBe(0);
+        Shade((1 * 16) - 1, (2 * 16) + 8).ShouldBe(0);
+    }
+
+    /// <summary>Only a wall that shows a face shades the ground: not a ledge a tile wide, not the flank of a block, and an inner corner is shaded below the face beside it alone.</summary>
+    [Test]
+    public void OnlyFacesCastShadows()
+    {
+        MapState map = Drawn(
+            "..........",
+            ".RRRRRR...",
+            ".RRRRRR...",
+            ".RR.......",
+            ".RR.......",
+            "..........");
+        layer.Show(map, Season.Spring, (0, 0));
+        float Shade(int x, int y) => layer.Shadow(new Cell(x / 16, y / 16), x % 16, y % 16);
+
+        Shade((3 * 16) + 8, 3 * 16).ShouldBeGreaterThan(0.1f);
+        Shade((3 * 16) + 8, (3 * 16) + 9).ShouldBe(0);
+        Shade((3 * 16) + 1, (4 * 16) + 1).ShouldBe(0);
+        Shade((3 * 16) + 8, (4 * 16) + 8).ShouldBe(0);
+        Shade((1 * 16) + 8, 5 * 16).ShouldBeGreaterThan(0.1f);
+        Shade((3 * 16) + 1, (5 * 16) + 1).ShouldBeGreaterThan(0);
+        Shade((7 * 16) + 8, (1 * 16) + 8).ShouldBe(0);
+        Shade((3 * 16) + 8, 16 + 8).ShouldBe(0);
+
+        MapState ledge = Drawn(
+            "..........",
+            ".R........",
+            ".R........",
+            "..........");
+        layer.Show(ledge, Season.Spring, (0, 0));
+
+        for (int y = 0; y < 4 * 16; y += 3)
+        {
+            for (int x = 0; x < 4 * 16; x += 3)
+            {
+                Shade(x, y).ShouldBe(0, $"at {x},{y}");
+            }
+        }
     }
 
     /// <summary>Water that meets rock cliff runs square up to it, its bank straight along the cliff, while the bank beside open ground keeps its natural curve.</summary>
