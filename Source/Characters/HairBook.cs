@@ -3,8 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>The drawings of the wardrobe's hairstyles, in the wardrobe's order.</summary>
 internal sealed class HairBook
 {
-    /// <summary>Gets the styles; the first, bald, has no drawings.</summary>
-    public IReadOnlyList<HairArt> Styles { get; } =
+    private readonly HairArt[] classic =
     [
         new(),
 
@@ -1133,4 +1132,13 @@ internal sealed class HairBook
             ],
         },
     ];
+
+    /// <summary>Makes the book of every hairstyle's drawings.</summary>
+    /// <param name="pieces">The drawings that change a hairstyle, which some of the later hairstyles are made with.</param>
+    public HairBook(HairPieces pieces)
+        => Styles = [.. classic, .. new HairCuts(classic, pieces).All];
+
+    /// <summary>Gets the styles; the first, bald, has no drawings.</summary>
+    public IReadOnlyList<HairArt> Styles { get; }
+
 }

@@ -1,0 +1,164 @@
+namespace Markwardt.TownSim;
+
+/// <summary>Tests that every hairstyle and beard that existed before the hair pieces were added, in each of its old combinations, is painted pixel for pixel as it was, standing and walking.</summary>
+internal sealed class HairGoldenPixelTests(Node testScene) : TestClass(testScene)
+{
+    // Hairstyle, its old choices, body type, then the start of a hash of the standing and of the walking pixels, in hair colour 3 with accent 7; beards are "b", beard, body type, hash.
+    private readonly string[] looks =
+    [
+        "0||0|FBE4EC92782B9782E68420E3",
+        "0||1|EF33BA10E84D2E1A682346AE",
+        "1||0|C69522D98DD9A669E91B414E",
+        "1||1|6D3B18C4BFA44778C09EB4EF",
+        "1|1|0|F95A646594CF50FC22AA99ED",
+        "1|1|1|173396F0E0ED94C33077FBBC",
+        "2||0|C10F0448D38C72562E1A923F",
+        "2||1|55A9D3F8F788672B9119F578",
+        "2|1|0|B25F59EF2757690C44EB8D5C",
+        "2|1|1|526829E2C477252E9BE96C9E",
+        "3||0|0DC6E12D7EFE800516FC1547",
+        "3||1|F1E8CDD53BFF3C8D90FCE132",
+        "3|01|0|80D9B582B5E9034F3850A83E",
+        "3|01|1|430166EA619D9DFFBBA2EBF0",
+        "3|1|0|CA634663437EDFBEF911C9F1",
+        "3|1|1|A577DABFF1FEF9BE7DB2CC3E",
+        "3|11|0|CA132ECF21907886F153C4BD",
+        "3|11|1|6E68217A6148C58ACA504394",
+        "4||0|C0C70CED8B9662CB7AE42021",
+        "4||1|6BC09572C1AF7A949138EF20",
+        "4|1|0|D8548C77CCBC91823CBC9235",
+        "4|1|1|BAD64BFC09A4AC889E51E1A2",
+        "4|2|0|CF9D88AB57DB8753561CA00D",
+        "4|2|1|AA4BFB5F356676B864726E8F",
+        "5||0|DD02C1EB3CFBD744D19CC1BF",
+        "5||1|E36F1EEFC77F3EFB59574827",
+        "5|1|0|BB314A2CB405AC0940DADEE7",
+        "5|1|1|135D65EE5F2A9946D0DEDEC4",
+        "6||0|5252E8ADA92803E7AA109C54",
+        "6||1|54FB53188A6F64B65380F9BE",
+        "7||0|422A82EB7606FE0DF22DA92D",
+        "7||1|15FF50C628AC006DFFF9B06B",
+        "7|1|0|5BA8144BF716D0E2F1A3F979",
+        "7|1|1|166AAB9E8AD4283A5B566E32",
+        "8||0|242B79EA7D7AE68236C72C4A",
+        "8||1|C8085EB3576DC327DCC01F88",
+        "8|1|0|60006C7A4413DB11F71BC096",
+        "8|1|1|BEA2A51B950D7FA1AAC42411",
+        "9||0|4363E51168D9D464046A3BA6",
+        "9||1|31AB6DC9539D2059B5034E2F",
+        "9|1|0|012CEA9D5711B3A9022A80B6",
+        "9|1|1|EC5E799A09A31D59E7448808",
+        "9|2|0|68DB92E4C1040B2E53E0D3DA",
+        "9|2|1|08A9AB04C027489E389A9129",
+        "9|3|0|9AEB613B75C110FD43ED40B8",
+        "9|3|1|4595208A1086C0DD031009ED",
+        "10||0|08AB248449B3065259BFEC1D",
+        "10||1|CA016D98D3E2D4FF70E701D5",
+        "10|1|0|50D0FA89618240DDE7871C3E",
+        "10|1|1|02EF82EF70C09B282DDAE094",
+        "10|2|0|9C8E77157198F11EB912183B",
+        "10|2|1|4B27F9C20D671B507B6C70BB",
+        "10|3|0|BC7C49EC2E6AB1A515CA959E",
+        "10|3|1|67D7D06574C28DC277F0CA1E",
+        "11||0|FA087406E8EBF136C3376CD4",
+        "11||1|1D82CD424D1959E8FD338EDA",
+        "11|1|0|D658CD96F39C69096C61B4C0",
+        "11|1|1|59C83AAE01FCE474FE50E250",
+        "11|2|0|44E2C5300ADE7638645F5C4C",
+        "11|2|1|B2FB020A21C7F89AC196FC42",
+        "11|3|0|F2EAC8AA56880E446895EEE1",
+        "11|3|1|7FB8DCAAEB9CA8C815A9C7F8",
+        "12||0|E83EC8017C263531D7AAE07A",
+        "12||1|8A83D04058E9BD7D5C740BF9",
+        "12|1|0|A5DC7CC1269BFF73F890B49B",
+        "12|1|1|BB5359783EC0DCEEA28F8F5E",
+        "12|2|0|D8C7EACBBEF548F74D3B7FEA",
+        "12|2|1|B632346216750E7BD80B62B5",
+        "13||0|FF211B75384FF9A1BA9995F4",
+        "13||1|7CF211650A62830FB63A4195",
+        "13|1|0|7188C77AA6949F7AAE6C43E7",
+        "13|1|1|4CCC46A651EFA0E32BF302E0",
+        "14||0|1B27014655C835A2D72E110C",
+        "14||1|FFDDD42DDEA2C43BC14FCED8",
+        "14|1|0|9593C18DB2729282884D3040",
+        "14|1|1|09CFBD398B5C359932AD6791",
+        "15||0|BE578FDD7E4029976E41A299",
+        "15||1|4032878DFEBDCA475B182896",
+        "15|1|0|0135C7480EAF40F222B7B206",
+        "15|1|1|7B718B61C4458F206970036B",
+        "16||0|FD373CF4B5173EB528715198",
+        "16||1|AA15BA1C79CED3B9168777DA",
+        "16|1|0|1215726C0A677EBA3BA1EAE5",
+        "16|1|1|068597B692C3678B14D63EF5",
+        "17||0|58A1776D00BF3D43F23EF8B0",
+        "17||1|3D92D76E3E3D199230751218",
+        "17|1|0|F9D0CE4F6204AC1101199665",
+        "17|1|1|9D9369A4C21FA3A595EDF9A3",
+        "17|2|0|513BDE8B0C3E4316E5575175",
+        "17|2|1|885111FF2291A004C23D6E80",
+        "18||0|FB738F6D26BF7D75064F27BE",
+        "18||1|696EC69209EC6D7D8BD023F8",
+        "18|1|0|B48A50DE4A6A2AA0697B5CDB",
+        "18|1|1|66A50510DF2F3799D956117A",
+        "18|2|0|8A7899A099CB3779A16F72C9",
+        "18|2|1|C1E7BACA58D99BC7B7D627D1",
+        "18|3|0|3A4815FC3E53A18A735EE7C0",
+        "18|3|1|9C3FCD018673C1C64EA0D2A5",
+        "19||0|E2357967293CC58B1BC5C095",
+        "19||1|77C65950DDCC9758CF30C9AF",
+        "19|1|0|B84FCC852E94473892A94504",
+        "19|1|1|5999BC2003BADC7370C56AA4",
+        "20||0|FFDFB46E40CF7A345C3EDA7D",
+        "20||1|C73A496A6B3192278639CE24",
+        "20|1|0|8DF2751D01D66758975E67D0",
+        "20|1|1|F8D9CB405C52FC19D437655B",
+        "21||0|BBC39CC43D5A42AC75C63204",
+        "21||1|50A51E22709B1CEB3B6BA06E",
+        "21|1|0|1EFA69C4699E555761309679",
+        "21|1|1|65DB36DC80ABDB0D6746792B",
+        "21|2|0|6C52AE08A5D22099868E493D",
+        "21|2|1|F416CC114F1E26DA4F9B55BF",
+        "22||0|B989FCB6F2B9315C96539113",
+        "22||1|E924EA2BEC582704F90171BB",
+        "22|1|0|1DF62A4286ED938305E26ED3",
+        "22|1|1|55EA84E026D6CC811B00543E",
+        "b0|0|D621851FA3EEAE20523CBEA9",
+        "b0|1|3B8FE78781C12F82D3A61C34",
+        "b1|0|6A1C765015526331E146EEC3",
+        "b1|1|997371850D345BA02C206CE9",
+        "b2|0|5ED99BC0B706938B5DFEAFE0",
+        "b2|1|DF514216E57B015EEE009D86",
+        "b3|0|E1D1404B4FB764EA131D0560",
+        "b3|1|649C5642FC8159A12189A46A",
+        "b4|0|9DAFB19F5F77ECF0E0773B25",
+        "b4|1|71178B5E2A205FEE33042E59"
+    ];
+
+    private readonly CharacterPainter painter = new();
+
+    /// <summary>The old looks paint to the same hashes.</summary>
+    [Test]
+    public void TheOldLooksAreUnchanged()
+    {
+        List<string> changed = [];
+
+        foreach (string line in looks)
+        {
+            string[] parts = line.Split('|');
+            Appearance look = parts[0].StartsWith('b')
+                ? new Appearance { Body = (BodyType)int.Parse(parts[1]), Hair = 2, Beard = int.Parse(parts[0][1..]) }
+                : new Appearance { Body = (BodyType)int.Parse(parts[2]), Hair = int.Parse(parts[0]), HairChoices = new Choices(parts[1]), HairColor = 3, HairAccent = 7 };
+            string expected = parts[^1];
+
+            if (Hash(look) != expected)
+            {
+                changed.Add(line);
+            }
+        }
+
+        changed.ShouldBeEmpty();
+    }
+
+    private string Hash(Appearance look)
+        => Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(painter.Paint(look, "idle").Pixels))[..12] + Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(painter.Paint(look, "walk").Pixels))[..12];
+}

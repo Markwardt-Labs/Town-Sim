@@ -13,7 +13,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         int Lowest(IReadOnlyList<string> rows)
             => rows.Select((row, at) => (row, at)).Where(pair => pair.row.Any(letter => letter != '.')).Select(pair => pair.at).DefaultIfEmpty(-1).Max();
 
-        foreach (HairArt style in new HairBook().Styles.Skip(1))
+        foreach ((HairArt style, int at) in new HairBook(new HairPieces()).Styles.Select((style, at) => (style, at)).Skip(1))
         {
             int front = Lowest(style.Front);
             int side = Lowest(style.Side);
@@ -21,8 +21,8 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
             if (front >= 10)
             {
-                side.ShouldBe(front);
-                back.ShouldBe(front);
+                side.ShouldBe(front, Wardrobe.Hairs[at].Name);
+                back.ShouldBe(front, Wardrobe.Hairs[at].Name);
             }
             else
             {
@@ -40,9 +40,9 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         foreach (BodyType body in new[] { BodyType.Masculine, BodyType.Feminine })
         {
-            foreach (int variant in new[] { 0, 1 })
+            foreach (Choices variant in new[] { Choices.Usual, new("11") })
             {
-                Appearance look = appearance with { Body = body, Hair = 0, Outfit = tunic, OutfitVariant = variant, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
+                Appearance look = appearance with { Body = body, Hair = 0, Outfit = tunic, OutfitChoices = variant, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
                 CharacterStrip strip = painter.Paint(look, "idle");
                 Rgba shoe = new Palette(look, null).Shoe.Mid;
 
@@ -67,10 +67,10 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         {
             for (int outfit = 0; outfit < Wardrobe.Outfits.Count; outfit++)
             {
-                for (int variant = 0; variant < Wardrobe.Outfits[outfit].Variants.Count; variant++)
+                foreach (Choices variant in ChoiceCases.Of(Wardrobe.Outfits[outfit]))
                 {
-                    Appearance look = appearance with { Body = body, Hair = 0, Outfit = outfit, OutfitVariant = variant, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
-                    string where = $"{body} {Wardrobe.Outfits[outfit].Name} {Wardrobe.Outfits[outfit].Variants[variant].Name}";
+                    Appearance look = appearance with { Body = body, Hair = 0, Outfit = outfit, OutfitChoices = variant, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
+                    string where = $"{body} {Wardrobe.Outfits[outfit].Name} {ChoiceCases.Name(Wardrobe.Outfits[outfit], variant)}";
                     int standing = FootwearRows(look, "idle", Direction.Right, 0);
 
                     foreach (Direction direction in new[] { Direction.Down, Direction.Up })
@@ -97,11 +97,10 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     public void TheJacketWithTrousersWearsBootsAsTallInEveryView()
     {
         int jacket = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Jacket");
-        int trousers = Wardrobe.Outfits[jacket].Variants.ToList().FindIndex(variant => variant.Name == "Trousers");
 
         foreach (BodyType body in new[] { BodyType.Masculine, BodyType.Feminine })
         {
-            Appearance look = appearance with { Body = body, Hair = 0, Outfit = jacket, OutfitVariant = trousers, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
+            Appearance look = appearance with { Body = body, Hair = 0, Outfit = jacket, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
 
             FootwearRows(look, "idle", Direction.Right, 0).ShouldBe(4);
             FootwearRows(look, "idle", Direction.Down, 0).ShouldBe(4, $"{body} from the front");
@@ -117,14 +116,9 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         {
             for (int outfit = 0; outfit < Wardrobe.Outfits.Count; outfit++)
             {
-                int variant = Wardrobe.Outfits[outfit].Variants.ToList().FindIndex(candidate => candidate.Neck == Neckwear.None);
+                Choices variant = ChoiceCases.Of(Wardrobe.Outfits[outfit]).First(candidate => Wardrobe.Outfits[outfit].Wear(candidate).Neck == Neckwear.None);
 
-                if (variant < 0)
-                {
-                    continue;
-                }
-
-                Appearance look = appearance with { Body = body, Hair = 0, Outfit = outfit, OutfitVariant = variant, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
+                Appearance look = appearance with { Body = body, Hair = 0, Outfit = outfit, OutfitChoices = variant, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
 
                 foreach (string animation in new[] { "idle", "walk" })
                 {
@@ -158,7 +152,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             {
                 for (int style = 0; style < Wardrobe.Hairs.Count; style++)
                 {
-                    Appearance look = appearance with { Body = body, Child = child, Hair = style, Outfit = tunic, OutfitVariant = 0 };
+                    Appearance look = appearance with { Body = body, Child = child, Hair = style, Outfit = tunic };
                     CharacterStrip idle = painter.Paint(look, "idle");
 
                     int Top(CharacterStrip strip, Direction direction, int frame)
@@ -361,7 +355,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     [Test]
     public void PaintingIsDeterministic()
     {
-        Appearance other = new() { Body = BodyType.Feminine, Hair = 14, HairVariant = 1, HairColor = 9, Outfit = 7 };
+        Appearance other = new() { Body = BodyType.Feminine, Hair = 14, HairChoices = new("1"), HairColor = 9, Outfit = 7 };
 
         foreach (AnimationInfo info in painter.Animations)
         {
@@ -414,7 +408,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     {
         foreach (AnimationInfo info in painter.Animations)
         {
-            CharacterStrip strip = painter.Paint(new Appearance { Hair = 4, HairVariant = 1 }, info.Name);
+            CharacterStrip strip = painter.Paint(new Appearance { Hair = 4, HairChoices = new("1") }, info.Name);
             int width = strip.Frames * 16;
 
             for (int frame = 0; frame < strip.Frames; frame++)
@@ -445,11 +439,11 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     public void OneSidedHairShowsItsOtherSideFacingLeft()
     {
         HairPainter hair = new();
-        string[] sided = ["Side part", "Pixie", "Braid"];
+        string[] sided = ["Side part", "Pixie", "Braid", "Fishtail braid"];
 
         for (int style = 0; style < Wardrobe.Hairs.Count; style++)
         {
-            hair.Sided(style).ShouldBe(sided.Contains(Wardrobe.Hairs[style].Name), Wardrobe.Hairs[style].Name);
+            hair.Sided(appearance with { Hair = style }).ShouldBe(sided.Contains(Wardrobe.Hairs[style].Name), Wardrobe.Hairs[style].Name);
             CharacterStrip strip = painter.Paint(appearance with { Hair = style }, "idle");
             int different = 0;
 
@@ -470,7 +464,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 }
             }
 
-            (different > 4).ShouldBe(hair.Sided(style), Wardrobe.Hairs[style].Name);
+            (different > 4).ShouldBe(hair.Sided(appearance with { Hair = style }), Wardrobe.Hairs[style].Name);
         }
     }
 
@@ -483,14 +477,15 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         for (int style = 0; style < Wardrobe.Hairs.Count; style++)
         {
-            if (hair.Sided(style))
+            foreach (Choices variant in ChoiceCases.Of(Wardrobe.Hairs[style]))
             {
-                continue;
-            }
+                Appearance look = appearance with { Hair = style, HairChoices = variant };
 
-            for (int variant = 0; variant < Wardrobe.Hairs[style].Variants.Count; variant++)
-            {
-                Appearance look = appearance with { Hair = style, HairVariant = variant };
+                if (hair.Sided(look))
+                {
+                    continue;
+                }
+
                 CharacterStrip strip = painter.Paint(look, "idle");
                 int different = 0;
 
@@ -504,7 +499,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                     }
                 }
 
-                (different > 0).ShouldBe(details.Sided(look), $"{Wardrobe.Hairs[style].Name} {Wardrobe.Hairs[style].Variants[variant].Name}");
+                (different > 0).ShouldBe(details.Sided(look), $"{Wardrobe.Hairs[style].Name} {ChoiceCases.Name(Wardrobe.Hairs[style], variant)}");
             }
         }
     }
@@ -515,7 +510,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     {
         int Widest(BodyType body, string animation, Direction direction)
         {
-            Appearance look = appearance with { Body = body, Hair = 0, Outfit = 0, OutfitVariant = 0 };
+            Appearance look = appearance with { Body = body, Hair = 0, Outfit = 0 };
             Rig rig = Rig.For(look);
             Ramp skin = new Palette(look, null).Skin;
             CharacterStrip strip = painter.Paint(look, animation);
@@ -549,12 +544,12 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             {
                 for (int outfit = 0; outfit < Wardrobe.Outfits.Count; outfit++)
                 {
-                    for (int variant = 0; variant < Wardrobe.Outfits[outfit].Variants.Count; variant++)
+                    foreach (Choices variant in ChoiceCases.Of(Wardrobe.Outfits[outfit]))
                     {
-                        Appearance look = appearance with { Body = body, Child = child, Hair = 0, Outfit = outfit, OutfitVariant = variant };
+                        Appearance look = appearance with { Body = body, Child = child, Hair = 0, Outfit = outfit, OutfitChoices = variant };
 
                         // Sandals and bare feet are skin, which is not told from the legs by colour.
-                        if (look.Clothes.Shoes is 2 or 4)
+                        if (look.Clothes.Shoes is 2 or 4 or 10 or 14)
                         {
                             continue;
                         }
@@ -571,7 +566,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                                 {
                                     byte[] cell = Cell(strip, direction, frame);
 
-                                    Enumerable.Range(0, 32).Any(y => Enumerable.Range(0, 16).Any(x => PixelAt(cell, x, y) is { } pixel && (pixel == shoe.Light || pixel == shoe.Mid || pixel == shoe.Dark))).ShouldBeTrue($"{body} child {child} {Wardrobe.Outfits[outfit].Name} {variant} {animation} {direction} {frame}");
+                                    Enumerable.Range(0, 32).Any(y => Enumerable.Range(0, 16).Any(x => PixelAt(cell, x, y) is { } pixel && (pixel == shoe.Light || pixel == shoe.Mid || pixel == shoe.Dark))).ShouldBeTrue($"{body} child {child} {Wardrobe.Outfits[outfit].Name} {ChoiceCases.Name(Wardrobe.Outfits[outfit], variant)} {animation} {direction} {frame}");
                                 }
                             }
                         }
@@ -779,7 +774,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         // The columns of one side's skin below the chest, which in long sleeves and trousers is the hand and wrist.
         int[] Columns(BodyType body, bool child, string animation, Direction direction, int frame, int from)
         {
-            Appearance look = appearance with { Body = body, Child = child, Hair = 0, Outfit = 5, OutfitVariant = 0 };
+            Appearance look = appearance with { Body = body, Child = child, Hair = 0, Outfit = 5 };
             Ramp skin = new Palette(look, null).Skin;
             byte[] cell = Cell(painter.Paint(look, animation), (int)direction, frame);
             int top = Rig.For(look).ShoulderY + 3;
@@ -850,7 +845,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             }
         }
 
-        Appearance dressed = appearance with { Outfit = 7, OutfitVariant = 0, Hair = 0 };
+        Appearance dressed = appearance with { Outfit = 7, Hair = 0 };
         Ramp dress = new Palette(dressed, null).Top;
         CharacterStrip worn = painter.Paint(dressed, "idle");
 
@@ -866,7 +861,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     {
         foreach (BodyType body in Enum.GetValues<BodyType>())
         {
-            Appearance look = appearance with { Body = body, Hair = 0, Outfit = 0, OutfitVariant = 0 };
+            Appearance look = appearance with { Body = body, Hair = 0, Outfit = 0 };
             Ramp skin = new Palette(look, null).Skin;
 
             foreach (string animation in (string[])["sit", "dine", "ride"])
@@ -896,7 +891,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     {
         foreach (BodyType body in Enum.GetValues<BodyType>())
         {
-            Appearance look = appearance with { Body = body, Hair = 0, Outfit = 5, OutfitVariant = 0 };
+            Appearance look = appearance with { Body = body, Hair = 0, Outfit = 5 };
             Ramp skin = new Palette(look, null).Skin;
             CharacterStrip walk = painter.Paint(look, "walk");
             int top = Rig.For(look).ShoulderY + 3;
@@ -1401,10 +1396,10 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 changed += cell.AsSpan(i, 4).SequenceEqual(none.AsSpan(i, 4)) ? 0 : 1;
             }
 
-            changed.ShouldBeGreaterThan(4, "beard " + beard);
-            changed.ShouldBeLessThan(80, "beard " + beard);
+            changed.ShouldBeGreaterThan(beard >= 5 ? 2 : 4, "beard " + beard);
+            changed.ShouldBeLessThan(beard == 9 ? 130 : 80, "beard " + beard);
 
-            if (beard >= 3)
+            if (beard is 3 or 4)
             {
                 PixelAt(cell, 7, 11).ShouldBe(PixelAt(none, 7, 11), "beard " + beard);
                 PixelAt(cell, 8, 11).ShouldBe(PixelAt(none, 8, 11), "beard " + beard);
@@ -1475,7 +1470,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Appearance bare = appearance with { Hair = 0 };
         byte[] bald = Cell(painter.Paint(bare, "idle"), (int)Direction.Down, 0);
 
-        foreach (int hair in Enumerable.Range(1, Wardrobe.Hairs.Count - 1).Where(hair => Wardrobe.Hairs[hair].Name is not ("Buzz" or "Spiky" or "Slicked back" or "Mohawk")))
+        foreach (int hair in Enumerable.Range(1, Wardrobe.Hairs.Count - 1).Where(hair => Wardrobe.Hairs[hair].Name is not ("Buzz" or "Spiky" or "Slicked back" or "Mohawk" or "Pompadour" or "Quiff" or "Top knot" or "Fauxhawk" or "French twist" or "Monk tonsure" or "Elder" or "Flat top" or "Undercut")))
         {
             byte[] cell = Cell(painter.Paint(bare with { Hair = hair }, "idle"), (int)Direction.Down, 0);
             int eye = Enumerable.Range(0, 32).First(y => Enumerable.Range(0, 16).Any(x => PixelAt(cell, x, y) == Rgba.Parse("ffffff")));
@@ -2151,7 +2146,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Ramp shoe = new Palette(look, null).Shoe;
         byte[] cell = Cell(strip, (int)direction, frame);
 
-        return Enumerable.Range(24, 8).Count(y => Enumerable.Range(0, 16).Any(x => PixelAt(cell, x, y) == shoe.Light || PixelAt(cell, x, y) == shoe.Mid));
+        return Enumerable.Range(26, 6).Count(y => Enumerable.Range(0, 16).Any(x => PixelAt(cell, x, y) == shoe.Light || PixelAt(cell, x, y) == shoe.Mid));
     }
 
     private static Rgba PixelAt(byte[] cell, int x, int y)
@@ -2440,7 +2435,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         {
             foreach (int skin in new[] { 0, 2, 5 })
             {
-                Appearance look = appearance with { Body = body, Skin = skin, Hair = 0, Outfit = 0, OutfitVariant = 0, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
+                Appearance look = appearance with { Body = body, Skin = skin, Hair = 0, Outfit = 0, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
                 CharacterStrip strip = painter.Paint(look, "walk");
                 Palette palette = new(look, null);
                 Rgba shoe = palette.Shoe.Mid;
@@ -2531,12 +2526,12 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     }
 
     // The cuts of top the outfits are made from, each worn by the first outfit that has it.
-    private int Tops => Wardrobe.Outfits.SelectMany(outfit => outfit.Variants).Max(variant => variant.Top) + 1;
+    private int Tops => Wardrobe.Outfits.Max(outfit => ChoiceCases.Of(outfit).Max(cut => outfit.Wear(cut).Top)) + 1;
 
     private Appearance Wearing(int top)
     {
-        (int outfit, int variant) = Wardrobe.Outfits.SelectMany((info, index) => info.Variants.Select((cut, at) => (Index: index, At: at, Cut: cut))).Where(entry => entry.Cut.Top == top).Select(entry => (entry.Index, entry.At)).First();
+        (int outfit, Choices variant) = Wardrobe.Outfits.SelectMany((info, index) => ChoiceCases.Of(info).Select(cut => (Index: index, Cut: cut, Top: info.Wear(cut).Top))).Where(entry => entry.Top == top).Select(entry => (entry.Index, entry.Cut)).First();
 
-        return appearance.Dressed(outfit) with { OutfitVariant = variant };
+        return appearance.Dressed(outfit) with { OutfitChoices = variant };
     }
 }

@@ -3,6 +3,9 @@ namespace Markwardt.TownSim;
 /// <summary>Paints facial hair, what is worn in the hair (a headband, bow, flower, clip or eye patch) and what an outfit wears about the neck (a scarf or muffler).</summary>
 internal sealed class DetailPainter
 {
+    private readonly NeckPainter necks = new();
+    private readonly OrnamentPainter ornaments = new();
+
     /// <summary>Paints the beard over the lower face: a mustache, a goatee, and a short and a full beard that follow the jaw and leave the mouth showing.</summary>
     /// <param name="s">The scene.</param>
     /// <returns>The layer, or null when there is no beard or it cannot be seen.</returns>
@@ -59,6 +62,43 @@ internal sealed class DetailPainter
                     Span(5, 6, m + 1);
                     Span(5, 6, m + 2, Tone.Dark);
                     break;
+                case 5:
+                    for (int row = m - 2; row <= m + 1; row++)
+                    {
+                        for (int col = 2; col <= 9; col++)
+                        {
+                            if ((col + row) % 2 == 0 && !(col is 5 or 6 && row <= m))
+                            {
+                                Put(col, row, Tone.Dark);
+                            }
+                        }
+                    }
+
+                    break;
+                case 6:
+                    Span(5, 6, m + 1);
+                    Span(5, 6, m + 2, Tone.Dark);
+                    break;
+                case 7:
+                    Span(4, 7, m);
+                    Put(3, m, Tone.Dark);
+                    Put(8, m, Tone.Dark);
+                    Put(2, m - 1);
+                    Put(9, m - 1);
+                    break;
+                case 8:
+                    for (int row = m - 3; row <= m - 1; row++)
+                    {
+                        Put(2, row);
+                        Put(9, row);
+                    }
+
+                    Put(3, m - 1);
+                    Put(8, m - 1);
+                    Put(3, m);
+                    Put(8, m);
+                    Span(4, 7, m);
+                    break;
                 default:
                     Put(2, m - 2);
                     Put(9, m - 2);
@@ -68,7 +108,7 @@ internal sealed class DetailPainter
                     Span(7, 9, m);
                     Span(3, 8, m + 1);
 
-                    if (style == 4)
+                    if (style is 4 or 9)
                     {
                         Put(3, m - 1);
                         Put(8, m - 1);
@@ -96,13 +136,42 @@ internal sealed class DetailPainter
                     Put(8, m + 1);
                     Put(8, m + 2, Tone.Dark);
                     break;
+                case 5:
+                    for (int row = m - 2; row <= m + 1; row++)
+                    {
+                        for (int col = 3; col <= 9; col++)
+                        {
+                            if ((col + row) % 2 == 0 && !(col is 7 or 8 && row <= m))
+                            {
+                                Put(col, row, Tone.Dark);
+                            }
+                        }
+                    }
+
+                    break;
+                case 6:
+                    Put(8, m + 1);
+                    Put(8, m + 2, Tone.Dark);
+                    break;
+                case 7:
+                    Span(7, 9, m);
+                    Put(9, m - 1);
+                    break;
+                case 8:
+                    for (int row = m - 3; row <= m; row++)
+                    {
+                        Span(4, 5, row);
+                    }
+
+                    Span(7, 9, m);
+                    break;
                 default:
                     Span(4, 5, m - 2);
                     Span(4, 5, m - 1);
                     Span(4, 7, m);
                     Span(5, 8, m + 1);
 
-                    if (style == 4)
+                    if (style is 4 or 9)
                     {
                         Span(4, 6, m + 1);
                         Span(6, 8, m + 2);
@@ -117,6 +186,17 @@ internal sealed class DetailPainter
             }
         }
 
+        if (style == 9)
+        {
+            int braidCol = s.View == Facing.Front ? 5 : 7;
+
+            for (int k = 4; k <= 7; k++)
+            {
+                Put(braidCol, m + k, k % 2 == 0 ? Tone.Light : Tone.Dark);
+                Put(braidCol + 1, m + k, k % 2 == 0 ? Tone.Dark : Tone.Light);
+            }
+        }
+
         return l;
     }
 
@@ -124,7 +204,7 @@ internal sealed class DetailPainter
     /// <param name="appearance">Who is drawn.</param>
     /// <returns>True for a bow, flower, clip or eye patch.</returns>
     public bool Sided(Appearance appearance)
-        => appearance.Hairdo.Accessory is HairAccessory.Bow or HairAccessory.Flower or HairAccessory.Clip or HairAccessory.EyePatch;
+        => appearance.Hairdo.Accessory is HairAccessory.Bow or HairAccessory.Flower or HairAccessory.Clip or HairAccessory.EyePatch || ornaments.Sided(appearance.Hairdo.Accessory) || ornaments.Sided(appearance.Hairdo.Ornament);
 
     /// <summary>Paints an eye patch over the face, worn over the right eye, whose side is seen facing right; facing left shows only its strap across the brow.</summary>
     /// <param name="s">The scene.</param>
@@ -160,20 +240,16 @@ internal sealed class DetailPainter
         return l;
     }
 
-    /// <summary>Paints what is worn in the hair, in the accent colour: a band across the head, a bow, a flower or a clip on the wearer's left, seen in profile only facing left.</summary>
+    /// <summary>Paints what is worn in the hair, in the accent colour: a band across the head, a bow, a flower or a clip on the wearer's left (seen in profile only facing left), and the newer accessories and ornaments, which <see cref="OrnamentPainter" /> draws.</summary>
     /// <param name="s">The scene.</param>
     /// <returns>The layer, or null when nothing is worn there.</returns>
     public Layer? Headwear(Scene s)
     {
         HairAccessory worn = s.Hairdo.Accessory;
+        HairAccessory extra = s.Hairdo.Ornament;
+        bool old = worn is HairAccessory.Headband or HairAccessory.Bow or HairAccessory.Flower or HairAccessory.Clip;
 
-        if (worn is HairAccessory.None or HairAccessory.EyePatch)
-        {
-            return null;
-        }
-
-        // What is worn on the wearer's left is out of sight in the profile that shows their right.
-        if (s.View == Facing.Side && !s.Turned && worn != HairAccessory.Headband)
+        if (!old && worn < HairAccessory.Hairpins && extra == HairAccessory.None)
         {
             return null;
         }
@@ -187,37 +263,49 @@ internal sealed class DetailPainter
         // The wearer's left is on the right seen from the front and on the left seen from behind; in profile what is worn there sits at the back of the crown.
         int edge = s.HeadX + (s.View switch { Facing.Front => right, Facing.Back => left, _ => left + 1 });
 
-        switch (worn)
+        // What is worn on the wearer's left is out of sight in the profile that shows their right.
+        if (old && !(s.View == Facing.Side && !s.Turned && worn != HairAccessory.Headband))
         {
-            case HairAccessory.Headband:
-                l.Row(s.HeadY + row, s.HeadX + left - 1, s.HeadX + right + 1, accent);
-                break;
-            case HairAccessory.Bow:
-                int by = s.HeadY + row + 1;
-                l.Set(edge - 1, by - 1, accent, Tone.Light);
-                l.Set(edge + 1, by - 1, accent, Tone.Light);
-                l.Row(by, edge - 1, edge + 1, accent, Tone.Mid);
-                l.Set(edge, by, accent, Tone.Dark);
-                l.Set(edge - 1, by + 1, accent, Tone.Mid);
-                l.Set(edge + 1, by + 1, accent, Tone.Mid);
-                break;
-            case HairAccessory.Flower:
-                int fy = s.HeadY + row;
-                l.Set(edge, fy - 1, accent, Tone.Light);
-                l.Set(edge - 1, fy, accent, Tone.Mid);
-                l.Set(edge + 1, fy, accent, Tone.Mid);
-                l.Set(edge, fy + 1, accent, Tone.Dark);
-                l.Set(edge, fy, center, Tone.Light);
-                break;
-            case HairAccessory.Clip when s.View != Facing.Back:
-                int cx = s.View == Facing.Front ? s.HeadX + right - 3 : s.HeadX + right - 2;
-                l.Row(s.HeadY + row + 1, cx, cx + 1, accent, Tone.Light);
-                break;
-            default:
-                return null;
+            switch (worn)
+            {
+                case HairAccessory.Headband:
+                    l.Row(s.HeadY + row, s.HeadX + left - 1, s.HeadX + right + 1, accent);
+                    break;
+                case HairAccessory.Bow:
+                    int by = s.HeadY + row + 1;
+                    l.Set(edge - 1, by - 1, accent, Tone.Light);
+                    l.Set(edge + 1, by - 1, accent, Tone.Light);
+                    l.Row(by, edge - 1, edge + 1, accent, Tone.Mid);
+                    l.Set(edge, by, accent, Tone.Dark);
+                    l.Set(edge - 1, by + 1, accent, Tone.Mid);
+                    l.Set(edge + 1, by + 1, accent, Tone.Mid);
+                    break;
+                case HairAccessory.Flower:
+                    int fy = s.HeadY + row;
+                    l.Set(edge, fy - 1, accent, Tone.Light);
+                    l.Set(edge - 1, fy, accent, Tone.Mid);
+                    l.Set(edge + 1, fy, accent, Tone.Mid);
+                    l.Set(edge, fy + 1, accent, Tone.Dark);
+                    l.Set(edge, fy, center, Tone.Light);
+                    break;
+                case HairAccessory.Clip when s.View != Facing.Back:
+                    int cx = s.View == Facing.Front ? s.HeadX + right - 3 : s.HeadX + right - 2;
+                    l.Row(s.HeadY + row + 1, cx, cx + 1, accent, Tone.Light);
+                    break;
+            }
         }
 
-        return l;
+        if (worn >= HairAccessory.Hairpins)
+        {
+            ornaments.Paint(s, l, worn);
+        }
+
+        if (extra != HairAccessory.None)
+        {
+            ornaments.Paint(s, l, extra);
+        }
+
+        return l.Count() == 0 ? null : l;
     }
 
     /// <summary>Paints what the outfit wears about the neck, over the torso and under the chin.</summary>
@@ -225,6 +313,11 @@ internal sealed class DetailPainter
     /// <returns>The layer, or null when nothing is worn there.</returns>
     public Layer? Neckwear(Scene s)
     {
+        if (s.Clothes.Neck >= TownSim.Neckwear.Bandana)
+        {
+            return necks.Paint(s);
+        }
+
         if (s.Clothes.Neck == TownSim.Neckwear.Muffler)
         {
             return Muffler(s);

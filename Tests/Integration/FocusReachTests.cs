@@ -108,8 +108,8 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
     {
         keys = false;
         Appearance full = Appearances.Pleasant(new Random(3), []);
-        full = full with { Outfit = Enumerable.Range(0, Wardrobe.Outfits.Count).First(outfit => Wardrobe.Outfits[outfit].Parts.Count == 3 && Wardrobe.Outfits[outfit].Variants.Count > 1) };
-        full = full with { Hair = Enumerable.Range(0, Wardrobe.Hairs.Count).First(hair => (full with { Hair = hair }).Hairdo.Accent is not null && (full with { Hair = hair }).Hairstyle.Variants.Count > 1) };
+        full = full with { Outfit = Enumerable.Range(0, Wardrobe.Outfits.Count).Where(outfit => Wardrobe.Outfits[outfit].Parts.Count == 3).MaxBy(outfit => Wardrobe.Outfits[outfit].Axes.Count), OutfitChoices = Choices.Usual };
+        full = full with { Hair = Enumerable.Range(0, Wardrobe.Hairs.Count).First(hair => (full with { Hair = hair, HairChoices = Choices.Usual }).Hairdo.Accent is not null && (full with { Hair = hair }).Hairstyle.Axes.Count > 0) };
         int backs = 0;
         CharacterCreator creator = new(screens, "Ada", full) { Back = () => backs++ };
         shown = creator;

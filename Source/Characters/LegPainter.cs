@@ -3,7 +3,9 @@ namespace Markwardt.TownSim;
 /// <summary>Paints the legs with the eight bottoms and five kinds of footwear, each leg ending in a foot, and the skirts that hang over them.</summary>
 internal sealed class LegPainter
 {
-    private readonly float[] pantLengths = [99f, 2.01f, 0f, 0f, 3.49f, 99f, 99f, 0f];
+    // Trousers and skirts by style: Trousers, Shorts, Skirt, Long skirt, Rolled up, Leggings, Wide trousers, Kilt, Capris, Cargo, Joggers, Bloomers, Culottes, Pleated skirt, Hem-trimmed skirt, Maxi skirt, Patched, Striped skirt.
+    private readonly float[] pantLengths = [99f, 2.01f, 0f, 0f, 3.49f, 99f, 99f, 0f, 5.49f, 99f, 99f, 4.49f, 5.49f, 0f, 0f, 0f, 99f, 0f];
+    private readonly int[] skirtRows = [0, 0, 3, 4, 0, 0, 0, 3, 0, 0, 0, 0, 0, 3, 3, 5, 0, 3];
 
     /// <summary>Gets where a leg runs from and to on the canvas.</summary>
     /// <param name="s">The scene.</param>
@@ -62,20 +64,57 @@ internal sealed class LegPainter
         int pants = l.Register(far ? p.Bottom.Dimmed() : p.Bottom);
         Ramp bottom = far ? p.Bottom.Dimmed() : p.Bottom;
         int cuff = l.Register(Ramp.Flat(bottom.Light) with { Line = bottom.Line });
-        int thickness = Math.Max(2, s.Rig.LegW + (bottomStyle == 6 ? 1 : 0));
+        int thickness = Math.Max(2, s.Rig.LegW + (bottomStyle is 6 or 11 or 12 ? 1 : 0));
         // Trouser legs end at the same height from every side, however high the hips they hang from.
         int rise = s.Rig.TorsoRows - s.TorsoRows;
         ((float hx, float hy), (float fx, float fy)) = Points(s, right);
+        Legwear hose = clothes.Legs;
+        int sock = l.Register(far ? p.Hose.Dimmed() : p.Hose);
+        int cream = l.Register(far ? p.White.Dimmed() : p.White);
+        int gather = l.Register(Ramp.Flat(bottom.Dark) with { Line = bottom.Line });
+        int patch = l.Register(Ramp.Flat(Rgba.Parse(far ? "8c7c5c" : "c8b48c")) with { Line = bottom.Line });
+        float total = 0f;
+        // The legs of a feminine body or a child are shorter, and what ends part of the way down them ends part of the way down theirs.
+        float legScale = (s.Rig.FootY - s.Rig.HipY) / 8f;
+        float length = pantLen is > 4f and < 90f ? pantLen * legScale : pantLen;
+
+        int Bare(float d)
+            => hose switch
+            {
+                Legwear.Tights => sock,
+                Legwear.Socks when total - d <= 2.9f => sock,
+                Legwear.Striped when total - d <= 3.9f => (int)MathF.Floor(total - d) % 2 == 0 ? sock : cream,
+                Legwear.Stockings when total - d <= 4.6f * legScale => sock,
+                _ => skin,
+            };
 
         int Cover(float d)
-            => pantLen > 0f && d < pantLen + rise ? (bottomStyle == 4 && d > 2.4f + rise ? cuff : pants) : skin;
+        {
+            if (length <= 0f || d >= length + rise)
+            {
+                return Bare(d);
+            }
+
+            return bottomStyle switch
+            {
+                4 when d > 2.4f + rise => cuff,
+                8 when d > (4.4f * legScale) + rise => gather,
+                10 when total - d is > 1.4f and < 3.2f => cuff,
+                11 when d > (3.4f * legScale) + rise => gather,
+                9 when d is > 2.5f and < 3.5f => cuff,
+                16 when d is > 3.4f and < 4.6f => patch,
+                _ => pants,
+            };
+        }
 
         Vec3? knee = Running(s, right) ? (right ? s.Pose.KneeR : s.Pose.KneeL) : null;
         // The leg ends in the middle of the foot's two rows, so that a leg flung out level does not show below it.
         float ankle = fy - 0.5f;
+        total = MathF.Sqrt(((fx - hx) * (fx - hx)) + ((ankle - hy) * (ankle - hy)));
 
         if (!feetOnly && s.Pose.Mode == BodyMode.Sitting)
         {
+            total += 1f;
             Seated(l, thickness, s.View == Facing.Side, (hx, hy), (fx, fy), Cover);
         }
         else if (knee is { } bend)
@@ -84,9 +123,10 @@ internal sealed class LegPainter
             (float kx, float ky) = (hx + (bend.F * scale), hy - (bend.U * scale));
             float thigh = MathF.Sqrt(((kx - hx) * (kx - hx)) + ((ky - hy) * (ky - hy)));
             // A boot comes as far up the leg in profile as it does from the front, and a slanting shin carries its top with it, which drawn upright over the foot would miss it.
-            float shaft = s.Clothes.Shoes switch { 0 => 2f, 3 => 3f, _ => 0f };
+            float shaft = s.Clothes.Shoes switch { 0 or 9 => 2f, 3 or 7 or 8 or 13 => 3f, _ => 0f };
             int boot = l.Register(far ? p.Shoe.Dimmed() : p.Shoe);
             float shin = MathF.Sqrt(((fx - kx) * (fx - kx)) + ((ankle - ky) * (ankle - ky)));
+            total = thigh + shin;
 
             if (feetOnly)
             {
@@ -155,7 +195,7 @@ internal sealed class LegPainter
         int shoes = s.Clothes.Shoes;
         Ramp ramp = far ? s.Palette.Shoe.Dimmed() : s.Palette.Shoe;
         int shoe = l.Register(ramp);
-        int bare = shoes == 4 ? skin : shoe;
+        int bare = shoes is 4 or 14 ? skin : shoe;
         int left = (int)MathF.Floor(fx - 0.5f);
 
         l.Row(row - 1, left, left + 1, bare, Tone.Light);
@@ -169,7 +209,7 @@ internal sealed class LegPainter
         int shoes = s.Clothes.Shoes;
         Ramp ramp = far ? s.Palette.Shoe.Dimmed() : s.Palette.Shoe;
         int shoe = l.Register(ramp);
-        int bare = shoes == 4 ? skin : shoe;
+        int bare = shoes is 4 or 14 ? skin : shoe;
         int width = s.Rig.LegW;
         int left = (int)MathF.Floor(fx - (width / 2f) + 0.5f);
         bool side = s.View == Facing.Side;
@@ -180,25 +220,84 @@ internal sealed class LegPainter
         int toeTo = square || dainty ? left + width - (side ? 0 : 1) : side ? left + width + 1 : outwardLeft ? left + width - 1 : left + width + (near ? 1 : 0);
 
         // In profile a foot that is standing on its sole shows its heel behind the leg.
-        l.Row(row, side && upright && !dainty ? toeFrom - 1 : toeFrom, toeTo, bare, Tone.Mid);
-        l.Row(row - 1, left, side ? left + width : left + width - 1, shoes == 2 ? skin : bare, Tone.Light);
+        int sole = side && upright && !dainty ? toeFrom - 1 : toeFrom;
+        bool open = shoes is 2 or 10;
+        l.Row(row, sole, toeTo, bare, Tone.Mid);
+        l.Row(row - 1, left, side ? left + width : left + width - 1, open ? skin : bare, Tone.Light);
 
-        if (shoes == 2)
+        if (open)
         {
             l.Set(left, row - 1, shoe, Tone.Mid);
         }
-        else if (shoes == 0 && upright)
+        else if (shoes is 0 or 9 && upright)
         {
             l.Row(row - 2, left, left + width - 1, shoe, Tone.Mid);
         }
-        else if (shoes == 3 && upright)
+        else if (shoes is 3 or 7 or 8 or 13 && upright)
         {
             l.Row(row - 3, left, left + width - 1, shoe, Tone.Mid);
             l.Row(row - 2, left, left + width - 1, shoe, Tone.Mid);
         }
-        else if (shoes == 4)
+        else if (shoes is 4 or 14)
         {
             l.Row(row - 1, left, side ? left + width : left + width - 1, skin, Tone.Mid);
+        }
+
+        Dressing(l, s, far, shoes, sole, toeTo, left, width, row, upright);
+    }
+
+    // What sets a kind of footwear apart from the plain one it is built on: another colour for the sole, a cuff, a strap, laces or a trim.
+    private void Dressing(Layer l, Scene s, bool far, int shoes, int sole, int toeTo, int left, int width, int row, bool upright)
+    {
+        if (shoes < 5)
+        {
+            return;
+        }
+
+        Palette p = s.Palette;
+        int Flat(Ramp ramp, Tone tone = Tone.Mid)
+            => l.Register(Ramp.Flat(far ? ramp.Dimmed().Get(tone) : ramp.Get(tone)) with { Line = (far ? p.Shoe.Dimmed() : p.Shoe).Line });
+
+        int right = left + width - 1;
+        int outer = s.View == Facing.Side ? right : left;
+
+        switch (shoes)
+        {
+            case 5:
+                l.Row(row - 1, left, right + (s.View == Facing.Side ? 1 : 0), Flat(p.White, Tone.Light), Tone.Mid);
+                break;
+            case 6:
+                l.Row(row, sole + 1, toeTo, Flat(p.Hemp), Tone.Mid);
+                break;
+            case 7 when upright:
+                l.Row(row - 4, left, right, Flat(p.White, Tone.Dark), Tone.Mid);
+                break;
+            case 8 when upright:
+                l.Row(row - 4, left, right, Flat(p.Belt), Tone.Mid);
+                l.Set(outer, row - 4, Flat(p.Gold, Tone.Light), Tone.Mid);
+                break;
+            case 9 when upright:
+                l.Set(outer, row - 2, Flat(p.White, Tone.Light), Tone.Mid);
+                l.Set(outer, row - 1, Flat(p.White), Tone.Mid);
+                break;
+            case 10 when upright:
+                l.Row(row - 2, left, right, Flat(p.Shoe, Tone.Dark), Tone.Mid);
+                l.Row(row - 4, left, right, Flat(p.Shoe, Tone.Dark), Tone.Mid);
+                break;
+            case 11:
+                l.Row(row, sole + 1, toeTo, Flat(p.White, Tone.Light), Tone.Mid);
+                l.Set(outer, row - 1, Flat(p.White), Tone.Mid);
+                break;
+            case 12:
+                l.Row(row, sole, toeTo, Flat(p.Shoe, Tone.Dark), Tone.Mid);
+                l.Set(outer, row - 1, Flat(p.Gold, Tone.Light), Tone.Mid);
+                break;
+            case 13 when upright:
+                l.Row(row - 4, left, right, Flat(p.Trim), Tone.Mid);
+                break;
+            case 14 when upright:
+                l.Row(row - 2, left, right, Flat(p.Gold, Tone.Light), Tone.Mid);
+                break;
         }
     }
 
@@ -209,7 +308,7 @@ internal sealed class LegPainter
     {
         OutfitVariant a = s.Clothes;
 
-        if (a.Top == 11 || a.Bottom is not (2 or 3 or 7))
+        if (a.Top == 11 || skirtRows[a.Bottom] == 0)
         {
             return null;
         }
@@ -217,10 +316,12 @@ internal sealed class LegPainter
         Palette p = s.Palette;
         Layer l = new(16, 32, CharacterStrip.Margin);
         int mat = l.Register(p.Bottom);
+        int trim = l.Register(p.Trim);
         int rise = s.Rig.TorsoRows - s.TorsoRows;
-        int rows = (a.Bottom == 3 ? 4 : 3) + rise;
+        int length = skirtRows[a.Bottom];
+        int rows = length + rise;
         // A crouch lowers the hips but not the hem, or the cloth would swallow feet that are only a row or two below it.
-        rows = s.Pose.Mode == BodyMode.Sitting ? rows : Math.Min(rows, s.Rig.HipY + (a.Bottom == 3 ? 4 : 3) - s.HipRow);
+        rows = s.Pose.Mode == BodyMode.Sitting ? rows : Math.Min(rows, s.Rig.HipY + length - s.HipRow);
         (int x, int w) = s.TorsoSpan(s.TorsoRows - 1);
         // A running stride is longer than any cloth would follow.
         float reach = Striding(s, true) ? 2.5f : float.MaxValue;
@@ -229,7 +330,7 @@ internal sealed class LegPainter
 
         for (int k = 1; k <= rows; k++)
         {
-            int flare = (Math.Max(1, k - rise) + 1) / 2;
+            int flare = Math.Min(a.Bottom == 15 ? 2 : 9, (Math.Max(1, k - rise) + 1) / 2);
             int left;
             int right;
 
@@ -246,11 +347,22 @@ internal sealed class LegPainter
 
             l.Row(s.HipRow + k, left, right, mat);
 
-            if (a.Bottom == 7)
+            for (int xx = left; xx <= right; xx++)
             {
-                for (int xx = left; xx <= right; xx++)
+                switch (a.Bottom)
                 {
-                    l.Set(xx, s.HipRow + k, mat, (xx + k) % 3 == 0 ? Tone.Light : (xx + k) % 3 == 1 ? Tone.Dark : Tone.Mid);
+                    case 7:
+                        l.Set(xx, s.HipRow + k, mat, (xx + k) % 3 == 0 ? Tone.Light : (xx + k) % 3 == 1 ? Tone.Dark : Tone.Mid);
+                        break;
+                    case 13:
+                        l.Set(xx, s.HipRow + k, mat, xx % 2 == 0 ? Tone.Light : Tone.Dark);
+                        break;
+                    case 14 when k == rows:
+                        l.Set(xx, s.HipRow + k, trim, Tone.Mid);
+                        break;
+                    case 17:
+                        l.Set(xx, s.HipRow + k, xx % 2 == 0 || k == rows ? trim : mat, Tone.Mid);
+                        break;
                 }
             }
         }

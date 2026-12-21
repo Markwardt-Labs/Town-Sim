@@ -158,38 +158,83 @@ internal sealed class ArmPainter(TopPainter tops)
     public Layer Arm(Scene s, bool right, bool far)
     {
         Ramp cloth = tops.SleeveRamp(s);
-        Ramp skinRamp = far ? s.Palette.Skin.Dimmed() : s.Palette.Skin;
+        Palette p = s.Palette;
+        Wristwear worn = s.Clothes.Wrists;
+        Ramp skinRamp = far ? p.Skin.Dimmed() : p.Skin;
         Layer l = new(16, 32, CharacterStrip.Margin);
-        int skin = l.Register(skinRamp);
+        int forearm = l.Register(skinRamp);
+        int skin = worn == Wristwear.Gloves ? l.Register(far ? p.Wrist.Dimmed() : p.Wrist) : forearm;
         int sleeve = l.Register(far ? cloth.Dimmed() : cloth);
-        int cuff = l.Register(Ramp.Flat(far ? cloth.Line : cloth.Dark) with { Line = cloth.Line });
+        Ramp? band = tops.CuffRamp(s);
+        int cuff = band is { } trim ? l.Register(Ramp.Flat(far ? trim.Dimmed().Mid : trim.Light) with { Line = cloth.Line }) : l.Register(Ramp.Flat(far ? cloth.Line : cloth.Dark) with { Line = cloth.Line });
         float length = tops.SleeveLength(s);
+        float wrist = 5f;
+
+        int Flat(Ramp ramp, Tone tone = Tone.Mid)
+            => l.Register(Ramp.Flat(far ? ramp.Dimmed().Get(tone) : ramp.Get(tone)) with { Line = ramp.Line });
+
+        int gold = worn is Wristwear.Bracelet or Wristwear.Bangles ? Flat(p.Gold, Tone.Light) : 0;
+        int silver = worn is Wristwear.Cuff or Wristwear.Watch ? Flat(p.Silver) : 0;
+        int leather = worn is Wristwear.Watch or Wristwear.Strap ? Flat(p.Belt) : 0;
+        int cream = worn == Wristwear.Wrap ? Flat(p.White) : 0;
+        int cream2 = worn == Wristwear.Wrap ? Flat(p.White, Tone.Dark) : 0;
+        int cloth2 = worn is Wristwear.Wristband or Wristwear.Fingerless ? Flat(p.Wrist, worn == Wristwear.Fingerless ? Tone.Dark : Tone.Mid) : 0;
+
+        // The wrist is the last row of the arm above the hand, counted from the shoulder.
+        int Worn(float along)
+        {
+            int at = (int)MathF.Round(along - wrist);
+
+            return worn switch
+            {
+                Wristwear.Bracelet when at == 0 => gold,
+                Wristwear.Bangles when at is 0 or -2 => gold,
+                Wristwear.Cuff when at is 0 or -1 => silver,
+                Wristwear.Watch when at == 0 => silver,
+                Wristwear.Watch when at == -1 => leather,
+                Wristwear.Strap when at == 0 => leather,
+                Wristwear.Wrap when at == 0 => cream2,
+                Wristwear.Wrap when at == -1 => cream,
+                Wristwear.Wristband when at is 0 or -1 => cloth2,
+                Wristwear.Fingerless when at is 0 or -1 or -2 => cloth2,
+                Wristwear.Gloves when at is 0 or -1 => skin,
+                _ => 0,
+            };
+        }
 
         // A sleeve only a couple of pixels long is all cuff, which would leave none of its own colour to see.
         int Cover(float along)
-            => along >= length ? skin : along >= length - 1f && length > 2.5f ? cuff : sleeve;
+            => worn != Wristwear.None && Worn(along) != 0 ? Worn(along) : along >= length ? forearm : along >= length - 1f && (length > 2.5f || band is not null) ? cuff : sleeve;
 
         if (s.Pose.Carry)
         {
+            wrist = Last((s.Rig.Child ? smallCarrying : carrying)[s.View].Rows);
             Carrying(l, s, right, skin, Cover);
         }
         else if (Pump(s, right) is { } pump)
         {
             (int left, int top, string[] rows) = Pumping(s, right, pump);
+            wrist = Last(rows);
             l.Stamp(rows, left, top, letter => Drawn(letter, skin, Cover));
             Shoulder(l, s, rows, left, top, skin, Cover);
         }
         else if (Hangs(Target(s, right)) || Tucked(s, right))
         {
+            wrist = s.View == Facing.Side ? Last(Hung(s, right, Swing(Target(s, right))).Rows) : s.Rig.TorsoRows - 4;
             Hanging(l, s, right, skin, Cover);
         }
         else
         {
+            wrist = s.Rig.ArmLength - 1f;
             Reaching(l, s, right, skin, Cover);
         }
 
         return l;
     }
+
+    // The farthest along the arm a drawing of it goes, before the hand.
+    private static float Last(string[] rows)
+        => rows.SelectMany(row => row).Where(letter => char.IsAsciiDigit(letter) || letter is >= 'a' and <= 'g').Select(letter => char.IsAsciiDigit(letter) ? letter - '0' : letter - 'a').DefaultIfEmpty(5).Max();
 
     private static Vec3 Target(Scene s, bool right)
     {

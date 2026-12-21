@@ -228,7 +228,7 @@ internal sealed class ContentAuditTests(Node testScene) : TestClass(testScene)
 
         Type type = value.GetType();
 
-        if (type.IsPrimitive || type.IsEnum)
+        if (type.IsPrimitive || type.IsEnum || value is Choices)
         {
             return;
         }

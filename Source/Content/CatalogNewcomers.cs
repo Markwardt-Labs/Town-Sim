@@ -92,7 +92,7 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "linden", Name = "Linden", Role = "Beekeeper",
-                Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 15, HairVariant = 1, HairColor = 5, HairAccent = 7, Eyes = 2, Outfit = 17, OutfitColor = 7, OutfitColor2 = 0, OutfitColor3 = 20 },
+                Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 15, HairChoices = new("1"), HairColor = 5, HairAccent = 7, Eyes = 2, Outfit = 17, OutfitColor = 7, OutfitColor2 = 0, OutfitColor3 = 20 },
                 Umbrella = "e0b030",
                 SummerHat = "sun_hat",
                 Cunning = 60,

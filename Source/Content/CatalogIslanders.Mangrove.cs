@@ -63,7 +63,7 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "fenna", Name = "Fenna Reed", Role = "Bog Healer",
-                Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 5, HairVariant = 1, HairColor = 15, HairAccent = 7, Eyes = 7, Outfit = 12, OutfitColor = 10, OutfitColor2 = 3, OutfitColor3 = 3 },
+                Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 5, HairChoices = new("1"), HairColor = 15, HairAccent = 7, Eyes = 7, Outfit = 12, OutfitColor = 10, OutfitColor2 = 3, OutfitColor3 = 3 },
                 Umbrella = "9ab8c8",
                 Personality = "Soft-voiced, slow and unshakeable, always has a kettle on, sits people down before asking what is wrong, believes any ache is half cured by being listened to, bossy only about rest, and sleeps in a chair by the door in case somebody knocks.",
                 Backstory = "Kept a hut with a kettle that never went cold for the reed cutters and croc hunters of the Mangrove Reach. Lost her brother to a bite she could not close and has been faster at the door ever since. Came to a valley where the sick need not cross a swamp to find a kettle.",

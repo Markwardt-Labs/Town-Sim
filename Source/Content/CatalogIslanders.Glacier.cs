@@ -61,7 +61,7 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "ivar", Name = "Ivar Longshanks", Role = "Ice Fisher",
-                Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 6, HairColor = 1, Eyes = 7, Outfit = 3, OutfitVariant = 2, OutfitColor = 16, OutfitColor2 = 13, OutfitColor3 = 3 },
+                Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 6, HairColor = 1, Eyes = 7, Outfit = 3, OutfitChoices = new("21"), OutfitColor = 16, OutfitColor2 = 13, OutfitColor3 = 3 },
                 Cunning = 30,
                 Personality = "Slow, deadpan and deliberate, answers a question a day late and is always right, talks to the ice as to a neighbour, hoards his silences, terrified of being mistaken for a man who does not care and lonelier than he lets on.",
                 Backstory = "Fished the same hole on the Glacier Floes for thirty winters. His wife left on the spring boat while he was still composing what to say to her, and they have written each other once a year since, about fish and hens. He came to the valley when the outpost's stove made the sulking third hole behave.",

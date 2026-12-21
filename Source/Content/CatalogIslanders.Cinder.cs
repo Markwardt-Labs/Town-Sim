@@ -180,7 +180,7 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "varga", Name = "Varga Kilnwright", Role = "Kiln Master",
-                Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 1, HairColor = 11, Eyes = 3, Beard = 2, Outfit = 14, OutfitVariant = 1, OutfitColor = 21, OutfitColor2 = 0, OutfitColor3 = 3 },
+                Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 1, HairColor = 11, Eyes = 3, Beard = 2, Outfit = 14, OutfitChoices = new("1"), OutfitColor = 21, OutfitColor2 = 0, OutfitColor3 = 3 },
                 Umbrella = "7a3b2a",
                 Cunning = 80,
                 Personality = "Broad, slow-moving and exacting, speaks in short sayings about patience, cools everything slowly, tempers, glass and grudges alike, is quietly generous with what comes out of the fire, and has a dry humour that arrives a beat after the silence.",
@@ -247,7 +247,7 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "pyra", Name = "Pyra Ashmantle", Role = "Fire Tender",
-                Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 10, HairVariant = 3, HairColor = 2, Eyes = 3, Outfit = 5, OutfitColor = 0, OutfitColor2 = 3, OutfitColor3 = 4 },
+                Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 10, HairChoices = new("3"), HairColor = 2, Eyes = 3, Outfit = 5, OutfitColor = 0, OutfitColor2 = 3, OutfitColor3 = 4 },
                 Umbrella = "b8402a",
                 Cunning = 60,
                 Personality = "Warm, brisk and motherly in a way that scolds first, puts warmth before advice, speaks of fire as a patient to be nursed, careful with her hands and gentle about everyone else's, and fiercely unwilling to let a fire, or a person, go out.",

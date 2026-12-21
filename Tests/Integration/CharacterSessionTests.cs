@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests that how a character looks is sent when joining, kept with the character and kept current for everyone.</summary>
 internal sealed class CharacterSessionTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Appearance wanted = new() { Body = BodyType.Feminine, Skin = 8, Hair = 9, HairVariant = 2, HairColor = 13, HairAccent = 4, Eyes = 5, Outfit = 7, OutfitVariant = 1, OutfitColor = 15, OutfitColor2 = 2, OutfitColor3 = 19 };
+    private readonly Appearance wanted = new() { Body = BodyType.Feminine, Skin = 8, Hair = 9, HairChoices = new("2"), HairColor = 13, HairAccent = 4, Eyes = 5, Outfit = 7, OutfitChoices = new("1"), OutfitColor = 15, OutfitColor2 = 2, OutfitColor3 = 19 };
     private TestGame game = null!;
     private TempFolder folder = null!;
     private FakeNetwork network = null!;
@@ -70,7 +70,7 @@ internal sealed class CharacterSessionTests(Node testScene) : TestClass(testScen
     public void AChangeReachesEveryone()
     {
         Join(wanted);
-        Appearance next = wanted with { Hair = 2, HairVariant = 0, Beard = 0, Outfit = 1, OutfitVariant = 0 };
+        Appearance next = wanted with { Hair = 2, HairChoices = Choices.Usual, Beard = 0, Outfit = 1, OutfitChoices = Choices.Usual };
 
         client.Send(new PlayerCommand { Kind = CommandKind.Customize, Text = next.Code });
         Pump(8);

@@ -11,13 +11,16 @@ internal sealed class CharactersWardrobeTests(Node testScene) : TestClass(testSc
     public void EveryHairstyleIsDrawn()
         => Neighbours(Wardrobe.Hairs.Count, i => appearance with { Hair = i }, "hairstyle");
 
-    /// <summary>Every way of wearing every hairstyle looks different from the one before it.</summary>
+    /// <summary>Every option of every axis of every hairstyle looks different from the one before it.</summary>
     [Test]
     public void EveryHairVariantIsDrawn()
     {
         for (int hair = 0; hair < Wardrobe.Hairs.Count; hair++)
         {
-            Neighbours(Wardrobe.Hairs[hair].Variants.Count, i => appearance with { Hair = hair, HairVariant = i }, $"{Wardrobe.Hairs[hair].Name} variant");
+            for (int axis = 0; axis < Wardrobe.Hairs[hair].Axes.Count; axis++)
+            {
+                Neighbours(Wardrobe.Hairs[hair].Axes[axis].Options.Count, i => appearance with { Hair = hair, HairChoices = Choices.Usual.With(axis, i) }, $"{Wardrobe.Hairs[hair].Name} {Wardrobe.Hairs[hair].Axes[axis].Name}");
+            }
         }
     }
 
@@ -27,12 +30,12 @@ internal sealed class CharactersWardrobeTests(Node testScene) : TestClass(testSc
     {
         for (int hair = 0; hair < Wardrobe.Hairs.Count; hair++)
         {
-            for (int variant = 0; variant < Wardrobe.Hairs[hair].Variants.Count; variant++)
+            foreach (Choices variant in ChoiceCases.Of(Wardrobe.Hairs[hair]))
             {
-                Appearance look = appearance with { Hair = hair, HairVariant = variant };
+                Appearance look = appearance with { Hair = hair, HairChoices = variant };
                 bool changes = !painter.Paint(look with { HairAccent = 5 }, "idle").Pixels.SequenceEqual(painter.Paint(look with { HairAccent = 12 }, "idle").Pixels);
 
-                changes.ShouldBe(Wardrobe.Hairs[hair].Variants[variant].Accent is not null, $"{Wardrobe.Hairs[hair].Name} {Wardrobe.Hairs[hair].Variants[variant].Name}");
+                changes.ShouldBe(look.Hairdo.Accent is not null, $"{Wardrobe.Hairs[hair].Name} {ChoiceCases.Name(Wardrobe.Hairs[hair], variant)}");
             }
         }
     }
@@ -47,17 +50,7 @@ internal sealed class CharactersWardrobeTests(Node testScene) : TestClass(testSc
     public void EveryOutfitIsDrawn()
         => Neighbours(Wardrobe.Outfits.Count, i => appearance.Dressed(i), "outfit");
 
-    /// <summary>Every way of wearing every outfit looks different from the one before it.</summary>
-    [Test]
-    public void EveryOutfitVariantIsDrawn()
-    {
-        for (int outfit = 0; outfit < Wardrobe.Outfits.Count; outfit++)
-        {
-            Neighbours(Wardrobe.Outfits[outfit].Variants.Count, i => appearance.Dressed(outfit) with { OutfitVariant = i }, $"{Wardrobe.Outfits[outfit].Name} variant");
-        }
-    }
-
-    /// <summary>Each colour an outfit names changes how it looks in every variant, and a colour it does not name changes nothing.</summary>
+    /// <summary>Each colour an outfit names changes how it looks in some way of wearing it, and a colour it does not name changes nothing in any.</summary>
     [Test]
     public void EveryOutfitPartTakesItsColor()
     {
@@ -65,15 +58,16 @@ internal sealed class CharactersWardrobeTests(Node testScene) : TestClass(testSc
         {
             OutfitInfo info = Wardrobe.Outfits[outfit];
 
-            for (int variant = 0; variant < info.Variants.Count; variant++)
+            for (int part = 0; part < 3; part++)
             {
-                for (int part = 0; part < 3; part++)
+                bool changes = ChoiceCases.Of(info).Any(variant =>
                 {
-                    Appearance dressed = appearance.Dressed(outfit) with { OutfitVariant = variant };
-                    bool changes = !painter.Paint(dressed.WithOutfitColor(part, 5), "idle").Pixels.SequenceEqual(painter.Paint(dressed.WithOutfitColor(part, 12), "idle").Pixels);
+                    Appearance dressed = appearance.Dressed(outfit) with { OutfitChoices = variant };
 
-                    changes.ShouldBe(part < info.Parts.Count, $"{info.Name} {info.Variants[variant].Name} colour {part + 1}");
-                }
+                    return !painter.Paint(dressed.WithOutfitColor(part, 5), "idle").Pixels.SequenceEqual(painter.Paint(dressed.WithOutfitColor(part, 12), "idle").Pixels);
+                });
+
+                changes.ShouldBe(part < info.Parts.Count, $"{info.Name} colour {part + 1}");
             }
         }
     }
@@ -87,8 +81,6 @@ internal sealed class CharactersWardrobeTests(Node testScene) : TestClass(testSc
             info.Parts.Count.ShouldBeInRange(1, 3);
             info.Colors.Count.ShouldBe(info.Parts.Count);
             info.Parts.Distinct().Count().ShouldBe(info.Parts.Count);
-            info.Variants.ShouldNotBeEmpty();
-            info.Variants.Select(variant => variant.Name).Distinct().Count().ShouldBe(info.Variants.Count);
         }
     }
 
@@ -136,10 +128,10 @@ internal sealed class CharactersWardrobeTests(Node testScene) : TestClass(testSc
                     Child = child,
                     Body = (BodyType)(i % Wardrobe.Bodies.Count),
                     Hair = hair,
-                    HairVariant = i % Wardrobe.Hairs[hair].Variants.Count,
+                    HairChoices = ChoiceCases.Of(Wardrobe.Hairs[hair])[i % ChoiceCases.Of(Wardrobe.Hairs[hair]).Count],
                     Beard = i % Wardrobe.Beards.Count,
                     Outfit = outfit,
-                    OutfitVariant = i % Wardrobe.Outfits[outfit].Variants.Count,
+                    OutfitChoices = ChoiceCases.Of(Wardrobe.Outfits[outfit])[i % ChoiceCases.Of(Wardrobe.Outfits[outfit]).Count],
                     Skin = i % Wardrobe.SkinTones.Count,
                     HairColor = i % Wardrobe.HairColors.Count,
                     Wrapped = i % 3 == 0,

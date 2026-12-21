@@ -25,6 +25,80 @@ internal sealed record HairArt
             ? this with { Front = Reverse(Front), Back = Reverse(Back), Behind = Reverse(Behind) }
             : this with { Front = Reverse(Front), Back = Reverse(Back), Behind = Reverse(Behind), Side = OtherSide, OtherSide = Side };
 
+    /// <summary>Gives the same style with a patch laid over it.</summary>
+    /// <param name="patch">The changes.</param>
+    /// <returns>The patched drawings; a profile that differs from side to side when either the style or the patch has two.</returns>
+    public HairArt Patched(HairPatch patch)
+    {
+        IReadOnlyList<string> otherBase = OtherSide.Count > 0 ? OtherSide : Side;
+        IReadOnlyList<string> otherPatch = patch.OtherSide.Count > 0 ? patch.OtherSide : patch.Side;
+        bool sided = OtherSide.Count > 0 || patch.OtherSide.Count > 0;
+
+        return this with
+        {
+            Front = Lay(Front, patch.Front, patch),
+            Side = Lay(Side, patch.Side, patch),
+            OtherSide = sided ? Lay(otherBase, otherPatch, patch) : [],
+            Back = Lay(Back, patch.Back, patch),
+            Behind = Lay(Behind, patch.Behind, patch),
+        };
+    }
+
+    private IReadOnlyList<string> Lay(IReadOnlyList<string> under, IReadOnlyList<string> over, HairPatch patch)
+    {
+        string[] rows = new string[Math.Max(under.Count, over.Count)];
+
+        for (int j = 0; j < rows.Length; j++)
+        {
+            string below = j < under.Count ? under[j].PadRight(16, '.') : new string('.', 16);
+            string above = j < over.Count ? over[j].PadRight(16, '.') : new string('.', 16);
+            char[] row = new char[16];
+
+            for (int i = 0; i < 16; i++)
+            {
+                row[i] = above[i] switch
+                {
+                    '.' => below[i],
+                    'x' => '.',
+                    '1' or '2' or '3' or '4' or '5' or '6' => "LmdhsSz".Contains(below[i]) ? Recolored(above[i]) : below[i],
+                    _ => above[i],
+                };
+            }
+
+            rows[j] = new string(row);
+        }
+
+        return patch.Tip == '\0' || rows.Length == 0 ? rows : Tipped(rows, patch);
+    }
+
+    private char Recolored(char digit)
+        => digit switch { '1' => 's', '2' => 'S', '3' => 'z', '4' => 'a', '5' => 'B', _ => 'A' };
+
+    private string[] Tipped(string[] rows, HairPatch patch)
+    {
+        char[][] grid = [.. rows.Select(row => row.ToCharArray())];
+
+        for (int i = 0; i < 16; i++)
+        {
+            int last = -1;
+
+            for (int j = patch.TipFrom; j < grid.Length; j++)
+            {
+                if ("Lmdh".Contains(grid[j][i]))
+                {
+                    last = j;
+                }
+            }
+
+            for (int j = Math.Max(patch.TipFrom, last - patch.TipRows + 1); last >= 0 && j <= last; j++)
+            {
+                grid[j][i] = Recolored(patch.Tip);
+            }
+        }
+
+        return [.. grid.Select(row => new string(row))];
+    }
+
     private IReadOnlyList<string> Reverse(IReadOnlyList<string> rows)
         => [.. rows.Select(row => new string([.. row.PadRight(16, '.').Reverse()]))];
 }

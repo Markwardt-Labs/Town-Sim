@@ -92,7 +92,7 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "rue", Name = "Rue", Role = "Potter",
-                Look = new() { Body = BodyType.Feminine, Skin = 5, Hair = 12, HairColor = 1, Eyes = 2, Outfit = 9, OutfitVariant = 1, OutfitColor = 18, OutfitColor2 = 23, OutfitColor3 = 3 },
+                Look = new() { Body = BodyType.Feminine, Skin = 5, Hair = 12, HairColor = 1, Eyes = 2, Outfit = 9, OutfitChoices = new("1"), OutfitColor = 18, OutfitColor2 = 23, OutfitColor3 = 3 },
                 Umbrella = "7cb49c",
                 SummerHat = "bandana",
                 Cunning = 65,

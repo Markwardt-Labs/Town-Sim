@@ -9,8 +9,11 @@ namespace Markwardt.TownSim;
 /// <param name="locked">The parts that randomizing leaves as they are to begin with.</param>
 internal sealed partial class AppearanceEditor(ScreenServices services, Appearance start, string confirm, Action? back = null, string? called = null, AppearancePart locked = AppearancePart.None) : HBoxContainer
 {
+    private readonly float optionsWidth = 230;
+    private readonly float scrollBar = 8;
     private readonly List<Action> refreshers = [];
     private readonly List<(Button Tab, Control Page)> pages = [];
+    private readonly List<(Control Page, IReadOnlyList<IVariantSet> Sets)> axisPages = [];
     private CharacterPreview preview = null!;
     private LineEdit? name;
 
@@ -61,16 +64,17 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
 
         VBoxContainer hair = Page(choices, tabs, "Hair");
         IReadOnlyList<string> hairstyles = [.. Wardrobe.Hairs.Select(style => style.Name)];
-        Choice(hair, "Hairstyle", AppearancePart.Hair, _ => hairstyles, look => look.Hair, (look, value) => look with { Hair = value, HairVariant = 0 });
-        Choice(hair, "Variant", AppearancePart.Hair, look => [.. look.Hairstyle.Variants.Select(variant => variant.Name)], look => look.HairVariant, (look, value) => look with { HairVariant = value }, "Hair_Variant", look => look.Hairstyle.Variants.Count > 1);
+        Choice(hair, "Hairstyle", AppearancePart.Hair, _ => hairstyles, look => look.Hair, (look, value) => look with { Hair = value, HairChoices = Choices.Usual });
+        Control hairReserve = Axes(hair, "Hair", [.. Wardrobe.Hairs], look => look.Hairstyle, look => look.HairChoices, (look, picks) => look with { HairChoices = picks }, 60);
         Swatches(hair, "Hair color", AppearancePart.HairColor, Wardrobe.HairColors, 8, look => look.HairColor, (look, value) => look with { HairColor = value });
         Swatches(hair, "Accent", AppearancePart.HairAccent, Wardrobe.ClothColors, 12, look => look.HairAccent, (look, value) => look with { HairAccent = value }, "Hair_Accent", look => look.Hairdo.Accent is not null, look => look.Hairdo.Accent ?? "Accent");
         Choice(hair, "Facial hair", AppearancePart.Beard, _ => Wardrobe.Beards, look => look.Beard, (look, value) => look with { Beard = value });
+        hair.MoveChild(hairReserve, -1);
 
         VBoxContainer outfit = Page(choices, tabs, "Outfit");
         IReadOnlyList<string> outfits = [.. Wardrobe.Outfits.Select(entry => entry.Name)];
-        Choice(outfit, "Outfit", AppearancePart.Outfit, _ => outfits, look => look.Outfit, (look, value) => look with { Outfit = value, OutfitVariant = 0 });
-        Choice(outfit, "Variant", AppearancePart.Outfit, look => [.. look.Outfitting.Variants.Select(variant => variant.Name)], look => look.OutfitVariant, (look, value) => look with { OutfitVariant = value }, "Outfit_Variant", look => look.Outfitting.Variants.Count > 1);
+        Choice(outfit, "Outfit", AppearancePart.Outfit, _ => outfits, look => look.Outfit, (look, value) => look with { Outfit = value, OutfitChoices = Choices.Usual });
+        Control outfitReserve = Axes(outfit, "Outfit", [.. Wardrobe.Outfits], look => look.Outfitting, look => look.OutfitChoices, (look, picks) => look with { OutfitChoices = picks }, 100);
         AppearancePart[] colors = [AppearancePart.OutfitColor, AppearancePart.OutfitColor2, AppearancePart.OutfitColor3];
 
         for (int index = 0; index < colors.Length; index++)
@@ -79,10 +83,18 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
             Swatches(outfit, $"Color {part + 1}", colors[part], Wardrobe.ClothColors, 12, look => look.OutfitColorOf(part), (look, value) => look.WithOutfitColor(part, value), $"Outfit_Color_{part + 1}", look => look.Outfitting.Parts.Count > part, look => look.Outfitting.Parts[Math.Min(part, look.Outfitting.Parts.Count - 1)]);
         }
 
+        outfit.MoveChild(outfitReserve, -1);
+
         Refresh();
 
         // Every tab takes the room of the fullest, so that the window keeps its size as they are turned.
         Vector2 fullest = new(pages.Max(entry => entry.Page.GetCombinedMinimumSize().X), pages.Max(entry => entry.Page.GetCombinedMinimumSize().Y));
+
+        // The axes of every outfit and hairstyle fit beside each other, whichever is worn.
+        foreach ((Control page, IReadOnlyList<IVariantSet> sets) in axisPages)
+        {
+            fullest.X = Math.Max(fullest.X, AxesWidth(page, sets));
+        }
 
         foreach ((_, Control page) in pages)
         {
@@ -346,6 +358,133 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         row.AddChild(next);
         refreshers.Add(() => value.Text = names(Look)[Math.Clamp(get(Look), 0, names(Look).Count - 1)]);
     }
+
+    // One row for each axis the outfit or hairstyle has, and a gap at the foot of the page for the rows it does not, so that the page keeps its height whatever is worn. Choosing an option that does not go with what is worn does nothing: such an option is greyed and says what it goes against.
+    private Control Axes(VBoxContainer page, string prefix, IReadOnlyList<IVariantSet> sets, Func<Appearance, IVariantSet> worn, Func<Appearance, Choices> get, Func<Appearance, Choices, Appearance> put, float height)
+    {
+        IUiKit ui = services.Ui;
+        int slots = sets.Max(set => set.Axes.Count);
+        Control reserve = new();
+        page.AddChild(reserve);
+        axisPages.Add((page, sets));
+        VBoxContainer rows = ui.Column(2);
+        rows.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true, CustomMinimumSize = new Vector2(AxesWidth(page, sets) + scrollBar, height) };
+        scroll.AddChild(rows);
+        page.AddChild(scroll);
+        page.MoveChild(scroll, reserve.GetIndex());
+
+        for (int index = 0; index < slots; index++)
+        {
+            int slot = index;
+            HBoxContainer row = ui.Row(2);
+            rows.AddChild(row);
+            row.AddChild(new Control { CustomMinimumSize = new Vector2(10, 0) });
+            Label title = ui.Text("", 7);
+            title.CustomMinimumSize = new Vector2(58, 0);
+            title.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+            row.AddChild(title);
+            HFlowContainer options = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(optionsWidth, 0) };
+            options.AddThemeConstantOverride("h_separation", 2);
+            options.AddThemeConstantOverride("v_separation", 2);
+            row.AddChild(options);
+            List<Button> buttons = [];
+            IVariantSet? built = null;
+
+            refreshers.Add(() =>
+            {
+                IVariantSet set = worn(Look);
+
+                if (slot >= set.Axes.Count)
+                {
+                    row.Visible = false;
+                    row.Name = $"{prefix}_Axis_{slot}";
+                    built = null;
+                    Clear(options, buttons);
+                    return;
+                }
+
+                VariantAxis axis = set.Axes[slot];
+                string key = $"{prefix}_{axis.Name.Replace(' ', '_')}";
+
+                if (!ReferenceEquals(built, set))
+                {
+                    Clear(options, buttons);
+                    row.Name = key;
+
+                    for (int option = 0; option < axis.Options.Count; option++)
+                    {
+                        int picked = option;
+                        Button button = ui.Button(axis.Options[option].Name, () => Pick(worn, get, put, slot, picked));
+                        button.Name = $"{key}_{option}";
+                        button.ToggleMode = true;
+                        ui.Letter(button, 7);
+                        options.AddChild(button);
+                        buttons.Add(button);
+                    }
+
+                    built = set;
+                }
+
+                row.Visible = true;
+                title.Text = axis.Name;
+                Choices choices = get(Look);
+
+                for (int option = 0; option < buttons.Count; option++)
+                {
+                    string? refusal = choices[slot] == option ? null : set.Refusal(choices, slot, option);
+                    buttons[option].SetPressedNoSignal(choices[slot] == option);
+                    buttons[option].Disabled = refusal is not null;
+                    buttons[option].Modulate = refusal is null ? Colors.White : new Color(1, 1, 1, 0.6f);
+                    buttons[option].TooltipText = refusal ?? "";
+                }
+            });
+        }
+
+        return reserve;
+    }
+
+    private void Pick(Func<Appearance, IVariantSet> worn, Func<Appearance, Choices> get, Func<Appearance, Choices, Appearance> put, int slot, int option)
+    {
+        IVariantSet set = worn(Look);
+        Choices choices = get(Look);
+
+        if (slot < set.Axes.Count && option < set.Axes[slot].Options.Count && set.Refusal(choices, slot, option) is null)
+        {
+            Update(put(Look, choices.With(slot, option)));
+        }
+        else
+        {
+            Refresh();
+        }
+    }
+
+    private void Clear(Container options, List<Button> buttons)
+    {
+        foreach (Button button in buttons)
+        {
+            options.RemoveChild(button);
+            button.QueueFree();
+        }
+
+        buttons.Clear();
+    }
+
+    // The room a row of options takes, found with a stand-in button that is made like the real ones.
+    private Vector2 Measure(Control page, string text)
+    {
+        Button probe = services.Ui.Button(text, () => { });
+        services.Ui.Letter(probe, 7);
+        probe.ToggleMode = true;
+        page.AddChild(probe);
+        Vector2 size = probe.GetCombinedMinimumSize();
+        page.RemoveChild(probe);
+        probe.Free();
+        return size;
+    }
+
+    private float AxesWidth(Control page, IReadOnlyList<IVariantSet> sets)
+        => 10 + 58 + 4 + Math.Min(optionsWidth, sets.Max(set => set.Axes.Select(axis => axis.Options.Sum(option => Measure(page, option.Name).X + 2)).DefaultIfEmpty(0).Max()));
 
     private void Swatches(VBoxContainer page, string label, AppearancePart part, IReadOnlyList<string> colors, int perRow, Func<Appearance, int> get, Func<Appearance, int, Appearance> set, string? id = null, Func<Appearance, bool>? shown = null, Func<Appearance, string>? titled = null)
     {

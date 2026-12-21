@@ -47,17 +47,34 @@ internal sealed class FacePainter
         int eyeY = s.HeadY + s.Rig.EyeRow;
         int brow = l.Register(Ramp.Flat(s.Palette.Brow));
 
+        bool front = s.View == Facing.Front;
+        EyeCover covered = s.Covered;
+        // From the front the wearer's left eye is on the right of the picture; in profile facing right shows their right eye and facing left their left.
+        bool hideScreenLeft = front && covered == EyeCover.Right;
+        bool hideScreenRight = front && covered == EyeCover.Left;
+        bool hideSide = !front && (s.Turned ? covered == EyeCover.Left : covered == EyeCover.Right);
+
         foreach ((int x, int y) in s.Brows)
         {
-            l.Set(x, y, brow, Tone.Mid);
+            if (!(front ? (x - s.HeadX <= 6 ? hideScreenLeft : hideScreenRight) : hideSide))
+            {
+                l.Set(x, y, brow, Tone.Mid);
+            }
         }
 
-        if (s.View == Facing.Front)
+        if (front)
         {
-            Eye(l, s, 5 + s.HeadX, eyeY, 5 + s.HeadX);
-            Eye(l, s, 9 + s.HeadX, eyeY, 10 + s.HeadX);
+            if (!hideScreenLeft)
+            {
+                Eye(l, s, 5 + s.HeadX, eyeY, 5 + s.HeadX);
+            }
+
+            if (!hideScreenRight)
+            {
+                Eye(l, s, 9 + s.HeadX, eyeY, 10 + s.HeadX);
+            }
         }
-        else
+        else if (!hideSide)
         {
             Eye(l, s, 8 + s.HeadX, eyeY, 8 + s.HeadX);
         }

@@ -3,9 +3,15 @@ namespace Markwardt.TownSim;
 /// <summary>Paints every hairstyle in the wardrobe from its drawings, as a layer behind the body and a layer over the head.</summary>
 internal sealed class HairPainter
 {
-    private readonly HairBook book = new();
+    private readonly HairPieces pieces = new();
+    private readonly HairBook book;
+    private readonly ConcurrentDictionary<string, HairArt> composed = new();
     private readonly int rise = 2;
     private readonly int swayFrom = 8;
+
+    /// <summary>Prepares to paint hair.</summary>
+    public HairPainter()
+        => book = new HairBook(pieces);
 
     /// <summary>Paints the part of the hair that hangs behind the body, such as the length of long hair seen from the front.</summary>
     /// <param name="s">The scene.</param>
@@ -25,16 +31,42 @@ internal sealed class HairPainter
         });
 
     /// <summary>Tells whether a hairstyle looks different from each side in profile, so that facing left must be painted on its own rather than as facing right turned around.</summary>
-    /// <param name="style">The hairstyle's index in the wardrobe.</param>
-    /// <returns>True for a style that differs from side to side.</returns>
-    public bool Sided(int style)
-        => Art(style).OtherSide.Count > 0;
+    /// <param name="appearance">Who is drawn.</param>
+    /// <returns>True for a style, or a piece worn on it, that differs from side to side.</returns>
+    public bool Sided(Appearance appearance)
+        => Art(appearance.Hair, appearance.Hairdo).OtherSide.Count > 0;
 
     private HairArt Art(Scene s)
-    {
-        HairArt art = Art(s.Appearance.Hair);
+        => Art(s.Appearance.Hair, s.Hairdo);
 
-        return s.Hairdo.Mirrored ? art.Mirrored() : art;
+    private HairArt Art(int style, HairVariant worn)
+    {
+        if (worn.Pieces.Count == 0)
+        {
+            HairArt plain = Art(style);
+
+            return worn.Mirrored ? plain.Mirrored() : plain;
+        }
+
+        return composed.GetOrAdd($"{style}|{worn.Mirrored}|{string.Join('+', worn.Pieces)}", _ =>
+        {
+            string name = Wardrobe.Hairs[Math.Clamp(style, 0, Wardrobe.Hairs.Count - 1)].Name;
+            HairArt art = Art(style);
+
+            foreach (HairPatch patch in worn.Pieces.Select(piece => pieces.Find(piece, name)).Where(patch => !patch.Worn))
+            {
+                art = art.Patched(patch);
+            }
+
+            art = worn.Mirrored ? art.Mirrored() : art;
+
+            foreach (HairPatch patch in worn.Pieces.Select(piece => pieces.Find(piece, name)).Where(patch => patch.Worn))
+            {
+                art = art.Patched(patch);
+            }
+
+            return art;
+        });
     }
 
     private HairArt Art(int style)
@@ -51,6 +83,8 @@ internal sealed class HairPainter
         int hair = l.Register(s.Palette.Hair);
         int shine = l.Register(Ramp.Flat(s.Palette.HairHighlight) with { Line = s.Palette.Hair.Line });
         int tie = l.Register(s.Palette.Accent);
+        int gold = l.Register(s.Palette.Gold);
+        int streak = l.Register(s.Palette.Streak);
 
         for (int j = 0; j < rows.Count; j++)
         {
@@ -80,6 +114,13 @@ internal sealed class HairPainter
                             'h' => (shine, Tone.Mid),
                             'a' => (tie, Tone.Mid),
                             'A' => (tie, Tone.Dark),
+                            'B' => (tie, Tone.Light),
+                            'g' => (gold, Tone.Mid),
+                            'G' => (gold, Tone.Light),
+                            'o' => (gold, Tone.Dark),
+                            's' => (streak, Tone.Mid),
+                            'S' => (streak, Tone.Light),
+                            'z' => (streak, Tone.Dark),
                             _ => (0, Tone.Mid),
                         };
 

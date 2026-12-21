@@ -9,7 +9,7 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "mags", Name = "Mags Pennywhistle", Role = "Quartermaster",
-                Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 9, HairVariant = 1, HairColor = 4, Eyes = 3, Outfit = 12, OutfitColor = 18, OutfitColor2 = 5, OutfitColor3 = 19 },
+                Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 9, HairChoices = new("1"), HairColor = 4, Eyes = 3, Outfit = 12, OutfitColor = 18, OutfitColor2 = 5, OutfitColor3 = 19 },
                 Umbrella = "a8372c",
                 Cunning = 85,
                 Personality = "Dry, exact and thrifty, counts everything twice and says the number aloud, keeps a ledger with a column for the people she likes, never hands over so much as a button unwritten and is the softest touch aboard the moment nobody is looking.",
@@ -114,7 +114,7 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "isolde", Name = "Isolde Marrow", Role = "Privateer",
-                Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 14, HairColor = 0, Eyes = 4, Outfit = 15, OutfitVariant = 1, OutfitColor = 0, OutfitColor2 = 17, OutfitColor3 = 18 },
+                Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 14, HairColor = 0, Eyes = 4, Outfit = 15, OutfitChoices = new("1"), OutfitColor = 0, OutfitColor2 = 17, OutfitColor3 = 18 },
                 Cunning = 92,
                 Personality = "Grand, wry and theatrical, speaks as though a crowd were listening, boasts and then deflates the boast herself, never asks for anything outright, hates to be idle and is quietly afraid of being a captain with nobody left to command.",
                 Backstory = "Sailed under letters of marque until the war ended and the paper went dead, then scuttled her own ship rather than see the crew hang as pirates. She kept the wheel, shared out the strongbox, and has been looking for a hall to hang her hat in ever since.",

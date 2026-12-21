@@ -16,8 +16,8 @@ internal sealed record Appearance
     /// <summary>Gets the hairstyle, an index into <see cref="Wardrobe.Hairs" />; 0 is bald.</summary>
     public int Hair { get; init; } = 2;
 
-    /// <summary>Gets the way the hairstyle is worn, an index into its <see cref="HairInfo.Variants" />.</summary>
-    public int HairVariant { get; init; }
+    /// <summary>Gets the option picked on each axis of the hairstyle, which <see cref="HairInfo.Wear" /> puts together into the way it is worn.</summary>
+    public Choices HairChoices { get; init; }
 
     /// <summary>Gets the hair colour, an index into <see cref="Wardrobe.HairColors" />.</summary>
     public int HairColor { get; init; } = 2;
@@ -34,8 +34,8 @@ internal sealed record Appearance
     /// <summary>Gets the outfit, an index into <see cref="Wardrobe.Outfits" />.</summary>
     public int Outfit { get; init; }
 
-    /// <summary>Gets the way the outfit is worn, an index into its <see cref="OutfitInfo.Variants" />.</summary>
-    public int OutfitVariant { get; init; }
+    /// <summary>Gets the option picked on each axis of the outfit, which <see cref="OutfitInfo.Wear" /> puts together into the way it is worn.</summary>
+    public Choices OutfitChoices { get; init; }
 
     /// <summary>Gets the outfit's first colour, an index into <see cref="Wardrobe.ClothColors" />.</summary>
     public int OutfitColor { get; init; } = 5;
@@ -53,7 +53,7 @@ internal sealed record Appearance
     /// <summary>Gets a short text that stands for the whole appearance, which is how it is sent and kept.</summary>
     [JsonIgnore]
     public string Code
-        => $"{(int)Body}.{(Child ? 1 : 0)}.{Skin}.{Hair}.{HairVariant}.{HairColor}.{HairAccent}.{Eyes}.{Beard}.{Outfit}.{OutfitVariant}.{OutfitColor}.{OutfitColor2}.{OutfitColor3}";
+        => $"{(int)Body}.{(Child ? 1 : 0)}.{Skin}.{Hair}.{HairChoices.Code}.{HairColor}.{HairAccent}.{Eyes}.{Beard}.{Outfit}.{OutfitChoices.Code}.{OutfitColor}.{OutfitColor2}.{OutfitColor3}";
 
     /// <summary>Reads an appearance from its code, keeping every part inside what the wardrobe has.</summary>
     /// <param name="code">The text, from <see cref="Code" />.</param>
@@ -62,12 +62,21 @@ internal sealed record Appearance
     {
         string[] parts = (code ?? "").Split('.');
 
-        if (parts.Length != 14 || parts.Any(part => !int.TryParse(part, out _)))
+        if (parts.Length != 14 || !Choices.TryParse(parts[4], out Choices hairChoices) || !Choices.TryParse(parts[10], out Choices outfitChoices))
         {
             return null;
         }
 
-        int[] n = [.. parts.Select(int.Parse)];
+        int[] n = new int[14];
+
+        for (int part = 0; part < n.Length; part++)
+        {
+            if (part is not (4 or 10) && !int.TryParse(parts[part], out n[part]))
+            {
+                return null;
+            }
+        }
+
         int hair = Math.Clamp(n[3], 0, Wardrobe.Hairs.Count - 1);
         int outfit = Math.Clamp(n[9], 0, Wardrobe.Outfits.Count - 1);
         int colors = Wardrobe.ClothColors.Count - 1;
@@ -78,13 +87,13 @@ internal sealed record Appearance
             Child = n[1] == 1,
             Skin = Math.Clamp(n[2], 0, Wardrobe.SkinTones.Count - 1),
             Hair = hair,
-            HairVariant = Math.Clamp(n[4], 0, Wardrobe.Hairs[hair].Variants.Count - 1),
+            HairChoices = Wardrobe.Hairs[hair].Repaired(hairChoices),
             HairColor = Math.Clamp(n[5], 0, Wardrobe.HairColors.Count - 1),
             HairAccent = Math.Clamp(n[6], 0, colors),
             Eyes = Math.Clamp(n[7], 0, Wardrobe.EyeColors.Count - 1),
             Beard = Math.Clamp(n[8], 0, Wardrobe.Beards.Count - 1),
             Outfit = outfit,
-            OutfitVariant = Math.Clamp(n[10], 0, Wardrobe.Outfits[outfit].Variants.Count - 1),
+            OutfitChoices = Wardrobe.Outfits[outfit].Repaired(outfitChoices),
             OutfitColor = Math.Clamp(n[11], 0, colors),
             OutfitColor2 = Math.Clamp(n[12], 0, colors),
             OutfitColor3 = Math.Clamp(n[13], 0, colors),
@@ -100,14 +109,14 @@ internal static class AppearanceExtensions
         /// <summary>Gets the outfit worn, kept inside the wardrobe.</summary>
         public OutfitInfo Outfitting => Wardrobe.Outfits[Math.Clamp(look.Outfit, 0, Wardrobe.Outfits.Count - 1)];
 
-        /// <summary>Gets the way the outfit is worn, kept inside its variants.</summary>
-        public OutfitVariant Clothes => look.Outfitting.Variants[Math.Clamp(look.OutfitVariant, 0, look.Outfitting.Variants.Count - 1)];
+        /// <summary>Gets the way the outfit is worn, put together from the options chosen on its axes.</summary>
+        public OutfitVariant Clothes => look.Outfitting.Wear(look.OutfitChoices);
 
         /// <summary>Gets the hairstyle, kept inside the wardrobe.</summary>
         public HairInfo Hairstyle => Wardrobe.Hairs[Math.Clamp(look.Hair, 0, Wardrobe.Hairs.Count - 1)];
 
-        /// <summary>Gets the way the hairstyle is worn, kept inside its variants.</summary>
-        public HairVariant Hairdo => look.Hairstyle.Variants[Math.Clamp(look.HairVariant, 0, look.Hairstyle.Variants.Count - 1)];
+        /// <summary>Gets the way the hairstyle is worn, put together from the options chosen on its axes.</summary>
+        public HairVariant Hairdo => look.Hairstyle.Wear(look.HairChoices);
 
         /// <summary>Gets one of the outfit's three colours.</summary>
         /// <param name="part">Which, from 0.</param>
@@ -131,7 +140,7 @@ internal static class AppearanceExtensions
             int Made(int part)
                 => part < info.Colors.Count ? info.Colors[part] : look.OutfitColorOf(part);
 
-            return look with { Outfit = outfit, OutfitVariant = 0, OutfitColor = Made(0), OutfitColor2 = Made(1), OutfitColor3 = Made(2) };
+            return look with { Outfit = outfit, OutfitChoices = Choices.Usual, OutfitColor = Made(0), OutfitColor2 = Made(1), OutfitColor3 = Made(2) };
         }
     }
 }

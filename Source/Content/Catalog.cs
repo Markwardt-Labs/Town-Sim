@@ -2923,9 +2923,9 @@ internal sealed partial class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<SupperGuestInfo> SupperGuests { get; } =
     [
-        new() { Name = "A pedlar", Sprite = "char_pedlar", Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 8, HairColor = 5, Eyes = 1, Beard = 1, Outfit = 4, OutfitVariant = 1, OutfitColor = 18, OutfitColor2 = 0, OutfitColor3 = 21 } },
+        new() { Name = "A pedlar", Sprite = "char_pedlar", Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 8, HairColor = 5, Eyes = 1, Beard = 1, Outfit = 4, OutfitChoices = new("11"), OutfitColor = 18, OutfitColor2 = 0, OutfitColor3 = 21 } },
         new() { Name = "A pilgrim", Sprite = "char_pilgrim", Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 14, HairColor = 1, Eyes = 4, Outfit = 7, OutfitColor = 2, OutfitColor2 = 0, OutfitColor3 = 3 } },
-        new() { Name = "A bargee", Sprite = "char_bargee", Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 1, HairColor = 1, Eyes = 3, Outfit = 0, OutfitVariant = 1, OutfitColor = 12, OutfitColor2 = 3, OutfitColor3 = 3 } },
+        new() { Name = "A bargee", Sprite = "char_bargee", Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 1, HairColor = 1, Eyes = 3, Outfit = 0, OutfitChoices = new("1"), OutfitColor = 12, OutfitColor2 = 3, OutfitColor3 = 3 } },
         new() { Name = "A courier", Sprite = "char_courier", Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 3, HairColor = 9, Eyes = 1, Outfit = 10, OutfitColor = 5, OutfitColor2 = 0, OutfitColor3 = 21 } },
     ];
 
@@ -3620,7 +3620,7 @@ internal sealed partial class Catalog : ICatalog
             new()
             {
                 Id = "rowan", Name = "Rowan", Role = "Carpenter",
-                Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 2, HairColor = 3, Eyes = 1, Beard = 3, Outfit = 0, OutfitVariant = 1, OutfitColor = 5, OutfitColor2 = 13, OutfitColor3 = 20 },
+                Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 2, HairColor = 3, Eyes = 1, Beard = 3, Outfit = 0, OutfitChoices = new("1"), OutfitColor = 5, OutfitColor2 = 13, OutfitColor3 = 20 },
                 Umbrella = "4f8f4a",
                 Personality = "Warm, practical, slow-spoken, loves a bad pun, proud of honest joinery. Shy about feelings and fiddles with a pencil when nervous.",
                 Backstory = "Left a big city workshop after it started stamping out furniture by steam press. Wants to build one town properly before getting old.",
@@ -3669,7 +3669,7 @@ internal sealed partial class Catalog : ICatalog
             new()
             {
                 Id = "marigold", Name = "Marigold", Role = "Seed Merchant",
-                Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 12, HairVariant = 1, HairColor = 9, HairAccent = 16, Eyes = 3, Outfit = 11, OutfitColor = 7, OutfitColor2 = 9, OutfitColor3 = 18 },
+                Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 12, HairChoices = new("1"), HairColor = 9, HairAccent = 16, Eyes = 3, Outfit = 11, OutfitColor = 7, OutfitColor2 = 9, OutfitColor3 = 18 },
                 Umbrella = "e6b23a", WinterHat = "knit_cap", SummerHat = "sun_hat",
                 Cunning = 60,
                 Personality = "Bright, chatty, fiercely optimistic, talks to plants and expects an answer, competitive about vegetables.",
@@ -3767,7 +3767,7 @@ internal sealed partial class Catalog : ICatalog
             new()
             {
                 Id = "sable", Name = "Sable", Role = "Warden",
-                Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 10, HairVariant = 3, HairColor = 1, Eyes = 3, Outfit = 5, OutfitColor = 21, OutfitColor2 = 3, OutfitColor3 = 4 },
+                Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 10, HairChoices = new("3"), HairColor = 1, Eyes = 3, Outfit = 5, OutfitColor = 21, OutfitColor2 = 3, OutfitColor3 = 4 },
                 Umbrella = "6a5a8c",
                 Cunning = 85,
                 Personality = "Dry, watchful, fearless, loyal once trusted, terrible at small talk, soft spot for animals.",
@@ -3818,7 +3818,7 @@ internal sealed partial class Catalog : ICatalog
             new()
             {
                 Id = "finn", Name = "Finn", Role = "Fisher",
-                Look = new() { Body = BodyType.Masculine, Skin = 2, Hair = 4, HairColor = 4, Eyes = 4, Outfit = 2, OutfitVariant = 3, OutfitColor = 7, OutfitColor2 = 12, OutfitColor3 = 13 },
+                Look = new() { Body = BodyType.Masculine, Skin = 2, Hair = 4, HairColor = 4, Eyes = 4, Outfit = 2, OutfitChoices = new("3"), OutfitColor = 7, OutfitColor2 = 12, OutfitColor3 = 13 },
                 SummerHat = "bamboo_hat",
                 Cunning = 55,
                 Personality = "Easygoing, daydreaming, tells enormous fish stories, kind, hates conflict, hums constantly.",
@@ -3970,7 +3970,7 @@ internal sealed partial class Catalog : ICatalog
             new()
             {
                 Id = "cassius", Name = "Cassius", Role = "Scholar",
-                Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 6, HairColor = 0, Eyes = 7, Outfit = 3, OutfitVariant = 2, OutfitColor = 13, OutfitColor2 = 13, OutfitColor3 = 3 },
+                Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 6, HairColor = 0, Eyes = 7, Outfit = 3, OutfitChoices = new("21"), OutfitColor = 13, OutfitColor2 = 13, OutfitColor3 = 3 },
                 Umbrella = "3f5fa8", WinterHat = "beret",
                 Cunning = 95,
                 Personality = "Eloquent, absent-minded, vain about his handwriting, genuinely awed by small wonders, lonely.",
@@ -4070,7 +4070,7 @@ internal sealed partial class Catalog : ICatalog
             new()
             {
                 Id = "tamsin", Name = "Tamsin", Role = "Tinker",
-                Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 5, HairVariant = 1, HairColor = 14, HairAccent = 7, Eyes = 7, Outfit = 12, OutfitColor = 7, OutfitColor2 = 3, OutfitColor3 = 3 },
+                Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 5, HairChoices = new("1"), HairColor = 14, HairAccent = 7, Eyes = 7, Outfit = 12, OutfitColor = 7, OutfitColor2 = 3, OutfitColor3 = 3 },
                 Umbrella = "e8883c",
                 Cunning = 85,
                 Personality = "Quick, curious, talks with both hands, forgets to eat, cheerful about explosions, fiercely protective of inventions.",
@@ -4171,7 +4171,7 @@ internal sealed partial class Catalog : ICatalog
             new()
             {
                 Id = "orrin", Name = "Orrin", Role = "Stonemason",
-                Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 1, HairColor = 10, Eyes = 3, Beard = 2, Outfit = 14, OutfitVariant = 1, OutfitColor = 18, OutfitColor2 = 0, OutfitColor3 = 3 },
+                Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 1, HairColor = 10, Eyes = 3, Beard = 2, Outfit = 14, OutfitChoices = new("1"), OutfitColor = 18, OutfitColor2 = 0, OutfitColor3 = 3 },
                 Personality = "Old, wry, unhurried, taps every stone he passes, full of mountain sayings he may be inventing.",
                 Backstory = "Built the pass road over the highlands forty years ago, and watched the rockfall close it. He wants to walk it once more.",
                 Story = "I built the pass road over the highlands forty years ago, and watched the rockfall close it. I would like to walk it once more.",
@@ -4270,7 +4270,7 @@ internal sealed partial class Catalog : ICatalog
             new()
             {
                 Id = "ione", Name = "Ione", Role = "Astronomer",
-                Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 9, HairVariant = 2, HairColor = 12, HairAccent = 0, Eyes = 4, Outfit = 15, OutfitVariant = 1, OutfitColor = 13, OutfitColor2 = 0, OutfitColor3 = 3 },
+                Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 9, HairChoices = new("2"), HairColor = 12, HairAccent = 0, Eyes = 4, Outfit = 15, OutfitChoices = new("1"), OutfitColor = 13, OutfitColor2 = 0, OutfitColor3 = 3 },
                 Umbrella = "5a4aa8",
                 Cunning = 92,
                 Personality = "Quiet, exact, wakes at noon, dryly funny, speaks of stars as neighbors with habits, forgets which day it is but never which phase the moon is in.",
@@ -4423,7 +4423,7 @@ internal sealed partial class Catalog : ICatalog
             new()
             {
                 Id = "teasel", Name = "Teasel", Role = "Tailor",
-                Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 7, HairColor = 13, Eyes = 1, Outfit = 8, OutfitVariant = 1, OutfitColor = 14, OutfitColor2 = 3, OutfitColor3 = 3 },
+                Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 7, HairColor = 13, Eyes = 1, Outfit = 8, OutfitChoices = new("1"), OutfitColor = 14, OutfitColor2 = 3, OutfitColor3 = 3 },
                 Umbrella = "e87ca4", WinterHat = "knit_cap",
                 Personality = "Fussy, soft-spoken and secretly very kind, a tape round his neck and pins in his sleeve, measures everyone with a glance, apologizes to cloth before he cuts it, hums while he threads a needle and cannot let anyone walk past in gray by accident.",
                 Backstory = "Cut and sewed for a grand city house until it began buying everything ready-made from a mill. Heard from Tamsin that a valley had looms and not a single tailor, and came to see who was wearing all that cloth.",
@@ -4523,7 +4523,7 @@ internal sealed partial class Catalog : ICatalog
             new()
             {
                 Id = "yarrow", Name = "Yarrow", Role = "Bathhouse Keeper",
-                Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 8, HairColor = 6, Eyes = 3, Outfit = 12, OutfitVariant = 1, OutfitColor = 11, OutfitColor2 = 10, OutfitColor3 = 19 },
+                Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 8, HairColor = 6, Eyes = 3, Outfit = 12, OutfitChoices = new("01"), OutfitColor = 11, OutfitColor2 = 10, OutfitColor3 = 19 },
                 Umbrella = "6ab4d8", SummerHat = "bamboo_hat",
                 Personality = "Soft-spoken, unhurried and warm as the water, always in the middle of folding a towel, believes most troubles dissolve in a hot soak and a sit-down, quietly stubborn about people resting, and a little shy about being thanked.",
                 Backstory = "Kept a grand city bathhouse until every home had its own tub and the doors stayed shut. Heard of a hollow in the highlands where the ground steams and the water runs hot and for free, and came to keep it for anyone who wants an hour of quiet.",

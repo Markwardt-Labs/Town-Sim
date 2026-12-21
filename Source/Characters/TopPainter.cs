@@ -14,13 +14,26 @@ internal sealed class TopPainter
     /// <param name="s">The scene.</param>
     /// <returns>The length, 0 for bare arms.</returns>
     public float SleeveLength(Scene s)
-        => sleeves[s.Clothes.Top];
+        => s.Clothes.Over is Overwear.Cardigan or Overwear.Coat ? 5.5f : s.Clothes.Sleeve switch
+        {
+            SleeveCut.None => 0f,
+            SleeveCut.Short => 2f,
+            SleeveCut.Elbow or SleeveCut.Rolled => 3.5f,
+            SleeveCut.Long or SleeveCut.Cuffed => 5.5f,
+            _ => sleeves[s.Clothes.Top],
+        };
+
+    /// <summary>Gets the colours of the band at the end of a sleeve, which a rolled or cuffed sleeve or a sleeve band is made in.</summary>
+    /// <param name="s">The scene.</param>
+    /// <returns>The ramp, or null when the cuff is a darker tone of the sleeve.</returns>
+    public Ramp? CuffRamp(Scene s)
+        => s.Clothes.Sleeve is SleeveCut.Rolled or SleeveCut.Cuffed ? s.Palette.Under : s.Clothes.Graphic == ShirtGraphic.SleeveBands ? s.Palette.Print : null;
 
     /// <summary>Gets the colours the sleeves are made of.</summary>
     /// <param name="s">The scene.</param>
     /// <returns>The sleeve ramp.</returns>
     public Ramp SleeveRamp(Scene s)
-        => paleSleeves[s.Clothes.Top] ? s.Palette.Under : s.Palette.Top;
+        => s.Clothes.Over is Overwear.Cardigan or Overwear.Coat ? s.Palette.Over : paleSleeves[s.Clothes.Top] ? s.Palette.Under : s.Palette.Top;
 
     /// <summary>Gets how many rows the top hangs below the pelvis.</summary>
     /// <param name="a">The appearance.</param>
@@ -71,31 +84,190 @@ internal sealed class TopPainter
 
         NeckAndDetail(l, s, top, skin, main, pale, l.Register(p.Belt));
         Bust(l, s, skin);
-        Graphic(l, s, skin, l.Register(p.Print));
+        Graphic(l, s, skin, l.Register(p.Print), l.Register(p.Under));
 
         if (hem == 0 && !dress)
         {
             Belt(l, s);
         }
 
+        Trimmed(l, s, skin, hem + (dress ? rise : 0));
+
         return l;
     }
 
     private void Belt(Layer l, Scene s)
     {
+        Waistwear waist = s.Clothes.Waist;
+
+        if (waist == Waistwear.None)
+        {
+            return;
+        }
+
+        Palette p = s.Palette;
         int row = s.TorsoTop + s.TorsoRows - 1;
         (int x, int w) = s.TorsoSpan(s.TorsoRows - 1);
-        int leather = l.Register(Ramp.Flat(s.Palette.Belt.Mid));
+        int right = x + w - 1;
+        bool front = s.View == Facing.Front;
+        bool side = s.View == Facing.Side;
+        int leather = l.Register(Ramp.Flat(p.Belt.Mid));
         int brass = l.Register(Ramp.Flat(Rgba.Parse("e4bc4c")));
-        l.Row(row, x, x + w - 1, leather, Tone.Mid);
 
-        if (s.View == Facing.Front)
+        switch (waist)
         {
-            l.Row(row, 7, 8, brass, Tone.Mid);
+            case Waistwear.Rope:
+                int hemp = l.Register(p.Hemp);
+                l.Row(row, x, right, hemp, Tone.Mid);
+
+                for (int at = x + 1; at <= right; at += 2)
+                {
+                    l.Set(at, row, hemp, Tone.Dark);
+                }
+
+                if (!s.Pose.Gait || s.Pose.Mode == BodyMode.Sitting)
+                {
+                    l.Set(side ? right : right - 1, row + 1, hemp, Tone.Dark);
+                }
+
+                break;
+            case Waistwear.Sash:
+                int cloth = l.Register(p.Waist);
+                l.Row(row - 1, x, right, cloth, Tone.Light);
+                l.Row(row, x, right, cloth, Tone.Mid);
+
+                if (!side)
+                {
+                    int knot = front ? right - 1 : 7;
+                    l.Set(knot, row, cloth, Tone.Dark);
+                    l.Set(knot + 1, row, cloth, Tone.Dark);
+                }
+
+                break;
+            case Waistwear.Obi:
+                int obi = l.Register(p.Waist);
+                l.Row(row - 2, x, right, obi, Tone.Light);
+                l.Row(row - 1, x, right, obi, Tone.Mid);
+                l.Row(row, x, right, obi, Tone.Dark);
+
+                if (s.View == Facing.Back)
+                {
+                    l.Row(row - 2, 6, 9, obi, Tone.Dark);
+                    l.Row(row - 1, 6, 9, obi, Tone.Light);
+                }
+                else if (front)
+                {
+                    l.Set(7, row - 1, obi, Tone.Dark);
+                    l.Set(8, row - 1, obi, Tone.Dark);
+                }
+
+                break;
+            case Waistwear.Studded:
+                l.Row(row, x, right, leather, Tone.Mid);
+
+                for (int at = x; at <= right; at += 2)
+                {
+                    l.Set(at, row, l.Register(p.Silver), Tone.Light);
+                }
+
+                break;
+            default:
+                l.Row(row, x, right, leather, Tone.Mid);
+
+                if (front)
+                {
+                    l.Row(row, 7, 8, brass, Tone.Mid);
+                }
+                else if (side)
+                {
+                    l.Set(right, row, brass, Tone.Mid);
+                }
+
+                break;
         }
-        else if (s.View == Facing.Side)
+    }
+
+    private void Trimmed(Layer l, Scene s, int skin, int hemBelow)
+    {
+        Trimming trim = s.Clothes.Trim;
+
+        if (trim == Trimming.None)
         {
-            l.Set(x + w - 1, row, brass, Tone.Mid);
+            return;
+        }
+
+        int ink = l.Register(s.Palette.Trim);
+        int y0 = s.TorsoTop;
+        int rows = s.TorsoRows;
+        (int x, int w) = s.TorsoSpan(rows - 1);
+        bool front = s.View == Facing.Front;
+        int hemRow = hemBelow > 0 ? s.HipRow + hemBelow : y0 + rows - 2;
+        int low = Math.Min(hemRow, s.HipRow + hemBelow);
+
+        void Mark(int px, int py, Tone tone)
+        {
+            if (l.Has(px, py) && l.At(px, py) != skin)
+            {
+                l.Set(px, py, ink, tone);
+            }
+        }
+
+        switch (trim)
+        {
+            case Trimming.Pockets when front:
+                Mark(x + 1, y0 + rows - 4, Tone.Light);
+                Mark(x + 1, y0 + rows - 3, Tone.Dark);
+                Mark(x + w - 2, y0 + rows - 4, Tone.Light);
+                Mark(x + w - 2, y0 + rows - 3, Tone.Dark);
+                break;
+            case Trimming.Pockets when s.View == Facing.Back:
+                Mark(x + 1, y0 + rows - 4, Tone.Dark);
+                Mark(x + w - 2, y0 + rows - 4, Tone.Dark);
+                break;
+            case Trimming.Buttons when front:
+                for (int row = 2; row < rows - 1; row += 2)
+                {
+                    Mark(8, y0 + row, Tone.Light);
+                }
+
+                break;
+            case Trimming.Buttons when s.View == Facing.Side:
+                for (int row = 2; row < rows - 1; row += 2)
+                {
+                    (int fx, int fw) = s.TorsoSpan(row);
+                    Mark(fx + fw - 1, y0 + row, Tone.Light);
+                }
+
+                break;
+            case Trimming.Embroidery:
+                for (int at = x; at < x + w; at += 2)
+                {
+                    Mark(at + 1, y0 + 2, Tone.Light);
+                    Mark(at, y0 + 3, Tone.Mid);
+                }
+
+                break;
+            case Trimming.Lace:
+            case Trimming.Piping:
+                for (int at = 0; at < 16; at++)
+                {
+                    if (l.Has(at, low))
+                    {
+                        Mark(at, low, trim == Trimming.Piping || (at + low) % 2 == 0 ? Tone.Light : Tone.Mid);
+                    }
+                }
+
+                break;
+            case Trimming.Fringe:
+                for (int at = 0; at < 16; at++)
+                {
+                    if (l.Has(at, low) && at % 2 == 0)
+                    {
+                        l.Set(at, low + 1, ink, Tone.Mid);
+                    }
+                }
+
+                break;
         }
     }
 
@@ -422,7 +594,7 @@ internal sealed class TopPainter
     }
 
     // A print goes over the cloth only, never over skin showing at a collar. Stripes and a band go all round; a picture is on the front alone.
-    private void Graphic(Layer l, Scene s, int skin, int print)
+    private void Graphic(Layer l, Scene s, int skin, int print, int under)
     {
         ShirtGraphic graphic = s.Clothes.Graphic;
         int y0 = s.TorsoTop;
@@ -480,10 +652,123 @@ internal sealed class TopPainter
             case ShirtGraphic.Heart when s.View == Facing.Front:
                 Stamp(Print, y0 + 3, "#..#", "####", "####", ".##.");
                 break;
+            case ShirtGraphic.VStripes:
+                Weave(l, s, skin, print, (at, row) => at % 2 == 0, 1);
+                break;
+            case ShirtGraphic.Dots:
+                Weave(l, s, skin, print, (at, row) => row % 2 == 0 && at % 3 == (row / 2 % 2 == 0 ? 0 : 1), 1);
+                break;
+            case ShirtGraphic.Plaid:
+                Weave(l, s, skin, print, (at, row) => row % 4 == 2 || at % 4 == 1, 1);
+                break;
+            case ShirtGraphic.Diamonds:
+                Weave(l, s, skin, print, (at, row) => (at + row) % 4 == 0 || (at - row + 16) % 4 == 0, 2);
+                break;
+            case ShirtGraphic.Chevrons:
+                Weave(l, s, skin, print, (at, row) => (Math.Abs(at - 7) + row) % 3 == 0, 2);
+                break;
+            case ShirtGraphic.Gradient:
+                for (int step = 1; step <= 3; step++)
+                {
+                    (int x, int w) = s.TorsoSpan(rows - 1 - step);
+
+                    for (int at = x; at < x + w; at++)
+                    {
+                        if (step == 1 || (step == 2 && (at + rows) % 2 == 0) || (step == 3 && (at + rows) % 4 == 0))
+                        {
+                            Print(at, y0 + rows - 1 - step);
+                        }
+                    }
+                }
+
+                break;
+            case ShirtGraphic.HemBand:
+                Across(rows - 3);
+                Across(rows - 2);
+                break;
+            case ShirtGraphic.Halves:
+                for (int row = 1; row < rows; row++)
+                {
+                    (int x, int w) = s.TorsoSpan(row);
+
+                    for (int at = Math.Max(x, 8); at < x + w; at++)
+                    {
+                        if (s.View != Facing.Side)
+                        {
+                            Print(at, y0 + row);
+                        }
+                    }
+                }
+
+                break;
+            case ShirtGraphic.Patches:
+                if (s.View != Facing.Side)
+                {
+                    Print(9, y0 + 2);
+                    Print(10, y0 + 2);
+                    Print(9, y0 + 3);
+                    Print(10, y0 + 3);
+                    Print(5, y0 + rows - 4);
+                    Print(6, y0 + rows - 4);
+                    Print(5, y0 + rows - 3);
+                    Print(6, y0 + rows - 3);
+                }
+
+                break;
+            case ShirtGraphic.Sun when s.View == Facing.Front:
+                Stamp(Print, y0 + 3, "#..#", ".##.", ".##.", "#..#");
+                break;
+            case ShirtGraphic.Moon when s.View == Facing.Front:
+                Stamp(Print, y0 + 3, ".##.", "##..", "##..", ".##.");
+                break;
+            case ShirtGraphic.Leaf when s.View == Facing.Front:
+                Stamp(Print, y0 + 3, "..##", ".###", "###.", "#...");
+                break;
+            case ShirtGraphic.Fish when s.View == Facing.Front:
+                Stamp(Print, 5, y0 + 3, ".##..#", "######", ".##..#");
+                l.Set(6, y0 + 4, under, Tone.Light);
+                break;
+            case ShirtGraphic.Paw when s.View == Facing.Front:
+                Stamp(Print, 5, y0 + 2, "#.##.#", ".####.", ".####.", "..##..");
+                break;
+            case ShirtGraphic.Anchor when s.View == Facing.Front:
+                Stamp(Print, y0 + 3, ".##.", "..#.", "#.##", ".##.");
+                break;
+            case ShirtGraphic.Letters when s.View == Facing.Front:
+                Stamp(Print, 5, y0 + 3, "##.#.#", "#.##.#");
+                Stamp(Print, 5, y0 + 5, ".#.##.");
+                break;
+            case ShirtGraphic.Emblem when s.View == Facing.Front:
+                Stamp(Print, y0 + 3, "####", "####", ".##.", "..#.");
+                break;
+            case ShirtGraphic.Flower when s.View == Facing.Front:
+                Stamp(Print, y0 + 3, ".##.", "####", "####", ".##.");
+                l.Set(7, y0 + 4, under, Tone.Light);
+                l.Set(8, y0 + 4, under, Tone.Light);
+                break;
+            case ShirtGraphic.Cross when s.View == Facing.Front:
+                Stamp(Print, y0 + 3, ".##.", ".##.", "####", ".##.");
+                break;
         }
     }
 
-    private void Stamp(Action<int, int> print, int top, params string[] rows)
+    private void Weave(Layer l, Scene s, int skin, int print, Func<int, int, bool> picks, int from)
+    {
+        for (int row = from + 1; row < s.TorsoRows - 1; row++)
+        {
+            (int x, int w) = s.TorsoSpan(row);
+
+            for (int at = x; at < x + w; at++)
+            {
+                if (picks(at, row) && l.Has(at, s.TorsoTop + row) && l.At(at, s.TorsoTop + row) != skin)
+                {
+                    l.Set(at, s.TorsoTop + row, print, Tone.Mid);
+                }
+            }
+        }
+    }
+
+    private void Stamp(Action<int, int> print, int x, int top, params string[] rows)
     {
         for (int r = 0; r < rows.Length; r++)
         {
@@ -491,9 +776,12 @@ internal sealed class TopPainter
             {
                 if (rows[r][c] == '#')
                 {
-                    print(6 + c, top + r);
+                    print(x + c, top + r);
                 }
             }
         }
     }
+
+    private void Stamp(Action<int, int> print, int top, params string[] rows)
+        => Stamp(print, 6, top, rows);
 }

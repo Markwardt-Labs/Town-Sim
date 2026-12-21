@@ -14,6 +14,7 @@ internal sealed class Palette
         Lip = Ramp.From(Rgba.Mix(skin, Rgba.Parse("9c3c4c"), 0.55f));
         Hair = Ramp.From(Wardrobe.HairColors[a.HairColor]);
         HairHighlight = Rgba.Mix(Hair.Light, Rgba.Parse("fff8e6"), 0.5f);
+        Streak = Ramp.From(Streaked(Wardrobe.HairColors[a.HairColor]));
         Eye = Ramp.From(Wardrobe.EyeColors[a.Eyes]);
         Brow = Rgba.Mix(Rgba.Parse(Wardrobe.HairColors[a.HairColor]), Rgba.Parse("0e0c0e"), 0.88f);
         Accent = Ramp.From(Wardrobe.ClothColors[Math.Clamp(a.HairAccent, 0, Wardrobe.ClothColors.Count - 1)]);
@@ -39,7 +40,15 @@ internal sealed class Palette
         Bottom = Ramp.From(Cloth(clothes.BottomCloth));
         Shoe = Ramp.From(Cloth(clothes.ShoeCloth));
         Print = Ramp.From(Cloth(clothes.PrintCloth));
+        Over = Ramp.From(Cloth(clothes.OverCloth));
+        Wrist = Ramp.From(Cloth(clothes.WristCloth));
+        Hose = Ramp.From(Cloth(clothes.LegCloth));
+        Waist = Ramp.From(Cloth(clothes.WaistCloth));
+        Trim = Ramp.From(Cloth(clothes.TrimCloth));
         White = Ramp.From("f4f0e4");
+        Gold = Ramp.From("e4bc4c");
+        Silver = Ramp.From("b8c0cc");
+        Hemp = Ramp.From("b89a62");
         Belt = Ramp.From("6a4426");
         // Whichever of red and green stands out against the top, for a muffler put on against the snow.
         Neck = a.Wrapped && clothes.Neck == Neckwear.None
@@ -65,6 +74,9 @@ internal sealed class Palette
     /// <summary>Gets the colour of what is worn in the hair: ties, ribbons, bands, clips and flowers.</summary>
     public Ramp Accent { get; }
 
+    /// <summary>Gets the second colour of dyed hair: the hair's colour lightened toward cream, or for pale hair a warm deep tone.</summary>
+    public Ramp Streak { get; }
+
     /// <summary>Gets the eyes.</summary>
     public Ramp Eye { get; }
 
@@ -89,9 +101,40 @@ internal sealed class Palette
     /// <summary>Gets the footwear.</summary>
     public Ramp Shoe { get; }
 
+    /// <summary>Gets the garment worn over the top.</summary>
+    public Ramp Over { get; }
+
+    /// <summary>Gets the gloves and the wrist band.</summary>
+    public Ramp Wrist { get; }
+
+    /// <summary>Gets the tights, socks and stockings.</summary>
+    public Ramp Hose { get; }
+
+    /// <summary>Gets the sash, obi or rope at the waist.</summary>
+    public Ramp Waist { get; }
+
+    /// <summary>Gets the trim of a top.</summary>
+    public Ramp Trim { get; }
+
+    /// <summary>Gets gold, for buckles, bangles and pendants.</summary>
+    public Ramp Gold { get; }
+
+    /// <summary>Gets silver, for watches and clasps.</summary>
+    public Ramp Silver { get; }
+
+    /// <summary>Gets undyed rope.</summary>
+    public Ramp Hemp { get; }
+
     /// <summary>Gets the leather of a belt.</summary>
     public Ramp Belt { get; }
 
     /// <summary>Gets off-white, for eye highlights and trim.</summary>
     public Ramp White { get; }
+
+    private Rgba Streaked(string hair)
+    {
+        Rgba color = Rgba.Parse(hair);
+
+        return color.Luma > 150f ? Rgba.Mix(color, Rgba.Parse("7a4a8c"), 0.55f) : Rgba.Mix(color, Rgba.Parse("fff4dc"), 0.6f);
+    }
 }

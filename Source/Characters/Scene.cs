@@ -50,6 +50,9 @@ internal sealed class Scene
     /// <summary>Gets the way the hair is worn.</summary>
     public HairVariant Hairdo { get; }
 
+    /// <summary>Gets which of the wearer's eyes their hair hangs over, as it is worn.</summary>
+    public EyeCover Covered => Hairdo.Mirrored ? Hairdo.Cover switch { EyeCover.Left => EyeCover.Right, EyeCover.Right => EyeCover.Left, _ => EyeCover.None } : Hairdo.Cover;
+
     /// <summary>Gets their body.</summary>
     public Rig Rig { get; }
 

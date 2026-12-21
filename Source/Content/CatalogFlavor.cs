@@ -153,11 +153,11 @@ internal sealed partial class Catalog
     private List<SupperGuestInfo> FlavorSupperGuests()
         =>
         [
-            new() { Name = "A drover", Sprite = "char_drover", Look = new() { Body = BodyType.Masculine, Skin = 2, Hair = 3, HairColor = 3, Eyes = 2, Beard = 2, Outfit = 2, OutfitVariant = 0, OutfitColor = 9, OutfitColor2 = 3, OutfitColor3 = 21 } },
+            new() { Name = "A drover", Sprite = "char_drover", Look = new() { Body = BodyType.Masculine, Skin = 2, Hair = 3, HairColor = 3, Eyes = 2, Beard = 2, Outfit = 2, OutfitColor = 9, OutfitColor2 = 3, OutfitColor3 = 21 } },
             new() { Name = "A tinsmith", Sprite = "char_tinsmith", Look = new() { Body = BodyType.Feminine, Skin = 4, Hair = 9, HairColor = 2, Eyes = 3, Outfit = 5, OutfitColor = 13, OutfitColor2 = 0, OutfitColor3 = 18 } },
-            new() { Name = "A shepherd", Sprite = "char_shepherd", Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 6, HairColor = 4, Eyes = 4, Beard = 1, Outfit = 3, OutfitVariant = 1, OutfitColor = 4, OutfitColor2 = 12, OutfitColor3 = 3 } },
+            new() { Name = "A shepherd", Sprite = "char_shepherd", Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 6, HairColor = 4, Eyes = 4, Beard = 1, Outfit = 3, OutfitChoices = new("1"), OutfitColor = 4, OutfitColor2 = 12, OutfitColor3 = 3 } },
             new() { Name = "A surveyor", Sprite = "char_surveyor", Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 11, HairColor = 6, Eyes = 2, Outfit = 8, OutfitColor = 18, OutfitColor2 = 3, OutfitColor3 = 0 } },
-            new() { Name = "A ferryman", Sprite = "char_ferryman", Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 2, HairColor = 8, Eyes = 1, Beard = 3, Outfit = 1, OutfitVariant = 0, OutfitColor = 21, OutfitColor2 = 9, OutfitColor3 = 13 } },
+            new() { Name = "A ferryman", Sprite = "char_ferryman", Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 2, HairColor = 8, Eyes = 1, Beard = 3, Outfit = 1, OutfitColor = 21, OutfitColor2 = 9, OutfitColor3 = 13 } },
             new() { Name = "A midwife", Sprite = "char_midwife", Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 13, HairColor = 5, Eyes = 3, Outfit = 6, OutfitColor = 0, OutfitColor2 = 13, OutfitColor3 = 4 } },
         ];
 

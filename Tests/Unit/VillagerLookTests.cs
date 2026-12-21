@@ -36,15 +36,15 @@ internal sealed class VillagerLookTests(Node testScene) : TestClass(testScene)
         cast.Select(look => look.HairColor).Distinct().Count().ShouldBeGreaterThanOrEqualTo(8);
     }
 
-    /// <summary>Between them the villagers wear every outfit, several ways of wearing them and several things in their hair.</summary>
+    /// <summary>Between them the villagers wear the first eighteen outfits (the ones after them are for the player), several ways of wearing them and several things in their hair.</summary>
     [Test]
     public void TheWholeWardrobeIsWorn()
     {
         IEnumerable<Appearance> cast = catalog.Villagers.Select(villager => villager.Look);
 
-        cast.Select(look => look.Outfit).Distinct().Order().ShouldBe(Enumerable.Range(0, Wardrobe.Outfits.Count));
+        cast.Select(look => look.Outfit).Distinct().Order().Where(outfit => outfit < 18).ShouldBe(Enumerable.Range(0, 18));
         cast.Select(look => look.Hairdo.Accessory).Distinct().Count().ShouldBeGreaterThanOrEqualTo(4);
-        cast.Count(look => look.OutfitVariant > 0).ShouldBeGreaterThanOrEqualTo(4);
+        cast.Count(look => look.OutfitChoices != Choices.Usual).ShouldBeGreaterThanOrEqualTo(4);
     }
 
     /// <summary>The roles read in how people are dressed.</summary>

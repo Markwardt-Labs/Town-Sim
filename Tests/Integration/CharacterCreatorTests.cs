@@ -33,7 +33,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         CharacterCreator creator = await Open();
 
-        foreach (string word in (string[])["Name", "Body type", "Skin", "Hairstyle", "Hair color", "Eyes", "Facial hair", "Outfit", "Variant", "Shirt", "Trousers", "Boots"])
+        foreach (string word in (string[])["Name", "Body type", "Skin", "Hairstyle", "Parting", "Accessory", "Hair color", "Eyes", "Facial hair", "Outfit", "Bottoms", "Shoes", "Neck", "Shirt", "Trousers", "Boots"])
         {
             creator.Words().ShouldContain(word);
         }
@@ -94,10 +94,8 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         [
             ("Body_type", look => (int)look.Body, Wardrobe.Bodies.Count),
             ("Hairstyle", look => look.Hair, Wardrobe.Hairs.Count),
-            ("Hair_Variant", look => look.HairVariant, Wardrobe.Hairs[3].Variants.Count),
             ("Facial_hair", look => look.Beard, Wardrobe.Beards.Count),
             ("Outfit", look => look.Outfit, Wardrobe.Outfits.Count),
-            ("Outfit_Variant", look => look.OutfitVariant, Wardrobe.Outfits[0].Variants.Count),
         ];
 
         foreach ((string id, Func<Appearance, int> get, int count) in choices)
@@ -139,7 +137,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
-    /// <summary>The variant and colour rows follow what is chosen: a choice with one way of wearing it shows no variant, the accent row shows only for a hairdo with something to colour and is named for it, and the outfit's colours are named for its parts, as many as it has.</summary>
+    /// <summary>The axis and colour rows follow what is chosen: a choice with no axes shows none, the accent row shows only for a hairdo with something to colour and is named for it, and the outfit's colours are named for its parts, as many as it has.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task RowsFollowTheChoice()
@@ -147,18 +145,21 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         CharacterCreator creator = await Open();
         AppearanceEditor editor = creator.Editor;
 
-        Visible(editor, "Hair_Variant").ShouldBeFalse("the hair tab is not shown yet");
+        Visible(editor, "Hair_Parting").ShouldBeFalse("the hair tab is not shown yet");
         Press(editor, "Tab_Hair");
-        Visible(editor, "Hair_Variant").ShouldBeTrue();
+        Visible(editor, "Hair_Parting").ShouldBeTrue();
+        Visible(editor, "Hair_Accessory").ShouldBeTrue();
         Visible(editor, "Hair_Accent").ShouldBeFalse();
 
-        editor.Update(editor.Look with { Hair = 0 });
-        Visible(editor, "Hair_Variant").ShouldBeFalse();
+        editor.Update(editor.Look with { Hair = 0, HairChoices = Choices.Usual });
+        editor.FindChild("Hair_Parting", true, false).ShouldBeNull("a row with no axis is not named for one");
+        editor.FindChild("Hair_Accessory", true, false).ShouldBeNull();
+        editor.All<Control>().Where(control => control.Name.ToString().StartsWith("Hair_Axis_")).ShouldAllBe(row => !row.IsVisibleInTree());
 
         int ponytail = Wardrobe.Hairs.ToList().FindIndex(style => style.Name == "Ponytail");
-        editor.Update(editor.Look with { Hair = ponytail });
+        editor.Update(editor.Look with { Hair = ponytail, HairChoices = Choices.Usual });
         Visible(editor, "Hair_Accent").ShouldBeTrue();
-        creator.Words().ShouldContain(Wardrobe.Hairs[ponytail].Variants[0].Accent!);
+        creator.Words().ShouldContain(editor.Look.Hairdo.Accent!);
 
         Press(editor, "Tab_Outfit");
         int summer = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Parts.Count == 2);
@@ -168,6 +169,127 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         Visible(editor, "Outfit_Color_3").ShouldBeFalse();
         creator.Words().ShouldContain(Wardrobe.Outfits[summer].Parts[1]);
         await Close(creator);
+    }
+
+    /// <summary>The outfit and the hairstyle each show one row for every axis they have, named for it, with a button for every option, and nothing for an axis they do not have.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task EveryAxisHasARowOfOptions()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+        Press(editor, "Tab_Outfit");
+
+        foreach (VariantAxis axis in Wardrobe.Outfits[0].Axes)
+        {
+            Visible(editor, "Outfit_" + axis.Name).ShouldBeTrue();
+            editor.FindChild("Outfit_" + axis.Name, true, false)!.GetChildren().OfType<Control>().SelectMany(child => child.GetChildren()).OfType<Button>().Select(button => button.Text).ShouldBe(axis.Options.Select(option => option.Name));
+        }
+
+        editor.FindChild("Outfit_Legwear", true, false).ShouldBeNull();
+        int hosed = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Axes.Any(axis => axis.Name == "Legwear"));
+        editor.Update(editor.Look.Dressed(hosed));
+        Visible(editor, "Outfit_Legwear").ShouldBeTrue();
+        int bare = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Axes.All(axis => axis.Name != "Design"));
+        editor.Update(editor.Look.Dressed(bare));
+        editor.FindChild("Outfit_Design_0", true, false).ShouldBeNull("an outfit with no design axis has neither its row nor its buttons");
+        await Close(creator);
+    }
+
+    /// <summary>Choosing an option changes its axis and no other, and the usual option of an axis is shown chosen.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AnOptionChangesOnlyItsAxis()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+        Press(editor, "Tab_Outfit");
+        ((Button)editor.FindChild("Outfit_Bottoms_0", true, false)!).ButtonPressed.ShouldBeTrue();
+
+        Press(editor, "Outfit_Shoes_3");
+        editor.Look.OutfitChoices.ShouldBe(new Choices("03"));
+        Press(editor, "Outfit_Bottoms_2");
+        editor.Look.OutfitChoices.ShouldBe(new Choices("23"));
+        ((Button)editor.FindChild("Outfit_Bottoms_2", true, false)!).ButtonPressed.ShouldBeTrue();
+        ((Button)editor.FindChild("Outfit_Bottoms_0", true, false)!).ButtonPressed.ShouldBeFalse();
+        editor.Preview.Look.ShouldBe(editor.Look);
+        editor.Look.Clothes.Bottom.ShouldBe(1);
+        editor.Look.Clothes.Shoes.ShouldBe(2);
+
+        Press(editor, "Tab_Hair");
+        Press(editor, "Hair_Parting_1");
+        Press(editor, "Hair_Accessory_1");
+        editor.Look.HairChoices.ShouldBe(new Choices("11"));
+        editor.Look.OutfitChoices.ShouldBe(new Choices("23"));
+        editor.Look.Hairdo.Mirrored.ShouldBeTrue();
+        await Close(creator);
+    }
+
+    /// <summary>An option that does not go with what is worn is greyed out with what it does not go with, choosing it changes nothing, and it frees up when the other choice is changed.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task OptionsThatDoNotGoTogetherAreGreyedWithATip()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+        Press(editor, "Tab_Outfit");
+        int hoodie = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Hoodie");
+        editor.Update(editor.Look.Dressed(hoodie));
+        Button Option(string axis, int index)
+            => (Button)editor.FindChild($"Outfit_{axis}_{index}", true, false)!;
+
+        Option("Shoes", 2).Text.ShouldBe("Tall boots");
+        Option("Shoes", 2).Disabled.ShouldBeTrue();
+        Option("Shoes", 2).TooltipText.ShouldBe("Incompatible with Wide trousers");
+        Option("Shoes", 2).Modulate.A.ShouldBeLessThan(1f);
+        Option("Shoes", 1).Disabled.ShouldBeFalse();
+        Option("Shoes", 1).TooltipText.ShouldBe("");
+
+        Appearance before = editor.Look;
+        Press(editor, "Outfit_Shoes_2");
+        editor.Look.ShouldBe(before, "choosing what does not go changes nothing");
+        Option("Shoes", 0).ButtonPressed.ShouldBeTrue("what was chosen stays chosen");
+        Option("Shoes", 2).Disabled.ShouldBeTrue();
+
+        Press(editor, "Outfit_Bottoms_1");
+        Option("Shoes", 2).Disabled.ShouldBeFalse("the shorts go with tall boots");
+        Option("Shoes", 2).TooltipText.ShouldBe("");
+        Press(editor, "Outfit_Shoes_2");
+        editor.Look.OutfitChoices.ShouldBe(new Choices("12"));
+        Option("Bottoms", 0).Disabled.ShouldBeTrue();
+        Option("Bottoms", 0).TooltipText.ShouldBe("Incompatible with Tall boots");
+        Option("Bottoms", 1).Disabled.ShouldBeFalse("what is chosen is never greyed");
+        await Close(creator);
+    }
+
+    /// <summary>Whatever is worn, the creator keeps its size inside the game's window, however many axes the outfit or hairstyle has.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheCreatorKeepsItsSizeForEveryOutfitAndHairstyle()
+    {
+        SubViewport window = new() { Size = new Vector2I(480, 270) };
+        TestScene.AddChild(window);
+        CharacterCreator creator = new(screens, "Bo", start);
+        window.AddChild(creator);
+        await TestScene.Frames(3);
+        PanelContainer panel = creator.All<PanelContainer>().First();
+        Vector2 size = panel.GetCombinedMinimumSize();
+
+        for (int tab = 0; tab < 3; tab++)
+        {
+            creator.Editor.Go(tab);
+
+            for (int index = 0; index < Math.Max(Wardrobe.Outfits.Count, Wardrobe.Hairs.Count); index++)
+            {
+                creator.Editor.Update((creator.Editor.Look with { Hair = index % Wardrobe.Hairs.Count, HairChoices = Choices.Usual }).Dressed(index % Wardrobe.Outfits.Count));
+                await TestScene.Frames(1);
+                panel.GetCombinedMinimumSize().ShouldBe(size, $"tab {tab}, outfit {index % Wardrobe.Outfits.Count}, hair {index % Wardrobe.Hairs.Count}");
+                new Rect2(0, 0, 480, 270).Encloses(panel.GetGlobalRect()).ShouldBeTrue(panel.GetGlobalRect().ToString());
+            }
+        }
+
+        window.QueueFree();
+        await TestScene.Frames();
     }
 
     /// <summary>The words beside a choice name what is chosen, and the preview follows the look.</summary>
@@ -189,14 +311,14 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
-    /// <summary>Stepping through every outfit keeps the colours chosen, even past an outfit with fewer parts, and starts each in its usual variant.</summary>
+    /// <summary>Stepping through every outfit keeps the colours chosen, even past an outfit with fewer parts, and starts each in its usual way of wearing.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task SwitchingOutfitsKeepsTheColors()
     {
         CharacterCreator creator = await Open();
         AppearanceEditor editor = creator.Editor;
-        Press(editor, "Outfit_Variant_Next");
+        Press(editor, "Outfit_Bottoms_1");
         Press(editor, "Outfit_Color_1_7");
         Press(editor, "Outfit_Color_2_3");
         Press(editor, "Outfit_Color_3_9");
@@ -205,7 +327,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         {
             Press(editor, "Outfit_Next");
             (editor.Look.OutfitColor, editor.Look.OutfitColor2, editor.Look.OutfitColor3).ShouldBe((7, 3, 9), Wardrobe.Outfits[editor.Look.Outfit].Name);
-            editor.Look.OutfitVariant.ShouldBe(0);
+            editor.Look.OutfitChoices.ShouldBe(Choices.Usual);
         }
 
         editor.Look.Outfit.ShouldBe(start.Outfit);
@@ -350,7 +472,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         {
             creator.Press("Randomize");
             editor.Look.Outfit.ShouldBe(kept.Outfit);
-            editor.Look.OutfitVariant.ShouldBe(kept.OutfitVariant);
+            editor.Look.OutfitChoices.ShouldBe(kept.OutfitChoices);
             editor.Look.Skin.ShouldBe(kept.Skin);
             editor.Look.Beard.ShouldBe(kept.Beard);
         }
@@ -684,7 +806,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
             ("beard", look => look.Beard),
             ("hair accent", look => look.HairAccent),
             ("outfit", look => look.Outfit),
-            ("outfit variant", look => look.OutfitVariant),
+            ("outfit choices", look => look.OutfitChoices.GetHashCode()),
             ("first color", look => look.OutfitColor),
             ("second color", look => look.OutfitColor2),
             ("third color", look => look.OutfitColor3),

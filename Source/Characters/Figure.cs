@@ -14,6 +14,7 @@ internal sealed class Figure
     private readonly ArmPainter arms;
     private readonly DetailPainter details;
     private readonly PropPainter props;
+    private readonly OverPainter overs = new();
     private readonly ToolPainter tools = new();
 
     /// <summary>Prepares to paint a character.</summary>
@@ -80,6 +81,7 @@ internal sealed class Figure
         tops.Torso(s).Commit(canvas, null, false);
         legs.Leg(s, false, side, true).Commit(canvas, null, false);
         legs.Leg(s, true, false, true).Commit(canvas, null, false);
+        overs.Paint(s)?.Commit(canvas);
         details.Neckwear(s)?.Commit(canvas);
         bool solid = pose.Prop is Prop.Lute or Prop.Pan or Prop.Mug or Prop.Palette;
         props.Paint(s)?.Commit(canvas, null, solid, solid);

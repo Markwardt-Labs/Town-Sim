@@ -55,14 +55,24 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearance.Parse(string.Join('.', Enumerable.Repeat("9999999999999", 14))).ShouldBeNull();
         Appearance.Parse(string.Join('.', Enumerable.Repeat("1", 13))).ShouldBeNull();
 
-        Appearance huge = Appearance.Parse(string.Join('.', Enumerable.Repeat("999", 14)))!;
-        Appearance negative = Appearance.Parse(string.Join('.', Enumerable.Repeat("-5", 14)))!;
+        Appearance.Parse(string.Join('.', Enumerable.Repeat("-5", 14))).ShouldBeNull("a choice is never negative");
+
+        string[] big = [.. Enumerable.Repeat("999", 14)];
+        string[] low = [.. Enumerable.Repeat("-5", 14)];
+        big[4] = big[10] = "zzzzzzzz";
+        low[4] = low[10] = "0";
+        Appearance huge = Appearance.Parse(string.Join('.', big))!;
+        Appearance negative = Appearance.Parse(string.Join('.', low))!;
 
         Appearances.Valid(huge).ShouldBeTrue();
         Appearances.Valid(negative).ShouldBeTrue();
         huge.Outfit.ShouldBe(Wardrobe.Outfits.Count - 1);
-        huge.OutfitVariant.ShouldBe(Wardrobe.Outfits[^1].Variants.Count - 1);
-        huge.HairVariant.ShouldBe(Wardrobe.Hairs[^1].Variants.Count - 1);
+        OutfitInfo lastOutfit = Wardrobe.Outfits[^1];
+        HairInfo lastHair = Wardrobe.Hairs[^1];
+        huge.OutfitChoices.Text.Length.ShouldBeLessThanOrEqualTo(lastOutfit.Axes.Count, "axes there are not are dropped");
+        huge.HairChoices.Text.Length.ShouldBeLessThanOrEqualTo(lastHair.Axes.Count);
+        Enumerable.Range(0, lastOutfit.Axes.Count).ShouldAllBe(axis => huge.OutfitChoices[axis] == lastOutfit.Axes[axis].Options.Count - 1 || huge.OutfitChoices[axis] == 0, "each axis is brought to its last option, or back to its first by a conflict");
+        Enumerable.Range(0, lastHair.Axes.Count).ShouldAllBe(axis => huge.HairChoices[axis] == lastHair.Axes[axis].Options.Count - 1 || huge.HairChoices[axis] == 0);
         huge.Body.ShouldBe(BodyType.Feminine);
         negative.Skin.ShouldBe(0);
         negative.Body.ShouldBe(BodyType.Masculine);
@@ -74,8 +84,9 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
     {
         Appearance read = Appearance.Parse("1.1.4.9.2.6.7.3.1.11.1.8.9.10")!;
 
-        read.ShouldBe(new Appearance { Body = BodyType.Feminine, Child = true, Skin = 4, Hair = 9, HairVariant = 2, HairColor = 6, HairAccent = 7, Eyes = 3, Beard = 1, Outfit = 11, OutfitVariant = 1, OutfitColor = 8, OutfitColor2 = 9, OutfitColor3 = 10 });
+        read.ShouldBe(new Appearance { Body = BodyType.Feminine, Child = true, Skin = 4, Hair = 9, HairChoices = new("2"), HairColor = 6, HairAccent = 7, Eyes = 3, Beard = 1, Outfit = 11, OutfitChoices = new("1"), OutfitColor = 8, OutfitColor2 = 9, OutfitColor3 = 10 });
         read.Code.ShouldBe("1.1.4.9.2.6.7.3.1.11.1.8.9.10");
+        Appearance.Parse("0.0.2.9.0.6.7.3.1.11.0.8.9.10")!.Code.ShouldBe("0.0.2.9.0.6.7.3.1.11.0.8.9.10", "the usual choices are written as a 0");
     }
 
     /// <summary>An appearance is a short string in a save and in every message.</summary>
@@ -139,7 +150,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
             made.Child.ShouldBeFalse();
             new[] { BodyType.Masculine, BodyType.Feminine }.ShouldContain(made.Body);
             made.Outfitting.Name.ShouldBe("Farmhand");
-            made.OutfitVariant.ShouldBe(0);
+            made.OutfitChoices.ShouldBe(Choices.Usual);
             Wardrobe.ClothColors[made.OutfitColor].ShouldBe("3a4aa4");
             Wardrobe.ClothColors[made.OutfitColor2].ShouldBe("1e1a28");
             Wardrobe.ClothColors[made.OutfitColor3].ShouldBe("5e381e");
@@ -158,17 +169,17 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
     public void RerollingKeepsWhatIsLocked()
     {
         Random random = new(8);
-        Appearance outfit = new() { Outfit = 9, OutfitVariant = 1, OutfitColor = 5, OutfitColor2 = 9, OutfitColor3 = 1, Beard = 3 };
+        Appearance outfit = new() { Outfit = 9, OutfitChoices = new("1"), OutfitColor = 5, OutfitColor2 = 9, OutfitColor3 = 1, Beard = 3 };
         AppearancePart clothes = AppearancePart.Outfit | AppearancePart.OutfitColor | AppearancePart.OutfitColor2 | AppearancePart.OutfitColor3 | AppearancePart.Beard;
 
         for (int count = 0; count < 100; count++)
         {
             Appearance made = Appearances.Reroll(random, outfit, clothes);
 
-            made.ShouldBe(outfit with { Body = made.Body, Skin = made.Skin, Hair = made.Hair, HairVariant = made.HairVariant, HairColor = made.HairColor, HairAccent = made.HairAccent, Eyes = made.Eyes });
+            made.ShouldBe(outfit with { Body = made.Body, Skin = made.Skin, Hair = made.Hair, HairChoices = made.HairChoices, HairColor = made.HairColor, HairAccent = made.HairAccent, Eyes = made.Eyes });
         }
 
-        Appearance all = Appearances.Starting with { Skin = 3, Hair = 9, HairVariant = 2, HairColor = 2, HairAccent = 4, Eyes = 1 };
+        Appearance all = Appearances.Starting with { Skin = 3, Hair = 9, HairChoices = new("2"), HairColor = 2, HairAccent = 4, Eyes = 1 };
         AppearancePart everything = Enum.GetValues<AppearancePart>().Aggregate(AppearancePart.None, (sum, part) => sum | part);
         Appearances.Reroll(random, all, everything).ShouldBe(all);
     }
@@ -184,7 +195,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Enumerable.Range(0, 100).Select(_ => Appearances.Reroll(random, first, AppearancePart.Body).Body).ShouldAllBe(body => body == first.Body);
     }
 
-    /// <summary>A locked feminine body is drawn no facial hair and only feminine hairstyles, hair variants, outfits and outfit variants.</summary>
+    /// <summary>A locked feminine body is drawn no facial hair and only feminine hairstyles, hair options, outfits and outfit options.</summary>
     [Test]
     public void ALockedFeminineBodyIsDrawnFeminine()
     {
@@ -199,7 +210,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         made.Select(look => look.Hairdo.Accessory).Distinct().Count().ShouldBeGreaterThan(3);
     }
 
-    /// <summary>A locked masculine body is drawn no hair accessories, skirts or pinks, purples and cyans in its hair or clothes.</summary>
+    /// <summary>A locked masculine body is drawn no bows, clips, flowers or other hair accessories but the neutral ones (bandana, goggles, headphones, cat ears, a leaf, feather or hair stick), skirts or pinks, purples and cyans in its hair or clothes.</summary>
     [Test]
     public void ALockedMasculineBodyIsDrawnMasculine()
     {
@@ -208,7 +219,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         List<Appearance> made = [.. Enumerable.Range(0, 800).Select(_ => Appearances.Reroll(random, first, AppearancePart.Body))];
 
         made.ShouldAllBe(look => look.Body == BodyType.Masculine && Appearances.Valid(look));
-        made.All(look => look.Hairstyle.Fit.HasFlag(Presentation.Masculine) && look.Hairdo.Fit.HasFlag(Presentation.Masculine) && look.Hairdo.Accessory == HairAccessory.None).ShouldBeTrue();
+        made.Where(look => !(look.Hairstyle.Fit.HasFlag(Presentation.Masculine) && look.Hairdo.Fit.HasFlag(Presentation.Masculine) && look.Hairdo.Accessory is HairAccessory.None or HairAccessory.Bandana or HairAccessory.Goggles or HairAccessory.Headphones or HairAccessory.CatEars && look.Hairdo.Ornament is HairAccessory.None or HairAccessory.Leaf or HairAccessory.Feather or HairAccessory.HairStick)).Select(look => look.Code).ShouldBeEmpty();
         made.All(look => look.Outfitting.Fit.HasFlag(Presentation.Masculine) && look.Clothes.Fit.HasFlag(Presentation.Masculine) && look.Clothes.Bottom is not (2 or 3 or 7)).ShouldBeTrue();
         made.ShouldAllBe(look => !Wardrobe.FeminineHairColors.Contains(look.HairColor));
         made.ShouldAllBe(look => !Wardrobe.FeminineClothColors.Contains(look.HairAccent) && !Wardrobe.FeminineClothColors.Contains(look.OutfitColor) && !Wardrobe.FeminineClothColors.Contains(look.OutfitColor2) && !Wardrobe.FeminineClothColors.Contains(look.OutfitColor3));
@@ -250,7 +261,8 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
             }
             else
             {
-                look.Hairdo.Accessory.ShouldBe(HairAccessory.None, text);
+                look.Hairdo.Accessory.ShouldBeOneOf([HairAccessory.None, HairAccessory.Bandana, HairAccessory.Goggles, HairAccessory.Headphones, HairAccessory.CatEars], text);
+                look.Hairdo.Ornament.ShouldBeOneOf([HairAccessory.None, HairAccessory.Leaf, HairAccessory.Feather, HairAccessory.HairStick], text);
                 Wardrobe.FeminineHairColors.ShouldNotContain(look.HairColor, text);
                 Wardrobe.FeminineClothColors.ShouldNotContain(look.OutfitColor, text);
                 Wardrobe.FeminineClothColors.ShouldNotContain(look.OutfitColor2, text);
@@ -265,11 +277,11 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
     public void TheRulesOfALockedBodyLeaveLockedPartsAlone()
     {
         Random random = new(13);
-        Appearance first = Appearances.Starting with { Body = BodyType.Feminine, Hair = 9, HairVariant = 2, Beard = 3, Outfit = 7, OutfitVariant = 1, HairColor = 15, OutfitColor = 16 };
+        Appearance first = Appearances.Starting with { Body = BodyType.Feminine, Hair = 9, HairChoices = new("2"), Beard = 3, Outfit = 7, OutfitChoices = new("1"), HairColor = 15, OutfitColor = 16 };
         AppearancePart keeps = AppearancePart.Body | AppearancePart.Hair | AppearancePart.Outfit | AppearancePart.Beard | AppearancePart.HairColor | AppearancePart.OutfitColor;
         Appearance masculine = first with { Body = BodyType.Masculine };
 
-        Enumerable.Range(0, 100).Select(_ => Appearances.Reroll(random, masculine, keeps)).ShouldAllBe(look => look.Hair == 9 && look.HairVariant == 2 && look.Beard == 3 && look.Outfit == 7 && look.OutfitVariant == 1 && look.HairColor == 15 && look.OutfitColor == 16);
+        Enumerable.Range(0, 100).Select(_ => Appearances.Reroll(random, masculine, keeps)).ShouldAllBe(look => look.Hair == 9 && look.HairChoices == new Choices("2") && look.Beard == 3 && look.Outfit == 7 && look.OutfitChoices == new Choices("1") && look.HairColor == 15 && look.OutfitColor == 16);
     }
 
     /// <summary>Drawing a look again with nothing locked changes every part of it, but never with two of the outfit's colours alike.</summary>
@@ -278,18 +290,21 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
     {
         Random random = new(5);
         Appearance first = Appearances.Starting;
-        List<Appearance> made = [.. Enumerable.Range(0, 600).Select(_ => Appearances.Reroll(random, first))];
+        List<Appearance> made = [.. Enumerable.Range(0, 4000).Select(_ => Appearances.Reroll(random, first))];
 
         made.ShouldAllBe(look => Appearances.Valid(look));
         made.ShouldAllBe(look => look.OutfitColor2 != look.OutfitColor && look.OutfitColor3 != look.OutfitColor && look.OutfitColor3 != look.OutfitColor2);
         made.Select(look => look.Body).Distinct().Count().ShouldBe(Wardrobe.Bodies.Count);
         made.Select(look => look.Outfit).Distinct().Count().ShouldBe(Wardrobe.Outfits.Count);
         made.Select(look => look.Hair).Distinct().Count().ShouldBe(Wardrobe.Hairs.Count);
-        made.Select(look => (look.Outfit, look.OutfitVariant)).Distinct().Count().ShouldBe(Wardrobe.Outfits.Sum(outfit => outfit.Variants.Count));
+        made.Select(look => (look.Outfit, look.OutfitChoices)).Distinct().Count().ShouldBeGreaterThan(3500);
+        // An option that goes with only one or two options of other axes (gladiators and bloomers) may take longer than a draw of this size.
+        List<string> unseen = [.. Enumerable.Range(0, Wardrobe.Outfits.Count).SelectMany(outfit => Enumerable.Range(0, Wardrobe.Outfits[outfit].Axes.Count).SelectMany(axis => Enumerable.Range(0, Wardrobe.Outfits[outfit].Axes[axis].Options.Count).Where(option => !made.Any(look => look.Outfit == outfit && look.OutfitChoices[axis] == option)).Select(option => $"{Wardrobe.Outfits[outfit].Name} {Wardrobe.Outfits[outfit].Axes[axis].Name} {Wardrobe.Outfits[outfit].Axes[axis].Options[option].Name}")))];
+        unseen.Count.ShouldBeLessThanOrEqualTo(2, string.Join(", ", unseen));
         made.Select(look => look.Beard).Distinct().Count().ShouldBe(Wardrobe.Beards.Count);
         made.Select(look => look.OutfitColor3).Distinct().Count().ShouldBe(Wardrobe.ClothColors.Count);
         made.Select(look => look.HairAccent).Distinct().Count().ShouldBe(Wardrobe.ClothColors.Count);
-        made.Where(look => look.Hairstyle.Variants.Count > 1).Count(look => look.HairVariant == 0).ShouldBeGreaterThan(made.Count(look => look.Hairstyle.Variants.Count > 1) / 2, "most wear their hair the usual way");
+        made.Where(look => look.Hairstyle.Axes.Count > 0).Count(look => look.HairChoices == Choices.Usual).ShouldBeGreaterThan(made.Count(look => look.Hairstyle.Axes.Count > 0) / 2, "most wear their hair the usual way");
         made.Count(look => look.Beard == 0).ShouldBeGreaterThan(made.Count / 2, "most people have no facial hair");
     }
 
@@ -344,13 +359,14 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
     {
         Appearances.Grown(new Appearance { Child = true }).Child.ShouldBeFalse();
         Appearances.Valid(new Appearance { Outfit = Wardrobe.Outfits.Count }).ShouldBeFalse();
-        Appearances.Valid(new Appearance { Outfit = 0, OutfitVariant = Wardrobe.Outfits[0].Variants.Count }).ShouldBeFalse();
-        Appearances.Valid(new Appearance { Hair = 0, HairVariant = 1 }).ShouldBeFalse();
+        Appearances.Valid(new Appearance { Outfit = 0, OutfitChoices = new Choices("0").With(0, Wardrobe.Outfits[0].Axes[0].Options.Count) }).ShouldBeFalse();
+        Appearances.Valid(new Appearance { Outfit = 0, OutfitChoices = Choices.Usual.With(Wardrobe.Outfits[0].Axes.Count, 1) }).ShouldBeFalse("there is no such axis");
+        Appearances.Valid(new Appearance { Hair = 0, HairChoices = Choices.Usual.With(0, Wardrobe.Hairs[0].Axes[0].Options.Count) }).ShouldBeFalse();
         Appearances.Valid(new Appearance { HairAccent = Wardrobe.ClothColors.Count }).ShouldBeFalse();
         Appearances.Valid(new Appearance { OutfitColor3 = -1 }).ShouldBeFalse();
         Appearances.Valid(new Appearance { Skin = -1 }).ShouldBeFalse();
         Appearances.Valid(new Appearance { Body = (BodyType)99 }).ShouldBeFalse();
-        Appearances.Valid(new Appearance { Hair = 9, HairVariant = Wardrobe.Hairs[9].Variants.Count - 1 }).ShouldBeTrue();
+        Appearances.Valid(new Appearance { Hair = 9, HairChoices = new("3") }).ShouldBeTrue();
     }
 
     /// <summary>Whatever first colour or skin is locked, a random person's skin is never the outfit's first colour, and their hair is never that colour or the skin's.</summary>
