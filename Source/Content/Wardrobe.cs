@@ -34,7 +34,7 @@ internal static class Wardrobe
     public static IReadOnlyList<int> FeminineClothColors { get; } = [11, 14, 15, 16, 22];
 
     /// <summary>Gets the hairstyles with the axes they are worn differently on, each drawn by the hair book entry of the same index; 0 is bald.</summary>
-    public static IReadOnlyList<HairInfo> Hairs { get; } =
+    public static IReadOnlyList<HairInfo> Hairs { get; } = AttireTags.Tag(
     [
         Hair(Presentation.Masculine, "Bald", Variants.Accessory("None", "Headband", "Bandana", "Headscarf", "Goggles", "Headphones", "Circlet", "Tiara")),
         Hair(Presentation.Masculine, "Buzz", Variants.Accessory("None", "Eye patch", "Headband", "Bandana", "Goggles", "Headphones", "Cat ears"), Variants.Streaks("None", "Accent streak", "Pale streak", "Highlights"), Variants.Temples("Default", "Sideburns")),
@@ -82,13 +82,16 @@ internal static class Wardrobe
         Hair(Presentation.Masculine, "Monk tonsure", Variants.Accessory("None", "Headband", "Circlet"), Variants.Temples("Default", "Sideburns"), Variants.Streaks("None", "Accent streak", "Pale streak", "Highlights")),
         Hair("Elder", Variants.Accessory("None", "Headband", "Bandana", "Headscarf"), Variants.Streaks("None", "Pale streak", "Highlights"), Variants.Temples("Default", "Sideburns")),
         Hair(Presentation.Feminine, "Wild mane", Variants.Accessory("None", "Headband", "Bandana", "Flower crown", "Goggles", "Headphones", "Circlet", "Tiara", "Cat ears", "Headscarf"), Variants.Streaks("None", "Accent streak", "Pale streak", "Highlights", "Accent tips", "Pale tips"), Variants.Ornament("None", "Hairpins", "Big bow", "Leaf", "Feather", "Bell", "Hair stick")),
-    ];
+    ]);
+
+    /// <summary>Gets the helmets of the combat attire, 0 being none.</summary>
+    public static IReadOnlyList<HelmetInfo> Helmets { get; } = TownSim.Helmets.All;
 
     /// <summary>Gets the facial hair names; 0 is none.</summary>
     public static IReadOnlyList<string> Beards { get; } = ["None", "Mustache", "Goatee", "Short beard", "Full beard", "Stubble", "Soul patch", "Handlebar", "Mutton chops", "Braided beard"];
 
     /// <summary>Gets the outfits, each dressing everything below the neck and worn differently on its axes.</summary>
-    public static IReadOnlyList<OutfitInfo> Outfits { get; } =
+    public static IReadOnlyList<OutfitInfo> Outfits { get; } = AttireTags.Tag(
     [
         Outfit("Farmhand", ["Shirt", "Trousers", "Boots"], [5, 13, 20], new OutfitEffects { Top = 0 }, Variants.Bottoms("Trousers", "Rolled up", "Shorts", "Capris", "Cargo", "Patched", "Joggers"), Variants.Shoes("Boots", "Tall boots", "Shoes", "Sandals", "Barefoot", "Lace-ups", "Clogs", "Riding boots", "Sneakers", "Wellingtons", "Cuffed boots"), Variants.Neck("None", "Scarf", "Muffler", "Bandana", "Kerchief", "Hood"), Variants.Sleeves("Default", "None", "Elbow", "Long", "Rolled"), Variants.Wrists("None", "Bracelet", "Wristband", "Watch", "Strap", "Wrap", "Gloves"), Variants.Layer("None", "Vest", "Apron", "Braces", "Sash", "Poncho"), Variants.Design("Plain", "Stripes", "Vertical stripes", "Plaid", "Patches", "Dots"), Variants.Belt("Belt", "None", "Rope", "Sash", "Studded")),
         Outfit("Overalls", ["Overalls", "Shirt", "Boots"], [13, 0, 20], new OutfitEffects { Top = 9, UnderCloth = ClothSource.Second, BottomCloth = ClothSource.First }, Variants.Bottoms("Trousers", "Rolled up", "Shorts", "Capris", "Cargo", "Patched", "Joggers"), Variants.Shoes("Boots", "Tall boots", "Shoes", "Sandals", "Barefoot", "Lace-ups", "Clogs", "Wellingtons", "Sneakers", "Riding boots"), Variants.Neck("None", "Scarf", "Kerchief", "Bandana"), Variants.Sleeves("Default", "None", "Elbow", "Long", "Rolled"), Variants.Wrists("None", "Wristband", "Strap", "Watch", "Wrap", "Gloves"), Variants.Design("Plain", "Patches", "Flower", "Leaf", "Stripes")),
@@ -130,7 +133,8 @@ internal static class Wardrobe
         Outfit("Island sarong", Presentation.Feminine, ["Sarong", "Sash"], [10, 7], new OutfitEffects { Top = 11, TopCloth = ClothSource.First, UnderCloth = ClothSource.Second, Neck = Neckwear.Beads, NeckCloth = ClothSource.Second, PrintCloth = ClothSource.Second, TrimCloth = ClothSource.Second, ShoeCloth = ClothSource.Leather, WristCloth = ClothSource.Second, OverCloth = ClothSource.Second, LegCloth = ClothSource.Cream }, Variants.Neck("Beads", "None", "Choker", "Pearls", "Pendant", "Kerchief", "Bandana"), Variants.Design("Plain", "Flower", "Leaf", "Fish", "Sun", "Dots", "Stripes", "Chevrons", "Hem band"), Variants.Trim("None", "Fringe", "Lace", "Piping", "Embroidery"), Variants.Shoes("Sandals:Leather", "Barefoot", "Anklets", "Gladiators:Leather", "Slippers:Leather", "Clogs:Leather"), Variants.Wrists("None", "Bracelet", "Bangles", "Wristband", "Cuff", "Strap"), Variants.Layer("None", "Shawl", "Vest", "Sash", "Cape"), Variants.Legwear("Bare", "Tights:Dark", "Stockings:Dark", "Socks", "Striped socks:Second")),
         Outfit("Scarf and coat", ["Coat", "Scarf", "Trousers"], [3, 5, 4], new OutfitEffects { Top = 13, TopCloth = ClothSource.First, Neck = Neckwear.Scarf, NeckCloth = ClothSource.Second, BottomCloth = ClothSource.Third, ShoeCloth = ClothSource.Leather, WristCloth = ClothSource.Second, OverCloth = ClothSource.Second, TrimCloth = ClothSource.Second, PrintCloth = ClothSource.Second }, Variants.Neck("Scarf", "Muffler", "Fur collar", "Hood", "Kerchief", "Bandana", "Ruff", "None"), Variants.Layer("None", "Shawl", "Cape", "Poncho", "Sash"), Variants.Bottoms("Trousers", "Cargo", "Patched", "Joggers", "Leggings"), Variants.Shoes("Boots", "Tall boots", "Riding boots", "Lace-ups", "Cuffed boots", "Wellingtons", "Sneakers", "Shoes"), Variants.Wrists("None", "Gloves:Second", "Fingerless:Second", "Strap", "Watch", "Wrap"), Variants.Trim("None", "Buttons", "Pockets", "Piping", "Embroidery", "Fringe"), Variants.Design("Plain", "Stripes", "Check", "Plaid", "Diamonds", "Chevrons", "Hem band", "Vertical stripes")),
         Outfit("Cozy", Presentation.Feminine, ["Sweater", "Skirt", "Boots"], [22, 13, 20], new OutfitEffects { Top = 6, TopCloth = ClothSource.First, BottomCloth = ClothSource.Second, ShoeCloth = ClothSource.Third, PrintCloth = ClothSource.Second, NeckCloth = ClothSource.Second, OverCloth = ClothSource.Second, TrimCloth = ClothSource.Pale }, Variants.Bottoms("Long skirt", "Maxi skirt", "Pleated skirt", "Skirt", "Banded skirt", "Striped skirt", "Culottes", "Capris", "Trousers"), Variants.Shoes("Boots", "Mary janes", "Clogs", "Slippers", "Sneakers", "Lace-ups", "Tall boots"), Variants.Neck("None", "Scarf", "Muffler", "Pearls", "Pendant", "Beads", "Choker", "Kerchief"), Variants.Design("Plain", "Stripes", "Diamonds", "Chevrons", "Dots", "Hem band", "Heart", "Flower", "Moon"), Variants.Legwear("Bare", "Tights:Dark", "Stockings:Dark", "Socks", "Striped socks:Second"), Variants.Wrists("None", "Watch", "Strap", "Wrap", "Wristband", "Fingerless", "Gloves"), Variants.Layer("None", "Shawl", "Vest", "Cape", "Sash", "Apron", "Tabard"), Variants.Trim("None", "Embroidery", "Lace", "Fringe", "Piping", "Buttons")) with { Conflicts = [.. Variants.Rules, Variants.Conflict(Variants.Is("Wrists", "Bracelet", "Cuff", "Bangles"), Variants.Is("Sleeves", "Default"))] },
-    ];
+        .. Armour.Outfits,
+    ]);
 
     private static HairInfo Hair(string name, params VariantAxis[] axes)
         => Hair(Presentation.Both, name, axes);

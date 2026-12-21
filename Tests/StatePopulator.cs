@@ -22,6 +22,11 @@ internal sealed class StatePopulator
             return "word";
         }
 
+        if (type == typeof(Attires))
+        {
+            return Attires.Dressed(Appearances.Farmer(3)) with { Mode = HelmetMode.Always };
+        }
+
         if (type == typeof(bool))
         {
             return true;

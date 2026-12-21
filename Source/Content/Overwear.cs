@@ -38,4 +38,16 @@ internal enum Overwear
 
     /// <summary>A long coat open at the front.</summary>
     Coat,
+
+    /// <summary>A breastplate with pauldrons on the shoulders.</summary>
+    Plate,
+
+    /// <summary>A shirt of mail down to the hips.</summary>
+    Mail,
+
+    /// <summary>A jerkin of leather studded with metal.</summary>
+    Brigandine,
+
+    /// <summary>Plates over the shoulders and nothing else.</summary>
+    Pauldrons,
 }

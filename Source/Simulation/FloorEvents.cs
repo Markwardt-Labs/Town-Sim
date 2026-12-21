@@ -248,8 +248,8 @@ internal sealed class FloorEvents(ICombat combat, ILanding landing, IWards wards
 
         if (context.Random.Next(100) < 50)
         {
-            player.Feed(BuffKind.Fortune, 2, 1560, context.State.Minutes);
-            player.Feed(BuffKind.Might, 2, 1560, context.State.Minutes);
+            player.Feed(BuffKind.Fortune, 2);
+            player.Feed(BuffKind.Might, 2);
             context.State.World.Money += 150 + (20 * map.Id.FloorNumber);
             context.State.World.Count("shrine_boons");
             context.Toast(player.Id, "The shrine blesses you.");

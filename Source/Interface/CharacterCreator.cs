@@ -4,7 +4,7 @@ namespace Markwardt.TownSim;
 /// <param name="services">What screens draw on.</param>
 /// <param name="name">The name to begin with.</param>
 /// <param name="start">How the character looks to begin with.</param>
-internal sealed partial class CharacterCreator(ScreenServices services, string name, Appearance start) : Control
+internal sealed partial class CharacterCreator(ScreenServices services, string name, Attires start) : Control
 {
     private AppearanceEditor editor = null!;
 

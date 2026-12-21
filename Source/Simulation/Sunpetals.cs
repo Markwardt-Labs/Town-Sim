@@ -11,6 +11,8 @@ internal interface ISunpetals
 /// <inheritdoc />
 internal sealed class Sunpetals(ISkills skills) : ISunpetals
 {
+    private readonly SkillKind[] kinds = Enum.GetValues<SkillKind>();
+
     /// <inheritdoc />
     public void Check(ISimContext context)
     {
@@ -38,15 +40,54 @@ internal sealed class Sunpetals(ISkills skills) : ISunpetals
 
         return petal switch
         {
-            "kinship" => player.Relationships.Values.Any(bond => bond.Hearts >= 8),
-            "mastery" => Enum.GetValues<SkillKind>().Any(skill => player.Level(skill) >= 10),
+            "kinship" => Kin(player),
+            "mastery" => Mastered(player),
             "errands" => player.Errands.Count >= 6,
             "angler" => world.Fish.Count >= 20,
             "wyrm" => world.Total("slain_wyrm") > 0,
             "barrow" => world.Total("slain_barrow_king") > 0,
             "museum" => world.Collection.Count >= context.Catalog.Collectibles.Count,
-            "shrine" => context.Catalog.Offerings.All(offering => world.Boons.Contains(offering.Id)),
+            "shrine" => Offered(context, world),
             _ => false,
         };
+    }
+
+    private bool Kin(PlayerState player)
+    {
+        foreach (Relationship bond in player.Relationships.Values)
+        {
+            if (bond.Hearts >= 8)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool Mastered(PlayerState player)
+    {
+        foreach (SkillKind skill in kinds)
+        {
+            if (player.Level(skill) >= 10)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private bool Offered(ISimContext context, WorldFacts world)
+    {
+        foreach (OfferingInfo offering in context.Catalog.Offerings)
+        {
+            if (!world.Boons.Contains(offering.Id))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

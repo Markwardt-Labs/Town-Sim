@@ -19,6 +19,9 @@ internal sealed record OutfitInfo : IVariantSet
     public Presentation Fit { get; init; } = Presentation.Both;
 
     /// <inheritdoc />
+    public AttireConcepts Concepts { get; init; } = AttireConcepts.All;
+
+    /// <inheritdoc />
     public IReadOnlyList<VariantAxis> Axes { get; init; } = [];
 
     /// <inheritdoc />

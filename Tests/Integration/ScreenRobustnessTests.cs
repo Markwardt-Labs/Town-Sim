@@ -300,6 +300,8 @@ internal sealed class ScreenRobustnessTests(Node testScene) : TestClass(testScen
             Shrine = screens.Shrine,
             Errands = screens.Errands,
             Neighbors = screens.Neighbors,
+            Bonds = screens.Bonds,
+            Timetable = screens.Timetable,
             Launcher = launcher,
             Saves = saves.Object,
             Preferences = preferences,

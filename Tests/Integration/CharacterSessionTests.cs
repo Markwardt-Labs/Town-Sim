@@ -72,7 +72,7 @@ internal sealed class CharacterSessionTests(Node testScene) : TestClass(testScen
         Join(wanted);
         Appearance next = wanted with { Hair = 2, HairChoices = Choices.Usual, Beard = 0, Outfit = 1, OutfitChoices = Choices.Usual };
 
-        client.Send(new PlayerCommand { Kind = CommandKind.Customize, Text = next.Code });
+        client.Send(new PlayerCommand { Kind = CommandKind.Customize, Text = Attires.Dressed(next).Code });
         Pump(8);
 
         host.State.Players["bo"].Appearance.ShouldBe(next);
@@ -85,7 +85,7 @@ internal sealed class CharacterSessionTests(Node testScene) : TestClass(testScen
     {
         Join(wanted);
 
-        client.Send(new PlayerCommand { Kind = CommandKind.Customize, Text = (wanted with { Child = true, Hair = 1 }).Code });
+        client.Send(new PlayerCommand { Kind = CommandKind.Customize, Text = Attires.Dressed(wanted with { Child = true, Hair = 1 }).Code });
         Pump(8);
         client.Send(new PlayerCommand { Kind = CommandKind.Customize, Text = "nonsense" });
         Pump(8);
@@ -210,7 +210,7 @@ internal sealed class CharacterSessionTests(Node testScene) : TestClass(testScen
         saved.Players.Count.ShouldBe(3);
     }
 
-    private void Join(Appearance? look)
+    private void Join(Attires? look)
     {
         client = new ClientSession(network.Connect(), game.Services.Wire, game.Services.Movement, "Bo", "bo-key", look);
         Pump(8);

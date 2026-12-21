@@ -14,4 +14,7 @@ internal enum SceneKind
 
     /// <summary>A scene of a villager's personal story, told to one player alone, whose answers carry small consequences.</summary>
     Arc,
+
+    /// <summary>An occasion of the settlement, attended by one player, whose host's friendship it warms and which pays what it promises.</summary>
+    Occasion,
 }

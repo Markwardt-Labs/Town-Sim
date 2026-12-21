@@ -11,6 +11,8 @@ internal interface IAchievements
 /// <inheritdoc />
 internal sealed class Achievements : IAchievements
 {
+    private readonly Dictionary<string, string> slain = [];
+
     /// <inheritdoc />
     public void Check(ISimContext context)
     {
@@ -32,7 +34,7 @@ internal sealed class Achievements : IAchievements
 
         foreach (HuntInfo hunt in context.Catalog.Hunts)
         {
-            if (world.Total("slain_" + hunt.Enemy) >= hunt.Goal && world.Hunted.Add(hunt.Enemy))
+            if (world.Total(Slain(hunt.Enemy)) >= hunt.Goal && world.Hunted.Add(hunt.Enemy))
             {
                 string enemy = context.Catalog.Enemies[hunt.Enemy].Name.ToLowerInvariant();
                 string article = "aeiou".Contains(enemy[0]) ? "an" : "a";
@@ -40,5 +42,15 @@ internal sealed class Achievements : IAchievements
                 context.Toast(null, "The wardens have sent something. Ask the courier for it.");
             }
         }
+    }
+
+    private string Slain(string enemy)
+    {
+        if (!slain.TryGetValue(enemy, out string? key))
+        {
+            slain[enemy] = key = "slain_" + enemy;
+        }
+
+        return key;
     }
 }

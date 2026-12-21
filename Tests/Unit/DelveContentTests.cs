@@ -250,9 +250,9 @@ internal sealed class DelveContentTests(Node testScene) : TestClass(testScene)
             game.Services.FloorEvents.Use(game.Context, player, floor, new Cell(10, 10), shrine);
             shrine.Health.ShouldBe(0);
 
-            if (player.Potency(BuffKind.Fortune, game.State.Minutes) > 0)
+            if (player.Potency(BuffKind.Fortune) > 0)
             {
-                player.Potency(BuffKind.Might, game.State.Minutes).ShouldBeGreaterThan(0);
+                player.Potency(BuffKind.Might).ShouldBeGreaterThan(0);
                 blessed = true;
             }
             else
@@ -547,7 +547,7 @@ internal sealed class DelveContentTests(Node testScene) : TestClass(testScene)
                 {
                     player.Health = player.MaxHealth;
                     player.Fullness = player.MaxFullness;
-                    player.Feed(game.Services.Wards.BuffOf(hazard), strength, 1560, game.State.Minutes);
+                    player.Feed(game.Services.Wards.BuffOf(hazard), strength);
                     game.Services.Exposure.Update(game.Context, [player], 60);
                 }
             }

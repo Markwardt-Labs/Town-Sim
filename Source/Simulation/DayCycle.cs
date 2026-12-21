@@ -28,7 +28,7 @@ internal interface IDayCycle
 
 /// <inheritdoc />
 internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillagerLife villagers, IActions actions,
-    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, ISewingCircle sewing, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek, IPost post, IInventions inventions, IBalloons balloons, ITidePools tidePools, IHappenings happenings, IIslands islands, IFarmTroubles troubles) : IDayCycle
+    IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IGiantCrops giants, IMerchant merchant, IPets pets, IFamily family, ISewingCircle sewing, IFarmhands farmhands, IExpeditions expeditions, ISky sky, ICompanions companions, ICrossBreeding crosses, IKeepsakes keepsakes, IDiving diving, IVolcano volcano, IShow show, IHutch hutch, IArena arena, IPastimes pastimes, ISupper supper, ILighthouse lighthouse, IWonders wonders, IFlorist florist, IHideAndSeek hideAndSeek, IPost post, IInventions inventions, IBalloons balloons, ITidePools tidePools, IHappenings happenings, IIslands islands, IFarmTroubles troubles, ITimetable timetable, IBonds bonds) : IDayCycle
 {
     private readonly int phaseHunger = 120;
     private readonly int wakeHunger = 100;
@@ -208,6 +208,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             player.Activity = PlayerActivity.Idle;
             player.Moving = false;
             player.Buffs.Clear();
+            player.Meal = "";
             Rise(context, player, rested.Contains(player));
             player.MellowUntil = 0;
             player.BrewUntil = 0;
@@ -256,9 +257,12 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         // Yesterday's passing sights go first, so that they stand in nothing's way this morning.
         wonders.Clear(context);
         Populate(context);
+        bonds.Close(context);
         villagers.Plan(context);
         Wake(context, home);
         festivals.NewDay(context);
+        bonds.Open(context);
+        timetable.Open(context);
         Birthdays(context);
         MarketCalls(context);
         ranch.NewDay(context);
@@ -314,13 +318,15 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 player.Health = Math.Min(player.MaxHealth, player.Health + (player.MaxHealth / share));
             }
 
-            player.Burn(phaseHunger, state.Minutes);
+            player.Burn(phaseHunger);
         }
 
         state.Critters.Clear();
         state.Birds.Clear();
         Chime(context);
         family.NextPhase(context, actions.Map(context, "home"));
+        merchant.NextPhase(context);
+        timetable.NextPhase(context);
         context.Toast(null, next == DayPhase.Afternoon ? "The day settles into the afternoon." : state.World.Works.Contains("lamps") ? "Evening comes on, and the aether lamps wake along the roads." : "Evening comes on, and the lamps are lit.");
         context.Events.Add(new SimEvent { Kind = SimEventKind.PhaseChanged, Value = (int)next, Text = next.Label });
     }
@@ -344,7 +350,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         if (!rested)
         {
-            player.Burn(wakeHunger, context.State.Minutes);
+            player.Burn(wakeHunger);
         }
     }
 

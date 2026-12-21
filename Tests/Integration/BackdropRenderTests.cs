@@ -106,7 +106,67 @@ internal sealed class BackdropRenderTests(Node testScene) : TestClass(testScene)
         List<Sprite2D> beyond = [.. trees.Where(sprite => sprite.Position.X > 32 && map.GroundAt(new Cell((int)(sprite.Position.X / 16), (int)((sprite.Position.Y - 1) / 16))) == Ground.Void)];
 
         beyond.Count.ShouldBeGreaterThan(10);
+        screen.All<ShadowLayer>().Single(layer => layer.Name == "HinterShadows").Count.ShouldBeGreaterThan(10);
         beyond.Count(sprite => Math.Abs(sprite.Position.X - (game.Player.X * 16)) > 600 && sprite.Position.X > 32).ShouldBe(0);
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
+
+    /// <summary>At the land's four extremes of the open sea, the sky island and the isles the screen shows water, sky or country right out to its edges: nothing is black.</summary>
+    /// <returns>A task for the pictures.</returns>
+    [Test]
+    [Timeout(300000)]
+    public async Task TheEdgesOfTheSeaTheSkyAndTheIslesShowNoDark()
+    {
+        if (DisplayServer.GetName() == "headless")
+        {
+            return;
+        }
+
+        TestGame game = new();
+        game.State.Phase = DayPhase.Morning;
+        FakeSession session = new() { State = game.State, PlayerId = game.Player.Id, IsHost = true };
+        GameScreen screen = new(screens, session, false) { Left = _ => { } };
+        TestScene.AddChild(screen);
+        screen.SetProcess(false);
+        await TestScene.Frames();
+
+        foreach (string id in (string[])["sea", "skyholm", .. game.Services.Catalog.Islands.Select(island => island.Id)])
+        {
+            MapState map = game.Services.Actions.Map(game.Context, id);
+            List<Cell> land = [.. Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => map.GroundAt(cell) != Ground.Void && !map.IsBlocked(cell))];
+            Cell[] probes = [land.MinBy(cell => (cell.X * 1000) + cell.Y), land.MaxBy(cell => (cell.X * 1000) - cell.Y), land.MinBy(cell => (cell.Y * 1000) + cell.X), land.MaxBy(cell => (cell.Y * 1000) - cell.X)];
+
+            foreach (Cell probe in probes)
+            {
+                game.Services.Actions.Travel(game.Context, game.Player, id, probe);
+
+                for (int frame = 0; frame < 6; frame++)
+                {
+                    await TestScene.Frames();
+                    screen._Process(0.5);
+                }
+
+                await TestScene.Frames();
+                using Image shot = TestScene.GetViewport().GetTexture().GetImage();
+                shot.Convert(Image.Format.Rgba8);
+                int dark = 0;
+                int count = 0;
+
+                for (int y = 0; y < shot.GetHeight() - 100; y += 4)
+                {
+                    for (int x = 0; x < shot.GetWidth(); x += 4)
+                    {
+                        Color pixel = shot.GetPixel(x, y);
+                        dark += Math.Max(pixel.R, Math.Max(pixel.G, pixel.B)) < 0.08f ? 1 : 0;
+                        count++;
+                    }
+                }
+
+                dark.ShouldBeLessThan(count / 50, $"{id} at {probe.X},{probe.Y}");
+            }
+        }
+
         screen.QueueFree();
         await TestScene.Frames();
     }

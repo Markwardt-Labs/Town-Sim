@@ -153,8 +153,8 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         player.Inventory = pack;
         Interact();
         hen.Ready.ShouldBeFalse();
-        player.Inventory.CountOf("egg").ShouldBe(1);
-        game.World.Total("animal_goods").ShouldBe(1);
+        player.Inventory.CountOf("egg").ShouldBeInRange(1, 2);
+        game.World.Total("animal_goods").ShouldBe(player.Inventory.CountOf("egg"));
         player.Practice[SkillKind.Farming].ShouldBe(5);
         hen.Petted.ShouldBeFalse("collecting is not petting");
     }

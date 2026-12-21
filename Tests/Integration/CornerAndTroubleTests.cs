@@ -151,6 +151,8 @@ internal sealed class CornerAndTroubleTests(Node testScene) : TestClass(testScen
             Shrine = screens.Shrine,
             Errands = screens.Errands,
             Neighbors = screens.Neighbors,
+            Bonds = screens.Bonds,
+            Timetable = screens.Timetable,
             Launcher = launcher.Object,
             Saves = saves.Object,
             Preferences = preferences.Object,

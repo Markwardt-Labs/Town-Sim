@@ -32,7 +32,7 @@ internal sealed class SecretsTests(Node testScene) : TestClass(testScene)
             if (secret.Ward != BuffKind.None)
             {
                 game.Services.Secrets.Opens(context, game.Player, secret).ShouldBeFalse(secret.Id);
-                game.Player.Feed(secret.Ward, 1, 1500, game.State.Minutes);
+                game.Player.Feed(secret.Ward, 1);
                 context.Catalog.Items.Values.Any(item => item.Buffs.Any(buff => buff.Kind == secret.Ward)).ShouldBeTrue(secret.Id);
             }
 
@@ -61,7 +61,7 @@ internal sealed class SecretsTests(Node testScene) : TestClass(testScene)
 
         if (secret.Ward != BuffKind.None)
         {
-            game.Player.Feed(secret.Ward, 1, 1500, game.State.Minutes);
+            game.Player.Feed(secret.Ward, 1);
         }
 
         game.Hold(game.Player, secret.Gives);

@@ -45,6 +45,9 @@ internal static class BuffKindExtensions
 {
     extension(BuffKind buff)
     {
+        /// <summary>Gets the name of its picture.</summary>
+        public string Icon => "ui_buff_" + buff.ToString().ToLowerInvariant();
+
         /// <summary>Gets what it does, as the pack and an item's description tell it.</summary>
         public string Telling => buff switch
         {

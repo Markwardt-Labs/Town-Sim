@@ -17,7 +17,7 @@ internal sealed class ProvisionTests(Node testScene) : TestClass(testScene)
         game.Stand(player, new Cell(spot.X - 1, spot.Y));
     }
 
-    /// <summary>A good meal lasts the rest of the part of the day and the next, and is worth eating even when full.</summary>
+    /// <summary>A good meal lasts the rest of the day, and is worth eating even when full.</summary>
     [Test]
     public void AMealLingers()
     {
@@ -29,10 +29,8 @@ internal sealed class ProvisionTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "berry_tart");
         game.Send(player, CommandKind.Use, spot);
 
-        player.Potency(BuffKind.Speed, game.State.Minutes).ShouldBe(1);
-        player.BuffEnds(BuffKind.Speed).ShouldBe(DayPhase.Evening.Begins);
+        player.Potency(BuffKind.Speed).ShouldBe(1);
         player.Speed(game.State.Minutes).ShouldBe(6.5f);
-        player.Speed(player.BuffEnds(BuffKind.Speed)).ShouldBe(5f);
         player.Fullness = 0;
         player.Speed(game.State.Minutes).ShouldBe(5.3f, 0.001f);
         game.Messages.ShouldContain("You feel light on your feet.");
@@ -51,7 +49,7 @@ internal sealed class ProvisionTests(Node testScene) : TestClass(testScene)
 
         game.Sleep();
 
-        player.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
+        player.ActiveBuffs().ShouldBeEmpty();
     }
 
     /// <summary>A keen eye breaks rock faster.</summary>
@@ -64,7 +62,7 @@ internal sealed class ProvisionTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Use, spot);
         rock.Health.ShouldBe(4);
 
-        player.Feed(BuffKind.Miner, 1, 1000, 0);
+        player.Feed(BuffKind.Miner, 1);
         player.Activity = PlayerActivity.Idle;
         game.Send(player, CommandKind.Use, spot);
         rock.Health.ShouldBe(2);

@@ -726,6 +726,29 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.State!.MapOf("settlement")!.ObjectAt(post)!.Text.ShouldBe("Back at noon");
     }
 
+    /// <summary>A joined player eats and keeps a better meal through commands, and sees the day's meal on both sides.</summary>
+    [Test]
+    public void AJoinedPlayerSeesTheDaysMeal()
+    {
+        PlayerState bo = host.State.Players["bo"];
+        ItemInfo food = game.Services.Catalog.Items.Values.First(item => item.Kind == ItemKind.Food && item.Fill > 0 && item.Tier == 2);
+        bo.Fullness = 100;
+        bo.Inventory[20] = new ItemStack { Item = food.Id, Count = 1 };
+        client.Send(new PlayerCommand { Kind = CommandKind.KeepMeal, Number = 1 });
+        client.Send(new PlayerCommand { Kind = CommandKind.Eat, Number = 20 });
+        Pump(8);
+
+        host.State.Players["bo"].Meal.ShouldBe(food.Id);
+        client.State!.Players["bo"].Meal.ShouldBe(food.Id);
+        client.State.Players["bo"].KeepMeal.ShouldBeTrue();
+        client.State.Players["bo"].Buffs.Keys.ShouldBe(food.Buffs.Select(buff => buff.Kind), ignoreOrder: true);
+        client.State.Players["bo"].MealTier.ShouldBe(2);
+
+        game.Sleep();
+        Pump(8);
+        client.State.Players["bo"].Buffs.ShouldBeEmpty();
+    }
+
     private void Join()
     {
         clientEnd = network.Connect();
@@ -780,5 +803,31 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     {
         game.Stand(host.State.Players[player], cell, map);
         Pump(4);
+    }
+
+    /// <summary>A joined player is told which shops are shut, what the neighbors are to one another, the rumors that go round and the occasions of the day, and is told again as they change.</summary>
+    [Test]
+    public void AJoinedPlayerSeesTheNeighborsLives()
+    {
+        game.Arrive("rowan", "marigold");
+        game.Services.Bonds.Seed(game.Context);
+        host.State.Villagers["marigold"].Closed = true;
+        host.State.Folk.Tie("bram", "sable")!.Strength = -44;
+        host.State.Folk.Occasions.Add(new OccasionState { Id = "birthday", Day = host.State.World.Day, Host = "rowan", Guests = ["marigold"] });
+        host.State.Folk.Rumors.Add(new RumorState { Id = "news_star", Born = 1, Knowers = new() { ["rowan"] = 1 } });
+        host.State.Tell(400);
+        Pump(5);
+
+        client.State!.Villagers["marigold"].Closed.ShouldBeTrue();
+        client.State.Folk.Tie("bram", "sable")!.Strength.ShouldBe(-44);
+        client.State.Folk.Occasions.ShouldHaveSingleItem().Guests.ShouldBe(["marigold"]);
+        client.State.Folk.Rumor("news_star")!.Knowers["rowan"].ShouldBe(1);
+
+        host.State.Folk.Tie("bram", "sable")!.Strength = 12;
+        host.State.Villagers["marigold"].Closed = false;
+        Pump(5);
+
+        client.State.Folk.Tie("bram", "sable")!.Strength.ShouldBe(12);
+        client.State.Villagers["marigold"].Closed.ShouldBeFalse();
     }
 }

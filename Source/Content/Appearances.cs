@@ -55,6 +55,28 @@ internal static class Appearances
             && Cloth(look.OutfitColor) && Cloth(look.OutfitColor2) && Cloth(look.OutfitColor3);
     }
 
+    /// <summary>Tells whether three attires are all something the wardrobe has: each a valid look of its concept, sharing every trait and with a helmet only in the combat attire.</summary>
+    /// <param name="attires">The attires.</param>
+    /// <returns>True when nothing is out of range or out of place.</returns>
+    public static bool Valid(Attires attires)
+    {
+        Appearance[] all = [attires.Warm, attires.Cold, attires.Combat];
+
+        bool Fits(Appearance look, AttireKind kind)
+            => Valid(look) && Wardrobe.Outfits[look.Outfit].Valid(look.OutfitChoices, kind.Concept) && Wardrobe.Outfits[look.Outfit].Concepts.HasFlag(kind.Concept)
+                && Wardrobe.Hairs[look.Hair].Valid(look.HairChoices, kind.Concept) && Wardrobe.Hairs[look.Hair].Concepts.HasFlag(kind.Concept)
+                && look.Helmet >= 0 && look.Helmet < Wardrobe.Helmets.Count && Wardrobe.Helmets[look.Helmet].Valid(look.HelmetChoices) && (kind == AttireKind.Combat || look.Helmet == 0);
+
+        return Fits(attires.Warm, AttireKind.Warm) && Fits(attires.Cold, AttireKind.Cold) && Fits(attires.Combat, AttireKind.Combat)
+            && all.All(look => look.Body == all[0].Body && look.Skin == all[0].Skin && look.HairColor == all[0].HairColor && look.Eyes == all[0].Eyes && look.Beard == all[0].Beard && look.Child == all[0].Child);
+    }
+
+    /// <summary>Makes attires fit for a player: what the wardrobe has, grown up.</summary>
+    /// <param name="attires">The attires asked for.</param>
+    /// <returns>The same attires as an adult.</returns>
+    public static Attires Grown(Attires attires)
+        => attires with { Warm = Grown(attires.Warm), Cold = Grown(attires.Cold), Combat = Grown(attires.Combat) };
+
     /// <summary>Makes an appearance fit for a player: what the wardrobe has, grown up.</summary>
     /// <param name="look">The appearance asked for.</param>
     /// <returns>The same look as an adult.</returns>
@@ -87,9 +109,11 @@ internal static class Appearances
     /// <param name="random">The chance.</param>
     /// <param name="look">The look to change.</param>
     /// <param name="kept">The parts left as they are.</param>
+    /// <param name="kind">The attire the outfit and hairstyle are drawn for, which offers only what suits it, or null for any.</param>
     /// <returns>The changed look.</returns>
-    public static Appearance Reroll(Random random, Appearance look, AppearancePart kept = AppearancePart.None)
+    public static Appearance Reroll(Random random, Appearance look, AppearancePart kept = AppearancePart.None, AttireKind? kind = null)
     {
+        AttireConcepts concept = kind?.Concept ?? AttireConcepts.All;
         bool Drawn(AppearancePart part)
             => !kept.HasFlag(part);
 
@@ -133,12 +157,12 @@ internal static class Appearances
         int[] thirds = [.. Enumerable.Range(0, clothes).Where(color => Dressy(color) && color != first && color != second)];
         int[] accents = [.. Enumerable.Range(0, clothes).Where(Dressy)];
 
-        int[] styles = [.. Enumerable.Range(1, Wardrobe.Hairs.Count - 1).Where(index => Fits(Wardrobe.Hairs[index].Fit))];
-        int hair = Drawn(AppearancePart.Hair) ? (styles.Length == 0 || (random.Next(20) == 0 && Fits(Wardrobe.Hairs[0].Fit)) ? 0 : styles[Any(styles.Length)]) : look.Hair;
+        int[] styles = [.. Enumerable.Range(1, Wardrobe.Hairs.Count - 1).Where(index => Fits(Wardrobe.Hairs[index].Fit) && Wardrobe.Hairs[index].Suits(shown, concept))];
+        int hair = Drawn(AppearancePart.Hair) ? (styles.Length == 0 || (random.Next(20) == 0 && Fits(Wardrobe.Hairs[0].Fit) && Wardrobe.Hairs[0].Suits(shown, concept)) ? 0 : styles[Any(styles.Length)]) : look.Hair;
         // Mostly worn the usual way, otherwise any of the rest that suits the body and goes together.
-        Choices hairChoices = Drawn(AppearancePart.Hair) ? Wardrobe.Hairs[hair].Drawn(random, shown, Math.Pow(0.6, 1.0 / Math.Max(1, Wardrobe.Hairs[hair].Axes.Count))) : look.HairChoices;
+        Choices hairChoices = Drawn(AppearancePart.Hair) ? Wardrobe.Hairs[hair].Drawn(random, shown, Math.Pow(0.6, 1.0 / Math.Max(1, Wardrobe.Hairs[hair].Axes.Count)), concept) : look.HairChoices;
 
-        int[] outfits = [.. Enumerable.Range(0, Wardrobe.Outfits.Count).Where(index => Fits(Wardrobe.Outfits[index].Fit) && Wardrobe.Outfits[index].Suits(shown))];
+        int[] outfits = [.. Enumerable.Range(0, Wardrobe.Outfits.Count).Where(index => Fits(Wardrobe.Outfits[index].Fit) && Wardrobe.Outfits[index].Suits(shown, concept))];
         int outfit = Drawn(AppearancePart.Outfit) ? outfits[Any(outfits.Length)] : look.Outfit;
 
         return look with
@@ -152,11 +176,33 @@ internal static class Appearances
             Eyes = Drawn(AppearancePart.Eyes) ? Any(Wardrobe.EyeColors.Count) : look.Eyes,
             Beard = !Drawn(AppearancePart.Beard) ? look.Beard : shown != Presentation.Feminine && random.Next(5) < 2 ? random.Next(1, Wardrobe.Beards.Count) : 0,
             Outfit = outfit,
-            OutfitChoices = Drawn(AppearancePart.Outfit) ? Wardrobe.Outfits[outfit].Drawn(random, shown, 0) : look.OutfitChoices,
+            OutfitChoices = Drawn(AppearancePart.Outfit) ? Wardrobe.Outfits[outfit].Drawn(random, shown, 0, concept) : look.OutfitChoices,
             OutfitColor = first,
             OutfitColor2 = second,
             OutfitColor3 = Drawn(AppearancePart.OutfitColor3) && thirds.Length > 0 ? thirds[Any(thirds.Length)] : look.OutfitColor3,
         };
+    }
+
+    /// <summary>Draws every part of the attires again by chance but those kept: the shared traits once, then the outfit, hairstyle and, for the combat attire, helmet of each attire from what it offers.</summary>
+    /// <param name="random">The chance.</param>
+    /// <param name="attires">The attires to change.</param>
+    /// <param name="kept">The parts left as they are, in every attire.</param>
+    /// <returns>The changed attires.</returns>
+    public static Attires Reroll(Random random, Attires attires, AppearancePart kept = AppearancePart.None)
+    {
+        Appearance shared = Reroll(random, attires.Warm, kept, AttireKind.Warm);
+        AppearancePart same = kept | AppearancePart.Body | AppearancePart.Skin | AppearancePart.HairColor | AppearancePart.Eyes | AppearancePart.Beard;
+        Appearance cold = Reroll(random, shared.Wearing(attires.Cold.Attire), same, AttireKind.Cold);
+        Appearance combat = Reroll(random, shared.Wearing(attires.Combat.Attire), same, AttireKind.Combat);
+
+        if (!kept.HasFlag(AppearancePart.Helmet))
+        {
+            int[] helmets = [.. Enumerable.Range(1, Wardrobe.Helmets.Count - 1).Where(index => (Wardrobe.Helmets[index].Fit & combat.Body.Shown) != Presentation.None)];
+            int helmet = helmets[random.Next(helmets.Length)];
+            combat = combat with { Helmet = helmet, HelmetChoices = Wardrobe.Helmets[helmet].Drawn(random, combat.Body.Shown, 0.4) };
+        }
+
+        return attires.With(AttireKind.Warm, shared).With(AttireKind.Cold, cold).With(AttireKind.Combat, combat).With(AttireKind.Warm, shared);
     }
 
     /// <summary>Gives a child the looks of their parents and an outfit of their own.</summary>

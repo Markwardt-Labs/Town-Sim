@@ -68,7 +68,7 @@ internal sealed class RoundTripTests(Node testScene) : TestClass(testScene)
             Bombs = state.Bombs,
         };
 
-        foreach (NetMessage message in (NetMessage[])[new() { State = state, PlayerId = "x" }, new() { World = state.World }, new() { Player = player }, new() { Villager = villager }, new() { Map = map }, new() { Snapshot = snapshot }])
+        foreach (NetMessage message in (NetMessage[])[new() { State = state, PlayerId = "x" }, new() { World = state.World }, new() { Folk = state.Folk }, new() { Player = player }, new() { Villager = villager }, new() { Map = map }, new() { Snapshot = snapshot }])
         {
             NetMessage? unpacked = services.Wire.Unpack(services.Wire.Pack(message), 64 * 1024 * 1024);
 
@@ -81,7 +81,7 @@ internal sealed class RoundTripTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryPartOfTheGameIsSent()
     {
-        string[] whole = [nameof(GameState.World), nameof(GameState.Players), nameof(GameState.Villagers), nameof(GameState.Maps), nameof(GameState.Phase), nameof(GameState.Minutes)];
+        string[] whole = [nameof(GameState.World), nameof(GameState.Players), nameof(GameState.Villagers), nameof(GameState.Folk), nameof(GameState.Maps), nameof(GameState.Phase), nameof(GameState.Minutes)];
         string[] hostOnly = [nameof(GameState.Netted), nameof(GameState.Scene), nameof(GameState.Sounding), nameof(GameState.Deeds), nameof(GameState.DeedDays)];
         string[] snapshot = [.. typeof(Snapshot).GetProperties().Select(property => property.Name)];
 

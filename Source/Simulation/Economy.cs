@@ -62,6 +62,12 @@ internal sealed class Economy(ISkills skills) : IEconomy
             return;
         }
 
+        if (player.Level(SkillKind.Cooking) < recipe.Cooking)
+        {
+            context.Toast(player.Id, $"That asks for cooking level {recipe.Cooking}.");
+            return;
+        }
+
         MapState map = context.State.Maps[player.Map];
 
         string station = context.Catalog.StationOf(recipe);
@@ -188,12 +194,17 @@ internal sealed class Economy(ISkills skills) : IEconomy
             return context.Catalog.HermitWares;
         }
 
+        if (context.Catalog.Stalls.TryGetValue(seller, out IReadOnlyList<ShopItem>? stall))
+        {
+            return stall;
+        }
+
         if (seller == "sea_merchant")
         {
             return context.State.Maps.ContainsKey("sea") ? context.Catalog.SeaWares : null;
         }
 
-        return context.Catalog.Villager(seller) is { } info && context.State.Villagers[seller].Arrived ? context.Catalog.Shelf(context.State.World, info) : null;
+        return context.Catalog.Villager(seller) is { } info && context.State.Villagers[seller].Arrived ? context.Catalog.Wares(context.State, info) : null;
     }
 
     // The merchant carries one of each thing, so what one farmer buys is gone for the others.

@@ -46,6 +46,12 @@ internal sealed record Appearance
     /// <summary>Gets the outfit's third colour, an index into <see cref="Wardrobe.ClothColors" />.</summary>
     public int OutfitColor3 { get; init; } = 20;
 
+    /// <summary>Gets the helmet worn, an index into <see cref="Wardrobe.Helmets" />; 0 is none. Only the combat attire has one.</summary>
+    public int Helmet { get; init; }
+
+    /// <summary>Gets the option picked on each axis of the helmet, which <see cref="HelmetInfo.Wear" /> puts together into the way it is worn.</summary>
+    public Choices HelmetChoices { get; init; }
+
     /// <summary>Gets a value indicating whether a muffler is drawn over the outfit, as villagers wrap up in snow. It is never sent or kept.</summary>
     [JsonIgnore]
     public bool Wrapped { get; init; }
@@ -53,7 +59,7 @@ internal sealed record Appearance
     /// <summary>Gets a short text that stands for the whole appearance, which is how it is sent and kept.</summary>
     [JsonIgnore]
     public string Code
-        => $"{(int)Body}.{(Child ? 1 : 0)}.{Skin}.{Hair}.{HairChoices.Code}.{HairColor}.{HairAccent}.{Eyes}.{Beard}.{Outfit}.{OutfitChoices.Code}.{OutfitColor}.{OutfitColor2}.{OutfitColor3}";
+        => $"{(int)Body}.{(Child ? 1 : 0)}.{Skin}.{Hair}.{HairChoices.Code}.{HairColor}.{HairAccent}.{Eyes}.{Beard}.{Outfit}.{OutfitChoices.Code}.{OutfitColor}.{OutfitColor2}.{OutfitColor3}.{Helmet}.{HelmetChoices.Code}";
 
     /// <summary>Reads an appearance from its code, keeping every part inside what the wardrobe has.</summary>
     /// <param name="code">The text, from <see cref="Code" />.</param>
@@ -62,16 +68,16 @@ internal sealed record Appearance
     {
         string[] parts = (code ?? "").Split('.');
 
-        if (parts.Length != 14 || !Choices.TryParse(parts[4], out Choices hairChoices) || !Choices.TryParse(parts[10], out Choices outfitChoices))
+        if (parts.Length != 16 || !Choices.TryParse(parts[4], out Choices hairChoices) || !Choices.TryParse(parts[10], out Choices outfitChoices) || !Choices.TryParse(parts[15], out Choices helmetChoices))
         {
             return null;
         }
 
-        int[] n = new int[14];
+        int[] n = new int[16];
 
         for (int part = 0; part < n.Length; part++)
         {
-            if (part is not (4 or 10) && !int.TryParse(parts[part], out n[part]))
+            if (part is not (4 or 10 or 15) && !int.TryParse(parts[part], out n[part]))
             {
                 return null;
             }
@@ -79,6 +85,7 @@ internal sealed record Appearance
 
         int hair = Math.Clamp(n[3], 0, Wardrobe.Hairs.Count - 1);
         int outfit = Math.Clamp(n[9], 0, Wardrobe.Outfits.Count - 1);
+        int helmet = Math.Clamp(n[14], 0, Wardrobe.Helmets.Count - 1);
         int colors = Wardrobe.ClothColors.Count - 1;
 
         return new Appearance
@@ -97,6 +104,8 @@ internal sealed record Appearance
             OutfitColor = Math.Clamp(n[11], 0, colors),
             OutfitColor2 = Math.Clamp(n[12], 0, colors),
             OutfitColor3 = Math.Clamp(n[13], 0, colors),
+            Helmet = helmet,
+            HelmetChoices = Wardrobe.Helmets[helmet].Repaired(helmetChoices),
         };
     }
 }
@@ -117,6 +126,22 @@ internal static class AppearanceExtensions
 
         /// <summary>Gets the way the hairstyle is worn, put together from the options chosen on its axes.</summary>
         public HairVariant Hairdo => look.Hairstyle.Wear(look.HairChoices);
+
+        /// <summary>Gets the helmet worn, kept inside the wardrobe.</summary>
+        public HelmetInfo Helm => Wardrobe.Helmets[Math.Clamp(look.Helmet, 0, Wardrobe.Helmets.Count - 1)];
+
+        /// <summary>Gets the way the helmet is worn, put together from the options chosen on its axes.</summary>
+        public HelmetVariant Helmeted => look.Helm.Wear(look.HelmetChoices);
+
+        /// <summary>Gets what an attire changes about this look.</summary>
+        public Attire Attire
+            => new() { Outfit = look.Outfit, OutfitChoices = look.OutfitChoices, OutfitColor = look.OutfitColor, OutfitColor2 = look.OutfitColor2, OutfitColor3 = look.OutfitColor3, Hair = look.Hair, HairChoices = look.HairChoices, HairAccent = look.HairAccent, Helmet = look.Helmet, HelmetChoices = look.HelmetChoices };
+
+        /// <summary>Gives the look in an attire, with every shared trait as it was.</summary>
+        /// <param name="attire">The attire.</param>
+        /// <returns>The changed look.</returns>
+        public Appearance Wearing(Attire attire)
+            => look with { Outfit = attire.Outfit, OutfitChoices = attire.OutfitChoices, OutfitColor = attire.OutfitColor, OutfitColor2 = attire.OutfitColor2, OutfitColor3 = attire.OutfitColor3, Hair = attire.Hair, HairChoices = attire.HairChoices, HairAccent = attire.HairAccent, Helmet = attire.Helmet, HelmetChoices = attire.HelmetChoices };
 
         /// <summary>Gets one of the outfit's three colours.</summary>
         /// <param name="part">Which, from 0.</param>

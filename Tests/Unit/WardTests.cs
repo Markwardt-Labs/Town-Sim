@@ -18,16 +18,15 @@ internal sealed class WardTests(Node testScene) : TestClass(testScene)
     [Test]
     public void StrainFallsWithPotency()
     {
-        float now = game.State.Minutes;
-        game.Services.Wards.Strain(player, "mine25", now).ShouldBe(1f);
+        game.Services.Wards.Strain(player, "mine25").ShouldBe(1.5f);
 
         float[] expected = [1f, 0.6f, 0.25f, 0f];
 
         for (int potency = 1; potency <= 3; potency++)
         {
             player.Buffs.Clear();
-            player.Feed(BuffKind.Warmth, potency, now + 300, now);
-            game.Services.Wards.Strain(player, "mine25", now).ShouldBe(expected[potency]);
+            player.Feed(BuffKind.Warmth, potency);
+            game.Services.Wards.Strain(player, "mine25").ShouldBe(expected[potency]);
         }
     }
 
@@ -35,39 +34,37 @@ internal sealed class WardTests(Node testScene) : TestClass(testScene)
     [Test]
     public void IslandsAndTheDarkAreHarsher()
     {
-        float now = game.State.Minutes;
         IWards wards = game.Services.Wards;
-        wards.Strain(player, "mine35", now).ShouldBe(1f);
-        wards.Strain(player, "cinder", now).ShouldBe(1.5f);
-        wards.Strain(player, "glacier", now).ShouldBe(1.5f);
-        wards.Strain(player, "mine45", now).ShouldBe(2f);
-        wards.Strain(player, "mine15", now).ShouldBe(0f);
-        wards.Strain(player, "settlement", now).ShouldBe(0f);
+        wards.Strain(player, "mine35").ShouldBe(2f);
+        wards.Strain(player, "cinder").ShouldBe(3f);
+        wards.Strain(player, "glacier").ShouldBe(3f);
+        wards.Strain(player, "mine45").ShouldBe(4f);
+        wards.Strain(player, "mine15").ShouldBe(0f);
+        wards.Strain(player, "settlement").ShouldBe(0f);
     }
 
     /// <summary>Only the matching ring or effect counts against a hazard.</summary>
     [Test]
     public void OnlyTheMatchingWardCounts()
     {
-        float now = game.State.Minutes;
         IWards wards = game.Services.Wards;
-        player.Feed(BuffKind.Coolness, 3, now + 300, now);
-        player.Feed(BuffKind.Sight, 3, now + 300, now);
+        player.Feed(BuffKind.Coolness, 3);
+        player.Feed(BuffKind.Sight, 3);
         player.Ring = "frost_ring";
-        wards.Strain(player, "mine25", now).ShouldBe(1f);
-        wards.Strain(player, "mine35", now).ShouldBe(0f);
-        wards.Strain(player, "mine45", now).ShouldBe(0f);
+        wards.Strain(player, "mine25").ShouldBe(1.5f);
+        wards.Strain(player, "mine35").ShouldBe(0f);
+        wards.Strain(player, "mine45").ShouldBe(0f);
 
         player.Ring = "ember_ring";
-        wards.Strain(player, "cinder", now).ShouldBe(0f);
-        wards.Strain(player, "glacier", now).ShouldBe(0f);
+        wards.Strain(player, "cinder").ShouldBe(0f);
+        wards.Strain(player, "glacier").ShouldBe(0f);
     }
 
     /// <summary>Forty seconds in the heat cost 400 fullness bare and less with each strength of Warmth, and nothing with the third or the ring.</summary>
     [Test]
     public void TheDrainFollowsTheWard()
     {
-        Spent(0, "").ShouldBe(400);
+        Spent(0, "").ShouldBe(600);
         Spent(1, "").ShouldBeInRange(200, 240);
         Spent(2, "").ShouldBe(80);
         Spent(3, "").ShouldBe(0);
@@ -82,7 +79,7 @@ internal sealed class WardTests(Node testScene) : TestClass(testScene)
         int first = Worn(1, 60);
         int second = Worn(2, 60);
 
-        bare.ShouldBe(30);
+        bare.ShouldBeInRange(36, 38);
         first.ShouldBeInRange(13, 17);
         second.ShouldBeInRange(6, 9);
         first.ShouldBeLessThan(bare);
@@ -118,25 +115,25 @@ internal sealed class WardTests(Node testScene) : TestClass(testScene)
     {
         float now = game.State.Minutes;
         IWards wards = game.Services.Wards;
-        wards.Bane(player, "heat", now).ShouldBe(135);
-        wards.Bane(player, "", now).ShouldBe(100);
+        wards.Bane(player, "heat").ShouldBe(135);
+        wards.Bane(player, "").ShouldBe(100);
 
         int[] expected = [135, 100, 85, 70];
 
         for (int potency = 1; potency <= 3; potency++)
         {
             player.Buffs.Clear();
-            player.Feed(BuffKind.Warmth, potency, now + 300, now);
-            wards.Bane(player, "heat", now).ShouldBe(expected[potency]);
-            wards.Bane(player, "cold", now).ShouldBe(135);
+            player.Feed(BuffKind.Warmth, potency);
+            wards.Bane(player, "heat").ShouldBe(expected[potency]);
+            wards.Bane(player, "cold").ShouldBe(135);
         }
 
         player.Buffs.Clear();
         player.Ring = "ember_ring";
-        wards.Bane(player, "heat", now).ShouldBe(100);
-        wards.Bane(player, "cold", now).ShouldBe(135);
+        wards.Bane(player, "heat").ShouldBe(100);
+        wards.Bane(player, "cold").ShouldBe(135);
         player.Ring = "abyss_ring";
-        wards.Bane(player, "dark", now).ShouldBe(100);
+        wards.Bane(player, "dark").ShouldBe(100);
     }
 
     /// <summary>The place a blow falls in decides its element, else the foe's own, and the great beasts of fire, ice and the deep carry theirs.</summary>
@@ -166,29 +163,58 @@ internal sealed class WardTests(Node testScene) : TestClass(testScene)
     public void ATouchOnAHazardFloorFollowsTheWard()
     {
         Touched("mine25", p => { }).ShouldBe(18);
-        Touched("mine25", p => p.Feed(BuffKind.Warmth, 1, p.Health + 9999, 0)).ShouldBe(14);
-        Touched("mine25", p => p.Feed(BuffKind.Warmth, 2, p.Health + 9999, 0)).ShouldBe(11);
-        Touched("mine25", p => p.Feed(BuffKind.Warmth, 3, p.Health + 9999, 0)).ShouldBe(9);
+        Touched("mine25", p => p.Feed(BuffKind.Warmth, 1)).ShouldBe(14);
+        Touched("mine25", p => p.Feed(BuffKind.Warmth, 2)).ShouldBe(11);
+        Touched("mine25", p => p.Feed(BuffKind.Warmth, 3)).ShouldBe(9);
         Touched("mine25", p => p.Ring = "ember_ring").ShouldBe(14);
-        Touched("mine25", p => p.Feed(BuffKind.Coolness, 3, p.Health + 9999, 0)).ShouldBe(18);
+        Touched("mine25", p => p.Feed(BuffKind.Coolness, 3)).ShouldBe(18);
         Touched("mine15", p => { }).ShouldBe(14);
-        Touched("mine15", p => p.Feed(BuffKind.Warmth, 3, p.Health + 9999, 0)).ShouldBe(14);
+        Touched("mine15", p => p.Feed(BuffKind.Warmth, 3)).ShouldBe(14);
     }
 
     /// <summary>Guard works on every blow and stacks with a ward.</summary>
     [Test]
     public void GuardCombinesWithAWard()
     {
-        int guarded = Touched("mine25", p => p.Feed(BuffKind.Guard, 3, 9999, 0));
+        int guarded = Touched("mine25", p => p.Feed(BuffKind.Guard, 3));
         int both = Touched("mine25", p =>
         {
-            p.Feed(BuffKind.Guard, 3, 9999, 0);
-            p.Feed(BuffKind.Warmth, 3, 9999, 0);
+            p.Feed(BuffKind.Guard, 3);
+            p.Feed(BuffKind.Warmth, 3);
         });
 
         guarded.ShouldBe(13);
         both.ShouldBe(7);
-        Touched("mine15", p => p.Feed(BuffKind.Guard, 3, 9999, 0)).ShouldBe(10);
+        Touched("mine15", p => p.Feed(BuffKind.Guard, 3)).ShouldBe(10);
+    }
+
+    /// <summary>Deeper floors ask for stronger effects and more kinds of them, and each strength a farmer falls short of adds to the drain; the ring covers its own ward only.</summary>
+    [Test]
+    public void DeeperFloorsAskForMore()
+    {
+        IWards wards = game.Services.Wards;
+        wards.Needs("settlement").ShouldBeEmpty();
+        wards.Needs("mine25").ShouldBe([new MealBuff(BuffKind.Warmth, 1)]);
+        wards.Needs("cinder").Single().Potency.ShouldBe(2);
+        wards.Needs("mine45").ShouldBe([new MealBuff(BuffKind.Sight, 2)]);
+        wards.Needs("mine65").Select(need => need.Kind).ShouldBe([BuffKind.Sight, BuffKind.Guard]);
+        wards.Needs("mine85").Select(need => need.Potency).ShouldBe([3, 2, 2]);
+
+        wards.Shortfall(player, "mine85").ShouldBe(7);
+        player.Feed(BuffKind.Sight, 3);
+        wards.Shortfall(player, "mine85").ShouldBe(4);
+        wards.Strain(player, "mine85").ShouldBe(2f * 2f);
+
+        player.Feed(BuffKind.Guard, 2);
+        player.Feed(BuffKind.Hearty, 2);
+        wards.Shortfall(player, "mine85").ShouldBe(0);
+        wards.Strain(player, "mine85").ShouldBe(0f);
+
+        player.Buffs.Clear();
+        player.Ring = "abyss_ring";
+        wards.Shortfall(player, "mine85").ShouldBe(4);
+        wards.Strain(player, "mine85").ShouldBe(4f);
+        wards.Shortfall(player, "mine45").ShouldBe(0);
     }
 
     /// <summary>A ward changes nothing about how fast a farmer walks, so a joined player's prediction agrees.</summary>
@@ -197,9 +223,9 @@ internal sealed class WardTests(Node testScene) : TestClass(testScene)
     {
         float now = game.State.Minutes;
         float before = player.Speed(now);
-        player.Feed(BuffKind.Warmth, 3, now + 300, now);
-        player.Feed(BuffKind.Coolness, 3, now + 300, now);
-        player.Feed(BuffKind.Sight, 3, now + 300, now);
+        player.Feed(BuffKind.Warmth, 3);
+        player.Feed(BuffKind.Coolness, 3);
+        player.Feed(BuffKind.Sight, 3);
         player.Speed(now).ShouldBe(before);
     }
 
@@ -214,7 +240,7 @@ internal sealed class WardTests(Node testScene) : TestClass(testScene)
 
         if (potency > 0)
         {
-            farmer.Feed(BuffKind.Warmth, potency, now + 9999, now);
+            farmer.Feed(BuffKind.Warmth, potency);
         }
 
         for (int second = 0; second < 40; second++)
@@ -237,7 +263,7 @@ internal sealed class WardTests(Node testScene) : TestClass(testScene)
 
         if (potency > 0)
         {
-            farmer.Feed(BuffKind.Warmth, potency, now + 99999, now);
+            farmer.Feed(BuffKind.Warmth, potency);
         }
 
         for (int second = 0; second < seconds; second++)

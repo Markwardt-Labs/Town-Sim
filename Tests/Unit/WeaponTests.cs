@@ -75,7 +75,7 @@ internal sealed class WeaponTests(Node testScene) : TestClass(testScene)
     {
         player.Ring = "ruby_ring";
         player.Perks.Add("fighter");
-        player.Feed(BuffKind.Might, 1, game.State.Minutes + 600, 0);
+        player.Feed(BuffKind.Might, 1);
         player.Practice[SkillKind.Combat] = 100;
         int extra = 5 + 6 + 6 + player.Level(SkillKind.Combat);
 

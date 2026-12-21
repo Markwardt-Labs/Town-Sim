@@ -50,6 +50,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private bool swinging;
     private bool ended;
     private CharacterCreator? creator;
+    private readonly IVitalCues cues = new VitalCues();
+    private (DayPhase, Season, Weather, Wind, string, string, bool) sounding;
+    private AmbienceScene? scene;
+    private int stop;
+    private readonly string[] slotActions = [.. Enumerable.Range(1, 12).Select(number => $"slot_{number}")];
+    private readonly string[] gestureActions = [.. Enumerable.Range(1, 6).Select(number => $"gesture_{number}")];
     private readonly (string Action, MenuPage Page)[] keyed = [("inventory", MenuPage.Pack), ("character", MenuPage.Self), ("journal", MenuPage.Journal), ("calendar", MenuPage.Calendar), ("map", MenuPage.Map), ("songs", MenuPage.Songs)];
 
     /// <summary>Gets or sets what returns to the main menu, with why when something went wrong.</summary>
@@ -90,6 +96,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     public override void _Ready()
     {
         world = new WorldView(services.Art, services.Catalog, services.Characters) { Sounded = services.Sounds.Play, Plotter = state => services.Settlement.Plots(new SimContext(state, services.Catalog, Random.Shared)) };
+        world.Stepped = services.Sounds.Footstep;
         AddChild(world);
         AddChild(layer);
         waiting.AddThemeFontOverride("font", services.Art.Lettering(8));
@@ -119,12 +126,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         hud.Visible = false;
         menu.Quit = () => Leave("");
         services.Sounds.Muted = !Effects;
+        services.Sounds.Ambience = Preferences.Ambience;
         menu.Exit = () => Exiting?.Invoke();
         menu.Preferences = Preferences with { Music = music, Sounds = Effects };
         menu.Configured = chosen =>
         {
             (music, Effects) = (chosen.Music, chosen.Sounds);
             services.Sounds.Muted = !chosen.Sounds;
+            services.Sounds.Ambience = chosen.Ambience;
             Preferences = chosen;
             Configured?.Invoke(chosen);
         };
@@ -228,12 +237,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         world.Covered = dialogue.Shift;
         hud.Under = dialogue.Covering;
-        world.Refresh(state, session.PlayerId, session.MapRevision, seconds);
+        world.Refresh(state, session.PlayerId, session.MapRevision, stop > 0 && !services.Art.Access.ReducedMotion ? 0 : seconds);
+        stop = Math.Max(0, stop - 1);
+        Sense(state, self, map, seconds);
 
         // Only now is the view on the map an arrival's effects belong to.
         foreach (SimEvent happened in events.Where(happened => happened.Kind == SimEventKind.Effect && happened.Map == world.Map))
         {
             world.Spark(happened.Text, happened.X, happened.Y, happened.Value);
+            Felt(happened, self);
         }
 
         tally.Watch(state.World);
@@ -448,9 +460,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 hud.OpenChat();
                 GetViewport().SetInputAsHandled();
             }
-            else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.F1 and <= Key.F6 } gesture)
+            else if (Numbered(@event, gestureActions) is >= 0 and int gesture)
             {
-                session.Send(new PlayerCommand { Kind = CommandKind.Emote, Number = (int)(gesture.Keycode - Key.F1) });
+                session.Send(new PlayerCommand { Kind = CommandKind.Emote, Number = gesture });
             }
 
             return;
@@ -509,6 +521,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             session.Send(new PlayerCommand { Kind = CommandKind.PickRide });
             GetViewport().SetInputAsHandled();
         }
+        else if (@event.IsActionPressed("combat_attire"))
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.Arm });
+            GetViewport().SetInputAsHandled();
+        }
         else if (@event.IsActionPressed("tile_marker"))
         {
             Marker = !Marker;
@@ -551,18 +568,81 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             session.Send(new PlayerCommand { Kind = CommandKind.Select, Number = (self.Selected + 11) % 12 });
         }
-        else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.F1 and <= Key.F6 } wave)
+        else if (Numbered(@event, gestureActions) is >= 0 and int wave)
         {
-            session.Send(new PlayerCommand { Kind = CommandKind.Emote, Number = (int)(wave.Keycode - Key.F1) });
+            session.Send(new PlayerCommand { Kind = CommandKind.Emote, Number = wave });
         }
-        else if (@event is InputEventKey { Pressed: true, Echo: false } key)
+        else if (Numbered(@event, slotActions) is >= 0 and int slot)
         {
-            int slot = key.Keycode switch { >= Key.Key1 and <= Key.Key9 => (int)(key.Keycode - Key.Key1), Key.Key0 => 9, Key.Minus => 10, Key.Equal => 11, _ => -1 };
+            session.Send(new PlayerCommand { Kind = CommandKind.Select, Number = slot });
+        }
+    }
 
-            if (slot >= 0)
-            {
-                session.Send(new PlayerCommand { Kind = CommandKind.Select, Number = slot });
-            }
+    private int Numbered(InputEvent input, string[] actions)
+    {
+        if (input is not (InputEventKey { Echo: false } or InputEventJoypadButton or InputEventMouseButton) || !input.IsPressed())
+        {
+            return -1;
+        }
+
+        InputEvent seen = input is InputEventKey { PhysicalKeycode: Key.None } bare ? new InputEventKey { Pressed = true, PhysicalKeycode = bare.Keycode } : input;
+        return Array.FindIndex(actions, action => seen.IsActionPressed(action));
+    }
+
+    // What is heard of a blow depends on what the player holds when it lands at their feet.
+    private string Flavored(string sound, float heard, PlayerState self)
+    {
+        if (sound != "hit" || heard > 3.5f || self.Held is not { } held)
+        {
+            return sound;
+        }
+
+        return held.Split('_')[0] switch
+        {
+            "sword" or "spear" or "dagger" => "hit_blade",
+            "axe" => "hit_axe",
+            "pickaxe" => "hit_pick",
+            "bow" => "hit_bow",
+            "hoe" or "scythe" or "net" => "hit_crop",
+            _ => "hit_blunt",
+        };
+    }
+
+    // A blow landing near the player rattles the view and holds it a moment; one that falls on them rattles it harder.
+    private void Felt(SimEvent happened, PlayerState self)
+    {
+        float distance = MathF.Sqrt(((happened.X - self.X) * (happened.X - self.X)) + ((happened.Y - self.Y) * (happened.Y - self.Y)));
+
+        if (happened.Text == "damage" && distance < 4)
+        {
+            services.Sounds.Play("enemy_hurt", distance);
+            stop = 2;
+            world.Shake(1, 0.12f);
+        }
+        else if (happened.Text == "harm" && distance < 2.5f && happened.Value > 0)
+        {
+            stop = 3;
+            world.Shake(3, 0.3f);
+        }
+    }
+
+    private void Sense(GameState state, PlayerState self, MapState map, float seconds)
+    {
+        string area = state.AreaOf(self);
+        Weather weather = map.IsIndoors ? state.World.Weather : map.Falling(state.World.Weather, area);
+        (DayPhase, Season, Weather, Wind, string, string, bool) key = (state.Phase, state.World.Season, weather, state.World.Wind, map.Id, area, map.IsIndoors);
+
+        if (key != sounding)
+        {
+            sounding = key;
+            scene = new AmbienceScene(key.Item1, key.Item2, key.Item3, key.Item4, key.Item5, key.Item6, key.Item7);
+        }
+
+        services.Sounds.Ambient(scene, seconds);
+
+        if (cues.Watch(self, state.Minutes, seconds) is { } cue)
+        {
+            services.Sounds.Play(cue);
         }
     }
 
@@ -1280,6 +1360,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "bird_feeder" } => Feeder(state, self, cell),
             { Kind: ObjectKind.Placed, Item: "weathervane" or "whale_vane" } => "Read the vane",
             { Kind: ObjectKind.Placed, Item: "storm_bell" } => self.Held == "skystone" ? "Ring the bell" : "Listen to the sky",
+            { Kind: ObjectKind.Scenery, Item: "ferry_post" } => "Ferry",
+            { Kind: ObjectKind.Scenery, Item: "caravan_wagon" } => "Caravan",
             { Kind: ObjectKind.Scenery, Item: "lift_balloon" } => "Take the balloon down",
             { Kind: ObjectKind.Placed, Item: "bug_hotel" } => "Peek inside",
             { Kind: ObjectKind.Placed, Item: "easel" } => self.Act == PlayerAct.Painting ? "" : services.Catalog.Views.Any(view => view.Id == map.AreaAt(cell)) ? self.Inventory.CountOf("canvas") > 0 ? "Paint the view" : "Look at the easel (a blank canvas would let you paint)" : "Look at the easel",
@@ -1351,7 +1433,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         switch (happened.Kind)
         {
             case SimEventKind.Sound when here:
-                services.Sounds.Play(happened.Text, happened.Map.Length == 0 ? 0 : MathF.Sqrt(((happened.X - self.X) * (happened.X - self.X)) + ((happened.Y - self.Y) * (happened.Y - self.Y))));
+                float heard = happened.Map.Length == 0 ? 0 : MathF.Sqrt(((happened.X - self.X) * (happened.X - self.X)) + ((happened.Y - self.Y) * (happened.Y - self.Y)));
+                services.Sounds.Play(Flavored(happened.Text, heard, self), heard);
                 break;
             case SimEventKind.Chat:
                 hud.Toast(happened.Text, true);
@@ -1417,6 +1500,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenSite:
                 menu.Open(MenuPage.Site, happened.Text);
+                break;
+            case SimEventKind.OpenStop:
+                menu.Open(MenuPage.Stop, happened.Text);
                 break;
             case SimEventKind.Place:
                 menu.Close();

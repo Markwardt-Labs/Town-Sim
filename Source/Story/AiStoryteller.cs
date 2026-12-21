@@ -360,6 +360,15 @@ internal sealed class AiStoryteller(IPrompter prompter, IDirectorActions actions
             (input, cancellation) => Act(context => actions.Welcome(context, input.Villager), cancellation));
         yield return PromptTool.Create<TextInput, string>("announce", "Shows a short piece of news to the players.",
             (input, cancellation) => Act(context => actions.Announce(context, input.Text), cancellation));
+        yield return PromptTool.Create<BondInput, string>("nudge_bond",
+            "Changes what two residents are to one another a little: how is warm, cool, reconcile (for rivals or those at odds) or spark (close friends turning sweet). Needs both to live here; at most twice a day. Read the ties in the world description first.",
+            (input, cancellation) => Act(context => actions.NudgeTie(context, input.Villager, input.Other, input.How), cancellation));
+        yield return PromptTool.Create<TextInput, string>("seed_rumor",
+            "Starts a rumor from a fixed pool among the residents, who then pass it on as they spend the day together. Give the id \"list\" to see which could start now. At most twice a day.",
+            (input, cancellation) => Act(context => actions.SeedRumor(context, input.Text), cancellation));
+        yield return PromptTool.Create<BondInput, string>("open_quarrel",
+            "Has two residents who are rivals or at odds fall out over their written quarrel, for the players to hear out and settle. Only a few can be open at once; the 'how' is ignored.",
+            (input, cancellation) => Act(context => actions.OpenQuarrel(context, input.Villager, input.Other), cancellation));
         yield return PromptTool.Create<TextInput, string>("remember", "Writes a story note in the journal so later days can build on it. The day is added for you.",
             (input, cancellation) => Act(context => actions.Remember(context, input.Text), cancellation));
     }

@@ -96,10 +96,31 @@ internal interface IDirectorActions
     /// <param name="note">The note.</param>
     /// <returns>What happened.</returns>
     string Remember(ISimContext context, string note);
+
+    /// <summary>Warms or cools what two villagers are to one another, a couple of times a day at most.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">One villager.</param>
+    /// <param name="other">The other.</param>
+    /// <param name="how">"warm", "cool", "reconcile" or "spark".</param>
+    /// <returns>What happened.</returns>
+    string NudgeTie(ISimContext context, string villager, string other, string how);
+
+    /// <summary>Starts a rumor from the authored pool, a couple of times a day at most.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="topic">The rumor, or "list" for those that could start now.</param>
+    /// <returns>What happened.</returns>
+    string SeedRumor(ISimContext context, string topic);
+
+    /// <summary>Opens the authored quarrel of two villagers for the players to settle, while only a few are open.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="villager">One villager.</param>
+    /// <param name="other">The other.</param>
+    /// <returns>What happened.</returns>
+    string OpenQuarrel(ISimContext context, string villager, string other);
 }
 
 /// <inheritdoc />
-internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IFestivals festivals, IMerchant merchant, IProvisions provisions, ILanding landing, IHappenings happenings) : IDirectorActions
+internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IFestivals festivals, IMerchant merchant, IProvisions provisions, ILanding landing, IHappenings happenings, IBonds bonds) : IDirectorActions
 {
     private readonly int festivalRest = 14;
 
@@ -531,6 +552,18 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         state.Say(Trim(text, 70));
         return "Said.";
     }
+
+    /// <inheritdoc />
+    public string NudgeTie(ISimContext context, string villager, string other, string how)
+        => bonds.Nudge(context, villager.Trim(), other.Trim(), how);
+
+    /// <inheritdoc />
+    public string SeedRumor(ISimContext context, string topic)
+        => bonds.Rumor(context, topic);
+
+    /// <inheritdoc />
+    public string OpenQuarrel(ISimContext context, string villager, string other)
+        => bonds.Quarrel(context, villager.Trim(), other.Trim());
 
     /// <inheritdoc />
     public string Remember(ISimContext context, string note)

@@ -32,7 +32,7 @@ internal sealed class Volcano(ICombat combat) : IVolcano
 
         foreach (Cell cell in row.Where(cell => map.GroundAt(cell) == Ground.Lava))
         {
-            player.Burn(cost, context.State.Minutes);
+            player.Burn(cost);
             map.SetGround(cell, Ground.Basalt);
             context.Touch(map, cell);
             context.Effect("steam", map.Id, cell.X + 0.5f, cell.Y + 0.5f);

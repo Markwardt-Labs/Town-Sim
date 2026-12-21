@@ -117,8 +117,11 @@ internal sealed class BoatingTests(Node testScene) : TestClass(testScene)
     public void FishBiteSoonerFromTheBoat()
     {
         float Wait(bool boat)
+            => Enumerable.Range(1, 12).Average(seed => Cast(boat, seed));
+
+        float Cast(bool boat, int seed)
         {
-            TestGame other = new();
+            TestGame other = new(seed);
             PlayerState angler = other.Player;
             other.Clear(other.Farm, bank, 2);
             other.Stand(angler, bank);

@@ -1509,24 +1509,44 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         pixels ??= art.Sheet.GetImage();
         Vector2I region = (Vector2I)art.Region(TileAt(from)).Position;
         ShoreKind kind = Banked(liquid, cell);
-        using Image picture = Image.CreateEmpty(16, 16, false, Image.Format.Rgba8);
+        return Brushed(kind, cell, depths, region, water) is { } banked ? (liquid, banked) : null;
+    }
+
+    // Paints the pixels a bank reaches from the pixels of a tile's picture on the sheet, all at once rather than one call at a time.
+    private ImageTexture? Brushed(ShoreKind kind, Cell cell, ReadOnlySpan<float> depths, Vector2I region, int frame)
+    {
+        if (pixels!.GetFormat() != Image.Format.Rgba8)
+        {
+            pixels.Convert(Image.Format.Rgba8);
+        }
+
+        using Image tile = pixels.GetRegion(new Rect2I(region.X, region.Y, 16, 16));
+        byte[] source = tile.GetData();
+        byte[] painted = new byte[16 * 16 * 4];
         bool any = false;
 
         for (int y = 0; y < 16; y++)
         {
             for (int x = 0; x < 16; x++)
             {
-                float depth = depths[(y * 16) + x];
+                int at = ((y * 16) + x) * 4;
 
-                if (depth >= 0)
+                if (depths[(y * 16) + x] < 0)
                 {
-                    picture.SetPixel(x, y, shoreline.Paint(kind, depth, new Vector2I((cell.X * 16) + x, (cell.Y * 16) + y), water, pixels.GetPixel(region.X + x, region.Y + y)));
-                    any = true;
+                    continue;
                 }
+
+                Color under = new((float)(source[at] / 255.0), (float)(source[at + 1] / 255.0), (float)(source[at + 2] / 255.0), (float)(source[at + 3] / 255.0));
+                Color color = shoreline.Paint(kind, depths[(y * 16) + x], new Vector2I((cell.X * 16) + x, (cell.Y * 16) + y), frame, under);
+                painted[at] = (byte)Math.Clamp(color.R * 255.0, 0, 255);
+                painted[at + 1] = (byte)Math.Clamp(color.G * 255.0, 0, 255);
+                painted[at + 2] = (byte)Math.Clamp(color.B * 255.0, 0, 255);
+                painted[at + 3] = (byte)Math.Clamp(color.A * 255.0, 0, 255);
+                any = true;
             }
         }
 
-        return any ? (liquid, ImageTexture.CreateFromImage(picture)) : null;
+        return any ? ImageTexture.CreateFromImage(Image.CreateFromData(16, 16, false, Image.Format.Rgba8, painted)) : null;
     }
 
     // The nearest tile of a liquid, the tile itself first, whose picture the water laid on a tile is cut from.
@@ -1645,24 +1665,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         pixels ??= art.Sheet.GetImage();
         Vector2I region = (Vector2I)art.Region(ice ? Glaze(cell) : "tuff_wet" + (Speck(cell) % 2)).Position;
         ShoreKind kind = ice ? ShoreKind.Floe : ShoreKind.Thaw;
-        using Image picture = Image.CreateEmpty(16, 16, false, Image.Format.Rgba8);
-        bool any = false;
-
-        for (int y = 0; y < 16; y++)
-        {
-            for (int x = 0; x < 16; x++)
-            {
-                float depth = depths[(y * 16) + x];
-
-                if (depth >= 0)
-                {
-                    picture.SetPixel(x, y, shoreline.Paint(kind, depth, new Vector2I((cell.X * 16) + x, (cell.Y * 16) + y), 0, pixels.GetPixel(region.X + x, region.Y + y)));
-                    any = true;
-                }
-            }
-        }
-
-        return any ? ImageTexture.CreateFromImage(picture) : null;
+        return Brushed(kind, cell, depths, region, 0);
     }
 
     // The holes cut in the ice lie within its sheet.

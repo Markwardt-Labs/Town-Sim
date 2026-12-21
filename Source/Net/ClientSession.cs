@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>The session of a player who joined: a copy of the game kept up to date by the host.</summary>
-internal sealed class ClientSession(ITransport transport, IWire wire, IMovement movement, string? name, string key, Appearance? look = null, string password = "") : IGameSession
+internal sealed class ClientSession(ITransport transport, IWire wire, IMovement movement, string? name, string key, Attires? look = null, string password = "") : IGameSession
 {
     private (float X, float Y) heading;
     private bool sprint;
@@ -117,7 +117,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         return ValueTask.CompletedTask;
     }
 
-    private void Greet(string? called, Appearance? appearance)
+    private void Greet(string? called, Attires? appearance)
         => transport.Send(1, wire.Pack(new NetMessage { Version = HostSession.Version, Password = password, Name = called, Key = key, Look = appearance }));
 
     private void Predict(float seconds)
@@ -250,6 +250,11 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         if (message.World is { } world)
         {
             State.World = world;
+        }
+
+        if (message.Folk is { } folk)
+        {
+            State.Folk = folk;
         }
 
         if (message.Player is { } player)

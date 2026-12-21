@@ -93,18 +93,18 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
         game.Stand(player, field);
 
         game.Send(player, CommandKind.Emote, number: 0);
-        player.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
+        player.ActiveBuffs().ShouldBeEmpty();
         game.Send(Other, CommandKind.Emote, number: 0);
 
-        player.Potency(BuffKind.Vigor, game.State.Minutes).ShouldBe(1);
-        Other.Potency(BuffKind.Vigor, game.State.Minutes).ShouldBe(1);
+        player.Potency(BuffKind.Vigor).ShouldBe(1);
+        Other.Potency(BuffKind.Vigor).ShouldBe(1);
         game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "high_five");
 
         player.Buffs.Clear();
         game.Run(2);
         game.Send(player, CommandKind.Emote, number: 0);
         game.Send(Other, CommandKind.Emote, number: 0);
-        player.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
+        player.ActiveBuffs().ShouldBeEmpty();
     }
 
     /// <summary>A wave met from across the field, or long after, is only a wave.</summary>
@@ -116,12 +116,12 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
 
         game.Send(player, CommandKind.Emote, number: 0);
         game.Send(Other, CommandKind.Emote, number: 0);
-        player.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
+        player.ActiveBuffs().ShouldBeEmpty();
 
         game.Run(4);
         game.Stand(Other, new Cell(field.X + 1, field.Y));
         game.Send(Other, CommandKind.Emote, number: 0);
-        player.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
+        player.ActiveBuffs().ShouldBeEmpty();
     }
 
     /// <summary>A scarecrow can be lent a hat, which is taken back by hand or left behind when the scarecrow is picked up.</summary>

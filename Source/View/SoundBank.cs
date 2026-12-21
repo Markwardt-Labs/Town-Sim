@@ -6,6 +6,20 @@ internal interface ISoundBank
     /// <summary>Gets or sets a value indicating whether effects are silenced.</summary>
     bool Muted { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the sounds of the place, the hour and the weather play.</summary>
+    bool Ambience { get; set; }
+
+    /// <summary>Plays the step of someone walking.</summary>
+    /// <param name="ground">What was stepped on.</param>
+    /// <param name="distance">The tiles between the listener and the step.</param>
+    /// <param name="own">Whether the listener took it.</param>
+    void Footstep(Ground ground, float distance, bool own);
+
+    /// <summary>Lets the sounds behind everything follow where the listener is.</summary>
+    /// <param name="scene">Where, when and in what weather, or null for none.</param>
+    /// <param name="delta">The seconds passed.</param>
+    void Ambient(AmbienceScene? scene, float delta);
+
     /// <summary>Starts playing through players added under a node.</summary>
     /// <param name="parent">The node, which lives as long as the sound should.</param>
     void Attach(Node parent);
@@ -27,6 +41,8 @@ internal interface ISoundBank
 /// <inheritdoc />
 internal sealed class SoundBank : ISoundBank
 {
+    private readonly ISoundScape scape = new SoundScape(new SoundSets(), new SoundSynth());
+    private readonly ISoundSynth synth = new SoundSynth();
     private readonly float nearby = 8;
     private readonly float earshot = 24;
     private readonly Dictionary<string, AudioStreamWav> effects = [];
@@ -37,7 +53,30 @@ internal sealed class SoundBank : ISoundBank
     private int next;
 
     /// <inheritdoc />
-    public bool Muted { get; set; }
+    public bool Muted
+    {
+        get;
+        set
+        {
+            field = value;
+            scape.Muted = value;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Ambience
+    {
+        get => scape.Ambience;
+        set => scape.Ambience = value;
+    }
+
+    /// <inheritdoc />
+    public void Footstep(Ground ground, float distance, bool own)
+        => scape.Footstep(ground, distance, own);
+
+    /// <inheritdoc />
+    public void Ambient(AmbienceScene? scene, float delta)
+        => scape.Ambient(scene, delta);
 
     /// <inheritdoc />
     public void Attach(Node parent)
@@ -54,6 +93,7 @@ internal sealed class SoundBank : ISoundBank
 
         music = new AudioStreamPlayer { VolumeDb = -18 };
         parent.AddChild(music);
+        scape.Attach(parent);
     }
 
     /// <inheritdoc />
@@ -125,6 +165,7 @@ internal sealed class SoundBank : ISoundBank
             };
             effects[name] = sound = name.StartsWith("song_", StringComparison.Ordinal) ? Jingle(name)
                 : name.StartsWith("tune_", StringComparison.Ordinal) ? Recite(name)
+                : synth.Cue(name) is { } cue ? cue
                 : name == "gobble" ? Gobble()
                 : name == "giggle" ? Giggle()
                 : name == "ratchet" ? Ratchet()
@@ -133,7 +174,17 @@ internal sealed class SoundBank : ISoundBank
                 : Synthesize(shape.From, shape.To, shape.Seconds, shape.Noise, name.Length);
         }
 
-        int voice = Enumerable.Range(0, players.Count).Select(offset => (next + offset) % players.Count).FirstOrDefault(index => !players[index].Playing, next);
+        int voice = next;
+
+        for (int offset = 0; offset < players.Count; offset++)
+        {
+            if (!players[(next + offset) % players.Count].Playing)
+            {
+                voice = (next + offset) % players.Count;
+                break;
+            }
+        }
+
         players[voice].Stream = sound;
         players[voice].VolumeDb = -8 - (Math.Max(0, distance - nearby) / (earshot - nearby) * 16);
         players[voice].Play();

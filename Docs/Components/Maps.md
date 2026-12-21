@@ -84,6 +84,14 @@ The arena is a walled yard of sand entered through a gate building at the east e
 
 The tavern's supper has an indoor map of its own with fixed tables, entered by the tavern door only while a service runs (the door opens the shop otherwise). Nothing can be placed or swung there, so a seat is never built over.
 
+## The far stops
+
+The Reed Delta (`delta`) and the Northern Fjord (`fjord`) are separate single-area maps, made from the world seed on the first ferry ride to them and kept in `GameState.Maps`, like Skyholm. Each has a pier landing with its ferry post, scenery places, forage, a stall and a keeper, and its beasts are set out afresh each morning. They are reached only by ferry, so no area stitching or growing applies to them.
+
+## Seasonal ground
+
+Some ground changes with the season, on the host, tile by tile, marking each change: the river's shortest crossing and the marsh ford turn between water, ice and mud (found once from the map itself, a run of water with banks at both ends, so it needs no authored coordinates), and winter snow drops breakable drifts on the highlands road. Everyone standing on a tile that closes is set on the nearest open one, and drifts can always be broken with a pick, so no season traps a player. These use the ordinary grounds (`Ice`, `Mud`, `Water`) and objects, so they draw and sync like any other change.
+
 ## Obstacles
 
 Each gated way (out of the settlement, from the river to the coast, from the coast to the dunes and to the isle, from the forest to the highlands and the marsh, from the highlands up to Frostpeak, from the isle up the volcano from the coast up to Gannet Head and from the highlands east to the Steaming Hollow) is two warp tiles with two obstacle objects in front, the border or the sea making them the only way through. The dunes' cacti block, so their buried road, bare of everything, keeps the way to the caravan stall and the far chest open on every seed; the isle's winding sand tracks do the same from its landing to every shore, and Frostpeak's trodden tracks to its lake, spring and chest. One of the pair draws the picture. Clearing removes both, and mending the sailboat also leaves it moored beside the jetty.

@@ -31,6 +31,7 @@ internal sealed class Palette
                 ClothSource.Pale => Rgba.Mix(first, Rgba.Parse("f4efe0"), 0.6f),
                 ClothSource.Leather => Rgba.Parse("7a4a2a"),
                 ClothSource.Cream => Rgba.Parse("f4efe0"),
+                ClothSource.Steel => Rgba.Parse("8e98aa"),
                 _ => Rgba.Parse("3a3440"),
             };
 

@@ -659,7 +659,11 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
     {
         foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Arrived && villager.ArrivalDay < context.State.World.Day))
         {
-            if (villager.Mood == "delighted" && Thanks(context, villager.Id) is { } gift)
+            if (villager.Mood == "delighted" && Cooked(context, villager.Id) is { } plate)
+            {
+                context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = context.Catalog.Villager(villager.Id)!.Name, Text = "Thank you for the lovely meal. I cooked too much of this and thought of you.", Gift = plate, Day = context.State.World.Day });
+            }
+            else if (villager.Mood == "delighted" && Thanks(context, villager.Id) is { } gift)
             {
                 context.State.World.Letters.Add(new Letter { Id = context.State.World.NextId++, From = context.Catalog.Villager(villager.Id)!.Name, Text = "Thank you for the lovely meal. I came across this and thought of you.", Gift = gift, Day = context.State.World.Day });
             }
@@ -1632,6 +1636,12 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
     }
 
     // Something small they love and could have found along the way, never a thing of great worth.
+    // One day in five a neighbor who teaches dishes sends the finest of them they teach, none above the second strength: the third is for a cook's own hands.
+    private string? Cooked(ISimContext context, string villager)
+        => (context.State.World.Day + villager.Sum(letter => letter)) % 5 == 0
+            ? context.Catalog.Recipes.Where(recipe => recipe.Teacher == villager && recipe.Taught(context.State) && context.Catalog.Items[recipe.Output] is { Kind: ItemKind.Food, Tier: > 0 and <= 2 }).OrderByDescending(recipe => context.Catalog.Items[recipe.Output].Tier).ThenBy(recipe => recipe.Output, StringComparer.Ordinal).Select(recipe => recipe.Output).FirstOrDefault()
+            : null;
+
     private string? Thanks(ISimContext context, string villager)
     {
         List<string> finds = [.. context.Catalog.Villager(villager)!.Loved.Where(id => context.Catalog.Items.TryGetValue(id, out ItemInfo? item) && item.Kind is ItemKind.Forage or ItemKind.Produce && item.Price <= 200).Order()];

@@ -16,7 +16,7 @@ internal sealed class TestGame
         Context = new SimContext(state, Services.Catalog, new Random(seed));
         Services.Villagers.Plan(Context);
         Simulation = new Simulation(Context, Services.Movement, Services.Actions, Services.Combat, Services.Fishing, Services.Settlement,
-            Services.Social, Services.Economy, Services.Villagers, Services.Days, Services.Ranch, Services.Museum, Services.Festivals, Services.Bombs, Services.Achievements, Services.Pets, Services.Critters, Services.Archery, Services.Shrine, Services.Skills, Services.Errands, Services.Sewing, Services.Expeditions, Services.Waystones, Services.Neighbors, Services.Sunpetals, Services.Sky, Services.Companions, Services.Stand, Services.Songs, Services.Keepsakes, Services.Dash, Services.Displays, Services.Alchemy, Services.Hutch, Services.Arena, Services.Supper, Services.Birds, Services.Weaving, Services.Bathhouse, Services.Seating, Services.Shoals, Services.Recital, Services.Roasting, Services.Tabletop, Services.Boating, Services.Wonders, Services.Easels, Services.HideAndSeek, Services.Post, Services.Pastimes, Services.Inventions, Services.Skyward, Services.Motors, Services.Balloons, Services.Islands, Services.Exposure, Services.Fleet, Services.Residents);
+            Services.Social, Services.Economy, Services.Villagers, Services.Days, Services.Ranch, Services.Museum, Services.Festivals, Services.Bombs, Services.Achievements, Services.Pets, Services.Critters, Services.Archery, Services.Shrine, Services.Skills, Services.Errands, Services.Sewing, Services.Expeditions, Services.Waystones, Services.Neighbors, Services.Sunpetals, Services.Sky, Services.Companions, Services.Stand, Services.Songs, Services.Keepsakes, Services.Dash, Services.Displays, Services.Alchemy, Services.Hutch, Services.Arena, Services.Supper, Services.Birds, Services.Weaving, Services.Bathhouse, Services.Seating, Services.Shoals, Services.Recital, Services.Roasting, Services.Tabletop, Services.Boating, Services.Wonders, Services.Easels, Services.HideAndSeek, Services.Post, Services.Pastimes, Services.Inventions, Services.Skyward, Services.Motors, Services.Balloons, Services.Islands, Services.Exposure, Services.Fleet, Services.Residents, Services.Timetable, Services.Bonds, Services.Coop, Services.Travel, Services.Passages);
 
         foreach (string name in players.Length == 0 ? ["Ada"] : players)
         {
@@ -230,6 +230,7 @@ internal sealed class TestGame
             CommandKind.Donate => "cassius",
             CommandKind.Supper => "juniper",
             CommandKind.Expedition => "samira",
+            CommandKind.Crew => "board",
             CommandKind.Errand => text,
             CommandKind.ReadMail => "pell",
             CommandKind.Steer or CommandKind.Ascend => "airship",

@@ -166,7 +166,7 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
         if (player.RingDay != day)
         {
             player.RingDay = day;
-            player.Feed(BuffKind.Vigor, 1, context.State.Phase.Ends, context.State.Minutes);
+            player.Feed(BuffKind.Vigor, 1);
             context.State.World.Count("rings");
             context.Toast(player.Id, $"The ring hums along with your dance. You feel light, and find {Favor(context, player)} at your feet.");
             Delight(context, player);

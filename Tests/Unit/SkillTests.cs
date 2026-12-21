@@ -87,7 +87,7 @@ internal sealed class SkillTests(Node testScene) : TestClass(testScene)
         player.Practice[SkillKind.Combat] = 300;
         Blow().ShouldBe(11);
 
-        player.Feed(BuffKind.Might, 1, game.State.Minutes + 60, 0);
+        player.Feed(BuffKind.Might, 1);
         Blow().ShouldBe(17);
     }
 
@@ -161,7 +161,7 @@ internal sealed class SkillTests(Node testScene) : TestClass(testScene)
     {
         TestGame other = new();
         other.Player.Practice[SkillKind.Fishing] = practice;
-        other.Player.Feed(buff, 1, 1000, 0);
+        other.Player.Feed(buff, 1);
         other.Stand(other.Player, TestAt.Of("settlement", 35, 41));
         other.Player.Activity = PlayerActivity.Casting;
         other.Player.ActivitySeconds = 0.01f;

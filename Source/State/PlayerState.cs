@@ -3,7 +3,9 @@ namespace Markwardt.TownSim;
 /// <summary>One player's character, which is kept with the save also while they are away.</summary>
 internal sealed class PlayerState : IPlaced
 {
-    private Appearance? appearance;
+    private Attires? attires;
+    private Appearance? shown;
+    private (Attires Attires, AttireKind Worn, bool Helmet) shownFor;
 
     /// <summary>Gets or sets the identifier, which is the lower-case name.</summary>
     public string Id { get; set; } = "";
@@ -14,16 +16,57 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets which of the eight looks of earlier versions was worn; only read to dress a character from an old save.</summary>
     public int Look { get; set; }
 
-    /// <summary>Gets or sets how the character looks.</summary>
-    public Appearance Appearance
+    /// <summary>Gets or sets the three attires of the character, which share everything but the outfit, hairstyle and helmet.</summary>
+    public Attires Attires
     {
-        get => appearance ?? Appearances.Plain;
-        set => appearance = value;
+        get => attires ?? Attires.Dressed(Appearances.Plain);
+        set => attires = value;
     }
 
-    /// <summary>Gets a value indicating whether the character has an appearance of their own, which a save from before them lacks.</summary>
+    /// <summary>Gets or sets the attire being worn, which the host sets every step: the combat attire when chosen or when fighting, otherwise warm or cold by the weather where they are.</summary>
+    public AttireKind Worn { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the player has chosen to wear the combat attire, which they may only change out of a fight.</summary>
+    public bool Armed { get; set; }
+
+    /// <summary>Gets or sets the seconds left before a fight is over: it is topped up while an enemy is near or a blow is taken, and the combat attire is locked on until it runs out.</summary>
+    public float FightSeconds { get; set; }
+
+    /// <summary>Gets a value indicating whether they are in a fight.</summary>
     [JsonIgnore]
-    public bool Dressed => appearance is not null;
+    public bool Fighting => FightSeconds > 0;
+
+    /// <summary>Gets a value indicating whether the helmet of the combat attire is on: worn always in that mode, otherwise only in a fight.</summary>
+    [JsonIgnore]
+    public bool HelmetOn => Worn == AttireKind.Combat && (Attires.Mode == HelmetMode.Always || Fighting);
+
+    /// <summary>Gets or sets how the character looks now, which is the attire they wear. Setting it dresses all three attires from that look, which is worn as the warm one.</summary>
+    [JsonIgnore]
+    public Appearance Appearance
+    {
+        get
+        {
+            (Attires, AttireKind, bool) key = (Attires, Worn, HelmetOn);
+
+            if (shown is null || !ReferenceEquals(shownFor.Attires, key.Item1) || shownFor.Worn != key.Item2 || shownFor.Helmet != key.Item3)
+            {
+                shown = Attires.Worn(Worn, HelmetOn);
+                shownFor = key;
+            }
+
+            return shown;
+        }
+
+        set
+        {
+            Attires = Attires.Dressed(value);
+            Worn = AttireKind.Warm;
+        }
+    }
+
+    /// <summary>Gets a value indicating whether the character has attires of their own, which a save from before them lacks.</summary>
+    [JsonIgnore]
+    public bool Dressed => attires is not null;
 
     /// <summary>Gets or sets the parts of the look that randomizing in the wardrobe leaves as they are, which belong to this character in this game.</summary>
     public AppearancePart Locks { get; set; }
@@ -176,8 +219,14 @@ internal sealed class PlayerState : IPlaced
     /// <summary>Gets or sets the practice gained in each skill.</summary>
     public Dictionary<SkillKind, int> Practice { get; set; } = [];
 
-    /// <summary>Gets or sets the effects of good meals at work, by kind.</summary>
+    /// <summary>Gets or sets the effects at work until the day turns, by kind: the last buffed meal's own, with any boost added.</summary>
     public Dictionary<BuffKind, ActiveBuff> Buffs { get; set; } = [];
+
+    /// <summary>Gets or sets the item of the buffed meal that set the day's effects, or empty when none did.</summary>
+    public string Meal { get; set; } = "";
+
+    /// <summary>Gets or sets a value indicating whether a meal that would not be a better one is left uneaten while one is at work.</summary>
+    public bool KeepMeal { get; set; }
 
     /// <summary>Gets or sets the effect of the last brew drunk.</summary>
     public BrewKind Brew { get; set; }
@@ -200,6 +249,19 @@ internal sealed class PlayerState : IPlaced
     /// <returns>The effect.</returns>
     public BrewKind ActiveBrew(float minutes)
         => minutes < BrewUntil ? Brew : BrewKind.None;
+
+    /// <summary>Gets or sets the role taken in the crew, or empty for none; it stays with the character while the player is away.</summary>
+    public string Role { get; set; } = "";
+
+    /// <summary>Gets or sets the day the role was last chosen, so that it is changed once a day at most.</summary>
+    public int RoleDay { get; set; }
+
+    /// <summary>Gets or sets the stop of a ferry or caravan this player waits at to be taken along, or empty.</summary>
+    public string Boarding { get; set; } = "";
+
+    /// <summary>Gets the strength of the wards a guardian nearby lends, by effect, which is worked out afresh and not kept.</summary>
+    [JsonIgnore]
+    public Dictionary<BuffKind, int> Lent { get; } = [];
 
     /// <summary>Gets or sets the hash of the secret of the machine that plays this character, or null if unclaimed.</summary>
     public string? Key { get; set; }
@@ -485,40 +547,31 @@ internal sealed class PlayerState : IPlaced
         return (Practice.GetValueOrDefault(skill) - from) / (float)(steps[level] - from);
     }
 
-    /// <summary>Gets how strongly an effect of a meal is at work.</summary>
+    /// <summary>Gets how strongly an effect is at work for the day.</summary>
     /// <param name="kind">The effect.</param>
-    /// <param name="minutes">The minute of the day.</param>
     /// <returns>From 1 to 3, or 0 when it is not at work.</returns>
-    public int Potency(BuffKind kind, float minutes)
-        => Buffs.TryGetValue(kind, out ActiveBuff? found) && minutes < found.Until ? found.Potency : 0;
+    public int Potency(BuffKind kind)
+        => Math.Max(Buffs.TryGetValue(kind, out ActiveBuff? found) ? found.Potency : 0, Lent.GetValueOrDefault(kind));
 
-    /// <summary>Puts an effect to work: one already at work keeps the greater strength and the later end.</summary>
+    /// <summary>Puts an effect to work for the rest of the day: one already at work keeps the greater strength.</summary>
     /// <param name="kind">The effect.</param>
     /// <param name="potency">How strong it is, from 1 to 3.</param>
-    /// <param name="until">The minute of the day it ends.</param>
-    /// <param name="minutes">The minute of the day now.</param>
-    public void Feed(BuffKind kind, int potency, float until, float minutes)
-        => Buffs[kind] = Buffs.TryGetValue(kind, out ActiveBuff? found) && minutes < found.Until
-            ? new ActiveBuff { Potency = Math.Max(found.Potency, potency), Until = MathF.Max(found.Until, until) }
-            : new ActiveBuff { Potency = potency, Until = until };
-
-    /// <summary>Gets the minute of the day an effect ends.</summary>
-    /// <param name="kind">The effect.</param>
-    /// <returns>The minute, or 0 when it never worked.</returns>
-    public float BuffEnds(BuffKind kind)
-        => Buffs.TryGetValue(kind, out ActiveBuff? found) ? found.Until : 0;
+    public void Feed(BuffKind kind, int potency)
+        => Buffs[kind] = new ActiveBuff { Potency = Math.Max(Buffs.TryGetValue(kind, out ActiveBuff? own) ? own.Potency : 0, potency) };
 
     /// <summary>Gets the effects at work.</summary>
-    /// <param name="minutes">The minute of the day.</param>
-    /// <returns>Each kind with its strength.</returns>
-    public IEnumerable<(BuffKind Kind, ActiveBuff Buff)> ActiveBuffs(float minutes)
-        => Buffs.Where(pair => minutes < pair.Value.Until).Select(pair => (pair.Key, pair.Value));
+    /// <returns>Each kind with its strength, in the order they were set.</returns>
+    public IEnumerable<(BuffKind Kind, ActiveBuff Buff)> ActiveBuffs()
+        => Buffs.Select(pair => (pair.Key, pair.Value));
+
+    /// <summary>Gets the strength of the strongest effect at work, which is the tier of the day's meal.</summary>
+    [JsonIgnore]
+    public int MealTier => Buffs.Count == 0 ? 0 : Buffs.Values.Max(buff => buff.Potency);
 
     /// <summary>Empties the stomach by an amount, less so for a hearty eater.</summary>
     /// <param name="amount">What the work or the time costs.</param>
-    /// <param name="minutes">The minute of the day.</param>
-    public void Burn(int amount, float minutes)
-        => Fullness = Math.Max(0, Fullness - (amount * (100 - new[] { 0, 25, 40, 55 }[Potency(BuffKind.Hearty, minutes)]) / 100));
+    public void Burn(int amount)
+        => Fullness = Math.Max(0, Fullness - (amount * (100 - new[] { 0, 25, 40, 55 }[Potency(BuffKind.Hearty)]) / 100));
 
     /// <summary>Fills the stomach by an amount, up to the most it holds.</summary>
     /// <param name="amount">What is eaten.</param>
@@ -526,28 +579,24 @@ internal sealed class PlayerState : IPlaced
         => Fullness = Math.Min(MaxFullness, Fullness + amount);
 
     /// <summary>Gets how much less every hurt is, in hundredths, for a meal's guard.</summary>
-    /// <param name="minutes">The minute of the day.</param>
     /// <returns>The share turned aside.</returns>
-    public int Warding(float minutes)
-        => new[] { 0, 10, 18, 25 }[Potency(BuffKind.Guard, minutes)];
+    public int Warding()
+        => new[] { 0, 10, 18, 25 }[Potency(BuffKind.Guard)];
 
     /// <summary>Gets how much harder a meal's might makes the sword hit.</summary>
-    /// <param name="minutes">The minute of the day.</param>
     /// <returns>The strength added, a quarter more for each strength past the first.</returns>
-    public int Might(float minutes)
-        => Potency(BuffKind.Might, minutes) is > 0 and int strong ? 6 + (6 * (strong - 1) / 4) : 0;
+    public int Might()
+        => Potency(BuffKind.Might) is > 0 and int strong ? 6 + (6 * (strong - 1) / 4) : 0;
 
     /// <summary>Gets how much more a meal's eye for ore gets out of a seam and a swing.</summary>
-    /// <param name="minutes">The minute of the day.</param>
     /// <returns>The extra, two at the strongest.</returns>
-    public int Keenness(float minutes)
-        => Math.Min(Potency(BuffKind.Miner, minutes), 2);
+    public int Keenness()
+        => Math.Min(Potency(BuffKind.Miner), 2);
 
     /// <summary>Gets how much more often a meal's fortune turns up what is rare, in percent.</summary>
-    /// <param name="minutes">The minute of the day.</param>
     /// <returns>The extra chance, small.</returns>
-    public int Luck(float minutes)
-        => Potency(BuffKind.Fortune, minutes) * 2;
+    public int Luck()
+        => Potency(BuffKind.Fortune) * 2;
 
     /// <summary>Gets a blow's strength once hunger has had its say.</summary>
     /// <param name="power">The strength.</param>
@@ -562,10 +611,9 @@ internal sealed class PlayerState : IPlaced
         => MathF.Max(1f, Pace(minutes) - (Mounted || Afloat ? 0 : Hunger.Drag * (Perks.Contains("leanwalker") ? 0.5f : 1f)));
 
     /// <summary>Gets how fast a meal's speed makes them go.</summary>
-    /// <param name="minutes">The minute of the day.</param>
     /// <returns>Tiles a second more, up a quarter of that for each strength past the first.</returns>
-    public float Haste(float minutes)
-        => Potency(BuffKind.Speed, minutes) is > 0 and int swift ? 1.5f * (1 + (0.25f * (swift - 1))) : 0;
+    public float Haste()
+        => Potency(BuffKind.Speed) is > 0 and int swift ? 1.5f * (1 + (0.25f * (swift - 1))) : 0;
 
     /// <summary>Gets the coat or paint this farmer has on a ride.</summary>
     /// <param name="ride">"horse" or a vehicle.</param>
@@ -594,7 +642,7 @@ internal sealed class PlayerState : IPlaced
 
     private float Pace(float minutes)
         // Water drags at every step, which flippers more than make up for, and a pearl ring or gillwater makes up for in part.
-        => Afloat ? (4.2f + Stride) : (Mounted ? Driving switch { "velocipede" => 11f, "tractor" => 5f, "strider" => 4.5f, "gyrocopter" => 10f, _ => 8f } : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "leviathan_ring" ? 5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : MathF.Max(minutes < StrideUntil ? 1.5f : 0, Haste(minutes))) + Hurry + (Ring == "emerald_ring" ? 0.8f : 0) + Stride + (Mellow(minutes) ? 0.6f : 0)
+        => Afloat ? (4.2f + Stride) : (Mounted ? Driving switch { "velocipede" => 11f, "tractor" => 5f, "strider" => 4.5f, "gyrocopter" => 10f, _ => 8f } : Map == "reef" ? Boots == "flippers" ? 5.5f : Ring == "leviathan_ring" ? 5f : Ring == "pearl_ring" || ActiveBrew(minutes) == BrewKind.Gills ? 4.6f : 4f : 5f) + (ActiveBrew(minutes) == BrewKind.Quicksilver ? 2.3f : MathF.Max(minutes < StrideUntil ? 1.5f : 0, Haste())) + Hurry + (Ring == "emerald_ring" ? 0.8f : 0) + Stride + (Mellow(minutes) ? 0.6f : 0)
             + Boots switch { "springheel_boots" => 0.7f, "wyrmscale_boots" => 0.5f, "linen_boots" => 0.6f, "fur_boots" => 0.4f, "salamander_boots" => 0.5f, "gel_boots" => 0.6f, "sea_boots" => 0.5f, "piston_boots" => 0.8f, "hoarfang_boots" => 0.7f, _ => 0f };
 
     private int[] Steps()
@@ -611,7 +659,13 @@ internal static class PlayerStateExtensions
         /// <returns>False when they are full and it would do nothing else for them.</returns>
         public bool Wants(ItemInfo food)
             // A brew that only works its effect is worth drinking on a full stomach.
-            => food.Buffs.Count > 0 || (food.Kind == ItemKind.Brew && food.Fill <= 0) || player.Fullness < player.MaxFullness || player.Health < player.MaxHealth;
+            => !player.Keeps(food) && (food.Buffs.Count > 0 || (food.Kind == ItemKind.Brew && food.Fill <= 0) || player.Fullness < player.MaxFullness || player.Health < player.MaxHealth);
+
+        /// <summary>Tells whether eating something would lose a farmer who keeps better meals the day's effects for one that is no better.</summary>
+        /// <param name="food">What it is.</param>
+        /// <returns>True when the food gives effects, the farmer keeps meals and the effects at work are as strong as the food's best.</returns>
+        public bool Keeps(ItemInfo food)
+            => player.KeepMeal && food.Tier > 0 && food.Tier <= player.MealTier;
 
         /// <summary>Gets a value indicating whether the pack is of the right size and what is held is a slot of its hotbar.</summary>
         public bool IsWhole => player.Inventory.Count == 36 && player.Selected is >= 0 and < 12;

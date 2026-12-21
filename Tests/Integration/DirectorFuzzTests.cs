@@ -195,6 +195,11 @@ internal sealed class DirectorFuzzTests(Node testScene) : TestClass(testScene)
             return Any(["null", "[]", "7", "\"text\"", "{}", "true"]);
         }
 
+        if (tool == "seed_rumor" && random.Next(3) > 0)
+        {
+            return "{\"text\":" + JsonSerializer.Serialize(Any<string>(["list", .. game.Services.Catalog.Folk.Gossip.Select(info => info.Id)])) + "}";
+        }
+
         string[] names = tool switch
         {
             "set_schedule" => ["villager", "entries"],
@@ -204,6 +209,7 @@ internal sealed class DirectorFuzzTests(Node testScene) : TestClass(testScene)
             "start_happening" => ["id"],
             "start_festival" => ["name", "invitation"],
             "set_forecast" => ["weather"],
+            "nudge_bond" or "open_quarrel" => ["villager", "other", "how"],
             _ => ["text"],
         };
         List<string> members = [];
@@ -233,7 +239,8 @@ internal sealed class DirectorFuzzTests(Node testScene) : TestClass(testScene)
         ICatalog catalog = game.Services.Catalog;
         string? fitting = random.Next(4) == 0 ? null : name switch
         {
-            "villager" => Any<string>([.. catalog.Villagers.Select(villager => villager.Id)]),
+            "villager" or "other" => Any<string>([.. catalog.Villagers.Select(villager => villager.Id)]),
+            "how" => Any(["warm", "cool", "reconcile", "spark"]),
             "gift" => Any<string>([.. catalog.Items.Keys]),
             "kind" => Any(["monsters", "treasure", "forage", "meteor"]),
             "map" => Any<string>([.. game.State.Maps.Keys]),

@@ -224,7 +224,7 @@ internal sealed class Alchemy : IAlchemy
         }
 
         player.Brew = drunk.Effect;
-        player.BrewUntil = context.Accompanied(player, CompanionKnack.Distill) ? 1560 : phase.BoostEnds;
+        player.BrewUntil = context.Accompanied(player, CompanionKnack.Distill) || player.Role == "brewer" ? 1560 : phase.BoostEnds;
         player.BrewSip = (int)now;
 
         // Nothing but sleep follows the evening, so the cordial's dose is given then and there.

@@ -234,7 +234,7 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         screen._Process(0.05);
         await TestScene.Frames();
 
-        ShadowLayer layer = screen.All<ShadowLayer>().Single();
+        ShadowLayer layer = screen.All<ShadowLayer>().Single(found => found.Name != "HinterShadows");
         int casters = game.Farm.Objects.Values.Count(found => found.Kind is ObjectKind.Tree or ObjectKind.Bush) + game.Farm.Buildings.Count;
         layer.Count.ShouldBeGreaterThan(0);
         layer.Count.ShouldBeLessThan(casters, "a large map lays only the standing things near the view");

@@ -94,6 +94,6 @@ internal sealed class Secrets(ILanding landing) : ISecrets
         => (secret.Seasons.Count == 0 || secret.Seasons.Contains(context.State.World.Season))
             && (secret.Hours.Count == 0 || secret.Hours.Any(window => window.Holds(context.State.Minutes)))
             && (secret.Weathers.Count == 0 || secret.Weathers.Contains(context.State.World.Weather))
-            && (secret.Ward == BuffKind.None || player.Potency(secret.Ward, context.State.Minutes) > 0)
+            && (secret.Ward == BuffKind.None || player.Potency(secret.Ward) > 0)
             && (secret.Gives is null || player.Held == secret.Gives);
 }

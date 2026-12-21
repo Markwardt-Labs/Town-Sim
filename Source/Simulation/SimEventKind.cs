@@ -98,4 +98,7 @@ internal enum SimEventKind
 
     /// <summary>A small notice at the top of the screen of what the player has just learned, named by Text.</summary>
     Learned,
+
+    /// <summary>Open the page of a ferry or caravan stop.</summary>
+    OpenStop,
 }

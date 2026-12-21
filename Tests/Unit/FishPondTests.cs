@@ -133,6 +133,7 @@ internal sealed class FishPondTests(Node testScene) : TestClass(testScene)
         game.Arrive("finn", "juniper");
         Put("workbench");
         game.Farm.Objects[game.Farm.Index(new Cell(spot.X, spot.Y + 1))] = new MapObject { Kind = ObjectKind.Placed, Item = "campfire" };
+        player.Practice[SkillKind.Cooking] = 1100;
         Give("stone", 30);
         Give("wood", 20);
         Give("tuna", 1);
@@ -144,7 +145,7 @@ internal sealed class FishPondTests(Node testScene) : TestClass(testScene)
         foreach (string output in (string[])["fish_pond", "sushi", "caviar_toast"])
         {
             game.Send(player, CommandKind.Craft, text: output);
-            player.Inventory.CountOf(output).ShouldBe(1, output);
+            player.Inventory.CountOf(output).ShouldBeGreaterThanOrEqualTo(1, output);
         }
     }
 

@@ -451,11 +451,36 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
                 }
 
                 break;
+            case SceneKind.Occasion:
+                if (here.Count > 0)
+                {
+                    Attend(context, run, here[0]);
+                }
+
+                break;
         }
 
         Release(context, run, here);
         context.Effect("heart", teller.Map, teller.X, teller.Y - 1.4f);
         context.Sound("gift", teller.Map, teller.X, teller.Y);
+    }
+
+    // What an occasion promises is paid to the one player it was told to, with a little of the host's regard for what was shared.
+    private void Attend(ISimContext context, SceneRun run, PlayerState player)
+    {
+        if (context.Catalog.Folk.Occasions.FirstOrDefault(known => known.Id == run.Task) is not { } occasion)
+        {
+            return;
+        }
+
+        Relationship bond = player.Relationship(run.Villager);
+        bond.Points = Math.Clamp(bond.Points + (40 * run.Warm) + 30, 0, 2500);
+        ArcInfo host = new() { Villager = run.Villager, Title = occasion.Title, Scenes = [] };
+
+        foreach (string reward in occasion.Rewards.Concat(run.Outcomes))
+        {
+            Reward(context, player, host, reward);
+        }
     }
 
     // The scene of a story is marked seen, and what the answers given earned is handed over, all to the one player it was told to.

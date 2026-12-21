@@ -63,6 +63,14 @@ internal sealed partial class Main : Node
     [Inject]
     public required INeighbors Neighbors { get; init; }
 
+    /// <summary>Gets the ties between villagers.</summary>
+    [Inject]
+    public required IBonds Bonds { get; init; }
+
+    /// <summary>Gets the hours and occasions of the day.</summary>
+    [Inject]
+    public required ITimetable Timetable { get; init; }
+
     /// <summary>Gets the rules of things set on show.</summary>
     [Inject]
     public required IDisplays Displays { get; init; }
@@ -95,7 +103,7 @@ internal sealed partial class Main : Node
     [Inject]
     public required ISettingsStore Preferences { get; init; }
 
-    private ScreenServices Screens => new() { Art = Art, Characters = Characters, Catalog = Catalog, Ui = Ui, Bubbles = Bubbles, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands, Neighbors = Neighbors, Alchemy = Alchemy, Hutch = Hutch, Supper = Supper, Displays = Displays, Preferences = Preferences };
+    private ScreenServices Screens => new() { Art = Art, Characters = Characters, Catalog = Catalog, Ui = Ui, Bubbles = Bubbles, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands, Neighbors = Neighbors, Bonds = Bonds, Timetable = Timetable, Alchemy = Alchemy, Hutch = Hutch, Supper = Supper, Displays = Displays, Preferences = Preferences };
 
     /// <inheritdoc />
     public override async void _Ready()
@@ -148,6 +156,7 @@ internal sealed partial class Main : Node
     private void Start(IReadOnlyList<string> args)
     {
         Settings settings = Preferences.Load();
+        Apply(settings);
         string? Value(string key) => args.FirstOrDefault(arg => arg.StartsWith(key + "=", StringComparison.Ordinal))?[(key.Length + 1)..];
         Newcomer? character = Value("--name") is { } name ? new Newcomer { Name = name } : null;
 
@@ -220,6 +229,8 @@ internal sealed partial class Main : Node
     // A disk that will not take the settings costs only their being remembered, never the press that changed them.
     private string Keep(Settings settings)
     {
+        Apply(settings);
+
         try
         {
             Preferences.Save(settings);
@@ -232,8 +243,14 @@ internal sealed partial class Main : Node
         }
     }
 
+    private void Apply(Settings settings)
+    {
+        Art.Access.Apply(settings);
+        Screens.Controls.Apply(settings);
+    }
+
     private void Create(Action<Newcomer> made, Action back)
-        => Show(new CharacterCreator(Screens, "Farmer", Appearances.Pleasant(Random.Shared, []))
+        => Show(new CharacterCreator(Screens, "Farmer", Attires.Dressed(Appearances.Pleasant(Random.Shared, [])))
         {
             Done = made,
             Back = back,

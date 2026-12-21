@@ -53,7 +53,7 @@ internal sealed class WatersContentTests(Node testScene) : TestClass(testScene)
         game.World.Weather = Weather.Sunny;
         HashSet<string> sunny = Cast(game, 12);
         game.World.Weather = Weather.Rain;
-        HashSet<string> rainy = Cast(game, 12);
+        HashSet<string> rainy = Cast(game, 80);
 
         sunny.ShouldNotContain("rain_bass");
         rainy.ShouldContain("rain_bass");

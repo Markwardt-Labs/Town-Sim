@@ -36,6 +36,15 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the shared money.</summary>
     public int Money { get; set; }
 
+    /// <summary>Gets or sets the shared projects begun, by identifier, with those done kept so that credit is not lost.</summary>
+    public Dictionary<string, CrewState> Crew { get; set; } = [];
+
+    /// <summary>Gets or sets the tiles of the water crossings that the seasons change, by crossing, as tile indexes; found the first time each is needed.</summary>
+    public Dictionary<string, List<int>> Crossings { get; set; } = [];
+
+    /// <summary>Gets or sets the day snow first closed the highlands pass, or 0 while it is open.</summary>
+    public int DriftDay { get; set; }
+
     /// <summary>Gets or sets the settlement's size, from 1 (camp) to 4 (town).</summary>
     public int Tier { get; set; } = 1;
 

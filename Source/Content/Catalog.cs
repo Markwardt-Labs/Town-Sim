@@ -39,6 +39,9 @@ internal interface ICatalog
     /// <summary>Gets where each place of the outdoors lies in the map it is part of.</summary>
     IReadOnlyList<RegionInfo> Regions { get; }
 
+    /// <summary>Gets the far-off landmarks seen past the edge of the land.</summary>
+    IReadOnlyList<FarInfo> FarLandmarks { get; }
+
     /// <summary>Gets every fish.</summary>
     IReadOnlyList<FishInfo> Fish { get; }
 
@@ -191,6 +194,9 @@ internal interface ICatalog
 
     /// <summary>Gets how well a villager can know a player, from a stranger up.</summary>
     IReadOnlyList<BondInfo> Bonds { get; }
+
+    /// <summary>Gets what the villagers are to one another and the hours they keep.</summary>
+    FolkCatalog Folk { get; }
 
     /// <summary>Gets the pages of the founders' journal, in order.</summary>
     IReadOnlyList<string> Pages { get; }
@@ -360,6 +366,21 @@ internal interface ICatalog
 
     /// <summary>Gets what the merchant ship sells.</summary>
     IReadOnlyList<ShopItem> SeaWares { get; }
+
+    /// <summary>Gets the roles a player can take in the crew.</summary>
+    IReadOnlyList<RoleInfo> Roles { get; }
+
+    /// <summary>Gets the shared projects that several players work at together.</summary>
+    IReadOnlyList<CrewProjectInfo> CrewProjects { get; }
+
+    /// <summary>Gets where ferries and caravans stop.</summary>
+    IReadOnlyList<StopInfo> Stops { get; }
+
+    /// <summary>Gets what the stalls at the far stops sell, by stop.</summary>
+    IReadOnlyDictionary<string, IReadOnlyList<ShopItem>> Stalls { get; }
+
+    /// <summary>Gets the ways across the land that the seasons and the weather change.</summary>
+    IReadOnlyList<PassageInfo> Passages { get; }
 
     /// <summary>Gets the trophy each mythril tool is made with, by the tool it is made from.</summary>
     IReadOnlyDictionary<string, string> Trophies { get; }
@@ -1107,7 +1128,7 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "scavenger", Skill = SkillKind.Combat, Level = 10, Name = "Scavenger", Description = "Monsters sometimes drop twice as much." },
             new() { Id = "chef", Skill = SkillKind.Cooking, Level = 5, Name = "Chef", Description = "Meals you eat restore a quarter more." },
             new() { Id = "caterer", Skill = SkillKind.Cooking, Level = 5, Name = "Caterer", Description = "Food you sell fetches 20% more." },
-            new() { Id = "gourmet", Skill = SkillKind.Cooking, Level = 10, Name = "Gourmet", Description = "Boosts from what you eat last until the day ends." },
+            new() { Id = "gourmet", Skill = SkillKind.Cooking, Level = 10, Name = "Gourmet", Description = "The last effect of every meal comes a strength stronger." },
             new() { Id = "thrifty", Skill = SkillKind.Cooking, Level = 10, Name = "Thrifty", Description = "Cooking sometimes uses up nothing." },
         ];
 
@@ -2504,6 +2525,7 @@ internal sealed partial class Catalog : ICatalog
         Add("snowdrift_elixir", "Snowdrift Elixir", ItemKind.Food, 460, 400, 100);
         items.AddRange(KitchenItems());
         items.AddRange(HungerItems());
+        items.AddRange(CookbookItems());
         items.AddRange(DelveItems());
         items.AddRange(HarvestItems());
         items.AddRange(SeasonDayItems());
@@ -2543,7 +2565,7 @@ internal sealed partial class Catalog : ICatalog
         HashSet<string> poured = ["milk", "large_milk", "goat_milk", "yak_milk", "ale", "pale_ale", "coffee_cup", "green_tea", "lemonade", "pineapple_smoothie", "yuzu_tea", "butter_tea", "health_potion", "vigor_tonic", "winter_tonic", "honey_linctus", "fever_tea", "captains_grog", "bog_tea", "marsh_cordial", "healing_tea", "spiced_cider", "frostberry_cordial", "snowdrift_elixir", "honey_mead"];
         Drinks = items.Where(item => item.Kind == ItemKind.Brew || item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id.StartsWith("juice_", StringComparison.Ordinal)).Select(item => item.Id).Concat(poured).Concat(["rye_kvass", "mango_lassi", "dragon_tea", "moon_milk"]).Concat(HungerDrinks()).Concat(HarvestDrinks()).Concat(SeasonDayDrinks()).ToHashSet();
 
-        Villagers = [.. BuildVillagers(), .. IslanderVillagers(), .. NewcomerVillagers(), .. LatecomerVillagers()];
+        Villagers = Dressed([.. BuildVillagers(), .. IslanderVillagers(), .. NewcomerVillagers(), .. LatecomerVillagers()]);
         Errands =
         [
             new() { Villager = "rowan", Title = "A Proper Frame", Hat = "carpenters_cap", Ask = "I want to frame one house in this valley the old way. Bring me timber, stone and a little copper for the pins?", Thanks = "Would you look at that joint. Here, a carpenter should not go bareheaded.", Needs = Cost(("wood", 100), ("stone", 50), ("copper_bar", 2)) },
@@ -2738,7 +2760,7 @@ internal sealed partial class Catalog : ICatalog
         Kindnesses = [.. Kindnesses, .. IslanderKindnesses(), .. NewcomerKindnesses(), .. LatecomerKindnesses(), .. MoreKindnesses()];
         Chats = [.. Chats, .. IslanderChats(), .. NewcomerChats(), .. LatecomerChats(), .. MoreChats(), .. HungerChats(), .. HourChats(), .. HarvestChats()];
         Recipes = [.. Recipes, .. IslanderRecipes(), .. NewcomerRecipes(), .. LatecomerRecipes()];
-        Recipes = [.. Recipes, .. KitchenRecipes(), .. HungerRecipes()];
+        Recipes = [.. Recipes, .. KitchenRecipes(), .. HungerRecipes(), .. CookbookRecipes()];
         Achievements = [.. Achievements, .. DepthAchievements()];
         Perks = [.. Perks, .. DepthPerks()];
         Achievements = [.. Achievements, .. DepthAchievements2()];
@@ -2760,10 +2782,13 @@ internal sealed partial class Catalog : ICatalog
         Missions = [.. Missions.Take(Missions.Count - 1), .. CalendarMissions(), .. HungerMissions(), .. HourMissions(), Missions[^1]];
         AskVariants = AskAlternates().Concat(AnselAskVariants()).Concat(LindenAskVariants()).Concat(DaceAskVariants()).Concat(RueAskVariants()).ToDictionary();
         stories = AllStories();
-        Plays = [.. AllPlays(), .. ArcPlays()];
+        Plays = [.. AllPlays(), .. ArcPlays(), .. FolkPlays()];
+        Folk = BuildFolk();
         plays = Plays.ToDictionary(play => play.Id);
         Arcs = BuildArcs();
         Chronicle = BuildChronicle();
+        Roles = BuildRoles();
+        CrewProjects = BuildCrewProjects();
         Inscriptions = BuildInscriptions();
         FloorEvents = BuildFloorEvents();
         MiniBosses = BuildMiniBosses();
@@ -2782,6 +2807,7 @@ internal sealed partial class Catalog : ICatalog
         Caravan = [.. Caravan, .. HarvestCaravan()];
         Villagers = [.. Villagers.Select(villager => villager.Id == "marigold" ? villager with { Stock = [.. villager.Stock, .. HarvestSeeds()] } : villager)];
         Achievements = [.. Achievements, .. StoryGoals(), .. DeepGoals(), .. AlmanacGoals()];
+        Recipes = [.. Levelled(Recipes)];
     }
 
     /// <inheritdoc />
@@ -3497,6 +3523,9 @@ internal sealed partial class Catalog : ICatalog
     ];
 
     /// <inheritdoc />
+    public FolkCatalog Folk { get; }
+
+    /// <inheritdoc />
     public IReadOnlyList<BondInfo> Bonds { get; } =
     [
         new() { Name = "Stranger", Color = "a8b4c4", Regard = 0 },
@@ -3929,7 +3958,7 @@ internal sealed partial class Catalog : ICatalog
                 Craft = "Baking", Lesson = "good things from the oven",
                 ArrivalCondition = "Four neighbors here and the village well built.",
                 Loved = ["pumpkin_pie", "legend_fish", "cauliflower"], Liked = ["berry_compote", "water_chestnut", "blackberry", "tomato", "wild_mushroom", "eel", "wheat", "cheese", "wine_grape", "pizza", "garlic_bread", "cloudberry_jam", "rice_pudding", "truffle_pasta", "pineapple", "banana_bread", "pineapple_smoothie", "nest_noodles", "lemon", "olive_oil", "flour", "yam_pie", "poppy_cake", "cucumber_sandwich", "saffron", "artichoke", "saffron_buns", "goose_egg", "goose_mayonnaise", "frittata", "cheese_souffle", "turkey_egg", "jam_roll", "ember_chili", "sky_melon", "cloud_cap", "lime_pie", "dragonfruit_pavlova"], Disliked = ["slime_gel", "old_boot", "tin_can", "sap"],
-                Stock = [Sells("bread", 50), Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("canvas", 60), Sells("piano", 1500), Sells("party_hat", 300), Sells("marshmallow", 30)],
+                Stock = [Sells("mushroom_soup", 220), Sells("berry_tart", 260), Sells("lantern_pendant", 2500), Sells("easel", 400), Sells("canvas", 60), Sells("piano", 1500), Sells("party_hat", 300), Sells("marshmallow", 30)],
                 Room = new() { Wall = "wall_plaster", Floor = "floor_terracotta" },
                 Furniture = ["cask", "keg", "rocking_chair", "preserves_jar", "barrel", "cask"],
                 Lines = ["Sit! Eat! Tell me everything.", "I heard something about you. All good. Mostly.", "A town is not a town until someone burns a pie in it.", "You look thin. That is an emergency.", "Lavender on a table and people stay for a second cup. Ask any innkeeper.", "I know everyone's order in this valley, and I know who lies about theirs.", "Sit by the stove. There is room. There is always room. I will move a stool, a cat, a duke.", "If you cannot say what is wrong, I can tell by what you do not eat.", "A pot should never be quiet for long. It gets lonely, and it will boil over to say so.", "There is nothing a bowl of soup cannot begin to fix, and nothing it cannot finish if you stay for seconds.", "I cried at the pie. It was a good pie. I will be having a second helping of both.", "A table with an empty chair is a table making a promise. I keep mine."],
@@ -4662,6 +4691,11 @@ internal static class CatalogExtensions
             if (info.Fill > 0 || info.Health > 0)
             {
                 lines.Add(string.Join(", ", new[] { info.Fill > 0 ? $"+{info.Fill} fill" : "", info.Health > 0 ? $"+{info.Health} health" : "" }.Where(part => part.Length > 0)));
+            }
+
+            if (info.Tier > 0)
+            {
+                lines.Add($"Day's meal, tier {new string('I', info.Tier)}");
             }
 
             foreach (MealBuff meal in info.Buffs)

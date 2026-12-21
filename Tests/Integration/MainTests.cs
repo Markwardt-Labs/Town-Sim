@@ -212,7 +212,7 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
         creator = main.All<CharacterCreator>().ShouldHaveSingleItem();
         creator.All<LineEdit>().Single().Text = "Pip";
-        creator.Editor.Update(Appearances.Farmer(6));
+        creator.Editor.Update(Attires.Dressed(Appearances.Farmer(6)));
         creator.Press("Done");
         await TestScene.Frames();
 
@@ -251,7 +251,7 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         main.All<MainMenu>().Single().Press("brought");
         await TestScene.Frames();
         CharacterCreator creator = main.All<CharacterCreator>().ShouldHaveSingleItem();
-        creator.Editor.Update(Appearances.Farmer(3));
+        creator.Editor.Update(Attires.Dressed(Appearances.Farmer(3)));
         creator.Press("Done");
         await TestScene.Frames();
 
@@ -281,7 +281,7 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames(3);
         CharacterCreator creator = main.All<CharacterCreator>().ShouldHaveSingleItem();
         creator.All<LineEdit>().Single().Text = "Bo";
-        creator.Editor.Update(Appearances.Farmer(5));
+        creator.Editor.Update(Attires.Dressed(Appearances.Farmer(5)));
         creator.Press("Done");
         await TestScene.Frames(3);
 
@@ -345,6 +345,8 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
             Shrine = screens.Shrine,
             Errands = screens.Errands,
             Neighbors = screens.Neighbors,
+            Bonds = screens.Bonds,
+            Timetable = screens.Timetable,
             Launcher = launcher,
             Saves = saves,
             Preferences = preferences,

@@ -83,6 +83,16 @@ internal interface IMapGenerator
     /// <returns>The map.</returns>
     MapState Skyholm(int seed);
 
+    /// <summary>Lays out the reed delta, a village stop in the mouths of a river that a ferry reaches.</summary>
+    /// <param name="seed">The world's seed.</param>
+    /// <returns>The map.</returns>
+    MapState Delta(int seed);
+
+    /// <summary>Lays out the northern fjord, a snowbound landing under cliffs that a ferry reaches.</summary>
+    /// <param name="seed">The world's seed.</param>
+    /// <returns>The map.</returns>
+    MapState Fjord(int seed);
+
     /// <summary>Lays out an island across the sea: a coast of its own round a wild interior, a pier on its south shore where the ship ties up, and chests hidden where only the brave go.</summary>
     /// <param name="island">The island.</param>
     /// <param name="seed">The world's seed.</param>
@@ -192,7 +202,7 @@ internal interface IMapGenerator
 }
 
 /// <inheritdoc />
-internal sealed class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IMapGenerator
+internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IMapGenerator
 {
     private readonly Dictionary<string, Cell> doors = new()
     {

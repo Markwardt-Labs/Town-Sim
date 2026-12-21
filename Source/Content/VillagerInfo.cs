@@ -3,6 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>The fixed character of a villager.</summary>
 internal sealed record VillagerInfo
 {
+    private Attires? dressed;
+
     /// <summary>Gets the identifier.</summary>
     public required string Id { get; init; }
 
@@ -14,6 +16,20 @@ internal sealed record VillagerInfo
 
     /// <summary>Gets how they look, from their build and hair to what they wear.</summary>
     public required Appearance Look { get; init; }
+
+    /// <summary>Gets what they wear in the cold, over the shared traits of <see cref="Look" />, which is what they wear when it is warm.</summary>
+    public Attire? Cold { get; init; }
+
+    /// <summary>Gets what they wear in a fight, with the helmet they put on.</summary>
+    public Attire? Combat { get; init; }
+
+    /// <summary>Gets when they put the helmet on.</summary>
+    public HelmetMode Helmet { get; init; }
+
+    /// <summary>Gets all three of their attires.</summary>
+    [JsonIgnore]
+    public Attires Attires
+        => dressed ??= new Attires { Warm = Look, Cold = Cold is null ? Look : Look.Wearing(Cold), Combat = Combat is null ? Look : Look.Wearing(Combat), Mode = Helmet };
 
     /// <summary>Gets the colour of the umbrella they carry in the rain, as a web colour, or null for one who goes without.</summary>
     public string? Umbrella { get; init; }

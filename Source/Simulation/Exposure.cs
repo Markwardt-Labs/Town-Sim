@@ -62,7 +62,7 @@ internal sealed class Exposure(IMovement movement, IWards wards, IEating eating)
     // Every three minutes spent in a hazard under one strength of ward is tallied; the first three minutes under a strength in each of the three hazards count that strength as walked. A ring stands for the third.
     private void Walk(ISimContext context, PlayerState player, string hazard, float seconds)
     {
-        int strength = player.Ring == wards.RingOf(hazard) ? 3 : player.Potency(wards.BuffOf(hazard), context.State.Minutes);
+        int strength = player.Ring == wards.RingOf(hazard) ? 3 : player.Potency(wards.BuffOf(hazard));
 
         if (strength == 0)
         {
@@ -109,7 +109,7 @@ internal sealed class Exposure(IMovement movement, IWards wards, IEating eating)
                 context.State.World.Count("entered_" + hazard);
             }
 
-            if (player.Ring != wards.RingOf(hazard) && player.Potency(wards.BuffOf(hazard), context.State.Minutes) == 3)
+            if (player.Ring != wards.RingOf(hazard) && player.Potency(wards.BuffOf(hazard)) == 3)
             {
                 float held = steady.GetValueOrDefault(player.Id) + seconds;
                 int tens = (int)(held / 10);
@@ -122,7 +122,7 @@ internal sealed class Exposure(IMovement movement, IWards wards, IEating eating)
             }
 
             Walk(context, player, hazard, seconds);
-            float strain = wards.Strain(player, player.Map, context.State.Minutes);
+            float strain = wards.Strain(player, player.Map);
 
             if (strain <= 0)
             {
@@ -135,7 +135,7 @@ internal sealed class Exposure(IMovement movement, IWards wards, IEating eating)
                 context.Toast(player.Id, hazard switch { "heat" => "Scorching heat", "cold" => "Bitter cold", _ => "Smothering dark" });
             }
 
-            float spent = worn.GetValueOrDefault(player.Id) + (seconds * (player.Fullness > 0 ? strain : wards.Wear(player, player.Map, context.State.Minutes)));
+            float spent = worn.GetValueOrDefault(player.Id) + (seconds * (player.Fullness > 0 ? strain : wards.Wear(player, player.Map)));
 
             if (spent >= every)
             {
@@ -143,7 +143,7 @@ internal sealed class Exposure(IMovement movement, IWards wards, IEating eating)
 
                 if (player.Fullness > 0)
                 {
-                    player.Burn(drain, context.State.Minutes);
+                    player.Burn(drain);
                 }
                 else
                 {

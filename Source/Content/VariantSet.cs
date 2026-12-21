@@ -3,11 +3,17 @@ namespace Markwardt.TownSim;
 /// <summary>Something worn that is chosen axis by axis, with the combinations of options that do not go together: an outfit or a hairstyle.</summary>
 internal interface IVariantSet
 {
+    /// <summary>Gets the name shown in the wardrobe.</summary>
+    string Name { get; }
+
     /// <summary>Gets the things about it that are chosen on their own, in the order they are shown and applied.</summary>
     IReadOnlyList<VariantAxis> Axes { get; }
 
     /// <summary>Gets the combinations of options that cannot be worn together.</summary>
     IReadOnlyList<VariantConflict> Conflicts { get; }
+
+    /// <summary>Gets which attires it suits.</summary>
+    AttireConcepts Concepts { get; }
 }
 
 /// <summary>What the choices made on the axes of an outfit or hairstyle mean: which option each stands for, which combinations are allowed, and how to repair or draw them.</summary>
@@ -31,6 +37,14 @@ internal static class VariantSetExtensions
             return -1;
         }
 
+        /// <summary>Tells whether an option of an axis suits an attire.</summary>
+        /// <param name="axis">The axis, from 0.</param>
+        /// <param name="option">The option, from 0.</param>
+        /// <param name="concept">The attire's concept; all of them to take every option.</param>
+        /// <returns>True when it is offered there.</returns>
+        public bool Offers(int axis, int option, AttireConcepts concept)
+            => (set.Axes[axis].Options[option].Concepts & concept) != AttireConcepts.None;
+
         /// <summary>Gets the option chosen on an axis, kept inside the axis's options.</summary>
         /// <param name="axis">The axis, from 0.</param>
         /// <param name="choices">The choices.</param>
@@ -46,9 +60,10 @@ internal static class VariantSetExtensions
 
         /// <summary>Tells whether the choices are exactly something the set has: every one an option of an axis it has, and all allowed together.</summary>
         /// <param name="choices">The choices.</param>
-        /// <returns>True when nothing is out of range and nothing conflicts.</returns>
-        public bool Valid(Choices choices)
-            => choices.Text.Length <= set.Axes.Count && Enumerable.Range(0, set.Axes.Count).All(axis => choices[axis] < set.Axes[axis].Options.Count) && set.Compatible(choices);
+        /// <param name="concept">The attire it is for; every option is allowed when this is all of them.</param>
+        /// <returns>True when nothing is out of range or out of place in the attire and nothing conflicts.</returns>
+        public bool Valid(Choices choices, AttireConcepts concept = AttireConcepts.All)
+            => choices.Text.Length <= set.Axes.Count && Enumerable.Range(0, set.Axes.Count).All(axis => choices[axis] < set.Axes[axis].Options.Count && set.Offers(axis, choices[axis], concept)) && set.Compatible(choices);
 
         /// <summary>Says why an option cannot be chosen now.</summary>
         /// <param name="choices">What is chosen now.</param>
@@ -71,16 +86,24 @@ internal static class VariantSetExtensions
             return others.Length == 0 ? "Incompatible" : "Incompatible with " + string.Join(", ", others);
         }
 
-        /// <summary>Makes choices that are something the set has: each one kept inside its axis, and, where a combination is not allowed, the later axis of it put back to its first option that is.</summary>
+        /// <summary>Makes choices that are something the set has: each one kept inside its axis and the attire's options, and, where a combination is not allowed, the later axis of it put back to its first option that is.</summary>
         /// <param name="choices">The choices, which may be anything.</param>
+        /// <param name="concept">The attire it is for.</param>
         /// <returns>Choices for which <see cref="Valid" /> is true.</returns>
-        public Choices Repaired(Choices choices)
+        public Choices Repaired(Choices choices, AttireConcepts concept = AttireConcepts.All)
         {
             Choices fixedUp = default;
 
             for (int axis = 0; axis < set.Axes.Count; axis++)
             {
-                fixedUp = fixedUp.With(axis, Math.Clamp(choices[axis], 0, set.Axes[axis].Options.Count - 1));
+                int option = Math.Clamp(choices[axis], 0, set.Axes[axis].Options.Count - 1);
+
+                if (!set.Offers(axis, option, concept))
+                {
+                    option = Math.Max(0, Enumerable.Range(0, set.Axes[axis].Options.Count).FirstOrDefault(other => set.Offers(axis, other, concept), -1));
+                }
+
+                fixedUp = fixedUp.With(axis, option);
             }
 
             for (int guard = 0; guard <= set.Conflicts.Count * Choices.MaxAxes; guard++)
@@ -101,7 +124,7 @@ internal static class VariantSetExtensions
 
                 int option = 0;
 
-                while (option < set.Axes[later].Options.Count - 1 && !set.Compatible(fixedUp.With(later, option)))
+                while (option < set.Axes[later].Options.Count - 1 && (!set.Offers(later, option, concept) || !set.Compatible(fixedUp.With(later, option))))
                 {
                     option++;
                 }
@@ -116,22 +139,25 @@ internal static class VariantSetExtensions
         /// <param name="random">The chance.</param>
         /// <param name="shown">The body types it is drawn for.</param>
         /// <param name="usual">How likely an axis is to keep its first option when that suits, from 0 to 1.</param>
+        /// <param name="concept">The attire it is for.</param>
         /// <returns>The choices, or the usual ones when nothing suits.</returns>
-        public Choices Drawn(Random random, Presentation shown, double usual)
-            => set.Search(random, shown, usual, false) ?? default;
+        public Choices Drawn(Random random, Presentation shown, double usual, AttireConcepts concept = AttireConcepts.All)
+            => set.Search(random, shown, usual, false, concept) ?? default;
 
         /// <summary>Picks the first choices that are allowed together and suit a body type, or the last when going from the end of every axis.</summary>
         /// <param name="shown">The body types.</param>
         /// <param name="last">Whether to go from the last option of each axis rather than the first.</param>
+        /// <param name="concept">The attire it is for.</param>
         /// <returns>The choices, or the usual ones when nothing suits.</returns>
-        public Choices Cut(Presentation shown, bool last = false)
-            => set.Search(null, shown, 0, last) ?? default;
+        public Choices Cut(Presentation shown, bool last = false, AttireConcepts concept = AttireConcepts.All)
+            => set.Search(null, shown, 0, last, concept) ?? default;
 
         /// <summary>Tells whether some allowed choices suit a body type.</summary>
         /// <param name="shown">The body types.</param>
+        /// <param name="concept">The attire it is for.</param>
         /// <returns>True when there are some.</returns>
-        public bool Suits(Presentation shown)
-            => set.Search(null, shown, 0, false) is not null;
+        public bool Suits(Presentation shown, AttireConcepts concept = AttireConcepts.All)
+            => (set.Concepts & concept) != AttireConcepts.None && set.Search(null, shown, 0, false, concept) is not null;
 
         private bool Holds(VariantConflict conflict, Choices choices, int known)
         {
@@ -148,7 +174,7 @@ internal static class VariantSetExtensions
             return conflict.Picks.Count > 0;
         }
 
-        private Choices? Search(Random? random, Presentation shown, double usual, bool last)
+        private Choices? Search(Random? random, Presentation shown, double usual, bool last, AttireConcepts concept)
         {
             int count = set.Axes.Count;
             int[] picks = new int[count];
@@ -163,7 +189,7 @@ internal static class VariantSetExtensions
                     return true;
                 }
 
-                int[] order = [.. Enumerable.Range(0, set.Axes[axis].Options.Count).Where(option => (set.Axes[axis].Options[option].Fit & shown) != Presentation.None)];
+                int[] order = [.. Enumerable.Range(0, set.Axes[axis].Options.Count).Where(option => (set.Axes[axis].Options[option].Fit & shown) != Presentation.None && set.Offers(axis, option, concept))];
 
                 if (random is not null)
                 {

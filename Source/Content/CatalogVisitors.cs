@@ -16,7 +16,7 @@ internal sealed partial class Catalog
         },
         new()
         {
-            Id = "wick", Name = "Brother Wick", Weekdays = [2], Seasons = [Season.Fall, Season.Winter], Color = "c8c0a0",
+            Id = "wick", Name = "Brother Wick", Weekdays = [2], Phases = [DayPhase.Afternoon, DayPhase.Evening], Seasons = [Season.Fall, Season.Winter], Color = "c8c0a0",
             Greeting = "Lamps, candles and a blessing for dark evenings. The blessing is free. The lamps are not.",
             Thanks = "Honey for the bees' own chapel! Take this, and keep your light trimmed.",
             Stock = [new() { Item = "lamp_oil", Price = 30 }, new() { Item = "stone_lantern", Price = 60 }, new() { Item = "beeswax", Price = 120 }, new() { Item = "honey", Price = 190 }, new() { Item = "coal", Price = 40 }],
@@ -32,7 +32,7 @@ internal sealed partial class Catalog
         },
         new()
         {
-            Id = "fenwick", Name = "Fenwick Tallbottom", Weekdays = [4], Seasons = [Season.Summer, Season.Fall], Color = "5c9cb0",
+            Id = "fenwick", Name = "Fenwick Tallbottom", Weekdays = [4], Phases = [DayPhase.Morning], Seasons = [Season.Summer, Season.Fall], Color = "5c9cb0",
             Greeting = "Bait for every water and a tale for every bait. The shrimp are lively. The tales are mostly true.",
             Thanks = "Two good trout! I have been wanting to say something rude about a trout all week. Here, a spinner for the lot.",
             Stock = [new() { Item = "bait", Price = 8 }, new() { Item = "river_shrimp", Price = 14 }, new() { Item = "glow_grub", Price = 16 }, new() { Item = "curd_bait", Price = 18 }, new() { Item = "spawn_bait", Price = 20 }],
@@ -40,7 +40,7 @@ internal sealed partial class Catalog
         },
         new()
         {
-            Id = "quill", Name = "Madame Quill", Weekdays = [1], Seasons = [Season.Fall, Season.Winter], Color = "8c5ca8",
+            Id = "quill", Name = "Madame Quill", Weekdays = [1], Phases = [DayPhase.Afternoon, DayPhase.Evening], Seasons = [Season.Fall, Season.Winter], Color = "8c5ca8",
             Greeting = "Maps, ink and gossip, one mixed in with the others. The gossip is the better value.",
             Thanks = "A rune tablet! Do you know what this is worth? Neither do I. Take two scraps of a map and make something of them.",
             Stock = [new() { Item = "treasure_map", Price = 700 }, new() { Item = "map_fragment", Price = 450 }, new() { Item = "old_compass", Price = 520 }, new() { Item = "sea_chart", Price = 560 }],
@@ -48,7 +48,7 @@ internal sealed partial class Catalog
         },
         new()
         {
-            Id = "moss", Name = "Little Moss", Weekdays = [2], Seasons = [Season.Spring, Season.Summer], Color = "6cac58",
+            Id = "moss", Name = "Little Moss", Weekdays = [2], Phases = [DayPhase.Morning, DayPhase.Afternoon], Seasons = [Season.Spring, Season.Summer], Color = "6cac58",
             Greeting = "I found these myself. All of them. Some of them found me. Please do not squeeze the morels.",
             Thanks = "Daffodils! Mum loves daffodils! Here, a pasty. Do not tell her where you got it.",
             Stock = [new() { Item = "morel", Price = 260 }, new() { Item = "ramps", Price = 120 }, new() { Item = "chanterelle", Price = 230 }, new() { Item = "wild_strawberry", Price = 125 }, new() { Item = "fiddlehead", Price = 130 }],
@@ -56,7 +56,7 @@ internal sealed partial class Catalog
         },
         new()
         {
-            Id = "aldric", Name = "Aldric Saltweather", Weekdays = [3], Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Color = "d8e4ec",
+            Id = "aldric", Name = "Aldric Saltweather", Weekdays = [3], Phases = [DayPhase.Morning, DayPhase.Afternoon], Seasons = [Season.Spring, Season.Summer, Season.Fall, Season.Winter], Color = "d8e4ec",
             Greeting = "Salt, rope and sea-wives' tales. A cart that smells of the harbor, and I will not apologize.",
             Thanks = "Shells! They sing when you hold them to your ear. Put this pearl to the same use.",
             Stock = [new() { Item = "sea_salt", Price = 40 }, new() { Item = "rope", Price = 26 }, new() { Item = "salt_cod", Price = 620 }, new() { Item = "sailcloth", Price = 240 }],
@@ -80,7 +80,7 @@ internal sealed partial class Catalog
         },
         new()
         {
-            Id = "tallow", Name = "Tallow and Daughters", Weekdays = [2], Seasons = [Season.Fall], Color = "c8584c",
+            Id = "tallow", Name = "Tallow and Daughters", Weekdays = [2], Phases = [DayPhase.Morning, DayPhase.Afternoon], Seasons = [Season.Fall], Color = "c8584c",
             Greeting = "Dyes, wool and candle-ends. We dye anything that stands still, and some things that do not.",
             Thanks = "Wool! Two girls to keep in yarn and not enough sheep. Take a pot of crimson.",
             Stock = [new() { Item = "dye_crimson", Price = 260 }, new() { Item = "wool", Price = 360 }, new() { Item = "linen_bolt", Price = 28 }, new() { Item = "stone_lantern", Price = 62 }],

@@ -43,6 +43,12 @@ internal sealed class VillagerState : IPlaced
     /// <summary>Gets or sets the minute the phase of the day they set out with that farmer in ends, from which the spell together has seen the day move on.</summary>
     public int FollowingSince { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether what they keep a shop or a service with is shut for now, because they are away from their post or it is not their hours.</summary>
+    public bool Closed { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether they are away from their post but out and about, selling only what they carry with them.</summary>
+    public bool Road { get; set; }
+
     /// <summary>Gets or sets how long until they next look for a way to help.</summary>
     [JsonIgnore]
     public float Chore { get; set; }

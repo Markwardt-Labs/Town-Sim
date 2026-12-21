@@ -51,16 +51,16 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearance.Parse("").ShouldBeNull();
         Appearance.Parse("hello").ShouldBeNull();
         Appearance.Parse("1.2.3").ShouldBeNull();
-        Appearance.Parse(string.Join('.', Enumerable.Repeat("x", 14))).ShouldBeNull();
-        Appearance.Parse(string.Join('.', Enumerable.Repeat("9999999999999", 14))).ShouldBeNull();
-        Appearance.Parse(string.Join('.', Enumerable.Repeat("1", 13))).ShouldBeNull();
+        Appearance.Parse(string.Join('.', Enumerable.Repeat("x", 16))).ShouldBeNull();
+        Appearance.Parse(string.Join('.', Enumerable.Repeat("9999999999999", 16))).ShouldBeNull();
+        Appearance.Parse(string.Join('.', Enumerable.Repeat("1", 15))).ShouldBeNull();
 
-        Appearance.Parse(string.Join('.', Enumerable.Repeat("-5", 14))).ShouldBeNull("a choice is never negative");
+        Appearance.Parse(string.Join('.', Enumerable.Repeat("-5", 16))).ShouldBeNull("a choice is never negative");
 
-        string[] big = [.. Enumerable.Repeat("999", 14)];
-        string[] low = [.. Enumerable.Repeat("-5", 14)];
-        big[4] = big[10] = "zzzzzzzz";
-        low[4] = low[10] = "0";
+        string[] big = [.. Enumerable.Repeat("999", 16)];
+        string[] low = [.. Enumerable.Repeat("-5", 16)];
+        big[4] = big[10] = big[15] = "zzzzzzzz";
+        low[4] = low[10] = low[15] = "0";
         Appearance huge = Appearance.Parse(string.Join('.', big))!;
         Appearance negative = Appearance.Parse(string.Join('.', low))!;
 
@@ -82,29 +82,28 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryPartIsRead()
     {
-        Appearance read = Appearance.Parse("1.1.4.9.2.6.7.3.1.11.1.8.9.10")!;
+        Appearance read = Appearance.Parse("1.1.4.9.2.6.7.3.1.11.1.8.9.10.0.0")!;
 
         read.ShouldBe(new Appearance { Body = BodyType.Feminine, Child = true, Skin = 4, Hair = 9, HairChoices = new("2"), HairColor = 6, HairAccent = 7, Eyes = 3, Beard = 1, Outfit = 11, OutfitChoices = new("1"), OutfitColor = 8, OutfitColor2 = 9, OutfitColor3 = 10 });
-        read.Code.ShouldBe("1.1.4.9.2.6.7.3.1.11.1.8.9.10");
-        Appearance.Parse("0.0.2.9.0.6.7.3.1.11.0.8.9.10")!.Code.ShouldBe("0.0.2.9.0.6.7.3.1.11.0.8.9.10", "the usual choices are written as a 0");
+        read.Code.ShouldBe("1.1.4.9.2.6.7.3.1.11.1.8.9.10.0.0");
+        Appearance.Parse("0.0.2.9.0.6.7.3.1.11.0.8.9.10.0.0")!.Code.ShouldBe("0.0.2.9.0.6.7.3.1.11.0.8.9.10.0.0", "the usual choices are written as a 0");
     }
 
     /// <summary>An appearance is a short string in a save and in every message.</summary>
     [Test]
     public void ItIsWrittenAsItsCode()
     {
-        Appearance look = Appearances.Farmer(3);
-        PlayerState player = new() { Id = "ada", Appearance = look };
+        Attires look = Attires.Dressed(Appearances.Farmer(3));
+        PlayerState player = new() { Id = "ada", Attires = look };
 
         string written = services.Json.Write(player);
         PlayerState read = services.Json.Read<PlayerState>(written);
 
-        written.ShouldContain($"\"Appearance\":\"{look.Code}\"");
-        read.Appearance.ShouldBe(look);
+        written.ShouldContain($"\"Attires\":\"{look.Code}\"");
+        read.Attires.ShouldBe(look);
         read.Dressed.ShouldBeTrue();
         services.Json.Read<PlayerState>("{\"Id\":\"ada\"}").Dressed.ShouldBeFalse();
-        services.Json.Read<PlayerState>("{\"Id\":\"ada\",\"Appearance\":{\"Skin\":3}}").Appearance.ShouldBe(new Appearance());
-        services.Json.Read<PlayerState>("{\"Id\":\"ada\",\"Appearance\":\"nonsense\"}").Appearance.ShouldBe(new Appearance());
+        services.Json.Read<PlayerState>("{\"Id\":\"ada\",\"Attires\":\"nonsense\"}").Attires.ShouldBe(Attires.Dressed(Appearances.Plain));
     }
 
     /// <summary>A look travels with a traveller at the supper, in the greeting and in a player's update.</summary>
@@ -112,14 +111,15 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
     public void ItSurvivesTheWire()
     {
         Appearance look = Appearances.Farmer(6);
+        Attires dressed = Attires.Dressed(look);
         DinerState diner = new() { Id = 2, Sprite = "char_pilgrim", Appearance = look };
-        NetMessage joining = new() { Version = "v", Name = "Bo", Key = "k", Look = look };
-        NetMessage update = new() { Player = new PlayerState { Id = "bo", Appearance = look } };
+        NetMessage joining = new() { Version = "v", Name = "Bo", Key = "k", Look = dressed };
+        NetMessage update = new() { Player = new PlayerState { Id = "bo", Attires = dressed } };
         GameState table = new();
         table.Supper.Diners.Add(diner);
         NetMessage whole = new() { State = table };
 
-        services.Wire.Unpack(services.Wire.Pack(joining), 16384)!.Look.ShouldBe(look);
+        services.Wire.Unpack(services.Wire.Pack(joining), 16384)!.Look.ShouldBe(dressed);
         services.Wire.Unpack(services.Wire.Pack(update), 16384)!.Player!.Appearance.ShouldBe(look);
         services.Wire.Unpack(services.Wire.Pack(whole), 1_000_000)!.State!.Supper.Diners.Single().Appearance.ShouldBe(look);
     }
@@ -290,7 +290,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
     {
         Random random = new(5);
         Appearance first = Appearances.Starting;
-        List<Appearance> made = [.. Enumerable.Range(0, 4000).Select(_ => Appearances.Reroll(random, first))];
+        List<Appearance> made = [.. Enumerable.Range(0, 7000).Select(_ => Appearances.Reroll(random, first))];
 
         made.ShouldAllBe(look => Appearances.Valid(look));
         made.ShouldAllBe(look => look.OutfitColor2 != look.OutfitColor && look.OutfitColor3 != look.OutfitColor && look.OutfitColor3 != look.OutfitColor2);

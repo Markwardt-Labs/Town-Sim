@@ -432,6 +432,29 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Frame().ToString().ShouldBe("SlotSelected");
     }
 
+    /// <summary>An icon beside the hotbar shows the attire worn with the key that puts the combat attire on or off, and the key sends the command.</summary>
+    [Test]
+    public void TheWornAttireIsShownBesideTheHotbar()
+    {
+        Hud hud = screen.All<Hud>().Single();
+        TextureRect Icon()
+            => hud.GetChildren().OfType<TextureRect>().Single(child => child.Name == "AttireIcon");
+
+        Control key = hud.GetChildren().OfType<Control>().Single(child => child.Name == "AttireKey");
+
+        Tick();
+        Icon().Texture.ShouldBe(screens.Art.Get("ui_attire_warm"));
+        key.All<Label>().Single().Text.ShouldBe("R");
+
+        player.Worn = AttireKind.Combat;
+        Tick();
+        Icon().Texture.ShouldBe(screens.Art.Get("ui_attire_combat"));
+
+        player.Worn = AttireKind.Cold;
+        Tick();
+        Icon().Texture.ShouldBe(screens.Art.Get("ui_attire_cold"));
+    }
+
     /// <summary>The tile marker is hidden until its key shows it and the key hides it again; the key's cap stands beside the hotbar while a tool that aims is out.</summary>
     [Test]
     public void TheTileMarkerIsShownAndHiddenByItsKey()

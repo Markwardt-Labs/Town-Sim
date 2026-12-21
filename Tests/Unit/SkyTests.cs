@@ -133,15 +133,15 @@ internal sealed class SkyTests(Node testScene) : TestClass(testScene)
         game.Stand(player, new Cell(3, 3), "home");
 
         game.Services.Sky.Update(game.Context);
-        player.Potency(BuffKind.Vigor, game.State.Minutes).ShouldBe(0);
+        player.Potency(BuffKind.Vigor).ShouldBe(0);
 
         game.Stand(player, TestAt.Of("settlement", 40, 36));
         game.Services.Sky.Update(game.Context);
-        player.Potency(BuffKind.Vigor, game.State.Minutes).ShouldBe(1);
+        player.Potency(BuffKind.Vigor).ShouldBe(1);
         player.Buffs.Clear();
         game.Services.Sky.Update(game.Context);
 
-        player.Potency(BuffKind.Vigor, game.State.Minutes).ShouldBe(0, "once");
+        player.Potency(BuffKind.Vigor).ShouldBe(0, "once");
         player.Fullness.ShouldBe(player.MaxFullness);
     }
 
@@ -151,12 +151,12 @@ internal sealed class SkyTests(Node testScene) : TestClass(testScene)
     {
         player.Ring = "star_ring";
         game.Services.Sky.Update(game.Context);
-        player.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
+        player.ActiveBuffs().ShouldBeEmpty();
 
         game.State.Phase = DayPhase.Evening;
         game.Services.Sky.Update(game.Context);
         game.Services.Sky.Update(game.Context);
-        player.Potency(BuffKind.Vigor, game.State.Minutes).ShouldBe(1);
+        player.Potency(BuffKind.Vigor).ShouldBe(1);
         player.Fullness.ShouldBe(player.MaxFullness);
     }
 

@@ -6,7 +6,8 @@ internal sealed partial class SpeechBalloon : Control
     private readonly IBubbleLayout layout;
     private readonly Font text;
     private readonly Font bold;
-    private readonly int size;
+    private readonly IArt art;
+    private int size;
     private readonly StyleBoxTexture body;
     private readonly Texture2D tail;
     private readonly Color ink = new(0.24f, 0.13f, 0.1f);
@@ -21,9 +22,10 @@ internal sealed partial class SpeechBalloon : Control
     public SpeechBalloon(IArt art, IBubbleLayout layout)
     {
         this.layout = layout;
+        this.art = art;
         text = art.Lettering(7);
         bold = art.Emphasis;
-        size = art.LetteringSize;
+        size = art.TextSize;
         tail = art.Get("ui_bubble_tail");
         body = new StyleBoxTexture { Texture = art.Sheet, RegionRect = art.Region("ui_bubble") };
         body.SetTextureMarginAll(3);
@@ -51,14 +53,15 @@ internal sealed partial class SpeechBalloon : Control
     /// <param name="name">The name of the speaker, or nothing.</param>
     public void Say(string words, string name)
     {
-        if (words == Words && name == Speaker)
+        if (words == Words && name == Speaker && size == art.TextSize)
         {
             return;
         }
 
-        (Words, Speaker) = (words, name);
+        (Words, Speaker, size) = (words, name, art.TextSize);
         rows = [.. layout.Wrap(words, Measure)];
-        Size = layout.Size(rows, Measure, name.Length > 0 ? bold.GetStringSize(name, HorizontalAlignment.Left, -1, size).X : 0);
+        Vector2 across = layout.Size(rows, Measure, name.Length > 0 ? bold.GetStringSize(name, HorizontalAlignment.Left, -1, size).X : 0);
+        Size = new Vector2(across.X, ((rows.Count + (name.Length > 0 ? 1 : 0)) * LineHeight) + (layout.MarginY * 2));
         QueueRedraw();
     }
 
@@ -103,14 +106,14 @@ internal sealed partial class SpeechBalloon : Control
 
         if (Speaker.Length > 0)
         {
-            DrawString(bold, new Vector2(layout.MarginX, top + ((layout.LineHeight - bold.GetHeight(size)) / 2) + bold.GetAscent(size)), Speaker, HorizontalAlignment.Left, -1, size, tag);
-            top += layout.LineHeight;
+            DrawString(bold, new Vector2(layout.MarginX, top + ((LineHeight - bold.GetHeight(size)) / 2) + bold.GetAscent(size)), Speaker, HorizontalAlignment.Left, -1, size, tag);
+            top += LineHeight;
         }
 
         foreach (string row in rows)
         {
-            DrawString(text, new Vector2(layout.MarginX, top + ((layout.LineHeight - text.GetHeight(size)) / 2) + text.GetAscent(size)), row, HorizontalAlignment.Left, -1, size, ink);
-            top += layout.LineHeight;
+            DrawString(text, new Vector2(layout.MarginX, top + ((LineHeight - text.GetHeight(size)) / 2) + text.GetAscent(size)), row, HorizontalAlignment.Left, -1, size, ink);
+            top += LineHeight;
         }
 
         if (More && (int)(clock * 2.5f) % 2 == 0)
@@ -121,6 +124,8 @@ internal sealed partial class SpeechBalloon : Control
             DrawColoredPolygon([new Vector2(x + 1, y), new Vector2(x + 5, y), new Vector2(x + 3, y + 2)], new Color(0.98f, 0.8f, 0.32f));
         }
     }
+
+    private float LineHeight => layout.LineHeight * size / 8;
 
     private float Measure(string row)
         => text.GetStringSize(row, HorizontalAlignment.Left, -1, size).X;

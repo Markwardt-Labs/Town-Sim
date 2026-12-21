@@ -272,7 +272,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
 
     private void Preferences(VBoxContainer column)
     {
-        SettingsPanel panel = new(services, current);
+        SettingsPanel panel = new(services, current) { Height = 90 };
         column.AddChild(panel);
         harvest = () => current = panel.Chosen();
         Entry(column, "Back", () => Open(TitlePage.Home));

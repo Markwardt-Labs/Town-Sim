@@ -27,7 +27,7 @@ internal sealed class ObjectFootprintArtTests(Node testScene) : TestClass(testSc
         GC.WaitForPendingFinalizers();
     }
 
-    /// <summary>No object picture reaches past the columns of its footprint or below its bottom edge, and only a tree's crown, one tile above the ground, spreads wider than its trunk.</summary>
+    /// <summary>No object picture reaches past the columns of its footprint or below its bottom edge, with every row of a tree's crown inside the columns of its trunk's tile.</summary>
     [Test]
     public void ObjectsStayWithinTheirFootprints()
     {
@@ -53,7 +53,7 @@ internal sealed class ObjectFootprintArtTests(Node testScene) : TestClass(testSc
             int slack = Jitter(sprite);
             int reach = (tiles * 16) - (2 * slack);
             int left = (region.Size.X - (tiles * 16)) / 2;
-            bool crowned = sprite.StartsWith("tree_", StringComparison.Ordinal) && region.Size.Y >= 48 || sprite.StartsWith("fruit_sapling", StringComparison.Ordinal) || sprite.StartsWith("sky_tree", StringComparison.Ordinal) || sprite.StartsWith("lift_balloon", StringComparison.Ordinal);
+            bool crowned = sprite.StartsWith("lift_balloon", StringComparison.Ordinal);
             int over = 0;
             int low = 0;
 

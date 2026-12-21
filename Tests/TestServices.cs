@@ -76,13 +76,19 @@ internal sealed class TestServices
         Exposure = new Exposure(Movement, Wards, Eating);
         Sea = new Sea(Combat);
         Residents = new Residents();
+        Coop = new Coop(Eating, Social);
         Fleet = new Fleet(Settlement);
         Islands = new Islands(Generator, Combat, Settlement, Fleet, Sea);
         TidePools = new TidePools(Pathfinder, Skills);
         Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics, Recital, Roasting, Tabletop, Boating, Wonders, Florist, Easels, HideAndSeek, Inventions, Skyward, TidePools, Happenings, Islands, Residents);
         Motors = new Motors(Movement, Actions, Combat);
+        Travel = new Travel(Actions, Combat);
+        Passages = new Passages();
         Waystones = new Waystones(Actions);
         Outstanding = new Outstanding(Errands, Settlement);
+        Gossip = new Gossip();
+        Bonds = new Bonds(Gossip);
+        Timetable = new Timetable(Cinema, Gossip) { Enforced = false };
         Villagers = new VillagerLife(Pathfinder, Actions, Planner, new Spots(), Outstanding);
         Sewing = new SewingCircle(Social, Provisions);
         Expeditions = new Expeditions();
@@ -93,14 +99,32 @@ internal sealed class TestServices
         Sky = new Sky(Wonders);
         Songs = new Songs(Actions);
         Diving = new Diving(Combat);
-        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Sewing, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse, Wonders, Florist, HideAndSeek, Post, Inventions, Balloons, TidePools, Happenings, Islands, Troubles) { Pace = 0 };
-        Director = new DirectorActions(Settlement, Combat, Festivals, Merchant, Provisions, Landing, Happenings);
+        Days = new DayCycle(Settlement, Combat, Villagers, Actions, Ranch, Machines, Orchard, Festivals, Giants, Merchant, Pets, Family, Sewing, Farmhands, Expeditions, Sky, Companions, Crosses, Keepsakes, Diving, Volcano, Show, Hutch, Arena, Pastimes, Supper, Lighthouse, Wonders, Florist, HideAndSeek, Post, Inventions, Balloons, TidePools, Happenings, Islands, Troubles, Timetable, Bonds) { Pace = 0 };
+        Director = new DirectorActions(Settlement, Combat, Festivals, Merchant, Provisions, Landing, Happenings, Bonds);
         Upgrade = new WorldUpgrade();
-        Scripted = new ScriptedStoryteller(Director, Errands);
-        Digest = new WorldDigest(Settlement, Errands);
+        Scripted = new ScriptedStoryteller(Director, Errands, Bonds);
+        Digest = new WorldDigest(Settlement, Errands, Wards, Bonds, Timetable);
         Wire = new Wire(Json);
-        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Sewing, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals, Recital, Roasting, Tabletop, Boating, Wonders, Easels, HideAndSeek, Post, Pastimes, Inventions, Skyward, Motors, Balloons, Islands, Exposure, Fleet, Residents);
+        Simulations = new ISimulation.Factory(Catalog, Generator, Movement, Actions, Combat, Fishing, Settlement, Social, Economy, Villagers, Days, Ranch, Museum, Festivals, Upgrade, Bombs, Achievements, Pets, Critters, Archery, Shrine, Skills, Errands, Sewing, Expeditions, Waystones, Neighbors, Sunpetals, Sky, Companions, Stand, Songs, Keepsakes, Diving, Dash, Volcano, Displays, Alchemy, Hutch, Arena, Supper, Birds, Weaving, Bathhouse, Seating, Shoals, Recital, Roasting, Tabletop, Boating, Wonders, Easels, HideAndSeek, Post, Pastimes, Inventions, Skyward, Motors, Balloons, Islands, Exposure, Fleet, Residents, Timetable, Bonds, Coop, Travel, Passages);
     }
+
+    /// <summary>Gets the rumors going round the villagers.</summary>
+    public Gossip Gossip { get; }
+
+    /// <summary>Gets what the villagers are to one another.</summary>
+    public Bonds Bonds { get; }
+
+    /// <summary>Gets the hours of shops and the occasions of the day.</summary>
+    public Timetable Timetable { get; }
+
+    /// <summary>Gets what players do for one another.</summary>
+    public Coop Coop { get; }
+
+    /// <summary>Gets the ferries and caravans.</summary>
+    public Travel Travel { get; }
+
+    /// <summary>Gets what the seasons do to the ground.</summary>
+    public Passages Passages { get; }
 
     /// <summary>Gets what villagers have outstanding with players.</summary>
     public Outstanding Outstanding { get; }

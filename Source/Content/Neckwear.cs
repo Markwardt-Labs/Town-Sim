@@ -47,4 +47,7 @@ internal enum Neckwear
 
     /// <summary>A small square of cloth tied loosely about the neck.</summary>
     Kerchief,
+
+    /// <summary>A steel collar.</summary>
+    Gorget,
 }

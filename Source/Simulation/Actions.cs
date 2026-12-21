@@ -315,8 +315,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (fallen is not null)
         {
             fallen.Activity = PlayerActivity.Idle;
-            fallen.Health = fallen.MaxHealth / 2;
-            fallen.Invulnerable = 3;
+            fallen.Health = player.Role == "guardian" ? fallen.MaxHealth * 3 / 4 : fallen.MaxHealth / 2;
+            fallen.Invulnerable = player.Role == "guardian" ? 5 : 3;
             context.Toast(null, $"{player.Name} helped {fallen.Name} up.");
             context.Effect("heart", fallen.Map, fallen.X, fallen.Y - 1.4f);
             return;
@@ -692,7 +692,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (!eating.Wants(context, player, info))
         {
-            context.Toast(player.Id, "You are already full.");
+            context.Toast(player.Id, eating.Keeps(player, info) ? "Your meal stays." : "You are already full.");
             return;
         }
 
@@ -966,6 +966,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         else if (id == "sea")
         {
             made = islands.MakeSea(context);
+        }
+        else if (id is "delta" or "fjord")
+        {
+            made = id == "delta" ? generator.Delta(context.State.World.Seed) : generator.Fjord(context.State.World.Seed);
         }
         else if (context.Catalog.Islands.FirstOrDefault(island => island.Id == id) is { } island)
         {
@@ -1302,7 +1306,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 2 => (BuffKind.Angler, "You feel the fish will be kind."),
                 _ => (BuffKind.Miner, "You feel the rocks will be soft."),
             };
-            player.Feed(buff, 1, 1560, context.State.Minutes);
+            player.Feed(buff, 1);
             context.Toast(player.Id, words);
         }
         else if (roll < 14)
@@ -1628,7 +1632,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     // The spear reaches far in a line; the hammer hits everything around, slowly and at a cost.
     private void Fight(ISimContext context, PlayerState player, string weapon, int tier)
     {
-        int might = player.ActiveBrew(context.State.Minutes) == BrewKind.Ogre ? 12 : player.Might(context.State.Minutes);
+        int might = player.ActiveBrew(context.State.Minutes) == BrewKind.Ogre ? 12 : player.Might();
         int ring = (player.Ring == "ruby_ring" ? 5 : 0) + context.Catalog.Worn(player, GearEffect.Might);
         int perk = player.Perks.Contains("fighter") ? 6 : 0;
         int skill = player.Level(SkillKind.Combat) + might + ring + perk;
@@ -1672,7 +1676,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             cost = 0;
         }
 
-        player.Burn(cost * 2, context.State.Minutes);
+        player.Burn(cost * 2);
         player.Activity = PlayerActivity.Swinging;
         player.ActivitySeconds = (tool == "war_hammer" ? 0.7f : 0.32f) * (player.Hunger == Hunger.Starving ? 1.5f : 1f);
         player.Swings++;
@@ -2172,7 +2176,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         context.Sound("mine", map.Id, target.X, target.Y);
         context.Effect("chip", map.Id, target.X + 0.5f, target.Y + 0.3f);
-        int keen = player.Keenness(context.State.Minutes);
+        int keen = player.Keenness();
 
         // A starving farmer's blow glances off one time in three.
         found.Health -= player.Hunger == Hunger.Starving && player.Swings % 3 == 0 ? 0 : 1 + tier + keen;

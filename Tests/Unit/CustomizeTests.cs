@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of how a character gets their appearance on joining and how they change it afterwards.</summary>
 internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
 {
-    private readonly Appearance sailor = new() { Body = BodyType.Masculine, Skin = 7, Hair = 8, HairChoices = new("1"), HairColor = 12, Beard = 4, Outfit = 13, OutfitChoices = new("011"), OutfitColor = 13, OutfitColor2 = 3, OutfitColor3 = 4 };
+    private readonly Appearance sailor = new() { Body = BodyType.Masculine, Skin = 7, Hair = 8, HairChoices = new("1"), HairColor = 12, Beard = 4, Outfit = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Sailor"), OutfitChoices = new("01"), OutfitColor = 13, OutfitColor2 = 3, OutfitColor3 = 4 };
 
     /// <summary>Each new farmer is dressed in something valid, grown and unlike the others.</summary>
     [Test]
@@ -22,13 +22,13 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
     {
         TestGame game = new(7, "Ada");
 
-        PlayerState made = game.Simulation.Join("Bo", "bo-key", sailor with { Child = true });
+        PlayerState made = game.Simulation.Join("Bo", "bo-key", Attires.Dressed(sailor with { Child = true }));
         game.Simulation.Leave(made.Id);
-        PlayerState again = game.Simulation.Join("Bo", "bo-key", new Appearance());
+        PlayerState again = game.Simulation.Join("Bo", "bo-key", Attires.Dressed(new Appearance()));
 
-        made.Appearance.ShouldBe(sailor);
+        made.Attires.Warm.ShouldBe(sailor);
         again.ShouldBeSameAs(made);
-        again.Appearance.ShouldBe(sailor);
+        again.Attires.Warm.ShouldBe(sailor);
     }
 
     /// <summary>Clothes and hair are changed to a look the wardrobe has, anywhere, and the change is seen at once.</summary>
@@ -39,9 +39,9 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
         PlayerState player = game.Player;
         game.Stand(player, new Cell(14, 34));
 
-        game.Send(player, CommandKind.Customize, text: sailor.Code);
+        game.Send(player, CommandKind.Customize, text: Attires.Dressed(sailor).Code);
 
-        player.Appearance.ShouldBe(sailor);
+        player.Attires.Warm.ShouldBe(sailor);
         player.Dressed.ShouldBeTrue();
     }
 
@@ -68,14 +68,13 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
         PlayerState player = game.Player;
         player.Outfit = "red";
 
-        game.Send(player, CommandKind.Customize, text: (sailor with { Child = true }).Code);
-        player.Appearance.ShouldBe(sailor);
+        game.Send(player, CommandKind.Customize, text: Attires.Dressed(sailor with { Child = true }).Code);
+        player.Attires.Warm.ShouldBe(sailor);
         game.Run(2);
-        game.Send(player, CommandKind.Customize, text: string.Join('.', Enumerable.Repeat("500", 14)));
+        game.Send(player, CommandKind.Customize, text: string.Join('.', Enumerable.Repeat("500", 16)));
 
-        Appearances.Valid(player.Appearance).ShouldBeTrue();
-        player.Appearance.Child.ShouldBeFalse();
-        player.Appearance.Outfit.ShouldBe(Wardrobe.Outfits.Count - 1);
+        Appearances.Valid(player.Attires).ShouldBeTrue();
+        player.Attires.Warm.Child.ShouldBeFalse();
         player.Outfit.ShouldBe("red");
     }
 
@@ -85,14 +84,14 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
     {
         TestGame game = new();
         PlayerState player = game.Player;
-        game.Send(player, CommandKind.Customize, text: sailor.Code);
-        Appearance before = player.Appearance;
+        game.Send(player, CommandKind.Customize, text: Attires.Dressed(sailor).Code);
+        Attires before = player.Attires;
 
         foreach (string text in (string[])["", " ", "hello", "1.2.3", "a.b.c.d.e.f.g.h.i.j.k.l.m.n.o", "1.1.0.1.1.1.1.1.1.1.1.1.1", "1.1.0.1.1.1.1.1.1.1.1.1.1.1.1.1.1.1", new string('9', 10000), string.Join('.', Enumerable.Repeat("1", 5000)), "\0\0\0"])
         {
             game.Run(2);
             game.Send(player, CommandKind.Customize, text: text);
-            player.Appearance.ShouldBe(before);
+            player.Attires.ShouldBe(before);
         }
     }
 
@@ -104,18 +103,18 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
         PlayerState player = game.Player;
         Appearance other = sailor with { Hair = 9 };
 
-        game.Send(player, CommandKind.Customize, text: sailor.Code);
-        game.Send(player, CommandKind.Customize, text: other.Code);
-        player.Appearance.ShouldBe(sailor);
+        game.Send(player, CommandKind.Customize, text: Attires.Dressed(sailor).Code);
+        game.Send(player, CommandKind.Customize, text: Attires.Dressed(other).Code);
+        player.Attires.Warm.ShouldBe(sailor);
         game.Messages.ShouldContain("Give it a moment before changing again.");
 
         game.Run(0.5f);
-        game.Send(player, CommandKind.Customize, text: other.Code);
-        player.Appearance.ShouldBe(sailor);
+        game.Send(player, CommandKind.Customize, text: Attires.Dressed(other).Code);
+        player.Attires.Warm.ShouldBe(sailor);
 
         game.Run(0.7f);
-        game.Send(player, CommandKind.Customize, text: other.Code);
-        player.Appearance.ShouldBe(other);
+        game.Send(player, CommandKind.Customize, text: Attires.Dressed(other).Code);
+        player.Attires.Warm.ShouldBe(other);
     }
 
     /// <summary>Each player's changes are limited apart from the others'.</summary>
@@ -126,11 +125,11 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
         PlayerState ada = game.State.Players["ada"];
         PlayerState bo = game.State.Players["bo"];
 
-        game.Send(ada, CommandKind.Customize, text: sailor.Code);
-        game.Send(bo, CommandKind.Customize, text: (sailor with { Hair = 2 }).Code);
+        game.Send(ada, CommandKind.Customize, text: Attires.Dressed(sailor).Code);
+        game.Send(bo, CommandKind.Customize, text: Attires.Dressed(sailor with { Hair = 2 }).Code);
 
-        ada.Appearance.ShouldBe(sailor);
-        bo.Appearance.Hair.ShouldBe(2);
+        ada.Attires.Warm.ShouldBe(sailor);
+        bo.Attires.Warm.Hair.ShouldBe(2);
     }
 
     /// <summary>The old way to change look does nothing now.</summary>
@@ -140,12 +139,12 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
         TestGame game = new();
         PlayerState player = game.Player;
         game.Stand(player, new Cell(5, 5), "home");
-        Appearance before = player.Appearance;
+        Attires before = player.Attires;
         int look = player.Look;
 
         game.Send(player, CommandKind.Dress, number: 3);
 
-        player.Appearance.ShouldBe(before);
+        player.Attires.ShouldBe(before);
         player.Look.ShouldBe(look);
     }
 
@@ -164,13 +163,13 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
             {
                 0 => new string([.. Enumerable.Range(0, random.Next(0, 80)).Select(_ => letters[random.Next(letters.Length)])]),
                 1 => string.Join('.', Enumerable.Range(0, random.Next(10, 20)).Select(_ => random.Next(-300, 300))),
-                _ => string.Join('.', Enumerable.Range(0, 15).Select(_ => random.Next(-3, 40))),
+                _ => string.Join('|', Enumerable.Range(0, 4).Select(_ => string.Join('.', Enumerable.Range(0, 16).Select(_ => random.Next(-3, 40))))),
             };
             game.Simulation.Step(1.1f);
             game.Send(player, CommandKind.Customize, text: text);
 
-            Appearances.Valid(player.Appearance).ShouldBeTrue(text);
-            player.Appearance.Child.ShouldBeFalse(text);
+            Appearances.Valid(player.Attires).ShouldBeTrue(text);
+            player.Attires.Warm.Child.ShouldBeFalse(text);
         }
     }
 }

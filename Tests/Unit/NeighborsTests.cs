@@ -97,21 +97,21 @@ internal sealed class NeighborsTests(Node testScene) : TestClass(testScene)
 
         Talk("sable", 1500);
         Ask("sable");
-        player.Potency(BuffKind.Might, 25 * 60).ShouldBe(1);
+        player.Potency(BuffKind.Might).ShouldBe(1);
         player.Conversation = null;
         game.Sleep();
-        player.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
+        player.ActiveBuffs().ShouldBeEmpty();
     }
 
     /// <summary>Sable's drill is held back, and not spent, while one as long is running.</summary>
     [Test]
     public void TheDrillWaitsOutAnotherDrill()
     {
-        player.Feed(BuffKind.Might, 1, 26 * 60, 0);
+        player.Feed(BuffKind.Might, 1);
         Talk("sable", 1500);
         Ask("sable");
 
-        player.Potency(BuffKind.Might, game.State.Minutes).ShouldBe(1);
+        player.Potency(BuffKind.Might).ShouldBe(1);
         player.Kindnesses.ShouldNotContainKey("sable");
     }
 

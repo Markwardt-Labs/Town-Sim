@@ -90,24 +90,27 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         CharacterCreator creator = await Open();
         AppearanceEditor editor = creator.Editor;
 
-        (string Id, Func<Appearance, int> Get, int Count)[] choices =
+        (string Id, Func<Appearance, int> Get, int[] Allowed)[] choices =
         [
-            ("Body_type", look => (int)look.Body, Wardrobe.Bodies.Count),
-            ("Hairstyle", look => look.Hair, Wardrobe.Hairs.Count),
-            ("Facial_hair", look => look.Beard, Wardrobe.Beards.Count),
-            ("Outfit", look => look.Outfit, Wardrobe.Outfits.Count),
+            ("Body_type", look => (int)look.Body, [.. Enumerable.Range(0, Wardrobe.Bodies.Count)]),
+            ("Hairstyle", look => look.Hair, [.. Enumerable.Range(0, Wardrobe.Hairs.Count).Where(index => Wardrobe.Hairs[index].Suits(Presentation.Both, AttireConcepts.Warm))]),
+            ("Facial_hair", look => look.Beard, [.. Enumerable.Range(0, Wardrobe.Beards.Count)]),
+            ("Outfit", look => look.Outfit, [.. Enumerable.Range(0, Wardrobe.Outfits.Count).Where(index => Wardrobe.Outfits[index].Suits(Presentation.Both, AttireConcepts.Warm))]),
         ];
 
-        foreach ((string id, Func<Appearance, int> get, int count) in choices)
+        foreach ((string id, Func<Appearance, int> get, int[] allowed) in choices)
         {
             Appearance before = editor.Look;
+            int at = Array.IndexOf(allowed, get(before));
+            int next = allowed[(at + 1) % allowed.Length];
+            int previous = allowed[(at + allowed.Length - 1) % allowed.Length];
             Press(editor, id + "_Next");
-            get(editor.Look).ShouldBe((get(before) + 1) % count, id);
+            get(editor.Look).ShouldBe(next, id);
             editor.Look.ShouldNotBe(before);
             Press(editor, id + "_Previous");
             editor.Look.ShouldBe(before, id);
             Press(editor, id + "_Previous");
-            get(editor.Look).ShouldBe((get(before) + count - 1) % count, id);
+            get(editor.Look).ShouldBe(previous, id);
             Press(editor, id + "_Next");
             editor.Look.ShouldBe(before, id);
         }
@@ -162,7 +165,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         creator.Words().ShouldContain(editor.Look.Hairdo.Accent!);
 
         Press(editor, "Tab_Outfit");
-        int summer = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Parts.Count == 2);
+        int summer = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Concepts.HasFlag(AttireConcepts.Warm) && outfit.Parts.Count == 2);
         editor.Update(editor.Look.Dressed(summer));
         Visible(editor, "Outfit_Color_1").ShouldBeTrue();
         Visible(editor, "Outfit_Color_2").ShouldBeTrue();
@@ -187,10 +190,10 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         }
 
         editor.FindChild("Outfit_Legwear", true, false).ShouldBeNull();
-        int hosed = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Axes.Any(axis => axis.Name == "Legwear"));
+        int hosed = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Concepts.HasFlag(AttireConcepts.Warm) && outfit.Axes.Any(axis => axis.Name == "Legwear"));
         editor.Update(editor.Look.Dressed(hosed));
         Visible(editor, "Outfit_Legwear").ShouldBeTrue();
-        int bare = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Axes.All(axis => axis.Name != "Design"));
+        int bare = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Concepts.HasFlag(AttireConcepts.Warm) && outfit.Axes.All(axis => axis.Name != "Design"));
         editor.Update(editor.Look.Dressed(bare));
         editor.FindChild("Outfit_Design_0", true, false).ShouldBeNull("an outfit with no design axis has neither its row nor its buttons");
         await Close(creator);
@@ -232,6 +235,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         CharacterCreator creator = await Open();
         AppearanceEditor editor = creator.Editor;
+        Press(editor, "Attire_Cold");
         Press(editor, "Tab_Outfit");
         int hoodie = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Hoodie");
         editor.Update(editor.Look.Dressed(hoodie));
@@ -251,14 +255,14 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         Option("Shoes", 0).ButtonPressed.ShouldBeTrue("what was chosen stays chosen");
         Option("Shoes", 2).Disabled.ShouldBeTrue();
 
-        Press(editor, "Outfit_Bottoms_1");
-        Option("Shoes", 2).Disabled.ShouldBeFalse("the shorts go with tall boots");
+        Press(editor, "Outfit_Bottoms_2");
+        Option("Shoes", 2).Disabled.ShouldBeFalse("trousers go with tall boots");
         Option("Shoes", 2).TooltipText.ShouldBe("");
         Press(editor, "Outfit_Shoes_2");
-        editor.Look.OutfitChoices.ShouldBe(new Choices("12"));
+        editor.Look.OutfitChoices.ShouldBe(new Choices("22"));
         Option("Bottoms", 0).Disabled.ShouldBeTrue();
         Option("Bottoms", 0).TooltipText.ShouldBe("Incompatible with Tall boots");
-        Option("Bottoms", 1).Disabled.ShouldBeFalse("what is chosen is never greyed");
+        Option("Bottoms", 2).Disabled.ShouldBeFalse("what is chosen is never greyed");
         await Close(creator);
     }
 
@@ -304,14 +308,56 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         Press(editor, "Outfit_Previous");
         Press(editor, "Outfit_Previous");
 
+        int[] warm = [.. Enumerable.Range(0, Wardrobe.Outfits.Count).Where(index => Wardrobe.Outfits[index].Suits(Presentation.Both, AttireConcepts.Warm))];
+        OutfitInfo second = Wardrobe.Outfits[warm[(Array.IndexOf(warm, start.Outfit) + warm.Length - 2) % warm.Length]];
+
         creator.Words().ShouldContain(Wardrobe.Hairs[4].Name);
-        creator.Words().ShouldContain(Wardrobe.Outfits[^2].Name);
-        creator.Words().ShouldContain(Wardrobe.Outfits[^2].Parts[0]);
+        creator.Words().ShouldContain(second.Name);
+        creator.Words().ShouldContain(second.Parts[0]);
         editor.Preview.Look.ShouldBe(editor.Look);
         await Close(creator);
     }
 
-    /// <summary>Stepping through every outfit keeps the colours chosen, even past an outfit with fewer parts, and starts each in its usual way of wearing.</summary>
+    /// <summary>The three attires are chosen between at the top, each with only the outfits and hairstyles that suit it, shared things change in all of them, and only the combat attire has a helmet and its mode.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheAttiresAreEditedOneAtATime()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+
+        editor.Kind.ShouldBe(AttireKind.Warm);
+        Visible(editor, "Tab_Helmet").ShouldBeFalse("only the combat attire has a helmet");
+        Press(editor, "Skin_7");
+        new[] { editor.Attires.Warm, editor.Attires.Cold, editor.Attires.Combat }.ShouldAllBe(look => look.Skin == 7);
+
+        Attires before = editor.Attires;
+        Press(editor, "Attire_Cold");
+        editor.Kind.ShouldBe(AttireKind.Cold);
+        Wardrobe.Outfits[editor.Look.Outfit].Concepts.HasFlag(AttireConcepts.Cold).ShouldBeTrue();
+        Press(editor, "Outfit_Next");
+        Wardrobe.Outfits[editor.Look.Outfit].Concepts.HasFlag(AttireConcepts.Cold).ShouldBeTrue("the cold attire is only offered cold outfits");
+        editor.Attires.Warm.ShouldBe(before.Warm, "the warm attire is left alone");
+        editor.Attires.Combat.ShouldBe(before.Combat);
+
+        Press(editor, "Attire_Combat");
+        editor.Kind.ShouldBe(AttireKind.Combat);
+        Visible(editor, "Tab_Helmet").ShouldBeTrue();
+        Wardrobe.Outfits[editor.Look.Outfit].Concepts.HasFlag(AttireConcepts.Combat).ShouldBeTrue();
+        Press(editor, "Tab_Helmet");
+        int helmet = editor.Look.Helmet;
+        Press(editor, "Helmet_Next");
+        editor.Look.Helmet.ShouldNotBe(helmet);
+        editor.Attires.Mode.ShouldBe(HelmetMode.Auto);
+        Press(editor, "Helmet_Mode_1");
+        editor.Attires.Mode.ShouldBe(HelmetMode.Always);
+        editor.Attires.Warm.Helmet.ShouldBe(0);
+        editor.Attires.Cold.Helmet.ShouldBe(0);
+        Appearances.Valid(editor.Attires).ShouldBeTrue();
+        await Close(creator);
+    }
+
+    /// <summary>Stepping through every outfit keeps the colours chosen, even past an outfit with fewer parts, and starts each in its usual way of wearing, as far as the attire offers it.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task SwitchingOutfitsKeepsTheColors()
@@ -323,11 +369,11 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         Press(editor, "Outfit_Color_2_3");
         Press(editor, "Outfit_Color_3_9");
 
-        for (int step = 0; step < Wardrobe.Outfits.Count; step++)
+        for (int step = 0; step < Wardrobe.Outfits.Count(outfit => outfit.Suits(Presentation.Both, AttireConcepts.Warm)); step++)
         {
             Press(editor, "Outfit_Next");
             (editor.Look.OutfitColor, editor.Look.OutfitColor2, editor.Look.OutfitColor3).ShouldBe((7, 3, 9), Wardrobe.Outfits[editor.Look.Outfit].Name);
-            editor.Look.OutfitChoices.ShouldBe(Choices.Usual);
+            editor.Look.OutfitChoices.ShouldBe(Wardrobe.Outfits[editor.Look.Outfit].Repaired(Choices.Usual, AttireConcepts.Warm), "the usual way of wearing it that the attire offers");
         }
 
         editor.Look.Outfit.ShouldBe(start.Outfit);
@@ -687,7 +733,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
 
         PlayerCommand command = sent.ShouldHaveSingleItem();
         command.Kind.ShouldBe(CommandKind.Customize);
-        Appearance.Parse(command.Text).ShouldBe(editor.Look);
+        Attires.Parse(command.Text).ShouldBe(editor.Attires);
         editor.Look.Skin.ShouldBe(9);
         menu.Page.ShouldBe(MenuPage.Self);
 
@@ -780,7 +826,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
 
     private async Task<CharacterCreator> Open(Action<Appearance>? done = null)
     {
-        CharacterCreator creator = new(screens, "Bo", start) { Done = made => done?.Invoke(made.Look!) };
+        CharacterCreator creator = new(screens, "Bo", start) { Done = made => done?.Invoke(made.Look!.Warm) };
         TestScene.AddChild(creator);
         await TestScene.Frames(2);
         return creator;

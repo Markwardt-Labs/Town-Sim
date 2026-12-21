@@ -20,7 +20,7 @@ internal sealed class VitalsTests(Node testScene) : TestClass(testScene)
         GC.WaitForPendingFinalizers();
     }
 
-    /// <summary>Health shows nothing above two thirds, yellow between a third and two thirds and red below a third; hunger shows only below a quarter or while a meal's effect works.</summary>
+    /// <summary>Health shows nothing above two thirds, yellow between a third and two thirds and red below a third; hunger shows only below a quarter, with a bar while the stomach is not full, and the day's meal effects show beside them.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task IconsShowOnlyWhenAResourceRunsLow()
@@ -30,7 +30,7 @@ internal sealed class VitalsTests(Node testScene) : TestClass(testScene)
         TestScene.AddChild(hud);
         await TestScene.Frames();
         Control vitals = hud.GetChildren().OfType<Control>().Single(child => child.Name == "Vitals");
-        TextureRect[] icons = [.. vitals.GetChildren().OfType<TextureRect>()];
+        TextureRect[] icons = [.. vitals.GetChildren().OfType<TextureRect>().Skip(1)];
         PlayerState player = game.Player;
 
         Show(hud, game, 1.0, 1.0);
@@ -57,12 +57,23 @@ internal sealed class VitalsTests(Node testScene) : TestClass(testScene)
         icons[1].Texture.ShouldBe(screens.Art.Get("ui_hunger_low"));
 
         Show(hud, game, 1.0, 1.0);
-        player.Feed(BuffKind.Guard, 1, game.State.Phase.BoostEnds, game.State.Minutes);
+        player.Feed(BuffKind.Guard, 1);
         hud.Refresh(game.State, player);
         vitals.Visible.ShouldBeTrue("a meal's effect is at work");
         icons[0].Visible.ShouldBeFalse();
-        icons[1].Texture.ShouldBe(screens.Art.Get("ui_hunger"));
+        icons[1].Visible.ShouldBeFalse("the stomach is full");
+        Control buffs = vitals.GetChildren().OfType<Control>().Single(child => child.Name == "MealBuffs");
+        buffs.GetChildren().OfType<TextureRect>().Select(icon => icon.Texture).ShouldBe([screens.Art.Get("ui_buff_guard")]);
+        buffs.GetChildren().OfType<Label>().Select(label => label.Text).ShouldBe(["I"]);
+
+        player.Feed(BuffKind.Might, 3);
+        hud.Refresh(game.State, player);
+        buffs.GetChildren().OfType<Label>().Select(label => label.Text).ShouldBe(["I", "III"]);
         player.Buffs.Clear();
+        Show(hud, game, 1.0, 0.5);
+        vitals.Visible.ShouldBeTrue("a half empty stomach shows its bar");
+        Show(hud, game, 1.0, 1.0);
+        vitals.Visible.ShouldBeFalse("nothing is at work");
 
         hud.Covered = true;
         Show(hud, game, 0.1, 0.1);

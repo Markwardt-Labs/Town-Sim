@@ -27,6 +27,9 @@ internal sealed record ItemInfo
     /// <summary>Gets the lasting effects of eating it.</summary>
     public IReadOnlyList<MealBuff> Buffs { get; init; } = [];
 
+    /// <summary>Gets the strength of its strongest lasting effect, from 1 to 3, or 0 when it gives none.</summary>
+    public int Tier => Buffs.Count == 0 ? 0 : Buffs.Max(buff => buff.Potency);
+
     /// <summary>Gets the first of its lasting effects, or none.</summary>
     public BuffKind Buff => Buffs.Count > 0 ? Buffs[0].Kind : BuffKind.None;
 

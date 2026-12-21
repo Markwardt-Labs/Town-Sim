@@ -74,7 +74,7 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
                 }
             }
 
-            title.All<BaseButton>().ShouldAllBe(button => reached.Contains(button), page.ToString());
+            title.All<BaseButton>().Where(button => button.IsVisibleInTree()).ShouldAllBe(button => reached.Contains(button), page.ToString());
             title.QueueFree();
             await TestScene.Frames();
         }

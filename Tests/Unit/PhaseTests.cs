@@ -356,27 +356,26 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         game.State.Phase.ShouldBe(DayPhase.Morning);
     }
 
-    /// <summary>A boost lasts through the rest of its phase and the next, and a new day clears every one.</summary>
+    /// <summary>A boost lasts through every part of the day, and a new day clears every one.</summary>
     [Test]
-    public void BoostsLastTwoPhasesAndEndWithTheDay()
+    public void BoostsLastTheDayAndEndWithIt()
     {
-        ada.Feed(BuffKind.Might, 1, game.State.Phase.BoostEnds, 0);
-        ada.Potency(BuffKind.Might, game.State.Minutes).ShouldBe(1);
+        ada.Feed(BuffKind.Might, 1);
+        ada.Meal = "bread";
+        ada.Potency(BuffKind.Might).ShouldBe(1);
 
         MoveOn();
-        ada.Potency(BuffKind.Might, game.State.Minutes).ShouldBe(1);
+        ada.Potency(BuffKind.Might).ShouldBe(1);
 
         MoveOn();
         game.State.Phase.ShouldBe(DayPhase.Evening);
-        ada.ActiveBuffs(game.State.Minutes).ShouldBeEmpty();
-
-        ada.Feed(BuffKind.Might, 1, game.State.Phase.BoostEnds, 0);
-        ada.Potency(BuffKind.Might, game.State.Minutes).ShouldBe(1);
+        ada.Potency(BuffKind.Might).ShouldBe(1);
 
         game.Sleep();
 
         game.World.Day.ShouldBe(2);
         ada.Buffs.ShouldBeEmpty();
+        ada.Meal.ShouldBeEmpty();
     }
 
     private void MoveOn()

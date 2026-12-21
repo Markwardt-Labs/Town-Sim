@@ -51,38 +51,30 @@ internal sealed class GearEffectTests(Node testScene) : TestClass(testScene)
         catalog.Worn(player, GearEffect.DarkEase).ShouldBe(0);
     }
 
-    /// <summary>The spoon charm makes a hearty meal last half again as long.</summary>
+    /// <summary>The spoon charm makes the hearty effect of a meal a strength stronger.</summary>
     [Test]
-    public void SpoonCharmLengthensHeartyMeals()
+    public void SpoonCharmStrengthensHeartyMeals()
     {
         ItemInfo food = Meal(BuffKind.Hearty);
-        float plain = Ends(food, BuffKind.Hearty);
+        int plain = Strength(food, BuffKind.Hearty);
 
         Wear("spoon_charm");
-        float charmed = Ends(food, BuffKind.Hearty);
 
-        charmed.ShouldBeGreaterThan(plain);
-        charmed.ShouldBeLessThanOrEqualTo(1560);
+        Strength(food, BuffKind.Hearty).ShouldBe(Math.Min(3, plain + 1));
     }
 
-    /// <summary>The thermos charm makes a meal against the weather last longer, and leaves other effects alone.</summary>
+    /// <summary>The thermos charm strengthens a meal against the weather, and leaves other effects alone.</summary>
     [Test]
-    public void ThermosCharmLengthensWardMeals()
+    public void ThermosCharmStrengthensWardMeals()
     {
         ItemInfo food = Meal(BuffKind.Warmth);
-        float plain = Ends(food, BuffKind.Warmth);
+        int plain = Strength(food, BuffKind.Warmth);
 
         Wear("thermos_charm");
-        Ends(food, BuffKind.Warmth).ShouldBeGreaterThan(plain);
+        Strength(food, BuffKind.Warmth).ShouldBe(Math.Min(3, plain + 1));
 
-        ItemInfo hearty = Meal(BuffKind.Might);
-        player.Buffs.Clear();
-        game.Services.Eating.Swallow(game.Context, player, hearty);
-        float might = player.BuffEnds(BuffKind.Might);
-        Unwear("thermos_charm");
-        player.Buffs.Clear();
-        game.Services.Eating.Swallow(game.Context, player, hearty);
-        player.BuffEnds(BuffKind.Might).ShouldBe(might);
+        ItemInfo might = Meal(BuffKind.Might);
+        Strength(might, BuffKind.Might).ShouldBe(might.Buffs[0].Potency);
     }
 
     /// <summary>The cook's apron makes the first effect of a meal a strength stronger, never above the third.</summary>
@@ -91,12 +83,12 @@ internal sealed class GearEffectTests(Node testScene) : TestClass(testScene)
     {
         ItemInfo food = Meal(BuffKind.Warmth);
         game.Services.Eating.Swallow(game.Context, player, food);
-        int plain = player.Potency(food.Buff, game.State.Minutes);
+        int plain = player.Potency(food.Buff);
 
         player.Buffs.Clear();
         Wear("cooks_apron");
         game.Services.Eating.Swallow(game.Context, player, food);
-        player.Potency(food.Buff, game.State.Minutes).ShouldBe(Math.Min(3, plain + 1));
+        player.Potency(food.Buff).ShouldBe(Math.Min(3, plain + 1));
 
         player.Buffs.Clear();
         game.Services.Eating.Swallow(game.Context, player, game.Services.Catalog.Items.Values.First(item => item.Buffs.Any(buff => buff.Potency == 3)));
@@ -161,30 +153,30 @@ internal sealed class GearEffectTests(Node testScene) : TestClass(testScene)
     [Test]
     public void LanternEasesTheDark()
     {
-        float plain = game.Services.Wards.Strain(player, "mine40", game.State.Minutes);
-        float heat = game.Services.Wards.Strain(player, "mine20", game.State.Minutes);
+        float plain = game.Services.Wards.Strain(player, "mine40");
+        float heat = game.Services.Wards.Strain(player, "mine20");
         plain.ShouldBeGreaterThan(0);
 
         Wear("miners_lantern");
-        game.Services.Wards.Strain(player, "mine40", game.State.Minutes).ShouldBe(plain * 0.7f, 0.001f);
-        game.Services.Wards.Strain(player, "mine20", game.State.Minutes).ShouldBe(heat);
+        game.Services.Wards.Strain(player, "mine40").ShouldBe(plain * 0.7f, 0.001f);
+        game.Services.Wards.Strain(player, "mine20").ShouldBe(heat);
     }
 
     /// <summary>The wardkeeper's ring makes a ward hold harder against the element, never below sixty hundredths.</summary>
     [Test]
     public void WardkeeperRingHardensWards()
     {
-        player.Feed(BuffKind.Warmth, 1, 1560, game.State.Minutes);
-        int plain = game.Services.Wards.Bane(player, "heat", game.State.Minutes);
+        player.Feed(BuffKind.Warmth, 1);
+        int plain = game.Services.Wards.Bane(player, "heat");
 
         Wear("wardkeep_ring");
-        int ringed = game.Services.Wards.Bane(player, "heat", game.State.Minutes);
+        int ringed = game.Services.Wards.Bane(player, "heat");
 
         ringed.ShouldBe(Math.Max(60, plain - 15));
-        game.Services.Wards.Bane(player, "", game.State.Minutes).ShouldBe(100);
+        game.Services.Wards.Bane(player, "").ShouldBe(100);
 
-        player.Feed(BuffKind.Warmth, 3, 1560, game.State.Minutes);
-        game.Services.Wards.Bane(player, "heat", game.State.Minutes).ShouldBeGreaterThanOrEqualTo(60);
+        player.Feed(BuffKind.Warmth, 3);
+        game.Services.Wards.Bane(player, "heat").ShouldBeGreaterThanOrEqualTo(60);
     }
 
     /// <summary>The duelist's ring makes the sword hit harder.</summary>
@@ -246,11 +238,11 @@ internal sealed class GearEffectTests(Node testScene) : TestClass(testScene)
     private ItemInfo Meal(BuffKind kind)
         => game.Services.Catalog.Items.Values.First(item => item.Kind == ItemKind.Food && item.Fill > 0 && item.Buffs.Count > 0 && item.Buffs[0].Kind == kind && item.Buffs[0].Potency == 1);
 
-    private float Ends(ItemInfo food, BuffKind kind)
+    private int Strength(ItemInfo food, BuffKind kind)
     {
         player.Buffs.Clear();
         game.Services.Eating.Swallow(game.Context, player, food);
-        return player.BuffEnds(kind);
+        return player.Potency(kind);
     }
 
     private void Wear(string item)

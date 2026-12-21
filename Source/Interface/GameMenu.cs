@@ -314,6 +314,13 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void FadeIn()
     {
         fade?.Kill();
+
+        if (services.Art.Access.ReducedMotion)
+        {
+            Modulate = Colors.White;
+            return;
+        }
+
         Modulate = Colors.White with { A = 0 };
         fade = CreateTween();
         fade.TweenProperty(this, "modulate:a", 1f, 0.1f);
@@ -349,7 +356,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return FindChildren("*", "", true, false).OfType<AppearanceEditor>().FirstOrDefault(found => !found.IsQueuedForDeletion()) is { } editor && editor.Go(index);
         }
 
-        if (Page == MenuPage.Board && boardTabbed && index is 0 or 1)
+        if (Page == MenuPage.Board && boardTabbed && index is 0 or 1 or 2)
         {
             boardTab = index;
             shown = "";
@@ -560,6 +567,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Expedition:
                 Expeditions(page, state);
                 break;
+            case MenuPage.Stop:
+                Stop(page, state, self);
+                break;
             case MenuPage.Travel:
                 Waystones(page, state, self);
                 break;
@@ -661,7 +671,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Dressing(VBoxContainer page, PlayerState self)
     {
-        AppearanceEditor editor = new(services, self.Appearance, "Apply", () => Open(dressedFrom), null, self.Locks)
+        AppearanceEditor editor = new(services, self.Attires, "Apply", () => Open(dressedFrom), null, self.Locks)
         {
             Locking = parts => send(new PlayerCommand { Kind = CommandKind.Lock, Number = (int)parts }),
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
@@ -705,9 +715,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.AppendJoin(',', self.Practice.Select(practiced => $"{practiced.Key}{practiced.Value}"));
         now.Append('|').Append(self.Petals.Count).Append('|').AppendJoin(',', self.Perks).Append('|').Append(world.Insects.Count).Append('|').Append(world.TideFinds.Count).Append('|').Append(world.Birds.Count).Append('|').Append(world.Boons.Count);
         now.Append('|').Append(self.Hat).Append('|').Append(self.Errands.Count).Append('|').Append(state.World.Books.Count);
-        now.Append('|').Append(self.Outfit).Append(world.Dyes.Count).Append(world.Commission?.Given).Append('|').Append(self.Tackle).Append('|').Append(self.Appearance.Code).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append(world.PaintStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
+        now.Append('|').Append(self.Outfit).Append(world.Dyes.Count).Append(world.Commission?.Given).Append('|').Append(self.Tackle).Append('|').Append(self.Attires.Code).Append('|').Append(world.FloorStyle).Append(world.WallStyle).Append(world.PaintStyle).Append('|').Append(self.Map == "home").Append('|').Append(world.Children.Count).Append('|').Append(world.Pages);
         now.Append('|').Append(self.Boots).Append(self.Armor).Append('|').Append(world.Fish.Count).Append('|').Append(world.Records.Values.Sum(record => record.Length));
-        now.Append('|').Append(state.Phase).Append(self.Fullness < self.MaxFullness || self.Health < self.MaxHealth).AppendJoin(',', self.ActiveBuffs(state.Minutes).Select(active => $"{active.Kind}{active.Buff.Potency}"));
+        now.Append('|').Append(self.KeepMeal).Append(self.Meal).Append(state.Phase).Append(self.Fullness < self.MaxFullness || self.Health < self.MaxHealth).AppendJoin(',', self.ActiveBuffs().Select(active => $"{active.Kind}{active.Buff.Potency}"));
         now.Append('|').Append(self.Health).Append('/').Append(self.Fullness).Append('/').Append(self.MaxHealth).Append('/').Append(self.MaxFullness).Append(self.Name);
         now.AppendJoin(',', state.Players.Values.Select(other => $"{other.Connected}{other.Activity is PlayerActivity.Downed}{other.Activity == PlayerActivity.Sleeping}"));
         now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound).Append('|').AppendJoin(',', self.Enchants.Values);
@@ -741,6 +751,16 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             now.Append('|').Append(boardTab).Append(world.Recruits.Count).Append(state.Villagers.Values.Sum(other => other.Neglect + (other.FedDay >= world.Day ? 1 : 0) + (other.Arrived ? 1 : 0))).Append(world.Sites.Count).Append(world.Total("tents")).Append('|').AppendJoin(',', world.Ready).Append('|').Append(world.Tasks.Count).Append(world.Brought.Values.Sum(item => item.Values.Sum()));
         }
 
+
+        if (Page == MenuPage.Stop)
+        {
+            now.Append('|').Append(state.Phase).Append(world.Weather).Append(world.Money).Append(world.DriftDay).Append(world.Cleared.Count).Append(world.Total("errand_" + villager)).Append(world.Total("ferry_fare")).Append('|').AppendJoin(',', state.Players.Values.Select(player => player.Boarding)).Append('|').AppendJoin(',', self.Inventory.Select(slot => slot is null ? "" : slot.Item + slot.Count));
+        }
+
+        if (Page == MenuPage.Board && boardTab == 2)
+        {
+            now.Append('|').Append(world.Money).Append(world.Total("depth")).Append('|').AppendJoin(',', state.Players.Values.Select(player => player.Name + player.Role + player.RoleDay)).Append('|').AppendJoin(',', world.Crew.Values.Select(crew => $"{crew.Id}{crew.Finished}{crew.Percent(services.Catalog.CrewProjects.First(known => known.Id == crew.Id))}{crew.Hired.Count}{string.Join("", crew.Credit.Values)}")).Append('|').AppendJoin(',', self.Inventory.Select(slot => slot is null ? "" : slot.Item + slot.Count));
+        }
 
         if (Page == MenuPage.Travel)
         {
@@ -1220,10 +1240,19 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         customize.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
         facts.AddChild(customize);
 
-        foreach ((BuffKind kind, ActiveBuff active) in self.ActiveBuffs(state.Minutes))
+        if (self.Meal.Length > 0 && services.Catalog.Items.TryGetValue(self.Meal, out ItemInfo? meal))
         {
-            Entry(page, "ui_hunger", $"{new MealBuff(kind, active.Potency).Telling} until {Until(active.Until)}.");
+            Entry(page, "item_" + meal.Id, $"Day's meal: {meal.Name}, tier {new string('I', self.MealTier)}.");
         }
+
+        foreach ((BuffKind kind, ActiveBuff active) in self.ActiveBuffs())
+        {
+            Entry(page, kind.Icon, $"{new MealBuff(kind, active.Potency).Telling}.");
+        }
+
+        CheckBox keep = new() { Text = "Keep better meal", ButtonPressed = self.KeepMeal, FocusMode = FocusModeEnum.All };
+        keep.Toggled += on => send(new PlayerCommand { Kind = CommandKind.KeepMeal, Number = on ? 1 : 0 });
+        page.AddChild(keep);
 
         if (services.Catalog.Brews.FirstOrDefault(brew => brew.Effect == self.ActiveBrew(state.Minutes)) is { } drunk)
         {
@@ -1372,6 +1401,16 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             needs.AddChild(services.Ui.Text($"{services.Catalog.Items[ingredient].Name} {carried}/{count}", 7, carried >= count ? services.Ui.Good : services.Ui.Bad));
         }
 
+        if (item.Tier > 0)
+        {
+            words.AddChild(services.Ui.Text($"Tier {new string('I', item.Tier)}: {string.Join(", ", item.Buffs.Select(buff => $"{buff.Kind} {buff.Numeral}"))}", 7));
+        }
+
+        if (recipe.Cooking > 0)
+        {
+            words.AddChild(services.Ui.Text($"Cooking {self.Level(SkillKind.Cooking)}/{recipe.Cooking}", 7, self.Level(SkillKind.Cooking) >= recipe.Cooking ? services.Ui.Good : services.Ui.Bad));
+        }
+
         if (item.Kind == ItemKind.Food && !state.World.Dishes.Contains(recipe.Output))
         {
             words.AddChild(services.Ui.Text("Not yet in the cookbook.", 6));
@@ -1379,7 +1418,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         // Both are always there, so that a gamepad's place in the grid below does not shift as the pack changes.
         Button make = services.Ui.Button("Make", () => Make(recipe, 1));
-        make.Disabled = !self.Inventory.Covers(recipe.Ingredients) || (item.Kind == ItemKind.Tool && self.Inventory.CarriesTool(recipe.Output)) || !self.Inventory.HasRoomAfter(recipe.Ingredients, item);
+        make.Disabled = self.Level(SkillKind.Cooking) < recipe.Cooking || !self.Inventory.Covers(recipe.Ingredients) || (item.Kind == ItemKind.Tool && self.Inventory.CarriesTool(recipe.Output)) || !self.Inventory.HasRoomAfter(recipe.Ingredients, item);
         Button handful = services.Ui.Button("x5", () => Make(recipe, 5));
         handful.Disabled = make.Disabled || !services.Catalog.Items[recipe.Output].Stacks || !self.Inventory.Covers(recipe.Ingredients.ToDictionary(cost => cost.Key, cost => cost.Value * 2));
 
@@ -1602,6 +1641,31 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             if (bond is { Level: >= 2 })
             {
                 Note(words, $"Loves {string.Join(", ", info.Loved.Select(item => services.Catalog.Items[item].Name))}.", 6, null, 200);
+            }
+
+            foreach (string place in state.Whereabouts(services.Catalog, self, info.Id))
+            {
+                Note(words, place, 6, null, 200);
+            }
+
+            if (bond is { Level: >= 2 })
+            {
+                foreach (string tie in services.Bonds.Facts(new SimContext(state, services.Catalog, Random.Shared), info.Id).Take(3))
+                {
+                    Note(words, tie, 6, null, 200);
+                }
+            }
+        }
+
+        IReadOnlyList<string> heard = services.Bonds.Heard(new SimContext(state, services.Catalog, Random.Shared), self);
+
+        if (heard.Count > 0)
+        {
+            Note(page, "Rumors you have heard", 8, services.Ui.Heading);
+
+            foreach (string rumor in heard)
+            {
+                Note(page, rumor, 6, null, 200);
             }
         }
     }
@@ -2793,8 +2857,19 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             "caravan" => services.Catalog.Caravan,
             "sea_merchant" => services.Catalog.SeaWares,
             "hermit" => services.Catalog.HermitWares,
-            _ => services.Catalog.Shelf(state.World, services.Catalog.Villager(villager)!).Where(offer => offer.Tier <= state.World.Tier),
+            _ when services.Catalog.Stalls.TryGetValue(villager, out IReadOnlyList<ShopItem>? stall) => stall,
+            _ when state.Villagers[villager].Closed => [],
+            _ => services.Catalog.Wares(state, services.Catalog.Villager(villager)!).Where(offer => offer.Tier <= state.World.Tier),
         };
+
+        if (state.Villagers.GetValueOrDefault(villager) is { Closed: true })
+        {
+            Note(page, services.Catalog.Closing(villager));
+        }
+        else if (state.Villagers.GetValueOrDefault(villager) is { Road: true })
+        {
+            Note(page, "Out and about, selling what is in the pack.");
+        }
 
         if (villager == "merchant" && state.World.Wares.Count == 0)
         {
@@ -2943,7 +3018,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             HBoxContainer leaves = services.Ui.Row(2);
             pinned.AddChild(leaves);
 
-            foreach ((string name, int tab) in (ReadOnlySpan<(string, int)>)[("Villagers", 0), ("Tasks", 1)])
+            foreach ((string name, int tab) in (ReadOnlySpan<(string, int)>)[("Villagers", 0), ("Tasks", 1), ("Crew", 2)])
             {
                 Button leaf = services.Ui.Tab(name, () =>
                 {
@@ -2969,10 +3044,25 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         page.AddChild(margin);
         VBoxContainer inside = services.Ui.Column(3);
         margin.AddChild(inside);
+
+        if (boardTab == 0)
+        {
+            foreach (string notice in services.Timetable.Notices(reading))
+            {
+                Note(inside, notice, 6);
+            }
+        }
+
         GridContainer notes = new() { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         notes.AddThemeConstantOverride("h_separation", 6);
         notes.AddThemeConstantOverride("v_separation", 9);
         inside.AddChild(notes);
+
+        if (boardTab == 2)
+        {
+            Crew(inside, state, self);
+            return;
+        }
 
         if (boardTab == 1)
         {

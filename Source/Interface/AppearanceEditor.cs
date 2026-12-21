@@ -1,13 +1,13 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The controls for choosing how a character looks, beside a preview of the character standing: the choices are split over three tabs (body, hair, clothes), each with a lock that keeps it when the rest is randomized. It is used by the creator and by the wardrobe page.</summary>
+/// <summary>The controls for choosing how a character looks, beside a preview of the character standing: the choices are split over tabs (body, hair, outfit and, for the combat attire, helmet), each with a lock that keeps it when the rest is randomized. The body tab holds what is shared by the warm, cold and combat attires, which are chosen above the tabs; the others change the attire chosen, and offer only what suits it. It is used by the creator and by the wardrobe page.</summary>
 /// <param name="services">What screens draw on.</param>
-/// <param name="start">How the character looks now.</param>
+/// <param name="start">How the character looks now, in all three attires.</param>
 /// <param name="confirm">The words on the button that accepts the look.</param>
 /// <param name="back">What the Back button does, or null for a screen with no way back.</param>
 /// <param name="called">The character's name to begin with, or null for a screen that does not ask for one.</param>
 /// <param name="locked">The parts that randomizing leaves as they are to begin with.</param>
-internal sealed partial class AppearanceEditor(ScreenServices services, Appearance start, string confirm, Action? back = null, string? called = null, AppearancePart locked = AppearancePart.None) : HBoxContainer
+internal sealed partial class AppearanceEditor(ScreenServices services, Attires start, string confirm, Action? back = null, string? called = null, AppearancePart locked = AppearancePart.None) : HBoxContainer
 {
     private readonly float optionsWidth = 230;
     private readonly float scrollBar = 8;
@@ -16,15 +16,22 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     private readonly List<(Control Page, IReadOnlyList<IVariantSet> Sets)> axisPages = [];
     private CharacterPreview preview = null!;
     private LineEdit? name;
+    private Button helmetTab = null!;
 
     /// <summary>Gets or sets what is done with the look when it is accepted.</summary>
-    public Action<Appearance>? Accepted { get; set; }
+    public Action<Attires>? Accepted { get; set; }
 
     /// <summary>Gets or sets what is told every time the look changes.</summary>
-    public Action<Appearance>? Changed { get; set; }
+    public Action<Attires>? Changed { get; set; }
 
-    /// <summary>Gets the look as it is now.</summary>
-    public Appearance Look { get; private set; } = Appearances.Grown(start);
+    /// <summary>Gets all three attires as they are now.</summary>
+    public Attires Attires { get; private set; } = Appearances.Grown(start);
+
+    /// <summary>Gets which attire is being changed.</summary>
+    public AttireKind Kind { get; private set; }
+
+    /// <summary>Gets the look in the attire being changed, with the helmet of the combat attire.</summary>
+    public Appearance Look => Attires.Of(Kind);
 
     /// <summary>Gets or sets what is told every time the locks change, so that they can be kept for the character.</summary>
     public Action<AppearancePart>? Locking { get; set; }
@@ -54,6 +61,21 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
 
         VBoxContainer choices = ui.Column(3);
         AddChild(choices);
+        HBoxContainer attires = ui.Row(2);
+        choices.AddChild(attires);
+
+        foreach (AttireKind kind in Enum.GetValues<AttireKind>())
+        {
+            AttireKind chosen = kind;
+            Button attire = ui.Button(kind.Title, () => Wear(chosen));
+            attire.Name = "Attire_" + kind;
+            attire.ToggleMode = true;
+            attire.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            ui.Letter(attire, 7);
+            attires.AddChild(attire);
+            refreshers.Add(() => attire.SetPressedNoSignal(Kind == chosen));
+        }
+
         HBoxContainer tabs = ui.Row(2);
         choices.AddChild(tabs);
 
@@ -61,19 +83,17 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         Choice(body, "Body type", AppearancePart.Body, _ => Wardrobe.Bodies, look => (int)look.Body, (look, value) => look with { Body = (BodyType)value });
         Swatches(body, "Skin", AppearancePart.Skin, Wardrobe.SkinTones, 10, look => look.Skin, (look, value) => look with { Skin = value });
         Swatches(body, "Eyes", AppearancePart.Eyes, Wardrobe.EyeColors, 8, look => look.Eyes, (look, value) => look with { Eyes = value });
+        Swatches(body, "Hair color", AppearancePart.HairColor, Wardrobe.HairColors, 8, look => look.HairColor, (look, value) => look with { HairColor = value });
+        Choice(body, "Facial hair", AppearancePart.Beard, _ => Wardrobe.Beards, look => look.Beard, (look, value) => look with { Beard = value });
 
         VBoxContainer hair = Page(choices, tabs, "Hair");
-        IReadOnlyList<string> hairstyles = [.. Wardrobe.Hairs.Select(style => style.Name)];
-        Choice(hair, "Hairstyle", AppearancePart.Hair, _ => hairstyles, look => look.Hair, (look, value) => look with { Hair = value, HairChoices = Choices.Usual });
+        Offered(hair, "Hairstyle", AppearancePart.Hair, [.. Wardrobe.Hairs], look => look.Hair, (look, value) => look with { Hair = value, HairChoices = Wardrobe.Hairs[value].Repaired(Choices.Usual, Kind.Concept) });
         Control hairReserve = Axes(hair, "Hair", [.. Wardrobe.Hairs], look => look.Hairstyle, look => look.HairChoices, (look, picks) => look with { HairChoices = picks }, 60);
-        Swatches(hair, "Hair color", AppearancePart.HairColor, Wardrobe.HairColors, 8, look => look.HairColor, (look, value) => look with { HairColor = value });
-        Swatches(hair, "Accent", AppearancePart.HairAccent, Wardrobe.ClothColors, 12, look => look.HairAccent, (look, value) => look with { HairAccent = value }, "Hair_Accent", look => look.Hairdo.Accent is not null, look => look.Hairdo.Accent ?? "Accent");
-        Choice(hair, "Facial hair", AppearancePart.Beard, _ => Wardrobe.Beards, look => look.Beard, (look, value) => look with { Beard = value });
+        Swatches(hair, "Accent", AppearancePart.HairAccent, Wardrobe.ClothColors, 12, look => look.HairAccent, (look, value) => look with { HairAccent = value }, "Hair_Accent", look => look.Hairdo.Accent is not null || (Kind == AttireKind.Combat && look.Helmeted.Plume != HelmetPlume.None), look => look.Hairdo.Accent ?? "Accent");
         hair.MoveChild(hairReserve, -1);
 
         VBoxContainer outfit = Page(choices, tabs, "Outfit");
-        IReadOnlyList<string> outfits = [.. Wardrobe.Outfits.Select(entry => entry.Name)];
-        Choice(outfit, "Outfit", AppearancePart.Outfit, _ => outfits, look => look.Outfit, (look, value) => look with { Outfit = value, OutfitChoices = Choices.Usual });
+        Offered(outfit, "Outfit", AppearancePart.Outfit, [.. Wardrobe.Outfits], look => look.Outfit, (look, value) => look with { Outfit = value, OutfitChoices = Wardrobe.Outfits[value].Repaired(Choices.Usual, Kind.Concept) });
         Control outfitReserve = Axes(outfit, "Outfit", [.. Wardrobe.Outfits], look => look.Outfitting, look => look.OutfitChoices, (look, picks) => look with { OutfitChoices = picks }, 100);
         AppearancePart[] colors = [AppearancePart.OutfitColor, AppearancePart.OutfitColor2, AppearancePart.OutfitColor3];
 
@@ -84,6 +104,13 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         }
 
         outfit.MoveChild(outfitReserve, -1);
+
+        VBoxContainer helmet = Page(choices, tabs, "Helmet");
+        helmetTab = pages[^1].Tab;
+        Offered(helmet, "Helmet", AppearancePart.Helmet, [.. Wardrobe.Helmets], look => look.Helmet, (look, value) => look with { Helmet = value, HelmetChoices = Wardrobe.Helmets[value].Repaired(Choices.Usual) }, true);
+        Control helmetReserve = Axes(helmet, "Helmet", [.. Wardrobe.Helmets], look => look.Helm, look => look.HelmetChoices, (look, picks) => look with { HelmetChoices = picks }, 60);
+        Mode(helmet);
+        helmet.MoveChild(helmetReserve, -1);
 
         Refresh();
 
@@ -148,13 +175,18 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         }
     }
 
-    /// <summary>Changes the look.</summary>
+    /// <summary>Changes the look in the attire being changed: its outfit, hairstyle and helmet stay with that attire, and everything else goes to all three.</summary>
     /// <param name="next">The new look; a child's look is made a grown person's.</param>
     public void Update(Appearance next)
-    {
-        Appearance grown = Appearances.Grown(next);
+        => Update(Attires.With(Kind, Appearances.Grown(next)));
 
-        if (grown == Look)
+    /// <summary>Changes all three attires.</summary>
+    /// <param name="next">The new attires; a child's look is made a grown person's.</param>
+    public void Update(Attires next)
+    {
+        Attires grown = Appearances.Grown(next);
+
+        if (grown == Attires)
         {
             return;
         }
@@ -162,9 +194,29 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         Become(grown);
     }
 
-    /// <summary>Draws again by chance every part of the look that is not locked.</summary>
+    /// <summary>Changes when the helmet of the combat attire is worn.</summary>
+    /// <param name="mode">The mode.</param>
+    public void Update(HelmetMode mode)
+        => Update(Attires with { Mode = mode });
+
+    /// <summary>Shows and changes another attire.</summary>
+    /// <param name="kind">The attire.</param>
+    public void Wear(AttireKind kind)
+    {
+        Kind = kind;
+
+        if (kind != AttireKind.Combat && pages.Count > Showing && pages[Showing].Tab == helmetTab)
+        {
+            Show(0);
+        }
+
+        Refresh();
+        Changed?.Invoke(Attires);
+    }
+
+    /// <summary>Draws again by chance every part of the look that is not locked, in every attire.</summary>
     public void Randomize()
-        => Update(Appearances.Reroll(Random.Shared, Look, Locked));
+        => Update(Appearances.Reroll(Random.Shared, Attires, Locked));
 
     /// <summary>Locks a part so that randomizing keeps it, or unlocks it.</summary>
     /// <param name="part">The part.</param>
@@ -178,14 +230,23 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     /// <summary>Shows the tab beside the one showing.</summary>
     /// <param name="step">-1 for the one before, 1 for the one after.</param>
     public void Turn(int step)
-        => Show((Showing + step + pages.Count) % pages.Count);
+    {
+        int next = (Showing + step + pages.Count) % pages.Count;
+
+        if (!pages[next].Tab.Visible)
+        {
+            next = (next + step + pages.Count) % pages.Count;
+        }
+
+        Show(next);
+    }
 
     /// <summary>Shows the tab at a position in the row.</summary>
     /// <param name="index">The position, from 0.</param>
     /// <returns>False when there is no such tab.</returns>
     public bool Go(int index)
     {
-        if (index < 0 || index >= pages.Count)
+        if (index < 0 || index >= pages.Count || !pages[index].Tab.Visible)
         {
             return false;
         }
@@ -194,11 +255,11 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         return true;
     }
 
-    private void Become(Appearance look)
+    private void Become(Attires attires)
     {
-        Look = look;
+        Attires = attires;
         Refresh();
-        Changed?.Invoke(Look);
+        Changed?.Invoke(Attires);
     }
 
     private void Show(int index)
@@ -285,7 +346,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
             actions.AddChild(leave);
         }
 
-        Button done = ui.Button(confirm, () => Accepted?.Invoke(Look));
+        Button done = ui.Button(confirm, () => Accepted?.Invoke(Attires));
         done.Name = "Accept";
         done.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         actions.AddChild(done);
@@ -295,6 +356,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
     private void Refresh()
     {
         preview.Look = Look;
+        helmetTab.Visible = Kind == AttireKind.Combat;
 
         foreach (Action refresher in refreshers)
         {
@@ -339,6 +401,61 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         });
 
         return row;
+    }
+
+    // A row that goes through the outfits, hairstyles or helmets the attire being changed offers, and no others.
+    private void Offered(VBoxContainer page, string label, AppearancePart part, IReadOnlyList<IVariantSet> sets, Func<Appearance, int> get, Func<Appearance, int, Appearance> set, bool combatOnly = false)
+    {
+        IUiKit ui = services.Ui;
+        string key = label.Replace(' ', '_');
+        HBoxContainer row = Row(page, label, part, key, null, null);
+
+        int[] Allowed()
+            => [.. Enumerable.Range(0, sets.Count).Where(index => sets[index].Suits(Presentation.Both, Kind.Concept) || (combatOnly && index == 0))];
+
+        void Step(int by)
+        {
+            int[] allowed = Allowed();
+            int at = Math.Max(0, Array.IndexOf(allowed, get(Look)));
+            Update(set(Look, allowed[(at + by + allowed.Length) % allowed.Length]));
+        }
+
+        Button previous = ui.Button("<", () => Step(-1));
+        previous.Name = key + "_Previous";
+        row.AddChild(previous);
+        Label value = ui.Text("", 7);
+        value.CustomMinimumSize = new Vector2(74, 0);
+        value.HorizontalAlignment = HorizontalAlignment.Center;
+        row.AddChild(value);
+        Button next = ui.Button(">", () => Step(1));
+        next.Name = key + "_Next";
+        row.AddChild(next);
+        refreshers.Add(() => value.Text = sets[Math.Clamp(get(Look), 0, sets.Count - 1)].Name);
+    }
+
+    // When the helmet is worn: put on when a fight starts, or whenever the combat attire is.
+    private void Mode(VBoxContainer page)
+    {
+        IUiKit ui = services.Ui;
+        HBoxContainer row = ui.Row(2);
+        row.Name = "Helmet_Mode";
+        page.AddChild(row);
+        row.AddChild(new Control { CustomMinimumSize = new Vector2(10, 0) });
+        Label title = ui.Text("Worn", 7);
+        title.CustomMinimumSize = new Vector2(58, 0);
+        row.AddChild(title);
+        string[] names = ["In fights", "Always"];
+
+        for (int index = 0; index < names.Length; index++)
+        {
+            HelmetMode mode = (HelmetMode)index;
+            Button button = ui.Button(names[index], () => Update(mode));
+            button.Name = $"Helmet_Mode_{index}";
+            button.ToggleMode = true;
+            ui.Letter(button, 7);
+            row.AddChild(button);
+            refreshers.Add(() => button.SetPressedNoSignal(Attires.Mode == mode));
+        }
     }
 
     private void Choice(VBoxContainer page, string label, AppearancePart part, Func<Appearance, IReadOnlyList<string>> names, Func<Appearance, int> get, Func<Appearance, int, Appearance> set, string? id = null, Func<Appearance, bool>? shown = null)
@@ -433,6 +550,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
                 for (int option = 0; option < buttons.Count; option++)
                 {
                     string? refusal = choices[slot] == option ? null : set.Refusal(choices, slot, option);
+                    buttons[option].Visible = set.Offers(slot, option, Kind.Concept);
                     buttons[option].SetPressedNoSignal(choices[slot] == option);
                     buttons[option].Disabled = refusal is not null;
                     buttons[option].Modulate = refusal is null ? Colors.White : new Color(1, 1, 1, 0.6f);
@@ -449,7 +567,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Appearan
         IVariantSet set = worn(Look);
         Choices choices = get(Look);
 
-        if (slot < set.Axes.Count && option < set.Axes[slot].Options.Count && set.Refusal(choices, slot, option) is null)
+        if (slot < set.Axes.Count && option < set.Axes[slot].Options.Count && set.Offers(slot, option, Kind.Concept) && set.Refusal(choices, slot, option) is null)
         {
             Update(put(Look, choices.With(slot, option)));
         }

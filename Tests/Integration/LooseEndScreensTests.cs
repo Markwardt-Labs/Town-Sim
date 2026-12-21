@@ -153,15 +153,17 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
         menu.All<GridContainer>().ShouldContain(grid => grid.Columns == 4);
     }
 
-    /// <summary>The self page tells what boosts are running.</summary>
+    /// <summary>The self page tells the day's meal and what effects are at work.</summary>
     [Test]
     public void TheSelfPageTellsWhatIsAtWork()
     {
         player.Activity = PlayerActivity.Sleeping;
-        player.Feed(BuffKind.Speed, 1, game.State.Phase.BoostEnds, 0);
+        player.Feed(BuffKind.Speed, 1);
+        player.Meal = "berry_tart";
         menu.Open(MenuPage.Self);
         Refresh();
-        menu.Words().ShouldContain("Quickens your step until the evening.");
+        menu.Words().ShouldContain("Quickens your step.");
+        menu.Words().ShouldContain("Day's meal: Berry Tart, tier I.");
     }
 
     /// <summary>The hotbar is put away under a menu.</summary>

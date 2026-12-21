@@ -3,11 +3,11 @@ namespace Markwardt.TownSim;
 /// <summary>What a piece of gear does for whoever wears it, besides what its kind does by itself.</summary>
 internal enum GearEffect
 {
-    /// <summary>Hearty effects of meals last longer, by the amount in percent.</summary>
-    HeartyLong,
+    /// <summary>The hearty effect of a meal is greater, by the amount in strengths, to a most of three.</summary>
+    HeartyBoost,
 
-    /// <summary>The effects of meals against heat, cold and dark last longer, by the amount in percent.</summary>
-    WardLong,
+    /// <summary>The effects of meals against heat, cold and dark are greater, by the amount in strengths, to a most of three.</summary>
+    WardBoost,
 
     /// <summary>The first effect of a meal is one strength greater, to a most of three; the amount is how many meals in a hundred it works for.</summary>
     MealPotency,

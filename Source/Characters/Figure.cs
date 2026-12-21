@@ -13,6 +13,7 @@ internal sealed class Figure
     private readonly LegPainter legs;
     private readonly ArmPainter arms;
     private readonly DetailPainter details;
+    private readonly HelmetPainter helmets = new();
     private readonly PropPainter props;
     private readonly OverPainter overs = new();
     private readonly ToolPainter tools = new();
@@ -55,7 +56,10 @@ internal sealed class Figure
         bool side = view == Facing.Side;
         bool back = view == Facing.Back;
 
-        hair.Behind(s)?.Commit(canvas, null, false);
+        if (!s.Helmeted)
+        {
+            hair.Behind(s)?.Commit(canvas, null, false);
+        }
 
         if (back)
         {
@@ -94,11 +98,25 @@ internal sealed class Figure
         props.Over(s)?.Commit(canvas, null, false, false);
 
         face.Head(s).Commit(canvas, null, false);
-        details.Beard(s)?.Commit(canvas, null, false, false);
-        hair.Over(s)?.Commit(canvas, null, false);
-        face.Eyes(s)?.Commit(canvas, null, false, false);
-        details.Face(s)?.Commit(canvas, null, false, false);
-        details.Headwear(s)?.Commit(canvas, null, false, true);
+
+        if (s.Helmeted)
+        {
+            if (!s.FaceCovered)
+            {
+                details.Beard(s)?.Commit(canvas, null, false, false);
+                face.Eyes(s)?.Commit(canvas, null, false, false);
+            }
+
+            helmets.Paint(s)?.Commit(canvas, null, true, true);
+        }
+        else
+        {
+            details.Beard(s)?.Commit(canvas, null, false, false);
+            hair.Over(s)?.Commit(canvas, null, false);
+            face.Eyes(s)?.Commit(canvas, null, false, false);
+            details.Face(s)?.Commit(canvas, null, false, false);
+            details.Headwear(s)?.Commit(canvas, null, false, true);
+        }
 
         if (over)
         {

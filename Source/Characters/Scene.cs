@@ -20,6 +20,7 @@ internal sealed class Scene
         OutfitVariant clothes = appearance.Clothes;
         Clothes = appearance.Wrapped && clothes.Neck == Neckwear.None ? clothes with { Neck = Neckwear.Muffler } : clothes;
         Hairdo = appearance.Hairdo;
+        Helmet = appearance.Helmeted;
         Rig = rig;
         Palette = palette;
         pose = view == Facing.Back ? pose.FromBehind ?? pose : pose;
@@ -49,6 +50,15 @@ internal sealed class Scene
 
     /// <summary>Gets the way the hair is worn.</summary>
     public HairVariant Hairdo { get; }
+
+    /// <summary>Gets the helmet worn and how.</summary>
+    public HelmetVariant Helmet { get; }
+
+    /// <summary>Gets a value indicating whether a helmet is worn, which hides the hair and what is worn in it.</summary>
+    public bool Helmeted => Helmet.Style != HelmetStyle.None;
+
+    /// <summary>Gets a value indicating whether the helmet closes over the whole face, which hides the face, the facial hair and the eyes.</summary>
+    public bool FaceCovered => Helmeted && Appearance.Helm.CoversFace && Helmet.Face != HelmetFace.Raised;
 
     /// <summary>Gets which of the wearer's eyes their hair hangs over, as it is worn.</summary>
     public EyeCover Covered => Hairdo.Mirrored ? Hairdo.Cover switch { EyeCover.Left => EyeCover.Right, EyeCover.Right => EyeCover.Left, _ => EyeCover.None } : Hairdo.Cover;

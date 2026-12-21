@@ -60,6 +60,8 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
                         CommandKind.Donate => "cassius",
                         CommandKind.Supper => "juniper",
                         CommandKind.Expedition => "samira",
+                        CommandKind.Crew => "board",
+                        CommandKind.Ride or CommandKind.Wait or CommandKind.Deliver => "river_dock",
                         CommandKind.Errand => command.Text,
                         CommandKind.ReadMail => "pell",
                         CommandKind.Sleep => "bed",
@@ -343,7 +345,7 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
                 }
             }
 
-            if (!Appearances.Valid(player.Appearance) || player.Appearance.Child)
+            if (!Appearances.Valid(player.Attires) || !Appearances.Valid(player.Appearance) || player.Appearance.Child)
             {
                 yield return $"{player.Id} looks like {player.Appearance.Code}";
             }

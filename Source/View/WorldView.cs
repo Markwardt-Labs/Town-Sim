@@ -12,6 +12,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // Kept, since naming a child by text makes a new path every time.
     private readonly NodePath footing = new("Shadow");
     private readonly ShadowLayer shadows = new(art) { Name = "Shadows" };
+    private readonly ShadowLayer hinterShadows = new(art) { Name = "HinterShadows" };
+    private readonly FarLayer far = new(art, catalog) { Name = "Far", ZIndex = 1 };
     private readonly Dictionary<string, Sprite2D> crosses = [];
     private readonly Sprite2D cursor = new() { Centered = false, ZIndex = 1 };
     private readonly Sprite2D flag = new() { Centered = false, Offset = new Vector2(-7, -22), ZIndex = 1, Visible = false };
@@ -47,7 +49,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly HashSet<Cell> beds = [];
     private readonly Dictionary<string, int> fishNow = [];
     private readonly Dictionary<string, (Appearance Look, string Key)> playerKeys = [];
-    private readonly Dictionary<string, (string Key, string Muffled, VillagerInfo Info, Appearance Wrapped)> residents = [];
+    private readonly Dictionary<string, VillagerInfo> residents = [];
     // Farmers who have not dyed their clothes are told apart by these, in the order they joined.
     private readonly string[] umbrellas = ["d8484c", "4878c8", "e8b838", "4c9c5c"];
     private readonly Dictionary<string, ActorSprite> actors = [];
@@ -64,6 +66,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, Sprite2D> cradles = [];
     private readonly Dictionary<int, (Node2D Node, Sprite2D Card, Sprite2D Dish)> orders = [];
     private readonly Dictionary<int, Sprite2D> enemies = [];
+    private readonly Dictionary<string, string> enemyArt = [];
+    private readonly HashSet<int> seenEnemies = [];
+    private readonly List<int> leaving = [];
+    private readonly List<string> leavingExtras = [];
+    private readonly HashSet<string> seenExtras = [];
+    private readonly Dictionary<(string, int), string> numbered = [];
+    private readonly Dictionary<(string, string), string> joined = [];
     // Whether each monster was last seen heading left, and the kinds drawn in profile, which are turned about to face their way.
     private readonly Dictionary<int, bool> leftward = [];
     private readonly HashSet<string> drawnLeftward = ["moray", "shark", "salamander"];
@@ -160,6 +169,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private Waters waters = null!;
     private Texture2D glow = null!;
     private string shownMap = "";
+    private MapState? standing;
+    private float shakePower;
+    private float shakeLeft;
+    private float shakeTotal;
+    private Vector2 earAt;
+    private string selfId = "";
+    private string ownPrefix = "player:\u0000";
     private string watching = "";
     private int shownRevision = -1;
     private int shownWidth;
@@ -186,6 +202,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     /// <summary>Gets or sets what is played when a firework bursts, which is up to the screen that owns the sounds.</summary>
     public Action<string>? Sounded { get; set; }
 
+    /// <summary>Gets or sets what is told when a foot comes down: the ground, the tiles from this machine's player and whether it was theirs.</summary>
+    public Action<Ground, float, bool>? Stepped { get; set; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
@@ -206,7 +225,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         AddChild(ground);
         AddChild(water);
         AddChild(lava);
+        AddChild(far);
         AddChild(shadows);
+        AddChild(hinterShadows);
         AddChild(marks);
         AddChild(cursor);
         AddChild(placement);
@@ -542,7 +563,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     private void Burst(Color tint, Vector2 at)
     {
-        int count = 26;
+        int count = art.Access.ReducedMotion ? 10 : 26;
         float turn = sparks.NextSingle() * MathF.Tau;
 
         for (int index = 0; index < count; index++)
@@ -563,7 +584,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             });
         }
 
-        sorted.AddChild(new Effect { Texture = art.Get("fx_flash"), Position = at, Life = 0.3f, ZIndex = 6, Material = radiant, Modulate = tint, Scale = new Vector2(1.6f, 1.6f) });
+        if (!art.Access.ReducedMotion)
+        {
+            sorted.AddChild(new Effect { Texture = art.Get("fx_flash"), Position = at, Life = 0.3f, ZIndex = 6, Material = radiant, Modulate = tint, Scale = new Vector2(1.6f, 1.6f) });
+        }
+
         Sounded?.Invoke("burst");
     }
 
@@ -679,6 +704,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         clock += delta;
+        standing = map;
+        earAt = new Vector2(self.X * 16, self.Y * 16);
+
+        if (selfId != playerId)
+        {
+            (selfId, ownPrefix) = (playerId, $"player:{playerId}:");
+        }
+
         watching = state.AreaOf(self);
 
         // A home that has been enlarged numbers its tiles anew, so nothing drawn by number can be kept.
@@ -753,6 +786,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         PlayOn(map, delta);
         DrawOrders(state, map, self);
         wildlife.Step(wild, state, map, waters, view, delta, watching);
+        breeze.Reduced = art.Access.ReducedMotion;
         breeze.Step(delta, state.World.Wind, state.World.Weather, view);
         ambience.Step(sorted, state, map, waters, playerId, view, delta);
         sparkles.Step(water, state, map, watching, waters, view, delta);
@@ -764,6 +798,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
 
         shadows.Step(view, shadows.Light(state.Phase, map.Falling(state.World.Weather, watching), map), shadows.Slanting(state.Phase, map), delta);
+        hinterShadows.Step(view, shadows.Light(state.Phase, map.Falling(state.World.Weather, watching), map), shadows.Slanting(state.Phase, map), delta);
 
         foreach (ActorSprite actor in actors.Values)
         {
@@ -793,6 +828,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Shade(state, map, delta);
         ground.Follow(new Rect2(camera.Position - (seen / 2), seen));
         Hinter(map, new Rect2(camera.Position - (seen / 2), seen));
+        far.Show(map);
+        far.Step(new Rect2(camera.Position - (seen / 2), seen), state.Phase, delta);
     }
 
     // The country beyond the land goes on with the trees of the woods that wall it in, drawn only for the tiles about the view and again once the view leaves them or the map or the year changes.
@@ -814,6 +851,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             hinterlandWindow = default;
+            hinterShadows.Uproot();
             return;
         }
 
@@ -850,6 +888,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
                 wanted[map.Index(cell)] = (name, new Vector2((cell.X * 16) + 8 + (Roll(cell, 5) % 9) - 4, ((cell.Y + 1) * 16) + (Roll(cell, 2) % 6) + Sunk(map, cell, thing, name)));
             }
+        }
+
+        hinterShadows.Uproot();
+
+        foreach ((string name, Vector2 feet) in wanted.Values)
+        {
+            hinterShadows.Plant(name.Split('|')[0], feet);
         }
 
         foreach (int index in hinterland.Keys.Where(index => !wanted.TryGetValue(index, out (string Sprite, Vector2 Feet) now) || now.Sprite != hinterland[index].Sprite).ToList())
@@ -1071,6 +1116,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         watch.Forget();
         shadows.Clear();
+        hinterShadows.Clear();
         idleHorse = null;
         balloons.Clear();
         decorations.Clear();
@@ -2343,6 +2389,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             actor.Pose(stands, facing, name, status, player.Id == playerId ? 1 : delta);
+            actor.Badge(player.Role);
             // Under the sea every farmer wears the helmet, whatever hat they chose above.
             actor.Wear(shownMap == "reef" ? "diving_helmet" : player.Hat);
             actor.Dress(Dyed(player.Outfit));
@@ -2359,22 +2406,23 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 continue;
             }
 
-            if (!residents.TryGetValue(villager.Id, out (string Key, string Muffled, VillagerInfo Info, Appearance Wrapped) resident))
+            if (!residents.TryGetValue(villager.Id, out VillagerInfo? resident))
             {
-                VillagerInfo info = catalog.Villager(villager.Id)!;
-                residents[villager.Id] = resident = ("villager:" + villager.Id, "wrapped:" + villager.Id, info, info.Look.Clothes.Neck == Neckwear.None ? info.Look with { Wrapped = true } : info.Look);
+                residents[villager.Id] = resident = catalog.Villager(villager.Id)!;
             }
 
-            // Where snow lies they wrap up, which needs a picture of its own.
-            if (Actor(snowbound ? resident.Muffled : resident.Key, snowbound ? resident.Wrapped : resident.Info.Look, seen) is not { } actor)
+            // Each attire is a picture of its own, worn by the weather where they are or the fight they are in.
+            AttireKind attire = state.Attire(villager);
+
+            if (Actor($"villager:{villager.Id}:{attire}", resident.Attires.Worn(attire, attire == AttireKind.Combat), seen) is not { } actor)
             {
                 continue;
             }
 
             bool caught = falling is Weather.Rain or Weather.Storm;
             // A wreath somebody set on them today stays on, whatever the weather would have them wear.
-            actor.Wear(villager.Crowned == state.World.Day ? villager.Wreath : snowbound ? resident.Info.WinterHat : sunbaked ? resident.Info.SummerHat : null);
-            actor.Shelter(caught && resident.Info.Umbrella is { } cloth ? new Color(cloth) : null);
+            actor.Wear(villager.Crowned == state.World.Day ? villager.Wreath : snowbound ? resident.WinterHat : sunbaked ? resident.SummerHat : null);
+            actor.Shelter(caught && resident.Umbrella is { } cloth ? new Color(cloth) : null);
 
             // Whoever speaks in the farmer's own talk is drawn with the screen's speech bubble, which carries their name, in place of their own.
             bool speaking = self.Conversation is { } talk && (talk.Villager == villager.Id || talk.Speaker == villager.Id);
@@ -2388,17 +2436,17 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // Whoever stands close to somebody dancing joins in.
             bool joining = !seated && !villager.Moving && !Talking(state, villager.Id) && Dancing(state, villager.X, villager.Y);
             (Direction turned, float hop) = joining ? Step(villager.Id.Length) : (villager.Facing, 0);
-            actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), turned, near && !seated && saying.Length == 0 ? resident.Info.Name : "", saying, delta);
+            actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), turned, near && !seated && saying.Length == 0 ? resident.Name : "", saying, delta);
             if (villager.Moving)
             {
-                gestures.Remove("v:" + villager.Id);
+                gestures.Remove(Cached("v:", villager.Id));
             }
 
             // A scene has them gesture, which is drawn the way a farmer's is; a dance has them step to the beat.
-            if (gestures.TryGetValue("v:" + villager.Id, out (string Kind, float Seconds) acted))
+            if (gestures.TryGetValue(Cached("v:", villager.Id), out (string Kind, float Seconds) acted))
             {
                 (Direction posed, float lifted) = acted.Kind == "dance" ? Step(villager.Id.Length) : (villager.Facing, 0);
-                actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), posed, near && saying.Length == 0 ? resident.Info.Name : "", saying, 0);
+                actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), posed, near && saying.Length == 0 ? resident.Name : "", saying, 0);
                 actor.Animate(new ActorStatus { Map = villager.Map, Moving = villager.Moving, Gesture = acted.Kind == "dance" ? "cheer" : acted.Kind, Lift = lifted, Fidgets = false }, 0, delta);
                 continue;
             }
@@ -2407,7 +2455,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             if (!seated && !villager.Moving && !Talking(state, villager.Id) && Answered(state, villager) is { } answer)
             {
                 turned = answer.Toward;
-                actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), turned, near && saying.Length == 0 ? resident.Info.Name : "", saying, 0);
+                actor.Pose(new Vector2(villager.X * 16, (villager.Y * 16) + 2), turned, near && saying.Length == 0 ? resident.Name : "", saying, 0);
                 actor.Animate(new ActorStatus { Map = villager.Map, Gesture = answer.Gesture }, 0, delta);
                 continue;
             }
@@ -2416,7 +2464,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             bool free = !villager.Moving && !seated && villager.Following is null && saying.Length == 0 && !Talking(state, villager.Id);
 
             // The plan's words only decide how a villager passes the time on the spot; the host knows nothing of it. Nobody sweeps or waters with an umbrella in one hand.
-            if (free && !(caught && resident.Info.Umbrella is not null) && villager.Doing(state.Minutes) is { } stop && chores.Find(stop.Activity) is { } chore)
+            if (free && !(caught && resident.Umbrella is not null) && villager.Doing(state.Minutes) is { } stop && chores.Find(stop.Activity) is { } chore)
             {
                 status = chores.Pose(status, chore, villager.Id, clock);
             }
@@ -2426,9 +2474,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         if (state.Maps.TryGetValue(shownMap, out MapState? outpost))
         {
-            foreach (VillagerInfo islander in catalog.Villagers.Where(known => known.Island == shownMap && !state.Villagers[known.Id].Arrived && state.World.Total("outpost_" + shownMap) >= known.IslandLevel - 1))
+            foreach (VillagerInfo islander in catalog.Villagers)
             {
-                if (outpost.Places.TryGetValue("res" + (islander.IslandLevel - 1), out Cell spot) && Actor("islander:" + islander.Id, islander.Look, seen) is { } figure)
+                if (islander.Island != shownMap || state.Villagers[islander.Id].Arrived || state.World.Total(Cached("outpost_", shownMap)) < islander.IslandLevel - 1)
+                {
+                    continue;
+                }
+
+                if (outpost.Places.TryGetValue("res" + (islander.IslandLevel - 1), out Cell spot) && Actor("islander:" + islander.Id + ":" + (state.IsCold(shownMap, shownMap) ? AttireKind.Cold : AttireKind.Warm), islander.Attires.Worn(state.IsCold(shownMap, shownMap) ? AttireKind.Cold : AttireKind.Warm, false), seen) is { } figure)
                 {
                     bool close = MathF.Abs(spot.X + 0.5f - self.X) < 3 && MathF.Abs(spot.Y + 0.5f - self.Y) < 3;
                     figure.Pose(new Vector2((spot.X + 0.5f) * 16, ((spot.Y + 0.5f) * 16) + 2), Direction.Down, close ? islander.Name : "", "", delta);
@@ -2480,7 +2533,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             villager =>
             {
                 VillagerInfo info = catalog.Villager(villager)!;
-                Appearance look = snowbound && info.Look.Clothes.Neck == Neckwear.None ? info.Look with { Wrapped = true } : info.Look;
+                AttireKind attire = state.Attire(state.Villagers[villager]);
+                Appearance look = info.Attires.Worn(attire, attire == AttireKind.Combat);
                 // A wreath set on them stays on while they hide.
                 VillagerState hiding = state.Villagers[villager];
                 return (look, hiding.Crowned == state.World.Day ? hiding.Wreath : snowbound ? info.WinterHat : sunbaked ? info.SummerHat : null);
@@ -2672,10 +2726,34 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             actors[id] = actor = new ActorSprite(art, characters, look);
+            ActorSprite walker = actor;
+            actor.Footfall = () => Footfall(id, walker);
             sorted.AddChild(actor);
         }
 
         return actor;
+    }
+
+    /// <summary>Shakes the view for a moment, unless the player asked for less motion.</summary>
+    /// <param name="pixels">How far it moves at most.</param>
+    /// <param name="seconds">How long it lasts.</param>
+    public void Shake(float pixels, float seconds)
+    {
+        if (!art.Access.ReducedMotion && pixels >= shakePower * (shakeLeft / MathF.Max(0.01f, shakeTotal)))
+        {
+            (shakePower, shakeLeft, shakeTotal) = (pixels, seconds, seconds);
+        }
+    }
+
+    private void Footfall(string id, ActorSprite walker)
+    {
+        if (Stepped is null || standing is null || !IsInstanceValid(walker))
+        {
+            return;
+        }
+
+        Cell cell = new((int)MathF.Floor(walker.Position.X / 16), (int)MathF.Floor((walker.Position.Y - 1) / 16));
+        Stepped(standing.GroundAt(cell), walker.Position.DistanceTo(earAt) / 16, id.StartsWith(ownPrefix, StringComparison.Ordinal));
     }
 
     // A child waves once when the player comes close, then lets a minute and a half go by before waving again.
@@ -2793,9 +2871,26 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         => player is { Moving: false, Mounted: false, Afloat: false, Act: PlayerAct.None, Activity: PlayerActivity.Idle };
 
     private bool Dancing(GameState state, float x, float y)
-        => revels.Any(revel => MathF.Abs(revel.Tile.X - x) < 6.5f && MathF.Abs(revel.Tile.Y - y) < 6.5f)
-            || gestures.Any(gesture => gesture.Value.Kind == "dance" && state.Players.TryGetValue(gesture.Key, out PlayerState? dancer)
-            && dancer.Connected && Free(dancer) && dancer.Map == shownMap && MathF.Abs(dancer.X - x) < 3.5f && MathF.Abs(dancer.Y - y) < 3.5f);
+    {
+        foreach ((Vector2 tile, float _) in revels)
+        {
+            if (MathF.Abs(tile.X - x) < 6.5f && MathF.Abs(tile.Y - y) < 6.5f)
+            {
+                return true;
+            }
+        }
+
+        foreach ((string id, (string kind, float _)) in gestures)
+        {
+            if (kind == "dance" && state.Players.TryGetValue(id, out PlayerState? dancer)
+                && dancer.Connected && Free(dancer) && dancer.Map == shownMap && MathF.Abs(dancer.X - x) < 3.5f && MathF.Abs(dancer.Y - y) < 3.5f)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     // What a neighbor does about a gesture made close by, and which way they turn to do it: nothing for a dance, which is joined, or for an angel, which is only watched.
     private (string Gesture, Direction Toward)? Answered(GameState state, VillagerState villager)
@@ -2957,10 +3052,16 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // Beasts far beyond the view are not drawn, which nobody could see; the one that comes near is drawn from where it then stands.
     private void DrawEnemies(GameState state, Rect2 near)
     {
-        HashSet<int> seen = [];
+        HashSet<int> seen = seenEnemies;
+        seen.Clear();
 
-        foreach (EnemyState enemy in state.Enemies.Where(enemy => enemy.Map == shownMap))
+        foreach (EnemyState enemy in state.Enemies)
         {
+            if (enemy.Map != shownMap)
+            {
+                continue;
+            }
+
             seen.Add(enemy.Id);
 
             if (!near.HasPoint(new Vector2(enemy.X * 16, enemy.Y * 16)))
@@ -2974,7 +3075,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             // The cave dwellers among the slimes show their own colour, which is what a jar will hold. The other kinds met in numbers come in a few colours too, which are only for looks.
-            Rect2 region = art.Region(enemy.Disguised ? "enemy_mimic_doze" : enemy.Kind == "slime" && shownMap.IsMine ? "enemy_slime_blue" : art.Coat("enemy_" + enemy.Kind, enemy.Id));
+            Rect2 region = art.Region(enemy.Disguised ? "enemy_mimic_doze" : enemy.Kind == "slime" && shownMap.IsMine ? "enemy_slime_blue" : art.Coat(Named(enemy.Kind), enemy.Id));
             Vector2 frame = new(region.Size.X / 2, region.Size.Y);
 
             if (!enemies.TryGetValue(enemy.Id, out Sprite2D? node))
@@ -2994,7 +3095,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             float hover = airborne.Contains(enemy.Kind) && enemy.Act != EnemyAct.Dazed ? MathF.Round(MathF.Sin((clock * 3.5f) + enemy.Id) * 1.5f) - 2 : 0;
             node.Offset = new Vector2((-frame.X / 2) + (enemy.Act == EnemyAct.Winding && (int)(clock * 20) % 2 == 0 ? 1 : 0), -frame.Y + 3 + hover);
             Regalia(node, enemy, frame.Y, hover);
-            Mark(node.GetNode<Sprite2D>("Mark"), enemy, frame.Y);
+            Mark(node.GetChild<Sprite2D>(1), enemy, frame.Y);
             Reach(enemy);
 
             // A blow that throws a monster back does not turn it around.
@@ -3010,25 +3111,68 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // What lies in wait holds its second picture, the one that gives it away, for only a blink in every few seconds. Legs go faster on a run and stand still in a daze.
             int beat = (int)((clock * (enemy.Act == EnemyAct.Charging ? 14 : enemy.Act == EnemyAct.Winding ? 9 : enemy.Act == EnemyAct.Dazed ? 0 : 4)) + enemy.Id);
             node.RegionRect = new Rect2(region.Position + new Vector2((enemy.Disguised ? beat % 18 == 0 ? 1 : 0 : beat % 2) * frame.X, 0), frame);
-            node.SelfModulate = enemy.Hurt > 0 ? new Color(2, 0.8f, 0.8f) : enemy.Act == EnemyAct.Winding ? new Color(1.35f, 1.1f, 0.8f) : Colors.White;
+            node.SelfModulate = enemy.Hurt > 0.12f && !art.Access.ReducedMotion ? new Color(5, 5, 5) : enemy.Hurt > 0 ? new Color(2, 0.8f, 0.8f) : enemy.Act == EnemyAct.Winding ? new Color(1.35f, 1.1f, 0.8f) : Colors.White;
         }
 
-        foreach (int gone in slams.Keys.Where(id => !seen.Contains(id)).ToList())
+        leaving.Clear();
+
+        foreach (int id in slams.Keys)
         {
-            slams[gone].QueueFree();
-            slams.Remove(gone);
+            if (!seen.Contains(id))
+            {
+                leaving.Add(id);
+            }
         }
 
-        defeats.RemoveAll(defeat => clock - defeat.When > 0.5f);
-        departed.RemoveAll(left => clock - left.When > 0.5f);
-
-        foreach (int gone in enemies.Keys.Where(id => !seen.Contains(id)).ToList())
+        foreach (int id in leaving)
         {
-            Depart(enemies[gone]);
-            enemies[gone].QueueFree();
-            enemies.Remove(gone);
-            leftward.Remove(gone);
+            slams[id].QueueFree();
+            slams.Remove(id);
         }
+
+        for (int index = defeats.Count - 1; index >= 0; index--)
+        {
+            if (clock - defeats[index].When > 0.5f)
+            {
+                defeats.RemoveAt(index);
+            }
+        }
+
+        for (int index = departed.Count - 1; index >= 0; index--)
+        {
+            if (clock - departed[index].When > 0.5f)
+            {
+                departed.RemoveAt(index);
+            }
+        }
+
+        leaving.Clear();
+
+        foreach (int id in enemies.Keys)
+        {
+            if (!seen.Contains(id))
+            {
+                leaving.Add(id);
+            }
+        }
+
+        foreach (int id in leaving)
+        {
+            Depart(enemies[id]);
+            enemies[id].QueueFree();
+            enemies.Remove(id);
+            leftward.Remove(id);
+        }
+    }
+
+    private string Named(string kind)
+    {
+        if (!enemyArt.TryGetValue(kind, out string? name))
+        {
+            enemyArt[kind] = name = "enemy_" + kind;
+        }
+
+        return name;
     }
 
     // The word of a defeat and the state without the monster come in either order, so each is kept a moment for the other.
@@ -4237,63 +4381,90 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // The floats of anglers and what is waiting to be collected.
     private void DrawExtras(GameState state, MapState map)
     {
-        HashSet<string> seen = [];
+        HashSet<string> seen = seenExtras;
+        seen.Clear();
 
-        foreach ((int index, MapObject machine) in kept.Where(pair => pair.Found is { Making: not null, Age: <= 0 }))
+        foreach ((int index, MapObject machine) in kept)
         {
-            Cell cell = map.CellAt(index);
-            Waiting("made:" + index, "item_" + machine.Making, new Vector2((cell.X * 16) + 8, (cell.Y * 16) - 12), index, seen);
+            if (machine is { Making: not null, Age: <= 0 })
+            {
+                Cell cell = map.CellAt(index);
+                Waiting(Cached("made:", index), Cached("item_", machine.Making), new Vector2((cell.X * 16) + 8, (cell.Y * 16) - 12), index, seen);
+            }
         }
 
         // A nursery with a gem in it twinkles, faster once the copy is grown.
-        foreach ((int index, MapObject nursery) in kept.Where(pair => pair.Found is { Item: "gem_nursery", Making: not null }))
+        foreach ((int index, MapObject nursery) in kept)
         {
-            Cell cell = map.CellAt(index);
-            Sprite2D twinkle = Extra("twinkle:" + index, "fx_twinkle_" + ((int)((clock * (nursery.Age <= 0 ? 9 : 4)) + index) % 12), seen);
-            twinkle.ZIndex = 0;
-            // Sorted from just in front of the nursery, and drawn up over its bell.
-            twinkle.Position = new Vector2((cell.X * 16) + 8, (cell.Y * 16) + 14);
-            twinkle.Offset = new Vector2(0, -15);
+            if (nursery is { Item: "gem_nursery", Making: not null })
+            {
+                Cell cell = map.CellAt(index);
+                Sprite2D twinkle = Extra(Cached("twinkle:", index), Cached("fx_twinkle_", (int)((clock * (nursery.Age <= 0 ? 9 : 4)) + index) % 12), seen);
+                twinkle.ZIndex = 0;
+                // Sorted from just in front of the nursery, and drawn up over its bell.
+                twinkle.Position = new Vector2((cell.X * 16) + 8, (cell.Y * 16) + 14);
+                twinkle.Offset = new Vector2(0, -15);
+            }
         }
 
         // Each updraft is a column of rising wind, sorted as though it stood on its tile.
-        foreach (Warp draft in map.Warps.Where(warp => warp.Map == map.Id))
+        foreach (Warp draft in map.Warps)
         {
-            Sprite2D column = Extra("draft:" + map.Index(draft.From), "updraft_" + ((int)((clock * 8) + draft.From.X) % 4), seen);
+            if (draft.Map != map.Id)
+            {
+                continue;
+            }
+
+            Sprite2D column = Extra(Cached("draft:", map.Index(draft.From)), Cached("updraft_", (int)((clock * 8) + draft.From.X) % 4), seen);
             column.ZIndex = 0;
             column.Position = new Vector2((draft.From.X * 16) + 8, (draft.From.Y * 16) + 10);
             column.Offset = new Vector2(0, -11);
         }
 
-        foreach (AnimalState animal in state.Animals.Where(animal => animal.Ready && animal.Map == shownMap))
+        foreach (AnimalState animal in state.Animals)
         {
-            Waiting("given:" + animal.Id, "item_" + catalog.Animals[animal.Kind].Product, new Vector2(animal.X * 16, (animal.Y * 16) - 24), animal.Id, seen);
-        }
-
-        foreach (SlimeState slime in Home(state) is not null ? state.Slimes.Where(slime => slime.Ready) : [])
-        {
-            Waiting("given:" + slime.Id, "item_" + catalog.Slimes.First(known => known.Id == slime.Colour).Product, new Vector2(slime.X * 16, (slime.Y * 16) - 20), slime.Id, seen);
-        }
-
-        foreach ((string area, ShoalState shoal) in state.Shoals.Where(pair => map.Has(pair.Key) && map.HoldsArea(pair.Key)))
-        {
-            Sprite2D stir = Extra("shoal:" + area, "shoal_" + ((int)(clock * 8) % 8), seen);
-            stir.ZIndex = 0;
-            stir.Position = Waterborne(new Vector2((shoal.X * 16) + 8, (shoal.Y * 16) + 6), new Vector2(0, 2), new Vector2(13, 7));
-        }
-
-        foreach ((string area, ShoalState glint) in state.Glints.Where(pair => map.Has(pair.Key) && map.HoldsArea(pair.Key)))
-        {
-            Sprite2D wink = Extra("glint:" + area, "glint_" + ((int)(clock * 7) % 6), seen);
-            wink.ZIndex = 0;
-            wink.Position = Waterborne(new Vector2((glint.X * 16) + 8, (glint.Y * 16) + 8), new Vector2(0, 3), new Vector2(8, 5));
-        }
-
-        foreach (PlayerState player in state.Players.Values.Where(player => player.Connected && player.Map == shownMap))
-        {
-            if (player.Activity is PlayerActivity.Casting or PlayerActivity.Reeling)
+            if (animal.Ready && animal.Map == shownMap)
             {
-                Sprite2D bobber = Extra("bobber:" + player.Id, "bobber", seen);
+                Waiting(Cached("given:", animal.Id), Cached("item_", catalog.Animals[animal.Kind].Product), new Vector2(animal.X * 16, (animal.Y * 16) - 24), animal.Id, seen);
+            }
+        }
+
+        if (Home(state) is not null)
+        {
+            foreach (SlimeState slime in state.Slimes)
+            {
+                if (slime.Ready)
+                {
+                    Waiting(Cached("given:", slime.Id), Cached("item_", catalog.Slimes.First(known => known.Id == slime.Colour).Product), new Vector2(slime.X * 16, (slime.Y * 16) - 20), slime.Id, seen);
+                }
+            }
+        }
+
+        foreach ((string area, ShoalState shoal) in state.Shoals)
+        {
+            if (map.Has(area) && map.HoldsArea(area))
+            {
+                Sprite2D stir = Extra(Cached("shoal:", area), Cached("shoal_", (int)(clock * 8) % 8), seen);
+                stir.ZIndex = 0;
+                stir.Position = Waterborne(new Vector2((shoal.X * 16) + 8, (shoal.Y * 16) + 6), new Vector2(0, 2), new Vector2(13, 7));
+            }
+        }
+
+        foreach ((string area, ShoalState glint) in state.Glints)
+        {
+            if (map.Has(area) && map.HoldsArea(area))
+            {
+                Sprite2D wink = Extra(Cached("glint:", area), Cached("glint_", (int)(clock * 7) % 6), seen);
+                wink.ZIndex = 0;
+                wink.Position = Waterborne(new Vector2((glint.X * 16) + 8, (glint.Y * 16) + 8), new Vector2(0, 3), new Vector2(8, 5));
+            }
+        }
+
+        foreach (PlayerState player in state.Players.Values)
+        {
+            if (player.Connected && player.Map == shownMap && player.Activity is PlayerActivity.Casting or PlayerActivity.Reeling)
+            {
+                Sprite2D bobber = Extra(Cached("bobber:", player.Id), "bobber", seen);
                 bool biting = player.Activity == PlayerActivity.Reeling;
                 bobber.Position = Waterborne(new Vector2((player.Bobber.X * 16) + 8, (player.Bobber.Y * 16) + 8), Vector2.Zero, new Vector2(3, 4)) + new Vector2(0, MathF.Sin(clock * (biting ? 18 : 3)));
 
@@ -4311,11 +4482,41 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
         }
 
-        foreach (string gone in extras.Keys.Where(id => !seen.Contains(id)).ToList())
+        leavingExtras.Clear();
+
+        foreach (string id in extras.Keys)
         {
-            extras[gone].QueueFree();
-            extras.Remove(gone);
+            if (!seen.Contains(id))
+            {
+                leavingExtras.Add(id);
+            }
         }
+
+        foreach (string id in leavingExtras)
+        {
+            extras[id].QueueFree();
+            extras.Remove(id);
+        }
+    }
+
+    private string Cached(string prefix, int number)
+    {
+        if (!numbered.TryGetValue((prefix, number), out string? text))
+        {
+            numbered[(prefix, number)] = text = prefix + number;
+        }
+
+        return text;
+    }
+
+    private string Cached(string prefix, string tail)
+    {
+        if (!joined.TryGetValue((prefix, tail), out string? text))
+        {
+            joined[(prefix, tail)] = text = prefix + tail;
+        }
+
+        return text;
     }
 
     // Where a picture goes so that the part of it that sits in the water, set off from its middle, is clear of the banks.
@@ -4364,8 +4565,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Vector2 framed = new(
             size.X <= view.X ? size.X / 2 : Math.Clamp(wanted.X, view.X / 2, size.X - (view.X / 2)),
             size.Y <= view.Y ? size.Y / 2 : Math.Clamp(wanted.Y, view.Y / 2, size.Y - (view.Y / 2)));
-        raised = Mathf.MoveToward(raised, Rise(state, self, framed.Y - (view.Y / 2), view.Y - Covered), delta * 400);
+        raised = Mathf.MoveToward(raised, Rise(state, self, framed.Y - (view.Y / 2), view.Y - Covered), delta * (art.Access.ReducedMotion ? 4000 : 400));
         camera.Position = (framed + new Vector2(0, raised)).Round();
+        shakeLeft = MathF.Max(0, shakeLeft - delta);
+        float fading = shakeLeft / MathF.Max(0.01f, shakeTotal);
+        camera.Offset = shakeLeft > 0 ? new Vector2(MathF.Round(MathF.Sin(clock * 95) * shakePower * fading), MathF.Round(MathF.Cos(clock * 83) * shakePower * fading)) : Vector2.Zero;
     }
 
     // While a talk covers the foot of the screen, the view moves down the map until both of those talking stand clear of it, though never so far that the one further up leaves the top.

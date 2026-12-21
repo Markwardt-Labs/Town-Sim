@@ -36,32 +36,27 @@ internal sealed class VillagerLookTests(Node testScene) : TestClass(testScene)
         cast.Select(look => look.HairColor).Distinct().Count().ShouldBeGreaterThanOrEqualTo(8);
     }
 
-    /// <summary>Between them the villagers wear the first eighteen outfits (the ones after them are for the player), several ways of wearing them and several things in their hair.</summary>
+    /// <summary>Between them the villagers wear a wide share of the wardrobe across their three attires, several ways of wearing it and several things in their hair.</summary>
     [Test]
     public void TheWholeWardrobeIsWorn()
     {
-        IEnumerable<Appearance> cast = catalog.Villagers.Select(villager => villager.Look);
+        List<Appearance> worn = [.. catalog.Villagers.SelectMany(villager => new[] { villager.Attires.Warm, villager.Attires.Cold, villager.Attires.Combat })];
 
-        cast.Select(look => look.Outfit).Distinct().Order().Where(outfit => outfit < 18).ShouldBe(Enumerable.Range(0, 18));
-        cast.Select(look => look.Hairdo.Accessory).Distinct().Count().ShouldBeGreaterThanOrEqualTo(4);
-        cast.Count(look => look.OutfitChoices != Choices.Usual).ShouldBeGreaterThanOrEqualTo(4);
+        worn.Select(look => look.Outfit).Distinct().Count().ShouldBeGreaterThanOrEqualTo(30);
+        worn.Select(look => look.Hairdo.Accessory).Distinct().Count().ShouldBeGreaterThanOrEqualTo(4);
+        worn.Count(look => look.OutfitChoices != Choices.Usual).ShouldBeGreaterThanOrEqualTo(20);
     }
 
-    /// <summary>The roles read in how people are dressed.</summary>
+    /// <summary>Each villager is dressed differently for warm weather, cold weather and a fight, and the fighting dress is not the everyday one.</summary>
     [Test]
-    public void RolesAreDressedForTheJob()
+    public void EachAttireIsDressedForItsWeather()
     {
-        Appearance Look(string id)
-            => catalog.Villager(id)!.Look;
-
-        Look("hazel").Outfitting.Name.ShouldBe("Overalls");
-        Look("bram").Outfitting.Name.ShouldBe("Apron");
-        Look("sable").Outfitting.Name.ShouldBe("Hoodie");
-        Look("elowen").Outfitting.Name.ShouldBe("Sundress");
-        Look("bram").Hair.ShouldBe(0);
-        Look("yarrow").Clothes.Shoes.ShouldBe(4);
-        Look("tamsin").Hairdo.Accessory.ShouldBe(HairAccessory.Headband);
-        Look("sable").Hairdo.Accessory.ShouldBe(HairAccessory.EyePatch);
+        foreach (VillagerInfo villager in catalog.Villagers)
+        {
+            villager.Attires.Warm.Code.ShouldNotBe(villager.Attires.Cold.Code, villager.Id);
+            villager.Attires.Combat.Code.ShouldNotBe(villager.Attires.Warm.Code, villager.Id);
+            villager.Attires.Combat.Outfit.ShouldNotBe(villager.Attires.Warm.Outfit, villager.Id);
+        }
     }
 
     /// <summary>Nobody wears a beard with a sundress, and everyone's eyebrows match their hair.</summary>

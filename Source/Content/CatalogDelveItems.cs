@@ -73,8 +73,8 @@ internal sealed partial class Catalog
     private Dictionary<string, GearInfo> BuildGear()
         => new GearInfo[]
         {
-            new() { Item = "spoon_charm", Effect = GearEffect.HeartyLong, Amount = 50, Telling = "hearty meals last half again as long" },
-            new() { Item = "thermos_charm", Effect = GearEffect.WardLong, Amount = 50, Telling = "meals against heat, cold and dark last half again as long" },
+            new() { Item = "spoon_charm", Effect = GearEffect.HeartyBoost, Amount = 1, Telling = "the hearty effect of meals comes a strength stronger" },
+            new() { Item = "thermos_charm", Effect = GearEffect.WardBoost, Amount = 1, Telling = "meals against heat, cold and dark come a strength stronger" },
             new() { Item = "ladle_ring", Effect = GearEffect.MealFill, Amount = 15, Telling = "meals fill you a little more" },
             new() { Item = "prospector_ring", Effect = GearEffect.OreLuck, Amount = 12, Telling = "a seam now and then gives one more piece" },
             new() { Item = "duelist_ring", Effect = GearEffect.Might, Amount = 6, Telling = "your sword and your arrows hit harder" },

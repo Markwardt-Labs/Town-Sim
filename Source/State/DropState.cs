@@ -20,4 +20,10 @@ internal sealed class DropState : IPlaced
 
     /// <summary>Gets or sets the position in tiles.</summary>
     public float Y { get; set; }
+
+    /// <summary>Gets or sets the player a beast's drop was won by, who alone may take it while <see cref="Reserve" /> lasts, or empty for anyone.</summary>
+    public string Owner { get; set; } = "";
+
+    /// <summary>Gets or sets the seconds that the drop is still kept for its owner.</summary>
+    public float Reserve { get; set; }
 }

@@ -203,21 +203,19 @@ internal sealed class LoreVarietyTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>A boosting song gives its meal boost to the end of the day's part, adds to other boosts and is kept when it would add nothing.</summary>
+    /// <summary>A boosting song gives its boost for the rest of the day, adds to other boosts and is kept when it would add nothing.</summary>
     [Test]
     public void TheBoostingSongsGiveTheirBoost()
     {
         game.World.Songs.UnionWith(["chantey", "polka"]);
-        float now = game.State.Minutes;
 
         Play("chantey");
-        player.Potency(BuffKind.Angler, now).ShouldBe(1);
-        player.BuffEnds(BuffKind.Angler).ShouldBe(game.State.Phase.BoostEnds);
+        player.Potency(BuffKind.Angler).ShouldBe(1);
         player.Sung.ShouldContainKey("chantey");
 
         Play("polka");
-        player.Potency(BuffKind.Angler, now).ShouldBe(1);
-        player.Potency(BuffKind.Miner, now).ShouldBe(1);
+        player.Potency(BuffKind.Angler).ShouldBe(1);
+        player.Potency(BuffKind.Miner).ShouldBe(1);
 
         player.Sung.Clear();
         Play("chantey");
@@ -225,8 +223,7 @@ internal sealed class LoreVarietyTests(Node testScene) : TestClass(testScene)
 
         player.Buffs.Clear();
         Play("polka");
-        player.Potency(BuffKind.Miner, now).ShouldBe(1);
-        player.BuffEnds(BuffKind.Miner).ShouldBe(game.State.Phase.BoostEnds);
+        player.Potency(BuffKind.Miner).ShouldBe(1);
     }
 
     /// <summary>The mender's air heals the player and the farmers near, the hurt only, and is kept when nobody is hurt.</summary>

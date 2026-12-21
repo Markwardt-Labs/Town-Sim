@@ -42,7 +42,7 @@ internal sealed class HostSession : IGameSession
     /// <param name="key">The secret of the host's machine, which keeps their character theirs.</param>
     /// <param name="look">How the host's character looks if the save does not know them yet, or null to be given one.</param>
     /// <param name="transports">What opens a connection when the host lets others join, or null if that cannot be done.</param>
-    public HostSession(ISimulation simulation, IStoryDirector director, ITransport? transport, IWire wire, IGameJson json, ISaveStore saves, string save, string? player, string key, Appearance? look = null, ITransport.IFactory? transports = null)
+    public HostSession(ISimulation simulation, IStoryDirector director, ITransport? transport, IWire wire, IGameJson json, ISaveStore saves, string save, string? player, string key, Attires? look = null, ITransport.IFactory? transports = null)
     {
         this.transports = transports;
         this.simulation = simulation;
@@ -63,7 +63,7 @@ internal sealed class HostSession : IGameSession
     public static int Port => 24680;
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/79";
+    public static string Version => "TownSim/80";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -448,6 +448,7 @@ internal sealed class HostSession : IGameSession
         {
             syncSeconds = 0.1f;
             Sync("world", State.World, new NetMessage { World = State.World });
+            Sync("folk", State.Folk, new NetMessage { Folk = State.Folk });
 
             foreach (PlayerState player in State.Players.Values)
             {

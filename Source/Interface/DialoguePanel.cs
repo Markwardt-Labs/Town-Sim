@@ -172,7 +172,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             services.Ui.Navigate(this, Pad || keys);
         }
 
-        string now = $"{talk.Villager}:{talk.Speaker}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}:{self.Errands.Count}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Points}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Level}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item}:{self.Inventory.CountOf(self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item ?? string.Empty)}:{talk.Line}:{talk.Staged}:{string.Join(',', state.World.Ready)}";
+        string now = $"{talk.Villager}:{talk.Speaker}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}:{self.Errands.Count}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Points}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Level}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item}:{self.Inventory.CountOf(self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item ?? string.Empty)}:{talk.Line}:{talk.Staged}:{string.Join(',', state.World.Ready)}:{Folk(state, self, talk.Villager)}";
 
         if (now == shown)
         {
@@ -256,9 +256,16 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                     Deed(done.Title, () => send(new PlayerCommand { Kind = CommandKind.Tell, Text = done.Id }));
                 }
 
-                if (services.Catalog.Shelf(state.World, services.Catalog.Villager(talk.Villager)!).Count > 0)
+                if (services.Catalog.Wares(state, services.Catalog.Villager(talk.Villager)!).Count > 0 || services.Catalog.Shelf(state.World, services.Catalog.Villager(talk.Villager)!).Count > 0)
                 {
-                    Deed("Browse wares", () => Shop?.Invoke(talk.Villager));
+                    if (state.Villagers.GetValueOrDefault(talk.Villager) is { Closed: true })
+                    {
+                        Deed("Closed", () => { }).Disabled = true;
+                    }
+                    else
+                    {
+                        Deed(state.Villagers.GetValueOrDefault(talk.Villager) is { Road: true } ? "Browse what they carry" : "Browse wares", () => Shop?.Invoke(talk.Villager));
+                    }
                 }
 
                 // The caravan master is the one to see about sending goods abroad.
@@ -296,6 +303,23 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                     && state.Villagers.GetValueOrDefault(talk.Villager) is { } playful && state.FreeToHide(playful))
                 {
                     Deed("Play hide and seek", () => send(new PlayerCommand { Kind = CommandKind.HideAndSeek, Text = talk.Villager }));
+                }
+
+                SimContext reading = new(state, services.Catalog, Random.Shared);
+
+                if (services.Timetable.Joinable(reading, self, talk.Villager) is { } occasion)
+                {
+                    Deed($"Join: {services.Catalog.Folk.Occasions.First(known => known.Id == occasion.Id).Title}", () => send(new PlayerCommand { Kind = CommandKind.Occasion, Text = occasion.Id }));
+                }
+
+                if (services.Timetable.Missed(reading, self, talk.Villager) is { } missed)
+                {
+                    Deed($"Hear how {services.Catalog.Folk.Occasions.First(known => known.Id == missed.Id).Title} went", () => send(new PlayerCommand { Kind = CommandKind.Occasion, Text = "recap:" + missed.Id }));
+                }
+
+                foreach (BondOffer offer in services.Bonds.Offers(reading, self, talk.Villager))
+                {
+                    Deed(offer.Label, () => send(new PlayerCommand { Kind = CommandKind.Folk, Text = offer.Text }));
                 }
 
                 // The astronomer is the one to ask what is coming overhead.
@@ -346,6 +370,13 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         {
             Say(offered[number]);
         }
+    }
+
+    // What the talk can do about the ties and the day's occasions, as one string, so that the answers are drawn again when it changes.
+    private string Folk(GameState state, PlayerState self, string villager)
+    {
+        SimContext reading = new(state, services.Catalog, Random.Shared);
+        return string.Join(',', services.Bonds.Offers(reading, self, villager).Select(offer => offer.Text)) + services.Timetable.Joinable(reading, self, villager)?.Id + services.Timetable.Missed(reading, self, villager)?.Id + state.Villagers.GetValueOrDefault(villager)?.Closed;
     }
 
     private bool Advances(InputEvent @event)

@@ -49,20 +49,16 @@ internal sealed class WishTests(Node testScene) : TestClass(testScene)
         player.Y.ShouldBeGreaterThan(well.Y + 1);
     }
 
-    /// <summary>Food that brings the boost already wished for does not cut it short.</summary>
+    /// <summary>A buffed food takes the place of a wished boost like any other day's effects.</summary>
     [Test]
-    public void FoodNeverShortensAWish()
+    public void FoodReplacesAWish()
     {
-        player.Feed(BuffKind.Speed, 1, 1560, 0);
-        player.Inventory[20] = new ItemStack { Item = "oat_cookies", Count = 1 };
+        player.Feed(BuffKind.Speed, 1);
         player.Inventory[21] = new ItemStack { Item = "cornbread", Count = 1 };
 
-        game.Send(player, CommandKind.Eat, number: 20);
-        player.BuffEnds(BuffKind.Speed).ShouldBe(1560);
-
         game.Send(player, CommandKind.Eat, number: 21);
-        player.Potency(BuffKind.Miner, game.State.Minutes).ShouldBe(1);
-        player.BuffEnds(BuffKind.Miner).ShouldBe(DayPhase.Evening.Begins);
+        player.Potency(BuffKind.Miner).ShouldBe(1);
+        player.Potency(BuffKind.Speed).ShouldBe(0);
     }
 
     /// <summary>An empty purse buys no wish.</summary>
@@ -90,7 +86,7 @@ internal sealed class WishTests(Node testScene) : TestClass(testScene)
             game.World.Day++;
             player.Buffs.Clear();
             game.Send(player, CommandKind.Interact, well);
-            buffs.Add(player.ActiveBuffs(game.State.Minutes).Select(active => active.Kind).FirstOrDefault());
+            buffs.Add(player.ActiveBuffs().Select(active => active.Kind).FirstOrDefault());
             gems += player.Inventory.CountOf("amethyst") + player.Inventory.CountOf("topaz");
             player.Inventory.Remove("amethyst", player.Inventory.CountOf("amethyst"));
             player.Inventory.Remove("topaz", player.Inventory.CountOf("topaz"));

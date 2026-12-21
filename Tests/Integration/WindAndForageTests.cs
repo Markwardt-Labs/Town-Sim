@@ -91,7 +91,7 @@ internal sealed class WindAndForageTests(Node testScene) : TestClass(testScene)
         }
 
         GameScreen screen = await Show(game);
-        int bare = screen.All<ShadowLayer>().Single().Count;
+        int bare = screen.All<ShadowLayer>().Single(found => found.Name != "HinterShadows").Count;
         screen.QueueFree();
 
         for (int x = 0; x < 6; x++)
@@ -100,7 +100,7 @@ internal sealed class WindAndForageTests(Node testScene) : TestClass(testScene)
         }
 
         screen = await Show(game);
-        screen.All<ShadowLayer>().Single().Count.ShouldBe(bare + 6);
+        screen.All<ShadowLayer>().Single(found => found.Name != "HinterShadows").Count.ShouldBe(bare + 6);
         Texture2D coconut = screens.Art.Get("item_coconut");
         screen.All<Sprite2D>().Where(sprite => sprite.Texture == coconut).Select(sprite => sprite.FlipH).Distinct().Count().ShouldBe(2);
 

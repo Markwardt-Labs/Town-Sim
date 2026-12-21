@@ -104,7 +104,7 @@ internal sealed class Shoals(ISkills skills) : IShoals
 
         // What a full pack cannot take falls at their feet: turning it away would let a farmer pick what they wash up.
         int count = 1 + context.Random.Next(most);
-        player.Burn(effort, context.State.Minutes);
+        player.Burn(effort);
         player.Do(PlayerAct.Using, 0.9f, "gold_pan");
         context.Give(player, item, count);
         context.State.World.Count("panned");

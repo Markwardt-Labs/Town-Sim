@@ -22,6 +22,9 @@ internal sealed partial class WeatherOverlay : Control
     /// <summary>Gets or sets what is told when the thunder of a stroke of lightning reaches the ear.</summary>
     public Action? Thundered { get; set; }
 
+    /// <summary>Gets a value indicating whether the weather is thinned and the lightning is a dim steady glow, as the player chose.</summary>
+    public bool Reduced => Art?.Access.ReducedMotion == true;
+
     /// <summary>Gets how brightly the last stroke of lightning still shows, from 1 as it strikes to 0.</summary>
     public float Flash => flash;
 
@@ -135,7 +138,7 @@ internal sealed partial class WeatherOverlay : Control
             DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.12f, 0.17f, 0.32f, weather == Weather.Storm ? 0.16f : 0.09f));
         }
 
-        for (int drop = 0; drop < (weather == Weather.Storm ? 320 : 200); drop++)
+        for (int drop = 0; drop < (weather == Weather.Storm ? 320 : 200) * (Reduced ? 0.4f : 1); drop++)
         {
             int layer = drop % 3;
             float speed = snow ? 12 + (layer * 12) : 200 + (layer * 70);
@@ -206,6 +209,12 @@ internal sealed partial class WeatherOverlay : Control
     // A soft flicker over everything, twice, and for the first instant a forked bolt at the top of the view.
     private void Lightning()
     {
+        if (Reduced)
+        {
+            DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.86f, 0.9f, 1, flash * 0.1f));
+            return;
+        }
+
         float glare = flash > 0.75f ? (flash - 0.75f) * 1.6f : flash is > 0.3f and < 0.6f ? 0.22f : flash * 0.15f;
         DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.86f, 0.9f, 1, glare));
 
@@ -235,7 +244,7 @@ internal sealed partial class WeatherOverlay : Control
     // Drops that reach the ground leave a ring that opens and fades, each spot used for a moment and then another.
     private void Splashes()
     {
-        for (int splash = 0; splash < (weather == Weather.Storm ? 56 : 34); splash++)
+        for (int splash = 0; splash < (weather == Weather.Storm ? 56 : 34) * (Reduced ? 0.4f : 1); splash++)
         {
             float turn = (time / (0.5f + (splash % 5 * 0.06f))) + (splash * 0.381f);
             float age = turn % 1;

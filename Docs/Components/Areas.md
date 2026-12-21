@@ -41,6 +41,10 @@ A joined player's copy of a map holds only the areas loaded for them (`MapState.
 
 Because the next area is already held, crossing a border or a warp needs no waiting and the screen never goes dark: only a new day comes up out of the dark.
 
+## Rides between areas
+
+A ferry or caravan ride is a plain warp to a place beside another stop's post, so the usual streaming applies: the rider's destination area is loaded through `IAreas.Loaded` before they arrive, and a single-area far map is made at the first ride. Whoever rides with them is another connected player waiting at the same stop. A storm or the part of the day closes the service, never a walk.
+
 ## What a player does not hold
 
 The client never assumes an area beyond those it holds exists. What a screen needs from places that may not be held is kept in the shared facts instead: `WorldFacts.Stones` lists where every waystone stands (the host refreshes it each second), so the waystone list names stones in areas the player does not hold, and `GameState.Waystones` merges the two. The host checks the journey itself against the real maps.

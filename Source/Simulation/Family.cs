@@ -231,7 +231,7 @@ internal sealed class Family : IFamily
             Villager = villager,
             Born = world.Day,
             Look = look,
-            Appearance = Appearances.Child(look == 1, player.Appearance, context.Catalog.Villager(villager)?.Look, id),
+            Appearance = Appearances.Child(look == 1, player.Attires.Warm, context.Catalog.Villager(villager)?.Look, id),
         };
         world.Children.Add(born);
         string other = context.Catalog.Villager(villager)!.Name;

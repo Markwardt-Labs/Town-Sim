@@ -107,6 +107,11 @@ internal enum MenuPage
 
     /// <summary>A construction sign, where materials are brought.</summary>
     Site,
+
+    /// <summary>A ferry landing or caravan wagon, where a ride to another stop is taken.</summary>
+    Stop,
+
+
     /// <summary>The recipes made at a crafting station, a panel of its own.</summary>
     Craft,
 }

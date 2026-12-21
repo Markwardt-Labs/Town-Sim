@@ -242,4 +242,28 @@ internal enum CommandKind
 
     /// <summary>Begin the event of the finished task in Text with the villager being talked to; it starts only when every player who is not resting is by them.</summary>
     Tell,
+
+    /// <summary>Choose, with the number 1 or 0, whether a meal that would not be a better one is left uneaten while the day's meal is at work.</summary>
+    KeepMeal,
+
+    /// <summary>Put the combat attire on or take it off, which is refused in a fight, where it stays on.</summary>
+    Arm,
+
+    /// <summary>Do something about the ties and gossip of the villager being talked to: Text is a verb and what it is for, as the offers list it.</summary>
+    Folk,
+
+    /// <summary>Join the occasion in Text, or hear how a missed one went ("recap:" and its identifier), with the villager being talked to, who hosts it.</summary>
+    Occasion,
+
+    /// <summary>Do something about the crew at the message board: the text is the verb with its identifiers after colons: "role:" with a role or nothing, "start:" with a project, "give:" with a project and a step (the item in Target and how many in Number, or all that is lacking when 0) or "hire:" with a project and a step.</summary>
+    Crew,
+
+    /// <summary>Take the ferry or caravan at the stop being looked at to the stop in Text, with every player waiting at it who is near.</summary>
+    Ride,
+
+    /// <summary>Wait at the stop being looked at to be taken along when someone rides, or stop waiting: the number is 1 to wait.</summary>
+    Wait,
+
+    /// <summary>Hand the keeper of the stop being looked at what they asked for.</summary>
+    Deliver,
 }

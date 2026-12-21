@@ -76,11 +76,17 @@ internal sealed class Wildlife(IArt art, int? seed = null) : IWildlife
     };
 
     private readonly List<Creature> creatures = [];
+    private readonly List<Vector2> nearby = [];
+    private readonly List<(Vector2 At, string Item)> holding = [];
+    private readonly List<Vector2> loaves = [];
+    private readonly List<Vector2> claws = [];
     private readonly Random random = seed is { } fixedSeed ? new(fixedSeed) : new();
     private Zone? zone;
     private float wait;
     private float leap = 3;
     private bool stocked;
+    private (string, DayPhase, Season, MoonPhase)? kindsFor;
+    private string[] kindsNow = [];
 
     /// <inheritdoc />
     public int Count => creatures.Count;
@@ -96,17 +102,56 @@ internal sealed class Wildlife(IArt art, int? seed = null) : IWildlife
         creatures.Clear();
         wait = 0;
         stocked = false;
+        kindsFor = null;
     }
 
     /// <inheritdoc />
     public void Step(Node2D layer, GameState state, MapState map, IWaters waters, Rect2 view, float delta, string? area = null)
     {
         area ??= map.Id;
-        List<Vector2> people = [.. state.Players.Values.Where(player => player.Connected && player.Map == map.Id).Select(player => new Vector2(player.X * 16, player.Y * 16))];
-        List<(Vector2 At, string Item)> offered = [.. state.Players.Values.Where(player => player.Connected && player.Map == map.Id && player.Held is not null).Select(player => (new Vector2(player.X * 16, player.Y * 16), player.Held!))];
-        List<Vector2> bread = [.. offered.Where(held => held.Item == "bread").Select(held => held.At)];
-        List<Vector2> crayfish = [.. offered.Where(held => held.Item == "crayfish").Select(held => held.At)];
-        string[] kinds = homes.TryGetValue(area, out string[]? found) ? [.. found.Where(kind => IsOut(kind, state, area == "volcano")).Select(kind => Dressed(kind, state, area))] : [];
+        List<Vector2> people = nearby;
+        List<(Vector2 At, string Item)> offered = holding;
+        List<Vector2> bread = loaves;
+        List<Vector2> crayfish = claws;
+        people.Clear();
+        offered.Clear();
+        bread.Clear();
+        crayfish.Clear();
+
+        foreach (PlayerState player in state.Players.Values)
+        {
+            if (!player.Connected || player.Map != map.Id)
+            {
+                continue;
+            }
+
+            Vector2 at = new(player.X * 16, player.Y * 16);
+            people.Add(at);
+
+            if (player.Held is { } held)
+            {
+                offered.Add((at, held));
+
+                if (held == "bread")
+                {
+                    bread.Add(at);
+                }
+                else if (held == "crayfish")
+                {
+                    crayfish.Add(at);
+                }
+            }
+        }
+
+        (string, DayPhase, Season, MoonPhase) season = (area, state.Phase, state.World.Season, state.World.Moon);
+
+        if (kindsFor is null || season != kindsFor.Value)
+        {
+            kindsFor = season;
+            kindsNow = homes.TryGetValue(area, out string[]? found) ? [.. found.Where(kind => IsOut(kind, state, area == "volcano")).Select(kind => Dressed(kind, state, area))] : [];
+        }
+
+        string[] kinds = kindsNow;
         wait -= delta;
         Leap(layer, state, map, waters, people, delta);
 
@@ -165,12 +210,28 @@ internal sealed class Wildlife(IArt art, int? seed = null) : IWildlife
 
     // Where the nearest one holds out something it likes, if anybody near it does.
     private Vector2? Offer(Creature creature, List<(Vector2 At, string Item)> offered)
-        => cravings.TryGetValue(creature.Kind, out string[]? liked)
-            ? offered.Where(held => liked.Contains(held.Item) && held.At.DistanceTo(creature.Node.Position) < 112)
-                .OrderBy(held => held.At.DistanceTo(creature.Node.Position))
-                .Select(held => (Vector2?)held.At)
-                .FirstOrDefault()
-            : null;
+    {
+        if (offered.Count == 0 || !cravings.TryGetValue(creature.Kind, out string[]? liked))
+        {
+            return null;
+        }
+
+        Vector2? best = null;
+        float nearest = float.MaxValue;
+
+        foreach ((Vector2 at, string item) in offered)
+        {
+            float away = at.DistanceTo(creature.Node.Position);
+
+            if (away < 112 && away < nearest && Array.IndexOf(liked, item) >= 0)
+            {
+                best = at;
+                nearest = away;
+            }
+        }
+
+        return best;
+    }
 
     // Birds roost in the evening, and cold-blooded things sleep the winter through.
     private bool IsOut(string kind, GameState state, bool volcanic)

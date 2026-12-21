@@ -12,6 +12,9 @@ internal sealed record VisitorInfo
     /// <summary>Gets the days of the week they call, as the day number modulo seven.</summary>
     public required IReadOnlyList<int> Weekdays { get; init; }
 
+    /// <summary>Gets the parts of the day they keep their cart on the plaza, which is all of them for most.</summary>
+    public IReadOnlyList<DayPhase> Phases { get; init; } = [DayPhase.Morning, DayPhase.Afternoon, DayPhase.Evening];
+
     /// <summary>Gets the seasons they call in.</summary>
     public required IReadOnlyList<Season> Seasons { get; init; }
 

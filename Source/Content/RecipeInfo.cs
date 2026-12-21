@@ -18,6 +18,9 @@ internal sealed record RecipeInfo
     /// <summary>Gets the tier the teacher's home must have been raised to before they teach it, 0 being the tent they arrive in.</summary>
     public int Home { get; init; }
 
+    /// <summary>Gets the cooking level a cook must have reached to make it, 0 for a dish anyone can.</summary>
+    public int Cooking { get; init; }
+
     /// <summary>Gets the renown the tavern's supper must have earned before it is known.</summary>
     public int Renown { get; init; }
 }

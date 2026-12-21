@@ -115,8 +115,8 @@ internal sealed class DayCycleTests(Node testScene) : TestClass(testScene)
 
         game.World.Weather.ShouldBe(Weather.Storm);
         game.World.Festival.ShouldBeEmpty();
-        game.World.Letters.Count.ShouldBe(20);
-        game.World.Letters[^1].Id.ShouldBe(129);
+        game.World.Letters.Count(letter => letter.Id is >= 100 and < 130).ShouldBe(20);
+        game.World.Letters.Last(letter => letter.Id is >= 100 and < 130).Id.ShouldBe(129);
         game.State.Maps.Keys.ShouldNotContain("mine1");
         game.State.Drops.ShouldAllBe(drop => !drop.Map.StartsWith("mine", StringComparison.Ordinal), "what lay in the mines is carried up, not left in a floor that is lost");
         game.State.Enemies.ShouldNotContain(enemy => enemy.Id == 9999);

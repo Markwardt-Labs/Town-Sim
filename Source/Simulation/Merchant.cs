@@ -7,6 +7,10 @@ internal interface IMerchant
     /// <param name="context">The game.</param>
     void NewDay(ISimContext context);
 
+    /// <summary>Has the visitor of the day arrive or leave as the part of the day they keep changes.</summary>
+    /// <param name="context">The game.</param>
+    void NextPhase(ISimContext context);
+
     /// <summary>Tells whether the merchant calls on a day.</summary>
     /// <param name="day">The day.</param>
     /// <returns>Whether the cart is due.</returns>
@@ -54,10 +58,44 @@ internal sealed class Merchant(IPastimes pastimes) : IMerchant
         world.Wares.Clear();
         VisitorInfo? visitor = Calls(world.Day) ? null : context.Catalog.Visitor(world.Day);
 
-        if ((!Calls(world.Day) && visitor is null) || !context.State.Villagers.Values.Any(villager => villager.Arrived))
+        if ((!Calls(world.Day) && visitor is null) || !context.State.Villagers.Values.Any(villager => villager.Arrived) || (visitor is not null && !visitor.Phases.Contains(context.State.Phase)))
         {
             return;
         }
+
+        Set(context, visitor);
+    }
+
+    /// <inheritdoc />
+    public void NextPhase(ISimContext context)
+    {
+        WorldFacts world = context.State.World;
+        MapState farm = context.State.MapOf("settlement")!;
+
+        if (Calls(world.Day) || context.Catalog.Visitor(world.Day) is not { } visitor)
+        {
+            return;
+        }
+
+        bool here = farm.Buildings.Any(building => building.Id == "visitor");
+
+        if (here && !visitor.Phases.Contains(context.State.Phase))
+        {
+            farm.Buildings.RemoveAll(building => building.Id == "visitor");
+            world.Wares.Clear();
+            context.Touch(farm);
+            context.Toast(null, $"{visitor.Name} has packed up the cart.");
+        }
+        else if (!here && visitor.Phases.Contains(context.State.Phase) && context.State.Villagers.Values.Any(villager => villager.Arrived))
+        {
+            Set(context, visitor);
+        }
+    }
+
+    private void Set(ISimContext context, VisitorInfo? visitor)
+    {
+        WorldFacts world = context.State.World;
+        MapState farm = context.State.MapOf("settlement")!;
 
         // The cart goes where there is room, and nothing of anyone's is moved to make it.
         Cell? pitch = pitches.Select(corner => (Cell?)farm.At("settlement", corner.X, corner.Y)).FirstOrDefault(corner => Clear(farm, corner!.Value));

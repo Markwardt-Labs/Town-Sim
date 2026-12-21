@@ -222,6 +222,22 @@ internal sealed class NeckPainter
                 }
 
                 break;
+            case Neckwear.Gorget:
+                int steel = l.Register(p.Silver);
+
+                if (side)
+                {
+                    l.Rect(x, y, w, 2, steel);
+                    l.Set(front, y + 2, steel, Tone.Dark);
+                }
+                else
+                {
+                    l.Row(y, 4, 11, steel, Tone.Light);
+                    l.Row(y + 1, 5, 10, steel, Tone.Mid);
+                    l.Row(y + 2, face ? 6 : 5, face ? 9 : 10, steel, Tone.Dark);
+                }
+
+                break;
             case Neckwear.Ruff:
                 for (int row = 0; row < 3; row++)
                 {

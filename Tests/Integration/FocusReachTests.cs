@@ -100,6 +100,26 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
         post.Menu.IsOpen.ShouldBeFalse();
     }
 
+    /// <summary>The board's crew tab, with a project under way and a role to hire for, is walked and left.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    [Timeout(300000)]
+    public async Task TheCrewTabIsWalkedAndLeft()
+    {
+        keys = false;
+        GameScreen screen = await Show();
+        game.World.Cleared.Add("bridge");
+        game.World.Crew["ferry_repair"] = new CrewState { Id = "ferry_repair", Credit = new Dictionary<string, int> { [player.Id] = 3 } };
+        screen.Menu.Open(MenuPage.Board);
+        await TestScene.Frames(4);
+        screen.Menu.Go(2).ShouldBeTrue();
+        await TestScene.Frames(4);
+
+        await Walk(screen.Menu, "board crew tab");
+        await Leave();
+        screen.Menu.IsOpen.ShouldBeFalse();
+    }
+
     /// <summary>Every tab of the character creator, at its fullest, is walked and left.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
@@ -170,6 +190,7 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
                 MenuPage.Post => [("pell", default)],
                 MenuPage.Task => [("rowan_bridge", default)],
                 MenuPage.Supplies => [("rowan", default)],
+                MenuPage.Stop => [("river_dock", default), ("delta_landing", default), ("gate_wagon", default)],
                 _ => [("", default)],
             };
 

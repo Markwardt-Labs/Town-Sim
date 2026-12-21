@@ -131,7 +131,7 @@ internal sealed class Sky(IWonders wonders) : ISky
             {
                 foreach (PlayerState player in context.Active.Where(player => player.Ring == "star_ring"))
                 {
-                    player.Feed(BuffKind.Vigor, 1, state.Phase.Ends, state.Minutes);
+                    player.Feed(BuffKind.Vigor, 1);
                 }
 
                 Moonrise(context);
@@ -146,7 +146,7 @@ internal sealed class Sky(IWonders wonders) : ISky
         foreach (PlayerState player in context.Active.Where(player => player.AuroraDay != world.Day && !state.Maps[player.Map].IsIndoors))
         {
             player.AuroraDay = world.Day;
-            player.Feed(BuffKind.Vigor, 1, state.Phase.Ends, state.Minutes);
+            player.Feed(BuffKind.Vigor, 1);
             context.Toast(player.Id, "The northern lights wash over you, and you feel rested.");
         }
     }

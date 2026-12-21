@@ -222,7 +222,17 @@ internal sealed class MapState
     /// <param name="cell">The tile.</param>
     /// <returns>The building, or null.</returns>
     public BuildingState? BuildingAt(Cell cell)
-        => Buildings.FirstOrDefault(building => building.Covers(cell));
+    {
+        foreach (BuildingState building in Buildings)
+        {
+            if (building.Covers(cell))
+            {
+                return building;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>Gets whether characters cannot walk on a tile.</summary>
     /// <param name="cell">The tile.</param>

@@ -28,6 +28,8 @@ internal sealed partial class ActorSprite : Node2D
     private readonly Rect2 shipFront;
     private readonly Label label = new();
     private readonly Label bubble = new() { Visible = false };
+    private readonly Sprite2D badge = new() { Centered = false, ZIndex = 20, Visible = false };
+    private string badged = "";
     private readonly Sprite2D tail;
     private float crownY;
     private string? hatWorn;
@@ -43,6 +45,7 @@ internal sealed partial class ActorSprite : Node2D
     private Vector2 moved;
     private bool placed;
     private float horseStep;
+    private int stepHalf = -1;
     private string? driving;
     private float cast = 1;
     private string livery = "";
@@ -114,7 +117,7 @@ internal sealed partial class ActorSprite : Node2D
         AddChild(canopy);
         // Words and signs are read in the dark as well as by day.
         CanvasItemMaterial unshaded = new() { LightMode = CanvasItemMaterial.LightModeEnum.Unshaded };
-        label.Material = bubble.Material = unshaded;
+        label.Material = bubble.Material = badge.Material = unshaded;
         Style(label, 6, Colors.White);
         label.Position = new Vector2(-40, -48);
         Style(bubble, 6, new Color(0.24f, 0.13f, 0.1f));
@@ -127,6 +130,7 @@ internal sealed partial class ActorSprite : Node2D
         bubble.VerticalAlignment = VerticalAlignment.Bottom;
         bubble.GrowVertical = Control.GrowDirection.Begin;
         AddChild(label);
+        AddChild(badge);
         AddChild(bubble);
         tail = new Sprite2D { Texture = art.Get("ui_bubble_tail"), Centered = false, Material = unshaded, ZIndex = 20, Visible = false };
         AddChild(tail);
@@ -159,10 +163,32 @@ internal sealed partial class ActorSprite : Node2D
     /// <summary>Gets the point just over the head, on the map in pixels, which a speech bubble points to.</summary>
     public Vector2 Crown => Position + new Vector2(0, crownY);
 
+    /// <summary>Shows the picture of a role beside the name, or nothing.</summary>
+    /// <param name="role">The role's identifier, or empty for none.</param>
+    public void Badge(string role)
+    {
+        if (badged != role)
+        {
+            badged = role;
+            badge.Texture = role.Length > 0 ? art.Get("role_" + role) : null;
+        }
+
+        badge.Visible = role.Length > 0 && named.Length > 0 && label.Visible;
+
+        if (badge.Visible)
+        {
+            float wide = label.LabelSettings.Font.GetStringSize(named, HorizontalAlignment.Left, -1, label.LabelSettings.FontSize).X;
+            badge.Position = label.Position + new Vector2(40 - (wide / 2) - 10, 0);
+        }
+    }
+
     /// <summary>Writes the name higher up for this frame, clear of somebody else's.</summary>
     /// <param name="by">How far, in pixels.</param>
     public void RaiseName(float by)
-        => label.Position -= new Vector2(0, by);
+    {
+        label.Position -= new Vector2(0, by);
+        badge.Position -= new Vector2(0, by);
+    }
 
     /// <summary>Gets where the business end of a painted tool is, from the feet, or null when none is shown.</summary>
     public Vector2? Tip { get; private set; }
@@ -238,6 +264,9 @@ internal sealed partial class ActorSprite : Node2D
     /// <param name="color">The colour, or null for none.</param>
     public void Dress(Color? color)
         => dye = color?.ToHtml(false);
+
+    /// <summary>Gets or sets what is told each time a foot comes down on a walk or a run.</summary>
+    public Action? Footfall { get; set; }
 
     /// <summary>Tints the character, as a hit flashes it.</summary>
     /// <param name="color">The tint.</param>
@@ -382,6 +411,26 @@ internal sealed partial class ActorSprite : Node2D
         else
         {
             phase += delta * data.Info.Fps;
+        }
+
+        Tread(status);
+    }
+
+    // A foot comes down twice in a cycle, as it passes its first frame and again as it passes its middle one.
+    private void Tread(ActorStatus status)
+    {
+        if (data is null || current is not ("walk" or "run" or "sprint") || (!status.Moving && moved.Length() <= 0.01f) || status.Afloat)
+        {
+            stepHalf = -1;
+            return;
+        }
+
+        int half = (int)phase % data.Info.Frames * 2 / data.Info.Frames;
+
+        if (half != stepHalf)
+        {
+            stepHalf = half;
+            Footfall?.Invoke();
         }
     }
 
@@ -615,7 +664,7 @@ internal sealed partial class ActorSprite : Node2D
 
     private void PlaceHat(FrameAnchors anchors, float rise, Direction turned)
     {
-        hat.Visible = hatWorn is not null && current is not ("down" or "sleep");
+        hat.Visible = hatWorn is not null && look.Helmet == 0 && current is not ("down" or "sleep");
 
         if (!hat.Visible)
         {

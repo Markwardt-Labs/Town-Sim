@@ -164,7 +164,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
 
         // A better rod, and Finn's advice, make the fight easier.
         int tier = player.Held is "rod_1" ? 1 : player.Held is "rod_2" ? 2 : player.Held is "rod_3" ? 3 : player.Held is "rod_4" ? 4 : 0;
-        int calm = player.Hunger == Hunger.Starving ? -6 : player.Potency(BuffKind.Angler, context.State.Minutes) is > 0 and int steady ? 15 + (15 * (steady - 1) / 4) : 0;
+        int calm = player.Hunger == Hunger.Starving ? -6 : player.Potency(BuffKind.Angler) is > 0 and int steady ? 15 + (15 * (steady - 1) / 4) : 0;
         int tides = context.State.World.Boons.Contains("tides") ? 10 : 0;
         int steadied = player.Tackle == "cork_bobber" ? 12 : 0;
         int bright = context.State.Overhead == SkyEvent.Rainbow ? 8 : 0;
@@ -172,7 +172,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         int turtle = context.State.Pets.Any(pet => pet.Kind == "turtle" && pet.Follows == player.Id && pet.Affection >= 60) ? 10 : 0;
         int difficulty = Math.Max(5, fish.Difficulty - turtle - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright - guided - (player.Perks.Contains("oldsalt") ? 8 : 0));
         // Now and then the line snags something that sank long ago, to be won while reeling.
-        int odds = ((player.Tackle == "treasure_hook" ? 30 : 10) + context.Catalog.Lore(context.State.World, BookEffect.Chests) + player.Luck(context.State.Minutes)) * (player.Perks.Contains("salvager") ? 2 : 1) * (shoals.Stirring(context, player.Map, player.Bobber) ? 2 : 1);
+        int odds = ((player.Tackle == "treasure_hook" ? 30 : 10) + context.Catalog.Lore(context.State.World, BookEffect.Chests) + player.Luck()) * (player.Perks.Contains("salvager") ? 2 : 1) * (shoals.Stirring(context, player.Map, player.Bobber) ? 2 : 1);
         player.Snagged = fish.Id != "old_boot" && context.Random.Next(100) < odds;
         context.Sound("bite", player.Map, player.X, player.Y);
         context.Events.Add(new SimEvent { Kind = SimEventKind.FishBite, Player = player.Id, Text = fish.Id, Value = difficulty, Chest = player.Snagged });

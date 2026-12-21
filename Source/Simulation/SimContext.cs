@@ -98,7 +98,11 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
 {
     private readonly IAreas areas = new Areas();
 
+    private readonly List<string> occupied = [];
+
     private IReadOnlySet<string>? live;
+
+    private int layout;
 
     /// <inheritdoc />
     public GameState State { get; } = state;
@@ -125,11 +129,62 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
     public IEnumerable<PlayerState> Active => State.Players.Values.Where(player => player.Connected);
 
     /// <inheritdoc />
-    public IReadOnlySet<string> Live => live ??= areas.Loaded(State, Active.Select(State.AreaOf));
+    public IReadOnlySet<string> Live => live ?? Load();
+
+    private IReadOnlySet<string> Load()
+    {
+        occupied.Clear();
+
+        foreach (PlayerState player in State.Players.Values)
+        {
+            if (player.Connected)
+            {
+                occupied.Add(State.AreaOf(player));
+            }
+        }
+
+        layout = Layout();
+        return live = areas.Loaded(State, occupied);
+    }
+
+    private bool Unchanged()
+    {
+        int index = 0;
+
+        foreach (PlayerState player in State.Players.Values)
+        {
+            if (player.Connected && (index >= occupied.Count || occupied[index++] != State.AreaOf(player)))
+            {
+                return false;
+            }
+        }
+
+        return index == occupied.Count && Layout() == layout;
+    }
+
+    private int Layout()
+    {
+        HashCode shape = new();
+
+        foreach (MapState map in State.Maps.Values)
+        {
+            shape.Add(map.Id);
+            shape.Add(map.Areas.Count);
+            shape.Add(map.Warps.Count);
+            shape.Add(map.Buildings.Count);
+        }
+
+        return shape.ToHashCode();
+    }
 
     /// <inheritdoc />
     public void Rouse()
-        => live = null;
+    {
+        if (live is not null && !Unchanged())
+        {
+            live = null;
+        }
+    }
 
     /// <inheritdoc />
     public void Touch(MapState map, Cell cell)
@@ -153,6 +208,7 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
             SimEventKind.OpenResident => screen.Text,
             SimEventKind.OpenBed => "bed",
             SimEventKind.OpenSupplies => "supplies",
+            SimEventKind.OpenStop => screen.Text,
             _ => player.Visiting,
         };
         Events.Add(screen);

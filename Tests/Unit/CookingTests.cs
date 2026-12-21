@@ -36,8 +36,10 @@ internal sealed class CookingTests(Node testScene) : TestClass(testScene)
         Stock("beet", 2);
         Stock("goat_cheese", 1);
         Stock("hazelnut", 1);
+        player.Practice[SkillKind.Cooking] += 2000;
+        int before = player.Practice[SkillKind.Cooking];
         Cook("beet_salad", 1);
-        (player.Practice[SkillKind.Cooking] - loaf).ShouldBeGreaterThan(loaf);
+        (player.Practice[SkillKind.Cooking] - before).ShouldBeGreaterThan(loaf);
     }
 
     /// <summary>A thrifty cook sometimes uses up nothing.</summary>
@@ -59,7 +61,7 @@ internal sealed class CookingTests(Node testScene) : TestClass(testScene)
         baked.ShouldBeGreaterThanOrEqualTo(100);
     }
 
-    /// <summary>A chef gets more from a meal, a gourmet keeps its boost longer and a caterer sells it dearer.</summary>
+    /// <summary>A chef gets more from a meal, a gourmet strengthens its last effect and a caterer sells it dearer.</summary>
     [Test]
     public void PerksImproveMeals()
     {
@@ -72,7 +74,7 @@ internal sealed class CookingTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Use, here);
 
         player.Fullness.ShouldBe(10 + (muffin.Fill * 125 / 100));
-        player.BuffEnds(BuffKind.Speed).ShouldBe(1560);
+        player.Potency(BuffKind.Speed).ShouldBe(Math.Min(3, muffin.Buffs[^1].Potency + 1));
         player.Premium(ItemKind.Food).ShouldBe(20);
     }
 

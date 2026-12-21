@@ -66,7 +66,7 @@ A step completes once its counter has reached its target, whatever order things 
 | People, Calendar | After the first neighbor is recruited |
 | Map | After the first obstacle is cleared; it draws only the settlement and cleared areas |
 | Crafting panel | At a workbench, furnace or campfire |
-| Message board | At the board |
+| Message board | At the board; its Crew tab, with roles and shared projects, appears with the first neighbor |
 
 Journal sections grow only once a record has an entry. Neighbors who have not moved in appear nowhere but on the board.
 
@@ -118,6 +118,8 @@ Until Marigold lives here nothing needs a crop: the first neighbors' supplies ar
 - **Dish requests.** From two hearts on (more for the stronger wards), a neighbor asks once for a dish by the effect it gives: Warmth, Coolness, Sight, Hearty and others, at a strength the dish must reach. It comes up under "Do you need anything?" once any errand they have is done, and holding the dish out to them pays a sum into the purse and warms them. They gate nothing; the stronger ones ask for the dear ward dishes.
 - **Home levels.** A tent is raised to a cottage, then a house, then a villa. Each level is offered once the villager's favor for it is done and told of (a "Fixings" favor, different at every level), then costs materials and gold. Each raises the meal they expect, widens their stock and unlocks their finer recipes.
 - **Learning.** A villager's first talk after moving in is a scene for everyone present: they introduce themselves and show what they teach. After each home upgrade that gives more to teach, the next talk is another such scene. Until it is over those recipes cannot be crafted, by anyone, and afterwards every player knows them. Songs are taught in the scene of a level reached, by Lark, Finn, Bram, Elowen and Marigold. The board marks a villager with a scene waiting. The end of each favor is a scene too.
+- **Shop hours.** A villager's shop, services and lessons are open only while they are at their post in the part of the day they keep it; a keeper who is hungry and unhappy is shut as well. Fresh bread, lunch and the evening dishes are sold only in their own part of the day, and the visiting merchants keep to a part of the day.
+- **Occasions.** Market stalls (once the market square is built), the tavern rehearsal and tavern tales (once the tavern is built), campfire tales, the dawn derby, the lamp lighting, the night round, stargazing and each villager's birthday party are only on at their place and part of the day, on their days of the week. Some quarrels, rumors and scenes between neighbors wait on the villagers, projects and places they involve.
 - **Unhappy villagers.** Three days without a meal closes a villager's shop, lessons, errands and services until they are fed.
 
 | Level | Home | Materials | Gold | Meal they expect |
@@ -217,7 +219,16 @@ Other places have their own gate:
 - **The deep strata.** The ladder from floor 19 asks for the Collapsed Deep Shaft to be cleared, floor 29 for the Frozen Pressure Hatch, floor 39 for the Sealed Abyssal Door. The Ember Depths pool lava and are lived in by embers, magma slimes, cinder bats and shades; the Rime Deeps by frost wolves, shades, ghosts and magma slimes; the Abyss by shades, ghosts, salamanders and wisps. Mythril seams grow more common with each stratum, and the chests below floor 20 hold mythril ore.
 - **The open sea.** Once any ship is built it sets sail to a sea of reefs, sandbars and wrecks, crossed in a rowboat, where sea serpents and raiders roam and flotsam drifts. Each island has a dock on the sea; reaching it from the sea opens fast passage there from the coast, and a trade run from the harbor office. Sandbar chests and wrecks are laid again a week after they are opened. Each morning two meetings lie on the sea (a kraken once the ships have had a refit, a ghost ship, a rival fleet, a merchant ship or a whirlpool); the kraken and the ghost ship leave what the last of four ship refits needs.
 - **Bosses.** Each far island has a boss at the farthest end of it, and the mine has one on floors 25, 35 and 50. Hoarfang holds Frostpeak and the Caldera Drake the volcano's summit, and the Leviathan surfaces on the open sea now and then once the ships are refitted three times. Each falls once a week and leaves a trophy that is given once to everyone who stood against it: six of the trophies are the one thing besides mythril a tool needs to become mythril, the Rime Sentinel's eye goes into the abyss ring that turns the dark away, as the ember and frost rings turn away heat and cold, and the other three go into the drakescale plate, the hoarfang boots and the leviathan ring, which Bram makes once his home is fully upgraded.
-- **Heat, cold and dark.** The Cinder Isles and mine floors 20 to 29 scorch, the Glacier Floes and floors 30 to 39 freeze and floors from 40 are dark; each wears down whoever stays (the islands and the dark more quickly) unless the ember, frost or abyss ring, taught by the blacksmith, or the matching meal effect (Warmth, Coolness or Sight, on dishes taught in the valley and on its islands) holds it off, and their foes and the bosses of fire, ice and the deep hit a third harder without either. Strength I of the effect only slows the wear; strength II, on dishes of 450g and more, slows it a great deal and strength III, on the dearest dishes, stops it, so a decent stay on the dark floors or the far islands asks for a ring or a dear dish.
+- **Heat, cold and dark.** The Cinder Isles and mine floors 20 to 29 scorch, the Glacier Floes and floors 30 to 39 freeze and floors from 40 are dark; each wears down whoever stays (the islands and the dark more quickly) unless the ember, frost or abyss ring, taught by the blacksmith, or the matching day's meal effect (Warmth, Coolness or Sight) holds it off, and their foes and the bosses of fire, ice and the deep hit a third harder without either. Each band also asks for effects at a strength (the meal bands below), and every strength a farmer falls short of adds to the wear, a ring covering its own ward only, so the deep floors cannot be held on rings and plain food: they ask for cooked dishes of the second and third tier.
+
+| Place | The day's meal must give |
+| --- | --- |
+| Mine floors 20 to 29 | Warmth I |
+| The Cinder Isles | Warmth II |
+| Mine floors 30 to 39, the Glacier Floes | Coolness II |
+| Mine floors 40 to 59 | Sight II |
+| Mine floors 60 to 79 | Sight II and Guard II |
+| Mine floors 80 and below | Sight III, Guard II and Hearty II |
 - **Island gear.** Islanders' goods carry the islands into the farm: each island's first islander sells a sapling of its own fruit tree (lime, mango, dragonfruit, ice pear), and its last sells a hat. Bram makes five armor pieces, one for each island and a mythril hauberk, from island goods and that island's boss trophy (the last two once his home is fully upgraded); armor is worn beside boots and the two together turn aside at most 60% of a blow.
 - **Outposts and islanders.** Once a ship is built, each island's camp site raises its outpost in three levels of materials and money: a waystone and a campfire, then a hut, then a hall. Twelve islanders (Corsair Cove's Mags Pennywhistle, Tobias Vane and Isolde Marrow, Mangrove Reach's Brindle Ashgrove, Fenna Reed and Ottoline Cray, the Cinder Isles' Soot, Varga Kilnwright and Pyra Ashmantle, and the Glacier Floes' Brisa Frostwhistle, Ivar Longshanks and Hilde Snowdrift) are full neighbors who wait at their outpost: the first stands there from the start, the next appear with the camp and the hut, and each can be asked to come once the outpost reaches their level. An islander asked to come is on the message board with a tent and supplies, and moves in once the tent stands, with no other condition.
 - **The far islands.** Each built ship takes a farmer from the coast to an island that is laid out once and then kept: the pirate-haunted Corsair Cove, the crocodile-ridden Mangrove Reach, the volcanic Cinder Isles and the frozen Glacier Floes. Each has its own beasts set out afresh every morning, a champion among them, hardwood and granite to quarry, and chests that are laid again a week after they are opened. Everyone is sent home at nightfall as ever.
@@ -269,6 +280,18 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Wild finds | 24 seasonal finds by area, picked by whoever walks there; none gates anything beyond a few dishes |
 | Lost books and founders' pages | Found through the valley's work; shared by everyone |
 
+## Cooking and the day's meal
+
+A farmer has one meal for the day: a food that gives effects replaces all of the day's effects, a plain food only fills, and sleep clears them. The strength of a meal's best effect is its tier, and the tiers come only from cooking.
+
+| Tier | Where it comes from | Asks |
+| --- | --- | --- |
+| I | Plain dishes taught from the start, simple preserves and drinks | Nothing beyond the neighbor's teaching |
+| II | Dishes of 450g and more, and aged or kegged goods | Cooking level 3, and a neighbor whose home has been raised for it |
+| III | The dearest dishes: the ward feasts, the great dishes and the finest wines | Cooking level 6, a neighbor at a fully raised home, and rare ingredients (saffron, truffle, glowcap, yak cheese, caviar, ember pepper) |
+
+Cooking practice comes from making dishes, finer ones giving more, so a cook who has made the earlier tiers reaches the later ones without a detour. Every effect has a dish at every tier it can reach: tier III Sight, Guard and Hearty come together in the abyssal banquet (Orrin), which the lowest floors ask for; the other great dishes (phoenix broth from Tobias, bulwark stew from Sable, gilded pastry from Samira, windrunner stew from Pell, angler's banquet from Finn, deepseam pie from Bram) give a third strength to Vigor, Guard, Fortune, Speed, Angler and Miner. A neighbor fed to delight sometimes mails a dish they teach, never above tier II.
+
 ## Time-gated and recurring events
 
 | Event | When it begins |
@@ -287,6 +310,52 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Bounties | Weekly, once the harbor office stands |
 | Drift isle | Weekly, on the open sea, once any ship is built |
 | Bosses | Back a week after each falls |
+
+## Crew roles and shared projects
+
+Roles need nothing but the first neighbor: any player takes one at the board, once a day, and may give it up. A role steps up its skill's luck a little and lends something to the players near. Shared projects are begun at the board once the thing they need is open, and every player's pack feeds them. A step marked for a role takes only that role, or a neighbor hired for the day from the shared purse once anyone has moved in, so a lone player can still finish everything.
+
+| Project | Opens when | Time | Pays |
+| --- | --- | --- | --- |
+| Relight the Lighthouse | Washed-out Sea Stair cleared | Open-ended | 600g, lamp oil, the lighthouse lit |
+| Repair the Ferry | Broken Bridge cleared | Open-ended | 400g, rope, ferry fares halved |
+| Feast for the Town | Juniper lives here | 3 days, repeats after 14 | 300g, pizza, every neighbor fonder |
+| Festival Preparations | Lark lives here | 4 days, repeats after 14 | 200g, honey, a larger festival pot |
+| The Great Forge Job | Bram lives here | Open-ended | 500g, iron bars |
+| Expedition Party | Mine floor 5 reached | 5 days, repeats after 10 | 700g, an ancient coin |
+| Survey of the Deep | Mine floor 8 reached | 6 days, repeats after 14 | 1200g, gold ore |
+| The Community Garden | Marigold lives here | Open-ended | 250g, parsnip seeds |
+| The Gate Watch | Sable lives here | Open-ended | 450g, boar hide |
+
+Everyone who brought anything is rewarded when a project is finished, wherever they are by then. A limited project that runs out of days is lost with what was brought.
+
+## Ferries and caravans
+
+Every post stands at a pier or on a road of an area already open, and the stop's own obstacle must be cleared before it can be a destination. The ferry runs in the morning and afternoon, the caravan in the morning only; a storm stops both, and winter snow stops the ferry. Fares come from the shared purse for the rider and every waiting companion within reach who can pay; the Repair the Ferry project halves ferry fares. A far stop always has a free way back whatever the hour or weather.
+
+| Stop | Kind | Opens when | Fare |
+| --- | --- | --- | --- |
+| River Dock | Ferry | Broken Bridge cleared | 40g |
+| Coast Pier | Ferry | Washed-out Causeway cleared | 60g |
+| Gull Isle Pier | Ferry | Holed Sailboat cleared | 100g |
+| Reed Delta Landing | Ferry | Broken Bridge cleared | 120g |
+| Northern Fjord Landing | Ferry | Frozen Icefall cleared | 300g and 2 lamp oil |
+| Road Gate | Caravan | Always | 30g |
+| Highland Road | Caravan | Mountain Rockfall cleared | 50g |
+| Coast Road | Caravan | Washed-out Causeway cleared | 50g |
+| Dunes Road | Caravan | Buried Caravan Road cleared | 80g |
+| Hollow Road | Caravan | Steaming Rockfall cleared | 60g |
+
+Reed Delta Landing (Mara the reed-cutter, four cattails for coin and a lotus) and Northern Fjord Landing (Sigrun the net-mender, three frostberries for coin and pine nuts) are reached only by ferry, each with a stall, its own forage and beasts, and a once-only errand.
+
+## Seasonal passages
+
+| Rule | When | Effect |
+| --- | --- | --- |
+| The frozen river | Winter | The river crossing is ice that can be walked |
+| The dry riverbed | Summer, from day 15 of the season | The river crossing is firm mud |
+| The low ford | Spring | The marsh ford floods; firm ground the rest of the year |
+| The highlands pass | First winter snow, once the Mountain Rockfall is cleared | Drifts close the road and the Highland Road caravan until they are broken or a few mornings pass |
 
 ## Keeping this up to date
 

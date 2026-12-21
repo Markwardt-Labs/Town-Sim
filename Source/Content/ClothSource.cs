@@ -23,4 +23,7 @@ internal enum ClothSource
 
     /// <summary>A dark charcoal, for soles and plain trousers.</summary>
     Dark,
+
+    /// <summary>Polished steel, for armour.</summary>
+    Steel,
 }

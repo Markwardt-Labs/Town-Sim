@@ -14,7 +14,7 @@ internal interface ISimulation
     /// <param name="key">The secret of the joiner's machine; a character claimed with another is not handed over.</param>
     /// <param name="look">How a character made now looks, or null to give them a pleasant look at random; a character already in the game keeps theirs.</param>
     /// <returns>The character.</returns>
-    PlayerState Join(string name, string? key = null, Appearance? look = null);
+    PlayerState Join(string name, string? key = null, Attires? look = null);
 
     /// <summary>Tells whether someone joining under a name can be taken in: a game only holds so many characters.</summary>
     /// <param name="name">The player's name.</param>
@@ -72,7 +72,7 @@ internal interface ISimulation
     internal sealed class Factory(ICatalog catalog, IMapGenerator generator, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
         ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
         IRanch ranch, IMuseum museum, IFestivals festivals, IWorldUpgrade upgrade, IBombs bombs, IAchievements achievements, IPets pets,
-        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons, IIslands islands, IExposure exposure, IFleet fleet, IResidents residents) : IFactory
+        ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDiving diving, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons, IIslands islands, IExposure exposure, IFleet fleet, IResidents residents, ITimetable timetable, IBonds bonds, ICoop coop, ITravel travel, IPassages passages) : IFactory
     {
         /// <inheritdoc />
         public GameState NewWorld(int seed)
@@ -100,6 +100,7 @@ internal interface ISimulation
             state.World.Letters.Add(new Letter { Id = state.World.NextId++, From = "the land office", Day = 1, Text = "The valley of Fernhollow is yours to settle. There is a tent, an axe, a pickaxe, a bag of parsnip seeds and a patch of land. The Aurel built in brass here long ago, and it is said their works still tick at night. Gather what you can, read the message board in the square, and others may follow." });
             state.World.Record("The settlement of Fernhollow was founded with a single tent.");
             SimContext context = new(state, catalog, new Random(seed));
+            travel.Lay(context);
             foreach (PopulationInfo population in catalog.Populations)
             {
                 combat.Scatter(context, population.Kind, context.State.MapOf(population.Area)!, population.Count, population.Area);
@@ -122,6 +123,7 @@ internal interface ISimulation
             upgrade.Apply(state);
             // Not HashCode, which differs from one process to the next: a save plays on the same way wherever it is loaded.
             SimContext context = new(state, catalog, new Random(unchecked((state.World.Seed * 397) ^ state.World.Day)));
+            travel.Lay(context);
 
             // A host who quits is never taken out of the world first, so whoever was out with a farmer goes home here.
             foreach (VillagerState villager in state.Villagers.Values)
@@ -156,7 +158,7 @@ internal interface ISimulation
                 villagers.Plan(context);
             }
 
-            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, sewing, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels, hideAndSeek, post, pastimes, inventions, skyward, motors, balloons, islands, exposure, fleet, residents);
+            return new Simulation(context, movement, actions, combat, fishing, settlement, social, economy, villagers, days, ranch, museum, festivals, bombs, achievements, pets, critters, archery, shrine, skills, errands, sewing, expeditions, waystones, neighbors, sunpetals, sky, companions, stand, songs, keepsakes, dash, displays, alchemy, hutch, arena, supper, birds, weaving, bathhouse, seating, shoals, recital, roasting, tabletop, boating, wonders, easels, hideAndSeek, post, pastimes, inventions, skyward, motors, balloons, islands, exposure, fleet, residents, timetable, bonds, coop, travel, passages);
         }
 
         // A name edited into a save that nothing answers to would break the game each time it was looked up.
@@ -171,10 +173,10 @@ internal interface ISimulation
 }
 
 /// <inheritdoc />
-internal sealed class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
+internal sealed partial class Simulation(ISimContext context, IMovement movement, IActions actions, ICombat combat, IFishing fishing,
     ISettlement settlement, ISocial social, IEconomy economy, IVillagerLife villagers, IDayCycle days,
     IRanch ranch, IMuseum museum, IFestivals festivals, IBombs bombs, IAchievements achievements, IPets pets,
-    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons, IIslands islands, IExposure exposure, IFleet fleet, IResidents residents) : ISimulation
+    ICritters critters, IArchery archery, IShrine shrine, ISkills skills, IErrands errands, ISewingCircle sewing, IExpeditions expeditions, IWaystones waystones, INeighbors neighbors, ISunpetals sunpetals, ISky sky, ICompanions companions, IFarmStand stand, ISongs songs, IKeepsakes keepsakes, IDash dash, IDisplays displays, IAlchemy alchemy, IHutch hutch, IArena arena, ISupper supper, IBirds birds, IWeaving weaving, IBathhouse bathhouse, ISeating seating, IShoals shoals, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IEasels easels, IHideAndSeek hideAndSeek, IPost post, IPastimes pastimes, IInventions inventions, ISkyward skyward, IMotors motors, IBalloons balloons, IIslands islands, IExposure exposure, IFleet fleet, IResidents residents, ITimetable timetable, IBonds bonds, ICoop coop, ITravel travel, IPassages passages) : ISimulation
 {
     private readonly Dictionary<string, (float X, float Y, bool Sprint)> headings = [];
     private readonly HashSet<string> knocked = [];
@@ -202,7 +204,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     public bool DayEnded { get; private set; }
 
     /// <inheritdoc />
-    public PlayerState Join(string name, string? key = null, Appearance? look = null)
+    public PlayerState Join(string name, string? key = null, Attires? look = null)
     {
         string clean = Clean(name);
         string? claim = Claim(key);
@@ -210,7 +212,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
         if (!context.State.Players.TryGetValue(id, out PlayerState? player))
         {
-            player = new PlayerState { Id = id, Name = id == clean.ToLowerInvariant() ? clean : $"{clean} {id.Split(' ')[^1]}", Appearance = look is { } chosen && Appearances.Valid(chosen) ? Appearances.Grown(chosen) : Appearances.Pleasant(context.Random, context.State.Players.Values.Select(other => other.Appearance)) };
+            player = new PlayerState { Id = id, Name = id == clean.ToLowerInvariant() ? clean : $"{clean} {id.Split(' ')[^1]}", Attires = look is { } chosen && Appearances.Valid(chosen) ? Appearances.Grown(chosen) : Attires.Dressed(Appearances.Pleasant(context.Random, context.State.Players.Values.Select(other => other.Attires.Warm))) };
             string[] kit = ["axe", "pickaxe"];
 
             foreach (string tool in kit)
@@ -263,6 +265,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         back.Connected = true;
         context.Toast(null, $"{back.Name} is here.");
         wonders.Greet(context, back);
+        coop.Welcome(context, back);
         return back;
     }
 
@@ -444,7 +447,11 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 actions.Use(context, actor, command.Cell);
                 break;
             case CommandKind.Interact:
-                actions.Interact(context, actor, command.Cell);
+                if (!travel.Interact(context, actor, command.Cell))
+                {
+                    actions.Interact(context, actor, command.Cell);
+                }
+
                 break;
             case CommandKind.Select when command.Number is >= 0 and < 12 && actor.Activity != PlayerActivity.Reeling:
                 actor.Stowed = command.Number == actor.Selected && !actor.Stowed && actor.Inventory[command.Number] is not null;
@@ -502,6 +509,12 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Kindness:
                 neighbors.Ask(context, actor, command.Text);
                 break;
+            case CommandKind.Folk:
+                bonds.Act(context, actor, command.Text);
+                break;
+            case CommandKind.Occasion:
+                timetable.Attend(context, actor, command.Text);
+                break;
             case CommandKind.Enchant:
                 economy.Enchant(context, actor, command.Text);
                 break;
@@ -532,6 +545,18 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Expedition:
                 expeditions.Send(context, actor, command.Text);
                 break;
+            case CommandKind.Crew:
+                coop.Apply(context, actor, command);
+                break;
+            case CommandKind.Ride:
+                travel.Ride(context, actor, command.Text);
+                break;
+            case CommandKind.Wait:
+                travel.Wait(context, actor, command.Number == 1);
+                break;
+            case CommandKind.Deliver:
+                travel.Deliver(context, actor);
+                break;
             case CommandKind.Mount:
                 Mount(actor);
                 break;
@@ -543,14 +568,24 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             case CommandKind.Customize:
                 Customize(actor, command.Text);
                 break;
+            case CommandKind.Arm:
+                Arm(actor);
+                break;
             case CommandKind.Lock:
                 actor.Locks = (AppearancePart)command.Number & Appearances.Parts;
                 break;
             case CommandKind.Decorate when actor.Map == "home":
                 Decorate(command.Text, command.Number);
                 break;
+            case CommandKind.KeepMeal:
+                actor.KeepMeal = command.Number == 1;
+                break;
             case CommandKind.Eat when actor.Activity != PlayerActivity.Sleeping:
-                actions.Eat(context, actor, command.Number);
+                if (!coop.Spread(context, actor, command.Number))
+                {
+                    actions.Eat(context, actor, command.Number);
+                }
+
                 break;
             case CommandKind.Craft:
                 economy.Craft(context, actor, command.Text, Math.Clamp(command.Number, 1, 5));
@@ -674,7 +709,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
                 actor.Conversation = null;
                 break;
             case CommandKind.FishDone:
-                fishing.Report(context, actor, command.Number >= 1, command.Number == 2);
+                Reel(actor, command);
                 break;
             case CommandKind.Challenge:
                 tabletop.Challenge(context, actor, command.Text);
@@ -810,10 +845,14 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         alchemy.Update(context);
         companions.Forsake(context);
 
+        Dress(players, paused ? 0 : seconds);
+
         if (!paused)
         {
             hideAndSeek.Update(context, seconds);
             villagers.Update(context, seconds);
+            timetable.Update(context, seconds);
+            bonds.Update(context, seconds);
             companions.Update(context, seconds);
             combat.Update(context, seconds);
             ranch.Update(context, seconds);
@@ -831,6 +870,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             Soak(players, seconds);
             Mend(players, seconds);
             arena.Update(context, seconds);
+            coop.Update(context, seconds);
             supper.Update(context, seconds);
             recital.Update(context, seconds);
             tabletop.Update(context, seconds);
@@ -850,6 +890,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             moves = 0;
             End();
             days.Advance(context);
+            coop.NewDay(context);
+            passages.NewDay(context);
+            travel.NewDay(context);
             headings.Clear();
             DayEnded = true;
         }
@@ -862,6 +905,19 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
         for (; moves > 0; moves--)
         {
             days.NextPhase(context);
+        }
+    }
+
+    // A catch the angler's friends have a share in.
+    private void Reel(PlayerState actor, PlayerCommand command)
+    {
+        string hooked = actor.Hooked ?? "";
+        int held = actor.Inventory.CountOf(hooked);
+        fishing.Report(context, actor, command.Number >= 1, command.Number == 2);
+
+        if (hooked is { Length: > 0 } and not "old_boot" && actor.Inventory.CountOf(hooked) > held)
+        {
+            coop.Caught(context, actor);
         }
     }
 
@@ -942,7 +998,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
 
     // A command comes off the network, so what belongs to a screen is heeded only from whoever the host showed it to. It is not asked how near they are now, as keepers walk off while the screen is up.
     private bool Admitted(PlayerState actor, PlayerCommand command)
-        => !(actor.Visiting is { } host && context.State.Villagers.TryGetValue(host, out VillagerState? keeper) && keeper.Unhappy && command.Kind is CommandKind.Buy or CommandKind.Sell or CommandKind.Upgrade or CommandKind.Enchant or CommandKind.BuyAnimal or CommandKind.AdoptPet or CommandKind.Christen or CommandKind.Donate or CommandKind.Supper or CommandKind.Expedition or CommandKind.Errand or CommandKind.Personal or CommandKind.Arc or CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo or CommandKind.Commission)
+        => !(actor.Visiting is { } shop && context.State.Villagers.TryGetValue(shop, out VillagerState? away) && away.Closed && command.Kind is CommandKind.Buy or CommandKind.Sell or CommandKind.Upgrade or CommandKind.Enchant or CommandKind.BuyAnimal or CommandKind.AdoptPet or CommandKind.Christen or CommandKind.Donate or CommandKind.Supper or CommandKind.Expedition or CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo or CommandKind.Commission)
+        && !(actor.Visiting is { } host && context.State.Villagers.TryGetValue(host, out VillagerState? keeper) && keeper.Unhappy && command.Kind is CommandKind.Buy or CommandKind.Sell or CommandKind.Upgrade or CommandKind.Enchant or CommandKind.BuyAnimal or CommandKind.AdoptPet or CommandKind.Christen or CommandKind.Donate or CommandKind.Supper or CommandKind.Expedition or CommandKind.Errand or CommandKind.Personal or CommandKind.Arc or CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo or CommandKind.Commission)
         && command.Kind switch
         {
             CommandKind.Buy => actor.Visiting == command.Target,
@@ -957,6 +1014,8 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             CommandKind.Donate => actor.Visiting == "cassius",
             CommandKind.Supper => actor.Visiting == "juniper",
             CommandKind.Expedition => actor.Visiting == "samira",
+            CommandKind.Crew => actor.Visiting == "board",
+            CommandKind.Ride or CommandKind.Wait or CommandKind.Deliver => context.Catalog.Stops.Any(stop => stop.Id == actor.Visiting),
             CommandKind.Errand or CommandKind.Personal or CommandKind.Arc => actor.Visiting == command.Text,
             CommandKind.Build => actor.Visiting == "site",
             CommandKind.Deposit => actor.Visiting == "site",
@@ -1113,16 +1172,16 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             return;
         }
 
-        if (code.Length > 64 || Appearance.Parse(code) is not { } asked)
+        if (code.Length > 600 || Attires.Parse(code) is not { } asked)
         {
             return;
         }
 
-        Appearance chosen = Appearances.Grown(asked);
+        Attires chosen = Appearances.Grown(asked);
 
-        if (chosen != actor.Appearance)
+        if (chosen != actor.Attires)
         {
-            actor.Appearance = chosen;
+            actor.Attires = chosen;
             restyled[actor.Id] = 1;
         }
     }
@@ -1244,7 +1303,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
     {
         foreach (PlayerState player in players)
         {
-            int vigor = player.Activity == PlayerActivity.Downed ? 0 : player.Potency(BuffKind.Vigor, context.State.Minutes);
+            int vigor = player.Activity == PlayerActivity.Downed ? 0 : player.Potency(BuffKind.Vigor);
 
             if (vigor == 0 || player.Health >= player.MaxHealth)
             {
@@ -1317,7 +1376,7 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             if (player.HighFived != day)
             {
                 player.HighFived = day;
-                player.Feed(BuffKind.Vigor, 1, context.State.Phase.Ends, context.State.Minutes);
+                player.Feed(BuffKind.Vigor, 1);
                 context.Toast(player.Id, $"High five with {partner.Name}! That puts a spring in your step.");
             }
         }
@@ -1492,8 +1551,9 @@ internal sealed class Simulation(ISimContext context, IMovement movement, IActio
             }
 
             ItemInfo info = context.Catalog.Items[drop.Item];
+            drop.Reserve = MathF.Max(0, drop.Reserve - seconds);
             PlayerState? taker = players
-                .Where(player => player.Map == drop.Map && player.Activity != PlayerActivity.Downed && player.Inventory.HasRoom(info))
+                .Where(player => player.Map == drop.Map && player.Activity != PlayerActivity.Downed && player.Inventory.HasRoom(info) && (drop.Reserve <= 0 || drop.Owner.Length == 0 || player.Id == drop.Owner || !players.Any(other => other.Id == drop.Owner && other.Map == drop.Map)))
                 .OrderBy(player => ((player.X - drop.X) * (player.X - drop.X)) + ((player.Y - drop.Y) * (player.Y - drop.Y)))
                 .FirstOrDefault();
 

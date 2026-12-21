@@ -133,9 +133,9 @@ internal sealed class MealBuffTests(Node testScene) : TestClass(testScene)
         game.Player.Fullness = 100;
         game.Services.Eating.Swallow(game.Context, game.Player, catalog.Items["ember_stew"]);
 
-        game.Player.Potency(BuffKind.Warmth, game.State.Minutes).ShouldBe(3);
-        game.Player.Potency(BuffKind.Might, game.State.Minutes).ShouldBe(2);
-        game.Player.Potency(BuffKind.Guard, game.State.Minutes).ShouldBe(2);
+        game.Player.Potency(BuffKind.Warmth).ShouldBe(3);
+        game.Player.Potency(BuffKind.Might).ShouldBe(2);
+        game.Player.Potency(BuffKind.Guard).ShouldBe(2);
     }
 
     private IEnumerable<ItemInfo> Carrying(BuffKind kind)

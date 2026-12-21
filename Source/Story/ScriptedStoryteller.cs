@@ -21,7 +21,7 @@ internal interface IScriptedStoryteller
 }
 
 /// <inheritdoc />
-internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands errands) : IScriptedStoryteller
+internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands errands, IBonds bonds) : IScriptedStoryteller
 {
     /// <inheritdoc />
     public void PlanDay(ISimContext context)
@@ -57,9 +57,52 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
             case 6:
                 Rumor(context);
                 break;
+            case 7:
+                Warm(context, someone.Id);
+                break;
+            case 8:
+                Whisper(context);
+                break;
+            case 9:
+                Fall(context);
+                break;
         }
 
         actions.Say(context, someone.Id, Line(context, info));
+    }
+
+    // The same beats the director's tools make, taken without the AI: a pair draws closer, a rumor starts, or two who were at odds fall out over what they have long argued about.
+    private void Warm(ISimContext context, string villager)
+    {
+        List<TieState> ties = [.. context.State.Folk.Ties.Where(tie => tie.Other(villager).Length > 0 && context.Lives(tie.Other(villager)) && tie.Kind is not TieKind.Feuding)];
+
+        if (ties.Count > 0)
+        {
+            TieState tie = ties[context.Random.Next(ties.Count)];
+            actions.NudgeTie(context, tie.A, tie.B, tie.Kind == TieKind.Rivals ? "reconcile" : tie.Strength < 0 ? "cool" : "warm");
+        }
+    }
+
+    private void Whisper(ISimContext context)
+    {
+        IReadOnlyList<string> pool = bonds.Pool(context);
+
+        if (pool.Count > 0)
+        {
+            actions.SeedRumor(context, pool[context.Random.Next(pool.Count)]);
+        }
+    }
+
+    private void Fall(ISimContext context)
+    {
+        List<DisputeInfo> fitting = [.. context.Catalog.Folk.Disputes.Where(dispute => context.State.Folk.Dispute(dispute.Id) is null && context.Lives(dispute.A) && context.Lives(dispute.B) && context.Holds(dispute.Needs)
+            && context.State.Folk.Tie(dispute.A, dispute.B) is { Kind: TieKind.Rivals or TieKind.Feuding })];
+
+        if (fitting.Count > 0)
+        {
+            DisputeInfo chosen = fitting[context.Random.Next(fitting.Count)];
+            actions.OpenQuarrel(context, chosen.A, chosen.B);
+        }
     }
 
     /// <inheritdoc />
@@ -102,6 +145,10 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
         else if (bond.Status == RelationshipStatus.Married)
         {
             line = $"Good to see you, love. {Line(context, info, player)}";
+        }
+        else if (context.State.Villagers[info.Id].Closed && info.Stock.Count > 0)
+        {
+            line = $"{context.Catalog.Closing(info.Id)} {Line(context, info, player)}";
         }
         else
         {
@@ -184,7 +231,7 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
 
         if (player is not null)
         {
-            foreach (HungerLine remark in context.Catalog.HungerLines.Where(known => known.Villager == info.Id && known.Fits(player, context.State.Minutes)))
+            foreach (HungerLine remark in context.Catalog.HungerLines.Where(known => known.Villager == info.Id && known.Fits(player)))
             {
                 words.AddRange(Enumerable.Repeat(remark.Text, remark.State is "hungry" or "starving" ? 4 : 3));
             }
@@ -196,6 +243,11 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
         }
 
         words.AddRange(Timely(context, info));
+
+        if (player is not null)
+        {
+            words.AddRange(bonds.Lines(context, info, player).SelectMany(line => Enumerable.Repeat(line, 2)));
+        }
 
         foreach (WeatherLine remark in context.Catalog.WeatherLines.Where(known => known.Weather == context.State.World.Weather))
         {

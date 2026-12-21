@@ -9,6 +9,12 @@ internal interface IArt
     /// <summary>Gets the font size at which a pixel of a pixel font is one unit of the screen; text is drawn at no other.</summary>
     int LetteringSize { get; }
 
+    /// <summary>Gets what the player chose to ease play: text size, colors and motion.</summary>
+    IAccessibility Access { get; }
+
+    /// <summary>Gets the font size of the interface, which is <see cref="LetteringSize"/> at the usual text size and larger when the player chose it.</summary>
+    int TextSize { get; }
+
     /// <summary>Gets the painting behind the title screen, once loaded.</summary>
     Texture2D Title { get; }
 
@@ -56,6 +62,7 @@ internal interface IArt
 internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2D> sheet, [FromKeyedServices(DataKeys.AtlasMap)] IAsset<Json> map, [FromKeyedServices(FontKeys.PixelFont)] IAsset<FontFile> pixelFont, [FromKeyedServices(FontKeys.SmallPixelFont)] IAsset<FontFile> smallPixelFont, [FromKeyedServices(FontKeys.BoldPixelFont)] IAsset<FontFile> boldPixelFont, [FromKeyedServices(TextureKeys.Title)] IAsset<Texture2D> title) : IArt
 {
     private readonly Dictionary<string, Rect2> regions = [];
+    private readonly Dictionary<string, string[]> coatNames = [];
     private readonly Dictionary<string, Texture2D> textures = [];
     private Texture2D? loaded;
     private Texture2D? painting;
@@ -68,6 +75,12 @@ internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2
 
     /// <inheritdoc />
     public int LetteringSize { get; } = 8;
+
+    /// <inheritdoc />
+    public IAccessibility Access { get; } = new Accessibility();
+
+    /// <inheritdoc />
+    public int TextSize => Access.TextSize;
 
     /// <inheritdoc />
     public Texture2D Title => painting ?? throw new InvalidOperationException("The art has not been loaded.");
@@ -115,14 +128,19 @@ internal sealed class Art([FromKeyedServices(TextureKeys.Atlas)] IAsset<Texture2
     /// <inheritdoc />
     public string Coat(string beast, int id)
     {
-        int coats = 1;
-
-        while (Has($"{beast}~{coats}"))
+        if (!coatNames.TryGetValue(beast, out string[]? names))
         {
-            coats++;
+            List<string> found = [beast];
+
+            while (Has($"{beast}~{found.Count}"))
+            {
+                found.Add($"{beast}~{found.Count}");
+            }
+
+            coatNames[beast] = names = [.. found];
         }
 
-        return id % coats == 0 ? beast : $"{beast}~{id % coats}";
+        return names[Math.Abs(id % names.Length)];
     }
 
     /// <inheritdoc />

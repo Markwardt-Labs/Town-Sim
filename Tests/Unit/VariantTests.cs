@@ -144,7 +144,7 @@ internal sealed class VariantTests(Node testScene) : TestClass(testScene)
     {
         int hoodie = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Hoodie");
         int tall = Wardrobe.Outfits[hoodie].Axes[1].Options.ToList().FindIndex(option => option.Name == "Tall boots");
-        Appearance read = Appearance.Parse($"0.0.2.2.0.2.5.1.0.{hoodie}.{new Choices("0").With(1, tall).Code}.5.13.20")!;
+        Appearance read = Appearance.Parse($"0.0.2.2.0.2.5.1.0.{hoodie}.{new Choices("0").With(1, tall).Code}.5.13.20.0.0")!;
 
         Appearances.Valid(read).ShouldBeTrue();
         read.OutfitChoices.ShouldBe(Choices.Usual, "the tall boots give way to the first shoes that go with the trousers");
@@ -157,17 +157,17 @@ internal sealed class VariantTests(Node testScene) : TestClass(testScene)
             string Noise()
                 => new([.. Enumerable.Range(0, random.Next(0, Choices.MaxAxes + 1)).Select(_ => alphabet[random.Next(alphabet.Length)])]);
 
-            Appearance? wild = Appearance.Parse($"1.0.2.{random.Next(-3, 40)}.{Noise()}.2.5.1.0.{random.Next(-3, 40)}.{Noise()}.5.13.20");
+            Appearance? wild = Appearance.Parse($"1.0.2.{random.Next(-3, 40)}.{Noise()}.2.5.1.0.{random.Next(-3, 40)}.{Noise()}.5.13.20.0.0");
 
             wild.ShouldNotBeNull();
             Appearances.Valid(wild).ShouldBeTrue(wild.Code);
             painter.Paint(wild, "idle").Pixels.Length.ShouldBeGreaterThan(0);
         }
 
-        Appearance.Parse("1.0.2.2.-.2.5.1.0.0.0.5.13.20").ShouldBeNull();
-        Appearance.Parse("1.0.2.2.A.2.5.1.0.0.0.5.13.20").ShouldBeNull();
-        Appearance.Parse("1.0.2.2.000000000.2.5.1.0.0.0.5.13.20").ShouldBeNull();
-        Appearance.Parse("1.0.2.2..2.5.1.0.0..5.13.20").ShouldNotBeNull();
+        Appearance.Parse("1.0.2.2.-.2.5.1.0.0.0.5.13.20.0.0").ShouldBeNull();
+        Appearance.Parse("1.0.2.2.A.2.5.1.0.0.0.5.13.20.0.0").ShouldBeNull();
+        Appearance.Parse("1.0.2.2.000000000.2.5.1.0.0.0.5.13.20.0.0").ShouldBeNull();
+        Appearance.Parse("1.0.2.2..2.5.1.0.0..5.13.20.0.0").ShouldNotBeNull();
     }
 
     /// <summary>Drawing looks by chance, whoever is drawn and whatever is kept, never gives choices that do not go together.</summary>

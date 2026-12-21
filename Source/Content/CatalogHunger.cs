@@ -140,7 +140,7 @@ internal sealed partial class Catalog
     private List<PerkInfo> HungerPerks()
         =>
         [
-            new() { Id = "hearthkeeper", Skill = SkillKind.Cooking, Level = 10, Honor = "ward_dishes", Name = "Hearthkeeper", Description = "Warmth, Coolness and Sight from your meals last until the day ends." },
+            new() { Id = "hearthkeeper", Skill = SkillKind.Cooking, Level = 10, Honor = "ward_dishes", Name = "Hearthkeeper", Description = "Warmth, Coolness and Sight from your meals come a strength stronger." },
             new() { Id = "leanwalker", Skill = SkillKind.Foraging, Level = 10, Honor = "back_from_empty", Name = "Lean Walker", Description = "Hunger drags at your step half as much." },
             new() { Id = "deepwalker", Skill = SkillKind.Mining, Level = 10, Honor = "dark_walker", Name = "Deep Walker", Description = "Heat, cold and dark drain a quarter less of your stomach." },
         ];

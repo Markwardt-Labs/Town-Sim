@@ -16,7 +16,7 @@ internal interface IWorldDigest
 }
 
 /// <inheritdoc />
-internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IWorldDigest
+internal sealed class WorldDigest(ISettlement settlement, IErrands errands, IWards wards, IBonds bonds, ITimetable timetable) : IWorldDigest
 {
     // The first steps still ahead of the players, for the director to nudge along, and what the board lists.
     private IReadOnlyList<string> Goals(ISimContext context)
@@ -84,6 +84,13 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
                 memories = villager.Memories.TakeLast(3),
             }),
             canArriveToday = world.Recruits,
+            // What the residents are to one another: warmth runs from -100 (bitter) to 100 (inseparable), and moves with the days they spend together, what happens between them and what the players do.
+            ties = state.Folk.Ties.Where(tie => context.Lives(tie.A) && context.Lives(tie.B)).Select(tie => new { a = tie.A, b = tie.B, kind = tie.Kind.ToString(), warmth = tie.Strength }),
+            rumorsGoingRound = state.Folk.Rumors.Where(rumor => !rumor.Cleared).Select(rumor => new { id = rumor.Id, title = context.Catalog.Folk.Gossip.First(known => known.Id == rumor.Id).Title, knownBy = rumor.Knowers.Keys }),
+            rumorsYouMayStart = bonds.Pool(context),
+            quarrelsOpen = state.Folk.Disputes.Where(dispute => !dispute.Settled).Select(dispute => context.Catalog.Folk.Disputes.First(known => known.Id == dispute.Id)).Select(quarrel => new { quarrel.A, quarrel.B, over = quarrel.Title }),
+            occasionsToday = timetable.Notices(context),
+            shopsShutNow = state.Villagers.Values.Where(villager => villager.Arrived && villager.Closed).Select(villager => villager.Id),
             goals = Goals(context),
             hungryNeighbors = state.Villagers.Values.Where(villager => villager.Arrived && villager.Neglect > 0).Select(villager => new { id = villager.Id, daysWithoutMeal = villager.Neglect, unhappy = villager.Unhappy }),
             farmAnimals = state.Animals.Select(animal => new { kind = animal.Kind, name = animal.Name, fed = animal.Fed }),
@@ -181,6 +188,9 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             RiddlesYouMayDrop = context.Catalog.Brews.Any(brew => brew.Teacher == request.Villager) ? context.Catalog.Brews.Where(brew => brew.Teacher == request.Villager && !state.World.Brews.Contains(brew.Id)).Select(brew => brew.Riddle) : null,
             FarmAnimals = state.Animals.Select(animal => $"{animal.Name} the {animal.Kind}").Concat(state.Pets.Select(pet => $"{pet.Name} the {context.Catalog.Pets.First(known => known.Kind == pet.Kind).Species}")).Concat(state.Slimes.Select(slime => Kind(context, slime).WithArticle)),
             YourMood = villager.Mood,
+            YourShopIsShut = villager.Closed ? context.Catalog.Closing(request.Villager) : null,
+            WhatYouAreToTheOthers = state.Folk.Ties.Where(tie => tie.Other(request.Villager).Length > 0 && context.Lives(tie.Other(request.Villager))).Select(tie => $"{context.Catalog.Folk.Kinds[tie.Kind].ToLowerInvariant()} {context.Catalog.Villager(tie.Other(request.Villager))!.Name} (warmth {tie.Strength})"),
+            RumorsYouKnow = state.Folk.Rumors.Where(rumor => !rumor.Cleared && rumor.Knowers.ContainsKey(request.Villager)).Select(rumor => context.Catalog.Folk.Gossip.First(known => known.Id == rumor.Id).Variants[Math.Clamp(rumor.Knowers[request.Villager], 0, context.Catalog.Folk.Gossip.First(known => known.Id == rumor.Id).Variants.Count - 1)]),
             YourActivity = villager.Following is null ? Told(context, villager.Doing(state.Minutes)) : $"out for the day with {state.Players.GetValueOrDefault(villager.Following)?.Name}",
             YourDayAhead = Ahead(context, villager),
             Friendship = $"knows {player.Name} as a {context.Catalog.Bonds[bond.Level].Name.ToLowerInvariant()}, {(bond.Status == RelationshipStatus.None ? "not courting" : bond.Status.ToString().ToLowerInvariant())}",
@@ -207,7 +217,17 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands) : IW
             notes.Add(player.Hunger == Hunger.Starving ? "starving, with nothing in their stomach" : "hungry");
         }
 
-        notes.AddRange(Enum.GetValues<BuffKind>().Where(kind => kind != BuffKind.None && player.Potency(kind, context.State.Minutes) > 0).Select(kind => $"{kind.ToString().ToLowerInvariant()} {player.Potency(kind, context.State.Minutes)} of 3 from a meal"));
+        notes.AddRange(Enum.GetValues<BuffKind>().Where(kind => kind != BuffKind.None && player.Potency(kind) > 0).Select(kind => $"{kind.ToString().ToLowerInvariant()} {player.Potency(kind)} of 3 for the day"));
+
+        if (player.Meal.Length > 0 && context.Catalog.Items.TryGetValue(player.Meal, out ItemInfo? meal))
+        {
+            notes.Add($"day's meal is {meal.Name.ToLowerInvariant()} (a meal replaces the day's effects)");
+        }
+
+        if (wards.Needs(player.Map) is { Count: > 0 } needs)
+        {
+            notes.Add($"{player.Map} asks for {string.Join(", ", needs.Select(need => $"{need.Kind.ToString().ToLowerInvariant()} {need.Potency}"))}");
+        }
 
         if (player.Ring is "ember_ring" or "frost_ring" or "abyss_ring")
         {

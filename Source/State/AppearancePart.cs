@@ -39,4 +39,7 @@ internal enum AppearancePart
 
     /// <summary>The outfit's third colour.</summary>
     OutfitColor3 = 1 << 12,
+
+    /// <summary>The helmet of the combat attire and the way it is worn.</summary>
+    Helmet = 1 << 13,
 }

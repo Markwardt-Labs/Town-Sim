@@ -623,7 +623,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         menu.Buttons("AI storyteller: Claude").ShouldHaveSingleItem();
-        menu.All<CheckBox>().Select(box => box.Text).ShouldBe(["Music", "Sounds"]);
+        menu.All<CheckBox>().Select(box => box.Text).ShouldBe(["Music", "Sounds", "Ambience", "Reduced motion"]);
         menu.All<CheckBox>().Single(box => box.Text == "Music").ButtonPressed = false;
         told.Last().Music.ShouldBeFalse();
 
@@ -829,7 +829,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Page.ShouldBe(MenuPage.Pause);
     }
 
-    /// <summary>The board's Villagers and Tasks tabs are the first and second.</summary>
+    /// <summary>The board's Villagers, Tasks and Crew tabs are the first three.</summary>
     [Test]
     public void TheBoardsTabsAreReachedByNumber()
     {
@@ -842,7 +842,11 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Go(0).ShouldBeTrue();
         Refresh();
         menu.All<Button>().Single(button => button.Text == "Villagers").ThemeTypeVariation.ToString().ShouldBe("TabSelected");
-        menu.Go(2).ShouldBeFalse();
+
+        menu.Go(2).ShouldBeTrue();
+        Refresh();
+        menu.All<Button>().Single(button => button.Text == "Crew").ThemeTypeVariation.ToString().ShouldBe("TabSelected");
+        menu.Go(3).ShouldBeFalse();
     }
 
     /// <summary>With a gamepad a button has the focus and keeps it as the page is redrawn.</summary>
@@ -1020,7 +1024,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldNotContain(game.Services.Catalog.Recruits.First(known => known.Villager == "sable").Intro, Case.Sensitive, "a neighbor with a home underway shows notices rather than an introduction");
     }
 
-    /// <summary>The two tabs of the board only appear once somebody has moved in, and until then it is only flyers.</summary>
+    /// <summary>The tabs of the board only appear once somebody has moved in, and until then it is only flyers.</summary>
     [Test]
     public void TheBoardTabsWaitForTheFirstNeighbor()
     {
@@ -1033,11 +1037,13 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
         menu.Buttons("Tasks").ShouldBeEmpty();
         menu.Buttons("Villagers").ShouldBeEmpty();
+        menu.Buttons("Crew").ShouldBeEmpty();
 
         game.Arrive("rowan");
         Refresh();
         menu.Buttons("Tasks").ShouldNotBeEmpty();
         menu.Buttons("Villagers").ShouldNotBeEmpty();
+        menu.Buttons("Crew").ShouldNotBeEmpty();
     }
 
     /// <summary>A task is a compact flyer naming what it unlocks and what it needs as pictures with the names on hover, and pressing it opens its page, where it is handed over.</summary>

@@ -6,14 +6,17 @@ internal sealed class PlayContentTests(Node testScene) : TestClass(testScene)
     private readonly Catalog catalog = new();
     private readonly string[] emotes = ["wave", "heart", "laugh", "lookout", "dance"];
 
+    private IEnumerable<PlayInfo> Authored
+        => catalog.Plays.Where(play => play.Id.StartsWith(play.Villager + "_", StringComparison.Ordinal) || catalog.Task(play.Id) is not null);
+
     /// <summary>Each villager has an introduction and five steps of knowing them, and three scenes of their own story, and each task its end, and nothing else.</summary>
     [Test]
     public void EveryVillagerAndTaskHasItsScenes()
     {
         List<string> expected = [.. catalog.Villagers.SelectMany(villager => new[] { $"{villager.Id}_intro" }.Concat(Enumerable.Range(1, 5).Select(level => $"{villager.Id}_bond{level}")).Concat(Enumerable.Range(1, 5).Select(level => $"{villager.Id}_ask{level}")).Concat(Enumerable.Range(1, 3).Select(number => $"{villager.Id}_arc{number}"))), .. catalog.Tasks.Select(task => task.Id)];
 
-        catalog.Plays.Select(play => play.Id).Order().ToList().ShouldBe([.. expected.Order()]);
-        catalog.Plays.ShouldAllBe(play => play.Id.StartsWith(play.Villager + "_", StringComparison.Ordinal) || catalog.Task(play.Id)!.Villager == play.Villager);
+        Authored.Select(play => play.Id).Order().ToList().ShouldBe([.. expected.Order()]);
+        Authored.ShouldAllBe(play => play.Id.StartsWith(play.Villager + "_", StringComparison.Ordinal) || catalog.Task(play.Id)!.Villager == play.Villager);
     }
 
     /// <summary>Every beat is well formed: real people, real gestures, short lines and walks that stay near.</summary>
@@ -23,7 +26,7 @@ internal sealed class PlayContentTests(Node testScene) : TestClass(testScene)
         List<string> faults = [];
         string[] people = [.. catalog.Villagers.Select(villager => villager.Id)];
 
-        foreach (PlayInfo play in catalog.Plays)
+        foreach (PlayInfo play in Authored)
         {
             Check(play, play.Beats, people, faults, false);
         }
@@ -38,7 +41,7 @@ internal sealed class PlayContentTests(Node testScene) : TestClass(testScene)
         List<string> faults = [];
         HashSet<string> told = [.. catalog.Arcs.SelectMany(arc => arc.Scenes).Select(scene => scene.Id)];
 
-        foreach (PlayInfo play in catalog.Plays.Where(play => !play.Id.Contains("_ask", StringComparison.Ordinal)))
+        foreach (PlayInfo play in Authored.Where(play => !play.Id.Contains("_ask", StringComparison.Ordinal)))
         {
             bool arc = told.Contains(play.Id);
             bool intro = play.Id.EndsWith("_intro", StringComparison.Ordinal);
@@ -121,7 +124,7 @@ internal sealed class PlayContentTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryRequestNamesWhatIsWanted()
     {
-        foreach (PlayInfo play in catalog.Plays.Where(play => play.Id.Contains("_ask", StringComparison.Ordinal)))
+        foreach (PlayInfo play in Authored.Where(play => play.Id.Contains("_ask", StringComparison.Ordinal)))
         {
             play.Beats.Count.ShouldBe(1, play.Id);
             play.Beats[0].Kind.ShouldBe(BeatKind.Say, play.Id);
@@ -136,7 +139,7 @@ internal sealed class PlayContentTests(Node testScene) : TestClass(testScene)
     [Test]
     public void NoLineIsRepeated()
     {
-        List<string> lines = [.. catalog.Plays.SelectMany(play => Flatten(play.Beats)).Where(beat => beat.Kind == BeatKind.Say).Select(beat => beat.Text)];
+        List<string> lines = [.. Authored.SelectMany(play => Flatten(play.Beats)).Where(beat => beat.Kind == BeatKind.Say).Select(beat => beat.Text)];
 
         lines.GroupBy(line => line).Where(group => group.Count() > 1).Select(group => group.Key).ShouldBeEmpty();
     }

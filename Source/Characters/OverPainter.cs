@@ -13,6 +13,7 @@ internal sealed class OverPainter
             Overwear.Cardigan => 1,
             Overwear.Coat => 3,
             Overwear.Cloak => 3,
+            Overwear.Mail => 1,
             _ => 0,
         };
 
@@ -107,6 +108,19 @@ internal sealed class OverPainter
                 break;
             case Overwear.Braces:
                 Braces(l, s, ink, y0, rows, Span);
+                break;
+            case Overwear.Plate:
+                Cuirass(l, s, ink, y0, rows, Span, false);
+                Shoulders(l, s, ink, y0, Span);
+                break;
+            case Overwear.Brigandine:
+                Cuirass(l, s, ink, y0, rows, Span, true);
+                break;
+            case Overwear.Mail:
+                Mail(l, s, ink, y0, rows, hang, Span);
+                break;
+            case Overwear.Pauldrons:
+                Shoulders(l, s, ink, y0, Span);
                 break;
         }
 
@@ -386,6 +400,72 @@ internal sealed class OverPainter
                 l.Column(at, y0 + 1, y0 + rows - 1, ink.Cloth, Tone.Mid);
                 l.Set(at, y0 + rows - 1, ink.Gold, Tone.Light);
                 break;
+        }
+    }
+
+    // A breastplate, or a jerkin of leather studded with gold, to a hand's width over the belt.
+    private void Cuirass(Layer l, Scene s, Ink ink, int y0, int rows, Func<int, (int X, int Right)> span, bool studded)
+    {
+        for (int row = 1; row <= rows - 2; row++)
+        {
+            (int x, int right) = span(row);
+            Tone tone = row == rows - 2 ? Tone.Dark : row == 1 ? Tone.Light : Tone.Auto;
+            l.Row(y0 + row, x, right, ink.Cloth, tone);
+
+            if (studded && row >= 2 && row % 2 == 0)
+            {
+                for (int col = x + 1; col < right; col += 2)
+                {
+                    l.Set(col, y0 + row, ink.Gold, Tone.Mid);
+                }
+            }
+        }
+
+        if (s.View == Facing.Front)
+        {
+            l.Column(7, y0 + 1, y0 + rows - 3, ink.Cloth, Tone.Light);
+            l.Column(8, y0 + 1, y0 + rows - 3, ink.Cloth, Tone.Dark);
+        }
+        else if (s.View == Facing.Back)
+        {
+            l.Column(7, y0 + 1, y0 + rows - 3, ink.Cloth, Tone.Dark);
+            l.Column(8, y0 + 1, y0 + rows - 3, ink.Cloth, Tone.Light);
+        }
+
+        l.Row(y0 + rows - 2, span(rows - 2).X, span(rows - 2).Right, ink.Trim, Tone.Dark);
+    }
+
+    // A shirt of mail: every pixel one of two tones, in a checker.
+    private void Mail(Layer l, Scene s, Ink ink, int y0, int rows, int hang, Func<int, (int X, int Right)> span)
+    {
+        for (int row = 1; row < rows + hang; row++)
+        {
+            (int x, int right) = span(row);
+
+            for (int col = x; col <= right; col++)
+            {
+                l.Set(col, y0 + row, ink.Cloth, (col + row) % 2 == 0 ? Tone.Mid : Tone.Dark);
+            }
+        }
+    }
+
+    // Plates over the points of the shoulders, reaching a pixel past the torso on each side.
+    private void Shoulders(Layer l, Scene s, Ink ink, int y0, Func<int, (int X, int Right)> span)
+    {
+        (int x, int right) = span(1);
+
+        if (s.View == Facing.Side)
+        {
+            l.Rect(x, y0 + 1, 3, 3, ink.Cloth);
+            l.Row(y0 + 3, x, x + 2, ink.Cloth, Tone.Dark);
+            return;
+        }
+
+        foreach ((int from, int to) in ((int, int)[])[(x - 1, x + 1), (right - 1, right + 1)])
+        {
+            l.Row(y0 + 1, from, to, ink.Cloth, Tone.Light);
+            l.Row(y0 + 2, from, to, ink.Cloth, Tone.Mid);
+            l.Row(y0 + 3, from, to, ink.Cloth, Tone.Dark);
         }
     }
 

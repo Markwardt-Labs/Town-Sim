@@ -356,6 +356,8 @@ internal sealed class SoakWorld : IDisposable
             CommandKind.Donate => "cassius",
             CommandKind.Supper => "juniper",
             CommandKind.Expedition => "samira",
+            CommandKind.Crew => "board",
+            CommandKind.Ride or CommandKind.Wait or CommandKind.Deliver => "river_dock",
             CommandKind.Errand => command.Text,
             CommandKind.ReadMail => "mail",
             CommandKind.Build => "site",
@@ -1028,7 +1030,7 @@ internal sealed class SoakWorld : IDisposable
                 text = Word("Brews");
                 break;
             case CommandKind.Customize:
-                text = Appearances.Pleasant(random, []).Code;
+                text = Attires.Dressed(Appearances.Pleasant(random, [])).Code;
                 break;
             default:
                 break;

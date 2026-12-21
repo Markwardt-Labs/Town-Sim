@@ -146,6 +146,10 @@ internal interface IUiKit
     /// <returns>The control.</returns>
     TextureRect Picture(Texture2D texture, Vector2 size);
 
+    /// <summary>Gives the words under a node the size of text now chosen, for a choice made while they are on screen.</summary>
+    /// <param name="root">The node.</param>
+    void Resize(Node root);
+
     /// <summary>Gets which button under a control has the focus.</summary>
     /// <param name="root">The control.</param>
     /// <returns>Its place among the buttons, or -1.</returns>
@@ -168,20 +172,21 @@ internal interface IUiKit
 internal sealed class UiKit(IArt art) : IUiKit
 {
     private readonly Color ink = new(0.94f, 0.92f, 0.82f);
+    private bool watching;
     private readonly Color cream = new(1, 0.95f, 0.84f);
     private Theme? theme;
 
     /// <inheritdoc />
-    public Theme Theme => theme ??= Build();
+    public Theme Theme => theme ??= Watched(Build());
 
     /// <inheritdoc />
     public Color Heading { get; } = new(0.96f, 0.76f, 0.34f);
 
     /// <inheritdoc />
-    public Color Good { get; } = new(0.55f, 0.88f, 0.5f);
+    public Color Good => art.Access.Good;
 
     /// <inheritdoc />
-    public Color Bad { get; } = new(1f, 0.5f, 0.42f);
+    public Color Bad => art.Access.Bad;
 
     /// <inheritdoc />
     public Color Light => cream;
@@ -219,7 +224,7 @@ internal sealed class UiKit(IArt art) : IUiKit
         label.AddThemeStyleboxOverride("normal", board);
         label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         label.SizeFlagsHorizontal = Control.SizeFlags.ShrinkBegin;
-        float width = label.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, art.LetteringSize).X + 14;
+        float width = label.GetThemeFont("font").GetStringSize(text, HorizontalAlignment.Left, -1, art.TextSize).X + 14;
         label.CustomMinimumSize = new Vector2(MathF.Min(width, 260), 0);
         label.MouseFilter = Control.MouseFilterEnum.Ignore;
         return label;
@@ -451,7 +456,34 @@ internal sealed class UiKit(IArt art) : IUiKit
     public void Letter(Control control, int size)
     {
         control.AddThemeFontOverride("font", art.Lettering(size));
-        control.AddThemeFontSizeOverride("font_size", art.LetteringSize);
+        control.AddThemeFontSizeOverride("font_size", art.TextSize);
+    }
+
+    /// <inheritdoc />
+    public void Resize(Node root)
+    {
+        foreach (Control control in root.FindChildren("*", nameof(Control), true, false).OfType<Control>().Append(root as Control).OfType<Control>())
+        {
+            if (control.HasThemeFontSizeOverride("font_size"))
+            {
+                control.AddThemeFontSizeOverride("font_size", art.TextSize);
+            }
+        }
+    }
+
+    private Theme Watched(Theme built)
+    {
+        if (!watching)
+        {
+            watching = true;
+            art.Access.Changed += () =>
+            {
+                built.DefaultFontSize = art.TextSize;
+                built.SetFontSize("font_size", "TooltipLabel", art.TextSize);
+            };
+        }
+
+        return built;
     }
 
     private List<BaseButton> Buttons(Control root)
@@ -459,7 +491,7 @@ internal sealed class UiKit(IArt art) : IUiKit
 
     private Theme Build()
     {
-        Theme built = new() { DefaultFont = art.Lettering(8), DefaultFontSize = art.LetteringSize };
+        Theme built = new() { DefaultFont = art.Lettering(8), DefaultFontSize = art.TextSize };
         built.SetConstant("line_spacing", "Label", 0);
         built.SetStylebox("panel", "PanelContainer", Frame("ui_panel", 6, 8));
         built.SetTypeVariation("Plank", "PanelContainer");
@@ -468,7 +500,7 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetStylebox("panel", "Well", Frame("ui_well", 2, 3));
         built.SetStylebox("panel", "TooltipPanel", Frame("ui_tooltip", 2, 4));
         built.SetColor("font_color", "TooltipLabel", ink);
-        built.SetFontSize("font_size", "TooltipLabel", art.LetteringSize);
+        built.SetFontSize("font_size", "TooltipLabel", art.TextSize);
 
         built.SetTypeVariation("Toast", "PanelContainer");
         built.SetStylebox("panel", "Toast", Frame("ui_toast", 3, 3));

@@ -39,6 +39,12 @@ internal sealed record ScreenServices
     /// <summary>Gets the rules of favors, for which may be asked.</summary>
     public required INeighbors Neighbors { get; init; }
 
+    /// <summary>Gets the rules of the ties between villagers, for what a talk can do about them.</summary>
+    public required IBonds Bonds { get; init; }
+
+    /// <summary>Gets the hours and occasions, for what can be joined.</summary>
+    public required ITimetable Timetable { get; init; }
+
     /// <summary>Gets the merchant's calendar.</summary>
     public required IMerchant Merchant { get; init; }
 
@@ -59,4 +65,7 @@ internal sealed record ScreenServices
 
     /// <summary>Gets this machine's settings, which remember what a player chose for their character.</summary>
     public required ISettingsStore Preferences { get; init; }
+
+    /// <summary>Gets the keys and buttons that do things.</summary>
+    public IControls Controls { get; init; } = new Controls();
 }

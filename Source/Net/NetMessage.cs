@@ -16,7 +16,7 @@ internal sealed record NetMessage
     public string? Key { get; init; }
 
     /// <summary>Gets how a joining player wants a character they have not made in this game to look.</summary>
-    public Appearance? Look { get; init; }
+    public Attires? Look { get; init; }
 
     /// <summary>Gets whether the game has no character for the player who greeted, who must name and make one.</summary>
     public bool? Stranger { get; init; }
@@ -44,6 +44,9 @@ internal sealed record NetMessage
 
     /// <summary>Gets the shared facts.</summary>
     public WorldFacts? World { get; init; }
+
+    /// <summary>Gets what the villagers are to one another, the rumors that go round and the occasions of the day.</summary>
+    public FolkState? Folk { get; init; }
 
     /// <summary>Gets a player character that changed.</summary>
     public PlayerState? Player { get; init; }

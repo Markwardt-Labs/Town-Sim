@@ -238,23 +238,15 @@ internal sealed class ClockTests(Node testScene) : TestClass(testScene)
         game.State.Time.ShouldBe("6:00 am");
     }
 
-    /// <summary>A boost lasts to its minute by the clock: one that is to end in the afternoon is gone when the clock reaches it.</summary>
+    /// <summary>An effect lasts through every part of the day, however the clock runs.</summary>
     [Test]
-    public void BuffsEndAtTheirMinute()
+    public void BuffsLastTheWholeDay()
     {
-        ada.Feed(BuffKind.Might, 1, DayPhase.Morning.BoostEnds, game.State.Minutes);
-        ada.Feed(BuffKind.Vigor, 1, 400, game.State.Minutes);
-
-        game.Simulation.Step(40 / 0.8f - 0.5f);
-        ada.Potency(BuffKind.Vigor, game.State.Minutes).ShouldBe(1);
-
-        game.Simulation.Step(1);
-        ada.Potency(BuffKind.Vigor, game.State.Minutes).ShouldBe(0);
-        ada.Potency(BuffKind.Might, game.State.Minutes).ShouldBe(1);
+        ada.Feed(BuffKind.Might, 1);
 
         game.Simulation.Step(900);
         game.State.Phase.ShouldBe(DayPhase.Evening);
-        ada.Potency(BuffKind.Might, game.State.Minutes).ShouldBe(0);
+        ada.Potency(BuffKind.Might).ShouldBe(1);
     }
 
     /// <summary>The cordial gives its health once in each part of the day it reaches, not at every tick of the clock.</summary>

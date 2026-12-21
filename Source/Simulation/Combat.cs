@@ -371,7 +371,9 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
         foreach (EnemyState beast in context.State.Enemies)
         {
-            if (context.State.AreaOf(beast) != "settlement")
+            string area = context.State.AreaOf(beast);
+
+            if (area != "settlement" && context.Live.Contains(area))
             {
                 outside.Add((beast, beast.X, beast.Y));
             }
@@ -683,8 +685,8 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         int dulled = player.Ring == "topaz_ring" ? damage * 7 / 10 : damage;
         dulled = player.Driving == "strider" ? dulled / 2 : dulled;
         dulled = player.ActiveBrew(context.State.Minutes) == BrewKind.Stoneskin ? dulled * 7 / 10 : dulled;
-        dulled = dulled * (100 - player.Warding(context.State.Minutes)) / 100;
-        dulled = foe is null ? dulled : dulled * wards.Bane(player, wards.ElementOf(player.Map, foe), context.State.Minutes) / 100;
+        dulled = dulled * (100 - player.Warding()) / 100;
+        dulled = foe is null ? dulled : dulled * wards.Bane(player, wards.ElementOf(player.Map, foe)) / 100;
         int lamplit = context.Accompanied(player, CompanionKnack.Lantern) && (context.State.Phase == DayPhase.Evening || player.Map.IsUnderground || player.Map == "seacave") ? 20 : 0;
         int bristled = context.State.Pets.Any(pet => pet.Kind == "hedgehog" && pet.Follows == player.Id && pet.Map == player.Map && pet.Affection >= 60) ? 15 : 0;
         if (player.Afloat && player.Map == "sea")
@@ -861,6 +863,13 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
                 (float x, float y) = Landing(context, player, enemy, enemy.X + context.Random.NextSingle() - 0.5f);
                 context.Drop(item, share, enemy.Map, x, y);
 
+                if (player is not null)
+                {
+                    DropState won = context.State.Drops[^1];
+                    won.Owner = player.Id;
+                    won.Reserve = 6;
+                }
+
                 if (item == "pearl")
                 {
                     context.State.World.Count("pearls", share);
@@ -940,7 +949,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
             string element = wards.ElementOf(enemy.Map, context.Catalog.Enemies[fallen.Kind].Element ?? "");
 
-            foreach (PlayerState warded in context.Active.Where(other => other.Map == enemy.Map && element is "heat" or "cold" or "dark" && wards.Bane(other, element, context.State.Minutes) <= 100))
+            foreach (PlayerState warded in context.Active.Where(other => other.Map == enemy.Map && element is "heat" or "cold" or "dark" && wards.Bane(other, element) <= 100))
             {
                 context.State.World.Count("ward_bosses");
             }

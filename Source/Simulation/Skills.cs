@@ -71,7 +71,7 @@ internal sealed class Skills : ISkills
     /// <inheritdoc />
     public bool Lucky(ISimContext context, PlayerState player, SkillKind skill, int percent)
     {
-        int chance = (player.Level(skill) * percent) + (player.Ring == "diamond_ring" ? 10 : 0);
+        int chance = (player.Level(skill) * percent) + (player.Ring == "diamond_ring" ? 10 : 0) + (player.Role.Length > 0 && context.Catalog.Roles.FirstOrDefault(role => role.Id == player.Role)?.Skill == skill ? 5 : 0);
         return chance > 0 && context.Random.Next(100) < chance;
     }
 

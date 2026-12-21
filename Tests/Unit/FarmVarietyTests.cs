@@ -186,6 +186,7 @@ internal sealed class FarmVarietyTests(Node testScene) : TestClass(testScene)
     {
         game.Arrive("juniper", "marigold", "hazel", "finn");
         game.Farm.Objects[game.Farm.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "campfire" };
+        player.Practice[SkillKind.Cooking] = 1100;
 
         foreach (string dish in (string[])["snow_pea_stir_fry", "saffron_buns", "stuffed_artichoke", "loach_fry", "tench_pie", "herbed_chub", "sprout_gratin", "hazel_trout", "catfish_gumbo", "salmon_bake", "pickled_mackerel", "flounder_fillets", "glazed_eel", "octopus_salad", "glowcap_soup", "glowcap_risotto", "myrtle_posset", "cauliflower_gratin", "plum_crumble", "jewel_salad", "olive_focaccia", "honeyed_porridge", "goat_custard", "yak_toastie", "grape_plate", "cream_soup"])
         {

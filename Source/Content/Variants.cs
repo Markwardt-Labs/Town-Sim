@@ -93,6 +93,7 @@ internal static class Variants
             "Mary janes" => Wear(name, 12, detail, Presentation.Feminine),
             "Wellingtons" => Wear(name, 13, detail),
             "Anklets" => Wear(name, 14, detail, Presentation.Feminine),
+            "Greaves" => Wear(name, 3, detail ?? "Steel"),
             _ => throw new ArgumentException($"There is no footwear called {name}."),
         });
 
@@ -117,6 +118,7 @@ internal static class Variants
             "Ruff" => Option(name, new OutfitEffects { Neck = Neckwear.Ruff, NeckCloth = Source(detail) }),
             "Cravat" => Option(name, new OutfitEffects { Neck = Neckwear.Cravat, NeckCloth = Source(detail) }),
             "Kerchief" => Option(name, new OutfitEffects { Neck = Neckwear.Kerchief, NeckCloth = Source(detail) }),
+            "Gorget" => Option(name, new OutfitEffects { Neck = Neckwear.Gorget, NeckCloth = Source(detail) }),
             _ => throw new ArgumentException($"There is no neckwear called {name}."),
         });
 
@@ -189,6 +191,10 @@ internal static class Variants
             "Sash" => Option(name, new OutfitEffects { Over = Overwear.Sash, OverCloth = Source(detail) }),
             "Braces" => Option(name, new OutfitEffects { Over = Overwear.Braces, OverCloth = Source(detail) }),
             "Coat" => Option(name, new OutfitEffects { Over = Overwear.Coat, OverCloth = Source(detail) }),
+            "Plate" => Option(name, new OutfitEffects { Over = Overwear.Plate, OverCloth = Source(detail) ?? ClothSource.Steel }),
+            "Mail" => Option(name, new OutfitEffects { Over = Overwear.Mail, OverCloth = Source(detail) ?? ClothSource.Steel }),
+            "Brigandine" => Option(name, new OutfitEffects { Over = Overwear.Brigandine, OverCloth = Source(detail) ?? ClothSource.Leather }),
+            "Pauldrons" => Option(name, new OutfitEffects { Over = Overwear.Pauldrons, OverCloth = Source(detail) ?? ClothSource.Steel }),
             _ => throw new ArgumentException($"There is no garment called {name}."),
         });
 
@@ -208,6 +214,7 @@ internal static class Variants
             "Wrap" => Option(name, new OutfitEffects { Wrists = Wristwear.Wrap, WristCloth = Source(detail) }),
             "Fingerless" => Option(name, new OutfitEffects { Wrists = Wristwear.Fingerless, WristCloth = Source(detail) }),
             "Gloves" => Option(name, new OutfitEffects { Wrists = Wristwear.Gloves, WristCloth = Source(detail) }),
+            "Gauntlets" => Option(name, new OutfitEffects { Wrists = Wristwear.Gloves, WristCloth = Source(detail) ?? ClothSource.Steel }),
             _ => throw new ArgumentException($"There is nothing for the wrists called {name}."),
         });
 

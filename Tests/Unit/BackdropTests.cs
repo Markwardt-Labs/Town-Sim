@@ -73,6 +73,38 @@ internal sealed class BackdropTests(Node testScene) : TestClass(testScene)
         backdrop.ThingAt(new Cell(8, 0)).ShouldBeNull();
     }
 
+    /// <summary>On every family of outdoor map the dark beyond the land is covered by country that belongs to the place: sea past water, sky past a chasm, lava rock, snow, sand and rim cliffs, and never by the dark, a wall or a floor.</summary>
+    [Test]
+    public void EveryFamilyOfOutdoorMapIsCoveredWithCountry()
+    {
+        TestServices services = new();
+        IMapGenerator generator = services.Generator;
+        List<MapState> maps = [generator.Overworld(1), generator.Sea(1), generator.Skyholm(1), generator.Coast(1), generator.Marsh(1), generator.Dunes(1), generator.Frostpeak(1), generator.Volcano(1), generator.Headland(1), generator.Isle(1), generator.Highlands(1), generator.Forest(1), .. services.Catalog.Islands.Select(island => generator.Island(island, 1))];
+        HashSet<Ground> allowed = [Ground.Grass, Ground.Sand, Ground.Dune, Ground.Alpine, Ground.Scree, Ground.Mud, Ground.Snow, Ground.Ash, Ground.Basalt, Ground.Heath, Ground.Shingle, Ground.Seabed, Ground.Tuff, Ground.Water, Ground.Cliff, Ground.Crag, Ground.Bluff, Ground.Chasm];
+        int covered = 0;
+
+        foreach (MapState map in maps.Where(map => !map.IsIndoors))
+        {
+            IBackdrop backdrop = new Backdrop();
+            backdrop.Show(map, 1);
+
+            if (!map.Tiles.AsSpan().Contains((byte)Ground.Void))
+            {
+                continue;
+            }
+
+            backdrop.Active.ShouldBeTrue(map.Id);
+            covered++;
+
+            foreach (Cell cell in Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => map.GroundAt(cell) == Ground.Void))
+            {
+                allowed.ShouldContain(backdrop.GroundAt(cell), $"{map.Id} {cell.X},{cell.Y}");
+            }
+        }
+
+        covered.ShouldBeGreaterThan(0);
+    }
+
     /// <summary>The areas a joined player does not hold are covered by the country of the areas that they do.</summary>
     [Test]
     public void AreasNotHeldAreCoveredToo()

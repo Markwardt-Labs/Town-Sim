@@ -5,6 +5,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 {
     private readonly List<SlotButton> slots = [];
     private readonly TextureRect healthIcon = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect, MouseFilter = MouseFilterEnum.Ignore };
+    private readonly TextureRect roleIcon = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect, MouseFilter = MouseFilterEnum.Pass };
     private readonly TextureRect hungerIcon = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect, MouseFilter = MouseFilterEnum.Ignore };
     private readonly List<(Label Label, float Left, float Width, bool Said)> toasts = [];
     private readonly List<string> unsent = [];
@@ -13,7 +14,13 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private VBoxContainer messages = null!;
     private TextureRect dial = null!;
     private HBoxContainer vitals = null!;
+    private HBoxContainer mealBuffs = null!;
+    private ColorRect fullBar = null!;
+    private Control fullMeter = null!;
+    private string shownBuffs = "";
     private Control markerKey = null!;
+    private Control attireKey = null!;
+    private readonly TextureRect attireIcon = new() { ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect, MouseFilter = MouseFilterEnum.Ignore };
     private Label clock = null!;
     private Label named = null!;
     private float namedSeconds;
@@ -180,8 +187,19 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         vitals.GrowHorizontal = GrowDirection.Both;
         healthIcon.CustomMinimumSize = new Vector2(16, 20);
         hungerIcon.CustomMinimumSize = new Vector2(20, 20);
+        roleIcon.CustomMinimumSize = new Vector2(16, 20);
+        vitals.AddChild(roleIcon);
         vitals.AddChild(healthIcon);
         vitals.AddChild(hungerIcon);
+        fullMeter = new Control { Name = "FullnessMeter", CustomMinimumSize = new Vector2(24, 20), MouseFilter = MouseFilterEnum.Ignore };
+        fullMeter.AddChild(new ColorRect { Color = new Color("1c2a2e"), Position = new Vector2(0, 8), Size = new Vector2(24, 6), MouseFilter = MouseFilterEnum.Ignore });
+        fullBar = new ColorRect { Color = new Color("d8803c"), Position = new Vector2(1, 9), Size = new Vector2(22, 4), MouseFilter = MouseFilterEnum.Ignore };
+        fullMeter.AddChild(fullBar);
+        vitals.AddChild(fullMeter);
+        mealBuffs = ui.Row(3);
+        mealBuffs.Name = "MealBuffs";
+        mealBuffs.MouseFilter = MouseFilterEnum.Ignore;
+        vitals.AddChild(mealBuffs);
         Pin(vitals, 0.5f, 1, new Vector2(0, -52), new Vector2(0, 20));
 
         string marker = InputMap.ActionGetEvents("tile_marker").OfType<InputEventKey>().Select(press => OS.GetKeycodeString(press.PhysicalKeycode)).FirstOrDefault() ?? "";
@@ -197,6 +215,13 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
             }
         };
         Pin(markerKey, 0.5f, 1, new Vector2(108, -24), new Vector2(13, 13));
+
+        string armed = InputMap.ActionGetEvents("combat_attire").OfType<InputEventKey>().Select(press => OS.GetKeycodeString(press.PhysicalKeycode)).FirstOrDefault() ?? "";
+        attireKey = ui.KeyCap(armed);
+        attireKey.Name = "AttireKey";
+        Pin(attireKey, 0.5f, 1, new Vector2(-138, -24), new Vector2(13, 13));
+        attireIcon.Name = "AttireIcon";
+        Pin(attireIcon, 0.5f, 1, new Vector2(-122, -24), new Vector2(13, 13));
 
         clock = Outlined(ui.Text("", 8, new Color(1, 0.9f, 0.5f)));
         clock.HorizontalAlignment = HorizontalAlignment.Center;
@@ -462,6 +487,9 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         markerKey.AnchorTop = markerKey.AnchorBottom = raised ? 0 : 1;
         markerKey.OffsetTop = toolbar.OffsetTop + 7.5f;
         markerKey.OffsetBottom = markerKey.OffsetTop + 13;
+        attireKey.AnchorTop = attireKey.AnchorBottom = attireIcon.AnchorTop = attireIcon.AnchorBottom = raised ? 0 : 1;
+        attireKey.OffsetTop = attireIcon.OffsetTop = toolbar.OffsetTop + 7.5f;
+        attireKey.OffsetBottom = attireIcon.OffsetBottom = attireKey.OffsetTop + 13;
         clock.OffsetTop = raised ? -16 : Ground();
         clock.OffsetBottom = clock.OffsetTop + 12;
     }
@@ -469,6 +497,35 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     // Where the lowest line of words above the hotbar stands, over the vitals when there are any.
     private float Ground()
         => vitals.Visible ? -66 : -44;
+
+    // One picture and numeral for each effect of the day's meal.
+    private void ShowMealBuffs(PlayerState self)
+    {
+        string signature = string.Join(',', self.ActiveBuffs().Select(active => $"{active.Kind}{active.Buff.Potency}"));
+        mealBuffs.Visible = signature.Length > 0;
+
+        if (signature == shownBuffs)
+        {
+            return;
+        }
+
+        shownBuffs = signature;
+
+        foreach (Node child in mealBuffs.GetChildren())
+        {
+            mealBuffs.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        foreach ((BuffKind kind, ActiveBuff active) in self.ActiveBuffs())
+        {
+            TextureRect icon = new() { Texture = services.Art.Get(kind.Icon), CustomMinimumSize = new Vector2(12, 20), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect, MouseFilter = MouseFilterEnum.Ignore, TooltipText = new MealBuff(kind, active.Potency).Telling };
+            mealBuffs.AddChild(icon);
+            Label numeral = services.Ui.Text(new MealBuff(kind, active.Potency).Numeral, 6);
+            numeral.MouseFilter = MouseFilterEnum.Ignore;
+            mealBuffs.AddChild(numeral);
+        }
+    }
 
     // A resource shows only once it has fallen below two thirds, in yellow, and in red below a third.
     private Texture2D? Vital(int now, int most, string icon)
@@ -519,11 +576,19 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
 
         healthIcon.Texture = Vital(self.Health, self.MaxHealth, "ui_health");
-        hungerIcon.Texture = self.Hunger switch { Hunger.Starving => services.Art.Get("ui_hunger_low"), Hunger.Hungry => services.Art.Get("ui_hunger_warn"), _ => self.ActiveBuffs(state.Minutes).Any() ? services.Art.Get("ui_hunger") : null };
+        hungerIcon.Texture = self.Hunger switch { Hunger.Starving => services.Art.Get("ui_hunger_low"), Hunger.Hungry => services.Art.Get("ui_hunger_warn"), _ => null };
+        roleIcon.Texture = self.Role.Length > 0 ? services.Art.Get("role_" + self.Role) : null;
+        roleIcon.TooltipText = self.Role.Length > 0 ? services.Catalog.Roles.FirstOrDefault(known => known.Id == self.Role)?.Name ?? "" : "";
+        roleIcon.Visible = roleIcon.Texture is not null;
         healthIcon.Visible = healthIcon.Texture is not null;
         hungerIcon.Visible = hungerIcon.Texture is not null;
-        vitals.Visible = (healthIcon.Visible || hungerIcon.Visible) && !Covered;
+        fullMeter.Visible = self.Fullness < self.MaxFullness;
+        fullBar.Size = new Vector2(22f * Math.Clamp(self.Fullness / (float)Math.Max(1, self.MaxFullness), 0, 1), 4);
+        ShowMealBuffs(self);
+        vitals.Visible = (roleIcon.Visible || healthIcon.Visible || hungerIcon.Visible || fullMeter.Visible || mealBuffs.Visible) && !Covered;
         markerKey.Visible = Aiming && !Covered;
+        attireIcon.Texture = services.Art.Get("ui_attire_" + self.Worn.ToString().ToLowerInvariant());
+        attireIcon.Visible = attireKey.Visible = !Covered;
         string timing = self.Dash is { } run ? $"{(run.Next == run.Flags.Count - 1 ? "Back to the post" : $"Flag {run.Next + 1} of {run.Flags.Count - 1}")}   {self.DashSeconds:0.0}s   Gold {run.Gold:0.0}s"
             : self.Map == "arena" ? Bout(state)
             : state.Supper.Running ? Service(state, self)

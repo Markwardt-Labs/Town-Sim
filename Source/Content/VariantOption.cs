@@ -11,4 +11,7 @@ internal sealed record VariantOption
 
     /// <summary>Gets which body types randomizing draws it for.</summary>
     public Presentation Fit { get; init; } = Presentation.Both;
+
+    /// <summary>Gets which attires offer it.</summary>
+    public AttireConcepts Concepts { get; init; } = AttireConcepts.All;
 }

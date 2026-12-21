@@ -7,5 +7,5 @@ internal sealed record Newcomer
     public required string Name { get; init; }
 
     /// <summary>Gets how the character looks, or null to be given a look.</summary>
-    public Appearance? Look { get; init; }
+    public Attires? Look { get; init; }
 }

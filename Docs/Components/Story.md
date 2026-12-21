@@ -29,10 +29,14 @@ The director gets a JSON digest of the settlement, which names the part of the d
 
 Residents are listed with where they are now (`now`) and what they will do in each later part of the day (`later`), and a voice is told the same as `YourActivity` and `YourDayAhead`, so that the director can plan around the day. `set_schedule` takes entries by phase, at most two places for each, and a phase it leaves out keeps its plan; a festival's evening cannot be planned over and `player_home` is only for spouses. Without the AI, `ScriptedStoryteller` answers a greeting from the villager's own lines, with the greetings that fit the current phase (`VillagerInfo.Greetings`) three times as likely as one of those, and each line for the season (`VillagerInfo.SeasonLines`) and remark about the weather (`Catalog.WeatherLines`) twice as likely while it lasts. In a talk, remarks about what the farmer has with them (`Catalog.HeldLines`: a flower, fish, insect, gem, dish or rod in hand, or a hat on) join in.
 
+The digest also lists the ties that matter (`ties`, each with kind and strength), the rumors going round and those the director could start (`rumorsGoingRound`, `rumorsYouMayStart`), the quarrels open (`quarrelsOpen`), the occasions today (`occasionsToday`) and the shops that are shut now (`shopsShutNow`). A voice is also told whether its own shop is shut (`YourShopIsShut`), what it is to the others (`WhatYouAreToTheOthers`) and the rumors it knows (`RumorsYouKnow`).
+
 ## What it writes
 
 A letter from the AI may enclose only something small (`IDirectorActions.Giftable`, which the authored storyteller asks too): nothing won as a prize, found only where the way is still shut (`IProvisions.Shut`) or brought home by a trade run, and nothing that sells cheap but is dear to buy or build. What a voice is sent is written out as JSON while still on the game's thread, since the request leaves from another.
 
 What the AI writes lands in labels that grow with their text, so it is cut to length and its line breaks are flattened (a letter keeps its lines, without the empty ones) before it enters the state.
+
+`nudge_bond`, `seed_rumor` and `open_quarrel` change what villagers are to one another and are bounded by the allowances in `IBonds`: two nudges and two rumors a day, a rumor only from the authored pool, a quarrel only one written for that pair, and no more than three open. `ScriptedStoryteller.PlanDay` uses the same three through `IDirectorActions` on some days, so a game without the AI has the same social life.
 
 What it leaves behind is bounded as well as what it says: one chest of its own waits to be found on a map at a time, only a few notes a day go into the event log so that they cannot crowd out what really happened, and awards are neither sent nor asked for.

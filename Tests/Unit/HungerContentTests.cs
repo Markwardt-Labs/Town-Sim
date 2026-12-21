@@ -65,7 +65,7 @@ internal sealed class HungerContentTests(Node testScene) : TestClass(testScene)
 
         player.Fullness = player.MaxFullness;
         Draw("orrin").Intersect(Said("orrin", "bare")).ShouldNotBeEmpty();
-        player.Feed(BuffKind.Warmth, 2, 5000, game.State.Minutes);
+        player.Feed(BuffKind.Warmth, 2);
         Draw("orrin").Intersect(Said("orrin", "warmth")).ShouldNotBeEmpty();
         Draw("orrin").Intersect(Said("orrin", "bare")).ShouldBeEmpty();
         player.Ring = "ember_ring";
@@ -239,21 +239,21 @@ internal sealed class HungerContentTests(Node testScene) : TestClass(testScene)
     {
         player.Fullness = 100;
         game.Services.Eating.Swallow(game.Context, player, catalog.Items["cucumber_chill_soup"]);
-        player.Buffs[BuffKind.Coolness].Until.ShouldBeLessThan(1500);
+        int plain = player.Potency(BuffKind.Coolness);
 
         player.Perks.Add("hearthkeeper");
         player.Fullness = 100;
         game.Services.Eating.Swallow(game.Context, player, catalog.Items["cucumber_chill_soup"]);
-        player.Buffs[BuffKind.Coolness].Until.ShouldBe(1560);
+        player.Potency(BuffKind.Coolness).ShouldBe(Math.Min(3, plain + 1));
 
         player.Fullness = 0;
         float drag = player.Speed(game.State.Minutes);
         player.Perks.Add("leanwalker");
         player.Speed(game.State.Minutes).ShouldBeGreaterThan(drag);
 
-        float strain = game.Services.Wards.Strain(player, "cinder", game.State.Minutes);
+        float strain = game.Services.Wards.Strain(player, "cinder");
         player.Perks.Add("deepwalker");
-        game.Services.Wards.Strain(player, "cinder", game.State.Minutes).ShouldBe(strain * 0.75f, 0.001f);
+        game.Services.Wards.Strain(player, "cinder").ShouldBe(strain * 0.75f, 0.001f);
     }
 
     private List<T> Made<T>(string method)

@@ -106,12 +106,12 @@ internal sealed class Neighbors : INeighbors
                 player.MellowUntil = context.State.World.GlowEnds(context.State.Phase);
                 return true;
             case KindnessKind.Drill:
-                if (player.Potency(BuffKind.Might, context.State.Minutes) > 0 && player.BuffEnds(BuffKind.Might) >= 26 * 60)
+                if (player.Potency(BuffKind.Might) > 0)
                 {
                     return false;
                 }
 
-                player.Feed(BuffKind.Might, 1, 26 * 60, context.State.Minutes);
+                player.Feed(BuffKind.Might, 1);
                 return true;
             default:
                 return false;

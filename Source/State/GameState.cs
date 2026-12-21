@@ -42,6 +42,9 @@ internal sealed class GameState
     /// <summary>Gets or sets the tavern's bill of fare and supper service.</summary>
     public SupperState Supper { get; set; } = new();
 
+    /// <summary>Gets or sets what the villagers are to one another, and the gossip, quarrels and occasions that follow from it.</summary>
+    public FolkState Folk { get; set; } = new();
+
     /// <summary>Gets or sets the neighbors' game of hide and seek.</summary>
     public SeekState Seek { get; set; } = new();
 
