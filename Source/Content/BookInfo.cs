@@ -26,6 +26,9 @@ internal sealed record BookInfo
 
     /// <summary>Gets about how many times the work is done before it turns up.</summary>
     public required int Pace { get; init; }
+
+    /// <summary>Gets the recipes it teaches the settlement when it is found.</summary>
+    public IReadOnlyList<string> Recipes { get; init; } = [];
 }
 
 /// <summary>Questions asked of the library.</summary>

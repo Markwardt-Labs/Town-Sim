@@ -44,5 +44,5 @@ internal sealed partial class Catalog
     }
 
     private IEnumerable<(string Villager, string[] Lines)> VoiceBook()
-        => [.. ValleyVoices(), .. TownVoices(), .. CornerVoices(), .. IslandVoices(), .. FarVoices()];
+        => [.. ValleyVoices(), .. TownVoices(), .. CornerVoices(), .. IslandVoices(), .. FarVoices(), .. TownsfolkVoices(), .. GrowthVoices()];
 }

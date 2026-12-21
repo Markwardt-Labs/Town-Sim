@@ -36,12 +36,13 @@ internal sealed class AnglersCup(ISocial social) : IAnglersCup
             return;
         }
 
-        string rules = "Every fish landed during the day scores, the harder the fight the more. The board shows who leads, and the cup is judged when the day ends.";
+        FishBehavior theme = ThemeOf(new WorldFacts { Day = world.Day + (eve ? 1 : 0) }.Season);
+        string rules = $"Every fish landed during the day scores, the harder the fight the more, and double when it {theme.Word}. The board shows who leads, and the cup is judged when the day ends.";
 
         if (eve)
         {
-            world.Letters.Add(new Letter { Id = world.NextId++, From = giver, Day = world.Day, Text = $"Tomorrow is the Anglers' Cup. {rules}" });
-            context.Toast(null, "Tomorrow is the Anglers' Cup.");
+            world.Letters.Add(new Letter { Id = world.NextId++, From = giver, Day = world.Day, Text = $"Tomorrow is the {theme.Cup}. {rules}" });
+            context.Toast(null, $"Tomorrow is the {theme.Cup}.");
             return;
         }
 
@@ -49,7 +50,7 @@ internal sealed class AnglersCup(ISocial social) : IAnglersCup
         world.CupJudged = false;
         world.CupScores = [];
         world.CupRivals = rivals.ToDictionary(angler => angler.Villager, angler => angler.Points[(int)world.Season]);
-        context.Announce($"Today is the Anglers' Cup! {rules}");
+        context.Announce($"Today is the {theme.Cup}! {rules}");
     }
 
     /// <inheritdoc />
@@ -62,7 +63,15 @@ internal sealed class AnglersCup(ISocial social) : IAnglersCup
             return;
         }
 
-        world.CupScores[player.Id] = world.CupScores.GetValueOrDefault(player.Id) + (context.Catalog.Fish.First(known => known.Id == fish).Difficulty * count);
+        FishInfo caught = context.Catalog.Fish.First(known => known.Id == fish);
+        bool themed = caught.Behavior == ThemeOf(world.Season);
+        world.CupScores[player.Id] = world.CupScores.GetValueOrDefault(player.Id) + (caught.Difficulty * count * (themed ? 2 : 1));
+
+        if (themed)
+        {
+            world.Count("cups_scored", count);
+        }
+
         int place = context.State.CupStandings().TakeWhile(entry => entry.Villager || entry.Id != player.Id).Count() + 1;
         context.Toast(player.Id, $"Cup points: {world.CupScores[player.Id]} (place {place}).");
     }
@@ -97,6 +106,9 @@ internal sealed class AnglersCup(ISocial social) : IAnglersCup
             context.Toast(null, "The board shows how everyone placed.");
         }
     }
+
+    private FishBehavior ThemeOf(Season season)
+        => season switch { Season.Spring => FishBehavior.Darting, Season.Summer => FishBehavior.Running, Season.Fall => FishBehavior.Sinking, _ => FishBehavior.Erratic };
 
     private bool Open(WorldFacts world)
         => world.CupDay == world.Day && !world.CupJudged;

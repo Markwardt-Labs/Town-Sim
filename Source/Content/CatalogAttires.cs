@@ -247,7 +247,7 @@ internal sealed partial class Catalog
 
     private VillagerInfo Dressed(VillagerInfo villager)
     {
-        if (!Wardrobes.TryGetValue(villager.Id, out IReadOnlyList<string>? lines))
+        if (!Wardrobes.TryGetValue(villager.Id, out IReadOnlyList<string>? lines) && !TownsfolkWardrobes.TryGetValue(villager.Id, out lines))
         {
             return villager;
         }

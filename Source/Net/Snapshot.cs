@@ -65,4 +65,7 @@ internal sealed record Snapshot
 
     /// <summary>Gets the lit bombs.</summary>
     public required List<BombState> Bombs { get; init; }
+
+    /// <summary>Gets the marked ground of a boss's attacks.</summary>
+    public List<ZoneState> Zones { get; init; } = [];
 }

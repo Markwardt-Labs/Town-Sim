@@ -42,6 +42,11 @@ internal sealed class Skills : ISkills
             points += Math.Max(1, points / 4);
         }
 
+        if (points > 0 && context.Bonus(player, GearEffect.Studious) is > 0 and int studied)
+        {
+            points += ((points * studied) + 99) / 100;
+        }
+
         if (points > 0)
         {
             points += ((points * context.Catalog.Lore(context.State.World, BookEffect.Practice, skill)) + 99) / 100;

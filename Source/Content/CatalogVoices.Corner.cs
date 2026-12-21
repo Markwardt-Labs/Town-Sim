@@ -221,7 +221,7 @@ internal sealed partial class Catalog
                 "tied:friends|{kin} rides with me on Sundays. We do not talk. It is lovely.",
                 "tied:rivals|{kin} says I row too slow. The river does not mind.",
                 "tier:2|A village. More crossings. Good.",
-                "tier:3|A town. A bigger ferry. Someday.",
+                "tier:3|Town status, and I want a bigger ferry. Someday.",
                 "home:2|Your home could use a small boat. Just saying.",
                 "residents:12|Twelve households. A lot of fares.",
                 "skill:fishing:4|You fish well. The river likes you.",

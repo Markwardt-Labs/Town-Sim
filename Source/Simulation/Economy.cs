@@ -36,6 +36,17 @@ internal interface IEconomy
     /// <param name="enchant">The setting.</param>
     void Enchant(ISimContext context, PlayerState player, string enchant);
 
+    /// <summary>Has the blacksmith take the setting out of one of the farmer's kinds of tool and set a different one in its place, for materials.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The farmer.</param>
+    /// <param name="tool">The kind of tool.</param>
+    void Reforge(ISimContext context, PlayerState player, string tool);
+
+    /// <summary>Cooks the best meal the pack and the station nearby allow, for the day.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The cook.</param>
+    void Prep(ISimContext context, PlayerState player);
+
     /// <summary>Gets what the next upgrade of a tool costs.</summary>
     /// <param name="item">The tool.</param>
     /// <returns>The result, bars and money, or null when it cannot be improved.</returns>
@@ -72,7 +83,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
         string station = context.Catalog.StationOf(recipe);
 
-        if (!Near(map, player, found => found.Item == station || (station == "campfire" && found.Item == "fireplace")))
+        if (!Near(map, player, found => found.Item == station || (station == "campfire" && found.Item == "fireplace") || (station == "workbench" && found.Item == "joiner_bench")))
         {
             context.Toast(player.Id, station switch { "furnace" => "Stand by a furnace to smelt.", "campfire" => "Stand by a campfire or fireplace to cook.", "stove" => "Stand by a stove to cook.", "oven" => "Stand by an oven to cook.", _ => "Stand by a workbench to make that." });
             return;
@@ -200,6 +211,11 @@ internal sealed class Economy(ISkills skills) : IEconomy
             return context.Catalog.HermitWares;
         }
 
+        if (context.Catalog.CivicOf(seller) is { Service: "shop" } && context.State.World.Projects.Contains(seller))
+        {
+            return context.Catalog.CivicShelves(context.State.World, seller);
+        }
+
         if (context.Catalog.Stalls.TryGetValue(seller, out IReadOnlyList<ShopItem>? stall))
         {
             return stall;
@@ -282,6 +298,50 @@ internal sealed class Economy(ISkills skills) : IEconomy
         context.State.World.Count("enchants");
         context.Sound("craft", player.Map, player.X, player.Y);
         context.Toast(player.Id, $"{setting.Name}: {setting.Description}");
+    }
+
+    /// <inheritdoc />
+    public void Reforge(ISimContext context, PlayerState player, string tool)
+    {
+        if (!context.State.Villagers["bram"].Arrived || !player.Enchants.TryGetValue(tool, out string? current))
+        {
+            return;
+        }
+
+        List<EnchantInfo> others = [.. context.Catalog.Enchants.Where(known => known.Tool == tool && known.Id != current)];
+
+        if (others.Count == 0)
+        {
+            context.Toast(player.Id, "Nothing else suits it.");
+            return;
+        }
+
+        if (context.State.World.Money < context.Catalog.Reforging.Gold || !player.Inventory.Covers(context.Catalog.Reforging.Materials))
+        {
+            context.Toast(player.Id, $"Bram needs {string.Join(", ", context.Catalog.Reforging.Materials.Select(part => $"{context.Catalog.Items[part.Key].Name.ToLowerInvariant()} x{part.Value}"))} and {context.Catalog.Reforging.Gold}g.");
+            return;
+        }
+
+        context.State.World.Money -= context.Catalog.Reforging.Gold;
+        player.Inventory.Pay(context.Catalog.Reforging.Materials);
+        EnchantInfo made = others[context.Random.Next(others.Count)];
+        player.Enchants[tool] = made.Id;
+        context.State.World.Count("reforged");
+        context.Sound("craft", player.Map, player.X, player.Y);
+        context.Toast(player.Id, $"{made.Name}: {made.Description}");
+    }
+
+    /// <inheritdoc />
+    public void Prep(ISimContext context, PlayerState player)
+    {
+        if (context.Catalog.PrepOf(context.State, player) is not { } meal)
+        {
+            context.Toast(player.Id, "Nothing to cook here.");
+            return;
+        }
+
+        Craft(context, player, meal.Output);
+        context.State.World.Count("prepped");
     }
 
     /// <inheritdoc />

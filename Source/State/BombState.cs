@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>A lit bomb lying on a tile.</summary>
-internal sealed class BombState
+internal sealed partial class BombState
 {
     /// <summary>Gets or sets the identifier.</summary>
     public int Id { get; set; }

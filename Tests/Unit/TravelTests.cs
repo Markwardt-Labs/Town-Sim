@@ -33,7 +33,7 @@ internal sealed class TravelTests(Node testScene) : TestClass(testScene)
 
         foreach (StopInfo stop in catalog.Stops)
         {
-            stop.Needs.ShouldAllBe(need => catalog.Obstacles.Any(obstacle => obstacle.Id == need), stop.Id);
+            stop.Needs.ShouldAllBe(need => need.StartsWith("fact:", StringComparison.Ordinal) || catalog.Obstacles.Any(obstacle => obstacle.Id == need), stop.Id);
             stop.Fare.ShouldBeGreaterThan(0, stop.Id);
 
             if (stop.Tokens > 0)
@@ -198,6 +198,11 @@ internal sealed class TravelTests(Node testScene) : TestClass(testScene)
         game.World.Total("rides").ShouldBe(0);
 
         game.World.Cleared.Add("icefall");
+        Ride(ada, "river_dock", "fjord_landing");
+        game.World.Total("rides").ShouldBe(0);
+        game.Messages.ShouldNotContain("The fare asks for 2 lamp oil.");
+
+        game.World.Totals["fact_unlock_ren_fjord"] = 1;
         Ride(ada, "river_dock", "fjord_landing");
         game.World.Total("rides").ShouldBe(0);
         game.Messages.ShouldContain("The fare asks for 2 lamp oil.");

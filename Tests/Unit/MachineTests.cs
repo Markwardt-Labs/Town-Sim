@@ -32,6 +32,7 @@ internal sealed class MachineTests(Node testScene) : TestClass(testScene)
         keg.Making.ShouldBe("wine_grape");
         keg.Age.ShouldBe(3);
 
+        player.Stowed = true;
         Interact();
         game.Messages.ShouldContain("The keg needs 3 more days.");
         player.Inventory.CountOf("grape").ShouldBe(1);
@@ -212,8 +213,10 @@ internal sealed class MachineTests(Node testScene) : TestClass(testScene)
         }
 
         rack.Age.ShouldBe(2);
+        player.Stowed = true;
         Interact();
         game.Messages.ShouldContain("The drying rack needs 2 more dry days.");
+        player.Stowed = false;
 
         game.Services.Machines.NewDay(game.Context);
         game.Services.Machines.NewDay(game.Context);

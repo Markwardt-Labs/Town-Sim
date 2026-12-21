@@ -88,6 +88,8 @@ internal sealed class Controls : IControls
         new("tile_marker", "Tile marker", "Actions"),
         new("emote", "Emote wheel", "Actions"),
         new("combat_attire", "Combat attire", "Actions"),
+        new("dodge", "Dodge roll", "Actions"),
+        new("orders", "Orders", "Actions"),
         new("chat", "Chat", "Actions"),
         new("inventory", "Pack", "Pages"),
         new("character", "Character", "Pages"),

@@ -288,6 +288,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
             "linden" => world.Total("honeyed") >= 3,
             "dace" => world.Cleared.Contains("sloop"),
             "rue" => world.Projects.Contains("market"),
+            _ when context.Catalog.ArrivalNeeds(villager) is { } needs => context.Holds(null, null, needs),
             _ => context.Catalog.Villager(villager)?.Island is not null && world.Total("resident_" + villager) > 0,
         };
     }
@@ -1191,6 +1192,11 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
         }
 
         if ((project.Requires is not null && !world.Projects.Contains(project.Requires)) || (project.Needs is not null && !context.State.Villagers[project.Needs].Arrived) || (project.Task is not null && !world.Tasks.Contains(project.Task)))
+        {
+            return null;
+        }
+
+        if (!context.Catalog.CivicOpen(world, id))
         {
             return null;
         }

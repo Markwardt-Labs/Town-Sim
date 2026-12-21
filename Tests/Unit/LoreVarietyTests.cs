@@ -35,7 +35,7 @@ internal sealed class LoreVarietyTests(Node testScene) : TestClass(testScene)
         all.Select(book => book.Effect).Distinct().Count().ShouldBe(all.Count);
         all.Select(book => book.Hint).Distinct().Count().ShouldBe(all.Count);
         books.ShouldAllBe(id => all.Any(book => book.Id == id));
-        all.Where(book => book.Kind != BookEffect.Practice).Select(book => book.Kind).Distinct().Count().ShouldBe(all.Count(book => book.Kind != BookEffect.Practice));
+        all.Where(book => book.Kind is not (BookEffect.Practice or BookEffect.Recipes)).Select(book => book.Kind).Distinct().Count().ShouldBe(all.Count(book => book.Kind is not (BookEffect.Practice or BookEffect.Recipes)));
         all.Where(book => book.Kind == BookEffect.Practice).Select(book => book.Skill).Distinct().Count().ShouldBe(all.Count(book => book.Kind == BookEffect.Practice));
         all.Where(book => book.Kind != BookEffect.Practice).ShouldAllBe(book => book.Skill == null);
         all.ShouldAllBe(book => book.Amount > 0 && book.Pace > 0);

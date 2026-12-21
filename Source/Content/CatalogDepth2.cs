@@ -9,7 +9,7 @@ internal sealed partial class Catalog
             Goal("boss_hoarfang", "Frostpeak Hush", "Fell Hoarfang of the frost peak", "slain_hoarfang", 1, 3000),
             Goal("boss_drake", "Cooled Caldera", "Fell the caldera drake", "slain_caldera_drake", 1, 4000),
             Goal("boss_leviathan", "Calm Waters", "Fell the leviathan of the open sea", "slain_leviathan", 1, 5000),
-            Goal("bosses_all", "Nothing Left Under the Bed", "Fell all ten great beasts", "bosses", Bosses.Count, 8000),
+            Goal("bosses_all", "Nothing Left Under the Bed", "Fell every great beast", "bosses", Bosses.Count, 8000),
             Goal("beasts_some", "Know Your Neighbors' Pests", "Fell 25 different kinds of monster", "beast_kinds", 25, 2000),
             Goal("beasts_many", "The Whole Bestiary", "Fell 45 different kinds of monster", "beast_kinds", 45, 5000),
             Goal("kindnesses", "Looked After", "Accept 30 small kindnesses from neighbors", "kindnesses", 30, 2000),

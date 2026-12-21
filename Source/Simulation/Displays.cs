@@ -26,6 +26,13 @@ internal interface IDisplays
     /// <returns>Whether it can live there.</returns>
     bool Houses(ICatalog catalog, string tank, string item);
 
+    /// <summary>Tells whether a stand takes an item: a trophy shelf takes trophies, a curio case finds and a fish mount fish, and a pedestal anything.</summary>
+    /// <param name="catalog">The content.</param>
+    /// <param name="stand">The kind of stand.</param>
+    /// <param name="item">The item.</param>
+    /// <returns>Whether it can be set on show there.</returns>
+    bool Fits(ICatalog catalog, string stand, string item);
+
     /// <summary>Writes on a signpost within reach, or wipes it clean with no words.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who writes.</param>
@@ -58,9 +65,14 @@ internal sealed class Displays : IDisplays
             context.Toast(player.Id, "That would not last on show.");
             return;
         }
-        else if (player.Held is { } held && context.Catalog.Items[held].Kind != ItemKind.Tool)
+        else if (player.Held is { } held && context.Catalog.Items[held].Kind != ItemKind.Tool && !Fits(context.Catalog, pedestal.Item, held))
         {
-            pedestal.Text = held;
+            context.Toast(player.Id, pedestal.Item switch { "trophy_shelf" => "The shelf takes trophies.", "curio_case" => "The case takes finds.", _ => "The mount takes fish." });
+            return;
+        }
+        else if (player.Held is { } placed && context.Catalog.Items[placed].Kind != ItemKind.Tool)
+        {
+            pedestal.Text = placed;
             ItemStack stack = player.Inventory[player.Selected]!;
             stack.Count--;
 
@@ -85,7 +97,7 @@ internal sealed class Displays : IDisplays
         // A tank set down is given its places the first time it is used, which everyone needs to see even if nothing goes in.
         if (tank.Contents is null)
         {
-            tank.Contents = [.. Enumerable.Repeat<ItemStack?>(null, room)];
+            tank.Contents = [.. Enumerable.Repeat<ItemStack?>(null, context.Catalog.Tanks.TryGetValue(tank.Item, out int places) ? places + 3 : room)];
             context.Touch(map, target);
         }
 
@@ -94,8 +106,9 @@ internal sealed class Displays : IDisplays
         if (player.Held is { } held && Houses(context.Catalog, tank.Item, held))
         {
             int empty = kept.FindIndex(slot => slot is null);
+            bool dressing = held.IsTankDecor;
 
-            if (empty < 0)
+            if (empty < 0 || kept.Count(slot => slot is not null && slot.Item.IsTankDecor == dressing) >= (dressing ? 3 : context.Catalog.Tanks.GetValueOrDefault(tank.Item, room)))
             {
                 context.Toast(player.Id, "There is no room for another.");
                 return;
@@ -116,7 +129,7 @@ internal sealed class Displays : IDisplays
 
             if (last < 0)
             {
-                context.Toast(player.Id, tank.Item == "aquarium" ? "Hold a fish to let it swim here." : "Hold an insect to let it live here.");
+                context.Toast(player.Id, tank.Item.HoldsWater ? "Hold a fish to let it swim here." : "Hold an insect to let it live here.");
                 return;
             }
 
@@ -130,16 +143,23 @@ internal sealed class Displays : IDisplays
         }
 
         context.Touch(map, target);
-        context.Sound(tank.Item == "aquarium" ? "splash" : "pickup", map.Id, target.X, target.Y);
+        context.Sound(tank.Item.HoldsWater ? "splash" : "pickup", map.Id, target.X, target.Y);
     }
 
     /// <inheritdoc />
     public bool Houses(ICatalog catalog, string tank, string item)
-        => tank switch
+        => tank.HoldsWater
+            ? item.IsTankDecor || (item != "old_boot" && catalog.Fish.Any(fish => fish.Id == item))
+            : tank == "terrarium" && catalog.Critters.Any(critter => critter.Id == item);
+
+    /// <inheritdoc />
+    public bool Fits(ICatalog catalog, string stand, string item)
+        => stand switch
         {
-            "aquarium" => item != "old_boot" && catalog.Fish.Any(fish => fish.Id == item),
-            "terrarium" => catalog.Critters.Any(critter => critter.Id == item),
-            _ => false,
+            "trophy_shelf" => catalog.Trophies.Values.Contains(item) || catalog.Bosses.Any(boss => boss.Trophy == item) || item.Contains("trophy", StringComparison.Ordinal) || item.Contains("rosette", StringComparison.Ordinal),
+            "curio_case" => catalog.Items[item].Kind is ItemKind.Gem or ItemKind.Artifact or ItemKind.Painting,
+            "fish_mount" => catalog.Items[item].Kind == ItemKind.Fish,
+            _ => true,
         };
 
     /// <inheritdoc />

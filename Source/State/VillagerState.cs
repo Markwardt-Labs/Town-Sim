@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>A villager's life in this save.</summary>
-internal sealed class VillagerState : IPlaced
+internal sealed partial class VillagerState : IPlaced
 {
     /// <summary>Gets how many days without a meal make a villager too unhappy to help.</summary>
     public static int UnhappyAfter { get; } = 3;

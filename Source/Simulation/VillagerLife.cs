@@ -307,6 +307,26 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
             villager.X = next.X + 0.5f;
             villager.Y = next.Y + 0.6f;
             villager.Path.RemoveAt(0);
+
+            // A long tick carries on over the next tiles rather than losing what is left of the step, so the pace holds however coarse the clock is.
+            for (float left = step - distance; left > 0.05f && villager.Path.Count > 0 && !outside.IsBlocked(villager.Path[0]);)
+            {
+                float nx = villager.Path[0].X + 0.5f - villager.X;
+                float ny = villager.Path[0].Y + 0.6f - villager.Y;
+                float length = MathF.Sqrt((nx * nx) + (ny * ny));
+
+                if (length > left)
+                {
+                    villager.X += nx / length * left;
+                    villager.Y += ny / length * left;
+                    break;
+                }
+
+                villager.X = villager.Path[0].X + 0.5f;
+                villager.Y = villager.Path[0].Y + 0.6f;
+                villager.Path.RemoveAt(0);
+                left -= length;
+            }
         }
         else
         {

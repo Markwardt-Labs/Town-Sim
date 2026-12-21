@@ -20,4 +20,16 @@ internal enum EnemyMove
 
     /// <summary>Calls others of another kind to its side, a few times in its life.</summary>
     Call,
+
+    /// <summary>Marks patches of ground about the farmers, which burst a moment later.</summary>
+    Rain,
+
+    /// <summary>Looses a ring of shots all around.</summary>
+    Ring,
+
+    /// <summary>Sends a wave of bursts along a line, one after another.</summary>
+    Surge,
+
+    /// <summary>Raises a shield about itself that must be broken before it can be hurt.</summary>
+    Ward,
 }

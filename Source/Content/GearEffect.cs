@@ -98,4 +98,16 @@ internal enum GearEffect
 
     /// <summary>A machine's batch now and then comes out one more, by the amount in hundredths of a chance.</summary>
     ArtisanLuck,
+
+    /// <summary>Waking leaves the stomach emptier by that much less, by the amount in percent of the morning's hunger.</summary>
+    Comfort,
+
+    /// <summary>Practice in a skill counts for more, by the amount in percent.</summary>
+    Studious,
+
+    /// <summary>The catch bar of the reeling contest is larger, by the amount in percent.</summary>
+    CatchBar,
+
+    /// <summary>A bait now and then stays on the hook, by the amount in hundredths of a chance.</summary>
+    BaitSave,
 }

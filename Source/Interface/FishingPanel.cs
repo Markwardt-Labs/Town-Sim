@@ -41,9 +41,12 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
     /// <param name="difficulty">How hard the fish fights.</param>
     /// <param name="chest">Whether a sunken chest came up with the bite.</param>
     /// <param name="finished">Receives whether the fish was landed, and whether the chest was hooked.</param>
-    public void Start(int difficulty, bool chest, Action<bool, bool> finished)
+    /// <param name="behavior">How the fish moves.</param>
+    /// <param name="barBonus">How much larger the rod and tackle make the catch bar, as a fraction.</param>
+    /// <param name="lift">How quickly the rod answers.</param>
+    public void Start(int difficulty, bool chest, Action<bool, bool> finished, FishBehavior behavior = FishBehavior.Steady, float barBonus = 0, float lift = 1)
     {
-        game = new FishingGame(difficulty, Random.Shared.Next(), chest);
+        game = new FishingGame(difficulty, Random.Shared.Next(), chest, behavior, barBonus, lift);
         done = finished;
         grace = 0.8f;
         QueueRedraw();

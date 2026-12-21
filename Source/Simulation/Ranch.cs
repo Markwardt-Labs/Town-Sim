@@ -189,7 +189,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             animal.Petted = true;
             TemperamentInfo mood = Nature(context, animal);
             animal.Affection = Math.Min(200, animal.Affection + Math.Max(3, 10 + mood.Pet + context.Catalog.Lore(context.State.World, BookEffect.Fondness)));
-            context.Toast(player.Id, $"{animal.Name} is {mood.Name}.");
+            context.Toast(player.Id, context.Bark(player, animal) is { } bark ? $"{bark} ({mood.Name})" : $"{animal.Name} is {mood.Name}.");
             library.Seek(context, player, "barn");
             context.Effect("heart", player.Map, animal.X, animal.Y - 1);
             context.Sound(info.Call, player.Map, animal.X, animal.Y);
@@ -245,6 +245,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
         bool graze = world.Weather == Weather.Sunny && world.Season != Season.Winter;
         int hungry = 0;
         bool petted = context.State.Maps.Values.Any(map => map.Objects.Values.Any(placed => placed.Item == "auto_petter"));
+        int comfort = new[] { "feed_trough", "hay_loft", "salt_lick", "stable_stall" }.Count(piece => context.State.Maps.Values.Any(map => map.Objects.Values.Any(placed => placed.Item == piece)));
 
         foreach (AnimalState animal in context.State.Animals)
         {
@@ -274,6 +275,11 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             if (petted && animal.Fed)
             {
                 animal.Affection = Math.Min(200, animal.Affection + 4);
+            }
+
+            if (comfort > 0 && animal.Fed)
+            {
+                animal.Affection = Math.Min(200, animal.Affection + (comfort * 2));
             }
 
             (animal.Petted, animal.Treated, animal.Munching) = (false, false, 0);

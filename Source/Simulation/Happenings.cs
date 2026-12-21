@@ -68,7 +68,7 @@ internal interface IHappenings
 }
 
 /// <inheritdoc />
-internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents floors, ISecrets secrets, IEncounters encounters, IEpisodes episodes, IPuzzles puzzles, IChallenges challenges) : IHappenings
+internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents floors, ISecrets secrets, IEncounters encounters, IEpisodes episodes, IPuzzles puzzles, IChallenges challenges, ITownLife townLife) : IHappenings
 {
     private readonly int chance = 55;
     private readonly int another = 20;
@@ -88,6 +88,7 @@ internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents 
         Linger(context);
         Choose(context);
         episodes.NewDay(context);
+        townLife.NewDay(context);
 
         if (context.State.World.Day < firstDay || context.Random.Next(100) >= chance)
         {

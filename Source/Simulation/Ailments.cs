@@ -86,7 +86,7 @@ internal static class Ailments
             foreach (VillagerState gone in neighbors.Where(villager => world.Total("away_" + villager.Id) == world.Day - 1 && world.Total("away_" + villager.Id) > 0))
             {
                 SouvenirInfo trip = context.Catalog.Tales.Souvenirs[(gone.Id.Sum(letter => letter) + world.Day) % context.Catalog.Tales.Souvenirs.Count];
-                world.Totals["away_" + gone.Id] = -1;
+                world.Totals["away_" + gone.Id] = 0;
                 world.Letters.Add(new Letter { Id = world.NextId++, From = context.Catalog.Villager(gone.Id)!.Name, Text = trip.Text, Gift = trip.Item, Day = world.Day });
                 world.Count("souvenirs");
             }

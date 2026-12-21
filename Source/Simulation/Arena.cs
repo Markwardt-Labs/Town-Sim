@@ -71,6 +71,7 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
             return;
         }
 
+        bout.Format = Formats(context).Any(known => known.Id == bout.Format) ? bout.Format : "waves";
         bout.Running = true;
         bout.Fighting = false;
         bout.Wave = 0;
@@ -94,7 +95,9 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
 
         if (!bout.Running)
         {
-            context.Toast(player.Id, $"Sable's strongbox. Win waves and take the pot here. {Room(context)}g left in today's purse.");
+            ArenaFormat next = Cycle(context);
+            bout.Format = next.Id;
+            context.Toast(player.Id, $"Sable's strongbox. {Room(context)}g left in today's purse. Format: {next.Name}{(next.Waves > 0 ? $", {next.Waves} waves" : "")}.");
             return;
         }
 
@@ -304,9 +307,10 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         bout.Wave++;
         bout.Fighting = true;
         bout.Countdown = 0;
-        bool championed = bout.Wave % 5 == 0;
+        ArenaFormat format = Current(context);
+        bool championed = format.Bosses.Count > 0 || bout.Wave % 5 == 0;
         int others = Math.Max(0, fighters - 1);
-        int crowd = championed ? Math.Min((bout.Wave / 5) + 1, 5) + others : Math.Min(2 + ((bout.Wave + 1) / 2), 8) + (others * 2);
+        int crowd = format.Bosses.Count > 0 ? others : championed ? Math.Min((bout.Wave / 5) + 1, 5) + others : Math.Min(2 + ((bout.Wave + 1) / 2), 8) + (others * 2);
         int toughness = 100 + (8 * (bout.Wave - 1));
         string[] band = bands[Math.Min((bout.Wave - 1) / 5, bands.Length - 1)];
         int gate = context.Random.Next(6);
@@ -320,7 +324,7 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
 
         if (championed)
         {
-            string champion = bout.Wave % 10 == 0 ? "iron_champion" : "pit_brute";
+            string champion = format.Bosses.Count > 0 ? format.Bosses[Math.Min(bout.Wave, format.Bosses.Count) - 1] : bout.Wave % 10 == 0 ? "iron_champion" : "pit_brute";
             EnemyState great = Loose(context, sand, champion, gate, toughness * (1 + (3 * fighters)) / 4);
             bout.Champion = great.Id;
             bout.ChampionHealth = great.Health;
@@ -345,6 +349,22 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         foe.Health = context.Catalog.Enemies[kind].Health * health / 100;
         foe.Vigor = foe.Health;
         foe.Fierce = 4 * (context.State.Arena.Wave - 1);
+
+        switch (Current(context).Modifier)
+        {
+            case "swift":
+                foe.Enraged = true;
+                break;
+            case "frail":
+                foe.Health /= 2;
+                foe.Vigor = foe.Health;
+                foe.Fierce += 60;
+                break;
+            case "armored":
+                foe.Plate = 30;
+                break;
+        }
+
         context.Effect("chip", sand.Id, foe.X, foe.Y - 0.5f);
         return foe;
     }
@@ -354,7 +374,8 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         ArenaState bout = context.State.Arena;
         WorldFacts world = context.State.World;
         bool championed = bout.Wave % 5 == 0;
-        int prize = 20 + (20 * bout.Wave) + (championed ? 20 * bout.Wave : 0);
+        ArenaFormat format = Current(context);
+        int prize = (20 + (20 * bout.Wave) + (championed ? 20 * bout.Wave : 0)) * format.Prize / 100;
         int gain = Math.Clamp(prize, 0, Math.Max(0, Room(context) - bout.Pot));
         bout.Pot += gain;
         bout.Fighting = false;
@@ -392,7 +413,49 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         }
 
         Honor(context);
+        Record(context, standing, format);
     }
+
+    // Each farmer who stood keeps their own best wave in each format, and the first to clear a format this week is given its prize.
+    private void Record(ISimContext context, IReadOnlyList<PlayerState> standing, ArenaFormat format)
+    {
+        int wave = context.State.Arena.Wave;
+
+        foreach (PlayerState player in standing)
+        {
+            player.Bests[format.Id] = Math.Max(player.Bests.GetValueOrDefault(format.Id), wave);
+
+            if (format.Waves > 0 && wave >= format.Waves && format.Reward is { } reward && player.Honors.Add($"arena_{format.Id}_{(format.Weekly ? context.State.World.Day / 7 : 0)}"))
+            {
+                context.Give(player, reward);
+            }
+        }
+
+        if (format.Waves > 0 && wave >= format.Waves)
+        {
+            context.State.Arena.Countdown = 0;
+            context.State.Arena.Fighting = false;
+            Pay(context);
+            Finish(context, false);
+        }
+    }
+
+    // The formats Sable offers this week: the plain waves, the standing ones, and the one weekly format that is in season.
+    private List<ArenaFormat> Formats(ISimContext context)
+    {
+        List<ArenaFormat> weekly = [.. context.Catalog.ArenaFormats.Where(known => known.Weekly)];
+        return [.. context.Catalog.ArenaFormats.Where(known => !known.Weekly), .. weekly.Count == 0 ? [] : (ArenaFormat[])[weekly[(context.State.World.Day / 7) % weekly.Count]]];
+    }
+
+    private ArenaFormat Cycle(ISimContext context)
+    {
+        List<ArenaFormat> offered = Formats(context);
+        int index = offered.FindIndex(known => known.Id == context.State.Arena.Format);
+        return offered[(index + 1) % offered.Count];
+    }
+
+    private ArenaFormat Current(ISimContext context)
+        => Formats(context).FirstOrDefault(known => known.Id == context.State.Arena.Format) ?? context.Catalog.ArenaFormats[0];
 
     // What no money buys: a helm for the first champion beaten, a standard for the second and a blade for the third.
     private void Honor(ISimContext context)

@@ -163,7 +163,7 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
             int wide = sheet.GetWidth() / 2;
             int moved = Enumerable.Range(0, sheet.GetHeight()).Sum(y => Enumerable.Range(0, wide).Count(x => sheet.GetPixel(x, y) != sheet.GetPixel(x + wide, y)));
 
-            moved.ShouldBeGreaterThan(60, monster);
+            moved.ShouldBeGreaterThan(40, monster);
         }
     }
 

@@ -269,4 +269,28 @@ internal enum CommandKind
 
     /// <summary>Take up or fill a notice on the board.</summary>
     Notice,
+    /// <summary>Build the room level named in Text onto the home.</summary>
+    Room,
+
+    /// <summary>Have the smith reroll the enchantment on the tool named in Text.</summary>
+    Reforge,
+
+    /// <summary>Cook the best meal the pack and the station nearby allow, for the day.</summary>
+    Prep,
+
+    /// <summary>Mark the chest being looked at with the item held.</summary>
+    Label,
+
+    /// <summary>Have the vault being looked at draw in what suits it from the chests near.</summary>
+    Gather,
+
+
+    /// <summary>Begin, with the number 1, or end, with 0, holding the weapon in hand: a charge for its special, or a shield raised.</summary>
+    Charge,
+
+    /// <summary>Roll a short way in the direction (X, Y), or the way facing when that is nothing, through blows.</summary>
+    Roll,
+
+    /// <summary>Give the companion who is along an order: 0 follow and fight, 1 attack at range, 2 hold fire, 3 stay.</summary>
+    Order,
 }

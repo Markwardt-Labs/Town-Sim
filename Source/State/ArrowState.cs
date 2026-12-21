@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>An arrow in flight.</summary>
-internal sealed class ArrowState : IPlaced
+internal sealed partial class ArrowState : IPlaced
 {
     /// <summary>Gets or sets the identifier.</summary>
     public int Id { get; set; }

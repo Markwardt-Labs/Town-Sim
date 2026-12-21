@@ -150,6 +150,15 @@ internal sealed class Provisions : IProvisions
         ["choir_bell"] = [],
         ["marshal_seal"] = [],
         ["baron_gauge"] = [],
+        ["matron_heartwood"] = [],
+        ["chancellor_signet"] = [],
+        ["troll_tooth"] = [],
+        ["regent_claw"] = [],
+        ["roc_plume"] = [],
+        ["mire_core"] = [],
+        ["queen_carapace"] = [],
+        ["admiral_compass"] = [],
+        ["kettle_core"] = [],
     };
 
     // Machines that only turn up a little of what is ordinarily gathered, so they say nothing about how it is come by.

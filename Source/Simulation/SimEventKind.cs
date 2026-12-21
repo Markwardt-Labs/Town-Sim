@@ -24,6 +24,9 @@ internal enum SimEventKind
     /// <summary>Open the message board.</summary>
     OpenBoard,
 
+    /// <summary>Open the page of the town's standing, chronicle and villagers.</summary>
+    OpenTown,
+
     /// <summary>Open the chest at (X, Y).</summary>
     OpenChest,
 

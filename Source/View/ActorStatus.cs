@@ -79,6 +79,9 @@ internal readonly record struct ActorStatus
     public float Seconds { get; init; }
 
     /// <summary>Gets the kind of tool or weapon held, which is the start of its name.</summary>
+    /// <summary>Gets how a weapon is swung when its class says, or null for what the tool's own name says.</summary>
+    public string? Style { get; init; }
+
     public string Tool
         => Held is null ? "" : (Held.IndexOf('_') is int cut and >= 0 ? Held[..cut] : Held) switch { "watering" => "watering_can", "war" => "war_hammer", "obsidian" => "obsidian_blade", string first => first };
 
@@ -106,7 +109,7 @@ internal readonly record struct ActorStatus
         };
 
     private string Swing
-        => Tool switch
+        => Style ?? Tool switch
         {
             "hoe" => "hoe",
             "watering_can" => "water",

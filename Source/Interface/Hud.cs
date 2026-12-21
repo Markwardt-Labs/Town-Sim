@@ -15,6 +15,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
     private TextureRect dial = null!;
     private HBoxContainer vitals = null!;
     private HBoxContainer mealBuffs = null!;
+    private HBoxContainer ailments = null!;
+    private string shownAilments = "";
     private ColorRect fullBar = null!;
     private Control fullMeter = null!;
     private string shownBuffs = "";
@@ -200,6 +202,10 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         mealBuffs.Name = "MealBuffs";
         mealBuffs.MouseFilter = MouseFilterEnum.Ignore;
         vitals.AddChild(mealBuffs);
+        ailments = ui.Row(3);
+        ailments.Name = "Ailments";
+        ailments.MouseFilter = MouseFilterEnum.Ignore;
+        vitals.AddChild(ailments);
         Pin(vitals, 0.5f, 1, new Vector2(0, -52), new Vector2(0, 20));
 
         string marker = InputMap.ActionGetEvents("tile_marker").OfType<InputEventKey>().Select(press => OS.GetKeycodeString(press.PhysicalKeycode)).FirstOrDefault() ?? "";
@@ -527,6 +533,43 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         }
     }
 
+    // One picture and the seconds left for each status at work, and what a coating on the blade has left in it.
+    private void ShowAilments(PlayerState self)
+    {
+        string signature = string.Join(',', self.Ailments.Where(pair => pair.Value.Seconds > 0).Select(pair => $"{pair.Key}{(int)MathF.Ceiling(pair.Value.Seconds)}")) + (self.CoatHits > 0 ? $"|{self.Coat}{self.CoatHits}" : "");
+        ailments.Visible = signature.Length > 0;
+
+        if (signature == shownAilments)
+        {
+            return;
+        }
+
+        shownAilments = signature;
+
+        foreach (Node child in ailments.GetChildren())
+        {
+            ailments.RemoveChild(child);
+            child.QueueFree();
+        }
+
+        foreach ((string id, AilmentState state) in self.Ailments.Where(pair => pair.Value.Seconds > 0 && services.Catalog.Statuses.ContainsKey(pair.Key)))
+        {
+            string text = $"{services.Catalog.Statuses[id].Name} {(int)MathF.Ceiling(state.Seconds)}s";
+            ailments.AddChild(new TextureRect { Texture = services.Art.Get("ui_status_" + id), CustomMinimumSize = new Vector2(10, 20), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect, MouseFilter = MouseFilterEnum.Ignore, TooltipText = text });
+            Label seconds = services.Ui.Text($"{(int)MathF.Ceiling(state.Seconds)}", 6);
+            seconds.MouseFilter = MouseFilterEnum.Ignore;
+            ailments.AddChild(seconds);
+        }
+
+        if (self.CoatHits > 0 && services.Catalog.Statuses.TryGetValue(self.Coat, out StatusInfo? coat))
+        {
+            ailments.AddChild(new TextureRect { Texture = services.Art.Get("ui_status_" + self.Coat), CustomMinimumSize = new Vector2(10, 20), ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspect, MouseFilter = MouseFilterEnum.Ignore, TooltipText = $"{coat.Name} coating, {self.CoatHits} blows" });
+            Label hits = services.Ui.Text($"x{self.CoatHits}", 6);
+            hits.MouseFilter = MouseFilterEnum.Ignore;
+            ailments.AddChild(hits);
+        }
+    }
+
     // A resource shows only once it has fallen below two thirds, in yellow, and in red below a third.
     private Texture2D? Vital(int now, int most, string icon)
         => now * 3 > most * 2 ? null : services.Art.Get(now * 3 > most ? icon + "_warn" : icon + "_low");
@@ -585,7 +628,8 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         fullMeter.Visible = self.Fullness < self.MaxFullness;
         fullBar.Size = new Vector2(22f * Math.Clamp(self.Fullness / (float)Math.Max(1, self.MaxFullness), 0, 1), 4);
         ShowMealBuffs(self);
-        vitals.Visible = (roleIcon.Visible || healthIcon.Visible || hungerIcon.Visible || fullMeter.Visible || mealBuffs.Visible) && !Covered;
+        ShowAilments(self);
+        vitals.Visible = (roleIcon.Visible || healthIcon.Visible || hungerIcon.Visible || fullMeter.Visible || mealBuffs.Visible || ailments.Visible) && !Covered;
         markerKey.Visible = Aiming && !Covered;
         attireIcon.Texture = services.Art.Get("ui_attire_" + self.Worn.ToString().ToLowerInvariant());
         attireIcon.Visible = attireKey.Visible = !Covered;

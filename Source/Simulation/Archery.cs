@@ -7,7 +7,8 @@ internal interface IArchery
     /// <param name="context">The game.</param>
     /// <param name="player">The archer.</param>
     /// <param name="target">The tile aimed at.</param>
-    void Loose(ISimContext context, PlayerState player, Cell target);
+    /// <param name="weapon">The bow or crossbow, or null for the plain bow.</param>
+    void Loose(ISimContext context, PlayerState player, Cell target, WeaponInfo? weapon = null);
 
     /// <summary>Flies the arrows on.</summary>
     /// <param name="context">The game.</param>
@@ -22,7 +23,7 @@ internal sealed class Archery(ICombat combat) : IArchery
     private readonly float reach = 0.65f;
 
     /// <inheritdoc />
-    public void Loose(ISimContext context, PlayerState player, Cell target)
+    public void Loose(ISimContext context, PlayerState player, Cell target, WeaponInfo? weapon = null)
     {
         float dx = target.X + 0.5f - player.X;
         float dy = target.Y + 0.5f - (player.Y - 0.3f);
@@ -41,14 +42,28 @@ internal sealed class Archery(ICombat combat) : IArchery
             length = 1;
         }
 
-        int power = 12 + player.Level(SkillKind.Combat)
-            + (player.Ring == "ruby_ring" ? 5 : 0) + context.Bonus(player, GearEffect.Might)
-            + (player.ActiveBrew(context.State.Minutes) == BrewKind.Ogre ? 12 : player.Might())
-            + (player.Perks.Contains("fighter") ? 6 : 0);
+        WeaponClassInfo? kind = weapon is null ? null : context.Catalog.ClassOf(weapon);
+        int power = (weapon?.Power ?? 12) + combat.Strength(context, player);
         power = player.Blow(player.Enchanted("keen") ? power * 6 / 5 : power);
-        context.State.Arrows.Add(new ArrowState { Id = context.State.World.NextId++, Map = player.Map, X = player.X, Y = player.Y - 0.3f, DriftX = dx / length * pace, DriftY = dy / length * pace, Life = 0.65f, Power = power, Owner = player.Id });
+
+        if (kind is not null)
+        {
+            power = power * (100 + combat.Mastered(context, player, kind.Id, "power")) / 100;
+        }
+
+        string status = weapon?.Status ?? "";
+        int chance = weapon?.Chance ?? 0;
+
+        if (player.CoatHits > 0 && player.Coat.Length > 0)
+        {
+            (status, chance) = (player.Coat, 100);
+            player.CoatHits--;
+            player.Coat = player.CoatHits > 0 ? player.Coat : "";
+        }
+
+        context.State.Arrows.Add(new ArrowState { Id = context.State.World.NextId++, Map = player.Map, X = player.X, Y = player.Y - 0.3f, DriftX = dx / length * pace, DriftY = dy / length * pace, Life = (kind?.Reach ?? 8.45f) / pace, Power = power, Owner = player.Id, Kind = weapon?.Class == "crossbow" ? "bolt" : "arrow", Status = status, Chance = chance });
         player.Activity = PlayerActivity.Swinging;
-        player.ActivitySeconds = 0.45f;
+        player.ActivitySeconds = (kind?.Swing ?? 0.45f) * (100 - (kind is null ? 0 : combat.Mastered(context, player, kind.Id, "speed"))) / 100;
         player.Swings++;
         player.Moving = false;
         context.Sound("swing", player.Map, player.X, player.Y);
@@ -94,6 +109,11 @@ internal sealed class Archery(ICombat combat) : IArchery
         }
 
         combat.Wound(context, owner, enemy, arrow.Power);
+
+        if (arrow.Status.Length > 0 && enemy.Health > 0)
+        {
+            combat.Afflict(context, enemy, arrow.Status, arrow.Chance, owner);
+        }
 
         if (enemy.Health <= 0 && owner.Activity != PlayerActivity.Downed && owner.Enchanted("vigor"))
         {

@@ -4,7 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed partial class Catalog
 {
     /// <inheritdoc />
-    public IReadOnlyList<SecretInfo> Secrets { get; } =
+    public IReadOnlyList<SecretInfo> Secrets { get; private set; } =
     [
         new() { Id = "mossy_cave", Name = "The Mossy Cave", Area = "forest", Kind = SecretKind.Cave, Seasons = [Season.Spring, Season.Summer], Hours = [HourWindow.Dawn], Shut = "Dew drips at the mouth, and the dark behind it is shut.", Page = "A cave mouth behind a curtain of moss opens only while the dew is on it. Inside, a hunter once kept a cache, and a row of tally marks on the wall counts the winters she spent here.", Item = "morel", Count = 3, Money = 200 },
         new() { Id = "log_hollow", Name = "The Hollow Log", Area = "forest", Kind = SecretKind.Cave, Gives = "lamp_oil", Shut = "The log is hollow far past where any light reaches.", Page = "A fallen giant lies hollow for thirty paces, and a lamp reveals a row of old geodes set along its inside like eggs in a nest. Nobody knows who laid them.", Item = "geode", Count = 2, Money = 150 },

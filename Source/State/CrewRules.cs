@@ -16,6 +16,7 @@ internal static class CrewRules
             {
                 "cleared" => world.Cleared.Contains(need[1]),
                 "villager" => state.Villagers.TryGetValue(need[1], out VillagerState? living) && living.Arrived,
+                "fact" => world.Total("fact_" + need[1]) > 0,
                 "depth" => int.TryParse(need[1], out int floor) && world.Total("depth") >= floor,
                 _ => false,
             });

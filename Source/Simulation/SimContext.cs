@@ -201,6 +201,7 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
         {
             SimEventKind.OpenShop => screen.Text,
             SimEventKind.OpenBoard => "board",
+            SimEventKind.OpenTown => "town",
             SimEventKind.OpenSite => "site",
             SimEventKind.OpenVoyage => "airship",
             SimEventKind.OpenChart => "chart",

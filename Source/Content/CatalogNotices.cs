@@ -28,5 +28,5 @@ internal sealed partial class Catalog
     }
 
     private List<NoticeInfo> BoardNotices()
-        => [.. FetchNotices(), .. DeliverNotices(), .. EscortNotices(), .. HuntNotices(), .. CookNotices(), .. FindNotices(), .. SettleNotices(), .. TeachNotices(), .. CollectNotices(), .. CraftNotices()];
+        => [.. FetchNotices(), .. DeliverNotices(), .. EscortNotices(), .. HuntNotices(), .. CookNotices(), .. FindNotices(), .. SettleNotices(), .. TeachNotices(), .. CollectNotices(), .. CraftNotices(), .. TownNotices()];
 }

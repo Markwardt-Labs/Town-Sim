@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>The bout under way in the warden's arena, and what her purse has paid out today.</summary>
-internal sealed class ArenaState
+internal sealed partial class ArenaState
 {
     /// <summary>Gets or sets a value indicating whether a bout is under way, fighting or catching breath.</summary>
     public bool Running { get; set; }

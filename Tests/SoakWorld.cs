@@ -1067,7 +1067,7 @@ internal sealed class SoakWorld : IDisposable
         {
             Dictionary<string, int> after = Stock();
 
-            foreach (string item in before.Keys.Where(item => item != held && item != "fertilizer" && !(held == "bow" && item == "arrow") && after.GetValueOrDefault(item) < before[item]))
+            foreach (string item in before.Keys.Where(item => item != held && item != "fertilizer" && !(item == "arrow" && held is not null && held.Contains("bow", StringComparison.Ordinal)) && after.GetValueOrDefault(item) < before[item]))
             {
                 Fault($"lost {held} {item}", $"using {held} lost {item}, from {before[item]} to {after.GetValueOrDefault(item)}: {last}");
             }
@@ -1351,7 +1351,8 @@ internal sealed class SoakWorld : IDisposable
             Fault("hidden " + lost.Id, $"{lost.Id} is still hiding with no game on: {last}");
         }
 
-        foreach (KeyValuePair<string, int> total in world.Totals.Where(total => total.Value < 0))
+        // A ferry trip leaves away_<villager> at -1 on purpose once the souvenir is sent.
+        foreach (KeyValuePair<string, int> total in world.Totals.Where(total => total.Value < 0 && !total.Key.StartsWith("away_", StringComparison.Ordinal)))
         {
             Fault("total " + total.Key, $"the total {total.Key} is {total.Value}: {last}");
         }

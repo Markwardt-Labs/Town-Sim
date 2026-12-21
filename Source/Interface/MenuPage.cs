@@ -27,6 +27,9 @@ internal enum MenuPage
     /// <summary>The request board.</summary>
     Board,
 
+    /// <summary>The town hall: how the town stands and what has happened in it.</summary>
+    Town,
+
     /// <summary>One task from the board: what it wants, and the putting of it in.</summary>
     Task,
 

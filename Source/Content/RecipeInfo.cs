@@ -26,6 +26,12 @@ internal sealed record RecipeInfo
 
     /// <summary>Gets the renown the tavern's supper must have earned before it is known.</summary>
     public int Renown { get; init; }
+
+    /// <summary>Gets the favor that must have been done before the teacher will show it, or null for one that asks none.</summary>
+    public string? Quest { get; init; }
+
+    /// <summary>Gets a value indicating whether it has no teacher and is known only once a recipe card, a book or a find has taught it to the settlement.</summary>
+    public bool Found { get; init; }
 }
 
 /// <summary>Questions asked of a recipe.</summary>
@@ -37,12 +43,12 @@ internal static class RecipeInfoExtensions
         /// <param name="state">The game.</param>
         /// <returns>True when it may be made.</returns>
         public bool Taught(GameState state)
-            => recipe.Teacher is null || state.World.Taught.Contains(recipe.Output) || state.Villagers[recipe.Teacher] is { Arrived: true } teacher && teacher.HomeTier >= recipe.Home;
+            => recipe.Found ? state.World.Taught.Contains(recipe.Output) : recipe.Teacher is null || state.World.Taught.Contains(recipe.Output) || (state.Villagers[recipe.Teacher] is { Arrived: true } teacher && teacher.HomeTier >= recipe.Home && (recipe.Quest is null || state.World.Tasks.Contains(recipe.Quest)));
 
         /// <summary>Tells whether the settlement has been shown how to make it, which every player then knows: it has no teacher, or the teacher has taught it, in an event, at the home level it asks for.</summary>
         /// <param name="state">The game.</param>
         /// <returns>True when it is known.</returns>
         public bool KnownBy(GameState state)
-            => recipe.Teacher is null || state.World.Taught.Contains(recipe.Output) || state.World.Lessons.GetValueOrDefault(recipe.Teacher) > recipe.Home;
+            => recipe.Found ? state.World.Taught.Contains(recipe.Output) : recipe.Teacher is null || state.World.Taught.Contains(recipe.Output) || state.World.Lessons.GetValueOrDefault(recipe.Teacher) > recipe.Home;
     }
 }

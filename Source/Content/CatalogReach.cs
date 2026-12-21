@@ -16,7 +16,7 @@ internal sealed partial class Catalog
         },
         new()
         {
-            Id = "fjord_landing", Name = "Northern Fjord Landing", Kind = StopKind.Ferry, Map = "fjord", Place = "landing", Needs = ["icefall"], Fare = 300, Back = "river_dock", Token = "lamp_oil", Tokens = 2, Keeper = "Sigrun the net-mender",
+            Id = "fjord_landing", Name = "Northern Fjord Landing", Kind = StopKind.Ferry, Map = "fjord", Place = "landing", Needs = ["icefall", "fact:unlock_ren_fjord"], Fare = 300, Back = "river_dock", Token = "lamp_oil", Tokens = 2, Keeper = "Sigrun the net-mender",
             Errand = new StopErrand { Item = "frostberry", Count = 3, Gold = 300, Gift = "pine_nut" },
         },
         new() { Id = "gate_wagon", Name = "Road Gate", Kind = StopKind.Caravan, Map = "overworld", Place = "settlement:ruins_gate", Fare = 30 },

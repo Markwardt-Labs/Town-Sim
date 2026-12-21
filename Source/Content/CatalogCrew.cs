@@ -75,6 +75,18 @@ internal sealed partial class Catalog
         },
         new()
         {
+            Id = "flood_wall", Name = "Sandbag the Bank", Text = "A wall of sandbags along the river before the flood comes.", Days = 3, Again = 100,
+            Requires = "fact:flood_plan_wall",
+            Steps =
+            [
+                new() { Id = "bags", Name = "Fill the sandbags", Role = "farmer", Needs = Cost(("fiber", 30), ("hay", 20)), Fee = 100 },
+                new() { Id = "stakes", Name = "Cut the stakes", Role = "forager", Needs = Cost(("wood", 30)), Fee = 100 },
+                new() { Id = "line", Name = "Lay the line", Role = "builder", Needs = Cost(("plank", 10), ("rope", 6)), Fee = 150 },
+            ],
+            Gold = 200, Gives = Cost(("rope", 2)), Effect = "fact:flood_walled",
+        },
+        new()
+        {
             Id = "forge_job", Name = "The Great Forge Job", Text = "A bar order that wants an ore seam opened, a frame and a hearty meal.",
             Requires = "villager:bram",
             Steps =

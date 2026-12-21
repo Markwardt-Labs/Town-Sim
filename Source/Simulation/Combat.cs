@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>Enemies: where they appear, how they chase, and how blows land both ways.</summary>
-internal interface ICombat
+internal partial interface ICombat
 {
     /// <summary>Adds an enemy.</summary>
     /// <param name="context">The game.</param>
@@ -85,7 +85,7 @@ internal interface ICombat
 }
 
 /// <inheritdoc />
-internal sealed class Combat(ILibrary library, IMovement movement, ISkills skills, IEnemyMoves moves, IWards wards) : ICombat
+internal sealed partial class Combat(ILibrary library, IMovement movement, ISkills skills, IEnemyMoves moves, IWards wards) : ICombat
 {
     private readonly List<(EnemyState Enemy, float X, float Y)> outside = [];
 
@@ -103,6 +103,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             Y = cell.Y + 0.6f,
             Health = health,
             Vigor = health,
+            Fierce = context.Catalog.ScriptOf(kind) is null ? 0 : 8 * others,
         });
     }
 
@@ -166,49 +167,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
     /// <inheritdoc />
     public bool Strike(ISimContext context, PlayerState player, int power, float reach = 1.8f, float spread = 0.35f)
-    {
-        bool struck = false;
-        (float faceX, float faceY) = player.Facing switch { Direction.Left => (-1f, 0f), Direction.Right => (1f, 0f), Direction.Up => (0f, -1f), _ => (0f, 1f) };
-        context.Effect("slash", player.Map, player.X + (faceX * 0.8f), player.Y - 0.5f + (faceY * 0.8f));
-
-        foreach (EnemyState enemy in context.State.Enemies.Where(enemy => enemy.Map == player.Map).ToList())
-        {
-            float dx = enemy.X - player.X;
-            float dy = enemy.Y - player.Y;
-            float distance = MathF.Sqrt((dx * dx) + (dy * dy));
-
-            if (distance > reach || (distance > 0.7f && (dx * faceX) + (dy * faceY) < distance * spread) || Walled(context, player, enemy, distance))
-            {
-                continue;
-            }
-
-            struck = true;
-            // A great beast is barely moved by a blow and does not flinch, so a boss cannot be held off by swinging alone.
-            bool heavy = context.Catalog.Enemies[enemy.Kind].IsHeavy;
-            float push = heavy ? 2.5f : 7;
-            int dealt = Plated(context, enemy, Pulled(context, player, enemy, power));
-            enemy.Dozing = enemy.Dozing >= EnemyState.Guarding - 1 && !enemy.Disguised ? 0 : enemy.Dozing;
-            enemy.Health -= dealt;
-            enemy.Hurt = 0.25f;
-            enemy.PushX = distance > 0 ? dx / distance * push : faceX * push;
-            enemy.PushY = distance > 0 ? dy / distance * push : faceY * push;
-            context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 0.4f);
-            context.Effect("damage", enemy.Map, enemy.X, enemy.Y - 1, dealt);
-            context.Sound("hit", enemy.Map, enemy.X, enemy.Y);
-
-            if (enemy.Health <= 0)
-            {
-                Defeat(context, player, enemy);
-
-                if (player.Enchanted("vigor"))
-                {
-                    player.Health = Math.Min(player.MaxHealth, player.Health + 5);
-                }
-            }
-        }
-
-        return struck;
-    }
+        => Sweep(context, player, power, reach, spread, new Blow());
 
     /// <inheritdoc />
     public void Blast(ISimContext context, PlayerState? owner, string map, float x, float y, float radius)
@@ -249,7 +208,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     /// <inheritdoc />
     public void Wound(ISimContext context, PlayerState owner, EnemyState enemy, int power)
     {
-        power = Plated(context, enemy, power);
+        power = Soak(enemy, Plated(context, enemy, power));
         enemy.Dozing = enemy.Dozing >= EnemyState.Guarding - 1 && !enemy.Disguised ? 0 : enemy.Dozing;
         enemy.Health -= power;
         enemy.Hurt = 0.25f;
@@ -372,6 +331,9 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     {
         List<PlayerState> players = [.. context.Active];
         context.State.TrapSeconds += seconds;
+        Tend(context, seconds);
+        Cure(context, seconds);
+        Shatter(context, seconds);
 
         // Whoever is called comes once all have had their turn, so as not to change who is being gone through.
         List<(string Kind, MapState Map, Cell Cell)> called = [];
@@ -402,7 +364,14 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
             EnemyInfo info = context.Catalog.Enemies[enemy.Kind];
             enemy.Hurt = MathF.Max(0, enemy.Hurt - seconds);
-            Mend(enemy, info, seconds);
+            Mend(enemy, info, enemy.Ailments.ContainsKey("poison") ? 0 : seconds);
+
+            current = map;
+
+            if (context.Catalog.ScriptOf(enemy.Kind) is { } script && enemy.Dozing == 0 && !enemy.Disguised)
+            {
+                Direct(context, map, enemy, script, players, seconds, summon);
+            }
 
             if (enemy.PushX != 0 || enemy.PushY != 0)
             {
@@ -464,11 +433,12 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
                 float dx = target.X - enemy.X;
                 float dy = target.Y - enemy.Y;
                 float length = MathF.Max(0.01f, MathF.Sqrt((dx * dx) + (dy * dy)));
-                Step(map, enemy, dx / length * info.Speed * seconds, dy / length * info.Speed * seconds);
+                Step(map, enemy, dx / length * info.Speed * seconds * Tempo(enemy), dy / length * info.Speed * seconds * Tempo(enemy));
 
                 if (length < 0.75f && target.Invulnerable <= 0)
                 {
-                    Hurt(context, target, info.Damage * (100 + enemy.Fierce) / 100, Learned(context), info.Element ?? "");
+                    Hurt(context, target, info.Damage * (100 + enemy.Fierce) / 100 * (100 - Weakness(enemy)) / 100, Learned(context), info.Element ?? "");
+                    Infect(context, target, enemy);
                 }
 
                 continue;
@@ -514,8 +484,8 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     }
 
     // Plates turn aside a share of every sword or arrow, and bombs, which do their own harm, go through them.
-    private int Plated(ISimContext context, EnemyState enemy, int power)
-        => context.Catalog.Enemies[enemy.Kind].Armor is > 0 and int armor ? Math.Max(1, power * (100 - armor) / 100) : power;
+    private int Plated(ISimContext context, EnemyState enemy, int power, int pierce = 0)
+        => (context.Catalog.Enemies[enemy.Kind].Armor + enemy.Plate) * (100 - pierce) / 100 is > 0 and int armor ? Math.Max(1, power * (100 - Math.Min(90, armor)) / 100) : power;
 
     // One that mends does so only once it has been left alone for a moment, so a steady attacker out-damages it.
     private void Mend(EnemyState enemy, EnemyInfo info, float seconds)
@@ -601,7 +571,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     private void Step(MapState map, EnemyState enemy, float dx, float dy)
     {
         // Flying things cross water and rocks.
-        if (enemy.Kind is "cinder_bat" or "bat" or "wisp" or "ghost" or "shade" or "hawk" or "mosquito" or "urn_spirit" or "petrel" or "vapor_wisp" or "gustling")
+        if (enemy.Kind is "cinder_bat" or "bat" or "wisp" or "ghost" or "shade" or "hawk" or "mosquito" or "urn_spirit" or "thunder_roc" or "petrel" or "vapor_wisp" or "gustling")
         {
             enemy.X = Math.Clamp(enemy.X + dx, 1, map.Width - 1);
             enemy.Y = Math.Clamp(enemy.Y + dy, 1, map.Height - 1);
@@ -687,7 +657,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
     private void Hurt(ISimContext context, PlayerState player, int damage, int learned = 0, string? foe = null)
     {
         // Nothing on the ground reaches a gyrocopter, and a strider's plate takes half of what gets through.
-        if (player.Flying)
+        if (player.Flying || Evaded(context, player))
         {
             return;
         }
@@ -711,8 +681,18 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
 
         int before = player.Health;
         int worn = Math.Min(60, player.Guard + context.Bonus(player, GearEffect.Guard));
-        player.Health = Math.Max(0, player.Health - (dulled * Math.Max(20, 100 - worn - learned - lamplit - bristled) / 100));
+        int taken = dulled * Math.Max(20, 100 - worn - learned - lamplit - bristled) / 100;
+        taken = Braced(context, player, taken);
+
+        if (taken <= 0)
+        {
+            return;
+        }
+
+        player.Health = Math.Max(0, player.Health - taken);
         player.Invulnerable = 1;
+        player.Charge = 0;
+        player.Pending.Clear();
 
         if (player.Activity is PlayerActivity.Soaking or PlayerActivity.Sitting)
         {
@@ -949,6 +929,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         else if (context.Catalog.Bosses.FirstOrDefault(boss => boss.Kind == enemy.Kind) is { } fallen)
         {
             string day = "boss_day_" + fallen.Kind;
+            Vanquished(context, enemy, fallen.Kind);
             context.State.World.Count(day, context.State.World.Day - context.State.World.Total(day));
             context.State.World.Money += fallen.Purse;
             context.Announce($"{context.Catalog.Enemies[fallen.Kind].Name} has fallen!");

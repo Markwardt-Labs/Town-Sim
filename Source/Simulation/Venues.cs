@@ -33,6 +33,18 @@ internal sealed class Venues(IPathfinder pathfinder) : IVenues
 
         venues.Facts.Add("area:settlement");
 
+        foreach (string key in world.Totals.Keys)
+        {
+            if (key.StartsWith("fact_", StringComparison.Ordinal) && world.Totals[key] > 0)
+            {
+                venues.Facts.Add("fact:" + key["fact_".Length..]);
+            }
+            else if (key.StartsWith("tev_on_", StringComparison.Ordinal) && world.Totals[key] > 0)
+            {
+                venues.Facts.Add("event:" + key["tev_on_".Length..]);
+            }
+        }
+
         foreach (string cleared in world.Cleared)
         {
             if (context.Catalog.Obstacles.FirstOrDefault(obstacle => obstacle.Id == cleared) is { } obstacle && (obstacle.After is null || world.Cleared.Contains(obstacle.After)))
@@ -76,12 +88,15 @@ internal sealed class Venues(IPathfinder pathfinder) : IVenues
             {
                 venues.Places.Add(name);
             }
+
+            venues.Spots[name] = map.Places[key];
         }
 
         foreach (BuildingState building in map.Buildings.Where(building => map.AreaAt(new Cell(building.X, building.Y)) == "settlement" && !building.Id.StartsWith("site_", StringComparison.Ordinal)))
         {
             venues.Places.Add("building:" + building.Id);
             venues.Facts.Add("building:" + building.Id);
+            venues.Spots["building:" + building.Id] = building.Door;
         }
 
         return venues;

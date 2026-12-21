@@ -214,6 +214,11 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
                 && (scene.Map is null || scene.Map == player.Map)
                 && context.Holds(player, speaker, scene.Needs);
 
+        if (context.Catalog.BossReactions.FirstOrDefault(reaction => reaction.Villager == villager && player.Arcs.GetValueOrDefault("react_" + reaction.Kind) == 1) is { } told)
+        {
+            return new ArcScene { Id = told.Play, Title = told.Title, Hearts = 0 };
+        }
+
         if (context.Catalog.Arcs.FirstOrDefault(arc => arc.Villager == villager) is { } story && story.Scenes.Next(player.Arcs.GetValueOrDefault(villager), scene => Open(scene, villager)) is { } next)
         {
             return next;
@@ -238,6 +243,11 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
         {
             context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} is busy.");
             return;
+        }
+
+        if (context.Catalog.BossReactions.FirstOrDefault(reaction => reaction.Play == scene.Id) is { } reaction)
+        {
+            player.Arcs["react_" + reaction.Kind] = 2;
         }
 
         cinema.Begin(context, player, new SceneRun { Play = scene.Id, Kind = SceneKind.Arc, Villager = villager, Task = scene.Id, Personal = true });

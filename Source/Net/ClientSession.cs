@@ -317,6 +317,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
         State.Arrows = snapshot.Arrows;
         State.Shots = snapshot.Shots;
         State.Bombs = snapshot.Bombs;
+        State.Zones = snapshot.Zones;
 
         foreach (PlayerState player in State.Players.Values)
         {
@@ -351,6 +352,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
             (player.Act, player.ActSeconds, player.ActItem, player.Swings) = (mover.Act, mover.ActSeconds, mover.ActItem, mover.Swings);
             (player.Mounted, player.Ride, player.Afloat) = (mover.Mounted, mover.Ride, mover.Afloat);
             player.DashSeconds = mover.DashSeconds;
+            (player.Ailments, player.Charge, player.Guarding, player.Rolling, player.Stunned) = (AilmentState.Unpack(mover.Ailments), mover.Charge, mover.Guarding, mover.Rolling, mover.Stunned);
         }
 
         foreach (Mover mover in snapshot.Villagers)

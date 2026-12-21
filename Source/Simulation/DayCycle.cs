@@ -350,7 +350,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
 
         if (!rested)
         {
-            player.Burn(wakeHunger);
+            player.Burn(wakeHunger * (100 - Math.Min(80, context.Bonus(player, GearEffect.Comfort))) / 100);
         }
     }
 
@@ -387,8 +387,9 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
         Season next = (Season)(world.Day / 28 % 4);
         bool blessed = context.State.Villagers["cassius"].Arrived;
         int resting = 0;
+        List<Cell> lamps = [.. farm.Objects.Where(pair => pair.Value.Item == "grow_lamp").Select(pair => farm.CellAt(pair.Key))];
 
-        foreach (SoilState soil in farm.Soil.Values)
+        foreach ((int place, SoilState soil) in farm.Soil)
         {
             if (soil.Crop is not { } crop)
             {
@@ -406,7 +407,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             if ((suits[0] || suits[1]) && soil.Watered)
             {
                 soil.Days += (blessed && context.Random.Next(8) == 0 ? 2 : 1) + (soil.Fertilized && context.Random.Next(3) == 0 ? 1 : 0)
-                    + (world.Boons.Contains("verdant") && context.Random.Next(6) == 0 ? 1 : 0) + (context.Fortune(BookEffect.Growth) ? 1 : 0);
+                    + (world.Boons.Contains("verdant") && context.Random.Next(6) == 0 ? 1 : 0) + (context.Fortune(BookEffect.Growth) ? 1 : 0)
+                    + (lamps.Any(lamp => Math.Abs(farm.CellAt(place).X - lamp.X) <= 4 && Math.Abs(farm.CellAt(place).Y - lamp.Y) <= 4) && context.Random.Next(3) == 0 ? 1 : 0);
             }
         }
 

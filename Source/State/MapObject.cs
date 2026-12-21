@@ -21,6 +21,9 @@ internal sealed class MapObject
     /// <summary>Gets or sets what a machine is making, or null when it stands empty.</summary>
     public string? Making { get; set; }
 
+    /// <summary>Gets or sets what waits to be put through next: the input of each batch lined up behind the one at work.</summary>
+    public List<string>? Queue { get; set; }
+
     /// <summary>Gets or sets how many a machine will give.</summary>
     public int Yield { get; set; }
 

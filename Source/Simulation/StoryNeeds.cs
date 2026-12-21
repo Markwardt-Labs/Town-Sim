@@ -33,6 +33,11 @@ internal static class StoryNeeds
             return parts[0] switch
             {
                 "fact" => world.Total("fact_" + parts[1]) > 0,
+                "rep" => context.Catalog.StandingLevel(world, parts[1]) >= Number(2),
+                "unlock" => context.Catalog.Unlocked(world, parts[1]),
+                "event" => world.Total("tev_on_" + parts[1]) > 0 && (parts.Length == 2 || world.Total("tev_day") >= Number(2)),
+                "variant" => world.Total("tev_variant") == Number(1) && world.Totals.Keys.Any(key => key.StartsWith("tev_on_", StringComparison.Ordinal) && world.Totals[key] > 0),
+                "after" => world.Total("tev_" + parts[1]) > 0,
                 "nofact" => world.Total("fact_" + parts[1]) == 0,
                 "weather" => Same(world.Weather.ToString()),
                 "phase" => Same(context.State.Phase.ToString()),

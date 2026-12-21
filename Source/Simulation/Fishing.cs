@@ -56,7 +56,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         player.Moving = false;
         player.ActivitySeconds = 1.5f + (context.Random.NextSingle() * 4);
 
-        if (player.Inventory.CountOf("bait") > 0 || Baits(context).Any(bait => player.Inventory.CountOf(bait) > 0))
+        if (player.BaitLeft > 0 || player.Inventory.CountOf("bait") > 0 || Baits(context).Any(bait => player.Inventory.CountOf(bait) > 0))
         {
             player.ActivitySeconds /= 2;
         }
@@ -150,7 +150,21 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         }
 
         // The bait goes with the bite, so a cast reeled back in costs nothing.
-        player.Inventory.Remove("bait");
+        if (player.BaitLeft > 0)
+        {
+            player.BaitLeft--;
+        }
+        else if (player.Inventory.CountOf("bait") > 0)
+        {
+            player.Inventory.Remove("bait");
+            player.BaitLeft = context.Catalog.RodOf(player.Held).Capacity - 1;
+        }
+
+        if (context.Chance(player, GearEffect.BaitSave))
+        {
+            player.BaitLeft++;
+        }
+
         FishInfo fish = Choose(context, player, context.State.AreaOf(player));
 
         if (fish.Bait is { } taken)
@@ -168,14 +182,14 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         player.ActivitySeconds = reelSeconds;
 
         // A better rod, and Finn's advice, make the fight easier.
-        int tier = player.Held is "rod_1" ? 1 : player.Held is "rod_2" ? 2 : player.Held is "rod_3" ? 3 : player.Held is "rod_4" ? 4 : 0;
+        int ease = context.Catalog.RodOf(player.Held).Ease;
         int calm = player.Hunger == Hunger.Starving ? -6 : player.Potency(BuffKind.Angler) is > 0 and int steady ? 15 + (15 * (steady - 1) / 4) : 0;
         int tides = context.State.World.Boons.Contains("tides") ? 10 : 0;
         int steadied = player.Tackle == "cork_bobber" ? 12 : 0;
         int bright = context.State.Overhead == SkyEvent.Rainbow ? 8 : 0;
         int guided = context.State.World.Guided ? 6 : 0;
         int turtle = context.State.Pets.Any(pet => pet.Kind == "turtle" && pet.Follows == player.Id && pet.Affection >= 60) ? 10 : 0;
-        int difficulty = Math.Max(5, fish.Difficulty - turtle - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright - guided - (player.Perks.Contains("oldsalt") ? 8 : 0) - context.Bonus(player, GearEffect.CatchEase));
+        int difficulty = Math.Max(5, fish.Difficulty - turtle - ease - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright - guided - (player.Perks.Contains("oldsalt") ? 8 : 0) - context.Bonus(player, GearEffect.CatchEase));
         // Now and then the line snags something that sank long ago, to be won while reeling.
         int odds = ((player.Tackle == "treasure_hook" ? 30 : 10) + context.Catalog.Lore(context.State.World, BookEffect.Chests) + player.Luck()) * (player.Perks.Contains("salvager") ? 2 : 1) * (shoals.Stirring(context, player.Map, player.Bobber) ? 2 : 1);
         player.Snagged = fish.Id != "old_boot" && context.Random.Next(100) < odds;
@@ -252,6 +266,11 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             }
 
             Record(context, player, fish, length);
+
+            if (context.State.World.Fought.Add(context.Catalog.Fish.First(known => known.Id == fish).Behavior.ToString()))
+            {
+                context.State.World.Count("fights_met");
+            }
 
             skills.Practice(context, player, SkillKind.Fishing, (context.Catalog.Fish.First(known => known.Id == fish).Difficulty / 3) + 3);
             festivals.Caught(context, player, fish, pair ? 2 : 1);

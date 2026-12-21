@@ -6,6 +6,9 @@ internal sealed class VenueSet
     /// <summary>Gets the named places of the settlement that can be gone to, with the building doors as "building:" and the building.</summary>
     public HashSet<string> Places { get; } = [];
 
+    /// <summary>Gets the tile each named place stands on, for the places whose distance from a neighbor's door matters.</summary>
+    public Dictionary<string, Cell> Spots { get; } = [];
+
     /// <summary>Gets the places that are small sights of the wild round the settlement, which can be reached from the plaza.</summary>
     public List<string> Landmarks { get; } = [];
 

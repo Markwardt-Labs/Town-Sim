@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>All of the game's fixed content.</summary>
-internal interface ICatalog
+internal partial interface ICatalog
 {
     /// <summary>Gets every item by identifier.</summary>
     IReadOnlyDictionary<string, ItemInfo> Items { get; }
@@ -60,8 +60,103 @@ internal interface ICatalog
     /// <summary>Gets the pots and nets that are set at the water's edge or in the water, and fill with catches.</summary>
     IReadOnlySet<string> Pots { get; }
 
+    /// <summary>Gets how each fishing rod handles.</summary>
+    IReadOnlyList<RodInfo> Rods { get; }
+
+    /// <summary>Gets the sets of furniture that give the home something when enough of them stand in it.</summary>
+    IReadOnlyList<FurnitureSet> FurnitureSets { get; }
+
+    /// <summary>Gets the rooms that can be added to the home, a row for each level.</summary>
+    IReadOnlyList<RoomInfo> Rooms { get; }
+
+    /// <summary>Gets the placed things that are part of the house and cannot be taken up: the fixtures of its rooms.</summary>
+    IReadOnlySet<string> Fixtures { get; }
+
+    /// <summary>Gets what farm animals do when petted, in the character of their kind.</summary>
+    IReadOnlyList<PetBark> AnimalBarks { get; }
+
+    /// <summary>Gets what the blacksmith asks to reforge a tool.</summary>
+    ReforgeInfo Reforging { get; }
+
+    /// <summary>Gets how many places each kind of tank has.</summary>
+    IReadOnlyDictionary<string, int> Tanks { get; }
+
+    /// <summary>Gets the recipe cards, by the item, with the recipe each teaches.</summary>
+    IReadOnlyDictionary<string, string> Cards { get; }
+
+    /// <summary>Gets where each recipe card is to be found, as the discovery list tells it.</summary>
+    IReadOnlyDictionary<string, string> CardHints { get; }
+
     /// <summary>Gets the shared building projects.</summary>
     IReadOnlyList<ProjectInfo> Projects { get; }
+
+    /// <summary>Gets the sides of the town's reputation.</summary>
+    IReadOnlyList<StandingInfo> Standings { get; }
+
+    /// <summary>Gets what each level of the town's reputation opens.</summary>
+    IReadOnlyList<UnlockInfo> Unlocks { get; }
+
+    /// <summary>Gets what the buildings of the town's growth are for.</summary>
+    IReadOnlyList<CivicInfo> Civics { get; }
+
+    /// <summary>Gets the happenings that take in the whole town.</summary>
+    IReadOnlyList<TownEventInfo> TownEvents { get; }
+
+    /// <summary>Gets the ground cleared beside the settlement for the town's growth, as the column, row, width and height in the settlement's coordinates.</summary>
+    IReadOnlyList<(int X, int Y, int Width, int Height)> TownGrounds { get; }
+
+    /// <summary>Gets the doors of the neighbors who come as the town grows, in the settlement's coordinates.</summary>
+    IReadOnlyDictionary<string, (int X, int Y)> TownDoors { get; }
+
+    /// <summary>Works out the points of one side of the town's reputation.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="axis">The side.</param>
+    /// <returns>The points.</returns>
+    int StandingPoints(WorldFacts world, string axis);
+
+    /// <summary>Works out the level of one side of the town's reputation.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="axis">The side.</param>
+    /// <returns>The level, from 0.</returns>
+    int StandingLevel(WorldFacts world, string axis);
+
+    /// <summary>Tells whether the town's reputation has opened something.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="unlock">What it opens.</param>
+    /// <returns>True when it has.</returns>
+    bool Unlocked(WorldFacts world, string unlock);
+
+    /// <summary>Works out how much cheaper rides are, as a percentage.</summary>
+    /// <param name="world">The world.</param>
+    /// <returns>The percentage.</returns>
+    int FareOff(WorldFacts world);
+
+    /// <summary>Works out how many more things the cart brings.</summary>
+    /// <param name="world">The world.</param>
+    /// <returns>The number.</returns>
+    int ExtraWares(WorldFacts world);
+
+    /// <summary>Finds what a building of the town's growth is for.</summary>
+    /// <param name="id">The project.</param>
+    /// <returns>Its use, or null for a project that is not one.</returns>
+    CivicInfo? CivicOf(string id);
+
+    /// <summary>Tells whether the town's reputation allows a building of its growth to be offered.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="project">The project.</param>
+    /// <returns>True when it does, which a project with nothing asked does.</returns>
+    bool CivicOpen(WorldFacts world, string project);
+
+    /// <summary>Lists what a building of the town's growth has on its shelves now.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="project">The project.</param>
+    /// <returns>The wares.</returns>
+    IReadOnlyList<ShopItem> CivicShelves(WorldFacts world, string project);
+
+    /// <summary>Lists what a neighbor who comes as the town grows needs to have happened, in the catalog's words for conditions.</summary>
+    /// <param name="villager">The neighbor.</param>
+    /// <returns>The conditions, or null for one who is not such a neighbor.</returns>
+    IReadOnlyList<string>? ArrivalNeeds(string villager);
 
     /// <summary>Gets what each villager asks before moving in.</summary>
     IReadOnlyList<RecruitInfo> Recruits { get; }
@@ -1265,6 +1360,7 @@ internal sealed partial class Catalog : ICatalog
 
         Fish = [.. Fish.Take(Fish.Count - 1), .. FlavorFish(), .. WaterFish(), Fish[^1]];
         GoodsContent(items, machines);
+        HomeContent(items);
 
         Add("wreck_grouper", "Wreck Grouper", ItemKind.Fish, 150, 60, 8);
         Add("mudskipper", "Mudskipper", ItemKind.Fish, 90, 48, 6);
@@ -2561,6 +2657,7 @@ internal sealed partial class Catalog : ICatalog
         items.AddRange(SecretItems());
         items.AddRange(DungeonItems());
         items.AddRange(ObstacleItems());
+        items.AddRange(ArmsItems());
 
         foreach (DyeInfo dye in Dyes)
         {
@@ -2595,7 +2692,7 @@ internal sealed partial class Catalog : ICatalog
         HashSet<string> poured = ["milk", "large_milk", "goat_milk", "yak_milk", "ale", "pale_ale", "coffee_cup", "green_tea", "lemonade", "pineapple_smoothie", "yuzu_tea", "butter_tea", "health_potion", "vigor_tonic", "winter_tonic", "honey_linctus", "fever_tea", "captains_grog", "bog_tea", "marsh_cordial", "healing_tea", "spiced_cider", "frostberry_cordial", "snowdrift_elixir", "honey_mead"];
         Drinks = items.Where(item => item.Kind == ItemKind.Brew || item.Id.StartsWith("wine_", StringComparison.Ordinal) || item.Id.StartsWith("juice_", StringComparison.Ordinal)).Select(item => item.Id).Concat(poured).Concat(["rye_kvass", "mango_lassi", "dragon_tea", "moon_milk"]).Concat(HungerDrinks()).Concat(HarvestDrinks()).Concat(SeasonDayDrinks()).ToHashSet();
 
-        Villagers = Dressed([.. BuildVillagers(), .. IslanderVillagers(), .. NewcomerVillagers(), .. LatecomerVillagers()]);
+        Villagers = Dressed([.. BuildVillagers(), .. IslanderVillagers(), .. NewcomerVillagers(), .. LatecomerVillagers(), .. TownsfolkVillagers()]);
         Errands =
         [
             new() { Villager = "rowan", Title = "A Proper Frame", Hat = "carpenters_cap", Ask = "I want to frame one house in this valley the old way. Bring me timber, stone and a little copper for the pins?", Thanks = "Would you look at that joint. Here, a carpenter should not go bareheaded.", Needs = Cost(("wood", 100), ("stone", 50), ("copper_bar", 2)) },
@@ -2623,6 +2720,7 @@ internal sealed partial class Catalog : ICatalog
         RainbowFinds = [.. RainbowFinds, .. FlavorRainbowFinds()];
         ShipGifts = [.. ShipGifts, .. FlavorShipGifts()];
         Machines = [.. Machines, .. FlavorMachines()];
+        Machines = [.. Machines, .. HomeMachines(Machines)];
         WeatherLines = [.. WeatherLines, .. FlavorWeatherLines(), .. HungerWeatherLines(), .. HourWeatherLines()];
         LanternLines = [.. LanternLines, .. FlavorLanternLines(), .. HungerLanternLines(), .. HourLanternLines()];
         HeldLines = [.. HeldLines, .. FlavorHeldLines(), .. HungerHeldLines(), .. HourHeldLines()];
@@ -2632,7 +2730,7 @@ internal sealed partial class Catalog : ICatalog
         DoingLines = DoingTalk();
         CompanionLines = CompanionTalk();
         Banter = PairTalk();
-        Habits = Tastes();
+        Habits = [.. Tastes(), .. TownsfolkTastes()];
         DishRequests = HungerRequests();
         Bottles = [.. Bottles.Take(Bottles.Count - 1), .. FlavorBottles(), Bottles[^1]];
         Pages = FlavorPages();
@@ -2781,16 +2879,18 @@ internal sealed partial class Catalog : ICatalog
             Goal("voyages", "Full Sail", "Send a bark boat its farthest, in a gale", "voyages", 1, 300),
         ];
 
-        Recruits = [.. Recruits, .. IslanderRecruits(), .. NewcomerRecruits(), .. LatecomerRecruits()];
+        Projects = [.. Projects, .. TownProjects()];
+        TownEvents = [.. TownScenes().Select(scene => scene.Event)];
+        Recruits = [.. Recruits, .. IslanderRecruits(), .. NewcomerRecruits(), .. LatecomerRecruits(), .. TownsfolkRecruits()];
         Upgrades = [.. Upgrades, .. IslanderUpgrades()];
-        Tasks = [.. Tasks, .. IslanderTasks(), .. NewcomerTasks(), .. LatecomerTasks()];
-        Errands = [.. Errands, .. IslanderErrands(), .. NewcomerErrands(), .. LatecomerErrands()];
-        Companions = [.. Companions, .. IslanderCompanions(), .. NewcomerCompanions(), .. LatecomerCompanions()];
-        Keepsakes = [.. Keepsakes, .. IslanderKeepsakes(), .. NewcomerKeepsakes(), .. LatecomerKeepsakes()];
-        Chores = [.. Chores, .. IslanderChores(), .. NewcomerChores(), .. LatecomerChores(), .. Duties()];
-        Kindnesses = [.. Kindnesses, .. IslanderKindnesses(), .. NewcomerKindnesses(), .. LatecomerKindnesses(), .. MoreKindnesses()];
-        Chats = [.. Chats, .. IslanderChats(), .. NewcomerChats(), .. LatecomerChats(), .. MoreChats(), .. HungerChats(), .. HourChats(), .. HarvestChats()];
-        Recipes = [.. Recipes, .. IslanderRecipes(), .. NewcomerRecipes(), .. LatecomerRecipes()];
+        Tasks = [.. Tasks, .. IslanderTasks(), .. NewcomerTasks(), .. LatecomerTasks(), .. TownsfolkTasks()];
+        Errands = [.. Errands, .. IslanderErrands(), .. NewcomerErrands(), .. LatecomerErrands(), .. TownsfolkErrands()];
+        Companions = [.. Companions, .. IslanderCompanions(), .. NewcomerCompanions(), .. LatecomerCompanions(), .. TownsfolkCompanions()];
+        Keepsakes = [.. Keepsakes, .. IslanderKeepsakes(), .. NewcomerKeepsakes(), .. LatecomerKeepsakes(), .. TownsfolkKeepsakes()];
+        Chores = [.. Chores, .. IslanderChores(), .. NewcomerChores(), .. LatecomerChores(), .. Duties(), .. TownsfolkChores()];
+        Kindnesses = [.. Kindnesses, .. IslanderKindnesses(), .. NewcomerKindnesses(), .. LatecomerKindnesses(), .. MoreKindnesses(), .. TownsfolkKindnesses()];
+        Chats = [.. Chats, .. IslanderChats(), .. NewcomerChats(), .. LatecomerChats(), .. TownsfolkChats(), .. MoreChats(), .. HungerChats(), .. HourChats(), .. HarvestChats()];
+        Recipes = [.. Recipes, .. IslanderRecipes(), .. NewcomerRecipes(), .. LatecomerRecipes(), .. TownsfolkRecipes()];
         Recipes = [.. Recipes, .. KitchenRecipes(), .. HungerRecipes(), .. CookbookRecipes()];
         Achievements = [.. Achievements, .. DepthAchievements()];
         Perks = [.. Perks, .. DepthPerks()];
@@ -2811,9 +2911,9 @@ internal sealed partial class Catalog : ICatalog
         Delves = [.. Delves, .. RosterDelves()];
         MineTiers = MineRosters();
         Missions = [.. Missions.Take(Missions.Count - 1), .. CalendarMissions(), .. HungerMissions(), .. HourMissions(), Missions[^1]];
-        AskVariants = AskAlternates().Concat(AnselAskVariants()).Concat(LindenAskVariants()).Concat(DaceAskVariants()).Concat(RueAskVariants()).ToDictionary();
+        AskVariants = AskAlternates().Concat(AnselAskVariants()).Concat(LindenAskVariants()).Concat(DaceAskVariants()).Concat(RueAskVariants()).Concat(TownsfolkAskVariants()).ToDictionary();
         stories = ExtendStories(AllStories());
-        Plays = [.. AllPlays(), .. ArcPlays(), .. FolkPlays(), .. StoryPlays()];
+        Plays = [.. AllPlays(), .. ArcPlays(), .. FolkPlays(), .. StoryPlays(), .. ArmsPlays(), .. TownEventPlays()];
         Folk = BuildFolk();
         Tales = BuildStory();
         plays = Plays.ToDictionary(play => play.Id);
@@ -2839,21 +2939,24 @@ internal sealed partial class Catalog : ICatalog
         Recipes = [.. Recipes, .. HarvestRecipes(), .. WaterRecipes(), .. GleaningRecipes(), .. SeasonDayRecipes()];
         Achievements = [.. Achievements, .. HarvestAchievements()];
         Perks = [.. Perks, .. HarvestPerks()];
-        Missions = [.. Missions.Take(Missions.Count - 1), .. HarvestMissions(), Missions[^1]];
+        Missions = [.. Missions.Take(Missions.Count - 1), .. HarvestMissions(), .. TownMissions(), Missions[^1] with { Target = Villagers.Count(villager => villager.Island is null) }];
         Gleanings = BuildGleanings();
         Gatherings = [.. Gatherings, .. SeasonGatherings(), .. WorldGatherings()];
-        Activities = [.. Activities, .. SeasonPrep(), .. WorldPrep(), .. VillagerHobbies()];
+        Activities = [.. Activities, .. SeasonPrep(), .. WorldPrep(), .. VillagerHobbies(), .. TownPastimes()];
         Secrets = [.. Secrets, .. WorldSecrets()];
         Chronicle = [.. Chronicle, .. SecretPages(), .. WaterLegends()];
         Encounters = BuildEncounters();
         Episodes = BuildEpisodes();
         Challenges = BuildChallenges();
-        Chronicle = [.. Chronicle, .. EncounterPages(), .. EpisodePages(), .. PuzzlePages(), .. ChallengePages()];
+        Chronicle = [.. Chronicle, .. EncounterPages(), .. EpisodePages(), .. PuzzlePages(), .. ChallengePages(), .. TownsfolkPages(), .. LibraryPages()];
         Caravan = [.. Caravan, .. HarvestCaravan()];
         Villagers = [.. Villagers.Select(villager => villager.Id == "marigold" ? villager with { Stock = [.. villager.Stock, .. HarvestSeeds()] } : villager)];
         Achievements = [.. Achievements, .. StoryGoals(), .. DeepGoals(), .. AlmanacGoals()];
         GoodsLate();
+        Enemies = Enemies.Concat(ArmsBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
+        ArmsLate();
         Recipes = [.. Levelled([.. Recipes, .. GoodsRecipes()])];
+        HomeLate();
     }
 
     /// <inheritdoc />
@@ -3026,7 +3129,7 @@ internal sealed partial class Catalog : ICatalog
     public IReadOnlyList<DyeInfo> Dyes { get; }
 
     /// <inheritdoc />
-    public IReadOnlySet<string> Dyeable { get; } = new HashSet<string> { "woven_rug", "flag_garland", "pennant", "dress_form", "clay_pot", "garden_urn", "chest", "armchair", "rocking_chair", "deck_chair", "flower_basket", "glazed_vase" };
+    public IReadOnlySet<string> Dyeable { get; private set; } = new HashSet<string> { "woven_rug", "flag_garland", "pennant", "dress_form", "clay_pot", "garden_urn", "chest", "armchair", "rocking_chair", "deck_chair", "flower_basket", "glazed_vase" };
 
     /// <inheritdoc />
     public IReadOnlyList<BrewInfo> Brews { get; } =
@@ -3310,6 +3413,18 @@ internal sealed partial class Catalog : ICatalog
         new() { Id = "floor_delft", Name = "Blue delft tiles" },
         new() { Id = "floor_sandstone", Name = "Sandstone squares" },
         new() { Id = "floor_jade", Name = "Jade tiles" },
+        new() { Id = "floor_cedar", Name = "Cedar boards" },
+        new() { Id = "floor_ebony", Name = "Ebony boards" },
+        new() { Id = "floor_bamboo", Name = "Bamboo strips" },
+        new() { Id = "floor_herringbone", Name = "Herringbone" },
+        new() { Id = "floor_cobble", Name = "Cobblestones" },
+        new() { Id = "floor_redcheck", Name = "Red checkered tiles" },
+        new() { Id = "floor_greencheck", Name = "Green checkered tiles" },
+        new() { Id = "floor_mosaic", Name = "Blue mosaic" },
+        new() { Id = "floor_basalt", Name = "Basalt squares" },
+        new() { Id = "floor_rosewood", Name = "Rosewood boards" },
+        new() { Id = "floor_mossy", Name = "Mossy flagstones" },
+        new() { Id = "floor_sunburst", Name = "Gold sunburst tiles" },
     ];
 
     /// <inheritdoc />
@@ -3325,6 +3440,18 @@ internal sealed partial class Catalog : ICatalog
         new() { Id = "wall_lattice", Name = "Cream lattice" },
         new() { Id = "wall_scallop", Name = "Teal scales" },
         new() { Id = "wall_buttercup", Name = "Buttercup stripes" },
+        new() { Id = "wall_navy", Name = "Navy stripes" },
+        new() { Id = "wall_pink", Name = "Pink stripes" },
+        new() { Id = "wall_mint", Name = "Mint stripes" },
+        new() { Id = "wall_harlequin", Name = "Harlequin diamonds" },
+        new() { Id = "wall_dots", Name = "Polka dots" },
+        new() { Id = "wall_wainscot", Name = "Oak wainscot" },
+        new() { Id = "wall_stone", Name = "Cut stone" },
+        new() { Id = "wall_bamboo", Name = "Bamboo slats" },
+        new() { Id = "wall_damask", Name = "Plum damask" },
+        new() { Id = "wall_starry", Name = "Starry night" },
+        new() { Id = "wall_chevron", Name = "Chevrons" },
+        new() { Id = "wall_whitebrick", Name = "Whitewashed brick" },
     ];
 
     /// <inheritdoc />
@@ -3343,19 +3470,19 @@ internal sealed partial class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<ViewInfo> Views { get; } =
     [
-        new() { Id = "settlement", Name = "The Farm", Short = "Farm", Hint = "Set an easel up at home, out among the fields.", Admirers = ["marigold", "hazel", "pell", "linden"] },
-        new() { Id = "forest", Name = "The Deep Woods", Short = "Woodland", Hint = "Somewhere the trees close in to the west.", Admirers = ["elowen", "rowan"] },
-        new() { Id = "river", Name = "The River Bend", Short = "River", Hint = "Follow the water south of the farm.", Admirers = ["finn", "lark", "dace"] },
-        new() { Id = "ruins", Name = "The Old Stones", Short = "Ruins", Hint = "Where somebody built long ago.", Admirers = ["cassius", "rue"] },
-        new() { Id = "coast", Name = "The Shore", Short = "Shore", Hint = "Past the end of the river, where the sand starts.", Admirers = ["finn", "halvard", "mags", "tobias"] },
-        new() { Id = "highlands", Name = "The High Meadows", Short = "Highland", Hint = "Up where the grass is thin and the air is too.", Admirers = ["orrin", "bram", "ansel"] },
-        new() { Id = "marsh", Name = "The Marsh", Short = "Marsh", Hint = "Where the ground will not make up its mind.", Admirers = ["odile", "brindle", "fenna"] },
+        new() { Id = "settlement", Name = "The Farm", Short = "Farm", Hint = "Set an easel up at home, out among the fields.", Admirers = ["marigold", "hazel", "pell", "linden", "garrick"] },
+        new() { Id = "forest", Name = "The Deep Woods", Short = "Woodland", Hint = "Somewhere the trees close in to the west.", Admirers = ["elowen", "rowan", "thessaly"] },
+        new() { Id = "river", Name = "The River Bend", Short = "River", Hint = "Follow the water south of the farm.", Admirers = ["finn", "lark", "dace", "calla"] },
+        new() { Id = "ruins", Name = "The Old Stones", Short = "Ruins", Hint = "Where somebody built long ago.", Admirers = ["cassius", "rue", "pilar"] },
+        new() { Id = "coast", Name = "The Shore", Short = "Shore", Hint = "Past the end of the river, where the sand starts.", Admirers = ["finn", "halvard", "mags", "tobias", "nerys"] },
+        new() { Id = "highlands", Name = "The High Meadows", Short = "Highland", Hint = "Up where the grass is thin and the air is too.", Admirers = ["orrin", "bram", "ansel", "osric"] },
+        new() { Id = "marsh", Name = "The Marsh", Short = "Marsh", Hint = "Where the ground will not make up its mind.", Admirers = ["odile", "brindle", "fenna", "mercy"] },
         new() { Id = "dunes", Name = "The Dunes", Short = "Dune", Hint = "Far off, where it never snows.", Admirers = ["samira"] },
         new() { Id = "isle", Name = "Gull Isle", Short = "Gull Isle", Hint = "Across the water from the shore.", Admirers = ["tamsin", "ottoline"] },
         new() { Id = "frostpeak", Name = "Frostpeak", Short = "Frostpeak", Hint = "Above the high meadows, where winter stays.", Admirers = ["sable", "ione", "brisa", "ivar", "hilde"] },
         new() { Id = "headland", Name = "Gannet Head", Short = "Headland", Hint = "Where a lamp looks out to sea.", Admirers = ["halvard", "ione", "isolde"] },
         new() { Id = "hollow", Name = "The Steaming Hollow", Short = "Hollow", Hint = "Where the ground breathes warm.", Admirers = ["yarrow", "soot", "varga", "pyra"] },
-        new() { Id = "home", Name = "By the Hearth", Short = "Hearth", Hint = "Some views are under your own roof.", Indoors = true, Admirers = ["juniper", "wren"] },
+        new() { Id = "home", Name = "By the Hearth", Short = "Hearth", Hint = "Some views are under your own roof.", Indoors = true, Admirers = ["juniper", "wren", "wynn"] },
         new() { Id = "greenhouse", Name = "Under Glass", Short = "Glasshouse", Hint = "Where things grow whatever the weather.", Indoors = true, Admirers = ["teasel", "marigold"] },
     ];
 
@@ -4743,6 +4870,8 @@ internal static class CatalogExtensions
             {
                 lines.Add($"Day's meal, tier {new string('I', info.Tier)}");
             }
+
+            lines.AddRange(catalog.Armed(item));
 
             foreach (MealBuff meal in info.Buffs)
             {

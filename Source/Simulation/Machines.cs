@@ -56,6 +56,11 @@ internal sealed class Machines(ILibrary library) : IMachines
         {
             if (machine.Age > 0)
             {
+                if (Line(context, player, map, target, machine))
+                {
+                    return;
+                }
+
                 string next = machine.Item == "gem_nursery" ? $" for the next {context.Catalog.Items[making].Name.ToLowerInvariant()}" : "";
                 string fair = machine.Item == "drying_rack" ? "dry " : machine.Item == "windcatcher" ? "windy " : "";
                 context.Toast(player.Id, $"The {name} needs {machine.Age} more {fair}{(machine.Age == 1 ? "day" : "days")}{next}.");
@@ -107,6 +112,7 @@ internal sealed class Machines(ILibrary library) : IMachines
             }
 
             library.Seek(context, player, "manual");
+            library.Seek(context, player, machine.Item is "spice_rack" or "smokehouse" or "smoke_shed" ? "spice_notes" : "larder_notes");
             context.Sound("pick", map.Id, target.X, target.Y);
 
             // A fish stays in its pond and goes on spawning, as a gem stays in its nursery and goes on growing.
@@ -117,7 +123,16 @@ internal sealed class Machines(ILibrary library) : IMachines
             else
             {
                 machine.Making = null;
-                Restart(context, map, target, machine, false);
+
+                if (machine.Queue is { Count: > 0 } lined && context.Catalog.Machines.FirstOrDefault(known => known.Machine == machine.Item && known.Input == lined[0]) is { } following)
+                {
+                    lined.RemoveAt(0);
+                    Load(context, machine, Pick(context, following));
+                }
+                else
+                {
+                    Restart(context, map, target, machine, false);
+                }
             }
 
             context.Touch(map, target);
@@ -188,6 +203,36 @@ internal sealed class Machines(ILibrary library) : IMachines
         }
     }
 
+    // Up to two more batches wait behind the one at work, each put in whole and taken up as the one before is collected.
+    private bool Line(ISimContext context, PlayerState player, MapState map, Cell target, MapObject machine)
+    {
+        if (Keeps(machine.Item) || context.Catalog.Pots.Contains(machine.Item) || (machine.Item == "drying_rack" && map.IsIndoors) || context.Catalog.Machines.FirstOrDefault(known => known.Machine == machine.Item && known.Input is not null && known.Input == player.Held) is not { } next)
+        {
+            return false;
+        }
+
+        machine.Queue ??= [];
+
+        if (machine.Queue.Count >= 2)
+        {
+            context.Toast(player.Id, "Three batches are lined up.");
+            return true;
+        }
+
+        if (!player.Inventory.Remove(next.Input!, next.InputCount))
+        {
+            context.Toast(player.Id, $"Not enough {context.Catalog.Items[next.Input!].Name.ToLowerInvariant()}: it takes {next.InputCount} at a time.");
+            return true;
+        }
+
+        machine.Queue.Add(next.Input!);
+        context.State.World.Count("queued");
+        context.Touch(map, target);
+        context.Sound("craft", map.Id, target.X, target.Y);
+        context.Toast(player.Id, $"{machine.Queue.Count + 1} batches in the {context.Catalog.Items[machine.Item].Name.ToLowerInvariant()}.");
+        return true;
+    }
+
     /// <inheritdoc />
     public void NewDay(ISimContext context, Weather ended = Weather.Sunny)
     {
@@ -237,13 +282,13 @@ internal sealed class Machines(ILibrary library) : IMachines
             Load(context, machine, Pick(context, recipe));
 
             // Bees with flowers close by fill the comb twice as fast.
-            if (machine.Item == "bee_house" && (Flowery(map, at) || Blossoming(context, map, at)))
+            if (machine.Item is "bee_house" or "apiary" && (Flowery(map, at) || Blossoming(context, map, at)))
             {
                 machine.Yield *= 2;
             }
 
             // And a field of one flower gives the honey its own taste.
-            if (machine.Item == "bee_house" && (Bloom(map, at) ?? (Blossoming(context, map, at) ? "blossom" : null)) is { } flower)
+            if (machine.Item is "bee_house" or "apiary" && (Bloom(map, at) ?? (Blossoming(context, map, at) ? "blossom" : null)) is { } flower)
             {
                 machine.Making = flower + "_honey";
             }

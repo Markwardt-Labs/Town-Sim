@@ -18,7 +18,7 @@ internal sealed partial class Catalog
     }
 
     private IEnumerable<(string Villager, ArcChapter[] Chapters)> SecondActs()
-        => [.. ValleyActs(), .. TownActs(), .. CornerActs(), .. IslandActs(), .. FarActs()];
+        => [.. ValleyActs(), .. TownActs(), .. CornerActs(), .. IslandActs(), .. FarActs(), .. TownsfolkActs()];
 
     // Like a first-act chapter, but with what else has to hold (space separated), the slot it shares with the endings it is an alternative of, and lines that start with "?" and conditions (separated by commas) and "|" that are told only when they hold.
     private ArcChapter Later(string villager, string number, string title, int hearts, string when, string needs, int slot, string[] opening, BeatInfo question, params string[] closing)

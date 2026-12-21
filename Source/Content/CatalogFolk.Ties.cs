@@ -7,6 +7,7 @@ internal sealed partial class Catalog
         =>
         [
             Tie("bram", "rowan", TieKind.Coworkers, 60),
+            .. TownsfolkTies(),
             Tie("orrin", "rowan", TieKind.Friends, 45),
             Tie("rowan", "tamsin", TieKind.Friends, 35),
             Tie("bram", "orrin", TieKind.Coworkers, 55),

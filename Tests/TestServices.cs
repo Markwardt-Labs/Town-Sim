@@ -70,7 +70,8 @@ internal sealed class TestServices
         Troubles = new FarmTroubles();
         Encounters = new Encounters(Combat, Landing, Skills);
         Episodes = new Episodes(Combat, Landing);
-        Happenings = new Happenings(Combat, Landing, FloorEvents, Secrets, Encounters, Episodes, Puzzles, Challenges);
+        TownLife = new TownLife(Combat, new Spots());
+        Happenings = new Happenings(Combat, Landing, FloorEvents, Secrets, Encounters, Episodes, Puzzles, Challenges, TownLife);
         Easels = new Easels(Social);
         HideAndSeek = new HideAndSeek(Social);
         Post = new Post(Social);
@@ -80,11 +81,12 @@ internal sealed class TestServices
         Exposure = new Exposure(Movement, Wards, Eating);
         Sea = new Sea(Combat);
         Residents = new Residents();
+        Civics = new Civics(Skills);
         Coop = new Coop(Eating, Social);
         Fleet = new Fleet(Settlement);
         Islands = new Islands(Generator, Combat, Settlement, Fleet, Sea);
         TidePools = new TidePools(Pathfinder, Skills);
-        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics, Recital, Roasting, Tabletop, Boating, Wonders, Florist, Easels, HideAndSeek, Inventions, Skyward, TidePools, Happenings, Islands, Residents);
+        Actions = new Actions(Generator, Combat, Fishing, Settlement, Social, Skills, Ranch, Machines, Orchard, Festivals, Quarry, Bombs, Giants, Pets, Critters, Archery, Family, Pages, Hoards, Bottles, Keepsakes, Dash, Volcano, Displays, Alchemy, Hutch, Library, Arena, Pastimes, Birds, Supper, Weaving, Lighthouse, LanternNight, Bathhouse, Seating, Shoals, Errands, Eating, Picnics, Recital, Roasting, Tabletop, Boating, Wonders, Florist, Easels, HideAndSeek, Inventions, Skyward, TidePools, Happenings, Islands, Residents, Civics);
         Motors = new Motors(Movement, Actions, Combat);
         Travel = new Travel(Actions, Combat);
         Passages = new Passages();
@@ -159,6 +161,8 @@ internal sealed class TestServices
 
     /// <summary>Gets what turns up on random days.</summary>
     public Happenings Happenings { get; }
+
+    public TownLife TownLife { get; }
 
     /// <summary>Gets hide and seek.</summary>
     public HideAndSeek HideAndSeek { get; }
@@ -390,6 +394,9 @@ internal sealed class TestServices
 
     /// <summary>Gets the people of the islands' outposts.</summary>
     public Residents Residents { get; }
+
+    /// <summary>Gets the buildings the town raises.</summary>
+    public Civics Civics { get; }
 
     /// <summary>Gets what the sea holds each day.</summary>
     public Sea Sea { get; }

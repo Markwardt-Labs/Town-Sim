@@ -69,7 +69,7 @@ internal sealed class VillagerDaysTests(Node testScene) : TestClass(testScene)
         letter.Gift.ShouldNotBeNull();
         catalog.Items.ShouldContainKey(letter.Gift!);
         game.World.Total("souvenirs").ShouldBe(1);
-        game.World.Total("away_rowan").ShouldBe(-1);
+        game.World.Total("away_rowan").ShouldBe(0);
         game.Services.Villagers.Plan(game.Context);
         game.World.Total("souvenirs").ShouldBe(1);
     }

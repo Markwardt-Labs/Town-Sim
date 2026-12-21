@@ -62,17 +62,17 @@ internal sealed class DecorScreensTests(Node testScene) : TestClass(testScene)
         game.Stand(player, new Cell(5, 5), "home");
         Refresh();
         // A tent has no boards until some are laid.
-        menu.Words().ShouldContain("Floor: bare earth (1 of 10).");
+        menu.Words().ShouldContain("Floor: bare earth (1 of 22).");
         game.World.HomeTier = 1;
         Refresh();
-        menu.Words().ShouldContain("Floor: oak boards (1 of 10).");
+        menu.Words().ShouldContain("Floor: oak boards (1 of 22).");
         menu.Press("Change floor");
 
-        game.World.FloorStyle = 9;
+        game.World.FloorStyle = 21;
         game.World.WallStyle = 2;
         Refresh();
-        menu.Words().ShouldContain("Floor: jade tiles (10 of 10).");
-        menu.Words().ShouldContain("Walls: blue stripes (3 of 10).");
+        menu.Words().ShouldContain("Floor: gold sunburst tiles (22 of 22).");
+        menu.Words().ShouldContain("Walls: blue stripes (3 of 22).");
         menu.Press("Change floor");
         menu.Press("Change walls");
 

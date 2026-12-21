@@ -363,15 +363,6 @@ internal sealed class DayPlanner(IVenues venues) : IDayPlanner
         int Rank(Person other)
             => (Friends(leader, other) ? 30 : 0) + (Overlap(other, activity.Tags) * 5) + (Overlap(other, [.. leader.Tags]) * 2) + day.Dice.Below(10, "rank", tile.Index, leader.Info.Id, other.Info.Id);
 
-        List<Person> partners = [.. pool.Where(other => other != leader && !taken.Contains(other.Info.Id) && Willing(other)).OrderByDescending(Rank)];
-
-        int size = Math.Min(activity.Fewest + day.Dice.Below(activity.Most - activity.Fewest + 1, "size", tile.Index, leader.Info.Id, activity.Id), 1 + partners.Count);
-
-        if (size < activity.Fewest)
-        {
-            return null;
-        }
-
         List<string> places = [];
 
         foreach (string pattern in activity.Places)
@@ -396,9 +387,22 @@ internal sealed class DayPlanner(IVenues venues) : IDayPlanner
             return null;
         }
 
+        List<Person> partners = [.. pool.Where(other => other != leader && !taken.Contains(other.Info.Id) && Willing(other) && Near(day, place, other)).OrderByDescending(Rank)];
+
+        int size = Math.Min(activity.Fewest + day.Dice.Below(activity.Most - activity.Fewest + 1, "size", tile.Index, leader.Info.Id, activity.Id), 1 + partners.Count);
+
+        if (size < activity.Fewest)
+        {
+            return null;
+        }
+
         List<Person> members = [.. new[] { leader }.Concat(partners.Take(size - 1)).OrderBy(member => member.Order)];
         return new Group { Activity = activity, Place = place, Text = Wording(day, activity, place, tile.Index, leader.Info.Id), Members = members };
     }
+
+    // Nobody is asked to cross the whole town for a gathering that is not theirs to host.
+    private bool Near(Planning day, string place, Person other)
+        => !day.Open.Spots.TryGetValue(place, out Cell spot) || !day.Open.Spots.TryGetValue("door_" + other.Info.Id, out Cell home) || Math.Abs(spot.X - home.X) + Math.Abs(spot.Y - home.Y) <= 80;
 
     private List<ScheduleEntry> Day(Planning day, Person person)
     {

@@ -108,6 +108,12 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets today's festival, or empty.</summary>
     public string Festival { get; set; } = "";
 
+    /// <summary>Gets or sets what the town remembers of itself, newest last.</summary>
+    public List<AnnalEntry> Annals { get; set; } = [];
+
+    /// <summary>Gets or sets the tiles of the settlement a flood has turned to mud, so that they can be dried again.</summary>
+    public List<int> Mired { get; set; } = [];
+
     /// <summary>Gets or sets the next identifier for things in the world.</summary>
     public int NextId { get; set; } = 1;
 
@@ -140,6 +146,18 @@ internal sealed class WorldFacts
 
     /// <summary>Gets or sets whether today's contest has begun: the eggs hidden or the spirits let loose.</summary>
     public bool FestivalOpened { get; set; }
+
+    /// <summary>Gets or sets the rooms added to the home and the level each has reached.</summary>
+    public Dictionary<string, int> Rooms { get; set; } = [];
+
+    /// <summary>Gets or sets the sets of furniture that stand complete enough in the home to give their bonus now.</summary>
+    public HashSet<string> Furnished { get; set; } = [];
+
+    /// <summary>Gets or sets the sets of furniture the home has ever been furnished with.</summary>
+    public HashSet<string> Matched { get; set; } = [];
+
+    /// <summary>Gets or sets the ways of fighting that fish have shown on the line.</summary>
+    public HashSet<string> Fought { get; set; } = [];
 
     /// <summary>Gets or sets the day of the latest Anglers' Cup, or 0 before the first.</summary>
     public int CupDay { get; set; }
@@ -501,6 +519,19 @@ internal sealed class WorldFacts
             {
                 Count("almanac");
             }
+        }
+    }
+
+    /// <summary>Adds a line to the town's chronicle, which keeps the newest three hundred.</summary>
+    /// <param name="kind">What kind of thing it was.</param>
+    /// <param name="text">What happened.</param>
+    public void Annal(string kind, string text)
+    {
+        Annals.Add(new AnnalEntry { Day = Day, Kind = kind, Text = text });
+
+        if (Annals.Count > 300)
+        {
+            Annals.RemoveAt(0);
         }
     }
 

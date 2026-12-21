@@ -276,7 +276,7 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
     {
         foreach (BossInfo boss in context.Catalog.Bosses)
         {
-            if (context.State.ZoneOf(boss.Place) is not { } zone || zone.Map.Id == boss.Place || !Due(context, boss) || context.State.Enemies.Any(enemy => enemy.Map == zone.Map.Id && enemy.Kind == boss.Kind))
+            if (context.State.ZoneOf(boss.Place) is not { } zone || zone.Map.Id == boss.Place || !Due(context, boss) || (context.Catalog.ScriptOf(boss.Kind) is { } script && !script.Unlocked(context.State.World)) || context.State.Enemies.Any(enemy => enemy.Map == zone.Map.Id && enemy.Kind == boss.Kind))
             {
                 continue;
             }
@@ -285,6 +285,7 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
 
             if (lair is { } cell)
             {
+                zone.Map.Places[$"{zone.Id}:boss"] = cell;
                 combat.Spawn(context, boss.Kind, zone.Map, cell);
             }
         }

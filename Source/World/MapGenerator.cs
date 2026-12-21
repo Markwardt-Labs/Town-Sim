@@ -204,7 +204,7 @@ internal interface IMapGenerator
 /// <inheritdoc />
 internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitcher) : IMapGenerator
 {
-    private readonly Dictionary<string, Cell> doors = new()
+    private readonly Dictionary<string, Cell> doors = new Dictionary<string, Cell>
     {
         ["player"] = new(22, 16),
         ["rowan"] = new(40, 18),
@@ -243,7 +243,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         ["linden"] = new(60, 49),
         ["dace"] = new(66, 16),
         ["rue"] = new(66, 21),
-    };
+    }.Concat(catalog.TownDoors.Select(door => KeyValuePair.Create(door.Key, new Cell(door.Value.X, door.Value.Y)))).ToDictionary();
 
     /// <inheritdoc />
     public Cell DoorOf(string owner)
@@ -269,7 +269,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
 
     /// <inheritdoc />
     public MapState Overworld(int seed)
-        => stitcher.Stitch("overworld", [Settlement(seed), Forest(seed), River(seed), Ruins(seed), Coast(seed), Highlands(seed), Marsh(seed), Dunes(seed), Frostpeak(seed), Headland(seed), Hollow(seed)], seed);
+        => Raised(stitcher.Stitch("overworld", [Settlement(seed), Forest(seed), River(seed), Ruins(seed), Coast(seed), Highlands(seed), Marsh(seed), Dunes(seed), Frostpeak(seed), Headland(seed), Hollow(seed)], seed));
 
     /// <inheritdoc />
     public MapState Isles(int seed)

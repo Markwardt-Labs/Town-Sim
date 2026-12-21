@@ -8,7 +8,8 @@ internal interface IBombs
     /// <param name="player">The player.</param>
     /// <param name="map">The map they are on.</param>
     /// <param name="target">The tile.</param>
-    void Light(ISimContext context, PlayerState player, MapState map, Cell target);
+    /// <param name="item">The bomb being thrown.</param>
+    void Light(ISimContext context, PlayerState player, MapState map, Cell target, string item = "bomb");
 
     /// <summary>Burns the fuses down and sets off those that are out.</summary>
     /// <param name="context">The game.</param>
@@ -22,7 +23,7 @@ internal sealed class Bombs(IQuarry quarry, ICombat combat, IPastimes pastimes) 
     private readonly float radius = 2.3f;
 
     /// <inheritdoc />
-    public void Light(ISimContext context, PlayerState player, MapState map, Cell target)
+    public void Light(ISimContext context, PlayerState player, MapState map, Cell target, string item = "bomb")
     {
         if (map.Id == "reef")
         {
@@ -43,12 +44,12 @@ internal sealed class Bombs(IQuarry quarry, ICombat combat, IPastimes pastimes) 
             return;
         }
 
-        if (context.State.Bombs.Any(bomb => bomb.Map == map.Id && bomb.X == target.X && bomb.Y == target.Y) || !player.Inventory.Remove("bomb"))
+        if (context.State.Bombs.Any(bomb => bomb.Map == map.Id && bomb.X == target.X && bomb.Y == target.Y) || !player.Inventory.Remove(item))
         {
             return;
         }
 
-        context.State.Bombs.Add(new BombState { Id = context.State.World.NextId++, Map = map.Id, X = target.X, Y = target.Y, Fuse = 2, Owner = player.Id });
+        context.State.Bombs.Add(new BombState { Id = context.State.World.NextId++, Map = map.Id, X = target.X, Y = target.Y, Fuse = 2, Owner = player.Id, Kind = item });
         context.Sound("fuse", map.Id, target.X, target.Y);
     }
 
@@ -120,6 +121,12 @@ internal sealed class Bombs(IQuarry quarry, ICombat combat, IPastimes pastimes) 
                         break;
                 }
             }
+        }
+
+        if (context.Catalog.Coatings.FirstOrDefault(coating => coating.IsBomb && coating.Item == bomb.Kind) is { } sphere)
+        {
+            combat.Blast(context, owner, map.Id, x, y, reach, sphere.Status);
+            return;
         }
 
         combat.Blast(context, owner, map.Id, x, y, reach);

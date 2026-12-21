@@ -52,3 +52,14 @@ Festival days have a scene in the afternoon and a scene the next morning that te
 Wanderers at a cart (`Wayfarers`) set an errand of three steps, remembered per farmer and as facts of the world, and bring news of earlier deeds when they come back. Notices (`Notices`) are filled at the board by a command that the host validates.
 
 Ill villagers (`Ailments`) keep to bed until someone gives them the one remedy they need; a villager away on the ferry comes back the next day by letter with a souvenir.
+
+## The town's life
+
+`TownLife` (host-only, run each morning after the episodes) keeps the town's standing, chronicle and happenings in `WorldFacts.Totals`, so nothing new is saved apart from `Annals`, the town's chronicle of up to 300 lines.
+
+Standing is derived, not stored per deed: each axis sums weighted counters the game already keeps plus `rep_<axis>`, which buildings (`CivicInfo.Gains`), happenings and scenes add through the `rep` outcome. The level is the number of thresholds reached, so nothing is lost if a source falls. The same morning pass writes the chronicle (a building raised, a neighbor arrived, a boss felled, a festival kept, a level reached), sets the facts that open ferry stops, and sets out the festival dressing and monuments once as `Scenery` objects marked `civic`.
+
+A town happening (`TownEventInfo`) is chosen once per season window by a hash of the year and its id, with a variant by the same hash, one at a time with a two-day gap. Each stage is the first of its day whose needs hold, and its effects are a small verb language (`fact`, `unfact`, `rep`, `gold`, `give`, `ware`, `ring`, `mud`, `mend`, `tidy`, `beasts`, `say`). The decision is an ordinary occasion and festival scene (`tev_<id>`, needing `event:<id>:1`) whose outcome facts the later stages read. The facts an event sets are forgotten when it next begins. `Needs` of voices, plays and activities can ask `rep:<axis>:<n>`, `unlock:<id>`, `event:<id>`, `variant:<n>` and `after:<id>`, and the year-end scenes read the same counts.
+
+The newcomers (`Townsfolk`) are catalog packs assembled once: villager, wardrobe, taste, recruit, tasks, errand, companion, keepsake, chores, kindnesses, chats, plays, story, second act, voice lines, lore page, ties and banter. Their arrival is the condition list `ArrivalNeeds`, held as the building and standing named, not a fixed rule in the settlement. The neighbors' reactions to buildings, standing, happenings and newcomers are ordinary voice lines asking for `project:`, `rep:`, `event:`, `total:` and `villager:`; `DialogueAuditTests` guards length, tokens, repeats and conditions of all dialogue.
+

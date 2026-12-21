@@ -14,14 +14,14 @@ internal sealed partial class Catalog
             Hours = FolkHours(),
             Wares = FolkWares(),
             Appearances = FolkAppearances(),
-            Occasions = [.. FolkOccasions(), .. FestivalOccasions()],
+            Occasions = [.. FolkOccasions(), .. FestivalOccasions(), .. TownEventOccasions()],
             Places = FolkPlaces(),
             Kinds = FolkKinds(),
             Mentions = FolkMentions(),
         };
 
     private TieInfo Tie(string a, string b, TieKind kind, int strength)
-        => new() { A = a, B = b, Kind = kind, Strength = strength };
+        => string.CompareOrdinal(a, b) < 0 ? new() { A = a, B = b, Kind = kind, Strength = strength } : new() { A = b, B = a, Kind = kind, Strength = strength };
 
     private DayPhase[] Phases(string letters)
         => [.. letters.Select(letter => letter switch { 'm' => DayPhase.Morning, 'a' => DayPhase.Afternoon, _ => DayPhase.Evening })];

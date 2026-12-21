@@ -484,7 +484,7 @@ internal sealed class ScheduleTests(Node testScene) : TestClass(testScene)
     {
         ICatalog catalog = game.Services.Catalog;
         catalog.Activities.Select(activity => activity.Id).Distinct().Count().ShouldBe(catalog.Activities.Count);
-        string[] needs = ["project:", "building:", "area:", "villager:", "work:"];
+        string[] needs = ["project:", "building:", "area:", "villager:", "work:", "event:", "fact:"];
 
         foreach (ActivityInfo activity in catalog.Activities)
         {

@@ -84,6 +84,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
             (MenuPage.Shop, "marigold", "Seeds"),
             (MenuPage.Shop, "bram", "Tool upgrades"),
             (MenuPage.Board, "", "Courier"),
+            (MenuPage.Town, "", "Hospitality: None"),
             (MenuPage.Post, "pell", "A little something."),
             (MenuPage.Multiplayer, "", "A test status."),
         ];

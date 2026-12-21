@@ -18,7 +18,7 @@ internal sealed record CrewProjectInfo
     /// <summary>Gets how many days after it is done it can be begun again, or 0 for once only.</summary>
     public int Again { get; init; }
 
-    /// <summary>Gets what must have happened before it is offered: an obstacle cleared as "cleared:", a neighbor living here as "villager:", or a mine floor reached as "depth:"; empty for none.</summary>
+    /// <summary>Gets what must have happened before it is offered: an obstacle cleared as "cleared:", a neighbor living here as "villager:", a mine floor reached as "depth:", or a decision the town made as "fact:"; empty for none.</summary>
     public string Requires { get; init; } = "";
 
     /// <summary>Gets the steps, which may be done in any order.</summary>

@@ -328,6 +328,9 @@ internal sealed class Coop(IEating eating, ISocial social) : ICoop
                 }
 
                 break;
+            case { } effect when effect.StartsWith("fact:", StringComparison.Ordinal):
+                world.Totals["fact_" + effect[5..]] = 1;
+                break;
         }
     }
 }

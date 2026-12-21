@@ -30,6 +30,19 @@ internal sealed class GripTable
         int tier = item.LastIndexOf('_');
         string family = tier > 0 && int.TryParse(item[(tier + 1)..], out _) ? item[..tier] : item;
 
-        return grips.TryGetValue(family, out ToolGrip grip) ? grip : held;
+        if (grips.TryGetValue(family, out ToolGrip grip))
+        {
+            return grip;
+        }
+
+        return item.Split('_')[^1] switch
+        {
+            "spear" or "pike" or "lance" or "halberd" or "trident" => grips["spear"],
+            "staff" or "rod" or "wand" => new ToolGrip(4, 12, 45f),
+            "bow" or "longbow" or "crossbow" => grips["bow"],
+            "shield" or "buckler" => new ToolGrip(8, 9, 0f),
+            "cutlass" or "saber" or "brand" or "cleaver" or "axe" or "mace" or "maul" or "hammer" or "daggers" or "knives" or "fangs" or "fans" or "whip" or "lash" => grips["sword"],
+            _ => held,
+        };
     }
 }

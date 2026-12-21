@@ -72,7 +72,7 @@ internal interface IActions
 /// <inheritdoc />
 internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing fishing, ISettlement settlement, ISocial social,
     ISkills skills, IRanch ranch, IMachines machines, IOrchard orchard, IFestivals festivals, IQuarry quarry, IBombs bombs,
-    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist, IEasels easels, IHideAndSeek hideAndSeek, IInventions inventions, ISkyward skyward, ITidePools tidePools, IHappenings happenings, IIslands islands, IResidents residents) : IActions
+    IGiantCrops giants, IPets pets, ICritters critters, IArchery archery, IFamily family, IPages pages, IHoards hoards, IBottles bottles, IKeepsakes keepsakes, IDash dash, IVolcano volcano, IDisplays displays, IAlchemy alchemy, IHutch hutch, ILibrary library, IArena arena, IPastimes pastimes, IBirds birds, ISupper supper, IWeaving weaving, ILighthouse lighthouse, ILanternNight night, IBathhouse bathhouse, ISeating seating, IShoals shoals, IErrands errands, IEating eating, IPicnics picnics, IRecital recital, IRoasting roasting, ITabletop tabletop, IBoating boating, IWonders wonders, IFlorist florist, IEasels easels, IHideAndSeek hideAndSeek, IInventions inventions, ISkyward skyward, ITidePools tidePools, IHappenings happenings, IIslands islands, IResidents residents, ICivics civics) : IActions
 {
     private readonly int tugsToUproot = 3;
 
@@ -123,6 +123,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        if (context.Catalog.Cards.ContainsKey(item))
+        {
+            context.Read(player, item);
+            return;
+        }
+
         // The helmet is not swung: having it is what lets one dive.
         if (item == "diving_helmet")
         {
@@ -131,7 +137,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         // Two names have an underscore of their own; the rest add one only for a better make.
-        string tool = item.Split('_')[0] switch { "watering" => "watering_can", "war" => "war_hammer", "obsidian" => "obsidian_blade", string first => first };
+        WeaponInfo? armed = context.Catalog.WeaponOf(item);
+        string tool = armed is not null ? "sword" : item.Split('_')[0] switch { "watering" => "watering_can", "war" => "war_hammer", "obsidian" => "obsidian_blade", string first => first };
         int tier = item.Length > 2 && item[^2] == '_' && char.IsDigit(item[^1]) ? item[^1] - '0' : 0;
 
         if (info.Kind == ItemKind.Tool && tool == "rod")
@@ -152,9 +159,21 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (item == "bow")
+        if (context.Catalog.WeaponOf(item) is { Class: "bow" or "crossbow" } ranged)
         {
-            archery.Loose(context, player, target);
+            archery.Loose(context, player, target, ranged);
+            return;
+        }
+
+        if (context.Catalog.Coatings.FirstOrDefault(coating => coating.Item == item && !coating.IsBomb) is { } coat)
+        {
+            combat.Smear(context, player, coat);
+            return;
+        }
+
+        if (context.Catalog.Coatings.FirstOrDefault(coating => coating.Item == item && coating.IsBomb) is { } sphere)
+        {
+            bombs.Light(context, player, map, target, sphere.Item);
             return;
         }
 
@@ -266,7 +285,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         switch (info.Kind)
         {
             case ItemKind.Tool:
-                Swing(context, player, map, target, tool, tier);
+                Swing(context, player, map, target, tool, tier, armed);
                 break;
             case ItemKind.Seed:
                 Plant(context, player, map, target, item[..^6]);
@@ -327,6 +346,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             fallen.Activity = PlayerActivity.Idle;
             fallen.Health = player.Role == "guardian" ? fallen.MaxHealth * 3 / 4 : fallen.MaxHealth / 2;
             fallen.Invulnerable = player.Role == "guardian" ? 5 : 3;
+            combat.Revived(context, player, fallen);
             context.Toast(null, $"{player.Name} helped {fallen.Name} up.");
             context.Effect("heart", fallen.Map, fallen.X, fallen.Y - 1.4f);
             return;
@@ -536,8 +556,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Placed when found.Item == "bird_feeder":
                 birds.Tend(context, player, map, target, found);
                 break;
-            case ObjectKind.Placed when found.Item == "chest":
-                found.Contents ??= [.. Enumerable.Repeat<ItemStack?>(null, 36)];
+            case ObjectKind.Placed when found.Item.IsChest:
+                found.Contents ??= [.. Enumerable.Repeat<ItemStack?>(null, found.Item.ChestPlaces)];
                 context.Touch(map, target);
                 context.Effect("lid", map.Id, target.X, target.Y);
                 Open(context, player, SimEventKind.OpenChest, target);
@@ -555,7 +575,16 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Touch(map, target);
                 Open(context, player, SimEventKind.OpenChest, target);
                 break;
-            case ObjectKind.Placed when found.Item == "pedestal":
+            case ObjectKind.Placed when context.Catalog.Fixtures.Contains(found.Item):
+                context.Use(player, map, target, found);
+                break;
+            case ObjectKind.Placed when found.Item == "achievement_plaque":
+                context.Toast(player.Id, $"{context.State.World.Achievements.Count} of {context.Catalog.Achievements.Count} goals met, {context.State.World.Fish.Count} of {context.Catalog.Fish.Count} fish landed, {context.State.World.Collection.Count} finds in the museum.");
+                break;
+            case ObjectKind.Placed when found.Item == "crop_sign":
+                context.Sign(player, map, target);
+                break;
+            case ObjectKind.Placed when found.Item.IsPedestal:
                 if (found.Text is null && player.Held is null)
                 {
                     Restyle(context, map, target, found);
@@ -566,7 +595,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 }
 
                 break;
-            case ObjectKind.Placed when found.Item is "aquarium" or "terrarium":
+            case ObjectKind.Placed when found.Item.IsTank:
                 displays.Keep(context, player, map, target, found);
                 break;
             case ObjectKind.Placed when found.Item == "scarecrow":
@@ -656,12 +685,17 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Placed when machines.IsMachine(context, found.Item):
                 machines.Tend(context, player, map, target, found);
                 break;
-            case ObjectKind.Placed when found.Item is "workbench" or "furnace" or "campfire" or "stove" or "oven":
+            case ObjectKind.Placed when found.Item is "workbench" or "joiner_bench" or "furnace" or "campfire" or "stove" or "oven":
             case ObjectKind.Scenery when found.Item == "fireplace":
+                if (found.Item is "stove" or "oven" or "campfire")
+                {
+                    library.Seek(context, player, "cook_notes");
+                }
+
                 // Something to toast goes over a fire; otherwise the fire is where things are cooked.
                 if (found.Item is not ("campfire" or "fireplace") || !roasting.Start(context, player))
                 {
-                    context.Show(player, new SimEvent { Kind = SimEventKind.OpenCrafting, Player = player.Id, Map = player.Map, X = target.X, Y = target.Y, Text = found.Item == "fireplace" ? "campfire" : found.Item });
+                    context.Show(player, new SimEvent { Kind = SimEventKind.OpenCrafting, Player = player.Id, Map = player.Map, X = target.X, Y = target.Y, Text = found.Item == "fireplace" ? "campfire" : found.Item == "joiner_bench" ? "workbench" : found.Item });
                 }
 
                 break;
@@ -1095,6 +1129,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     {
         // The dive raft is boarded from the side, off either row of the pier.
         if (context.State.Maps[player.Map].BuildingAt(door) is not { } building || (door.Y < building.Y + building.Height - 1 && building.Id != "dive_raft"))
+        {
+            return;
+        }
+
+        if (civics.Visit(context, player, building))
         {
             return;
         }
@@ -1644,6 +1683,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         int money = kings ? context.Random.Next(600, 1000) : context.Random.Next(100, 400);
         context.State.World.Money += money;
         context.Give(player, item, 2);
+        context.Fold(player, kings ? 40 : 12);
 
         if (item == "pearl")
         {
@@ -1656,7 +1696,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     }
 
     // The spear reaches far in a line; the hammer hits everything around, slowly and at a cost.
-    private void Fight(ISimContext context, PlayerState player, string weapon, int tier)
+    private void Fight(ISimContext context, PlayerState player, string weapon, int tier, WeaponInfo? armed = null)
     {
         int might = player.ActiveBrew(context.State.Minutes) == BrewKind.Ogre ? 12 : player.Might();
         int ring = (player.Ring == "ruby_ring" ? 5 : 0) + context.Bonus(player, GearEffect.Might);
@@ -1673,6 +1713,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        if (armed is not null)
+        {
+            combat.Wield(context, player, armed);
+            return;
+        }
+
         (int power, float reach, float spread) = weapon switch
         {
             "spear" => (14 + skill, 2.9f, 0.85f),
@@ -1685,10 +1731,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         combat.Strike(context, player, player.Blow(player.Enchanted("keen") ? power * 6 / 5 : power), reach, spread);
     }
 
-    private void Swing(ISimContext context, PlayerState player, MapState map, Cell target, string tool, int tier)
+    private void Swing(ISimContext context, PlayerState player, MapState map, Cell target, string tool, int tier, WeaponInfo? armed = null)
     {
         SkillKind trade = tool switch { "axe" => SkillKind.Foraging, "pickaxe" => SkillKind.Mining, _ => SkillKind.Farming };
-        int cost = tool is "sword" or "spear" or "khopesh" or "obsidian_blade" or "gladius" or "net" ? 0 : tool == "war_hammer" ? 4 : Math.Max(1, (tool == "watering_can" ? 2 : 3) - tier - (player.Level(trade) >= 5 ? 1 : 0));
+        int cost = armed is not null ? armed.Cost ?? context.Catalog.ClassOf(armed).Cost : tool is "sword" or "spear" or "khopesh" or "obsidian_blade" or "gladius" or "net" ? 0 : tool == "war_hammer" ? 4 : Math.Max(1, (tool == "watering_can" ? 2 : 3) - tier - (player.Level(trade) >= 5 ? 1 : 0));
 
         // The glow of a long soak takes a little of the weight out of every swing.
         if (cost > 1 && player.Mellow(context.State.Minutes))
@@ -1723,7 +1769,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (tool is "sword" or "spear" or "war_hammer" or "khopesh" or "obsidian_blade" or "gladius")
         {
-            Fight(context, player, tool, tier);
+            Fight(context, player, tool, tier, armed);
             context.Sound("swing", map.Id, player.X, player.Y);
         }
 
@@ -2276,7 +2322,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (found is { Item: "pedestal", Text: not null })
+        if (context.Catalog.Fixtures.Contains(found.Item))
+        {
+            context.Toast(player.Id, "It is part of the house.");
+            return;
+        }
+
+        if (found.Item.IsPedestal && found.Text is not null)
         {
             context.Toast(player.Id, "Take what is on show first.");
             return;

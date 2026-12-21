@@ -14,6 +14,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly ShadowLayer shadows = new(art) { Name = "Shadows" };
     private readonly ShadowLayer hinterShadows = new(art) { Name = "HinterShadows" };
     private readonly FarLayer far = new(art, catalog) { Name = "Far", ZIndex = 1 };
+    private readonly FightLayer fight = new(art, catalog) { Name = "Fight", ZIndex = 6 };
     private readonly Dictionary<string, Sprite2D> crosses = [];
     private readonly Sprite2D cursor = new() { Centered = false, ZIndex = 1 };
     private readonly Sprite2D flag = new() { Centered = false, Offset = new Vector2(-7, -22), ZIndex = 1, Visible = false };
@@ -28,7 +29,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private int hinterlandRevision = -1;
     private bool hinterlandStale = true;
     // The machines with pictures of themselves at work.
-    private readonly HashSet<string> workshops = ["keg", "preserves_jar", "cheese_press", "mayo_maker", "loom", "seed_maker", "kiln", "sawmill", "fish_smoker", "oil_press", "mill", "cask", "recycling_machine", "potters_wheel", "dye_vat", "steam_cooker", "worm_bin", "compost_bin", "bee_house", "flower_press", "aether_condenser", "salvage_sorter", "drying_rack", "fish_pond", "gem_nursery", "tapper", "mushroom_log", "crab_pot", "bird_house"];
+    private readonly HashSet<string> workshops = ["keg", "preserves_jar", "cheese_press", "mayo_maker", "loom", "seed_maker", "kiln", "sawmill", "fish_smoker", "oil_press", "mill", "cask", "recycling_machine", "potters_wheel", "dye_vat", "steam_cooker", "worm_bin", "compost_bin", "bee_house", "flower_press", "aether_condenser", "salvage_sorter", "drying_rack", "fish_pond", "gem_nursery", "tapper", "mushroom_log", "crab_pot", "bird_house", "smokehouse", "spice_rack", "eel_trap", "creel_pot", "trawl_net", "water_mill", "smoke_shed", "apiary", "orchard_shed"];
     private readonly Dictionary<string, int> looks = [];
     private readonly Dictionary<int, Sprite2D> floating = [];
     private readonly HashSet<int> tufts = [];
@@ -77,7 +78,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<int, bool> leftward = [];
     private readonly HashSet<string> drawnLeftward = ["moray", "shark", "salamander"];
     private readonly HashSet<string> drawnRightward = ["boar", "wyrm", "ram", "toad", "mosquito", "scorpion", "serpent", "frost_wolf", "pit_hound", "tuskhog", "brass_sentry", "weathercock", "hoarfang", "caldera_drake", "stag_beetle", "cliff_lynx", "dune_jackal", "lantern_eel", "steam_newt", "icicle_stag"];
-    private readonly HashSet<string> airborne = ["bat", "wisp", "ghost", "shade", "spirit", "urn_spirit", "hawk", "mosquito", "cinder_bat", "vapor_wisp", "petrel", "gustling", "jellyfish", "boiler_sprite"];
+    private readonly HashSet<string> airborne = ["bat", "wisp", "ghost", "shade", "spirit", "urn_spirit", "thunder_roc", "hawk", "mosquito", "cinder_bat", "vapor_wisp", "petrel", "gustling", "jellyfish", "boiler_sprite"];
     private readonly List<(Vector2 At, float When)> defeats = [];
     private readonly List<(Vector2 At, float When, Rect2 Region, Vector2 Offset, bool Flip)> departed = [];
     private readonly Dictionary<int, Sprite2D> drops = [];
@@ -226,6 +227,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         AddChild(water);
         AddChild(lava);
         AddChild(far);
+        AddChild(fight);
         AddChild(shadows);
         AddChild(hinterShadows);
         AddChild(marks);
@@ -271,6 +273,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         if (name.StartsWith("firework_", StringComparison.Ordinal))
         {
             Rocket(name["firework_".Length..], x, y, delay / 10f);
+            return;
+        }
+
+        if (Fought(name, x, y, delay))
+        {
             return;
         }
 
@@ -436,6 +443,82 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 },
             });
         }
+    }
+
+    // The marks of a fight: a swing along the way it goes, a status taking hold, ground breaking and a blow turned aside.
+    private bool Fought(string name, float x, float y, int told)
+    {
+        Vector2 at = new(x * 16, y * 16);
+
+        if (name.StartsWith("swing_", StringComparison.Ordinal) || name.StartsWith("special_", StringComparison.Ordinal))
+        {
+            bool special = name.StartsWith("special_", StringComparison.Ordinal);
+            string sprite = "fx_swing_" + name[(name.IndexOf('_') + 1)..];
+
+            if (!art.Has(sprite))
+            {
+                sprite = "fx_slash";
+            }
+
+            Direction way = (Direction)(told % 4);
+            Vector2 ahead = way switch { Direction.Left => new Vector2(-1, 0), Direction.Right => new Vector2(1, 0), Direction.Up => new Vector2(0, -1), _ => new Vector2(0, 1) };
+            sorted.AddChild(new Effect
+            {
+                Texture = art.Get(sprite),
+                Frames = Burst(sprite),
+                Position = at + (ahead * (special ? 14 : 12)) + new Vector2(0, 2),
+                Rotation = way switch { Direction.Left => MathF.PI, Direction.Up => -MathF.PI / 2, Direction.Down => MathF.PI / 2, _ => 0 },
+                Life = special ? 0.45f : 0.22f,
+                ZIndex = 5,
+                Scale = special ? new Vector2(1.8f, 1.8f) : Vector2.One,
+                Modulate = special ? new Color(1.3f, 1.15f, 0.7f) : Colors.White,
+            });
+            return true;
+        }
+
+        if (name.StartsWith("status_", StringComparison.Ordinal))
+        {
+            string icon = "ui_status_" + name["status_".Length..];
+
+            if (art.Has(icon))
+            {
+                sorted.AddChild(new Effect { Texture = art.Get(icon), Position = at, Drift = new Vector2(0, -12), Life = 0.9f, Linger = 0.5f, ZIndex = 12 });
+            }
+
+            return true;
+        }
+
+        if (name.StartsWith("zone_", StringComparison.Ordinal))
+        {
+            string decal = "fx_" + name;
+
+            for (int each = 0; each < 5; each++)
+            {
+                sorted.AddChild(new Effect { Texture = art.Get(art.Has(decal) ? decal : "fx_sand"), Position = at + new Vector2((each - 2) * 7, each % 2 * 5), Drift = new Vector2((each - 2) * 6, -22), Life = 0.5f, ZIndex = 5 });
+            }
+
+            return true;
+        }
+
+        (string sprite, float scale, Color tint)? burst = name switch
+        {
+            "roll" => ("fx_sand", 1, Colors.White),
+            "dodge" => ("fx_spark", 1, new Color(0.8f, 1.2f, 1.3f)),
+            "parry" => ("fx_hit", 2, new Color(1.4f, 1.2f, 0.6f)),
+            "block" => ("fx_hit", 1.4f, new Color(0.7f, 0.9f, 1.4f)),
+            "combo" => ("fx_star", 1, new Color(1.3f, 1.2f, 0.7f)),
+            "phase" => ("fx_blast", 3, new Color(1.2f, 0.9f, 1.4f)),
+            "enrage" => ("fx_blast", 3.4f, new Color(1.5f, 0.6f, 0.5f)),
+            _ => null,
+        };
+
+        if (burst is { } shown)
+        {
+            sorted.AddChild(new Effect { Texture = art.Get(shown.sprite), Frames = Burst(shown.sprite), Position = at, Life = 0.35f, ZIndex = 6, Scale = new Vector2(shown.scale, shown.scale), Modulate = shown.tint });
+            return true;
+        }
+
+        return false;
     }
 
     // The host says where a skipped stone first touches, how often it does and which way it goes.
@@ -774,6 +857,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawBirds(state);
         DrawArrows(state);
         DrawShots(state);
+        fight.Show(state, shownMap, playerId, clock);
         DrawExtras(state, map);
         DrawMarks(state);
         DrawCourse(self);
@@ -1524,11 +1608,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 // Another look of a lamp shines as the lamp does.
                 string lit = name.Split("_look")[0];
 
-                if (lit is "torch" or "tiki_torch" or "coral_lamp" or "wisp_lantern" or "firefly_jar" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "sea_glass_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "tavern_table" or "fumarole" or "item_star_shard" or "aether_brazier" or "gear_lamp" or "aether_lamp")
+                if (lit.IsHomeLight || lit is "torch" or "tiki_torch" or "coral_lamp" or "wisp_lantern" or "firefly_jar" or "campfire" or "fireplace" or "supper_candelabra" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "waystone" or "jack_o_lantern" or "brazier" or "star_lamp" or "ice_lantern" or "stone_lantern" or "harbor_lamp" or "string_lights" or "lantern_line" or "star_lantern" or "jelly_lamp" or "sea_glass_lamp" or "jelly_lantern" or "prism_lamp" or "lava_lamp" or "tavern_table" or "fumarole" or "item_star_shard" or "aether_brazier" or "gear_lamp" or "aether_lamp")
                 {
                     // A fallen shard only glimmers.
-                    bool fire = lit is "campfire" or "fireplace" or "torch" or "tiki_torch" or "brazier";
-                    bool warm = fire || lit is "coral_lamp" or "firefly_jar" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "stone_lantern" or "harbor_lamp" or "supper_candelabra" or "string_lights" or "lantern_line" or "jack_o_lantern" or "tavern_table" or "gear_lamp";
+                    bool fire = lit is "campfire" or "fireplace" or "torch" or "tiki_torch" or "brazier" or "forge_brazier";
+                    bool warm = fire || lit.IsHomeLight || lit is "coral_lamp" or "firefly_jar" or "lantern_post" or "lamp_post" or "floor_lamp" or "brass_lamp" or "stone_lantern" or "harbor_lamp" or "supper_candelabra" or "string_lights" or "lantern_line" or "jack_o_lantern" or "tavern_table" or "gear_lamp";
                     // What burns aether shines blue.
                     bool aether = lit is "aether_brazier" or "aether_lamp" or "wisp_lantern";
                     PointLight2D lamp = new() { Texture = glow, TextureScale = lit == "item_star_shard" ? 0.35f : lit == "tavern_table" ? 0.6f : lit == "campfire" ? 1.3f : 1, Color = aether ? new Color(0.62f, 0.86f, 1) : fire ? new Color(1, 0.72f, 0.4f) : Shaded(name) ?? (warm ? new Color(1, 0.88f, 0.6f) : lit == "lava_lamp" ? Waxen(name) : Colors.White), Position = new Vector2(0, -10), Energy = 0 };
@@ -2969,6 +3053,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Held = sweeping || (!player.Moving && player.Act == PlayerAct.Painting) ? null
                     : !player.Moving && player.Act == PlayerAct.Roasting && player.ActItem is { } raw ? "skewer_" + (player.ActSeconds > 1.8f ? raw : catalog.Roasts.GetValueOrDefault(raw, raw))
                     : !player.Moving && player.Act is not (PlayerAct.None or PlayerAct.Gathering) && player.ActItem is { } used ? used : player.Held,
+            Style = catalog.WeaponOf(player.Held) is { } armed ? catalog.ClassOf(armed).Animation : null,
             Moving = player.Moving,
             Sprinting = player.Sprinting,
             Runs = true,
@@ -3642,10 +3727,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         HashSet<string> shown = [];
 
-        foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == shownMap && villager.Mood is "hungry" or "unhappy" or "delighted" or "playful"))
+        foreach (VillagerState villager in state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == shownMap && (villager.Mood is "hungry" or "unhappy" or "delighted" or "playful" || state.World.Total("sick_" + villager.Id) > 0)))
         {
             shown.Add(villager.Id);
-            string sprite = "mood_" + villager.Mood;
+            string sprite = state.World.Total("sick_" + villager.Id) > 0 ? "mood_sick" : "mood_" + villager.Mood;
 
             if (!moods.TryGetValue(villager.Id, out Sprite2D? node))
             {
@@ -3864,14 +3949,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         foreach ((int index, MapObject found) in kept)
         {
-            if (found is not { Kind: ObjectKind.Placed, Item: "aquarium" or "terrarium", Contents: { } contents } || !objects.TryGetValue(index, out (string Sprite, Sprite2D Node) tank))
+            if (found is not { Kind: ObjectKind.Placed, Contents: { } contents } || !found.Item.IsTank || !objects.TryGetValue(index, out (string Sprite, Sprite2D Node) tank))
             {
                 continue;
             }
 
             seen.Add(index);
             string kept = string.Join(',', contents.Select(slot => slot?.Item));
-            bool water = found.Item == "aquarium";
+            bool water = found.Item.HoldsWater;
 
             if (!tanks.TryGetValue(index, out (string Kept, ulong Tank, List<Sprite2D> Living) shown) || shown.Kept != kept || shown.Tank != tank.Node.GetInstanceId())
             {
@@ -3887,7 +3972,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
                     // An insect's picture holds two frames side by side, and only one is shown at a time.
                     Sprite2D living = water
-                        ? new Sprite2D { Texture = art.Get("tank_" + slot.Item) }
+                        ? new Sprite2D { Texture = art.Get(slot.Item.IsTankDecor ? slot.Item : "tank_" + slot.Item) }
                         : new Sprite2D { Texture = art.Sheet, RegionEnabled = true };
                     living.SetMeta("kind", slot.Item);
                     tank.Node.AddChild(living);
@@ -3903,9 +3988,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 // Every one keeps its own pace, and no two tanks move together.
                 float time = (clock * (0.9f + (number * 0.23f))) + (number * 2.1f) + (index % 7);
 
+                if (water && living.GetMeta("kind").AsString().IsTankDecor)
+                {
+                    living.Position = new Vector2(0, -8);
+                    continue;
+                }
+
                 if (water)
                 {
-                    living.Position = new Vector2(MathF.Round(MathF.Sin(time) * (2 + (number % 2))), -13.5f + (number * 3) + MathF.Round(MathF.Sin(time * 2.3f) * 0.6f));
+                    living.Position = new Vector2(MathF.Round(MathF.Sin(time) * (2 + (number % 2))), -13.5f + ((number % 4) * 3) + MathF.Round(MathF.Sin(time * 2.3f) * 0.6f));
                     living.FlipH = MathF.Cos(time) < 0;
                     continue;
                 }
@@ -4367,7 +4458,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             if (!arrows.TryGetValue(arrow.Id, out Sprite2D? node))
             {
-                arrows[arrow.Id] = node = new Sprite2D { Texture = art.Get("fx_arrow"), ZIndex = 2, Rotation = MathF.Atan2(arrow.DriftY, arrow.DriftX) };
+                arrows[arrow.Id] = node = new Sprite2D { Texture = art.Get(arrow.Kind != "arrow" && art.Has("fx_" + arrow.Kind) ? "fx_" + arrow.Kind : "fx_arrow"), ZIndex = 2, Rotation = MathF.Atan2(arrow.DriftY, arrow.DriftX) };
                 sorted.AddChild(node);
             }
 

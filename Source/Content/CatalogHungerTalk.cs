@@ -224,5 +224,5 @@ internal sealed partial class Catalog
         """;
 
     private List<HungerLine> HungerTalk()
-        => [.. hungerTalk.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(row => row.Split('|')).Select(parts => new HungerLine(parts[0], parts[1], parts[2]))];
+        => [.. (hungerTalk + "\n" + hungerTownTalk).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(row => row.Split('|')).Select(parts => new HungerLine(parts[0], parts[1], parts[2]))];
 }

@@ -507,6 +507,7 @@ internal sealed class DelveContentTests(Node testScene) : TestClass(testScene)
         lore.ExceptWith(catalog.Puzzles.Select(found => "puzzle_" + found.Id));
         lore.ExceptWith(catalog.Challenges.Select(found => "chal_" + found.Id));
         lore.ExceptWith(catalog.Fish.Where(fish => fish.Legendary).Select(fish => "legend_" + fish.Id));
+        lore.RemoveWhere(id => id.StartsWith("shelf_", StringComparison.Ordinal));
         lore.ShouldBeEmpty("every page can be found");
 
         HashSet<string> carved = [.. catalog.Inscriptions.Select(inscription => inscription.Id)];

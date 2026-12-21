@@ -119,6 +119,24 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.State!.MapOf("settlement")!.Tiles[client.State!.MapOf("settlement")!.Index(plot)].ShouldBe((byte)Ground.Water);
     }
 
+    /// <summary>A joined player sees another's statuses, charge and guard, and the boss ground that is marked on their map.</summary>
+    [Test]
+    public void AJoinedPlayerSeesStatusesAndBossGround()
+    {
+        PlayerState ada = host.State.Players["ada"];
+        ada.Ailments["burn"] = new AilmentState { Seconds = 6, Power = 2 };
+        game.Hold(ada, "buckler");
+        ada.Guarding = true;
+        ada.GuardLeft = 10;
+        host.State.Zones.Add(new ZoneState { Id = 77, Map = ada.Map, X = ada.X, Y = ada.Y, Radius = 2, Delay = 5, Life = 4, Power = 5, Kind = "bog" });
+        Pump();
+
+        client.State!.Players["ada"].Ailments.ShouldContainKey("burn");
+        client.State.Players["ada"].Ailments["burn"].Power.ShouldBe(2);
+        client.State.Players["ada"].Guarding.ShouldBeTrue();
+        client.State.Zones.ShouldContain(zone => zone.Id == 77 && zone.Kind == "bog");
+    }
+
     /// <summary>The creatures and drops of a map a player does not hold are not sent to them either.</summary>
     [Test]
     public void ThingsOnFarMapsAreNotSent()

@@ -9,6 +9,17 @@ internal interface ICompanions
     /// <param name="villager">The villager.</param>
     void Ask(ISimContext context, PlayerState player, string villager);
 
+    /// <summary>Gives the companion who is out with a farmer an order: 0 follow and fight, 1 attack at range, 2 hold fire, 3 stay.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The farmer.</param>
+    /// <param name="order">The order.</param>
+    void Order(ISimContext context, PlayerState player, int order);
+
+    /// <summary>Tells whether a companion is out with a fallen farmer and can still help them up, so that being alone does not end the fall at once.</summary>
+    /// <param name="context">The game.</param>
+    /// <returns>Whether help may come.</returns>
+    bool Waiting(ISimContext context);
+
     /// <summary>Sends every companion home as the day ends.</summary>
     /// <param name="context">The game.</param>
     void Dismiss(ISimContext context);
@@ -77,6 +88,25 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
     }
 
     /// <inheritdoc />
+    public void Order(ISimContext context, PlayerState player, int order)
+    {
+        if (order is < 0 or > 3)
+        {
+            return;
+        }
+
+        foreach (VillagerState friend in context.State.Villagers.Values.Where(other => other.Following == player.Id))
+        {
+            friend.Order = order;
+            context.Sound("talk", friend.Map, friend.X, friend.Y);
+        }
+    }
+
+    /// <inheritdoc />
+    public bool Waiting(ISimContext context)
+        => context.State.Villagers.Values.Any(friend => friend.Helped < 2 && friend.Following is { } id && context.Active.Any(player => player.Id == id && player.Map == friend.Map && player.Activity == PlayerActivity.Downed));
+
+    /// <inheritdoc />
     public void Dismiss(ISimContext context)
     {
         foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Following is not null).ToList())
@@ -139,7 +169,13 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 continue;
             }
 
-            Keep(context, villager, leader, seconds);
+            Mend(context, villager, seconds);
+
+            if (villager.Order != 3)
+            {
+                Keep(context, villager, leader, seconds);
+            }
+
             Remark(context, villager, leader, seconds);
             villager.Chore -= seconds;
 
@@ -148,6 +184,39 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 villager.Chore = Work(context, villager, leader, info.Knack);
             }
         }
+    }
+
+    // A friend who sees a farmer lying hurt goes to them and helps them up, a couple of times a day, once they have been down a moment.
+    private void Mend(ISimContext context, VillagerState villager, float seconds)
+    {
+        if (villager.Helped >= 2 || context.Active.FirstOrDefault(player => player.Map == villager.Map && player.Activity == PlayerActivity.Downed && player.ActivitySeconds <= 19 && MathF.Abs(player.X - villager.X) < 6 && MathF.Abs(player.Y - villager.Y) < 6) is not { } fallen)
+        {
+            return;
+        }
+
+        float dx = fallen.X - villager.X;
+        float dy = fallen.Y - villager.Y;
+        float length = MathF.Sqrt((dx * dx) + (dy * dy));
+
+        if (length > 1.2f)
+        {
+            if (context.State.Maps.TryGetValue(villager.Map, out MapState? map))
+            {
+                float step = MathF.Min(length, pace * 1.3f * seconds);
+                (villager.X, villager.Y) = movement.Move(map, villager.X, villager.Y, dx / length * step, dy / length * step);
+                villager.Moving = true;
+            }
+
+            return;
+        }
+
+        villager.Helped++;
+        fallen.Activity = PlayerActivity.Idle;
+        fallen.Health = fallen.MaxHealth / 3;
+        fallen.Invulnerable = 3;
+        combat.Revived(context, null, fallen);
+        context.Toast(null, $"{context.Catalog.Villager(villager.Id)!.Name} helped {fallen.Name} up.");
+        context.Effect("heart", fallen.Map, fallen.X, fallen.Y - 1.4f);
     }
 
     // A friend out with a farmer now and then remarks on the road, the place or the danger, in their own words.
@@ -234,8 +303,16 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
         switch (knack)
         {
             case CompanionKnack.Guard:
+                string weaponClass = context.Catalog.CompanionClasses.GetValueOrDefault(villager.Id, "sword");
+                float range = villager.Order == 1 || weaponClass is "crossbow" or "staff" ? 5.5f : weaponClass is "spear" or "whip" ? 4.5f : 3.5f;
+
+                if (villager.Order == 2)
+                {
+                    return 0.5f;
+                }
+
                 EnemyState? foe = context.State.Enemies
-                    .Where(enemy => enemy.Map == leader.Map && !enemy.Disguised && MathF.Abs(enemy.X - leader.X) < 3.5f && MathF.Abs(enemy.Y - leader.Y) < 3.5f && !combat.Shielded(context, leader, enemy))
+                    .Where(enemy => enemy.Map == leader.Map && !enemy.Disguised && MathF.Abs(enemy.X - (villager.Order == 3 ? villager.X : leader.X)) < range && MathF.Abs(enemy.Y - (villager.Order == 3 ? villager.Y : leader.Y)) < range && !combat.Shielded(context, leader, enemy))
                     .OrderBy(enemy => MathF.Abs(enemy.X - villager.X) + MathF.Abs(enemy.Y - villager.Y))
                     .FirstOrDefault();
 
@@ -245,8 +322,8 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 }
 
                 context.Effect("chip", map.Id, foe.X, foe.Y - 0.5f);
-                combat.Wound(context, leader, foe, 8 + (leader.Relationships.GetValueOrDefault(villager.Id)?.Hearts ?? 0) + (leader.Level(SkillKind.Combat) / 2));
-                return 1.4f;
+                combat.Aid(context, leader, villager, foe, weaponClass, leader.Relationships.GetValueOrDefault(villager.Id)?.Hearts ?? 0);
+                return (weaponClass is "hammer" ? 2.2f : weaponClass is "dagger" ? 1f : 1.4f) * (villager.Order == 1 ? 0.8f : 1f);
             case CompanionKnack.Lull:
                 // The great ones do not nod off to a hummed tune.
                 EnemyState? restless = context.State.Enemies
@@ -366,6 +443,8 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
     {
         string? id = villager.Following;
         villager.Following = null;
+        villager.Order = 0;
+        villager.Helped = dayEnds ? 0 : villager.Helped;
         villager.Moving = false;
         villager.Path = [];
         villager.Goal = default;

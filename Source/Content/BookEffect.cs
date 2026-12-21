@@ -59,4 +59,7 @@ internal enum BookEffect
 
     /// <summary>A harvested crop now and then leaves a seed to replant, one time in the amount.</summary>
     Seeds,
+
+    /// <summary>Teaches the settlement the recipes it names when it is found.</summary>
+    Recipes,
 }

@@ -223,7 +223,7 @@ internal sealed class CalendarDepthTests(Node testScene) : TestClass(testScene)
         int sail = missions.ToList().FindIndex(mission => mission.Counter == "islands");
         sail.ShouldBeGreaterThan(missions.ToList().FindIndex(mission => mission.Counter == "upgrades" && mission.Target == 5));
         missions.Select(mission => mission.Counter).Skip(sail).Take(6).ShouldBe(["islands", "outposts", "bosses", "ship_level", "bounties", "companions"]);
-        missions.Select(mission => mission.Counter).Skip(sail + 6).SkipLast(1).ShouldBe(["meal_warmth", "entered_heat", "ward_bosses", "morning_kinds", "talk_group", "dusk_kinds", "late_beds", "gleaned_kinds", "troubles_turned", "baits_used", "secrets", "visitor_gifts", "duos", "sets"]);
+        missions.Select(mission => mission.Counter).Skip(sail + 6).SkipLast(1).ShouldBe(["meal_warmth", "entered_heat", "ward_bosses", "morning_kinds", "talk_group", "dusk_kinds", "late_beds", "gleaned_kinds", "troubles_turned", "baits_used", "secrets", "visitor_gifts", "duos", "sets", "built_town_hall", "built_town_library", "built_harbour", "built_watchtower", "tev_weathered"]);
 
         game.World.Mission = sail;
         game.Services.Settlement.Advance(game.Context);

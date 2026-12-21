@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>One player's character, which is kept with the save also while they are away.</summary>
-internal sealed class PlayerState : IPlaced
+internal sealed partial class PlayerState : IPlaced
 {
     private Attires? attires;
     private Appearance? shown;
@@ -274,6 +274,9 @@ internal sealed class PlayerState : IPlaced
 
     /// <summary>Gets or sets the tackle on the line.</summary>
     public string? Tackle { get; set; }
+
+    /// <summary>Gets or sets how many more bites the bait on the hook lasts.</summary>
+    public int BaitLeft { get; set; }
 
     /// <summary>Gets or sets the boots worn.</summary>
     public string? Boots { get; set; }
@@ -608,7 +611,7 @@ internal sealed class PlayerState : IPlaced
     /// <param name="minutes">The minute of the day.</param>
     /// <returns>Tiles a second.</returns>
     public float Speed(float minutes)
-        => MathF.Max(1f, Pace(minutes) - (Mounted || Afloat ? 0 : Hunger.Drag * (Perks.Contains("leanwalker") ? 0.5f : 1f)));
+        => Stunned > 0 ? 0 : MathF.Max(1f, Pace(minutes) - (Mounted || Afloat ? 0 : Hunger.Drag * (Perks.Contains("leanwalker") ? 0.5f : 1f))) * Chill * (Guarding ? 0.5f : Charge > 0 ? 0.7f : 1f);
 
     /// <summary>Gets how fast a meal's speed makes them go.</summary>
     /// <returns>Tiles a second more, up a quarter of that for each strength past the first.</returns>

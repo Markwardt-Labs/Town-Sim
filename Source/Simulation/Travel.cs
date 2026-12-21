@@ -114,7 +114,7 @@ internal sealed class Travel(IActions actions, ICombat combat) : ITravel
             return;
         }
 
-        int fare = skiff ? 0 : state.FareTo(to) * riders.Count;
+        int fare = skiff ? 0 : state.FareTo(to, context.Catalog.FareOff(state.World)) * riders.Count;
 
         if (state.World.Money < fare)
         {

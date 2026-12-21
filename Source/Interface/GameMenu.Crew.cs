@@ -140,7 +140,7 @@ internal sealed partial class GameMenu
         {
             string? barred = state.Barred(to);
             bool skiff = here.Back == to.Id;
-            string cost = skiff ? "Free." : $"{state.FareTo(to)}g{(to.Tokens > 0 ? $", {to.Tokens} {services.Catalog.Items[to.Token ?? ""].Name.ToLowerInvariant()}" : "")}.";
+            string cost = skiff ? "Free." : $"{state.FareTo(to, services.Catalog.FareOff(state.World))}g{(to.Tokens > 0 ? $", {to.Tokens} {services.Catalog.Items[to.Token ?? ""].Name.ToLowerInvariant()}" : "")}.";
 
             if (barred == "Not open yet.")
             {

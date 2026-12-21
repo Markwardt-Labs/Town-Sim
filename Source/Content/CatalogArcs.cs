@@ -11,7 +11,7 @@ internal sealed partial class Catalog
     private List<ArcStory> AllStories()
         =>
         [
-            .. ValleyStories(), .. TownStories(), .. WorkerStories(), .. CornerStories(), .. IslandStories(), .. FarStories(),
+            .. ValleyStories(), .. TownStories(), .. WorkerStories(), .. CornerStories(), .. IslandStories(), .. FarStories(), .. TownsfolkStories(),
         ];
 
     private List<ArcInfo> BuildArcs()

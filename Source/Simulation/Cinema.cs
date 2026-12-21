@@ -546,6 +546,12 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
             case "fact":
                 world.Totals["fact_" + parts[1]] = 1;
                 break;
+            case "rep":
+                world.Count("rep_" + parts[1], int.Parse(parts[2], System.Globalization.CultureInfo.InvariantCulture));
+                break;
+            case "gold":
+                world.Money += int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture);
+                break;
             case "stock" when world.Stocked.Add($"{arc.Villager}:{parts[1]}"):
                 context.Events.Add(new SimEvent { Kind = SimEventKind.Learned, Player = player.Id, Text = "Ware Stocked" });
                 break;

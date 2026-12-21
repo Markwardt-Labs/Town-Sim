@@ -23,6 +23,16 @@ internal sealed partial class GameMenu
             }
         }
 
+        if (self.Bests.Count > 0)
+        {
+            Note(page, "Arena bests", 8, services.Ui.Heading);
+
+            foreach (ArenaFormat format in catalog.ArenaFormats.Where(format => self.Bests.ContainsKey(format.Id)))
+            {
+                Note(page, $"- {format.Name}: wave {self.Bests[format.Id]}{(format.Waves > 0 ? $" of {format.Waves}" : "")}", 7);
+            }
+        }
+
         if (world.Total("crop_kinds") + world.Total("fish_kinds") + world.Total("dishes") > 0)
         {
             Note(page, "Almanac", 8, services.Ui.Heading);
@@ -32,6 +42,32 @@ internal sealed partial class GameMenu
 
             List<FishInfo> chain = [.. catalog.Fish.Where(fish => fish.Legendary)];
             Note(page, $"- Legendary fish: {chain.Count(fish => world.Fish.Contains(fish.Id))}/{chain.Count}", 7);
+        }
+
+        if (world.Fish.Count > 0)
+        {
+            Note(page, "Fishing journal", 8, services.Ui.Heading);
+
+            foreach (FishInfo fish in catalog.Fish.Where(known => world.Fish.Contains(known.Id)))
+            {
+                string mark = world.Records.TryGetValue(fish.Id, out FishRecord? record) ? $"best {record.Length} cm, {record.Angler}; " : "";
+                Note(page, $"- {catalog.Items[fish.Id].Name}: {mark}{world.Total("caught_" + fish.Id)} landed; {fish.Behavior.Word}", 7);
+            }
+        }
+
+        List<RecipeInfo> found = [.. catalog.Recipes.Where(recipe => recipe.Found)];
+
+        if (found.Any(recipe => world.Taught.Contains(recipe.Output)))
+        {
+            Note(page, "Recipes found", 8, services.Ui.Heading);
+            Note(page, $"- {found.Count(recipe => world.Taught.Contains(recipe.Output))}/{found.Count} found", 7);
+
+            foreach (RecipeInfo recipe in found)
+            {
+                string card = catalog.Cards.FirstOrDefault(pair => pair.Value == recipe.Output).Key ?? "";
+                string hint = catalog.CardHints.GetValueOrDefault(card, "In a cookbook.");
+                Note(page, world.Taught.Contains(recipe.Output) ? $"- {catalog.Items[recipe.Output].Name}" : $"- ?: {hint}", 7);
+            }
         }
 
         IEnumerable<IGrouping<string, RecipeInfo>> shelves = catalog.Recipes
@@ -88,6 +124,10 @@ internal sealed partial class GameMenu
             GearEffect.FoodPrice => "Meal prices",
             GearEffect.ArtisanPrice => "Artisan prices",
             GearEffect.ArtisanLuck => "Artisan luck",
+            GearEffect.Comfort => "Comfort",
+            GearEffect.Studious => "Study",
+            GearEffect.CatchBar => "Catch bar",
+            GearEffect.BaitSave => "Bait saved",
             _ => effect.ToString(),
         };
 }

@@ -35,6 +35,9 @@ internal sealed record FishInfo
 
     /// <summary>Gets the fish that must have been landed once before this one will bite, or null for one that needs none.</summary>
     public string? After { get; init; }
+
+    /// <summary>Gets how it fights in the reeling contest.</summary>
+    public FishBehavior Behavior { get; init; } = FishBehavior.Steady;
 }
 
 /// <summary>What a fish asks of the hour, the weather and the line.</summary>

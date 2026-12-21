@@ -446,6 +446,15 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
 
                 actions.Use(context, actor, command.Cell);
                 break;
+            case CommandKind.Order:
+                companions.Order(context, actor, command.Number);
+                break;
+            case CommandKind.Charge when actor.Conversation is null && actor.Visiting is null && (command.Number != 1 || actor.Activity == PlayerActivity.Idle):
+                combat.Hold(context, actor, command.Number == 1);
+                break;
+            case CommandKind.Roll when actor.Conversation is null && actor.Visiting is null && (actor.Activity == PlayerActivity.Idle || actor.Activity == PlayerActivity.Swinging):
+                combat.Roll(context, actor, Math.Clamp(float.IsFinite(command.X) ? command.X : 0, -1, 1), Math.Clamp(float.IsFinite(command.Y) ? command.Y : 0, -1, 1));
+                break;
             case CommandKind.Interact:
                 if (!travel.Interact(context, actor, command.Cell))
                 {
@@ -496,7 +505,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
                 context.Touch(context.State.Maps[actor.Map], command.Cell);
                 break;
             case CommandKind.ChestStack when ChestWithinReach(actor, command.Cell) is { } store:
-                Stow(actor, store);
+                Stow(actor, store, context.State.Maps[actor.Map].ObjectAt(command.Cell));
                 context.Touch(context.State.Maps[actor.Map], command.Cell);
                 break;
             case CommandKind.Supper when actor.Activity != PlayerActivity.Sleeping:
@@ -520,6 +529,21 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
                 break;
             case CommandKind.Enchant:
                 economy.Enchant(context, actor, command.Text);
+                break;
+            case CommandKind.Reforge:
+                economy.Reforge(context, actor, command.Text);
+                break;
+            case CommandKind.Prep:
+                economy.Prep(context, actor);
+                break;
+            case CommandKind.Room:
+                context.Build(actor, command.Text);
+                break;
+            case CommandKind.Label:
+                context.Label(actor, command.Cell);
+                break;
+            case CommandKind.Gather:
+                context.Gather(actor, command.Cell);
                 break;
             case CommandKind.ReturnKeepsake:
                 keepsakes.Return(context, actor, command.Text);
@@ -819,13 +843,14 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
         {
             noted = 0;
             settlement.Advance(context);
+            context.Furnish();
         }
 
         // The world only holds still when nobody is out in it: everyone is in a menu or a conversation.
         bool paused = players.All(player => player.InMenu || player.Conversation is not null);
 
         // Decided before anyone wakes, so that with everyone down they all get up together.
-        bool allDowned = players.All(player => player.Activity == PlayerActivity.Downed);
+        bool allDowned = players.All(player => player.Activity == PlayerActivity.Downed) && !companions.Waiting(context);
 
         foreach (PlayerState player in players)
         {
@@ -1004,13 +1029,13 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
 
     // A command comes off the network, so what belongs to a screen is heeded only from whoever the host showed it to. It is not asked how near they are now, as keepers walk off while the screen is up.
     private bool Admitted(PlayerState actor, PlayerCommand command)
-        => !(actor.Visiting is { } shop && context.State.Villagers.TryGetValue(shop, out VillagerState? away) && away.Closed && command.Kind is CommandKind.Buy or CommandKind.Sell or CommandKind.Upgrade or CommandKind.Enchant or CommandKind.BuyAnimal or CommandKind.AdoptPet or CommandKind.Christen or CommandKind.Donate or CommandKind.Supper or CommandKind.Expedition or CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo or CommandKind.Commission)
-        && !(actor.Visiting is { } host && context.State.Villagers.TryGetValue(host, out VillagerState? keeper) && keeper.Unhappy && command.Kind is CommandKind.Buy or CommandKind.Sell or CommandKind.Upgrade or CommandKind.Enchant or CommandKind.BuyAnimal or CommandKind.AdoptPet or CommandKind.Christen or CommandKind.Donate or CommandKind.Supper or CommandKind.Expedition or CommandKind.Errand or CommandKind.Personal or CommandKind.Arc or CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo or CommandKind.Commission)
+        => !(actor.Visiting is { } shop && context.State.Villagers.TryGetValue(shop, out VillagerState? away) && away.Closed && command.Kind is CommandKind.Buy or CommandKind.Sell or CommandKind.Upgrade or CommandKind.Enchant or CommandKind.Reforge or CommandKind.BuyAnimal or CommandKind.AdoptPet or CommandKind.Christen or CommandKind.Donate or CommandKind.Supper or CommandKind.Expedition or CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo or CommandKind.Commission)
+        && !(actor.Visiting is { } host && context.State.Villagers.TryGetValue(host, out VillagerState? keeper) && keeper.Unhappy && command.Kind is CommandKind.Buy or CommandKind.Sell or CommandKind.Upgrade or CommandKind.Enchant or CommandKind.Reforge or CommandKind.BuyAnimal or CommandKind.AdoptPet or CommandKind.Christen or CommandKind.Donate or CommandKind.Supper or CommandKind.Expedition or CommandKind.Errand or CommandKind.Personal or CommandKind.Arc or CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo or CommandKind.Commission)
         && command.Kind switch
         {
             CommandKind.Buy => actor.Visiting == command.Target,
             CommandKind.Sell => actor.Visiting == "marigold",
-            CommandKind.Upgrade or CommandKind.Enchant => actor.Visiting == "bram",
+            CommandKind.Upgrade or CommandKind.Enchant or CommandKind.Reforge => actor.Visiting == "bram",
             CommandKind.BuyAnimal => actor.Visiting == "hazel",
             CommandKind.AdoptPet => actor.Visiting == (context.Catalog.Pets.FirstOrDefault(pet => pet.Kind == command.Text)?.Builder ?? "wren"),
             // A built pet can also be renamed by whoever built it, who may well be there before the pet keeper.
@@ -1625,14 +1650,14 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
     // A tank's creatures, a vase's flowers and a picnic's dishes go in and out only by hand, where what may go there is checked.
     private List<ItemStack?>? ChestWithinReach(PlayerState actor, Cell cell)
         => MathF.Abs(cell.X - actor.X) <= 3 && MathF.Abs(cell.Y - actor.Y) <= 3
-            && context.State.Maps[actor.Map].ObjectAt(cell) is { Item: not ("aquarium" or "terrarium" or "picnic_blanket") } store && !context.Catalog.Vases.ContainsKey(store.Item) ? store.Contents : null;
+            && context.State.Maps[actor.Map].ObjectAt(cell) is { Item: not "picnic_blanket" } store && !store.Item.IsTank && !context.Catalog.Vases.ContainsKey(store.Item) ? store.Contents : null;
 
     // Only what the chest already holds some of goes in, so a stack always has somewhere to join.
-    private void Stow(PlayerState actor, List<ItemStack?> contents)
+    private void Stow(PlayerState actor, List<ItemStack?> contents, MapObject? chest)
     {
         for (int slot = 0; slot < actor.Inventory.Count; slot++)
         {
-            if (actor.Inventory[slot] is { } stack && context.Catalog.Items[stack.Item] is { Stacks: true } info && contents.CountOf(stack.Item) > 0 && contents.Add(info, stack.Count))
+            if (actor.Inventory[slot] is { } stack && context.Catalog.Items[stack.Item] is { Stacks: true } info && (chest is null || chest.Admits(context.Catalog, stack.Item)) && (contents.CountOf(stack.Item) > 0 || chest is { Text: not null }) && contents.Add(info, stack.Count))
             {
                 actor.Inventory[slot] = null;
             }
@@ -1652,6 +1677,12 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
         // A golem's basket has fewer slots than a pack.
         if (command.Number >= source.Count || source[command.Number] is not { } stack)
         {
+            return;
+        }
+
+        if (command.Kind != CommandKind.ChestTake && context.State.Maps[actor.Map].ObjectAt(command.Cell) is { } marked && !marked.Admits(context.Catalog, stack.Item))
+        {
+            context.Toast(actor.Id, "It does not take that.");
             return;
         }
 

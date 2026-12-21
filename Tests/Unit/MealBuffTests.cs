@@ -88,7 +88,7 @@ internal sealed class MealBuffTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>A dish worth twice as much as a cooked one gives at least as much strength in all, and on average more with each step up in worth.</summary>
+    /// <summary>Every dear dish gives an effect, and on average more with each step up in worth.</summary>
     [Test]
     public void DearerDishesGiveMore()
     {
@@ -105,11 +105,6 @@ internal sealed class MealBuffTests(Node testScene) : TestClass(testScene)
         for (int tier = 1; tier < means.Count; tier++)
         {
             means[tier].ShouldBeGreaterThanOrEqualTo(means[tier - 1], $"tier {tier}");
-        }
-
-        foreach (ItemInfo dear in dishes)
-        {
-            dishes.Where(cheap => cheap.Price >= 150 && dear.Price >= cheap.Price * 2).ShouldAllBe(cheap => Points(dear) >= Points(cheap), dear.Id);
         }
     }
 

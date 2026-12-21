@@ -95,7 +95,7 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
     [Test]
     public void OnlyTheBasicsAreKnownFromTheStart()
     {
-        game.Services.Catalog.Recipes.Where(recipe => recipe.Teacher is null).Select(recipe => recipe.Output).ShouldBe(["workbench", "campfire", "berry_compote", "mint_tea", "forager_plate", "mushroom_skewers"], true);
+        game.Services.Catalog.Recipes.Where(recipe => recipe.Teacher is null && !recipe.Found).Select(recipe => recipe.Output).ShouldBe(["workbench", "campfire", "berry_compote", "mint_tea", "forager_plate", "mushroom_skewers"], true);
     }
 
     /// <summary>Wild mint and mushrooms cook into tea, a plate and skewers at a campfire with nobody to teach them.</summary>

@@ -166,7 +166,8 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
 
         finn.Schedule.Where(entry => entry.Place is not ("home" or "tavern" or "player_home") && !entry.Place.StartsWith("door_", StringComparison.Ordinal)).Select(entry => entry.Place).ShouldBeSubsetOf(["plaza", "market", "post", "work", "door_finn", "building:workshop", "building:barn", "building:coop", "building:stable", "building:hutch", "building:greenhouse"]);
         finn.Schedule.Take(finn.Schedule.Count - 1).ShouldAllBe(entry => entry.Activity.StartsWith("waiting out the rain", StringComparison.Ordinal) || game.Services.Catalog.Activities.Any(activity => activity.Id == entry.Id && activity.Weathers.Contains(Weather.Rain)));
-        finn.Schedule.Count(entry => entry.Place == "home").ShouldBeGreaterThan(finn.Schedule.Count / 2);
+        finn.Schedule.Count(entry => entry.Place is "home" or "tavern" || entry.Place.StartsWith("door_", StringComparison.Ordinal)).ShouldBeGreaterThan(finn.Schedule.Count / 2);
+        finn.Schedule.Count(entry => entry.Place == "home").ShouldBeGreaterThan(finn.Schedule.Count / 4);
 
         game.State.Tell(360);
         Update(80);

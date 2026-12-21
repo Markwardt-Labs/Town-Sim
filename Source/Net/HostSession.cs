@@ -586,7 +586,7 @@ internal sealed class HostSession : IGameSession
             Players = [.. State.Players.Values.Where(player => player.Connected).Select(player => new Mover
             {
                 Id = player.Id, Map = player.Map, X = player.X, Y = player.Y, Facing = player.Facing, Moving = player.Moving, Sprinting = player.Sprinting,
-                Activity = player.Activity, Seconds = player.ActivitySeconds, Act = player.Act, ActSeconds = player.ActSeconds, ActItem = player.ActItem, Swings = player.Swings, Invulnerable = player.Invulnerable, Health = player.Health, Fullness = player.Fullness, Mounted = player.Mounted, Ride = player.Ride, Afloat = player.Afloat, DashSeconds = player.DashSeconds,
+                Activity = player.Activity, Seconds = player.ActivitySeconds, Act = player.Act, ActSeconds = player.ActSeconds, ActItem = player.ActItem, Swings = player.Swings, Invulnerable = player.Invulnerable, Health = player.Health, Fullness = player.Fullness, Mounted = player.Mounted, Ride = player.Ride, Afloat = player.Afloat, DashSeconds = player.DashSeconds, Ailments = player.Ailments.Pack(), Charge = player.Charge, Guarding = player.Guarding, Rolling = player.Rolling, Stunned = player.Stunned,
             })],
             Villagers = [.. State.Villagers.Values.Where(villager => villager.Arrived).Select(villager => new Mover
             {
@@ -609,5 +609,6 @@ internal sealed class HostSession : IGameSession
             Arrows = [.. State.Arrows.Where(arrow => areasHeld.Contains(State.AreaOf(arrow)))],
             Shots = [.. State.Shots.Where(shot => areasHeld.Contains(State.AreaOf(shot)))],
             Bombs = [.. State.Bombs.Where(bomb => Holds(areasHeld, bomb.Map, bomb.X + 0.5f, bomb.Y + 0.5f))],
+            Zones = [.. State.Zones.Where(zone => Holds(areasHeld, zone.Map, zone.X, zone.Y))],
         };
 }

@@ -200,5 +200,6 @@ internal sealed partial class Catalog
             new("rue", HourWindow.Midday, "At noon the wheel hums best. Thumb inside, thumb outside. Everything good begins as a lump."),
             new("rue", HourWindow.Dusk, "I leave a thumbprint inside every pot. At dusk I count them. It is a good sum to arrive at."),
             new("rue", HourWindow.Night, "The kiln is cooling. It ticks. I count the ticks and fall asleep before I reach the end."),
+            .. TownHours(),
         ];
 }

@@ -28,6 +28,7 @@ internal static class BonusExtensions
         /// <returns>The amount, or 0 when nothing built gives it.</returns>
         public int Civic(WorldFacts world, GearEffect effect)
             => world.Works.Concat(world.Projects).Concat(world.Crew.Values.Where(crew => crew.Finished > 0).Select(crew => "crew:" + crew.Id))
+                .Concat(world.Furnished.Select(set => "set:" + set)).Concat(world.Rooms.SelectMany(room => Enumerable.Range(1, room.Value).Select(level => $"room:{room.Key}_{level}")))
                 .Sum(source => catalog.Bonuses.TryGetValue(source, out IReadOnlyList<BonusInfo>? given) ? given.Where(bonus => bonus.Effect == effect).Sum(bonus => bonus.Amount) : 0);
     }
 

@@ -151,5 +151,5 @@ internal sealed class Orchard(ISkills skills) : IOrchard
 
     private bool Hived(MapState map, Cell at)
         => (from y in Enumerable.Range(at.Y - 2, 5) from x in Enumerable.Range(at.X - 2, 5) select map.ObjectAt(new Cell(x, y)))
-            .Any(found => found?.Item == "bee_house");
+            .Any(found => found?.Item is "bee_house" or "apiary");
 }

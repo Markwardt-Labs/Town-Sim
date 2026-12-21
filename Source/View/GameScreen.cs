@@ -48,6 +48,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private float heldSeconds;
     private float useSeconds;
     private bool swinging;
+    private float heldSwing;
+    private bool charging;
+    private bool guarding;
+    private OrderWheel orders = null!;
     private bool ended;
     private CharacterCreator? creator;
     private readonly IVitalCues cues = new VitalCues();
@@ -112,9 +116,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         fishing = new FishingPanel(services.Ui);
         table = new TablePanel(services, session.Send);
         wheel = new EmoteWheel(services.Ui, number => session.Send(new PlayerCommand { Kind = CommandKind.Emote, Number = number }));
+        orders = new OrderWheel(services.Ui, number => session.Send(new PlayerCommand { Kind = CommandKind.Order, Number = number }));
 
         // The curtain hides the world and its weather as they change, never the hud or a page.
-        foreach (Control control in (Control[])[weather, curtain, speech, hud, dialogue, table, fishing, wheel, menu])
+        foreach (Control control in (Control[])[weather, curtain, speech, hud, dialogue, table, fishing, wheel, orders, menu])
         {
             layer.AddChild(control);
         }
@@ -251,6 +256,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         tally.Watch(state.World);
         Unveil(seconds);
         bool seated = Seated(state, self);
+        if (orders.IsOpen && (menu.IsOpen || self.Conversation is not null))
+        {
+            orders.Close();
+        }
+
         if (wheel.IsOpen && (menu.IsOpen || self.Conversation is not null))
         {
             wheel.Close();
@@ -325,12 +335,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (@event is InputEventJoypadButton or InputEventJoypadMotion { AxisValue: > 0.5f or < -0.5f })
         {
-            menu.Pad = dialogue.Pad = fishing.Pad = table.Pad = wheel.Pad = true;
+            menu.Pad = dialogue.Pad = fishing.Pad = table.Pad = wheel.Pad = orders.Pad = true;
             pointer = null;
         }
         else if (@event is InputEventMouseButton or InputEventKey)
         {
-            menu.Pad = dialogue.Pad = fishing.Pad = table.Pad = wheel.Pad = false;
+            menu.Pad = dialogue.Pad = fishing.Pad = table.Pad = wheel.Pad = orders.Pad = false;
         }
 
         // A box being typed in takes Escape for itself, so it is answered before the box sees it.
@@ -352,6 +362,29 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (ended || session.State is not { } state || Self is not { } self || fishing.IsPlaying)
         {
+            return;
+        }
+
+        if (orders.IsOpen)
+        {
+            if (@event.IsActionPressed("menu_close") || @event.IsActionPressed("orders"))
+            {
+                orders.Close();
+            }
+            else if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: >= Key.Key1 and <= Key.Key4 } number)
+            {
+                orders.Pick((int)(number.Keycode - Key.Key1));
+            }
+            else if (@event is InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.A } && GetViewport().GuiGetFocusOwner() is BaseButton { Disabled: false } focused)
+            {
+                focused.EmitSignal(BaseButton.SignalName.Pressed);
+            }
+
+            if (@event is InputEventKey or InputEventJoypadButton)
+            {
+                GetViewport().SetInputAsHandled();
+            }
+
             return;
         }
 
@@ -541,6 +574,16 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             wheel.Open();
             GetViewport().SetInputAsHandled();
         }
+        else if (@event.IsActionPressed("orders"))
+        {
+            orders.Open();
+            GetViewport().SetInputAsHandled();
+        }
+        else if (@event.IsActionPressed("dodge"))
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.Roll, X = heading.X, Y = heading.Y });
+            GetViewport().SetInputAsHandled();
+        }
         else if (@event.IsActionPressed("chat"))
         {
             hud.OpenChat();
@@ -553,7 +596,17 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         else if (@event.IsActionPressed("use_tool"))
         {
             swinging = true;
-            Use(self);
+            heldSwing = 0;
+
+            if (services.Catalog.WeaponOf(self.Held) is { } weapon && services.Catalog.ClassOf(weapon).Shape == WeaponShape.Guard)
+            {
+                guarding = true;
+                session.Send(new PlayerCommand { Kind = CommandKind.Charge, Number = 1 });
+            }
+            else
+            {
+                Use(self);
+            }
         }
         else if (@event.IsActionPressed("interact") && state.Maps.TryGetValue(self.Map, out MapState? around))
         {
@@ -722,7 +775,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
     private void Steer(PlayerState self, float seconds)
     {
-        bool free = !menu.IsOpen && !wheel.IsOpen && !hud.IsTyping && self.Conversation is null && !fishing.IsPlaying && !(session.State is { } state && Seated(state, self)) && GetViewport().GuiGetFocusOwner() is not LineEdit;
+        bool free = !menu.IsOpen && !wheel.IsOpen && !orders.IsOpen && !hud.IsTyping && self.Conversation is null && !fishing.IsPlaying && !(session.State is { } state && Seated(state, self)) && GetViewport().GuiGetFocusOwner() is not LineEdit;
         Vector2 wanted = free ? Input.GetVector("move_left", "move_right", "move_up", "move_down") : Vector2.Zero;
 
         // Standing still there is nothing to hurry, so the key alone says nothing.
@@ -736,12 +789,27 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             session.Send(new PlayerCommand { Kind = CommandKind.Move, X = wanted.X, Y = wanted.Y, Number = sprint ? 1 : 0 });
         }
 
-        // Holding the key keeps swinging.
+        // Holding the key keeps swinging, and a weapon held long enough begins its charge, which lets go with the key.
         useSeconds -= seconds;
         swinging &= Input.IsActionPressed("use_tool");
+        heldSwing = swinging ? heldSwing + seconds : 0;
+
+        if (!swinging && (charging || guarding))
+        {
+            session.Send(new PlayerCommand { Kind = CommandKind.Charge, Number = 0 });
+            (charging, guarding) = (false, false);
+        }
+
+        bool armed = services.Catalog.WeaponOf(self.Held) is not null;
+
+        if (armed && free && swinging && !charging && !guarding && heldSwing >= 0.4f && self.Activity == PlayerActivity.Idle)
+        {
+            charging = true;
+            session.Send(new PlayerCommand { Kind = CommandKind.Charge, Number = 1 });
+        }
 
         // Only a press that reached the world repeats, so holding a click on a button never swings the tool.
-        if (free && swinging && useSeconds <= 0 && self.Activity == PlayerActivity.Idle && self.Held is { } held
+        if (free && swinging && !armed && useSeconds <= 0 && self.Activity == PlayerActivity.Idle && self.Held is { } held
             && services.Catalog.Items[held].Kind is ItemKind.Tool && held != "diving_helmet" && !held.StartsWith("rod", StringComparison.Ordinal))
         {
             Use(self);
@@ -752,7 +820,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private bool Aims(string held)
         => services.Catalog.Items[held].Kind switch
         {
-            ItemKind.Tool => held is "net" or "bow" || held.Split('_')[0] is "hoe" or "watering" or "axe" or "pickaxe",
+            ItemKind.Tool => held is "net" or "bow" || services.Catalog.WeaponOf(held) is { Class: "bow" or "crossbow" or "staff" } || held.Split('_')[0] is "hoe" or "watering" or "axe" or "pickaxe",
             ItemKind.Seed or ItemKind.Placeable or ItemKind.Sapling or ItemKind.Painting => true,
             _ => held is "fertilizer" or "mulch" or "bone_meal" or "acorn" or "pinecone" or "bomb" or "slime_jar" or "gold_pan" || held.StartsWith("jar_", StringComparison.Ordinal),
         };
@@ -853,6 +921,18 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         Cell here = map.Underfoot(self.X, self.Y);
         string kind = held.Split('_')[0];
+
+        if (services.Catalog.WeaponOf(held) is { Class: "bow" or "crossbow" or "staff" })
+        {
+            return pointed;
+        }
+
+        if (services.Catalog.WeaponOf(held) is not null)
+        {
+            float dx = pointed.X + 0.5f - self.X;
+            float dy = pointed.Y + 0.5f - (self.Y - 0.2f);
+            return MathF.Abs(dx) > MathF.Abs(dy) ? new Cell(here.X + (dx < 0 ? -1 : 1), here.Y) : new Cell(here.X, here.Y + (dy < 0 ? -1 : 1));
+        }
 
         if (kind is "sword" or "spear" or "war" or "khopesh" or "obsidian" or "gladius")
         {
@@ -1355,6 +1435,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 _ => "Table in use",
             },
             { Kind: ObjectKind.Placed, Item: "chest" } => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? "Open chest (use to dye it)" : "Open chest",
+            { Kind: ObjectKind.Placed } sorter when sorter.Item.IsChest => $"Open the {services.Catalog.Items[sorter.Item].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "harvest_golem" } => "See what it gathered",
             { Kind: ObjectKind.Placed, Item: "farm_stand" } => "Stock the stand",
             { Kind: ObjectKind.Placed, Item: "bird_feeder" } => Feeder(state, self, cell),
@@ -1373,8 +1454,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
             { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
             { Kind: ObjectKind.Placed } vessel when services.Catalog.Vases.ContainsKey(vessel.Item) && !(services.Catalog.Dyeable.Contains(vessel.Item) && services.Catalog.Dyes.Any(dye => dye.Item == self.Held)) => Vase(self, vessel),
-            { Kind: ObjectKind.Placed, Item: "pedestal", Text: { } shown } => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",
-            { Kind: ObjectKind.Placed, Item: "pedestal" } => self.Held is { } held and not ("snowball" or "wet_sand") && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : self.Held is null ? "Change its look" : "",
+            { Kind: ObjectKind.Placed, Text: { } shown } stand when stand.Item.IsPedestal => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",
+            { Kind: ObjectKind.Placed } stand when stand.Item.IsPedestal => self.Held is { } held and not ("snowball" or "wet_sand") && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : self.Held is null ? "Change its look" : "",
             { Kind: ObjectKind.Placed } ornament when services.Catalog.Looks.ContainsKey(ornament.Item) => "Change its look",
             { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) && !woven.Item.IsSeat => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : $"Look at the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Placed, Item: "picnic_blanket" } blanket => Picnic(self, blanket),
@@ -1388,7 +1469,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "lute" => "Play the lute",
                 _ => $"Play the {services.Catalog.Items[made.Item].Name.ToLowerInvariant()}",
             },
-            { Kind: ObjectKind.Placed, Item: "aquarium" or "terrarium" } tank => Tank(self, tank),
+            { Kind: ObjectKind.Placed } tank when tank.Item.IsTank => Tank(self, tank),
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",
             { Kind: ObjectKind.FruitTree, Item: "tea" } => "Check the bush",
             { Kind: ObjectKind.FruitTree } => "Check the tree",
@@ -1397,7 +1478,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "cauldron" } => "Watch it bubble",
             { Kind: ObjectKind.Placed } machine when services.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item) => Machine(machine),
             { Kind: ObjectKind.Placed, Item: "campfire" } or { Kind: ObjectKind.Scenery, Item: "fireplace" } when self.Held is { } raw && services.Catalog.Roasts.ContainsKey(raw) => $"Toast the {services.Catalog.Items[raw].Name.ToLowerInvariant()}",
-            { Kind: ObjectKind.Placed, Item: "workbench" or "furnace" or "campfire" or "stove" or "oven" } => "Craft",
+            { Kind: ObjectKind.Placed, Item: "workbench" or "joiner_bench" or "furnace" or "campfire" or "stove" or "oven" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "fireplace" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "tavern_counter" } => "Visit the counter",
             { Kind: ObjectKind.Scenery } ship when ship.Item == "ship_berth" || services.Catalog.Islands.Any(island => ship.Item == "ship_" + island.Hull) => "Board",
@@ -1466,6 +1547,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenBoard:
                 menu.Open(MenuPage.Board);
+                break;
+            case SimEventKind.OpenTown:
+                menu.Open(MenuPage.Town);
                 break;
             case SimEventKind.OpenBed:
                 menu.Open(MenuPage.Bed);
@@ -1537,7 +1621,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 menu.Close();
                 // A half typed line would take the keys the line in the water is drawn in with.
                 hud.CloseChat(true);
-                fishing.Start(happened.Value, happened.Chest, (landed, lifted) => session.Send(new PlayerCommand { Kind = CommandKind.FishDone, Number = !landed ? 0 : lifted ? 2 : 1 }));
+                RodInfo rod = services.Catalog.RodOf(self.Held);
+                fishing.Start(happened.Value, happened.Chest, (landed, lifted) => session.Send(new PlayerCommand { Kind = CommandKind.FishDone, Number = !landed ? 0 : lifted ? 2 : 1 }), services.Catalog.Fish.FirstOrDefault(known => known.Id == happened.Text)?.Behavior ?? FishBehavior.Steady, rod.Bar + (services.Catalog.Bonus(self, GearEffect.CatchBar) / 100f), rod.Lift);
                 break;
         }
     }

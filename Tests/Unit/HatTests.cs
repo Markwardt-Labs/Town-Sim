@@ -126,7 +126,7 @@ internal sealed class HatTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(0);
     }
 
-    /// <summary>Every hat can be had one way: an errand, a shop, the merchant, a tally, a recipe, a deed or a contest.</summary>
+    /// <summary>Every hat can be had some way: an errand, a shop, the merchant, a tally, a recipe, a deed or a contest.</summary>
     [Test]
     public void EveryHatCanBeHad()
     {
@@ -144,7 +144,7 @@ internal sealed class HatTests(Node testScene) : TestClass(testScene)
         ];
 
         hats.Count.ShouldBe(85);
-        sources.ShouldBe(hats, ignoreOrder: true);
+        sources.Distinct().ShouldBe(hats, ignoreOrder: true);
     }
 
     /// <summary>What is worn survives being written out and read back, as saves and the network do.</summary>

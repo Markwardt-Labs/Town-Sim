@@ -107,3 +107,8 @@ Positions are in tiles, at the character's feet, and collision tests a small box
 ## Villager paths
 
 Villagers use A* over the settlement with a cap on tiles explored. With no way found, they appear at the goal rather than stand stuck behind a player's fences. Indoors is not walked: at the door they appear in the middle of the room, or on open floor near it that no other villager has, and leaving puts them outside it. Nothing solid can be set down on a villager or a child, nor, by placing, planting, rebuilding or a home going up, before a building's door or where a way from another map lets out (`GameState.IsDoorway`). Each takes an offset from a shared spot so they do not stand on one another; one whose tile is built over or under water takes an open one nearby that is nobody else's.
+
+## The town's new quarter
+
+After the overworld is stitched, `MapGenerator.Raised` clears four stretches of wild country beside the settlement (`Catalog.TownGrounds`) to grass, removes what grew on them, and lays path lanes to every building site and every neighbor's door (`Catalog.TownDoors`). It runs for every seed, so a building or a door never lands in rock, water or wood; `TownGroundsTests` checks the footprints are open and reachable from the plaza.
+

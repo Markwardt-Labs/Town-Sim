@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>Everything in a game, which the host owns, saves and mirrors to the other players.</summary>
-internal sealed class GameState
+internal sealed partial class GameState
 {
     /// <summary>Gets or sets the shared facts.</summary>
     public WorldFacts World { get; set; } = new();

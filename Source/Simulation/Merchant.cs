@@ -132,7 +132,12 @@ internal sealed class Merchant(IPastimes pastimes) : IMerchant
 
         List<(string Item, int Price)> left = [.. goods];
 
-        for (int count = 0; count < 6; count++)
+        foreach (KeyValuePair<string, int> ware in world.Totals.Where(pair => pair.Key.StartsWith("tev_ware_", StringComparison.Ordinal) && context.Catalog.Items.ContainsKey(pair.Key["tev_ware_".Length..])).ToList())
+        {
+            world.Wares.Add(new ShopItem { Item = ware.Key["tev_ware_".Length..], Price = ware.Value });
+        }
+
+        for (int count = 0; count < 6 + context.Catalog.ExtraWares(world) && left.Count > 0; count++)
         {
             int index = context.Random.Next(left.Count);
             world.Wares.Add(new ShopItem { Item = left[index].Item, Price = left[index].Price });

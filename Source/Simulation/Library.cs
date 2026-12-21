@@ -37,6 +37,15 @@ internal sealed class Library(ISkills skills) : ILibrary
 
         world.Books.Add(book);
         world.Count("books");
+
+        foreach (string recipe in info.Recipes)
+        {
+            if (world.Taught.Add(recipe))
+            {
+                world.Count("recipes_found");
+            }
+        }
+
         context.Announce($"{player.Name} turned up a lost book, \"{info.Title}\". {info.Effect}");
         context.Sound("fanfare", player.Map, player.X, player.Y);
 

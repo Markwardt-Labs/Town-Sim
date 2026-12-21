@@ -27,6 +27,19 @@ internal sealed partial class GameMenu
                 facts.Add(element);
             }
 
+            if (services.Catalog.AffinityOf(enemy.Id) is { } affinity)
+            {
+                if (affinity.Weak.Count > 0)
+                {
+                    facts.Add("weak to " + string.Join(" and ", affinity.Weak));
+                }
+
+                if (affinity.Resists.Count > 0)
+                {
+                    facts.Add("resists " + string.Join(" and ", affinity.Resists));
+                }
+            }
+
             if (enemy.Armor > 0)
             {
                 facts.Add($"{enemy.Armor} armor");
@@ -51,6 +64,11 @@ internal sealed partial class GameMenu
             else
             {
                 Note(page, "- " + text, 7);
+            }
+
+            if (services.Catalog.ScriptOf(enemy.Id) is { } script)
+            {
+                Note(page, $"  {script.Lair}. {script.Journal}", 7);
             }
         }
     }

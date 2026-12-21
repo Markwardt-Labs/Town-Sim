@@ -62,4 +62,19 @@ internal sealed record Mover
 
     /// <summary>Gets a value indicating whether they are in the rowboat.</summary>
     public bool Afloat { get; init; }
+
+    /// <summary>Gets the statuses on them, packed.</summary>
+    public string Ailments { get; init; } = "";
+
+    /// <summary>Gets the seconds a charge has been held, or 0.</summary>
+    public float Charge { get; init; }
+
+    /// <summary>Gets a value indicating whether a shield is raised.</summary>
+    public bool Guarding { get; init; }
+
+    /// <summary>Gets the seconds left of a roll.</summary>
+    public float Rolling { get; init; }
+
+    /// <summary>Gets the seconds left that a shock holds them still.</summary>
+    public float Stunned { get; init; }
 }

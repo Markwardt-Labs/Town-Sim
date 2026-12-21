@@ -365,6 +365,9 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
     /// <inheritdoc />
     public void NewDay(ISimContext context)
     {
+        string[] furniture = ["pet_bed", "pet_bowl", "scratching_post", "cat_tree", "dog_house", "bird_perch", "hedgehog_burrow", "turtle_pond", "pet_gate"];
+        int restful = furniture.Count(piece => context.State.Maps.Values.Any(map => map.Objects.Values.Any(placed => placed.Item == piece))) + (context.State.World.Rooms.GetValueOrDefault("nursery") * 2);
+
         foreach (PetState pet in context.State.Pets)
         {
             (pet.Petted, pet.Treated, pet.Munching) = (false, false, 0);
@@ -374,6 +377,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             pet.Found = 0;
             pet.Sniffed = 0;
             pet.Greeted.Clear();
+            pet.Affection = Math.Min(200, pet.Affection + restful);
             PlayerState? leader = pet.Follows is { } id ? context.State.Players.GetValueOrDefault(id) : null;
 
             if (leader is { Connected: true })

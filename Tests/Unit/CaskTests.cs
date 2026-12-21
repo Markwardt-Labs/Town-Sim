@@ -61,6 +61,7 @@ internal sealed class CaskTests(Node testScene) : TestClass(testScene)
             game.Services.Machines.NewDay(game.Context);
         }
 
+        game.Hold(player, null);
         Interact();
         game.Messages.ShouldContain("The cask needs 1 more day.");
         player.Inventory.CountOf("aged_cheese").ShouldBe(0);

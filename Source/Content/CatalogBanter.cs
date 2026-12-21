@@ -12,6 +12,7 @@ internal sealed partial class Catalog
     private List<PairBanter> PairTalk()
         =>
         [
+            .. TownsfolkBanter(),
             Pair("rowan", "bram",
                 new("rowan", "Bram, I made a pun about your anvil. It was weighty.", "I heard it. I put it in the forge. It did not come out."),
                 new("bram", "Rowan, this joint is crooked.", "That is a dovetail. It is meant to look crooked."),

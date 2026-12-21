@@ -102,6 +102,59 @@ internal sealed class ScreenshotTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
+    /// <summary>Photographs a fight: the great beasts of the open country and the beasts built on another's body side by side, a marked patch of ground, statuses on the farmer and a held weapon of each class.</summary>
+    /// <returns>A task for the pictures.</returns>
+    [Test]
+    public async Task TheFightsAreShot()
+    {
+        if (System.Environment.GetEnvironmentVariable("SHOT_DIR") is not { Length: > 0 } folder)
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(folder);
+        TestGame game = new();
+        game.Stand(game.Player, TestAt.Of("settlement", 30, 34));
+        game.Clear(game.Farm, TestAt.Of("settlement", 30, 34), 12);
+        game.State.Enemies.RemoveAll(enemy => enemy.Map == game.Player.Map);
+        MapState map = game.Farm;
+        string[] kinds = ["thorn_matron", "pale_chancellor", "bridge_troll", "crab_regent", "thunder_roc", "mire_mother", "scarab_queen", "drowned_admiral", "kettle_king", "gravelback", "lode_golem", "pit_foreman", "gilded_mummy", "tomb_warden", "hardened_sentry", "vault_warden"];
+
+        for (int index = 0; index < kinds.Length; index++)
+        {
+            Cell spot = new((int)game.Player.X - 8 + ((index % 6) * 3), (int)game.Player.Y - 5 + ((index / 6) * 4));
+            game.Services.Combat.Spawn(game.Context, kinds[index], map, spot);
+        }
+
+        game.State.Zones.Add(new ZoneState { Id = 1, Map = game.Player.Map, X = game.Player.X + 4, Y = game.Player.Y + 3, Radius = 2.2f, Delay = 30, Life = 4, Power = 5, Kind = "bog" });
+        game.State.Zones.Add(new ZoneState { Id = 2, Map = game.Player.Map, X = game.Player.X - 4, Y = game.Player.Y + 3, Radius = 2, Delay = 0, Life = 30, Power = 5, Kind = "ember" });
+        game.Player.Ailments["burn"] = new AilmentState { Seconds = 5 };
+        game.Player.Ailments["chill"] = new AilmentState { Seconds = 5 };
+        game.Player.Ailments["shielded"] = new AilmentState { Seconds = 5 };
+        game.Player.Ailments["bleed"] = new AilmentState { Seconds = 5 };
+        FakeSession session = new() { State = game.State, PlayerId = game.Player.Id, IsHost = true };
+        GameScreen screen = new(screens, session, false) { Left = _ => { } };
+        TestScene.AddChild(screen);
+        screen.SetProcess(false);
+        await TestScene.Frames();
+
+        foreach (string weapon in (string[])["sword_2", "titan_axe", "stormlance", "forge_hammer", "venom_fangs", "ember_whip", "storm_staff", "longbow", "kite_shield"])
+        {
+            game.Hold(game.Player, weapon);
+
+            for (int frame = 0; frame < 4; frame++)
+            {
+                screen._Process(0.1);
+                await TestScene.Frames();
+            }
+
+            TestScene.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(folder, "fight_" + weapon + ".png"));
+        }
+
+        screen.QueueFree();
+        await TestScene.Frames();
+    }
+
     /// <summary>Photographs a talk: a line over a villager's head with only the answers below, a long line, a scene with two speakers, many answers that scroll, and a small screen.</summary>
     /// <returns>A task for the pictures.</returns>
     [Test]

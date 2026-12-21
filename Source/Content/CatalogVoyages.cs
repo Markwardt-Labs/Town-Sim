@@ -163,7 +163,7 @@ internal sealed partial class Catalog
     ];
 
     /// <inheritdoc />
-    public IReadOnlyList<BossInfo> Bosses { get; } =
+    public IReadOnlyList<BossInfo> Bosses { get; private set; } =
     [
         new() { Kind = "corsair_captain", Place = "corsair", Trophy = "captains_spyglass", Purse = 900 },
         new() { Kind = "croc_king", Place = "mangrove", Trophy = "croc_crown", Purse = 1200 },
