@@ -62,7 +62,7 @@ internal sealed class TopPainter
         for (int r = 0; r < rows; r++)
         {
             (int x, int w) = s.TorsoSpan(r);
-            l.Row(s.TorsoTop + r, x, x + w - 1, r == rows - 1 ? pelvis : baseMat);
+            l.Row(s.TorsoTop + r, s.BackX(r), x + w - 1, r == rows - 1 ? pelvis : baseMat);
         }
 
         // A dress ends at the same height from every side, so it is longer below a profile's higher hips.

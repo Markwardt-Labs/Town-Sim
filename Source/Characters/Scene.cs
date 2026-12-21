@@ -127,6 +127,12 @@ internal sealed class Scene
     public int Shear(int row)
         => TorsoRows <= 1 ? 0 : (int)MathF.Round(Lean * Math.Max(0, TorsoRows - 1 - row) / (float)(TorsoRows - 1));
 
+    /// <summary>Gets the first column of the cloth of a torso row below the neck: in profile the back is one straight line from the shoulder blades to the hips, wherever the lean puts the chest, so the cloth reaches back to the body's own back.</summary>
+    /// <param name="row">The row, 0 at the top of the torso.</param>
+    /// <returns>The column.</returns>
+    public int BackX(int row)
+        => View == Facing.Side && row > 0 ? Math.Min(TorsoSpan(row).X, Rig.Depth(row).Left) : TorsoSpan(row).X;
+
     /// <summary>Gets the left column of a torso row, and its width.</summary>
     /// <param name="row">The row, 0 at the top of the torso.</param>
     /// <returns>The first column and the width in pixels.</returns>

@@ -48,7 +48,7 @@ internal sealed class OverPainter
         {
             (int x, int w) = s.TorsoSpan(Math.Min(row, rows - 1));
 
-            return (x, x + w - 1);
+            return (s.BackX(Math.Min(row, rows - 1)), x + w - 1);
         }
 
         void Fill(int row, int from, int to, Tone tone = Tone.Auto, int material = -1)
