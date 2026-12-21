@@ -37,6 +37,7 @@ A joined player's copy of a map holds only the areas loaded for them (`MapState.
 - Each step the host works out what is loaded for each player and sends a slice of any area newly loaded, before the message that moves the player there, so what they arrive on is always held. The client folds it in (`MapState.Merge`). An area no longer loaded is let go with the `Gone` message, after the player messages, so nobody is still thought to stand in it; a map with no area left is dropped.
 - Changed maps and tiles go only to those holding the area they are in, and the snapshot of what moves (enemies, drops, insects, birds, balloons, arrows, spit, bombs, shoals and glints) lists only what is in the areas each receiver holds. Players, villagers, farm animals, hutch slimes and pets are always sent, since they are few and the menus list the whole roster wherever the player stands; the world view draws only those on the shown map.
 - An area that comes back is sent as it now stands, so a change made while it was away needs no replaying.
+- What a player sees past the areas they hold is drawn country, not void: the view extends the nearest held land (`Backdrop`, an assumption that it is typical of what the unheld area holds beside it), so a slice needs nothing extra sent.
 
 Because the next area is already held, crossing a border or a warp needs no waiting and the screen never goes dark: only a new day comes up out of the dark.
 

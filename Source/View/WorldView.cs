@@ -20,6 +20,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly SeekerNeedle needle = new(art) { ZIndex = 2, Visible = false };
     private readonly Dictionary<int, (string Text, Node2D Node)> shows = [];
     private readonly Dictionary<int, (string Sprite, Sprite2D Node)> objects = [];
+    // The trees and cacti that stand in the country beyond the land of a map out of doors, kept only round the view.
+    private readonly Dictionary<int, (string Sprite, Sprite2D Node)> hinterland = [];
+    private Rect2I hinterlandWindow;
+    private int hinterlandRevision = -1;
+    private bool hinterlandStale = true;
     // The machines with pictures of themselves at work.
     private readonly HashSet<string> workshops = ["keg", "preserves_jar", "cheese_press", "mayo_maker", "loom", "seed_maker", "kiln", "sawmill", "fish_smoker", "oil_press", "mill", "cask", "recycling_machine", "potters_wheel", "dye_vat", "steam_cooker", "worm_bin", "compost_bin", "bee_house", "flower_press", "aether_condenser", "salvage_sorter", "drying_rack", "fish_pond", "gem_nursery", "tapper", "mushroom_log", "crab_pot", "bird_house"];
     private readonly Dictionary<string, int> looks = [];
@@ -772,6 +777,91 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Frame(state, map, self, delta);
         Shade(state, map, delta);
         ground.Follow(new Rect2(camera.Position - (seen / 2), seen));
+        Hinter(map, new Rect2(camera.Position - (seen / 2), seen));
+    }
+
+    // The country beyond the land goes on with the trees of the woods that wall it in, drawn only for the tiles about the view and again once the view leaves them or the map or the year changes.
+    private void Hinter(MapState map, Rect2 view)
+    {
+        IBackdrop backdrop = ground.Backdrop;
+        Rect2I needed = new((int)MathF.Floor(view.Position.X / 16) - 4, (int)MathF.Floor(view.Position.Y / 16) - 4, (int)MathF.Ceiling(view.Size.X / 16) + 9, (int)MathF.Ceiling(view.Size.Y / 16) + 14);
+
+        if (!backdrop.Active)
+        {
+            if (hinterland.Count > 0)
+            {
+                foreach ((string _, Sprite2D node) in hinterland.Values)
+                {
+                    node.QueueFree();
+                }
+
+                hinterland.Clear();
+            }
+
+            hinterlandWindow = default;
+            return;
+        }
+
+        if (!hinterlandStale && hinterlandRevision == backdrop.Revision && hinterlandWindow.Encloses(needed))
+        {
+            return;
+        }
+
+        hinterlandStale = false;
+        hinterlandRevision = backdrop.Revision;
+        hinterlandWindow = needed.Grow(6);
+        Dictionary<Cell, bool> crowned = [];
+        Dictionary<int, (string Sprite, Vector2 Feet)> wanted = [];
+
+        for (int y = hinterlandWindow.Position.Y; y < hinterlandWindow.End.Y; y++)
+        {
+            for (int x = hinterlandWindow.Position.X; x < hinterlandWindow.End.X; x++)
+            {
+                Cell cell = new(x, y);
+
+                if (!map.Contains(cell) || backdrop.ThingAt(cell) is not { } thing || (map.Tall(thing) && !Crowned(map, cell, crowned)))
+                {
+                    continue;
+                }
+
+                string name = SpriteOf(thing, shownSeason) ?? thing.Item;
+                name = name == "cactus" ? Cactus(map, cell) : name;
+
+                if (Overhangs(map, cell, thing, name))
+                {
+                    wanted[map.Index(cell)] = (name + (Roll(cell, 1) % 3 == 0 ? "|canopy|turned" : "|canopy"), new Vector2((cell.X * 16) + 8 + (Roll(cell, 5) % 7) - 3, ((cell.Y + 1) * 16) + 4 + (Roll(cell, 2) % 8)));
+                    continue;
+                }
+
+                wanted[map.Index(cell)] = (name, new Vector2((cell.X * 16) + 8 + (Roll(cell, 5) % 9) - 4, ((cell.Y + 1) * 16) + (Roll(cell, 2) % 6) + Sunk(map, cell, thing, name)));
+            }
+        }
+
+        foreach (int index in hinterland.Keys.Where(index => !wanted.TryGetValue(index, out (string Sprite, Vector2 Feet) now) || now.Sprite != hinterland[index].Sprite).ToList())
+        {
+            hinterland[index].Node.QueueFree();
+            hinterland.Remove(index);
+        }
+
+        foreach ((int index, (string name, Vector2 feet)) in wanted)
+        {
+            if (hinterland.ContainsKey(index))
+            {
+                continue;
+            }
+
+            string[] parts = name.Split('|');
+            Sprite2D node = Standing(Capped(Look(parts[0], map.CellAt(index))), feet);
+            hinterland[index] = (name, node);
+
+            if (parts.Length > 1)
+            {
+                Crown(node, parts[0], Look(parts[0], map.CellAt(index)));
+                node.FlipH = parts.Length > 2;
+            }
+
+            Lean(node, parts[0], false);
+        }
     }
 
     // A tall thing whose crown hides this farmer turns partly transparent, so that both are seen. Nobody else behind it changes what is on this screen.
@@ -887,6 +977,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         objects.Clear();
+        hinterland.Clear();
+        hinterlandWindow = default;
+        hinterlandStale = true;
         floating.Clear();
         tufts.Clear();
         wading.Clear();
@@ -1405,6 +1498,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
         }
 
+        hinterlandStale = true;
         Moor(map);
         Survey();
     }
@@ -1680,7 +1774,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             return known;
         }
 
-        bool drawn = map.ObjectAt(cell) is { Kind: not ObjectKind.Sapling } found && map.Tall(found)
+        bool drawn = (map.ObjectAt(cell) ?? ground.Backdrop.ThingAt(cell)) is { Kind: not ObjectKind.Sapling } found && map.Tall(found)
             && (found.Kind != ObjectKind.Scenery || !(Crowned(map, cell with { Y = cell.Y + 1 }, crowns) || (cell.Y + 2 < map.Height - 1 && Crowned(map, cell with { Y = cell.Y + 2 }, crowns))));
         crowns[cell] = drawn;
         return drawn;

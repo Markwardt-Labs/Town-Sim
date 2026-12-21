@@ -1,0 +1,302 @@
+namespace Markwardt.TownSim;
+
+/// <summary>The natural country that stands in for the dark beyond the land of a map out of doors, so that nobody sees an edge there. Each tile of the dark takes the ground of the nearest land and, where trees or cacti stand thick about that land, a deterministic stand of them, so that the country simply goes on. It is only ever drawn: the tiles stay as they are on the map, blocked and empty.</summary>
+internal interface IBackdrop
+{
+    /// <summary>Gets whether the map shown is out of doors and has dark tiles to cover.</summary>
+    bool Active { get; }
+
+    /// <summary>Gets a number that changes whenever what covers the dark does.</summary>
+    int Revision { get; }
+
+    /// <summary>Shows a map, working out what covers its dark tiles again when its tiles have changed.</summary>
+    /// <param name="shown">The map.</param>
+    /// <param name="version">A number that changes whenever the tiles of the map do.</param>
+    void Show(MapState shown, int version);
+
+    /// <summary>Gets the ground a tile is drawn as.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The map's own ground, except on a dark tile of a map out of doors, where it is the ground of the nearest land.</returns>
+    Ground GroundAt(Cell cell);
+
+    /// <summary>Gets the area a tile is drawn as belonging to.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The map's own area, except on a covered dark tile, where it is the area of the nearest land.</returns>
+    string AreaAt(Cell cell);
+
+    /// <summary>Gets the tree or cactus that stands on a covered dark tile.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>A stand-in for the thing, or null where none stands or the tile is not covered.</returns>
+    MapObject? ThingAt(Cell cell);
+}
+
+/// <inheritdoc cref="IBackdrop" />
+internal sealed class Backdrop : IBackdrop
+{
+    private readonly (int X, int Y)[] around = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
+    private readonly Dictionary<int, Kind> kinds = [];
+    private readonly Dictionary<string, MapObject> standins = [];
+    private readonly List<string> items = [];
+    private MapState? map;
+    private int[] sources = [];
+    private int version;
+    private int seed;
+    private bool indoors;
+
+    /// <inheritdoc />
+    public int Revision { get; private set; }
+
+    /// <inheritdoc />
+    public bool Active => !indoors && sources.Length > 0;
+
+    /// <inheritdoc />
+    public void Show(MapState shown, int fresh)
+    {
+        if (ReferenceEquals(map, shown) && fresh == version && sources.Length == shown.Tiles.Length)
+        {
+            return;
+        }
+
+        map = shown;
+        version = fresh;
+        Revision++;
+        indoors = shown.IsIndoors;
+        seed = shown.Id.Aggregate(29, (sum, letter) => unchecked((sum * 31) + letter));
+        sources = [];
+        kinds.Clear();
+        standins.Clear();
+        items.Clear();
+
+        if (!indoors && shown.Width * shown.Height == shown.Tiles.Length && shown.Tiles.AsSpan().Contains((byte)Ground.Void))
+        {
+            Spread();
+        }
+    }
+
+    /// <inheritdoc />
+    public Ground GroundAt(Cell cell)
+        => Dark(cell, out int source) ? KindOf(source).Ground : map!.GroundAt(cell);
+
+    /// <inheritdoc />
+    public string AreaAt(Cell cell)
+        => Dark(cell, out int source) ? KindOf(source).Area : map!.AreaAt(cell);
+
+    /// <inheritdoc />
+    public MapObject? ThingAt(Cell cell)
+    {
+        if (!Dark(cell, out int source) || KindOf(source) is not { Thing: > 0 } kind)
+        {
+            return null;
+        }
+
+        return Chance(cell) % 100 < Math.Min(kind.Thing >> 8, 72) ? standins[items[(kind.Thing & 255) - 1]] : null;
+    }
+
+    private bool Dark(Cell cell, out int source)
+    {
+        source = -1;
+
+        if (sources.Length == 0 || !map!.Contains(cell))
+        {
+            return false;
+        }
+
+        int index = map.Index(cell);
+        source = sources[index];
+        return source >= 0;
+    }
+
+    // Every dark tile finds the nearest tile of land, spreading out from the edge of the land one ring at a time.
+    private void Spread()
+    {
+        int width = map!.Width;
+        int height = map.Height;
+        int[] found = new int[width * height];
+        Array.Fill(found, -1);
+        Queue<int> queue = new();
+
+        for (int index = 0; index < found.Length; index++)
+        {
+            if (map.Tiles[index] != (byte)Ground.Void && Beside(index, width, height))
+            {
+                found[index] = index;
+                queue.Enqueue(index);
+            }
+        }
+
+        if (queue.Count == 0)
+        {
+            return;
+        }
+
+        while (queue.TryDequeue(out int index))
+        {
+            int x = index % width;
+            int y = index / width;
+
+            foreach ((int dx, int dy) in around)
+            {
+                int nx = x + dx;
+                int ny = y + dy;
+
+                if (nx >= 0 && ny >= 0 && nx < width && ny < height && found[(ny * width) + nx] < 0)
+                {
+                    found[(ny * width) + nx] = found[index];
+                    queue.Enqueue((ny * width) + nx);
+                }
+            }
+        }
+
+        for (int index = 0; index < found.Length; index++)
+        {
+            if (map.Tiles[index] != (byte)Ground.Void)
+            {
+                found[index] = -1;
+            }
+        }
+
+        sources = found;
+    }
+
+    private bool Beside(int index, int width, int height)
+    {
+        int x = index % width;
+        int y = index / width;
+
+        foreach ((int dx, int dy) in around)
+        {
+            int nx = x + dx;
+            int ny = y + dy;
+
+            if (nx >= 0 && ny >= 0 && nx < width && ny < height && map!.Tiles[(ny * width) + nx] == (byte)Ground.Void)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private Kind KindOf(int source)
+    {
+        if (!kinds.TryGetValue(source, out Kind kind))
+        {
+            Ground ground = Natural(source);
+            kinds[source] = kind = new Kind(ground, ground.IsRockCliff || ground is Ground.Water or Ground.Chasm ? (ushort)0 : Wooded(source), map!.AreaAt(map.CellAt(source)));
+        }
+
+        return kind;
+    }
+
+    // What a tile of land is as country: water and rock continue as they are, and anything that is made rather than grown gives way to the ground round it.
+    private Ground Natural(int source)
+    {
+        Ground ground = (Ground)map!.Tiles[source];
+
+        return ground switch
+        {
+            Ground.Water or Ground.Spring or Ground.Onsen or Ground.Vent => Ground.Water,
+            Ground.Lava => Ground.Crag,
+            Ground.Wall or Ground.CaveWall or Ground.SandWall or Ground.Bulkhead => Ground.Cliff,
+            Ground.Path or Ground.Bridge or Ground.Floor or Ground.Rug or Ground.Stone or Ground.Sandstone or Ground.Plating or Ground.Dirt or Ground.Ice or Ground.Cave or Ground.Brine => Round(source),
+            _ => ground,
+        };
+    }
+
+    // The commonest kind of country within a few tiles, for a tile that is not country itself.
+    private Ground Round(int source)
+    {
+        Cell at = map!.CellAt(source);
+
+        for (int reach = 1; reach <= 4; reach++)
+        {
+            Dictionary<Ground, int> counts = [];
+
+            for (int y = at.Y - reach; y <= at.Y + reach; y++)
+            {
+                for (int x = at.X - reach; x <= at.X + reach; x++)
+                {
+                    Cell near = new(x, y);
+
+                    if (map.Contains(near) && Country(map.GroundAt(near)) is { } ground)
+                    {
+                        counts[ground] = counts.GetValueOrDefault(ground) + 1;
+                    }
+                }
+            }
+
+            if (counts.Count > 0)
+            {
+                return counts.MaxBy(count => count.Value).Key;
+            }
+        }
+
+        return Ground.Grass;
+    }
+
+    private Ground? Country(Ground ground)
+        => ground switch
+        {
+            Ground.Grass or Ground.Sand or Ground.Dune or Ground.Alpine or Ground.Scree or Ground.Mud or Ground.Snow or Ground.Ash or Ground.Basalt or Ground.Heath or Ground.Shingle or Ground.Seabed or Ground.Tuff => ground,
+            Ground.Water or Ground.Spring or Ground.Onsen => Ground.Water,
+            Ground.Cliff or Ground.Crag or Ground.Bluff => ground,
+            _ => null,
+        };
+
+    // How thickly trees or cacti stand about a tile of land, and the commonest of them: the density in hundredths above eight bits that name the thing, or nothing where the land is open.
+    private ushort Wooded(int source)
+    {
+        Cell at = map!.CellAt(source);
+        Dictionary<string, int> counts = [];
+        int tiles = 0;
+
+        for (int y = at.Y - 3; y <= at.Y + 3; y++)
+        {
+            for (int x = at.X - 3; x <= at.X + 3; x++)
+            {
+                Cell near = new(x, y);
+
+                if (!map.Contains(near) || map.GroundAt(near) == Ground.Void)
+                {
+                    continue;
+                }
+
+                tiles++;
+
+                if (map.ObjectAt(near) is { Kind: ObjectKind.Scenery or ObjectKind.Tree } found && (found.Item.StartsWith("tree_", StringComparison.Ordinal) || found.Item == "cactus"))
+                {
+                    counts[found.Item] = counts.GetValueOrDefault(found.Item) + 1;
+                }
+            }
+        }
+
+        int stand = counts.Values.Sum();
+        int density = tiles == 0 ? 0 : stand * 100 / tiles;
+
+        if (density < 12)
+        {
+            return 0;
+        }
+
+        string item = counts.MaxBy(count => count.Value).Key;
+        int named = items.IndexOf(item);
+
+        if (named < 0)
+        {
+            items.Add(item);
+            named = items.Count - 1;
+            standins[item] = new MapObject { Kind = ObjectKind.Scenery, Item = item, Health = 1 };
+        }
+
+        return (ushort)(((density >= 75 ? 100 : density) << 8) | (named + 1));
+    }
+
+    private int Chance(Cell cell)
+    {
+        int hash = (cell.X * 374761393) ^ (cell.Y * 668265263) ^ (seed * 1442695041);
+        hash = (hash ^ (hash >>> 13)) * 1274126177;
+        return (hash ^ (hash >>> 16)) & 0x7fffffff;
+    }
+
+    private readonly record struct Kind(Ground Ground, ushort Thing, string Area);
+}
