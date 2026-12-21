@@ -1,9 +1,9 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The sun winking off open water, here and there, while there is sun to wink, the full moon doing the same in silver, and bubbles breaking out of lava at any hour. Nothing here is state, so each machine draws its own.</summary>
+/// <summary>The full moon winking silver off open water on a clear evening, and bubbles breaking out of lava at any hour. Water never sparkles otherwise. Nothing here is state, so each machine draws its own.</summary>
 internal interface ISparkles
 {
-    /// <summary>Lets time pass, lighting a sparkle on the water and raising a bubble from the lava in view now and then.</summary>
+    /// <summary>Lets time pass, lighting a silver sparkle on the water under a full moon and raising a bubble from the lava in view now and then.</summary>
     /// <param name="layer">The node the sparkles are put in, which lies over the water.</param>
     /// <param name="state">The game.</param>
     /// <param name="map">The map being shown.</param>
@@ -39,9 +39,7 @@ internal sealed class Sparkles(IArt art) : ISparkles
 
         wait = every;
 
-        bool moonlit = state.Phase == DayPhase.Evening && state.World.Moon == MoonPhase.Full;
-
-        if (map.IsIndoors || map.Falling(state.World.Weather, area) != Weather.Sunny || (state.Phase == DayPhase.Evening && !moonlit))
+        if (map.IsIndoors || map.Falling(state.World.Weather, area) != Weather.Sunny || state.Phase != DayPhase.Evening || state.World.Moon != MoonPhase.Full)
         {
             return;
         }
@@ -56,7 +54,7 @@ internal sealed class Sparkles(IArt art) : ISparkles
                 continue;
             }
 
-            layer.AddChild(new Effect { Texture = art.Get("fx_sparkle"), Position = at + new Vector2(0.5f, 0.5f), Life = 0.7f, Linger = 0.2f, Modulate = moonlit ? new Color(0.78f, 0.88f, 1f) : Colors.White });
+            layer.AddChild(new Effect { Texture = art.Get("fx_sparkle"), Position = at + new Vector2(0.5f, 0.5f), Life = 0.7f, Linger = 0.2f, Modulate = new Color(0.78f, 0.88f, 1f) });
             return;
         }
     }

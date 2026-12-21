@@ -32,7 +32,6 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
     // The layer of every tile's ground, read once for a drawing since each is asked for by all the tiles round it, and empty at other times.
     private int[] ranked = [];
-    private readonly List<Cell> glints = [];
 
     // The shadows that wall faces cast on a tile, painted once for each set of faces round it.
     private readonly Dictionary<int, ImageTexture> shadows = [];
@@ -63,8 +62,6 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     // The painted sheets of ice and thawed stone of the tiles they reach, kept as long as the banks are.
     private readonly Dictionary<int, ImageTexture?> sheets = [];
     private Image? pixels;
-    private readonly Node2D shimmer = new();
-    private float clock;
     private bool trapped;
     private bool animated;
     private int signature;
@@ -585,22 +582,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     }
 
     /// <inheritdoc />
-    public override void _Ready()
-    {
-        shimmer.Draw += Glint;
-        AddChild(shimmer);
-    }
-
-    /// <inheritdoc />
     public override void _Process(double delta)
     {
         waterSeconds += (float)delta;
-        clock += (float)delta;
-
-        if (glints.Count > 0 && (int)(clock * 8) != (int)((clock - (float)delta) * 8))
-        {
-            shimmer.QueueRedraw();
-        }
 
         if (waterSeconds > 0.7f && map is not null)
         {
@@ -629,8 +613,6 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             _ => Colors.White,
         };
 
-        glints.Clear();
-        shimmer.QueueRedraw();
         ranked = [];
         int[] ranks = new int[map.Width * map.Height];
         Array.Fill(ranks, int.MinValue);
@@ -739,11 +721,6 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 foreach (Furnishing piece in furnished[cell].Where(piece => Hung(piece.Sprite) == 0))
                 {
                     Tile(Coloured(piece.Sprite), cell, Colors.White);
-                }
-
-                if (ground == Ground.Water && sides.All(side => map.GroundAt(new Cell(x + side.X, y + side.Y)) == Ground.Water))
-                {
-                    glints.Add(cell);
                 }
 
                 if (map.SoilAt(cell) is { } soil)
@@ -1876,59 +1853,6 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         }
 
         return depths;
-    }
-
-    // A glint comes and goes on open water: a speck, a small cross, a speck again.
-    private void Glint()
-    {
-        if (glints.Count == 0)
-        {
-            return;
-        }
-
-        Rect2 view = (shimmer.GetGlobalTransformWithCanvas().AffineInverse() * shimmer.GetViewportRect()).Grow(16);
-
-        foreach (Cell cell in glints)
-        {
-            Vector2 middle = new((cell.X * 16) + 8, (cell.Y * 16) + 8);
-
-            if (!view.HasPoint(middle))
-            {
-                continue;
-            }
-
-            int roll = Scramble(cell.X, cell.Y);
-
-            for (int glint = 0; glint < 2; glint++)
-            {
-                float phase = ((clock * 0.6f) + (((roll >> (glint * 8)) & 255) / 255f)) % 1f;
-
-                if (phase > 0.24f)
-                {
-                    continue;
-                }
-
-                Vector2 at = new((cell.X * 16) + 3 + ((roll >> (9 + (glint * 5))) % 10), (cell.Y * 16) + 4 + ((roll >> (11 + (glint * 4))) % 8));
-
-                // The bank may curve well into a tile with water on all four sides.
-                if (Depth(at) < 1)
-                {
-                    continue;
-                }
-
-                Color pale = new(0.9f, 0.97f, 1, phase < 0.16f && phase > 0.08f ? 0.95f : 0.6f);
-                shimmer.DrawRect(new Rect2(at, Vector2.One), pale);
-
-                if (phase is > 0.08f and < 0.16f)
-                {
-                    Color arm = new(0.75f, 0.92f, 1, 0.55f);
-                    shimmer.DrawRect(new Rect2(at + new Vector2(-1, 0), Vector2.One), arm);
-                    shimmer.DrawRect(new Rect2(at + new Vector2(1, 0), Vector2.One), arm);
-                    shimmer.DrawRect(new Rect2(at + new Vector2(0, -1), Vector2.One), arm);
-                    shimmer.DrawRect(new Rect2(at + new Vector2(0, 1), Vector2.One), arm);
-                }
-            }
-        }
     }
 
     private int Scramble(int x, int y)

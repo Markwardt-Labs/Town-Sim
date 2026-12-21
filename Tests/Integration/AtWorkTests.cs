@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests of how a map shows its machines at work and the sun on its water.</summary>
+/// <summary>Tests of how a map shows its machines at work and the moon on its water.</summary>
 internal sealed class AtWorkTests(Node testScene) : TestClass(testScene)
 {
     private ScreenServices screens = null!;
@@ -81,9 +81,9 @@ internal sealed class AtWorkTests(Node testScene) : TestClass(testScene)
         Seen("fountain", 30).Order().ShouldBe(["fountain_work0", "fountain_work1", "fountain_work2"]);
     }
 
-    /// <summary>Open water sparkles on a sunny day, and in the evening only under a full moon, and dry land never does.</summary>
+    /// <summary>Open water does not sparkle in any weather or at any hour of an ordinary day.</summary>
     [Test]
-    public void SunnyWaterSparkles()
+    public void OrdinaryWaterDoesNotSparkle()
     {
         Sparkles sparkles = new(screens.Art);
         Waters open = new(_ => 16);
@@ -91,18 +91,26 @@ internal sealed class AtWorkTests(Node testScene) : TestClass(testScene)
         Rect2 view = new(pool.X * 16, pool.Y * 16, 16, 16);
         game.Farm.SetGround(pool, Ground.Water);
 
-        sparkles.Step(layer, game.State, game.Farm, "settlement", open, view, 1);
-        layer.GetChildCount().ShouldBe(1);
+        foreach (int day in (ReadOnlySpan<int>)[19, 20])
+        {
+            game.World.Day = day;
 
-        game.World.Weather = Weather.Rain;
-        sparkles.Step(layer, game.State, game.Farm, "settlement", open, view, 1);
-        game.World.Weather = Weather.Sunny;
-        game.State.Phase = DayPhase.Evening;
-        sparkles.Step(layer, game.State, game.Farm, "settlement", open, view, 1);
-        game.State.Phase = DayPhase.Morning;
-        game.Farm.SetGround(pool, Ground.Grass);
-        sparkles.Step(layer, game.State, game.Farm, "settlement", open, view, 1);
-        layer.GetChildCount().ShouldBe(1);
+            foreach (DayPhase phase in Enum.GetValues<DayPhase>().Where(phase => day == 19 || phase != DayPhase.Evening))
+            {
+                foreach (Weather weather in Enum.GetValues<Weather>())
+                {
+                    game.State.Phase = phase;
+                    game.World.Weather = weather;
+
+                    for (int step = 0; step < 20; step++)
+                    {
+                        sparkles.Step(layer, game.State, game.Farm, "settlement", open, view, 1);
+                    }
+                }
+            }
+        }
+
+        layer.GetChildCount().ShouldBe(0);
     }
 
     /// <summary>The full moon makes the water glint silver in the evening, and no other evening does.</summary>
@@ -125,6 +133,11 @@ internal sealed class AtWorkTests(Node testScene) : TestClass(testScene)
 
         layer.GetChildCount().ShouldBe(1);
         layer.GetChild<Effect>(0).Modulate.B.ShouldBeGreaterThan(layer.GetChild<Effect>(0).Modulate.R);
+
+        game.Farm.SetGround(pool, Ground.Grass);
+        layer.GetChild<Effect>(0).QueueFree();
+        sparkles.Step(layer, game.State, game.Farm, "settlement", open, view, 1);
+        layer.GetChildCount().ShouldBe(1);
     }
 
     /// <summary>Lava bubbles at any hour, but only well inside a pool, and nothing else does.</summary>

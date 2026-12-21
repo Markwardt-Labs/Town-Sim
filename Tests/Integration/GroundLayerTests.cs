@@ -608,11 +608,11 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.PathDecor(50).ShouldBeNull();
     }
 
-    /// <summary>Caves with their faces, rooms with their skirting, grass with its scattered details and water with its glints all draw in every season.</summary>
+    /// <summary>Caves with their faces, rooms with their skirting, grass with its scattered details and water all draw in every season.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     [Timeout(60000)]
-    public async Task WallsFacesDetailsAndGlintsDraw()
+    public async Task WallsFacesAndDetailsDraw()
     {
         MapGenerator generator = game.Services.Generator;
         List<MapState> maps = [game.Farm, game.State.Maps["home"], generator.Mine(1, 3), generator.Mine(12, 3), generator.Arena(), generator.Volcano(3), generator.Coast(3)];
@@ -626,7 +626,56 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
             }
         }
 
-        layer.GetChildCount().ShouldBeGreaterThan(0);
+        layer.Window.Size.ShouldBe(new Vector2I(maps[^1].Width, maps[^1].Height));
+    }
+
+    /// <summary>A plain lake, drawn over several beats of its animation, shows no near white pixel: ordinary water never sparkles. This needs a real renderer, so it does nothing under a headless engine.</summary>
+    /// <returns>A task for the pictures.</returns>
+    [Test]
+    [Timeout(60000)]
+    public async Task APlainLakeShowsNoWhitePixels()
+    {
+        if (DisplayServer.GetName() == "headless")
+        {
+            return;
+        }
+
+        MapState lake = new() { Id = "overworld", Width = 40, Height = 30, Tiles = new byte[40 * 30] };
+        Array.Fill(lake.Tiles, (byte)Ground.Water);
+        GroundLayer water = new(screens.Art, screens.Catalog);
+        Camera2D camera = new() { Position = new Vector2(320, 240) };
+        TestScene.AddChild(water);
+        TestScene.AddChild(camera);
+        camera.MakeCurrent();
+        water.Show(lake, Season.Summer, (0, 0));
+        int bright = 0;
+
+        try
+        {
+            for (int beat = 0; beat < 12; beat++)
+            {
+                water._Process(0.5);
+                await TestScene.Frames(2);
+                using Image picture = TestScene.GetViewport().GetTexture().GetImage();
+                picture.Convert(Image.Format.Rgb8);
+                ReadOnlySpan<byte> data = picture.GetData();
+
+                for (int at = 0; at < data.Length; at += 3)
+                {
+                    if (Math.Min(data[at], Math.Min(data[at + 1], data[at + 2])) > 170)
+                    {
+                        bright++;
+                    }
+                }
+            }
+        }
+        finally
+        {
+            water.QueueFree();
+            camera.QueueFree();
+        }
+
+        bright.ShouldBe(0);
     }
 
     /// <summary>The open water of a pool stops at its painted bank, well inside the tiles of water that meet the land, and no water shows under a deck.</summary>

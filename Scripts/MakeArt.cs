@@ -887,7 +887,7 @@ static partial class Art
         return c;
     }
 
-    // Open water is calm, so that a wide sea does not read as a lattice; crests are a second cut laid on a few tiles.
+    // Open water is calm and never sparkles, so that a wide sea does not read as a lattice; crests are a second cut laid on a few tiles, a swell of lighter and darker blue.
     private static Canvas Water(int frame, bool crest = false)
     {
         Random rng = Seeded("water");
@@ -912,11 +912,9 @@ static partial class Art
             (int X, int Y)[] swell = [(0, 1), (1, 0), (2, 0), (3, 0), (4, 1), (5, 1), (6, 0)];
             foreach ((int x, int y) in swell)
             {
-                c.Wrap(shift + x, 6 + y, x is 0 or 6 ? "5aa3d8" : "7cc0e8");
+                c.Wrap(shift + x, 6 + y, x is 0 or 6 ? "4f9bd2" : "62aedd");
                 c.Wrap(shift + x, 7 + y, "3674b2");
             }
-
-            c.Wrap(shift + 2, 6, "c4e8f8");
         }
 
         return c;

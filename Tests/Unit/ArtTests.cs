@@ -78,6 +78,39 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     public void OrchardTreesHaveSeasonalLooks()
         => Have(["tree_fruit", "tree_fruit_spring", "tree_fruit_winter"]);
 
+    /// <summary>Ordinary water never sparkles: no frame of it has a near white pixel, a lone bright dot or a small bright cross, so that glints are left to what means something.</summary>
+    [Test]
+    public void OrdinaryWaterHasNoSparkle()
+    {
+        Image sheet = art.Sheet.GetImage();
+
+        foreach (string name in (ReadOnlySpan<string>)["water0", "water1", "water_crest0", "water_crest1", "spring_calm"])
+        {
+            Rect2 region = art.Region(name);
+            float Light(int x, int y)
+            {
+                Color pixel = sheet.GetPixel((int)region.Position.X + ((x + 16) % 16), (int)region.Position.Y + ((y + 16) % 16));
+                return (pixel.R + pixel.G + pixel.B) / 3;
+            }
+
+            for (int y = 0; y < 16; y++)
+            {
+                for (int x = 0; x < 16; x++)
+                {
+                    Color pixel = sheet.GetPixel((int)region.Position.X + x, (int)region.Position.Y + y);
+                    Math.Min(pixel.R, Math.Min(pixel.G, pixel.B)).ShouldBeLessThan(0.65f, $"{name} {x},{y} is near white");
+
+                    float here = Light(x, y);
+                    (int X, int Y)[] around = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1)];
+                    around.All(step => here - Light(x + step.X, y + step.Y) > 0.12f).ShouldBeFalse($"{name} {x},{y} is a lone bright dot");
+                    (here - Light(x - 1, y - 1) > 0.08f && here - Light(x + 1, y - 1) > 0.08f && here - Light(x - 1, y + 1) > 0.08f && here - Light(x + 1, y + 1) > 0.08f
+                        && Light(x - 1, y) - Light(x - 1, y - 1) > 0.08f && Light(x + 1, y) - Light(x + 1, y - 1) > 0.08f && Light(x, y - 1) - Light(x - 1, y - 1) > 0.08f && Light(x, y + 1) - Light(x - 1, y + 1) > 0.08f)
+                        .ShouldBeFalse($"{name} {x},{y} is a bright cross");
+                }
+            }
+        }
+    }
+
     /// <summary>Every patch that is autotiled has all four shapes of all four quarters, and neighbouring quarters along a side leave the same ground showing where they meet, so no step shows.</summary>
     [Test]
     public void EveryPatchHasItsQuartersAndTheyJoinUp()
