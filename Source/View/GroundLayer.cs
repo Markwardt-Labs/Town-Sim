@@ -279,19 +279,13 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
     }
 
-    /// <summary>Picks what lies on a tile of bare earth out of doors: damp patches where the ground is wet, clods, pebbles, small stones, footprints, fallen twigs, scatters of grit and tufts of dry grass.</summary>
+    /// <summary>Picks what lies on a tile of bare earth out of doors: clods, pebbles, small stones, footprints, fallen twigs, scatters of grit and tufts of dry grass.</summary>
     /// <param name="roll">The tile's hash, not negative.</param>
-    /// <param name="damp">The lushness noise at the tile, whose high stretches are damp.</param>
     /// <returns>The sprite name, or null for bare earth.</returns>
-    internal string? DirtDecor(int roll, float damp)
+    internal string? DirtDecor(int roll)
     {
         int chance = roll % 100;
         int pick = (roll / 100) % 64;
-
-        if (damp > 0.58f && chance < 26)
-        {
-            return "decor_damp" + (pick % 3);
-        }
 
         return chance switch
         {
@@ -1682,7 +1676,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         if (ground == Ground.Dirt && !map!.IsIndoors && !Snowy(cell))
         {
-            if (DirtDecor(Scramble(cell.X, cell.Y), Lushness(cell.X + 0.5f, cell.Y + 0.5f)) is { } soil)
+            if (DirtDecor(Scramble(cell.X, cell.Y)) is { } soil)
             {
                 Tile(soil, cell, Colors.White);
             }

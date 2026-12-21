@@ -586,21 +586,19 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.DeckTile(across).ShouldBe("bridge_h3");
     }
 
-    /// <summary>Bare earth is damp, scuffed and littered, and a path carries prints, stones and clods.</summary>
+    /// <summary>Bare earth is scuffed and littered, and a path carries prints, stones and clods.</summary>
     [Test]
     public void EarthAndPathsCarryTheirMarks()
     {
-        layer.DirtDecor(3, 0.9f).ShouldBe("decor_damp0");
-        layer.DirtDecor(30 + 100, 0.9f).ShouldBeNull();
-        layer.DirtDecor(3 + 100, 0.1f).ShouldBe("decor_clod1");
-        layer.DirtDecor(10, 0.1f).ShouldBe("decor_pebble0");
-        layer.DirtDecor(13 + 200, 0.1f).ShouldBe("decor_dirtstone2");
-        layer.DirtDecor(16 + 300, 0.1f).ShouldBe("decor_print3");
-        layer.DirtDecor(19 + 100, 0.1f).ShouldBe("decor_twig1");
-        layer.DirtDecor(20 + 100, 0.1f).ShouldBe("decor_gravel1");
-        layer.DirtDecor(25 + 200, 0.1f).ShouldBe("decor_dirttuft2");
+        layer.DirtDecor(3 + 100).ShouldBe("decor_clod1");
+        layer.DirtDecor(10).ShouldBe("decor_pebble0");
+        layer.DirtDecor(13 + 200).ShouldBe("decor_dirtstone2");
+        layer.DirtDecor(16 + 300).ShouldBe("decor_print3");
+        layer.DirtDecor(19 + 100).ShouldBe("decor_twig1");
+        layer.DirtDecor(20 + 100).ShouldBe("decor_gravel1");
+        layer.DirtDecor(25 + 200).ShouldBe("decor_dirttuft2");
         ((string[])["dirt1", "dirt2", "dirt3", "decor_gravel2", "decor_dirttuft2"]).ShouldAllBe(name => screens.Art.Has(name));
-        layer.DirtDecor(50, 0.1f).ShouldBeNull();
+        layer.DirtDecor(50).ShouldBeNull();
 
         layer.PathDecor(1 + 300).ShouldBe("decor_print3");
         layer.PathDecor(4 + 200).ShouldBe("decor_dirtstone2");
@@ -676,6 +674,84 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         }
 
         bright.ShouldBe(0);
+    }
+
+    /// <summary>A plain stretch of dirt, drawn with all its litter, has no soft dark blotch: no 8 by 8 patch of it is much darker, by its median, than the patches just beside it, which the broad light and dark tints of the earth never are, and which a small crisp twig or print never is. This needs a real renderer, so it does nothing under a headless engine.</summary>
+    /// <returns>A task for the picture.</returns>
+    [Test]
+    [Timeout(60000)]
+    public async Task DirtShowsNoDarkBlotches()
+    {
+        if (DisplayServer.GetName() == "headless")
+        {
+            return;
+        }
+
+        MapState dirt = new() { Id = "overworld", Width = 60, Height = 40, Tiles = new byte[60 * 40] };
+        Array.Fill(dirt.Tiles, (byte)Ground.Dirt);
+        GroundLayer ground = new(screens.Art, screens.Catalog);
+        Camera2D camera = new() { Position = new Vector2(480, 320) };
+        TestScene.AddChild(ground);
+        TestScene.AddChild(camera);
+        camera.MakeCurrent();
+        ground.Show(dirt, Season.Summer, (0, 0));
+        Window window = TestScene.GetWindow();
+        (Vector2I size, float factor) = (window.Size, window.ContentScaleFactor);
+        float deepest = 0;
+
+        try
+        {
+            window.Size = new Vector2I(960, 540);
+            window.ContentScaleFactor = 1;
+            await TestScene.Frames(2);
+            using Image picture = TestScene.GetViewport().GetTexture().GetImage();
+            picture.Convert(Image.Format.Rgb8);
+            int width = picture.GetWidth() / 2;
+            int height = picture.GetHeight() / 2;
+            float[,] light = new float[width, height];
+
+            for (int y = 0; y < height; y++)
+            {
+                for (int x = 0; x < width; x++)
+                {
+                    Color color = picture.GetPixel(x * 2, y * 2);
+                    light[x, y] = (0.299f * color.R) + (0.587f * color.G) + (0.114f * color.B);
+                }
+            }
+
+            // The window is twice the game's 480 by 270 view, so every other pixel is one game pixel.
+            // The median, unlike the mean, is not moved by a twig, a stone or a print, which cover only a few of a patch's pixels, but a soft smudge darkens most of them.
+            float Median(int x, int y)
+            {
+                Span<float> values = stackalloc float[64];
+
+                for (int at = 0; at < 64; at++)
+                {
+                    values[at] = light[x + (at % 8), y + (at / 8)];
+                }
+
+                values.Sort();
+                return values[32];
+            }
+
+            for (int y = 10; y + 18 <= height; y += 2)
+            {
+                for (int x = 10; x + 18 <= width; x += 2)
+                {
+                    float around = (Median(x - 10, y) + Median(x + 10, y) + Median(x, y - 10) + Median(x, y + 10)) / 4;
+                    deepest = Math.Max(deepest, around - Median(x, y));
+                }
+            }
+        }
+        finally
+        {
+            window.Size = size;
+            window.ContentScaleFactor = factor;
+            ground.QueueFree();
+            camera.QueueFree();
+        }
+
+        deepest.ShouldBeLessThan(0.05f);
     }
 
     /// <summary>The open water of a pool stops at its painted bank, well inside the tiles of water that meet the land, and no water shows under a deck.</summary>

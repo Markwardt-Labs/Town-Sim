@@ -27286,20 +27286,6 @@ static partial class Art
         return c;
     }
 
-    // A darker patch of damp earth, soft at the edge.
-    private static Canvas Damp(int variant)
-    {
-        Random rng = Seeded("decor_damp" + variant);
-        Canvas c = New(16, 16);
-        float cx = 7 + rng.Next(3);
-        float cy = 7 + rng.Next(3);
-        float rx = 4.5f + rng.Next(3) + (variant * 0.4f);
-        float ry = 3f + rng.Next(3);
-        c.Ellipse(cx, cy, rx, ry, Rgba.Hex("7a4a14", 38)).Ellipse(cx + 0.5f, cy, rx - 1.4f, ry - 1, Rgba.Hex("6a3e10", 46)).Ellipse(cx + 1, cy + 0.5f, rx - 2.8f, ry - 1.8f, Rgba.Hex("5e340c", 52));
-        c.Px((int)cx - 2, (int)cy - 1, Rgba.Hex("e8c070", 60));
-        return c;
-    }
-
     // A tuft of blades, a seedy weed or a pebble that is scattered over grass; drawn in greens that the season's grass tint multiplies.
     private static Canvas Tuft16(int variant)
     {
@@ -27860,7 +27846,6 @@ static partial class Art
             Add("decor_clump" + i, Clump(i));
             Add("decor_twig" + i, Twig(i));
             Add("decor_dirtstone" + i, DirtStone(i));
-            Add("decor_damp" + i, Damp(i));
             Add("decor_gravel" + i, Gravel(i));
             Add("decor_dirttuft" + i, DirtTuft(i));
         }
