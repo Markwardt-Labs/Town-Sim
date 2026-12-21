@@ -256,6 +256,7 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
         int armour = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Plate armour");
         asked = asked with { Warm = asked.Warm with { Outfit = armour, OutfitChoices = Choices.Usual, Helmet = 3, HelmetChoices = Choices.Usual }, Cold = asked.Cold with { Hair = 2, Helmet = 2 } };
 
+        player.ColdKnown = true;
         game.Send(player, CommandKind.Customize, text: asked.Code);
 
         Appearances.Valid(player.Attires).ShouldBeTrue();
@@ -279,5 +280,41 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
         joined.Attires.Warm.Helmet.ShouldBe(0);
 
         services.Json.Read<PlayerState>("{\"Id\":\"x\",\"Attires\":\"1|2|3|4\"}").Attires.ShouldBe(Attires.Dressed(new Appearance()));
+    }
+
+    /// <summary>The cold and combat attires are not the player's to change until each has been worn, and are known from then on, whether by the weather, a fight or the choice.</summary>
+    [Test]
+    public void AnAttireIsKnownOnceItHasBeenWorn()
+    {
+        TestGame game = new();
+        PlayerState player = game.Player;
+        player.ColdKnown.ShouldBeFalse();
+        player.CombatKnown.ShouldBeFalse();
+        player.Known.ShouldBe([AttireKind.Warm]);
+
+        Attires before = player.Attires;
+        Attires asked = before with { Cold = before.Cold with { Hair = 2 }, Combat = before.Combat with { Hair = 3 }, Mode = HelmetMode.Always };
+        game.Send(player, CommandKind.Customize, text: asked.Code);
+        player.Attires.Cold.ShouldBe(before.Cold, "the cold attire is not changed before it is known");
+        player.Attires.Combat.ShouldBe(before.Combat);
+        player.Attires.Mode.ShouldBe(before.Mode);
+
+        game.Send(player, CommandKind.Arm);
+        player.CombatKnown.ShouldBeTrue();
+        player.ColdKnown.ShouldBeFalse();
+        player.Known.ShouldBe([AttireKind.Warm, AttireKind.Combat]);
+    }
+
+    /// <summary>A joiner's cold and combat attires are the defaults whatever they send, since they have not been worn.</summary>
+    [Test]
+    public void AJoinerStartsWithDefaultColdAndCombatAttires()
+    {
+        TestGame game = new(7, "Ada");
+        Attires dressed = Attires.Dressed(Appearances.Plain);
+        Attires sent = dressed with { Combat = dressed.Combat with { Hair = 3 }, Mode = HelmetMode.Always };
+        PlayerState joined = game.Simulation.Join("Bo", "bo-key", sent);
+        joined.Attires.Combat.ShouldBe(dressed.WithDefaults(AttireKind.Cold).WithDefaults(AttireKind.Combat).Combat);
+        joined.Attires.Mode.ShouldBe(HelmetMode.Auto);
+        joined.Known.ShouldBe([AttireKind.Warm]);
     }
 }

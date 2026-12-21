@@ -676,6 +676,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         AppearanceEditor editor = new(services, self.Attires, "Apply", () => Open(dressedFrom), null, self.Locks)
         {
+            Known = self.Known,
             Locking = parts => send(new PlayerCommand { Kind = CommandKind.Lock, Number = (int)parts }),
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
             Dye = services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == self.Outfit) is { } dyed ? Color.FromHtml(dyed.Color).ToHtml(false) : null,

@@ -45,6 +45,10 @@ A villager has the three attires in the catalog: `VillagerInfo.Look` is the warm
 
 Villager portraits (the board, the menus, the map and the dialogue) show the villager as they are dressed now, from the same worn attire as the figure in the world, painted live and cached by attire. Wanderers at the carts, guests at supper and visitors all have the three attires, and each is drawn in the warm or cold one for the place they stand in.
 
+## Known attires
+
+A player starts with the Warm attire alone. `PlayerState.ColdKnown` and `CombatKnown` are set by `Simulation.Dress` the first time `Worn` becomes Cold (the climate) or Combat (a fight or the `Arm` choice), and are saved and synced. Until then the other attires are the defaults for their concept with the shared traits, and nothing about them is shown, customized or randomized. `Customize` takes only the attires the player knows (and the helmet mode only with Combat): what is sent for an unknown attire is dropped, and the shared traits are refitted from Warm. A joiner's Cold and Combat are reset to the defaults, whatever the join message carried. Villagers are not affected and have all three from the start.
+
 ## Interface
 
-The character editor has a selector for Warm, Cold and Combat above the tabs. The Body tab holds what is shared (body type, skin, eyes, hair colour, facial hair); the Hair and Outfit tabs change the selected attire and list only what its concept offers; the Helmet tab shows for Combat only: the helmet, its variant axes and the mode. The HUD shows an icon of the worn attire and, beside it, the key cap of `combat_attire`. Randomize draws all three attires, each from its own concept.
+The character editor has a selector for the known attires above the tabs, hidden while only Warm is known. The Body tab holds what is shared (body type, skin, eyes, hair colour, facial hair); the Hair and Outfit tabs change the selected attire and list only what its concept offers; the Helmet tab shows for Combat only: the helmet, its variant axes and the mode. The HUD shows an icon of the worn attire and, beside it, the key cap of `combat_attire`. Randomize draws every known attire, each from its own concept.

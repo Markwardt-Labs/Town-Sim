@@ -18,6 +18,9 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
     private LineEdit? name;
     private Button helmetTab = null!;
 
+    /// <summary>Gets the attires that are shown and changed, and randomized; the warm one alone until the others have been worn.</summary>
+    public IReadOnlyList<AttireKind> Known { get; init; } = [AttireKind.Warm];
+
     /// <summary>Gets or sets what is done with the look when it is accepted.</summary>
     public Action<Attires>? Accepted { get; set; }
 
@@ -62,9 +65,10 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
         VBoxContainer choices = ui.Column(3);
         AddChild(choices);
         HBoxContainer attires = ui.Row(2);
+        attires.Visible = Known.Count > 1;
         choices.AddChild(attires);
 
-        foreach (AttireKind kind in Enum.GetValues<AttireKind>())
+        foreach (AttireKind kind in Known)
         {
             AttireKind chosen = kind;
             Button attire = ui.Button(kind.Title, () => Wear(chosen));
@@ -216,7 +220,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
 
     /// <summary>Draws again by chance every part of the look that is not locked, in every attire.</summary>
     public void Randomize()
-        => Update(Appearances.Reroll(Random.Shared, Attires, Locked));
+        => Update(Appearances.Reroll(Random.Shared, Attires, Locked, Known));
 
     /// <summary>Locks a part so that randomizing keeps it, or unlocks it.</summary>
     /// <param name="part">The part.</param>

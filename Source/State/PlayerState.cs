@@ -26,6 +26,17 @@ internal sealed partial class PlayerState : IPlaced
     /// <summary>Gets or sets the attire being worn, which the host sets every step: the combat attire when chosen or when fighting, otherwise warm or cold by the weather where they are.</summary>
     public AttireKind Worn { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the cold attire has been worn yet, before which it is neither shown nor customized.</summary>
+    public bool ColdKnown { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether the combat attire has been worn yet, before which it is neither shown nor customized.</summary>
+    public bool CombatKnown { get; set; }
+
+    /// <summary>Gets the attires that have been worn at least once, the warm one always among them.</summary>
+    [JsonIgnore]
+    public IReadOnlyList<AttireKind> Known
+        => [AttireKind.Warm, .. (ColdKnown ? new[] { AttireKind.Cold } : []), .. (CombatKnown ? new[] { AttireKind.Combat } : [])];
+
     /// <summary>Gets or sets a value indicating whether the player has chosen to wear the combat attire, which they may only change out of a fight.</summary>
     public bool Armed { get; set; }
 

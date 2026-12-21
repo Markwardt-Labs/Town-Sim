@@ -212,7 +212,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
 
         if (!context.State.Players.TryGetValue(id, out PlayerState? player))
         {
-            player = new PlayerState { Id = id, Name = id == clean.ToLowerInvariant() ? clean : $"{clean} {id.Split(' ')[^1]}", Attires = look is { } chosen && Appearances.Valid(chosen) ? Appearances.Grown(chosen) : Attires.Dressed(Appearances.Pleasant(context.Random, context.State.Players.Values.Select(other => other.Attires.Warm))) };
+            player = new PlayerState { Id = id, Name = id == clean.ToLowerInvariant() ? clean : $"{clean} {id.Split(' ')[^1]}", Attires = look is { } chosen && Appearances.Valid(chosen) ? Appearances.Grown(chosen).WithDefaults(AttireKind.Cold).WithDefaults(AttireKind.Combat) with { Mode = default } : Attires.Dressed(Appearances.Pleasant(context.Random, context.State.Players.Values.Select(other => other.Attires.Warm))) };
             string[] kit = ["axe", "pickaxe"];
 
             foreach (string tool in kit)
@@ -1194,7 +1194,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
         player.Mounted = false;
     }
 
-    // Clothes and hair can be changed anywhere, but not faster than a person could, and only into a grown-up look the wardrobe has.
+    // Clothes and hair can be changed anywhere, but not faster than a person could, and only into a grown-up look the wardrobe has, in the attires the player has worn.
     private void Customize(PlayerState actor, string code)
     {
         if (restyled.ContainsKey(actor.Id))
@@ -1208,7 +1208,20 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
             return;
         }
 
-        Attires chosen = Appearances.Grown(asked);
+        Attires grown = Appearances.Grown(asked);
+        Attires chosen = actor.Attires with { Warm = grown.Warm };
+
+        if (actor.ColdKnown)
+        {
+            chosen = chosen with { Cold = grown.Cold };
+        }
+
+        if (actor.CombatKnown)
+        {
+            chosen = chosen with { Combat = grown.Combat, Mode = grown.Mode };
+        }
+
+        chosen = chosen.Refit(AttireKind.Warm);
 
         if (chosen != actor.Attires)
         {

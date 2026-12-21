@@ -187,15 +187,18 @@ internal static class Appearances
     /// <param name="random">The chance.</param>
     /// <param name="attires">The attires to change.</param>
     /// <param name="kept">The parts left as they are, in every attire.</param>
+    /// <param name="known">The attires drawn again, or null for all three; the others only take the shared traits.</param>
     /// <returns>The changed attires.</returns>
-    public static Attires Reroll(Random random, Attires attires, AppearancePart kept = AppearancePart.None)
+    public static Attires Reroll(Random random, Attires attires, AppearancePart kept = AppearancePart.None, IReadOnlyList<AttireKind>? known = null)
     {
         Appearance shared = Reroll(random, attires.Warm, kept, AttireKind.Warm);
         AppearancePart same = kept | AppearancePart.Body | AppearancePart.Skin | AppearancePart.HairColor | AppearancePart.Eyes | AppearancePart.Beard;
-        Appearance cold = Reroll(random, shared.Wearing(attires.Cold.Attire), same, AttireKind.Cold);
-        Appearance combat = Reroll(random, shared.Wearing(attires.Combat.Attire), same, AttireKind.Combat);
+        bool coldKnown = known is null || known.Contains(AttireKind.Cold);
+        bool combatKnown = known is null || known.Contains(AttireKind.Combat);
+        Appearance cold = coldKnown ? Reroll(random, shared.Wearing(attires.Cold.Attire), same, AttireKind.Cold) : attires.Cold;
+        Appearance combat = combatKnown ? Reroll(random, shared.Wearing(attires.Combat.Attire), same, AttireKind.Combat) : attires.Combat;
 
-        if (!kept.HasFlag(AppearancePart.Helmet))
+        if (combatKnown && !kept.HasFlag(AppearancePart.Helmet))
         {
             int[] helmets = [.. Enumerable.Range(1, Wardrobe.Helmets.Count - 1).Where(index => (Wardrobe.Helmets[index].Fit & combat.Body.Shown) != Presentation.None)];
             int helmet = helmets[random.Next(helmets.Length)];

@@ -31,6 +31,15 @@ internal sealed partial class Simulation
             {
                 player.Worn = wanted;
             }
+
+            if (wanted == AttireKind.Cold)
+            {
+                player.ColdKnown = true;
+            }
+            else if (wanted == AttireKind.Combat)
+            {
+                player.CombatKnown = true;
+            }
         }
     }
 

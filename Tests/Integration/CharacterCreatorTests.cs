@@ -233,8 +233,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     [Test]
     public async Task OptionsThatDoNotGoTogetherAreGreyedWithATip()
     {
-        CharacterCreator creator = await Open();
-        AppearanceEditor editor = creator.Editor;
+        AppearanceEditor editor = await OpenEditor();
         Press(editor, "Attire_Cold");
         Press(editor, "Tab_Outfit");
         int hoodie = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Hoodie");
@@ -263,7 +262,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         Option("Bottoms", 0).Disabled.ShouldBeTrue();
         Option("Bottoms", 0).TooltipText.ShouldBe("Incompatible with Tall boots");
         Option("Bottoms", 2).Disabled.ShouldBeFalse("what is chosen is never greyed");
-        await Close(creator);
+        await Close(editor);
     }
 
     /// <summary>Whatever is worn, the creator keeps its size inside the game's window, however many axes the outfit or hairstyle has.</summary>
@@ -323,8 +322,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     [Test]
     public async Task TheAttiresAreEditedOneAtATime()
     {
-        CharacterCreator creator = await Open();
-        AppearanceEditor editor = creator.Editor;
+        AppearanceEditor editor = await OpenEditor();
 
         editor.Kind.ShouldBe(AttireKind.Warm);
         Visible(editor, "Tab_Helmet").ShouldBeFalse("only the combat attire has a helmet");
@@ -354,6 +352,26 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         editor.Attires.Warm.Helmet.ShouldBe(0);
         editor.Attires.Cold.Helmet.ShouldBe(0);
         Appearances.Valid(editor.Attires).ShouldBeTrue();
+        await Close(editor);
+    }
+
+    /// <summary>A new character is made in the warm attire alone: the cold and combat attires have no button, and randomizing changes nothing of them but what is shared.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ANewCharacterSeesOnlyTheWarmAttire()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+        editor.FindChild("Attire_Cold", true, false).ShouldBeNull();
+        editor.FindChild("Attire_Combat", true, false).ShouldBeNull();
+        Visible(editor, "Attire_Warm").ShouldBeFalse("a single attire is not offered as a choice");
+        Visible(editor, "Tab_Helmet").ShouldBeFalse();
+
+        Attires before = editor.Attires;
+        editor.Randomize();
+        editor.Attires.Cold.Outfit.ShouldBe(before.Cold.Outfit);
+        editor.Attires.Combat.Helmet.ShouldBe(before.Combat.Helmet);
+        editor.Attires.Combat.Outfit.ShouldBe(before.Combat.Outfit);
         await Close(creator);
     }
 
@@ -822,6 +840,14 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         screens.Characters.Strip(start, "idle", out CharacterStrip dyed, "40a0ff");
         dyed.Pixels.ShouldNotBe(plain.Pixels);
         await Close(editor);
+    }
+
+    private async Task<AppearanceEditor> OpenEditor()
+    {
+        AppearanceEditor editor = new(screens, start, "Done") { Known = [AttireKind.Warm, AttireKind.Cold, AttireKind.Combat] };
+        TestScene.AddChild(editor);
+        await TestScene.Frames(2);
+        return editor;
     }
 
     private async Task<CharacterCreator> Open(Action<Appearance>? done = null)
