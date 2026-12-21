@@ -174,10 +174,10 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
-    /// <summary>The outfit and the hairstyle each show one row for every axis they have, named for it, with a button for every option, and nothing for an axis they do not have.</summary>
+    /// <summary>The outfit and the hairstyle each show one picker for every axis they have, named for it, that goes through the options of the axis, and nothing for an axis they do not have.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task EveryAxisHasARowOfOptions()
+    public async Task EveryAxisHasAPicker()
     {
         CharacterCreator creator = await Open();
         AppearanceEditor editor = creator.Editor;
@@ -186,7 +186,18 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         foreach (VariantAxis axis in Wardrobe.Outfits[0].Axes)
         {
             Visible(editor, "Outfit_" + axis.Name).ShouldBeTrue();
-            editor.FindChild("Outfit_" + axis.Name, true, false)!.GetChildren().OfType<Control>().SelectMany(child => child.GetChildren()).OfType<Button>().Select(button => button.Text).ShouldBe(axis.Options.Select(option => option.Name));
+            List<string> seen = [];
+
+            do
+            {
+                seen.Add(Shown(editor, "Outfit_" + axis.Name));
+                Press(editor, $"Outfit_{axis.Name}_Next");
+            }
+            while (Shown(editor, "Outfit_" + axis.Name) != seen[0] && seen.Count <= axis.Options.Count);
+
+            seen.Distinct().Count().ShouldBeGreaterThan(1, axis.Name);
+            seen.ShouldAllBe(name => axis.Options.Any(option => option.Name == name));
+            seen.Count.ShouldBeLessThanOrEqualTo(axis.Options.Count, "stepping all the way round comes back");
         }
 
         editor.FindChild("Outfit_Legwear", true, false).ShouldBeNull();
@@ -195,11 +206,11 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         Visible(editor, "Outfit_Legwear").ShouldBeTrue();
         int bare = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Concepts.HasFlag(AttireConcepts.Warm) && outfit.Axes.All(axis => axis.Name != "Design"));
         editor.Update(editor.Look.Dressed(bare));
-        editor.FindChild("Outfit_Design_0", true, false).ShouldBeNull("an outfit with no design axis has neither its row nor its buttons");
+        editor.FindChild("Outfit_Design", true, false).ShouldBeNull("an outfit with no design axis has no picker for one");
         await Close(creator);
     }
 
-    /// <summary>Choosing an option changes its axis and no other, and the usual option of an axis is shown chosen.</summary>
+    /// <summary>Stepping an axis changes it and no other, and the usual option of an axis is shown first.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task AnOptionChangesOnlyItsAxis()
@@ -207,61 +218,68 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         CharacterCreator creator = await Open();
         AppearanceEditor editor = creator.Editor;
         Press(editor, "Tab_Outfit");
-        ((Button)editor.FindChild("Outfit_Bottoms_0", true, false)!).ButtonPressed.ShouldBeTrue();
+        Shown(editor, "Outfit_Bottoms").ShouldBe(Wardrobe.Outfits[0].Axes[0].Options[0].Name);
 
-        Press(editor, "Outfit_Shoes_3");
-        editor.Look.OutfitChoices.ShouldBe(new Choices("03"));
-        Press(editor, "Outfit_Bottoms_2");
+        Step(editor, "Outfit_Shoes", 2);
+        editor.Look.OutfitChoices.ShouldBe(new Choices("03"), "the tall boots in between are not worn in the warm attire");
+        Step(editor, "Outfit_Bottoms", 2);
         editor.Look.OutfitChoices.ShouldBe(new Choices("23"));
-        ((Button)editor.FindChild("Outfit_Bottoms_2", true, false)!).ButtonPressed.ShouldBeTrue();
-        ((Button)editor.FindChild("Outfit_Bottoms_0", true, false)!).ButtonPressed.ShouldBeFalse();
+        Shown(editor, "Outfit_Bottoms").ShouldBe(Wardrobe.Outfits[0].Axes[0].Options[2].Name);
         editor.Preview.Look.ShouldBe(editor.Look);
         editor.Look.Clothes.Bottom.ShouldBe(1);
         editor.Look.Clothes.Shoes.ShouldBe(2);
 
         Press(editor, "Tab_Hair");
-        Press(editor, "Hair_Parting_1");
-        Press(editor, "Hair_Accessory_1");
+        Step(editor, "Hair_Parting", 1);
+        Step(editor, "Hair_Accessory", 1);
         editor.Look.HairChoices.ShouldBe(new Choices("11"));
         editor.Look.OutfitChoices.ShouldBe(new Choices("23"));
         editor.Look.Hairdo.Mirrored.ShouldBeTrue();
         await Close(creator);
     }
 
-    /// <summary>An option that does not go with what is worn is greyed out with what it does not go with, choosing it changes nothing, and it frees up when the other choice is changed.</summary>
+    /// <summary>An option that does not go with what is worn is skipped when stepping, and is reached again when the other choice is changed.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
-    public async Task OptionsThatDoNotGoTogetherAreGreyedWithATip()
+    public async Task OptionsThatDoNotGoTogetherAreSkipped()
     {
         AppearanceEditor editor = await OpenEditor();
         Press(editor, "Attire_Cold");
         Press(editor, "Tab_Outfit");
         int hoodie = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Hoodie");
         editor.Update(editor.Look.Dressed(hoodie));
-        Button Option(string axis, int index)
-            => (Button)editor.FindChild($"Outfit_{axis}_{index}", true, false)!;
 
-        Option("Shoes", 2).Text.ShouldBe("Tall boots");
-        Option("Shoes", 2).Disabled.ShouldBeTrue();
-        Option("Shoes", 2).TooltipText.ShouldBe("Incompatible with Wide trousers");
-        Option("Shoes", 2).Modulate.A.ShouldBeLessThan(1f);
-        Option("Shoes", 1).Disabled.ShouldBeFalse();
-        Option("Shoes", 1).TooltipText.ShouldBe("");
+        Step(editor, "Outfit_Shoes", 1);
+        editor.Look.OutfitChoices[1].ShouldBe(1);
+        Step(editor, "Outfit_Shoes", 1);
+        editor.Look.OutfitChoices[1].ShouldNotBe(2, "tall boots do not go with wide trousers");
+        editor.Look.OutfitChoices[1].ShouldNotBe(1);
 
-        Appearance before = editor.Look;
-        Press(editor, "Outfit_Shoes_2");
-        editor.Look.ShouldBe(before, "choosing what does not go changes nothing");
-        Option("Shoes", 0).ButtonPressed.ShouldBeTrue("what was chosen stays chosen");
-        Option("Shoes", 2).Disabled.ShouldBeTrue();
+        Step(editor, "Outfit_Shoes", 8);
+        editor.Look.OutfitChoices[1].ShouldNotBe(2);
 
-        Press(editor, "Outfit_Bottoms_2");
-        Option("Shoes", 2).Disabled.ShouldBeFalse("trousers go with tall boots");
-        Option("Shoes", 2).TooltipText.ShouldBe("");
-        Press(editor, "Outfit_Shoes_2");
-        editor.Look.OutfitChoices.ShouldBe(new Choices("22"));
-        Option("Bottoms", 0).Disabled.ShouldBeTrue();
-        Option("Bottoms", 0).TooltipText.ShouldBe("Incompatible with Tall boots");
-        Option("Bottoms", 2).Disabled.ShouldBeFalse("what is chosen is never greyed");
+        editor.Update(editor.Look with { OutfitChoices = editor.Look.OutfitChoices.With(1, 0) });
+        bool reached = false;
+
+        for (int turn = 0; turn < 8 && !reached; turn++)
+        {
+            Step(editor, "Outfit_Bottoms", 1);
+
+            for (int shoes = 0; shoes < 8 && !reached; shoes++)
+            {
+                Step(editor, "Outfit_Shoes", 1);
+                reached = editor.Look.OutfitChoices[1] == 2;
+            }
+        }
+
+        reached.ShouldBeTrue("other trousers go with tall boots");
+
+        for (int step = 0; step < 6; step++)
+        {
+            Step(editor, "Outfit_Bottoms", 1);
+            editor.Look.OutfitChoices[0].ShouldNotBe(0, "what does not go with tall boots is skipped");
+        }
+
         await Close(editor);
     }
 
@@ -382,7 +400,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         CharacterCreator creator = await Open();
         AppearanceEditor editor = creator.Editor;
-        Press(editor, "Outfit_Bottoms_1");
+        Step(editor, "Outfit_Bottoms", 1);
         Press(editor, "Outfit_Color_1_7");
         Press(editor, "Outfit_Color_2_3");
         Press(editor, "Outfit_Color_3_9");
@@ -674,6 +692,34 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
+    /// <summary>A color shows as the one chosen and opens to all of them when pressed, which closes the one that was open, and a color is chosen from an open one.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ColorsOpenOneAtATime()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+        Press(editor, "Tab_Body");
+        Visible(editor, "Skin_Open").ShouldBeTrue();
+        Visible(editor, "Skin_Choices").ShouldBeFalse();
+        Visible(editor, "Skin_3").ShouldBeFalse("colors are shown only for the one open");
+
+        Press(editor, "Skin_Open");
+        Visible(editor, "Skin_Choices").ShouldBeTrue();
+        Visible(editor, "Skin_3").ShouldBeTrue();
+        Press(editor, "Skin_3");
+        editor.Look.Skin.ShouldBe(3);
+        Visible(editor, "Skin_Choices").ShouldBeTrue("choosing keeps it open");
+
+        Press(editor, "Eyes_Open");
+        Visible(editor, "Eyes_Choices").ShouldBeTrue();
+        Visible(editor, "Skin_Choices").ShouldBeFalse("opening another closes the first");
+
+        Press(editor, "Eyes_Open");
+        Visible(editor, "Eyes_Choices").ShouldBeFalse();
+        await Close(creator);
+    }
+
     /// <summary>A gamepad or the keys take hold of the controls, and the mouse lets go of them.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
@@ -695,6 +741,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         editor.Look.Hair.ShouldBe(4);
 
         Press(editor, "Tab_Body");
+        Press(editor, "Skin_Open");
         ((Button)editor.FindChild("Skin_5", true, false)!).GrabFocus();
         editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
         editor.Look.Skin.ShouldBe(5);
@@ -883,6 +930,17 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
             ("second color", look => look.OutfitColor2),
             ("third color", look => look.OutfitColor3),
         ];
+
+    private void Step(Node root, string row, int times)
+    {
+        for (int step = 0; step < times; step++)
+        {
+            Press(root, row + "_Next");
+        }
+    }
+
+    private string Shown(Node root, string row)
+        => root.FindChild(row, true, false).ShouldBeAssignableTo<Control>().ShouldNotBeNull().GetChildren().OfType<Label>().Last().Text;
 
     private void Press(Node root, string name)
     {

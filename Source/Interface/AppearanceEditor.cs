@@ -9,11 +9,15 @@ namespace Markwardt.TownSim;
 /// <param name="locked">The parts that randomizing leaves as they are to begin with.</param>
 internal sealed partial class AppearanceEditor(ScreenServices services, Attires start, string confirm, Action? back = null, string? called = null, AppearancePart locked = AppearancePart.None) : HBoxContainer
 {
-    private readonly float optionsWidth = 230;
-    private readonly float scrollBar = 8;
+    private readonly float labelWidth = 52;
+    private readonly float valueWidth = 54;
     private readonly List<Action> refreshers = [];
+    private readonly List<HBoxContainer> rows = [];
+    private readonly List<List<Control>> lines = [];
     private readonly List<(Button Tab, Control Page)> pages = [];
-    private readonly List<(Control Page, IReadOnlyList<IVariantSet> Sets)> axisPages = [];
+    private readonly List<(Container Page, HBoxContainer Holder)> holders = [];
+    private string? opened;
+    private float rowHeight;
     private CharacterPreview preview = null!;
     private LineEdit? name;
     private Button helmetTab = null!;
@@ -60,45 +64,31 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
         IUiKit ui = services.Ui;
         AddThemeConstantOverride("separation", 8);
         preview = new CharacterPreview(services) { Look = Look, Dye = Dye };
+        rowHeight = Measure(this, "<").Y;
         AddChild(Sidebar());
 
         VBoxContainer choices = ui.Column(3);
+        choices.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         AddChild(choices);
-        HBoxContainer attires = ui.Row(2);
-        attires.Visible = Known.Count > 1;
-        choices.AddChild(attires);
-
-        foreach (AttireKind kind in Known)
-        {
-            AttireKind chosen = kind;
-            Button attire = ui.Button(kind.Title, () => Wear(chosen));
-            attire.Name = "Attire_" + kind;
-            attire.ToggleMode = true;
-            attire.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            ui.Letter(attire, 7);
-            attires.AddChild(attire);
-            refreshers.Add(() => attire.SetPressedNoSignal(Kind == chosen));
-        }
-
         HBoxContainer tabs = ui.Row(2);
         choices.AddChild(tabs);
 
         VBoxContainer body = Page(choices, tabs, "Body");
-        Choice(body, "Body type", AppearancePart.Body, _ => Wardrobe.Bodies, look => (int)look.Body, (look, value) => look with { Body = (BodyType)value });
-        Swatches(body, "Skin", AppearancePart.Skin, Wardrobe.SkinTones, 10, look => look.Skin, (look, value) => look with { Skin = value });
-        Swatches(body, "Eyes", AppearancePart.Eyes, Wardrobe.EyeColors, 8, look => look.Eyes, (look, value) => look with { Eyes = value });
-        Swatches(body, "Hair color", AppearancePart.HairColor, Wardrobe.HairColors, 8, look => look.HairColor, (look, value) => look with { HairColor = value });
-        Choice(body, "Facial hair", AppearancePart.Beard, _ => Wardrobe.Beards, look => look.Beard, (look, value) => look with { Beard = value });
+        GridContainer basics = Grid(body);
+        HBoxContainer bodyRow = Choice(basics, "Body type", AppearancePart.Body, _ => Wardrobe.Bodies, look => (int)look.Body, (look, value) => look with { Body = (BodyType)value });
+        HBoxContainer beardRow = Choice(basics, "Facial hair", AppearancePart.Beard, _ => Wardrobe.Beards, look => look.Beard, (look, value) => look with { Beard = value });
+        lines.Add([bodyRow, beardRow]);
+        Swatches(body, "Skin", AppearancePart.Skin, Wardrobe.SkinTones, 20, look => look.Skin, (look, value) => look with { Skin = value });
+        Swatches(body, "Eyes", AppearancePart.Eyes, Wardrobe.EyeColors, 20, look => look.Eyes, (look, value) => look with { Eyes = value });
+        Swatches(body, "Hair color", AppearancePart.HairColor, Wardrobe.HairColors, 20, look => look.HairColor, (look, value) => look with { HairColor = value });
 
         VBoxContainer hair = Page(choices, tabs, "Hair");
         Offered(hair, "Hairstyle", AppearancePart.Hair, [.. Wardrobe.Hairs], look => look.Hair, (look, value) => look with { Hair = value, HairChoices = Wardrobe.Hairs[value].Repaired(Choices.Usual, Kind.Concept) });
-        Control hairReserve = Axes(hair, "Hair", [.. Wardrobe.Hairs], look => look.Hairstyle, look => look.HairChoices, (look, picks) => look with { HairChoices = picks }, 60);
         Swatches(hair, "Accent", AppearancePart.HairAccent, Wardrobe.ClothColors, 12, look => look.HairAccent, (look, value) => look with { HairAccent = value }, "Hair_Accent", look => look.Hairdo.Accent is not null || (Kind == AttireKind.Combat && look.Helmeted.Plume != HelmetPlume.None), look => look.Hairdo.Accent ?? "Accent");
-        hair.MoveChild(hairReserve, -1);
+        Axes(hair, "Hair", [.. Wardrobe.Hairs], look => look.Hairstyle, look => look.HairChoices, (look, picks) => look with { HairChoices = picks });
 
         VBoxContainer outfit = Page(choices, tabs, "Outfit");
         Offered(outfit, "Outfit", AppearancePart.Outfit, [.. Wardrobe.Outfits], look => look.Outfit, (look, value) => look with { Outfit = value, OutfitChoices = Wardrobe.Outfits[value].Repaired(Choices.Usual, Kind.Concept) });
-        Control outfitReserve = Axes(outfit, "Outfit", [.. Wardrobe.Outfits], look => look.Outfitting, look => look.OutfitChoices, (look, picks) => look with { OutfitChoices = picks }, 100);
         AppearancePart[] colors = [AppearancePart.OutfitColor, AppearancePart.OutfitColor2, AppearancePart.OutfitColor3];
 
         for (int index = 0; index < colors.Length; index++)
@@ -107,31 +97,36 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
             Swatches(outfit, $"Color {part + 1}", colors[part], Wardrobe.ClothColors, 12, look => look.OutfitColorOf(part), (look, value) => look.WithOutfitColor(part, value), $"Outfit_Color_{part + 1}", look => look.Outfitting.Parts.Count > part, look => look.Outfitting.Parts[Math.Min(part, look.Outfitting.Parts.Count - 1)]);
         }
 
-        outfit.MoveChild(outfitReserve, -1);
+        Axes(outfit, "Outfit", [.. Wardrobe.Outfits], look => look.Outfitting, look => look.OutfitChoices, (look, picks) => look with { OutfitChoices = picks });
 
         VBoxContainer helmet = Page(choices, tabs, "Helmet");
         helmetTab = pages[^1].Tab;
         Offered(helmet, "Helmet", AppearancePart.Helmet, [.. Wardrobe.Helmets], look => look.Helmet, (look, value) => look with { Helmet = value, HelmetChoices = Wardrobe.Helmets[value].Repaired(Choices.Usual) }, true);
-        Control helmetReserve = Axes(helmet, "Helmet", [.. Wardrobe.Helmets], look => look.Helm, look => look.HelmetChoices, (look, picks) => look with { HelmetChoices = picks }, 60);
+        Axes(helmet, "Helmet", [.. Wardrobe.Helmets], look => look.Helm, look => look.HelmetChoices, (look, picks) => look with { HelmetChoices = picks });
         Mode(helmet);
-        helmet.MoveChild(helmetReserve, -1);
 
         Refresh();
 
-        // Every tab takes the room of the fullest, so that the window keeps its size as they are turned.
-        Vector2 fullest = new(pages.Max(entry => entry.Page.GetCombinedMinimumSize().X), pages.Max(entry => entry.Page.GetCombinedMinimumSize().Y));
-
-        // The axes of every outfit and hairstyle fit beside each other, whichever is worn.
-        foreach ((Control page, IReadOnlyList<IVariantSet> sets) in axisPages)
+        // Every tab takes the room of the fullest it can be, so that the window keeps its size as they are turned and as rows come and go.
+        foreach (HBoxContainer row in rows)
         {
-            fullest.X = Math.Max(fullest.X, AxesWidth(page, sets));
+            row.Visible = true;
         }
+
+        foreach ((_, HBoxContainer holder) in holders)
+        {
+            holder.Visible = false;
+        }
+
+        float spread = holders.Max(entry => entry.Holder.GetCombinedMinimumSize().Y) + 3;
+        Vector2 fullest = new(pages.Max(entry => entry.Page.GetCombinedMinimumSize().X), pages.Max(entry => entry.Page.GetCombinedMinimumSize().Y) + spread);
 
         foreach ((_, Control page) in pages)
         {
             page.CustomMinimumSize = fullest;
         }
 
+        Refresh();
         Show(0);
     }
 
@@ -316,6 +311,21 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
         window.AddChild(preview);
         side.AddChild(window);
 
+        VBoxContainer attires = ui.Column(2);
+        attires.Visible = Known.Count > 1;
+        side.AddChild(attires);
+
+        foreach (AttireKind kind in Known)
+        {
+            AttireKind chosen = kind;
+            Button attire = ui.Button(kind.Title, () => Wear(chosen));
+            attire.Name = "Attire_" + kind;
+            attire.ToggleMode = true;
+            ui.Letter(attire, 7);
+            attires.AddChild(attire);
+            refreshers.Add(() => attire.SetPressedNoSignal(Kind == chosen));
+        }
+
         Button random = ui.IconButton("ui_random", "Randomize", Randomize);
         random.Name = "Randomize";
 
@@ -366,51 +376,150 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
         {
             refresher();
         }
+
+        if (IsInsideTree())
+        {
+            Link();
+        }
     }
 
-    // A row named by what is chosen can change its title, or hide, as the hairstyle or outfit does.
-    private HBoxContainer Row(VBoxContainer page, string label, AppearancePart part, string id, Func<Appearance, bool>? shown, Func<Appearance, string>? titled)
+    // The engine walks to the nearest button in a direction, which with two pickers in a line and tabs across the top it does not do in line, so the buttons of each line are linked to each other.
+    private void Link()
+    {
+        foreach (List<Control> line in lines)
+        {
+            List<BaseButton> buttons = [.. line.SelectMany(item => item is BaseButton button ? [button] : item.FindChildren("*", nameof(BaseButton), true, false).OfType<BaseButton>()).Where(Shown)];
+
+            foreach (BaseButton button in line.SelectMany(item => item is BaseButton single ? [single] : item.FindChildren("*", nameof(BaseButton), true, false).OfType<BaseButton>()))
+            {
+                button.FocusNeighborLeft = new NodePath();
+                button.FocusNeighborRight = new NodePath();
+            }
+
+            for (int index = 0; index < buttons.Count; index++)
+            {
+                if (index > 0)
+                {
+                    buttons[index].FocusNeighborLeft = buttons[index].GetPathTo(buttons[index - 1]);
+                }
+
+                if (index < buttons.Count - 1)
+                {
+                    buttons[index].FocusNeighborRight = buttons[index].GetPathTo(buttons[index + 1]);
+                }
+            }
+        }
+    }
+
+    // Whether it is shown but for the page it is on, which may be turned away from.
+    private bool Shown(Control control)
+    {
+        for (Node? node = control; node is Control found && !pages.Any(entry => entry.Page == found); node = node.GetParent())
+        {
+            if (!found.Visible)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private GridContainer Grid(Container page)
+    {
+        GridContainer grid = new() { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        grid.AddThemeConstantOverride("h_separation", 8);
+        grid.AddThemeConstantOverride("v_separation", 2);
+        page.AddChild(grid);
+        return grid;
+    }
+
+    // A row named by what is chosen can change its title, or hide, as the hairstyle or outfit does. A row of a part has the padlock that keeps it when randomizing.
+    private HBoxContainer Row(Container page, string label, AppearancePart? part, string id, Func<Appearance, bool>? shown, Func<Appearance, string>? titled)
     {
         IUiKit ui = services.Ui;
         HBoxContainer row = ui.Row(2);
         row.Name = id;
+        row.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         page.AddChild(row);
+        rows.Add(row);
 
-        Button padlock = ui.Button("", () => Toggle(part));
-        padlock.Name = id + "_Lock";
-        padlock.CustomMinimumSize = new Vector2(10, 11);
-        padlock.IconAlignment = HorizontalAlignment.Center;
-        padlock.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-        StyleBoxFlat hover = new() { BgColor = new Color(1, 1, 1, 0.3f) };
-
-        foreach ((string state, StyleBox box) in (ReadOnlySpan<(string, StyleBox)>)[("normal", new StyleBoxEmpty()), ("hover", hover), ("pressed", hover), ("disabled", new StyleBoxEmpty())])
+        if (page is not GridContainer)
         {
-            padlock.AddThemeStyleboxOverride(state, box);
+            lines.Add([row]);
         }
 
-        row.AddChild(padlock);
+        Button? padlock = null;
+
+        if (part is { } locking)
+        {
+            padlock = ui.Button("", () => Toggle(locking));
+            padlock.Name = id + "_Lock";
+            padlock.CustomMinimumSize = new Vector2(10, 11);
+            padlock.IconAlignment = HorizontalAlignment.Center;
+            padlock.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            StyleBoxFlat hover = new() { BgColor = new Color(1, 1, 1, 0.3f) };
+
+            foreach ((string state, StyleBox box) in (ReadOnlySpan<(string, StyleBox)>)[("normal", new StyleBoxEmpty()), ("hover", hover), ("pressed", hover), ("disabled", new StyleBoxEmpty())])
+            {
+                padlock.AddThemeStyleboxOverride(state, box);
+            }
+
+            row.AddChild(padlock);
+        }
+        else
+        {
+            row.AddChild(new Control { CustomMinimumSize = new Vector2(10, 0) });
+        }
+
         Label title = ui.Text(label, 7);
-        title.CustomMinimumSize = new Vector2(58, 0);
-        title.SizeFlagsVertical = SizeFlags.ShrinkBegin;
+        title.CustomMinimumSize = new Vector2(labelWidth, 0);
+        title.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(title);
 
         refreshers.Add(() =>
         {
             string named = titled?.Invoke(Look) ?? label;
-            bool kept = Locked.HasFlag(part);
             title.Text = named;
             row.Visible = shown?.Invoke(Look) ?? true;
-            padlock.Icon = services.Art.Get(kept ? "ui_lock" : "ui_unlock");
-            padlock.TooltipText = kept ? $"{named} is locked: Randomize keeps it" : $"Lock {named.ToLowerInvariant()} to keep it when randomizing";
+
+            if (padlock is not null && part is { } locked)
+            {
+                bool kept = Locked.HasFlag(locked);
+                padlock.Icon = services.Art.Get(kept ? "ui_lock" : "ui_unlock");
+                padlock.TooltipText = kept ? $"{named} is locked: Randomize keeps it" : $"Lock {named.ToLowerInvariant()} to keep it when randomizing";
+            }
         });
 
         return row;
     }
 
-    // A row that goes through the outfits, hairstyles or helmets the attire being changed offers, and no others.
-    private void Offered(VBoxContainer page, string label, AppearancePart part, IReadOnlyList<IVariantSet> sets, Func<Appearance, int> get, Func<Appearance, int, Appearance> set, bool combatOnly = false)
+    // The arrows either side of a name, which step to the one before and the one after.
+    private (Button Previous, Label Value, Button Next) Stepper(HBoxContainer row, string key, Action<int> step)
     {
         IUiKit ui = services.Ui;
+        row.GetChild<Label>(1).SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        Button previous = ui.Button("<", () => step(-1));
+        previous.Name = key + "_Previous";
+        ui.Letter(previous, 7);
+        row.AddChild(previous);
+        Label value = ui.Text("", 7);
+        value.CustomMinimumSize = new Vector2(valueWidth, 0);
+        value.ClipText = true;
+        value.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        value.HorizontalAlignment = HorizontalAlignment.Center;
+        value.VerticalAlignment = VerticalAlignment.Center;
+        row.AddChild(value);
+        Button next = ui.Button(">", () => step(1));
+        next.Name = key + "_Next";
+        ui.Letter(next, 7);
+        row.AddChild(next);
+        return (previous, value, next);
+    }
+
+    // A row that goes through the outfits, hairstyles or helmets the attire being changed offers, and no others.
+    private void Offered(Container page, string label, AppearancePart part, IReadOnlyList<IVariantSet> sets, Func<Appearance, int> get, Func<Appearance, int, Appearance> set, bool combatOnly = false)
+    {
         string key = label.Replace(' ', '_');
         HBoxContainer row = Row(page, label, part, key, null, null);
 
@@ -424,16 +533,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
             Update(set(Look, allowed[(at + by + allowed.Length) % allowed.Length]));
         }
 
-        Button previous = ui.Button("<", () => Step(-1));
-        previous.Name = key + "_Previous";
-        row.AddChild(previous);
-        Label value = ui.Text("", 7);
-        value.CustomMinimumSize = new Vector2(74, 0);
-        value.HorizontalAlignment = HorizontalAlignment.Center;
-        row.AddChild(value);
-        Button next = ui.Button(">", () => Step(1));
-        next.Name = key + "_Next";
-        row.AddChild(next);
+        (_, Label value, _) = Stepper(row, key, Step);
         refreshers.Add(() => value.Text = sets[Math.Clamp(get(Look), 0, sets.Count - 1)].Name);
     }
 
@@ -444,9 +544,10 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
         HBoxContainer row = ui.Row(2);
         row.Name = "Helmet_Mode";
         page.AddChild(row);
+        lines.Add([row]);
         row.AddChild(new Control { CustomMinimumSize = new Vector2(10, 0) });
         Label title = ui.Text("Worn", 7);
-        title.CustomMinimumSize = new Vector2(58, 0);
+        title.CustomMinimumSize = new Vector2(labelWidth, 0);
         row.AddChild(title);
         string[] names = ["In fights", "Always"];
 
@@ -462,56 +563,39 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
         }
     }
 
-    private void Choice(VBoxContainer page, string label, AppearancePart part, Func<Appearance, IReadOnlyList<string>> names, Func<Appearance, int> get, Func<Appearance, int, Appearance> set, string? id = null, Func<Appearance, bool>? shown = null)
+    private HBoxContainer Choice(Container page, string label, AppearancePart part, Func<Appearance, IReadOnlyList<string>> names, Func<Appearance, int> get, Func<Appearance, int, Appearance> set, string? id = null, Func<Appearance, bool>? shown = null)
     {
-        IUiKit ui = services.Ui;
         string key = id ?? label.Replace(' ', '_');
         HBoxContainer row = Row(page, label, part, key, shown, null);
-        Button previous = ui.Button("<", () => Update(set(Look, (get(Look) + names(Look).Count - 1) % names(Look).Count)));
-        previous.Name = key + "_Previous";
-        row.AddChild(previous);
-        Label value = ui.Text("", 7);
-        value.CustomMinimumSize = new Vector2(74, 0);
-        value.HorizontalAlignment = HorizontalAlignment.Center;
-        row.AddChild(value);
-        Button next = ui.Button(">", () => Update(set(Look, (get(Look) + 1) % names(Look).Count)));
-        next.Name = key + "_Next";
-        row.AddChild(next);
+        (_, Label value, _) = Stepper(row, key, by => Update(set(Look, (get(Look) + by + names(Look).Count) % names(Look).Count)));
         refreshers.Add(() => value.Text = names(Look)[Math.Clamp(get(Look), 0, names(Look).Count - 1)]);
+        return row;
     }
 
-    // One row for each axis the outfit or hairstyle has, and a gap at the foot of the page for the rows it does not, so that the page keeps its height whatever is worn. Choosing an option that does not go with what is worn does nothing: such an option is greyed and says what it goes against.
-    private Control Axes(VBoxContainer page, string prefix, IReadOnlyList<IVariantSet> sets, Func<Appearance, IVariantSet> worn, Func<Appearance, Choices> get, Func<Appearance, Choices, Appearance> put, float height)
+    // One picker for each axis the outfit or hairstyle has, in two columns, and room for as many as any has, so that the page keeps its height whatever is worn. Stepping skips the options that do not go with what is worn.
+    private void Axes(VBoxContainer page, string prefix, IReadOnlyList<IVariantSet> sets, Func<Appearance, IVariantSet> worn, Func<Appearance, Choices> get, Func<Appearance, Choices, Appearance> put)
     {
-        IUiKit ui = services.Ui;
         int slots = sets.Max(set => set.Axes.Count);
-        Control reserve = new();
-        page.AddChild(reserve);
-        axisPages.Add((page, sets));
-        VBoxContainer rows = ui.Column(2);
-        rows.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true, CustomMinimumSize = new Vector2(AxesWidth(page, sets) + scrollBar, height) };
-        scroll.AddChild(rows);
-        page.AddChild(scroll);
-        page.MoveChild(scroll, reserve.GetIndex());
+        GridContainer grid = Grid(page);
+        int stacked = (slots + 1) / 2;
+        grid.CustomMinimumSize = new Vector2(0, (stacked * rowHeight) + (Math.Max(0, stacked - 1) * 2));
 
         for (int index = 0; index < slots; index++)
         {
             int slot = index;
-            HBoxContainer row = ui.Row(2);
-            rows.AddChild(row);
-            row.AddChild(new Control { CustomMinimumSize = new Vector2(10, 0) });
-            Label title = ui.Text("", 7);
-            title.CustomMinimumSize = new Vector2(58, 0);
-            title.SizeFlagsVertical = SizeFlags.ShrinkBegin;
-            row.AddChild(title);
-            HFlowContainer options = new() { SizeFlagsHorizontal = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(optionsWidth, 0) };
-            options.AddThemeConstantOverride("h_separation", 2);
-            options.AddThemeConstantOverride("v_separation", 2);
-            row.AddChild(options);
-            List<Button> buttons = [];
-            IVariantSet? built = null;
+            HBoxContainer row = Row(grid, "", null, $"{prefix}_Axis_{slot}", null, null);
 
+            if (slot % 2 == 1)
+            {
+                lines.Add([grid.GetChild<Control>(slot - 1), row]);
+            }
+            else if (slot == slots - 1)
+            {
+                lines.Add([row]);
+            }
+
+            Label title = row.GetChild<Label>(1);
+            (Button previous, Label value, Button next) = Stepper(row, $"{prefix}_Axis_{slot}", by => Step(worn, get, put, slot, by));
             refreshers.Add(() =>
             {
                 IVariantSet set = worn(Look);
@@ -520,84 +604,51 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
                 {
                     row.Visible = false;
                     row.Name = $"{prefix}_Axis_{slot}";
-                    built = null;
-                    Clear(options, buttons);
+                    previous.Name = $"{prefix}_Axis_{slot}_Previous";
+                    next.Name = $"{prefix}_Axis_{slot}_Next";
                     return;
                 }
 
                 VariantAxis axis = set.Axes[slot];
                 string key = $"{prefix}_{axis.Name.Replace(' ', '_')}";
-
-                if (!ReferenceEquals(built, set))
-                {
-                    Clear(options, buttons);
-                    row.Name = key;
-
-                    for (int option = 0; option < axis.Options.Count; option++)
-                    {
-                        int picked = option;
-                        Button button = ui.Button(axis.Options[option].Name, () => Pick(worn, get, put, slot, picked));
-                        button.Name = $"{key}_{option}";
-                        button.ToggleMode = true;
-                        ui.Letter(button, 7);
-                        options.AddChild(button);
-                        buttons.Add(button);
-                    }
-
-                    built = set;
-                }
-
-                row.Visible = true;
-                title.Text = axis.Name;
                 Choices choices = get(Look);
-
-                for (int option = 0; option < buttons.Count; option++)
-                {
-                    string? refusal = choices[slot] == option ? null : set.Refusal(choices, slot, option);
-                    buttons[option].Visible = set.Offers(slot, option, Kind.Concept);
-                    buttons[option].SetPressedNoSignal(choices[slot] == option);
-                    buttons[option].Disabled = refusal is not null;
-                    buttons[option].Modulate = refusal is null ? Colors.White : new Color(1, 1, 1, 0.6f);
-                    buttons[option].TooltipText = refusal ?? "";
-                }
+                row.Visible = true;
+                row.Name = key;
+                previous.Name = key + "_Previous";
+                next.Name = key + "_Next";
+                title.Text = axis.Name;
+                value.Text = axis.Options[Math.Clamp(choices[slot], 0, axis.Options.Count - 1)].Name;
+                bool several = Allowed(set, choices, slot).Length > 1;
+                previous.Disabled = !several;
+                next.Disabled = !several;
             });
         }
-
-        return reserve;
     }
 
-    private void Pick(Func<Appearance, IVariantSet> worn, Func<Appearance, Choices> get, Func<Appearance, Choices, Appearance> put, int slot, int option)
+    // What an axis can be turned to now: what the attire offers and what goes with the rest of what is worn, and always what it is at.
+    private int[] Allowed(IVariantSet set, Choices choices, int slot)
+        => [.. Enumerable.Range(0, set.Axes[slot].Options.Count).Where(option => choices[slot] == option || (set.Offers(slot, option, Kind.Concept) && set.Refusal(choices, slot, option) is null))];
+
+    private void Step(Func<Appearance, IVariantSet> worn, Func<Appearance, Choices> get, Func<Appearance, Choices, Appearance> put, int slot, int by)
     {
         IVariantSet set = worn(Look);
+
+        if (slot >= set.Axes.Count)
+        {
+            return;
+        }
+
         Choices choices = get(Look);
-
-        if (slot < set.Axes.Count && option < set.Axes[slot].Options.Count && set.Offers(slot, option, Kind.Concept) && set.Refusal(choices, slot, option) is null)
-        {
-            Update(put(Look, choices.With(slot, option)));
-        }
-        else
-        {
-            Refresh();
-        }
+        int[] allowed = Allowed(set, choices, slot);
+        int at = Math.Max(0, Array.IndexOf(allowed, choices[slot]));
+        Update(put(Look, choices.With(slot, allowed[(at + by + allowed.Length) % allowed.Length])));
     }
 
-    private void Clear(Container options, List<Button> buttons)
-    {
-        foreach (Button button in buttons)
-        {
-            options.RemoveChild(button);
-            button.QueueFree();
-        }
-
-        buttons.Clear();
-    }
-
-    // The room a row of options takes, found with a stand-in button that is made like the real ones.
+    // The room a button takes, found with a stand-in made like the real ones.
     private Vector2 Measure(Control page, string text)
     {
         Button probe = services.Ui.Button(text, () => { });
         services.Ui.Letter(probe, 7);
-        probe.ToggleMode = true;
         page.AddChild(probe);
         Vector2 size = probe.GetCombinedMinimumSize();
         page.RemoveChild(probe);
@@ -605,18 +656,28 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
         return size;
     }
 
-    private float AxesWidth(Control page, IReadOnlyList<IVariantSet> sets)
-        => 10 + 58 + 4 + Math.Min(optionsWidth, sets.Max(set => set.Axes.Select(axis => axis.Options.Sum(option => Measure(page, option.Name).X + 2)).DefaultIfEmpty(0).Max()));
-
-    private void Swatches(VBoxContainer page, string label, AppearancePart part, IReadOnlyList<string> colors, int perRow, Func<Appearance, int> get, Func<Appearance, int, Appearance> set, string? id = null, Func<Appearance, bool>? shown = null, Func<Appearance, string>? titled = null)
+    // A color shows as the one chosen, and opens to all of them when it is pressed, which closes any other that was open.
+    private void Swatches(Container page, string label, AppearancePart part, IReadOnlyList<string> colors, int perRow, Func<Appearance, int> get, Func<Appearance, int, Appearance> set, string? id = null, Func<Appearance, bool>? shown = null, Func<Appearance, string>? titled = null)
     {
         IUiKit ui = services.Ui;
         string key = id ?? label.Replace(' ', '_');
         HBoxContainer row = Row(page, label, part, key, shown, titled);
-        GridContainer grid = new() { Columns = perRow };
+        row.GetChild<Label>(1).SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        Button current = ui.Button("", () => Open(key));
+        current.Name = key + "_Open";
+        current.CustomMinimumSize = new Vector2(26, 11);
+        current.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+        row.AddChild(current);
+
+        HBoxContainer holder = ui.Row(2);
+        holder.Name = key + "_Choices";
+        holder.AddChild(new Control { CustomMinimumSize = new Vector2(10 + labelWidth + 2, 0) });
+        page.AddChild(holder);
+        holders.Add((page, holder));
+        GridContainer grid = new() { Columns = Math.Min(perRow, colors.Count) };
         grid.AddThemeConstantOverride("h_separation", 2);
         grid.AddThemeConstantOverride("v_separation", 2);
-        row.AddChild(grid);
+        holder.AddChild(grid);
 
         for (int index = 0; index < colors.Count; index++)
         {
@@ -626,12 +687,33 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
             swatch.Name = $"{key}_{index}";
             swatch.CustomMinimumSize = new Vector2(11, 11);
             grid.AddChild(swatch);
+
+            if (index % grid.Columns == 0)
+            {
+                lines.Add([]);
+            }
+
+            lines[^1].Add(swatch);
             refreshers.Add(() =>
             {
                 swatch.TooltipText = $"{titled?.Invoke(Look) ?? label} {value + 1}";
                 Paint(swatch, color, get(Look) == value);
             });
         }
+
+        refreshers.Add(() =>
+        {
+            int chosen = Math.Clamp(get(Look), 0, colors.Count - 1);
+            current.TooltipText = $"{titled?.Invoke(Look) ?? label} {chosen + 1}";
+            Paint(current, Color.FromHtml(colors[chosen]), opened == key);
+            holder.Visible = opened == key && row.Visible;
+        });
+    }
+
+    private void Open(string key)
+    {
+        opened = opened == key ? null : key;
+        Refresh();
     }
 
     private void Paint(Button swatch, Color color, bool chosen)

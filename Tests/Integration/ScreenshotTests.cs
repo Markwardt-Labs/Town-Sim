@@ -213,4 +213,62 @@ internal sealed class ScreenshotTests(Node testScene) : TestClass(testScene)
         screen.QueueFree();
         await TestScene.Frames();
     }
+
+    /// <summary>Photographs every tab of the character editor, with the outfit and hairstyle that have the most axes.</summary>
+    /// <returns>A task for the pictures.</returns>
+    [Test]
+    public async Task TheEditorIsShot()
+    {
+        if (System.Environment.GetEnvironmentVariable("SHOT_DIR") is not { Length: > 0 } folder)
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(folder);
+        Appearance look = Appearances.Plain;
+        int outfit = Enumerable.Range(0, Wardrobe.Outfits.Count).MaxBy(index => Wardrobe.Outfits[index].Axes.Count);
+        int hair = Enumerable.Range(0, Wardrobe.Hairs.Count).MaxBy(index => Wardrobe.Hairs[index].Axes.Count);
+        AppearanceEditor editor = new(screens, Attires.Dressed(look with { Outfit = outfit, Hair = hair }), "Done", () => { }, "Bo", AppearancePart.Body) { Known = [AttireKind.Warm, AttireKind.Cold, AttireKind.Combat] };
+        TestScene.AddChild(editor);
+        await TestScene.Frames(3);
+
+        foreach (AttireKind kind in Enum.GetValues<AttireKind>())
+        {
+            editor.Wear(kind);
+
+            for (int tab = 0; editor.Go(tab); tab++)
+            {
+                await TestScene.Frames(3);
+                TestScene.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(folder, $"editor_{kind}_{tab}.png"));
+            }
+        }
+
+        editor.Wear(AttireKind.Warm);
+        editor.Go(2);
+        ((Button)editor.FindChild("Outfit_Color_2_Open", true, false)!).EmitSignal(BaseButton.SignalName.Pressed);
+        await TestScene.Frames(3);
+        TestScene.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(folder, "editor_open.png"));
+        editor.QueueFree();
+        await TestScene.Frames();
+
+        TestGame game = new();
+        game.Player.ColdKnown = true;
+        game.Player.CombatKnown = true;
+        GameMenu menu = new(screens, _ => { }) { IsHost = true };
+        TestScene.AddChild(menu);
+        await TestScene.Frames();
+        menu.Open(MenuPage.Wardrobe);
+        menu.Refresh(game.State, game.Player, "");
+        await TestScene.Frames(3);
+        TestScene.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(folder, "wardrobe.png"));
+        menu.QueueFree();
+        await TestScene.Frames();
+
+        CharacterCreator creator = new(screens, "Bo", Attires.Dressed(look));
+        TestScene.AddChild(creator);
+        await TestScene.Frames(3);
+        TestScene.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(folder, "creator.png"));
+        creator.QueueFree();
+        await TestScene.Frames();
+    }
 }
