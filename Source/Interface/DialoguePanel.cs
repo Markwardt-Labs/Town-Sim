@@ -172,7 +172,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
             services.Ui.Navigate(this, Pad || keys);
         }
 
-        string now = $"{talk.Villager}:{talk.Speaker}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}:{self.Errands.Count}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Points}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Level}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item}:{self.Inventory.CountOf(self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item ?? string.Empty)}:{talk.Line}:{talk.Staged}:{string.Join(',', state.World.Ready)}:{Folk(state, self, talk.Villager)}";
+        string now = $"{talk.Villager}:{talk.Speaker}:{talk.Ticket}:{talk.Thinking}:{self.Kindnesses.GetValueOrDefault(talk.Villager)}:{state.Villagers.GetValueOrDefault(talk.Villager)?.Following}:{state.World.LostBy}:{state.World.LostFound}:{state.World.Commission?.Dye}{state.World.Commission?.Given}:{state.Matches.Any(match => match.Neighbor == talk.Villager)}:{state.Supper.Holds(talk.Villager)}:{state.SeekRefusal}:{self.Errands.Count}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Points}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Level}:{self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item}:{self.Inventory.CountOf(self.Relationships.GetValueOrDefault(talk.Villager)?.Task?.Item ?? string.Empty)}:{talk.Line}:{talk.Staged}:{string.Join(',', state.World.Ready)}:{(talk.Encounter.Length > 0 ? talk.Closing : Folk(state, self, talk.Villager))}";
 
         if (now == shown)
         {
@@ -192,9 +192,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
         turn = asked;
         thinking = talk.Thinking;
-        staged = talk.Staged;
+        staged = talk.Staged || talk.Encounter.Length > 0;
         // A line in a scene with nothing but "Continue" to answer it is also stepped past by a click anywhere.
-        stepping = talk.Staged && talk.Choices.Count == 1 && talk.Choices[0] == "Continue";
+        stepping = (talk.Staged || talk.Encounter.Length > 0) && talk.Choices.Count == 1 && talk.Choices[0] == "Continue";
         Relationship? bond = self.Relationships.GetValueOrDefault(talk.Villager);
         offered.Clear();
 
@@ -216,7 +216,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 choices.AddChild(button);
             }
 
-            if (!talk.Staged && state.Villagers.GetValueOrDefault(talk.Villager) is not { Unhappy: true })
+            if (!talk.Staged && talk.Encounter.Length == 0 && state.Villagers.GetValueOrDefault(talk.Villager) is not { Unhappy: true })
             {
                 if (services.Errands.Open(services.Catalog, self, talk.Villager) is { } errand)
                 {
@@ -230,7 +230,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                     Deed(words, () => send(new PlayerCommand { Kind = CommandKind.Personal, Text = talk.Villager }));
                 }
 
-                if (services.Errands.Chapter(services.Catalog, self, talk.Villager, state.Minutes) is { } chapter)
+                if (services.Errands.Chapter(new SimContext(state, services.Catalog, Random.Shared), self, talk.Villager, state.Minutes) is { } chapter)
                 {
                     Deed(chapter.Title, () => send(new PlayerCommand { Kind = CommandKind.Arc, Text = talk.Villager }));
                 }

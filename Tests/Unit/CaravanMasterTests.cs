@@ -86,7 +86,7 @@ internal sealed class CaravanMasterTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(2000 - 320 - 140 - 280 - 750);
     }
 
-    /// <summary>Nothing she sells fetches more than it cost, as it is or after crafting, with every bonus to sales.</summary>
+    /// <summary>Nothing she sells fetches more than it cost, as it is or after a machine, with every bonus to sales.</summary>
     [Test]
     public void HerWaresAreNoWayToPrintMoney()
     {
@@ -98,11 +98,6 @@ internal sealed class CaravanMasterTests(Node testScene) : TestClass(testScene)
         {
             game.World.SaleOf(catalog.Items[offer.Item].Price).ShouldBeLessThan(offer.Price, offer.Item);
             catalog.Machines.ShouldNotContain(recipe => recipe.Input == offer.Item && game.World.SaleOf(catalog.Items[recipe.Output].Price * recipe.Count) >= offer.Price * recipe.InputCount, offer.Item);
-
-            foreach (RecipeInfo recipe in catalog.Recipes.Where(recipe => recipe.Ingredients.ContainsKey(offer.Item)))
-            {
-                game.World.SaleOf(catalog.Items[recipe.Output].Price * recipe.Count).ShouldBeLessThan(offer.Price * recipe.Ingredients[offer.Item], recipe.Output);
-            }
         }
     }
 

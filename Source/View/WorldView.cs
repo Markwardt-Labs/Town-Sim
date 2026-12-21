@@ -1399,7 +1399,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     footing.Y -= 4;
                 }
 
-                if (map.GroundAt(cell) == Ground.Water && (found.Kind == ObjectKind.Forage || found.Item == "crab_pot"))
+                if (map.GroundAt(cell) == Ground.Water && (found.Kind == ObjectKind.Forage || catalog.Pots.Contains(found.Item)))
                 {
                     footing = Waterborne(footing, new Vector2(0, -3), new Vector2(8, 4)).Round();
                 }
@@ -2492,6 +2492,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         DrawChildren(state, self, seen, delta);
         DrawGuests(state, seen, delta);
+        DrawTraders(state, self, seen, delta);
 
         foreach ((string id, (string kind, float seconds)) in gestures.Count > 0 ? gestures.ToList() : [])
         {
@@ -2595,6 +2596,33 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         return false;
+    }
+
+    // A wanderer stands beside their cart on the plaza in the attire the weather asks for.
+    private void DrawTraders(GameState state, PlayerState self, HashSet<string> seen, float delta)
+    {
+        if (shownMap != "settlement" || !state.Maps.TryGetValue(shownMap, out MapState? plaza))
+        {
+            return;
+        }
+
+        foreach (BuildingState cart in plaza.Buildings.Where(building => building.Id == "visitor"))
+        {
+            if (catalog.Visitors.FirstOrDefault(known => "visitor_" + known.Id == cart.Sprite) is not { } visitor)
+            {
+                continue;
+            }
+
+            AttireKind kind = state.IsCold(shownMap, shownMap) ? AttireKind.Cold : AttireKind.Warm;
+            Vector2 spot = new((cart.X + 3.5f) * 16, (cart.Y + 1.6f) * 16);
+
+            if (Actor($"trader:{visitor.Id}:{kind}", visitor.Attires.Worn(kind, false), seen) is { } trader)
+            {
+                bool close = MathF.Abs(spot.X - (self.X * 16)) < 64 && MathF.Abs(spot.Y - (self.Y * 16)) < 64;
+                trader.Pose(spot, Direction.Left, close ? visitor.Name : "", "", delta);
+                trader.Animate(new ActorStatus { Map = shownMap, Fidgets = true }, 0, delta);
+            }
+        }
     }
 
     // Travellers at supper are no villagers, so they are drawn from their seats alone.

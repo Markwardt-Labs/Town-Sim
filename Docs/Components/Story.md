@@ -40,3 +40,15 @@ What the AI writes lands in labels that grow with their text, so it is cut to le
 `nudge_bond`, `seed_rumor` and `open_quarrel` change what villagers are to one another and are bounded by the allowances in `IBonds`: two nudges and two rumors a day, a rumor only from the authored pool, a quarrel only one written for that pair, and no more than three open. `ScriptedStoryteller.PlanDay` uses the same three through `IDirectorActions` on some days, so a game without the AI has the same social life.
 
 What it leaves behind is bounded as well as what it says: one chest of its own waits to be found on a map at a time, only a few notes a day go into the event log so that they cannot crowd out what really happened, and awards are neither sent nor asked for.
+
+## Authored voices and stories
+
+The scripted storyteller speaks through `Voices`, which picks a line of a villager by kind (talk, greeting, farewell, idle, a gift loved, liked, taken or disliked, companion) from those whose conditions hold for the farmer and the speaker (`StoryNeeds`: facts, weather, phase, festival, tier, hearts, worn gear, meal, place, skills, mood, illness, danger and more, with the settlement's own conditions as fallback). A line is weighted by its square, rested for its own number of days (`FolkState.Said`), and filled with the farmer's own words (`{player}`, `{meal}`, `{pet}`, `{kin}`, `{remedy}`, `{total:key}`, `{year}`); while a villager is ill only their sick lines are picked.
+
+Story scenes carry `Needs` on the beats, so a line can be told only to those who made an earlier choice. An outcome with `fact:` sets a fact of the world, and later scenes ask for it. A personal story's second act and the sagas use slots: scenes in one slot are alternative endings and the first whose conditions hold is told. `Errands.Chapter` chooses the next scene: the farmer's own story first, then the sagas whose whole cast lives here and which the villager tells.
+
+Festival days have a scene in the afternoon and a scene the next morning that tells how it went and reacts to what the farmer chose. A festival that ends is remembered as the facts `fest_<name>` and `fest_<name>_played`; the year-end scenes read the world's counts. Seasonal letters are posted at the start of the day by `PostSeasonLetters`.
+
+Wanderers at a cart (`Wayfarers`) set an errand of three steps, remembered per farmer and as facts of the world, and bring news of earlier deeds when they come back. Notices (`Notices`) are filled at the board by a command that the host validates.
+
+Ill villagers (`Ailments`) keep to bed until someone gives them the one remedy they need; a villager away on the ferry comes back the next day by letter with a souvenir.

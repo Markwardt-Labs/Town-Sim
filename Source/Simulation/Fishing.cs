@@ -77,6 +77,11 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             player.ActivitySeconds /= 2;
         }
 
+        if (context.Bonus(player, GearEffect.BiteSpeed) is > 0 and int hastened)
+        {
+            player.ActivitySeconds *= (100 - Math.Min(70, hastened)) / 100f;
+        }
+
         if (context.Catalog.Lore(context.State.World, BookEffect.Bite) is > 0 and int sooner)
         {
             player.ActivitySeconds *= (100 - sooner) / 100f;
@@ -170,7 +175,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         int bright = context.State.Overhead == SkyEvent.Rainbow ? 8 : 0;
         int guided = context.State.World.Guided ? 6 : 0;
         int turtle = context.State.Pets.Any(pet => pet.Kind == "turtle" && pet.Follows == player.Id && pet.Affection >= 60) ? 10 : 0;
-        int difficulty = Math.Max(5, fish.Difficulty - turtle - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright - guided - (player.Perks.Contains("oldsalt") ? 8 : 0));
+        int difficulty = Math.Max(5, fish.Difficulty - turtle - (tier * 12) - (context.State.Villagers["finn"].Arrived ? 8 : 0) - (player.Level(SkillKind.Fishing) * 3) - calm - tides - steadied - bright - guided - (player.Perks.Contains("oldsalt") ? 8 : 0) - context.Bonus(player, GearEffect.CatchEase));
         // Now and then the line snags something that sank long ago, to be won while reeling.
         int odds = ((player.Tackle == "treasure_hook" ? 30 : 10) + context.Catalog.Lore(context.State.World, BookEffect.Chests) + player.Luck()) * (player.Perks.Contains("salvager") ? 2 : 1) * (shoals.Stirring(context, player.Map, player.Bobber) ? 2 : 1);
         player.Snagged = fish.Id != "old_boot" && context.Random.Next(100) < odds;
@@ -206,7 +211,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
 
         bool legend = context.Catalog.Fish.First(known => known.Id == fish).Legendary;
         bool pair = fish != "old_boot" && !legend
-            && ((player.Perks.Contains("trawler") && context.Random.Next(4) == 0) || (player.Enchanted("twin") && context.Random.Next(8) == 0) || (player.Perks.Contains("fullcreel") && context.Random.Next(8) == 0));
+            && ((player.Perks.Contains("trawler") && context.Random.Next(4) == 0) || (player.Enchanted("twin") && context.Random.Next(8) == 0) || (player.Perks.Contains("fullcreel") && context.Random.Next(8) == 0) || context.Chance(player, GearEffect.TwinCatch));
         // The water gives up more than boots; a junk bite can be any of the rubbish down there.
         string caught = fish == "old_boot" ? context.Catalog.Junk[context.Random.Next(context.Catalog.Junk.Count)] : fish;
         context.Give(player, caught, pair ? 2 : 1);
@@ -252,6 +257,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
             festivals.Caught(context, player, fish, pair ? 2 : 1);
             bottles.Find(context, player);
             library.Seek(context, player, "angler");
+            library.Seek(context, player, "line_and_lure");
         }
 
         if (chest)
@@ -317,7 +323,8 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         => fish.Seasons.Contains(context.State.World.Season)
             && (fish.Hours.Count == 0 || fish.Hours.Any(window => window.Holds(context.State.Minutes)))
             && (fish.Weathers.Count == 0 || fish.Weathers.Contains(context.State.World.Weather))
-            && (fish.Bait is null || player.Inventory.CountOf(fish.Bait) > 0);
+            && (fish.Bait is null || player.Inventory.CountOf(fish.Bait) > 0)
+            && (fish.After is null || context.State.World.Fish.Contains(fish.After));
 
     private FishInfo Choose(ISimContext context, PlayerState player, string map)
     {

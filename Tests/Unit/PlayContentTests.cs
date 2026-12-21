@@ -9,11 +9,12 @@ internal sealed class PlayContentTests(Node testScene) : TestClass(testScene)
     private IEnumerable<PlayInfo> Authored
         => catalog.Plays.Where(play => play.Id.StartsWith(play.Villager + "_", StringComparison.Ordinal) || catalog.Task(play.Id) is not null);
 
-    /// <summary>Each villager has an introduction and five steps of knowing them, and three scenes of their own story, and each task its end, and nothing else.</summary>
+    /// <summary>Each villager has an introduction and five steps of knowing them, and three scenes of their own story and those of its second act, and each task its end, and nothing else.</summary>
     [Test]
     public void EveryVillagerAndTaskHasItsScenes()
     {
         List<string> expected = [.. catalog.Villagers.SelectMany(villager => new[] { $"{villager.Id}_intro" }.Concat(Enumerable.Range(1, 5).Select(level => $"{villager.Id}_bond{level}")).Concat(Enumerable.Range(1, 5).Select(level => $"{villager.Id}_ask{level}")).Concat(Enumerable.Range(1, 3).Select(number => $"{villager.Id}_arc{number}"))), .. catalog.Tasks.Select(task => task.Id)];
+        expected = [.. expected.Union(catalog.Arcs.SelectMany(arc => arc.Scenes).Select(scene => scene.Id))];
 
         Authored.Select(play => play.Id).Order().ToList().ShouldBe([.. expected.Order()]);
         Authored.ShouldAllBe(play => play.Id.StartsWith(play.Villager + "_", StringComparison.Ordinal) || catalog.Task(play.Id)!.Villager == play.Villager);

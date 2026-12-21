@@ -113,7 +113,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
         }
         else
         {
-            int picked = tree.Fruit + (player.Perks.Contains("orchardist") && context.Random.Next(2) == 0 ? 1 : 0);
+            int picked = tree.Fruit + (player.Perks.Contains("orchardist") && context.Random.Next(2) == 0 ? 1 : 0) + (context.Chance(player, GearEffect.OrchardLuck) ? 1 : 0);
             context.Give(player, tree.Item, picked);
             player.Do(PlayerAct.Gathering, 0.5f, tree.Item);
             context.State.World.Count("fruit", picked);

@@ -44,4 +44,7 @@ internal sealed record FloorEventInfo
 
     /// <summary>Gets the inscription or lore a fixture of it carries, or null for none.</summary>
     public string? Carries { get; init; }
+
+    /// <summary>Gets the puzzle it lays, or null for none.</summary>
+    public string? Puzzle { get; init; }
 }

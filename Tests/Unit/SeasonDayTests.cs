@@ -42,6 +42,11 @@ internal sealed class SeasonDayTests(Node testScene) : TestClass(testScene)
                 game.World.Derby.Clear();
                 game.World.FestivalClosed = false;
                 game.State.Phase = DayPhase.Evening;
+                for (int slot = 0; slot < player.Inventory.Count; slot++)
+                {
+                    player.Inventory[slot] = null;
+                }
+
                 game.Hold(player, gathering.Items.Count > 0 ? gathering.Items[0] : "hoe", 3);
                 game.Services.Festivals.Join(game.Context, player, "rowan").ShouldBeTrue(name);
                 game.Services.Festivals.Conclude(game.Context);
@@ -50,7 +55,7 @@ internal sealed class SeasonDayTests(Node testScene) : TestClass(testScene)
             }
         }
 
-        tried.ShouldBe(8);
+        tried.ShouldBe(Enum.GetValues<Season>().Sum(season => season.MoreGatherings.Count));
     }
 
     /// <summary>The two evenings before a gathering, the plaza fills with neighbors setting it up.</summary>

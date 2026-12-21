@@ -31,7 +31,7 @@ internal sealed class NewcomerTests(Node testScene) : TestClass(testScene)
             catalog.Recipes.Count(recipe => recipe.Teacher == id).ShouldBeGreaterThanOrEqualTo(3);
             catalog.Chores.Count(chore => chore.Villager == id).ShouldBe(3);
             catalog.Kindnesses.Count(kindness => kindness.Villager == id).ShouldBe(3);
-            catalog.Tasks.Count(task => task.Villager == id).ShouldBe(3);
+            catalog.Tasks.Count(task => task.Villager == id).ShouldBeGreaterThanOrEqualTo(3);
         }
     }
 

@@ -20,7 +20,8 @@ internal sealed class ProgressionDocTests(Node testScene) : TestClass(testScene)
             .Concat(catalog.Tasks.Select(task => task.Title))
             .Concat(catalog.CrewProjects.Select(project => project.Name))
             .Concat(catalog.Stops.Select(stop => stop.Name))
-            .Concat(catalog.Passages.Select(rule => rule.Name));
+            .Concat(catalog.Passages.Select(rule => rule.Name))
+            .Concat(catalog.Challenges.Select(challenge => challenge.Name));
 
         named.Where(name => !document.Contains(name, StringComparison.OrdinalIgnoreCase)).ShouldBeEmpty();
     }

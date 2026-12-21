@@ -26,4 +26,13 @@ internal sealed class Conversation
 
     /// <summary>Gets or sets a value indicating whether this is a scene being played out, where the lines come one at a time and the answers, if any, are gestures.</summary>
     public bool Staged { get; set; }
+
+    /// <summary>Gets or sets the encounter in the open country being played, or nothing; its choices are answered by the host rather than a villager.</summary>
+    public string Encounter { get; set; } = "";
+
+    /// <summary>Gets or sets where the encounter stands, as its map, column and row, so that it can be put away once it is through.</summary>
+    public string Spot { get; set; } = "";
+
+    /// <summary>Gets or sets a value indicating whether the encounter has been decided and only its last line is left to read.</summary>
+    public bool Closing { get; set; }
 }

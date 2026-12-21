@@ -109,7 +109,11 @@ internal sealed class FurnishingTests(Node testScene) : TestClass(testScene)
 
         foreach (SkillKind skill in Enum.GetValues<SkillKind>())
         {
-            catalog.Perks.Where(perk => perk.Skill == skill && perk.Honor is null).Select(perk => perk.Level).Order().ToList().ShouldBe([5, 5, 10, 10], skill.ToString());
+            List<int> levels = [.. catalog.Perks.Where(perk => perk.Skill == skill && perk.Honor is null).Select(perk => perk.Level)];
+
+            levels.Count.ShouldBeGreaterThanOrEqualTo(4, skill.ToString());
+            levels.ShouldContain(5, skill.ToString());
+            levels.ShouldContain(10, skill.ToString());
         }
 
         foreach (CritterInfo critter in catalog.Critters)

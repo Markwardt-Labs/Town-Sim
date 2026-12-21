@@ -32,6 +32,9 @@ internal sealed record FishInfo
 
     /// <summary>Gets the bait item it only takes, or null for a fish that bites on a plain line.</summary>
     public string? Bait { get; init; }
+
+    /// <summary>Gets the fish that must have been landed once before this one will bite, or null for one that needs none.</summary>
+    public string? After { get; init; }
 }
 
 /// <summary>What a fish asks of the hour, the weather and the line.</summary>

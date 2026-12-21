@@ -7,6 +7,12 @@ internal interface IHappenings
     /// <param name="context">The game.</param>
     void NewDay(ISimContext context);
 
+    /// <summary>Takes a player's answer in a talk with a wayfarer of the open country.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="said">The choice.</param>
+    void Answer(ISimContext context, PlayerState player, string said);
+
     /// <summary>Lays the day's condition over an underground floor as it is made, and the floor's own room and lesser master: extra ore or enemies on the floors it touches.</summary>
     /// <param name="context">The game.</param>
     /// <param name="floor">The new floor.</param>
@@ -43,6 +49,17 @@ internal interface IHappenings
     /// <returns>The happenings.</returns>
     IReadOnlyList<HappeningInfo> Options(ISimContext context);
 
+    /// <summary>Lists the wayfarers and multi-day events the storyteller could bring in now, as their identifiers with the area each is in.</summary>
+    /// <param name="context">The game.</param>
+    /// <returns>The identifiers.</returns>
+    IReadOnlyList<string> Offers(ISimContext context);
+
+    /// <summary>Brings in a wayfarer or begins a multi-day event, if it could be now and the day's three things are not used up.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="id">The wayfarer or event.</param>
+    /// <returns>True when it did.</returns>
+    bool Bring(ISimContext context, string id);
+
     /// <summary>Has a happening take place, if it could today.</summary>
     /// <param name="context">The game.</param>
     /// <param name="id">The happening.</param>
@@ -51,7 +68,7 @@ internal interface IHappenings
 }
 
 /// <inheritdoc />
-internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents floors, ISecrets secrets) : IHappenings
+internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents floors, ISecrets secrets, IEncounters encounters, IEpisodes episodes, IPuzzles puzzles, IChallenges challenges) : IHappenings
 {
     private readonly int chance = 55;
     private readonly int another = 20;
@@ -65,8 +82,12 @@ internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents 
     public void NewDay(ISimContext context)
     {
         secrets.NewDay(context);
+        puzzles.NewDay(context);
+        challenges.NewDay(context);
+        encounters.NewDay(context);
         Linger(context);
         Choose(context);
+        episodes.NewDay(context);
 
         if (context.State.World.Day < firstDay || context.Random.Next(100) >= chance)
         {
@@ -105,8 +126,24 @@ internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents 
             return;
         }
 
+        if (fixture.Item.StartsWith("encounter_", StringComparison.Ordinal))
+        {
+            encounters.Use(context, player, map, target, fixture);
+            return;
+        }
+
+        if (fixture.Item.StartsWith("challenge_", StringComparison.Ordinal))
+        {
+            challenges.Use(context, player, map, target, fixture);
+            return;
+        }
+
         floors.Use(context, player, map, target, fixture);
     }
+
+    /// <inheritdoc />
+    public void Answer(ISimContext context, PlayerState player, string said)
+        => encounters.Answer(context, player, said);
 
     /// <inheritdoc />
     public void Delve(ISimContext context, MapState floor)
@@ -139,6 +176,7 @@ internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents 
     public void Hour(ISimContext context, float before, float after)
     {
         WorldFacts world = context.State.World;
+        encounters.Hour(context, before, after);
 
         if (world.Day < firstDay || world.MomentsToday >= moments)
         {
@@ -181,6 +219,25 @@ internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents 
     /// <inheritdoc />
     public IReadOnlyList<HappeningInfo> Options(ISimContext context)
         => [.. context.Catalog.Happenings.Where(happening => Room(context, happening) && Could(context, happening, context.State.Minutes))];
+
+    /// <inheritdoc />
+    public IReadOnlyList<string> Offers(ISimContext context)
+        => [.. context.Catalog.Encounters.Select(found => found.Area).Distinct().SelectMany(area => encounters.Options(context, area)).Select(found => $"{found.Id} ({found.Area})"),
+            .. episodes.Options(context).Select(found => $"{found.Id} ({found.Area})")];
+
+    /// <inheritdoc />
+    public bool Bring(ISimContext context, string id)
+    {
+        WorldFacts world = context.State.World;
+
+        if (world.EncountersToday >= most || !(encounters.Send(context, id) || episodes.Start(context, id)))
+        {
+            return false;
+        }
+
+        world.EncountersToday++;
+        return true;
+    }
 
     /// <inheritdoc />
     public bool Run(ISimContext context, string id)

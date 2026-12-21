@@ -14,7 +14,7 @@ internal sealed partial class Catalog
             Honored("twelve_stories", "A Dozen Doors", "Hear twelve neighbors' stories to their ends", "arcs_told", 12, "bowler_hat"),
             Honored("twenty_four_stories", "Two Dozen Stories", "Hear twenty-four neighbors' stories to their ends", "arcs_told", 24, "sun_hat"),
             Honored("hearth_valley", "Hearth of the Valley", "Hear every neighbor's story to its end", "arcs_told", Villagers.Count, "grandfather_clock"),
-            Honored("every_chapter", "Every Chapter", "See every chapter of every story", "arc_scenes", Villagers.Count * 3, "garden_swing"),
+            Honored("every_chapter", "Every Chapter", "See every chapter of every story", "arc_scenes", Villagers.Count * 6, "garden_swing"),
             Honored("lore_ten", "Page Collector", "Find ten pages of the valley's lore", "lore", 10, "bookshelf"),
             Honored("lore_all", "The Whole Chronicle", "Find every page of the valley's lore", "lore", Chronicle.Count, "piano"),
             Honored("steles_six", "Reader of Stone", "Read six carvings in the deep floors", "steles", 6, "sundial"),

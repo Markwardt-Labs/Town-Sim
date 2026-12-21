@@ -23,4 +23,7 @@ internal sealed record BeatInfo
 
     /// <summary>Gets the gestures a player may answer with, for a question.</summary>
     public IReadOnlyList<ChoiceInfo> Options { get; init; } = [];
+
+    /// <summary>Gets what must hold for the players in the scene when it begins for the beat to be told, as the catalog words conditions; none for a beat that is always told.</summary>
+    public IReadOnlyList<string> Needs { get; init; } = [];
 }

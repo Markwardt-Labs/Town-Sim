@@ -4,7 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed partial class Catalog
 {
     /// <inheritdoc />
-    public IReadOnlyList<BookInfo> Books { get; } =
+    public IReadOnlyList<BookInfo> Books { get; private set; } =
     [
         new() { Id = "almanac", Title = "The Woodsman's Almanac", Effect = "Felled trees give 2 more wood.", Kind = BookEffect.Timber, Amount = 2, Hint = "It was last seen where timber falls.", Pace = 40 },
         new() { Id = "quarry", Title = "Notes from the Quarry", Effect = "Rocks sometimes give an extra stone.", Kind = BookEffect.Stone, Amount = 4, Hint = "Someone left it among the rocks.", Pace = 60 },

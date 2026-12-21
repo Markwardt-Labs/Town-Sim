@@ -219,6 +219,12 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets how many letters the storyteller has sent today.</summary>
     public int LettersToday { get; set; }
 
+    /// <summary>Gets or sets the multi-day event that is running, or nothing.</summary>
+    public string Episode { get; set; } = "";
+
+    /// <summary>Gets or sets the stage the running event has reached, from 0.</summary>
+    public int EpisodeStage { get; set; }
+
     /// <summary>Gets or sets how many things the storyteller has made happen today.</summary>
     public int EncountersToday { get; set; }
 

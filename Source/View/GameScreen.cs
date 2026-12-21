@@ -1053,7 +1053,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         foreach (Cell cell in (Cell[])[ahead, under, new(under.X, under.Y - 1), new(under.X - 1, under.Y), new(under.X + 1, under.Y), new(under.X, under.Y + 1)])
         {
-            if (map.ObjectAt(cell) is { Kind: ObjectKind.Forage } or { Item: "crab_pot" } && Prompt(state, self, map, cell) is { Length: > 0 } prompt)
+            if (map.ObjectAt(cell) is { } there && (there.Kind == ObjectKind.Forage || (there.Item is { } potted && services.Catalog.Pots.Contains(potted))) && Prompt(state, self, map, cell) is { Length: > 0 } prompt)
             {
                 return (cell, "E: " + prompt);
             }
@@ -1397,7 +1397,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "cauldron" } => "Watch it bubble",
             { Kind: ObjectKind.Placed } machine when services.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item) => Machine(machine),
             { Kind: ObjectKind.Placed, Item: "campfire" } or { Kind: ObjectKind.Scenery, Item: "fireplace" } when self.Held is { } raw && services.Catalog.Roasts.ContainsKey(raw) => $"Toast the {services.Catalog.Items[raw].Name.ToLowerInvariant()}",
-            { Kind: ObjectKind.Placed, Item: "workbench" or "furnace" or "campfire" } => "Craft",
+            { Kind: ObjectKind.Placed, Item: "workbench" or "furnace" or "campfire" or "stove" or "oven" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "fireplace" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "tavern_counter" } => "Visit the counter",
             { Kind: ObjectKind.Scenery } ship when ship.Item == "ship_berth" || services.Catalog.Islands.Any(island => ship.Item == "ship_" + island.Hull) => "Board",

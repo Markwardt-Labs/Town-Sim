@@ -63,10 +63,14 @@ internal sealed class TestServices
         Boating = new Boating(Movement);
         Wonders = new Wonders(Pathfinder);
         Landing = new Landing();
-        FloorEvents = new FloorEvents(Combat, Landing, Wards);
+        Puzzles = new Puzzles(Landing);
+        Challenges = new Challenges(Combat, Landing, Settlement);
+        FloorEvents = new FloorEvents(Combat, Landing, Wards, Puzzles);
         Secrets = new Secrets(Landing);
         Troubles = new FarmTroubles();
-        Happenings = new Happenings(Combat, Landing, FloorEvents, Secrets);
+        Encounters = new Encounters(Combat, Landing, Skills);
+        Episodes = new Episodes(Combat, Landing);
+        Happenings = new Happenings(Combat, Landing, FloorEvents, Secrets, Encounters, Episodes, Puzzles, Challenges);
         Easels = new Easels(Social);
         HideAndSeek = new HideAndSeek(Social);
         Post = new Post(Social);
@@ -135,11 +139,23 @@ internal sealed class TestServices
     /// <summary>Gets what goes wrong in the fields.</summary>
     public FarmTroubles Troubles { get; }
 
+    /// <summary>Gets the optional challenge areas.</summary>
+    public Challenges Challenges { get; }
+
+    /// <summary>Gets the puzzles of the dungeons and the wild.</summary>
+    public Puzzles Puzzles { get; }
+
     /// <summary>Gets the rooms of the dungeon floors.</summary>
     public FloorEvents FloorEvents { get; }
 
     /// <summary>Gets where what turns up out of doors is put.</summary>
     public Landing Landing { get; }
+
+    /// <summary>Gets the wayfarers of the open country.</summary>
+    public Encounters Encounters { get; }
+
+    /// <summary>Gets the events that run over several mornings.</summary>
+    public Episodes Episodes { get; }
 
     /// <summary>Gets what turns up on random days.</summary>
     public Happenings Happenings { get; }

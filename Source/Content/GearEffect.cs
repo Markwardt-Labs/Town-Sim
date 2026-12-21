@@ -38,4 +38,64 @@ internal enum GearEffect
 
     /// <summary>Beasts drop more of what they carry, by the amount in percent.</summary>
     Plunder,
+
+    /// <summary>Harvests come up double more often, by the amount in hundredths of a chance.</summary>
+    HarvestLuck,
+
+    /// <summary>A harvest gives a seed back more often, by the amount in hundredths of a chance.</summary>
+    SeedLuck,
+
+    /// <summary>A tree's picking gives one fruit more, by the amount in hundredths of a chance.</summary>
+    OrchardLuck,
+
+    /// <summary>Wild finds come up double more often, by the amount in hundredths of a chance.</summary>
+    ForageLuck,
+
+    /// <summary>Every felled tree gives more wood, by the amount.</summary>
+    WoodLuck,
+
+    /// <summary>Bombs reach further, by the amount in tiles.</summary>
+    BombReach,
+
+    /// <summary>Fish bite sooner, by the amount in percent of the wait.</summary>
+    BiteSpeed,
+
+    /// <summary>A landed fish comes with another, by the amount in hundredths of a chance.</summary>
+    TwinCatch,
+
+    /// <summary>Fish put up less of a fight, by the amount in points of difficulty.</summary>
+    CatchEase,
+
+    /// <summary>The most health is greater, by the amount.</summary>
+    Vitality,
+
+    /// <summary>Each foe felled with one's own hand gives back health, by the amount.</summary>
+    Lifesteal,
+
+    /// <summary>Cooking now and then uses nothing up, by the amount in hundredths of a chance.</summary>
+    FreeCook,
+
+    /// <summary>A dish now and then comes out a serving more, by the amount in hundredths of a chance.</summary>
+    ExtraServing,
+
+    /// <summary>Crops sell for more, by the amount in percent.</summary>
+    CropPrice,
+
+    /// <summary>Fish sell for more, by the amount in percent.</summary>
+    FishPrice,
+
+    /// <summary>Wild finds sell for more, by the amount in percent.</summary>
+    ForagePrice,
+
+    /// <summary>Gems and relics sell for more, by the amount in percent.</summary>
+    GemPrice,
+
+    /// <summary>Cooked food sells for more, by the amount in percent.</summary>
+    FoodPrice,
+
+    /// <summary>Goods of machines and animals sell for more, by the amount in percent.</summary>
+    ArtisanPrice,
+
+    /// <summary>A machine's batch now and then comes out one more, by the amount in hundredths of a chance.</summary>
+    ArtisanLuck,
 }

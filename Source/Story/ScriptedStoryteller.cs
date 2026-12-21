@@ -119,10 +119,10 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
                 : gift is "lantern_pendant" ? "A lantern pendant... then my light is yours. I will!"
                 : context.Catalog.Paintings.TryGetValue(gift, out PaintingInfo? painting)
                     ? painting.View.Admirers.Contains(info.Id) ? "Oh! That is a place close to my heart. I will hang it where I can see it." : "You painted this yourself? I like it very much. Thank you."
-                : info.Loved.Contains(gift) ? "This is my absolute favorite. How did you know?"
-                : info.Welcomes(gift) ? "Oh, I like this very much. Thank you."
-                : info.Disliked.Contains(gift) ? "Ah. Well. It is the thought, I suppose."
-                : "That is kind of you. Thank you.";
+                : info.Loved.Contains(gift) ? context.Voice(info.Id, player, VoiceKind.Love, false) ?? "This is my absolute favorite. How did you know?"
+                : info.Welcomes(gift) ? context.Voice(info.Id, player, VoiceKind.Like, false) ?? "Oh, I like this very much. Thank you."
+                : info.Disliked.Contains(gift) ? context.Voice(info.Id, player, VoiceKind.Dislike, false) ?? "Ah. Well. It is the thought, I suppose."
+                : context.Voice(info.Id, player, VoiceKind.Neutral, false) ?? "That is kind of you. Thank you.";
         }
         else if (request.Said.Contains("need", StringComparison.OrdinalIgnoreCase))
         {
@@ -140,7 +140,7 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
         }
         else if (request.Said.Length > 0)
         {
-            line = "Take care out there.";
+            line = context.Voice(info.Id, player, VoiceKind.Farewell, false) ?? "Take care out there.";
         }
         else if (bond.Status == RelationshipStatus.Married)
         {
@@ -216,6 +216,16 @@ internal sealed class ScriptedStoryteller(IDirectorActions actions, IErrands err
     // What they say when nobody asks them anything: their own words, what suits this part of the day and the season, the weather when it is worth a remark, and something about what the farmer they are talking to has with them.
     private string Line(ISimContext context, VillagerInfo info, PlayerState? player = null)
     {
+        if (player is not null && context.Random.Next(100) < 16 && context.Voice(info.Id, player, VoiceKind.Greeting) is { } welcome)
+        {
+            return welcome;
+        }
+
+        if (context.Random.Next(100) < 55 && context.Voice(info.Id, player, VoiceKind.Talk) is { } spoken)
+        {
+            return spoken;
+        }
+
         List<string> words = [.. info.Lines];
 
         foreach (SeasonLine remark in info.SeasonLines.Where(known => known.Season == context.State.World.Season))

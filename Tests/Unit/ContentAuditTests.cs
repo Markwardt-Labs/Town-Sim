@@ -53,7 +53,7 @@ internal sealed class ContentAuditTests(Node testScene) : TestClass(testScene)
                 cost[recipe.Output] = Math.Min(cost.GetValueOrDefault(recipe.Output, double.MaxValue), recipe.Ingredients.Sum(part => cost[part.Key] * part.Value) / recipe.Count);
             }
 
-            foreach (MachineRecipe machine in catalog.Machines.Where(machine => machine.Input is not null && cost.ContainsKey(machine.Input)))
+            foreach (MachineRecipe machine in catalog.Machines.Where(machine => machine.Input is not null && !catalog.Pots.Contains(machine.Machine) && cost.ContainsKey(machine.Input)))
             {
                 cost[machine.Output] = Math.Min(cost.GetValueOrDefault(machine.Output, double.MaxValue), cost[machine.Input!] * machine.InputCount / machine.Count);
             }
@@ -79,7 +79,7 @@ internal sealed class ContentAuditTests(Node testScene) : TestClass(testScene)
         }
 
         // A crab pot turns one bait a day into one catch, and can only be set at the water's edge.
-        foreach (MachineRecipe machine in catalog.Machines.Where(machine => machine.Input is not null && machine.Machine != "crab_pot" && cost.ContainsKey(machine.Input)))
+        foreach (MachineRecipe machine in catalog.Machines.Where(machine => machine.Input is not null && !catalog.Pots.Contains(machine.Machine) && cost.ContainsKey(machine.Input)))
         {
             if (catalog.Items[machine.Output].Price * machine.Count * Best(machine.Output) > cost[machine.Input!] * machine.InputCount)
             {

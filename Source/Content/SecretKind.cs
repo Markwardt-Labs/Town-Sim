@@ -26,4 +26,13 @@ internal enum SecretKind
 
     /// <summary>A viewing stone on high ground.</summary>
     Lookout,
+
+    /// <summary>A carved tablet that tells one leaf of a longer story.</summary>
+    Tablet,
+
+    /// <summary>A mound of loose earth that something was buried under.</summary>
+    Mound,
+
+    /// <summary>A wreck or a lost boat that kept a chest.</summary>
+    Wreck,
 }

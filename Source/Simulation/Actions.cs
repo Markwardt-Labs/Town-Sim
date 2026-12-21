@@ -15,6 +15,12 @@ internal interface IActions
     /// <param name="target">The tile.</param>
     void Interact(ISimContext context, PlayerState player, Cell target);
 
+    /// <summary>Takes a player's answer in a talk with a wayfarer of the open country.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="player">The player.</param>
+    /// <param name="said">The choice.</param>
+    void Answer(ISimContext context, PlayerState player, string said);
+
     /// <summary>Goes in at the door of the building covering a tile, when there is one to go into.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">The player.</param>
@@ -294,6 +300,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     }
 
     /// <inheritdoc />
+    public void Answer(ISimContext context, PlayerState player, string said)
+        => happenings.Answer(context, player, said);
+
+    /// <inheritdoc />
     public void Interact(ISimContext context, PlayerState player, Cell target)
     {
         if (player.Activity != PlayerActivity.Idle || player.Conversation is not null)
@@ -329,7 +339,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (player.Afloat && map.ObjectAt(target) is not ({ Kind: ObjectKind.Forage } or { Item: "crab_pot" }))
+        if (player.Afloat && map.ObjectAt(target) is not { Kind: ObjectKind.Forage } && !(map.ObjectAt(target)?.Item is { } potted && context.Catalog.Pots.Contains(potted)))
         {
             boating.Land(context, player, target);
             return;
@@ -420,7 +430,8 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                     || (player.Perks.Contains("wildlarder") && context.Catalog.Gleanings.Any(gleaning => gleaning.Item == found.Item) && context.Random.Next(3) == 0)
                     || (player.ActiveBrew(context.State.Minutes) == BrewKind.Fortune && context.Random.Next(100) < 30)
                     || (map.Id != "reef" && context.State.Overhead == SkyEvent.Rainbow && context.Random.Next(3) == 0)
-                    || (context.Fortune(BookEffect.Forage));
+                    || (context.Fortune(BookEffect.Forage))
+                    || context.Chance(player, GearEffect.ForageLuck);
                 context.Give(player, found.Item, twice ? 2 : 1);
 
                 if (found.Item == "blackberry")
@@ -430,6 +441,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
                 player.Do(PlayerAct.Gathering, 0.5f, found.Item);
                 library.Seek(context, player, "hedgerow");
+                library.Seek(context, player, "foragers_primer");
                 context.State.World.Count("forage");
 
                 if (context.Catalog.Gleanings.Any(gleaning => gleaning.Item == found.Item))
@@ -644,7 +656,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Placed when machines.IsMachine(context, found.Item):
                 machines.Tend(context, player, map, target, found);
                 break;
-            case ObjectKind.Placed when found.Item is "workbench" or "furnace" or "campfire":
+            case ObjectKind.Placed when found.Item is "workbench" or "furnace" or "campfire" or "stove" or "oven":
             case ObjectKind.Scenery when found.Item == "fireplace":
                 // Something to toast goes over a fire; otherwise the fire is where things are cooked.
                 if (found.Item is not ("campfire" or "fireplace") || !roasting.Start(context, player))
@@ -1257,6 +1269,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         string key = "visited_" + id;
+        (string? words, bool traded) = context.Wayfare(player, visitor);
+
+        if (traded)
+        {
+            context.Toast(player.Id, words!);
+            return;
+        }
 
         if (world.Total(key) != world.Day && player.Held == visitor.Wants && player.Inventory.CountOf(visitor.Wants) >= visitor.WantsCount)
         {
@@ -1268,7 +1287,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        context.Toast(player.Id, visitor.Greeting);
+        context.Toast(player.Id, words ?? visitor.Greeting);
         context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "merchant" });
     }
 
@@ -1529,12 +1548,19 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
 
         bool twice = skills.Lucky(context, player, SkillKind.Farming, 3) || (player.Perks.Contains("grower") && context.Random.Next(100) < 15)
-            || (player.Perks.Contains("seedbank") && context.Random.Next(100) < 10) || (context.Fortune(BookEffect.Harvest));
+            || (player.Perks.Contains("seedbank") && context.Random.Next(100) < 10) || (context.Fortune(BookEffect.Harvest)) || context.Chance(player, GearEffect.HarvestLuck);
         library.Seek(context, player, "farmers");
+        library.Seek(context, player, "heirloom_ledger");
         context.Give(player, crop, twice ? 2 : 1);
         player.Do(PlayerAct.Gathering, 0.5f, crop);
         context.State.World.Count("harvest");
         context.State.World.Count("harvested_" + crop);
+
+        if (context.Catalog.Crops[crop].Heirloom)
+        {
+            context.State.World.Count("heirlooms");
+        }
+
         context.Deed(player, "harvest");
 
         if (context.State.World.Total("harvested_" + crop) == 1)
@@ -1545,7 +1571,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         skills.Practice(context, player, SkillKind.Farming, 8);
 
         // A cross-bred flower has no seed to save.
-        if (player.Perks.Contains("seedsaver") && !context.Catalog.Crops[crop].IsHybrid && context.Random.Next(100) < 20)
+        if ((player.Perks.Contains("seedsaver") && context.Catalog.Crops[crop].HasSeed && context.Random.Next(100) < 20) || (context.Catalog.Crops[crop].HasSeed && context.Chance(player, GearEffect.SeedLuck) || context.Fortune(BookEffect.Seeds)))
         {
             context.Give(player, crop + "_seeds");
         }
@@ -1633,7 +1659,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     private void Fight(ISimContext context, PlayerState player, string weapon, int tier)
     {
         int might = player.ActiveBrew(context.State.Minutes) == BrewKind.Ogre ? 12 : player.Might();
-        int ring = (player.Ring == "ruby_ring" ? 5 : 0) + context.Catalog.Worn(player, GearEffect.Might);
+        int ring = (player.Ring == "ruby_ring" ? 5 : 0) + context.Bonus(player, GearEffect.Might);
         int perk = player.Perks.Contains("fighter") ? 6 : 0;
         int skill = player.Level(SkillKind.Combat) + might + ring + perk;
 
@@ -2087,7 +2113,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             case ObjectKind.Tree:
                 map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.Stump, Item = "stump", Health = 3 };
                 machines.Felled(context, map, target);
-                int wood = context.Random.Next(8, 13) + (player.Perks.Contains("lumberjack") ? 5 : 0) + (context.Accompanied(player, CompanionKnack.Timber) ? 4 : 0);
+                int wood = context.Random.Next(8, 13) + context.Bonus(player, GearEffect.WoodLuck) + (player.Perks.Contains("lumberjack") ? 5 : 0) + (context.Accompanied(player, CompanionKnack.Timber) ? 4 : 0);
                 Gather(context, "wood", (player.Enchanted("heartwood") ? wood * 3 / 2 : wood) + context.Catalog.Lore(context.State.World, BookEffect.Timber), map, x, y);
                 library.Seek(context, player, "almanac");
                 skills.Practice(context, player, SkillKind.Foraging, 12);
@@ -2396,11 +2422,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         bool hung = picture && map.HangsAt(target);
 
         // A crab pot goes in water that can be reached from the bank, and everything else on open ground.
-        bool pot = item == "crab_pot";
+        bool pot = context.Catalog.Pots.Contains(item);
 
         if (pot && (map.GroundAt(target) != Ground.Water || !((Cell[])[new(target.X - 1, target.Y), new(target.X + 1, target.Y), new(target.X, target.Y - 1), new(target.X, target.Y + 1)]).Any(cell => !map.IsBlocked(cell))))
         {
-            context.Toast(player.Id, "A crab pot goes in the water beside the bank.");
+            context.Toast(player.Id, item == "crab_pot" ? "A crab pot goes in the water beside the bank." : "A pot goes in the water beside the bank.");
             return;
         }
 

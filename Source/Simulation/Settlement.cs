@@ -690,22 +690,37 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
         ObstacleInfo info = context.Catalog.Obstacles.First(known => known.Id == obstacle);
         VillagerInfo helper = context.Catalog.Villager(info.Helper)!;
 
+        string? crossed = null;
+
         if (!context.State.Villagers[info.Helper].Arrived)
         {
-            context.Toast(player.Id, $"{info.Name}. You will need {helper.Role.ToLowerInvariant().WithArticle} for this.");
-            return;
-        }
+            crossed = Alternative(context, player, info);
 
-        if (info.Task is { } favor && !context.State.World.Tasks.Contains(favor))
-        {
-            context.Toast(player.Id, $"{helper.Name} asks for \"{context.Catalog.Task(favor)!.Title.ToLowerInvariant()}\" first.");
-            return;
+            if (crossed is null)
+            {
+                context.Toast(player.Id, $"{info.Name}. You will need {helper.Role.ToLowerInvariant().WithArticle} for this.");
+                return;
+            }
         }
-
-        if (!Pay(context, player, info.Materials, info.Gold))
+        else if (info.Task is { } favor && !context.State.World.Tasks.Contains(favor))
         {
-            context.Toast(player.Id, $"{helper.Name} needs {Price(context, info.Materials, info.Gold)}.");
-            return;
+            crossed = Alternative(context, player, info);
+
+            if (crossed is null)
+            {
+                context.Toast(player.Id, $"{helper.Name} asks for \"{context.Catalog.Task(favor)!.Title.ToLowerInvariant()}\" first.");
+                return;
+            }
+        }
+        else if (!Pay(context, player, info.Materials, info.Gold))
+        {
+            crossed = Alternative(context, player, info);
+
+            if (crossed is null)
+            {
+                context.Toast(player.Id, $"{helper.Name} needs {Price(context, info.Materials, info.Gold)}.");
+                return;
+            }
         }
 
         context.State.World.Cleared.Add(obstacle);
@@ -748,8 +763,11 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
         }
 
         context.Sound("build", player.Map, player.X, player.Y);
-        context.Announce($"{helper.Name} helped deal with the {info.Name.ToLowerInvariant()}. A new area is open!");
+        context.Announce(crossed is null ? $"{helper.Name} helped deal with the {info.Name.ToLowerInvariant()}. A new area is open!" : $"{player.Name} {crossed}. A new area is open!");
     }
+
+    private string? Alternative(ISimContext context, PlayerState player, ObstacleInfo info)
+        => info.Ways.FirstOrDefault(way => way.Open(context, player) && Pay(context, player, way.Materials, way.Gold))?.Text;
 
     /// <inheritdoc />
     public int Progress(ISimContext context, MissionInfo mission)

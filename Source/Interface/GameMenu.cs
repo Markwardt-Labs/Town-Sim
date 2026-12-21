@@ -356,7 +356,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return FindChildren("*", "", true, false).OfType<AppearanceEditor>().FirstOrDefault(found => !found.IsQueuedForDeletion()) is { } editor && editor.Go(index);
         }
 
-        if (Page == MenuPage.Board && boardTabbed && index is 0 or 1 or 2)
+        if (Page == MenuPage.Board && boardTabbed && index is 0 or 1 or 2 or 3)
         {
             boardTab = index;
             shown = "";
@@ -755,6 +755,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (Page == MenuPage.Stop)
         {
             now.Append('|').Append(state.Phase).Append(world.Weather).Append(world.Money).Append(world.DriftDay).Append(world.Cleared.Count).Append(world.Total("errand_" + villager)).Append(world.Total("ferry_fare")).Append('|').AppendJoin(',', state.Players.Values.Select(player => player.Boarding)).Append('|').AppendJoin(',', self.Inventory.Select(slot => slot is null ? "" : slot.Item + slot.Count));
+        }
+
+        if (Page == MenuPage.Board && boardTab == 3)
+        {
+            now.Append('|').Append(world.Day).Append(world.Total("notices")).Append('|').AppendJoin(',', self.Arcs.Where(arc => arc.Key.StartsWith("notice_", StringComparison.Ordinal)).Select(arc => arc.Key + arc.Value)).Append('|').AppendJoin(',', self.Inventory.OfType<ItemStack>().Select(stack => stack.Item + stack.Count));
         }
 
         if (Page == MenuPage.Board && boardTab == 2)
@@ -1482,6 +1487,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (world.Hunted.Count > 0 || world.Total("arena_best") > 0 || world.Totals.Keys.Any(key => key.StartsWith("slain_", StringComparison.Ordinal)))
         {
             Ledger(page, state);
+            Bestiary(page, state);
         }
 
         if (world.Total("islands") > 0)
@@ -1540,6 +1546,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         Beacon(page, state);
+        Records(page, state, self);
         BrewBook(page, state, self);
         DyeBook(page, state);
         FlowerBook(page, state);
@@ -1609,7 +1616,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             card.AddChild(row);
             PanelContainer frame = services.Ui.Well();
             frame.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            frame.AddChild(services.Ui.Picture(services.Art.Get("portrait_" + info.Id), new Vector2(36, 36)));
+            frame.AddChild(services.Ui.Picture(services.Characters.Face(state, info), new Vector2(36, 36)));
             row.AddChild(frame);
             VBoxContainer words = services.Ui.Column(2);
             words.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -2067,7 +2074,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Chronicle(VBoxContainer page, GameState state)
     {
         List<LoreInfo> found = [.. services.Catalog.Chronicle.Where(entry => state.World.Lore.Contains(entry.Id))];
-        Note(page, $"Chronicle {found.Count}/{services.Catalog.Chronicle.Count}, stories told {state.World.Told.Count}/{services.Catalog.Arcs.Count}", 8, services.Ui.Heading);
+        Note(page, $"Chronicle {found.Count}/{services.Catalog.Chronicle.Count}, stories told {state.World.Told.Count}/{services.Catalog.Arcs.Count}, hidden places {state.World.Total("secrets")}/{services.Catalog.Secrets.Count}", 8, services.Ui.Heading);
 
         foreach (LoreInfo entry in found)
         {
@@ -2304,7 +2311,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Flowers(VBoxContainer page, GameState state)
     {
         List<CropInfo> hybrids = [.. services.Catalog.Crops.Values.Where(crop => crop.IsHybrid)];
-        Note(page, $"Cross-bred flowers {state.World.Hybrids.Count}/{hybrids.Count}", 8, services.Ui.Heading);
+        Note(page, $"Cross-bred crops {state.World.Hybrids.Count}/{hybrids.Count}", 8, services.Ui.Heading);
 
         foreach (CropInfo flower in hybrids)
         {
@@ -3018,7 +3025,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             HBoxContainer leaves = services.Ui.Row(2);
             pinned.AddChild(leaves);
 
-            foreach ((string name, int tab) in (ReadOnlySpan<(string, int)>)[("Villagers", 0), ("Tasks", 1), ("Crew", 2)])
+            foreach ((string name, int tab) in (ReadOnlySpan<(string, int)>)[("Villagers", 0), ("Tasks", 1), ("Crew", 2), ("Notices", 3)])
             {
                 Button leaf = services.Ui.Tab(name, () =>
                 {
@@ -3064,6 +3071,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             return;
         }
 
+        if (boardTab == 3)
+        {
+            Posted(inside, notes, state, self);
+            return;
+        }
+
         if (boardTab == 1)
         {
             foreach (TaskInfo task in state.Villagers.Values.Where(other => other.Arrived).SelectMany(other => services.Settlement.Asked(reading, other.Id)).OrderBy(task => state.World.Ready.Contains(task.Id)))
@@ -3092,6 +3105,42 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
+    private void Posted(VBoxContainer inside, GridContainer notes, GameState state, PlayerState self)
+    {
+        SimContext reading = new(state, services.Catalog, Random.Shared);
+
+        foreach (NoticeInfo notice in reading.Pinned(self))
+        {
+            (int done, int wanted) = reading.Progress(self, notice);
+            bool taken = self.Arcs.ContainsKey("notice_" + notice.Id);
+            PanelContainer paper = services.Ui.Pinned(out VBoxContainer body);
+            notes.AddChild(paper);
+            HBoxContainer head = services.Ui.Row(3);
+            body.AddChild(head);
+            head.AddChild(services.Ui.Picture(services.Characters.Face(state, services.Catalog.Villager(notice.Villager)!), new Vector2(14, 14)));
+            Label title = Written(notice.Title, 7, services.Ui.Heading);
+            title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            title.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            head.AddChild(title);
+            body.AddChild(Written(notice.Wants, 6));
+            body.AddChild(Written($"{(notice.Total is not null && !taken ? 0 : done)}/{wanted}  {notice.Gold}g{(notice.Reward is { } reward ? $", {notice.Count} {services.Catalog.Items[reward].Name.ToLowerInvariant()}" : "")}", 6, done >= wanted && (notice.Total is null || taken) ? services.Ui.Good : null));
+
+            if (notice.Total is not null && !taken)
+            {
+                body.AddChild(services.Ui.Button("Take", () => send(new PlayerCommand { Kind = CommandKind.Notice, Text = "take:" + notice.Id })));
+            }
+            else if (done >= wanted)
+            {
+                body.AddChild(services.Ui.Button("Hand in", () => send(new PlayerCommand { Kind = CommandKind.Notice, Text = "hand:" + notice.Id })));
+            }
+        }
+
+        if (notes.GetChildCount() == 0)
+        {
+            Note(inside, "No notices are up.", 7);
+        }
+    }
+
     private bool HasHouse(GameState state, string id)
         => state.MapOf("settlement")!.Buildings.Any(building => building.Id == "house_" + id);
 
@@ -3105,7 +3154,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         body.AddChild(head);
         PanelContainer face = services.Ui.Well();
         face.MouseFilter = MouseFilterEnum.Ignore;
-        face.AddChild(services.Ui.Picture(services.Art.Get("portrait_" + recruit.Villager), new Vector2(34, 34)));
+        face.AddChild(services.Ui.Picture(services.Characters.Face(reading.State, services.Catalog.Villager(recruit.Villager)!), new Vector2(34, 34)));
         head.AddChild(face);
         VBoxContainer name = services.Ui.Column(1);
         name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -3132,7 +3181,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         notes.AddChild(paper);
         HBoxContainer head = services.Ui.Row(4);
         body.AddChild(head);
-        head.AddChild(services.Ui.Picture(services.Art.Get("portrait_" + info.Id), new Vector2(22, 22)));
+        head.AddChild(services.Ui.Picture(services.Characters.Face(state, info), new Vector2(22, 22)));
         VBoxContainer name = services.Ui.Column(0);
         name.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         head.AddChild(name);
@@ -3214,7 +3263,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         notes.AddChild(paper);
         HBoxContainer head = services.Ui.Row(3);
         body.AddChild(head);
-        head.AddChild(services.Ui.Picture(services.Art.Get("portrait_" + info.Id), new Vector2(14, 14)));
+        head.AddChild(services.Ui.Picture(services.Characters.Face(state, info), new Vector2(14, 14)));
         Label title = Written(string.Join(", ", services.Settlement.Unlocks(reading, task)), 7, services.Ui.Heading);
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.SizeFlagsVertical = SizeFlags.ShrinkCenter;
@@ -3293,7 +3342,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         HBoxContainer top = services.Ui.Row(8);
         header.AddChild(top);
         PanelContainer frame = services.Ui.Well();
-        frame.AddChild(services.Ui.Picture(services.Art.Get("portrait_" + info.Id), new Vector2(40, 40)));
+        frame.AddChild(services.Ui.Picture(services.Characters.Face(state, info), new Vector2(40, 40)));
         frame.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         top.AddChild(frame);
         VBoxContainer words = services.Ui.Column(3);
@@ -3348,7 +3397,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         HBoxContainer top = services.Ui.Row(8);
         header.AddChild(top);
         PanelContainer frame = services.Ui.Well();
-        frame.AddChild(services.Ui.Picture(services.Art.Get("portrait_" + info.Id), new Vector2(40, 40)));
+        frame.AddChild(services.Ui.Picture(services.Characters.Face(state, info), new Vector2(40, 40)));
         frame.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         top.AddChild(frame);
         VBoxContainer words = services.Ui.Column(3);

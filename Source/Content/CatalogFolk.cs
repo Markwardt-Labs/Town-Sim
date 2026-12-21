@@ -14,7 +14,7 @@ internal sealed partial class Catalog
             Hours = FolkHours(),
             Wares = FolkWares(),
             Appearances = FolkAppearances(),
-            Occasions = FolkOccasions(),
+            Occasions = [.. FolkOccasions(), .. FestivalOccasions()],
             Places = FolkPlaces(),
             Kinds = FolkKinds(),
             Mentions = FolkMentions(),

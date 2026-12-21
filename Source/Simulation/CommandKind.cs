@@ -266,4 +266,7 @@ internal enum CommandKind
 
     /// <summary>Hand the keeper of the stop being looked at what they asked for.</summary>
     Deliver,
+
+    /// <summary>Take up or fill a notice on the board.</summary>
+    Notice,
 }

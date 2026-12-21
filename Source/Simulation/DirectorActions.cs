@@ -435,10 +435,12 @@ internal sealed class DirectorActions(ISettlement settlement, ICombat combat, IF
         if (id == "list")
         {
             IReadOnlyList<HappeningInfo> options = happenings.Options(context);
-            return options.Count == 0 ? "Nothing more could happen today." : string.Join("; ", options.Select(option => $"{option.Id} ({option.Area})"));
+            IReadOnlyList<string> offers = happenings.Offers(context);
+            string listed = string.Join("; ", options.Select(option => $"{option.Id} ({option.Area})").Concat(offers));
+            return listed.Length == 0 ? "Nothing more could happen today." : listed;
         }
 
-        return happenings.Run(context, id) ? "It happened." : "That cannot happen today.";
+        return happenings.Run(context, id) || happenings.Bring(context, id) ? "It happened." : "That cannot happen today.";
     }
 
     /// <inheritdoc />

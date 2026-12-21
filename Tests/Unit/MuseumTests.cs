@@ -53,7 +53,7 @@ internal sealed class MuseumTests(Node testScene) : TestClass(testScene)
         {
             player.Inventory[20] = new ItemStack { Item = piece, Count = 1 };
             Donate(20);
-            player.Inventory[20].ShouldBeNull();
+            player.Inventory[20].ShouldBeNull(piece);
             purses.Add(game.World.Money);
         }
 

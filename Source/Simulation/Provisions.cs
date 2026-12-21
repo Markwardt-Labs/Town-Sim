@@ -145,10 +145,15 @@ internal sealed class Provisions : IProvisions
         ["gravel_heart"] = [],
         ["tomb_censer"] = [],
         ["furnace_core"] = [],
+        ["foreman_whistle"] = [],
+        ["rimed_pick"] = [],
+        ["choir_bell"] = [],
+        ["marshal_seal"] = [],
+        ["baron_gauge"] = [],
     };
 
     // Machines that only turn up a little of what is ordinarily gathered, so they say nothing about how it is come by.
-    private readonly string[] sidelines = ["crab_pot", "recycling_machine", "mushroom_log", "bird_house", "gem_nursery", "salvage_sorter", "aether_condenser"];
+    private readonly string[] sidelines = ["crab_pot", "eel_trap", "creel_pot", "trawl_net", "recycling_machine", "mushroom_log", "bird_house", "gem_nursery", "salvage_sorter", "aether_condenser"];
 
     // What has to be dug out of the mine, or bought or panned by someone the mine's arrival brings.
     private readonly string[] mined = ["copper_ore", "iron_ore", "gold_ore", "coal", "amethyst", "topaz", "emerald", "ruby", "diamond"];
@@ -182,9 +187,9 @@ internal sealed class Provisions : IProvisions
         }
 
         // A crab pot alone brings up shellfish, so there has to be one to set.
-        if (catalog.Machines.Any(recipe => recipe.Machine == "crab_pot" && recipe.Output == item))
+        if (catalog.Machines.Where(recipe => catalog.Pots.Contains(recipe.Machine) && recipe.Output == item).Select(recipe => recipe.Machine).FirstOrDefault() is { } pot)
         {
-            return Stored(context, "crab_pot") || ForSale(context, "crab_pot");
+            return Stored(context, pot) || ForSale(context, pot);
         }
 
         if (haunts.TryGetValue(item, out string[]? places))

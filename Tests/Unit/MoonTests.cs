@@ -111,8 +111,8 @@ internal sealed class MoonTests(Node testScene) : TestClass(testScene)
     [Test]
     public void AGrandfatherClockReadsTheCalendar()
     {
-        game.World.Day = 21;
-        game.World.CalendarNews.ShouldBe("It is Spring 21, year 1. The Egg Hunt is in 3 days.");
+        game.World.Day = 22;
+        game.World.CalendarNews.ShouldBe("It is Spring 22, year 1. The Egg Hunt is in 2 days.");
         game.World.Day = 24;
         game.World.CalendarNews.ShouldBe("It is Spring 24, year 1. The Egg Hunt is today.");
         game.World.Day = 25;

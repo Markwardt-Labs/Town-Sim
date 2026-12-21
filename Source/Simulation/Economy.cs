@@ -74,7 +74,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
         if (!Near(map, player, found => found.Item == station || (station == "campfire" && found.Item == "fireplace")))
         {
-            context.Toast(player.Id, station switch { "furnace" => "Stand by a furnace to smelt.", "campfire" => "Stand by a campfire or fireplace to cook.", _ => "Stand by a workbench to make that." });
+            context.Toast(player.Id, station switch { "furnace" => "Stand by a furnace to smelt.", "campfire" => "Stand by a campfire or fireplace to cook.", "stove" => "Stand by a stove to cook.", "oven" => "Stand by an oven to cook.", _ => "Stand by a workbench to make that." });
             return;
         }
 
@@ -108,7 +108,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
         while (made < times && player.Inventory.Covers(recipe.Ingredients) && player.Inventory.HasRoomAfter(recipe.Ingredients, context.Catalog.Items[item]))
         {
             // A thrifty cook now and then manages without using anything up, but not when it is the using up that makes room.
-            if (!(cooked && player.Perks.Contains("thrifty") && player.Inventory.HasRoom(context.Catalog.Items[item]) && context.Random.Next(5) == 0))
+            if (!(cooked && ((player.Perks.Contains("thrifty") && context.Random.Next(5) == 0) || context.Chance(player, GearEffect.FreeCook)) && player.Inventory.HasRoom(context.Catalog.Items[item])))
             {
                 player.Inventory.Pay(recipe.Ingredients);
             }
@@ -117,7 +117,8 @@ internal sealed class Economy(ISkills skills) : IEconomy
             int servings = recipe.Count + (cooked && skills.Lucky(context, player, SkillKind.Cooking, 3) ? 1 : 0)
                 + (item.EndsWith("_bar", StringComparison.Ordinal) && context.State.World.Works.Contains("foundry") ? 1 : 0)
                 + (item.EndsWith("_bar", StringComparison.Ordinal) && player.Perks.Contains("smelter") && context.Random.Next(5) == 0 ? 1 : 0)
-                + (cooked && player.Perks.Contains("bigpot") && context.Random.Next(5) == 0 ? 1 : 0);
+                + (cooked && player.Perks.Contains("bigpot") && context.Random.Next(5) == 0 ? 1 : 0)
+                + (cooked && context.Chance(player, GearEffect.ExtraServing) ? 1 : 0);
             player.Inventory.Add(context.Catalog.Items[item], servings);
             served += servings;
             made++;
@@ -131,6 +132,11 @@ internal sealed class Economy(ISkills skills) : IEconomy
             skills.Practice(context, player, SkillKind.Cooking, made * (8 + (context.Catalog.Items[item].Price / 40)));
             context.Deed(player, "meal");
             context.State.World.Count("meals", served);
+
+            if (station is "stove" or "oven")
+            {
+                context.State.World.Count(station + "_meals", served);
+            }
             context.Cooked(player, item);
         }
 
@@ -335,7 +341,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
     public int ValueOf(ISimContext context, PlayerState player, string item)
     {
         ItemInfo info = context.Catalog.Items[item];
-        return info.IsAward ? 0 : context.State.World.SaleOf(info.Price) * (100 + player.Premium(info.Kind) + context.State.World.CallPremium(context.Catalog, item)) / 100;
+        return info.IsAward ? 0 : context.State.World.SaleOf(info.Price) * (100 + player.Premium(info.Kind) + context.Premium(player, info) + context.State.World.CallPremium(context.Catalog, item)) / 100;
     }
 
     private bool Near(MapState map, PlayerState player, Func<MapObject, bool> wanted)

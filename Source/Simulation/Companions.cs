@@ -140,12 +140,31 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
             }
 
             Keep(context, villager, leader, seconds);
+            Remark(context, villager, leader, seconds);
             villager.Chore -= seconds;
 
             if (villager.Chore <= 0)
             {
                 villager.Chore = Work(context, villager, leader, info.Knack);
             }
+        }
+    }
+
+    // A friend out with a farmer now and then remarks on the road, the place or the danger, in their own words.
+    private void Remark(ISimContext context, VillagerState villager, PlayerState leader, float seconds)
+    {
+        villager.Chat -= seconds;
+
+        if (villager.Chat > 0)
+        {
+            return;
+        }
+
+        villager.Chat = 60 + context.Random.Next(80);
+
+        if (villager.Bubble.Length == 0 && context.Voice(villager.Id, leader, VoiceKind.Companion) is { } words)
+        {
+            villager.Say(words);
         }
     }
 
@@ -226,7 +245,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 }
 
                 context.Effect("chip", map.Id, foe.X, foe.Y - 0.5f);
-                combat.Wound(context, leader, foe, 8 + (leader.Relationships.GetValueOrDefault(villager.Id)?.Hearts ?? 0));
+                combat.Wound(context, leader, foe, 8 + (leader.Relationships.GetValueOrDefault(villager.Id)?.Hearts ?? 0) + (leader.Level(SkillKind.Combat) / 2));
                 return 1.4f;
             case CompanionKnack.Lull:
                 // The great ones do not nod off to a hummed tune.
@@ -245,7 +264,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 context.Effect("note", map.Id, restless.X, restless.Y - 0.8f);
                 return 6;
             case CompanionKnack.Water:
-                if (Nearest(map, villager, 3, map.Soil.Keys.Where(index => map.Soil[index] is { Crop: not null, Watered: false })) is not { } dry)
+                if (Nearest(map, villager, 3 + (leader.Level(SkillKind.Farming) / 4), map.Soil.Keys.Where(index => map.Soil[index] is { Crop: not null, Watered: false })) is not { } dry)
                 {
                     return 1;
                 }
@@ -267,6 +286,11 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 context.Touch(map, wild);
                 context.Give(leader, item);
                 context.State.World.Count("forage");
+
+                if (context.Random.Next(100) < leader.Level(SkillKind.Foraging) * 3)
+                {
+                    context.Give(leader, item);
+                }
 
                 if (item == "pearl")
                 {
@@ -297,7 +321,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 }
 
                 fed.Servings++;
-                leader.Fill(200);
+                leader.Fill(200 + (leader.Level(SkillKind.Cooking) * 5));
                 Say(villager, "Sit. Eat. Then carry on.");
                 context.Effect("heart", map.Id, leader.X, leader.Y - 1.4f);
                 context.Sound("eat", map.Id, leader.X, leader.Y);
@@ -313,7 +337,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
 
                 poured.Servings++;
                 leader.Fill(80);
-                leader.Health = Math.Min(leader.MaxHealth, leader.Health + 20);
+                leader.Health = Math.Min(leader.MaxHealth, leader.Health + 20 + leader.Level(SkillKind.Cooking));
                 Say(villager, "Drink. It is still hot.");
                 context.Effect("steam", map.Id, leader.X, leader.Y);
                 context.Sound("eat", map.Id, leader.X, leader.Y);

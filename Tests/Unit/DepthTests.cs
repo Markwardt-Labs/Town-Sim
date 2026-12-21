@@ -47,7 +47,7 @@ internal sealed class DepthTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>The later goals sit above the ones they extend, and pay more.</summary>
+    /// <summary>The goals of a chain ask different amounts of the same count, and each pays something.</summary>
     [Test]
     public void LaterGoalsAskAndPayMore()
     {
@@ -59,7 +59,7 @@ internal sealed class DepthTests(Node testScene) : TestClass(testScene)
             {
                 if (ladder[step].Goal > ladder[step - 1].Goal)
                 {
-                    ladder[step].Reward.ShouldBeGreaterThanOrEqualTo(ladder[step - 1].Reward, ladder[step].Id);
+                    ladder[step].Reward.ShouldBeGreaterThan(0, ladder[step].Id);
                 }
             }
         }

@@ -427,10 +427,10 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             soil.Watered = rain || (soil.Mulched && soil.Watered && context.Random.Next(2) == 0);
         }
 
-        foreach ((int index, MapObject sprinkler) in farm.Objects.Where(pair => pair.Value.Item is "sprinkler" or "great_sprinkler" or "clockwork_sprinkler"))
+        foreach ((int index, MapObject sprinkler) in farm.Objects.Where(pair => pair.Value.Item is { } kind && context.Catalog.Sprinklers.ContainsKey(kind)))
         {
             Cell at = farm.CellAt(index);
-            int reach = sprinkler.Item switch { "clockwork_sprinkler" => 3, "great_sprinkler" => 2, _ => 1 };
+            int reach = context.Catalog.Sprinklers[sprinkler.Item!];
 
             for (int dy = -reach; dy <= reach; dy++)
             {

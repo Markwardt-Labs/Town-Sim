@@ -69,7 +69,7 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
         }
 
         VillagerInfo info = context.Catalog.Villager(run.Villager)!;
-        List<BeatInfo> beats = Prepare(context, run, info);
+        List<BeatInfo> beats = Prepare(context, run, info, starter);
         string[] named = [.. beats.SelectMany(Names).Where(who => who.Length > 0 && who != "you" && who != run.Villager).Distinct()];
 
         run.Cast = [.. named.Where(id => context.State.Villagers.TryGetValue(id, out VillagerState? other) && other.Arrived && other.Map == teller.Map && other.Following is null
@@ -168,7 +168,7 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
 
         if (beat.Options[index].Outcome is { Length: > 0 } outcome)
         {
-            run.Outcomes.Add(outcome);
+            run.Outcomes.AddRange(outcome.Split(';'));
         }
 
         run.Branch = index;
@@ -487,7 +487,9 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
     private void Conclude(ISimContext context, SceneRun run, PlayerState player)
     {
         WorldFacts world = context.State.World;
-        ArcInfo? arc = context.Catalog.Arcs.FirstOrDefault(known => known.Villager == run.Villager);
+        SagaInfo? saga = context.Catalog.Tales.Sagas.FirstOrDefault(known => known.Scenes.Any(scene => scene.Id == run.Task));
+        ArcInfo? arc = saga is null ? context.Catalog.Arcs.FirstOrDefault(known => known.Villager == run.Villager) : new ArcInfo { Villager = run.Villager, Title = saga.Title, Scenes = saga.Scenes };
+        string key = saga?.Key ?? run.Villager;
         int index = arc?.Scenes.ToList().FindIndex(scene => scene.Id == run.Task) ?? -1;
 
         if (arc is null || index < 0)
@@ -497,17 +499,23 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
 
         Relationship bond = player.Relationship(run.Villager);
         bond.Points = Math.Clamp(bond.Points + (40 * run.Warm), 0, 2500);
-        player.Arcs[run.Villager] = Math.Max(player.Arcs.GetValueOrDefault(run.Villager), index + 1);
-        world.Count("arc_scenes");
+        int done = arc.Scenes.After(index);
+        player.Arcs[key] = Math.Max(player.Arcs.GetValueOrDefault(key), done);
+        world.Count(saga is null ? "arc_scenes" : "saga_scenes");
 
         foreach (string outcome in run.Outcomes)
         {
             Reward(context, player, arc, outcome);
         }
 
-        if (index == arc.Scenes.Count - 1 && world.Told.Add(run.Villager))
+        if (done == arc.Scenes.Count && saga is null && world.Told.Add(run.Villager))
         {
             world.Count("arcs_told");
+        }
+        else if (done == arc.Scenes.Count && saga is not null && world.Total($"fact_{key}_told") == 0)
+        {
+            world.Totals[$"fact_{key}_told"] = 1;
+            world.Count("sagas_told");
         }
     }
 
@@ -534,6 +542,9 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
                 break;
             case "recipe" when world.Taught.Add(parts[1]):
                 context.Events.Add(new SimEvent { Kind = SimEventKind.Learned, Player = player.Id, Text = "Recipe Learned" });
+                break;
+            case "fact":
+                world.Totals["fact_" + parts[1]] = 1;
                 break;
             case "stock" when world.Stocked.Add($"{arc.Villager}:{parts[1]}"):
                 context.Events.Add(new SimEvent { Kind = SimEventKind.Learned, Player = player.Id, Text = "Ware Stocked" });
@@ -647,10 +658,10 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
         => context.Events.Add(new SimEvent { Kind = SimEventKind.Emote, Text = who, Value = Math.Max(0, Array.IndexOf(emotes, emote)), Map = map, X = x, Y = y });
 
     // What is told, with what the game fills in at the places the writer left for it, and a scene made up when none was written.
-    private List<BeatInfo> Prepare(ISimContext context, SceneRun run, VillagerInfo info)
+    private List<BeatInfo> Prepare(ISimContext context, SceneRun run, VillagerInfo info, PlayerState starter)
     {
         string who = run.Villager;
-        List<BeatInfo> beats = [.. context.Catalog.Play(run.Play)?.Beats ?? Generic(context, run, info)];
+        List<BeatInfo> beats = [.. (context.Catalog.Play(run.Play)?.Beats ?? Generic(context, run, info)).Select(beat => Told(context, beat, starter)).OfType<BeatInfo>()];
         List<BeatInfo> shown = [];
 
         foreach (BeatInfo beat in beats)
@@ -690,6 +701,23 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
         }
 
         return shown;
+    }
+
+    // A beat the farmer's deeds rule out is left out, and what the rest say is filled in with what the farmer is doing.
+    private BeatInfo? Told(ISimContext context, BeatInfo beat, PlayerState starter)
+    {
+        VillagerState? speaker = context.State.Villagers.GetValueOrDefault(beat.Who);
+
+        if (beat.Needs.Count > 0 && !context.Holds(starter, speaker, beat.Needs))
+        {
+            return null;
+        }
+
+        return beat with
+        {
+            Text = beat.Kind == BeatKind.Say ? context.Fill(beat.Text, starter, speaker) : beat.Text,
+            Options = [.. beat.Options.Select(option => option with { Then = [.. option.Then.Select(then => Told(context, then, starter)).OfType<BeatInfo>()] })],
+        };
     }
 
     private List<BeatInfo> Generic(ISimContext context, SceneRun run, VillagerInfo info)

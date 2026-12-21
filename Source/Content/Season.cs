@@ -60,10 +60,10 @@ internal static class SeasonExtensions
         /// <summary>Gets the season's further small gatherings, each with the day of the season it is held on.</summary>
         public IReadOnlyList<(int Day, string Name)> MoreGatherings => season switch
         {
-            Season.Spring => [(4, "Seedling Market"), (17, "Kite Day")],
-            Season.Summer => [(10, "Ribbon Parade"), (27, "Melon Fair")],
-            Season.Fall => [(3, "Scarecrow Contest"), (20, "Mushroom Fair")],
-            _ => [(3, "Lamp Market"), (18, "Snow Games")],
+            Season.Spring => [(4, "Seedling Market"), (17, "Kite Day"), (6, "Blossom Walk"), (12, "Egg Rolling"), (21, "Bee Walk")],
+            Season.Summer => [(10, "Ribbon Parade"), (27, "Melon Fair"), (6, "Sandcastle Day"), (16, "Catch Supper"), (22, "Star Watch")],
+            Season.Fall => [(3, "Scarecrow Contest"), (20, "Mushroom Fair"), (6, "Harvest Boughs"), (16, "Apple Press Day"), (27, "Owl Night")],
+            _ => [(3, "Lamp Market"), (18, "Snow Games"), (5, "Wreath Day"), (12, "Soup Night"), (22, "Starlit Skate")],
         };
 
         /// <summary>Gets the festival the calendar holds on a day of the season: the two of each season, Lantern Night on the nineteenth of summer, and the season's small gatherings.</summary>

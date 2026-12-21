@@ -171,7 +171,7 @@ Some come up to a farmer holding what they like, and do not run from that farmer
 
 ## Insects
 
-Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. One that comes out where you can see flies in from the edge of the screen, and one whose time is over flies off out of sight. Which of the 54 kinds are out depends on the season, the part of the day and the area, and rain or storms keep them away outside the mine and the sea cave. Four come only at an hour of the clock: dew beetles at dawn, hover flies at noon, dusk hawkmoths at dusk and moon moths late at night. The far places have their own: ember beetles and cinder moths on the volcano, burnet moths and tiger beetles on Gannet Head, jade skimmers and glasswings in the Steaming Hollow, frost beetles on Frostpeak, cave wetas in the sea cave and clockwork dragonflies over Skyholm. Winter has crane flies by day and pill bugs at dusk, and mayflies hatch over the river and marsh and sand hoppers jump along the shore of an evening in the warm months, glow worms shine in the forest, marsh and ruins on summer evenings, and mountain ringlets drift over the highlands. They are out as soon as a part of the day begins and stay until it ends. Each area (the whole mine counting as one) gives about ten catches' worth a day (a ladybug uses one share and every 50g of an insect's worth another, so the dearest are few), and nobody is sold a second net or bow. A **bug hotel** (25 wood, 10 fiber, 3 clay at a workbench, taught by Elowen) lets its area hold six insects at once rather than four and give about half as much again in a day, and many come out round it; more than one adds nothing. Peek inside to hear whether anything is stirring. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
+Swing a bug net (Marigold sells it) at an insect to catch it. Walking close sends it flying, so swing from a step away. One that comes out where you can see flies in from the edge of the screen, and one whose time is over flies off out of sight. Which of the 60 kinds are out depends on the season, the part of the day and the area, and rain or storms keep them away outside the mine and the sea cave. Four come only at an hour of the clock: dew beetles at dawn, hover flies at noon, dusk hawkmoths at dusk and moon moths late at night. The far places have their own: ember beetles and cinder moths on the volcano, burnet moths and tiger beetles on Gannet Head, jade skimmers and glasswings in the Steaming Hollow, frost beetles on Frostpeak, cave wetas in the sea cave and clockwork dragonflies over Skyholm. Winter has crane flies by day and pill bugs at dusk, and mayflies hatch over the river and marsh and sand hoppers jump along the shore of an evening in the warm months, glow worms shine in the forest, marsh and ruins on summer evenings, and mountain ringlets drift over the highlands. Leafcutter bees work the farm and forest by day, scarlet tiger moths and rove beetles come out at dusk, water boatmen skate the river and marsh, bog skippers hop the marsh and coast, and frost midges dance over the winter highlands and Frostpeak. They are out as soon as a part of the day begins and stay until it ends. Each area (the whole mine counting as one) gives about ten catches' worth a day (a ladybug uses one share and every 50g of an insect's worth another, so the dearest are few), and nobody is sold a second net or bow. A **bug hotel** (25 wood, 10 fiber, 3 clay at a workbench, taught by Elowen) lets its area hold six insects at once rather than four and give about half as much again in a day, and many come out round it; more than one adds nothing. Peek inside to hear whether anything is stirring. The journal's field guide shows where and when each is found, naming those you have caught. Netting raises Foraging, and insects can be sold or given as gifts.
 
 ## Tide pools
 
@@ -212,6 +212,16 @@ On about one morning in three after rain or a storm, spring to fall, a ring of t
 ## Happenings
 
 On some mornings, with no storyteller needed, something turns up in one of the areas you have opened, as the season and weather allow: a flush of mushrooms after rain, driftwood and shells after a flood or a storm, ice blooms on Frostpeak in winter, shifting dunes baring buried things, ore thrown out by the volcano, or a pack of enemies (a wolf pack, a scorpion nest, crabs up the beach) with a champion among them, or a letter from a passer-by with a small gift, for the courier to bring. Some packs linger and come again on the next mornings, each time announced. Others belong to an hour of the clock and turn up as it passes, never at the morning: mist and the first loaves at dawn, noon heat in the shade, the golden hour, the lamplighting, the last ferry, owls, a falling star, the night market and those who are out when they should be in (at most two a day). Each is announced in the journal, counts toward the three things that may happen in a day, and is not repeated within twelve days (a few rare ones, such as a comet or a ghost ship, wait forty). The sea cave and the far islands have their own, once you can get there (a low tide in the cave, wracklings on the spring tide, buccaneers feasting at Corsair Cove, ice blooms on the Glacier Floes). Some days the mine, the Sunken Barrow or the Undervault is different too (a rich seam, a spider nest, a restless barrow, an Undervault running hot), announced in the morning and found on the floors as they are made. Every area also has small landmarks in its wild country: standing stones with something buried at the middle, wreckage on the coast, a toadstool ring in the forest, a toppled colonnade in the ruins, a buried caravan in the dunes. Enemies roam the wider areas in greater numbers.
+
+## Wayfarers, puzzles and challenge areas
+
+From the second day, about half the open areas have a wayfarer standing out in them each morning: a pedlar, a stray, a footsore traveler, a camp, an ambush, an old stone, a ring, a message in a bottle. Which one depends on the season, the weather and the part of the day, and none comes again soon. Interact to hear them out; each offers two or three things to say or do (a price is shown with it) and the first answer ends the visit, paying out or charging as it says, and a few are fights or riddles. The journal's chronicle keeps a line for each met. They leave at the next hour change or the next morning.
+
+Now and then an event of two or three stages runs over as many mornings (a thaw that raises the river, a menagerie in the plaza, the corsairs, a long frost), one at a time, a stage each morning, announced in the journal.
+
+In the open areas a few puzzles stand on their own once the area is open: braziers lit in a given order, dials turned to a given facing, statues turned toward what each loved. Solving one pays out once for everyone and writes its page.
+
+Three optional places lie off the beaten way and pay out once emptied: a caved-in annex at the mine mouth, a flooded cellar by the river and a high ledge in the highlands. Each is shut until a way in is used (a tool, a friend, or materials or a key), then sends out champion guardians, who return each morning until the chests are claimed. An obstacle too has other ways past it than its helper: a key, a crossing built from the pack, a tool of enough grade, a favor already done or a friend out with you.
 
 ## Daydreams
 
@@ -419,6 +429,8 @@ Tamsin teaches five more things to build at a workbench.
 
 ## Pets
 
+Petting a pet shows what it does, in the way of its kind and by how fond it is and what the day is like.
+
 Wren keeps six pets, one of each for the settlement. Each comes in one of five coats, and can be renamed from Wren's page as animals are from Hazel's. Pet each once a day to make it fonder; interact again to have it follow you or run home. Holding one of its treats (listed on Wren's page) and interacting hands it over instead, once a day, for more fondness than a petting. One that stays home waits on the porch in the morning, spends the afternoon at a place it likes (the farm, the well, the plaza or the pond) and is back on the porch for the evening. A very fond pet sometimes leaves a present on the doorstep. A pet that has stood a few seconds settles: dogs, cats and rabbits sit (turned to their farmer when at their heels), a turtle draws itself in, a parrot preens and a hedgehog sits up to sniff. The wind-up owl never does.
 
 **Tricks.** A very fond pet (the same fondness at which it starts to use its knack) answers its farmer's gestures from up to three tiles off: it hops at a wave, wriggles at a heart, bounces at a laugh, starts up at a warning, turns round and round at a dance and rolls about beside an angel. The first trick of each day makes it a little fonder. A pet not yet that fond only turns to look.
@@ -583,17 +595,33 @@ Monsters never enter the settlement or go for a farmer standing in it, so nothin
 
 Every villager has a story of three scenes. From a talk with them, a title appears among the choices once the friendship is there and, for some, the hour or the place is right (dawn, midday, afternoon, dusk or night; a few are told in the villager's own house at night). A scene plays like any other: a gesture answers each question, a warm one warms, and each answer carries a small consequence: friendship, a nudge to a skill, a keepsake, a page of lore, a ware that villager then sells, or a recipe taught early. The consequences go to whoever was in the scene. The last scene closes the story, which counts toward the long goals; the journal's chronicle lists the lore found and the stories told. Nothing in a story is needed to progress.
 
+After the three scenes there are three more at tier 2, and some stories run across several villagers. Festival days have a scene of their own and another the next morning, and the last days of winter look back over the year. Villagers write at the turn of each season.
+
+**Notices.** The board's fourth tab lists the notices neighbors have pinned: bring something, carry a gift, walk with a neighbor, fell some monsters, cook a dish, find something lost, settle a quarrel, learn, collect a set or make something for a festival. A notice that counts deeds is taken up first and counts only what is done after; hand it in once it is done. Gold, an item and friendship follow, and a letter.
+
+**Illness.** A neighbor may be in bed at home; the right remedy handed over as a gift sets them right.
+
+**Wanderers.** Each cart sets an errand of three steps over its visits: hold what is asked and speak to them.
+
 ## Rooms of the deep floors
 
 About two days in five a floor of the mine, barrow or Undervault has a room, the same all day for everyone: a cluster of ore, a garden of glowcaps, a chest with sleeping guards (walking up to them wakes them), a gauntlet of traps, a patrolling pack of toughened beasts, a hermit's pack that sells a few wares, a lantern alcove that heals and fills a little (a couple of uses), a shrine that blesses or curses once, a keeper (a miner's ghost, a barrow scribe, an archivist) who tells a page of lore and leaves a little money once, or a carved stele with a line to read. The arrival message names what is on the floor. Floors 20 to 29, 30 to 39 and from 40 have rooms of heat, cold and dark.
 
-Toughened beasts carry one trait: armor turns aside a share of every sword or arrow blow (not bombs), swift ones run, volatile ones burst when they fall and hurt whoever stands close, and mending ones recover health once left alone for a moment. Three lesser masters (the Gravelback on mine floor 12, the Tomb Warden on barrow floor 6, the Furnace Sentinel on Undervault floor 5) lair for good, pay a purse and leave a crafting trophy, and return three days after a fall.
+Toughened beasts carry one trait: armor turns aside a share of every sword or arrow blow (not bombs), swift ones run, volatile ones burst when they fall and hurt whoever stands close, and mending ones recover health once left alone for a moment. Eight lesser masters (the Gravelback on mine floor 12, the Tomb Warden on barrow floor 6, the Furnace Sentinel on Undervault floor 5, and a Pit Foreman, Frozen Prospector, Deep Choir, Grave Marshal and Boiler Baron deeper down) lair for good, pay a purse and leave a trophy, and return three days after a fall; the five deeper ones call three helpers once they are down to half their health. Seventeen further kinds live in the floors, the rooms and the deep strata (bone lobbers, rock borers, lode golems, crystal weavers, lamp moths, spore mothers, gloom hounds, tomb sentinels, rime wights, ember imps, basalt rams, lost prospectors, cog hounds, brine lurkers, vault wardens and grave mites among them). Some rooms hold a puzzle: braziers to light in the order a stele hints (a wrong one puts them all out and costs a little health) or dials to turn to the way the stele names, and a chest opens once it is solved. About two days in five the day has a theme in one of the three dungeons (flooded, haunted, bountiful, swarming and others) that is told in the morning.
 
 ## Meal gear and the long goals
 
 Rings, boots, armor and tackle made from the deep floors' drops: the spoon charm (the hearty effect of a meal a strength stronger), the thermos charm (the same for meals against heat, cold and dark), the cook's apron (the first effect of a meal a strength stronger), the ladle ring (meals fill more), the lunch pail (worn as tackle: eats the best meal in the pack when the stomach runs dry), the miner's lantern (tackle: the dark wears a third less), the wardkeeper's ring (wards hold harder), the duelist's ring (harder blows), the prospector's ring (extra ore), the scavenger's ring (more drops), trailblazer boots (faster), and tremor boots, slag boots, the plated vest, gilded cuirass and vault harness (monsters hurt less, the whole never more than sixty hundredths). Each is taught by a neighbor at a home level, or early by that neighbor's story.
 
 The long goals send a gift by post (a hat, a lamp, a clock, a hammock) beside a little money: stories heard, lore and carvings found, lanterns rested by, shrines that blessed, lesser masters felled, the Ward Walker ladder (three minutes in each of heat, cold and dark under a first, then second, then third strength ward) and the Almanac (ten harvests, catches, foraged things, beasts or sales in each of the four seasons).
+
+## Kitchens, pots and gear sets
+
+Dishes of 550g and more are cooked at a stove and the dearest at an oven, each placed like a campfire and stood beside; plainer dishes still cook at a campfire or fireplace. Smokehouses and spice racks are machines like a keg: cheeses, eggs, peppers, garlic and mushrooms come out smoked, and roots, seeds and chilies come out ground. Eel traps, creel pots and trawl nets are set in the water beside the bank like a crab pot, and each hauls its own catches from one bait a day.
+
+Two ripe crops side by side raise an heirloom on bare soil: heirlooms keep a seed, so they can be replanted and sold at the caravan. The legendary fish of the lore chain bite one after another, each only once the one before has been caught, and a special bait is spent by the fish it was made for. A scarecrow, sticky trap, owl box, drain tile or glass cloche turns away the troubles it names, and sprinklers come in bamboo, brass and aether tiers besides the first three.
+
+Each skill offers three perks at its third and eighth levels and more at the fifth and tenth, one taken per level. Rings, charms, boots, coats and tackle each give one bonus; the pieces of a set add a further bonus when enough are worn together. Great works and finished shared projects also give the town a bonus. The Journal lists the town ledger of bests, the almanac, the cookbook by station and every bonus in force.
 
 ## The deep mine
 
@@ -754,7 +782,7 @@ Once the gyrocopter is built, up to three balloons drift east each day over plac
 
 ## The wardens' tallies
 
-The journal keeps count of monsters seen off, by anyone. A full tally brings a present by mail, once.
+The journal keeps count of monsters seen off, by anyone. A full tally brings a present by mail, once. Below the tallies the journal lists every beast met with its health, damage, how it fights, its element, armor and whether it mends or bursts.
 
 | Monster | Defeat | Present |
 | --- | --- | --- |
@@ -1128,6 +1156,8 @@ A villager who is a good friend or better will come out with you for the day. Ta
 | Finn, Dace | Fish bite sooner |
 | Cassius, Ione | Practice counts for a quarter more |
 | Lark | Hums a nearby monster to sleep for a moment, now and then, though not a great one |
+
+What a companion does grows with the farmer's skill: strikes hit harder with combat levels, watering reaches further with farming levels, gathering sometimes finds a second of a thing with foraging levels, and the warm meals and cups they press into your hands give more with cooking levels. They speak by where they are and the danger about, and when you are hurt.
 | Odile | A brew you drink lasts until the day ends |
 | Halvard | Hurt a fifth less by monsters in the evening and underground |
 | Yarrow | Pours a cup of hot tea when you are hungry or hurt, twice a day |
@@ -1292,7 +1322,9 @@ Craft a starting post at a workbench and set it down anywhere outdoors but the v
 
 ## Hidden places
 
-Twenty-four hidden places lie in the wild country, three each of eight kinds: caves, hoards, riddle stones, hermits, shrines, ruins, mushroom rings and lookouts. Each shows as a small object in its area, and each opens only for those who meet its condition: a season, an hour of the day, a kind of weather, a ward meal eaten beforehand or an item held in hand. Otherwise it only says that it is shut. Opening one pays money and often an item, writes a page in the journal, and takes it off the map for everyone. Now and then a traveler's dropped pack or a torn chart on the shore holds a map fragment, and Madame Quill and Bellamy sell them.
+Fifty-one hidden places lie in the wild country, of eleven kinds: caves, hoards, riddle stones, hermits, shrines, ruins, mushroom rings, lookouts, carved tablets, mounds of loose earth and wrecks. Each shows as a small object in its area, and each opens only for those who meet its condition: a season, an hour of the day, a kind of weather, a phase of the moon, a ward meal eaten beforehand or an item held in hand. Some show themselves only once another is found: five ferry tablets telling one story, from the river to the isle, a chain of four buried hoards that begins at the river bend cairn, and three of a fisherman's lost chests. Otherwise it only says that it is shut. Opening one pays money and often an item, writes a page in the journal, and takes it off the map for everyone. Now and then a traveler's dropped pack or a torn chart on the shore holds a map fragment, and Madame Quill and Bellamy sell them.
+
+The journal's chronicle heading counts the hidden places found, and each leaves its page.
 
 ## The forest shrine
 
@@ -1361,7 +1393,7 @@ Once Samira lives here, talk to them and choose **Trade runs** to send the wagon
 
 ## Lost books
 
-Twenty books of the valley's old library are scattered through its work, and each one found helps every player from then on, without being carried or read. Each turns up after enough of its own kind of work by anyone, a number that differs from world to world but never runs on bad luck. The journal lists the library, with what each found book does and a hint for where the rest lie.
+Twenty-four books of the valley's old library are scattered through its work, and each one found helps every player from then on, without being carried or read. Each turns up after enough of its own kind of work by anyone, a number that differs from world to world but never runs on bad luck. The journal lists the library, with what each found book does and a hint for where the rest lie.
 
 | Book | Turns up while | Found, it gives |
 | --- | --- | --- |
@@ -1385,6 +1417,10 @@ Twenty books of the valley's old library are scattered through its work, and eac
 | Wrecks and Where They Lie | landing sunken chests | 5 more in a hundred bites snag a chest |
 | A Primer of Small Courtesies | giving presents | presents warm a neighbor a tenth more |
 | Notes on a Contented Barn | petting farm animals | a petting makes the animal 5 fonder |
+| The Forager's Primer | picking wild things | foraging practice a tenth quicker, rounded up |
+| Line and Lure | landing fish | fishing practice a tenth quicker, rounded up |
+| A Duelist's Notes | felling monsters | combat practice a tenth quicker, rounded up |
+| The Heirloom Ledger | harvesting crops | one time in eight, a harvest leaves a seed behind |
 
 Nine **sets** within the collection (the hearth, the scribe's desk, old games, the sea hoard, the brass workshop, the gem cabinet, the wayfarer's kit, the old harvest and the tideworn) pay a sum and a present once, the moment Cassius takes the last piece of one. The journal's collection page shows each set's progress. Twelve new relics belong to them and turn up in digs like any other.
 

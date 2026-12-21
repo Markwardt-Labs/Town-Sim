@@ -31,7 +31,7 @@ internal sealed class CalendarDepthTests(Node testScene) : TestClass(testScene)
             Enumerable.Range(1, 28).Count(day => season.FestivalOn(day) is not null).ShouldBe((season == Season.Summer ? 4 : 3) + season.MoreGatherings.Count);
         }
 
-        game.Services.Catalog.Gatherings.Count.ShouldBe(4 + 8);
+        game.Services.Catalog.Gatherings.Count.ShouldBe(4 + Enum.GetValues<Season>().Sum(season => season.MoreGatherings.Count));
         game.Services.Catalog.Gathering(null).ShouldBeNull();
         game.Services.Catalog.Gathering("Egg Hunt").ShouldBeNull();
     }

@@ -24,10 +24,17 @@ internal sealed class SecretsTests(Node testScene) : TestClass(testScene)
         foreach (SecretInfo secret in context.Catalog.Secrets)
         {
             Season season = secret.Seasons.Count == 0 ? Season.Spring : secret.Seasons[0];
-            game.World.Day = ((int)season * 28) + 5;
+            game.World.Day = Under(season, secret);
             game.State.Minutes = secret.Hours.Count == 0 ? 600 : secret.Hours[0].Begins + 5;
             game.World.Weather = secret.Weathers.Count == 0 ? Weather.Sunny : secret.Weathers[0];
             game.Player.Buffs.Clear();
+
+            if (secret.After is not null)
+            {
+                game.World.Lore.Remove("secret_" + secret.After);
+                game.Services.Secrets.Opens(context, game.Player, secret).ShouldBeFalse(secret.Id);
+                game.World.Lore.Add("secret_" + secret.After);
+            }
 
             if (secret.Ward != BuffKind.None)
             {
@@ -55,7 +62,7 @@ internal sealed class SecretsTests(Node testScene) : TestClass(testScene)
 
         (MapState map, int index, MapObject fixture) = laid[0];
         SecretInfo secret = context.Catalog.Secrets.First(found => found.Id == fixture.Text);
-        game.World.Day = (((int)(secret.Seasons.Count == 0 ? Season.Spring : secret.Seasons[0])) * 28) + 5;
+        game.World.Day = Under(secret.Seasons.Count == 0 ? Season.Spring : secret.Seasons[0], secret);
         game.State.Minutes = secret.Hours.Count == 0 ? 600 : secret.Hours[0].Begins + 5;
         game.World.Weather = secret.Weathers.Count == 0 ? Weather.Sunny : secret.Weathers[0];
 
@@ -77,4 +84,7 @@ internal sealed class SecretsTests(Node testScene) : TestClass(testScene)
         game.Services.Secrets.Use(context, game.Player, map, map.CellAt(index), fixture);
         game.World.Total("secrets").ShouldBe(1);
     }
+
+    private int Under(Season season, SecretInfo secret)
+        => Enumerable.Range(((int)season * 28) + 1, 27).FirstOrDefault(day => secret.Moons.Count == 0 || secret.Moons.Contains((MoonPhase)(day % 8)), (int)season * 28);
 }

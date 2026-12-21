@@ -296,7 +296,7 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
         List<(Vector2 Spot, Texture2D Face, Color Ring, string Name)> owners =
         [
             .. state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id && open.Contains(map.AreaAt(villager.X, villager.Y)))
-                .Select(villager => (Point(map, villager.X, villager.Y), services.Art.Get("portrait_" + villager.Id), new Color(0.98f, 0.86f, 0.62f), services.Catalog.Villager(villager.Id)!.Name)),
+                .Select(villager => (Point(map, villager.X, villager.Y), services.Characters.Face(state, services.Catalog.Villager(villager.Id)!), new Color(0.98f, 0.86f, 0.62f), services.Catalog.Villager(villager.Id)!.Name)),
             .. state.Players.Values.Where(player => player.Connected && player.Map == map.Id && open.Contains(map.AreaAt(player.X, player.Y))).OrderBy(player => player.Id == selfId)
                 .Select(player => (Point(map, player.X, player.Y), services.Characters.Portrait(player.Appearance), player.Id == selfId ? Colors.White : new Color(0.4f, 0.85f, 1), player.Name)),
         ];

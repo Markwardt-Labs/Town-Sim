@@ -31,7 +31,7 @@ internal sealed class Secrets(ILanding landing) : ISecrets
     {
         WorldFacts world = context.State.World;
 
-        foreach (SecretInfo secret in context.Catalog.Secrets.Where(found => !world.Lore.Contains("secret_" + found.Id)))
+        foreach (SecretInfo secret in context.Catalog.Secrets.Where(found => !world.Lore.Contains("secret_" + found.Id) && (found.After is null || world.Lore.Contains("secret_" + found.After))))
         {
             if (context.State.Zones().FirstOrDefault(zone => zone.Id == secret.Area) is not { } place || place.Map.Objects.Values.Any(found => found.Kind == ObjectKind.Fixture && found.Text == secret.Id))
             {
@@ -93,6 +93,8 @@ internal sealed class Secrets(ILanding landing) : ISecrets
     public bool Opens(ISimContext context, PlayerState player, SecretInfo secret)
         => (secret.Seasons.Count == 0 || secret.Seasons.Contains(context.State.World.Season))
             && (secret.Hours.Count == 0 || secret.Hours.Any(window => window.Holds(context.State.Minutes)))
+            && (secret.Moons.Count == 0 || secret.Moons.Contains(context.State.World.Moon))
+            && (secret.After is null || context.State.World.Lore.Contains("secret_" + secret.After))
             && (secret.Weathers.Count == 0 || secret.Weathers.Contains(context.State.World.Weather))
             && (secret.Ward == BuffKind.None || player.Potency(secret.Ward) > 0)
             && (secret.Gives is null || player.Held == secret.Gives);

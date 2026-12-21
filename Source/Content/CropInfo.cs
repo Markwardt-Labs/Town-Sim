@@ -30,8 +30,14 @@ internal sealed record CropInfo
     /// <summary>Gets the two flowers that must bloom side by side to bring this one up, or none for a crop grown from seed.</summary>
     public IReadOnlyList<string> Parents { get; init; } = [];
 
-    /// <summary>Gets a value indicating whether it only comes of cross-breeding, and so has no seed.</summary>
+    /// <summary>Gets a value indicating whether a cross-bred crop can have its seed kept at a seed maker, and so be sown again.</summary>
+    public bool Heirloom { get; init; }
+
+    /// <summary>Gets a value indicating whether it only comes of cross-breeding, and so has no seed unless it is an heirloom.</summary>
     public bool IsHybrid => Parents.Count > 0;
+
+    /// <summary>Gets a value indicating whether it has a seed that can be sown: any crop grown from seed, and a cross-bred heirloom once its seed is kept.</summary>
+    public bool HasSeed => Parents.Count == 0 || Heirloom;
 }
 
 /// <summary>Questions of a crop and the calendar.</summary>

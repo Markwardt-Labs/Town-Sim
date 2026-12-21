@@ -41,4 +41,19 @@ internal sealed record VisitorInfo
 
     /// <summary>Gets the main color of their cart.</summary>
     public required string Color { get; init; }
+
+    /// <summary>Gets what they do on the road, in a few words.</summary>
+    public string Trade { get; init; } = "";
+
+    /// <summary>Gets how they look in the warm attire, with everything shared by all three.</summary>
+    public Appearance Look { get; init; } = new();
+
+    /// <summary>Gets the warm, cold and combat attires, made from the wardrobe the catalog writes for them.</summary>
+    public Attires Attires { get; init; } = new();
+
+    /// <summary>Gets the errand they set over several visits, one step at a time, which each farmer works through alone.</summary>
+    public IReadOnlyList<VisitorStep> Chain { get; init; } = [];
+
+    /// <summary>Gets what they have heard of the settlement, told on a return when it has come about.</summary>
+    public IReadOnlyList<VisitorNews> News { get; init; } = [];
 }

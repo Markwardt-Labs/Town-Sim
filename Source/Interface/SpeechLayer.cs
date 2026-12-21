@@ -115,14 +115,14 @@ internal sealed partial class SpeechLayer(ScreenServices services) : Control
         }
 
         string who = talk.Speaker.Length > 0 && services.Catalog.Villager(talk.Speaker) is not null ? talk.Speaker : talk.Villager;
-        string name = services.Catalog.Villager(who)?.Name ?? "";
+        string name = services.Catalog.Villager(who)?.Name ?? (talk.Encounter.Length > 0 ? talk.Speaker : "");
 
         if (talk.Thinking)
         {
             return echo.Length > 0 ? ("you", echo, self.Name, false) : (who, "...", name, false);
         }
 
-        return (who, talk.Line, name, talk.Staged && talk.Choices is ["Continue"]);
+        return (who, talk.Line, name, (talk.Staged || talk.Encounter.Length > 0) && talk.Choices is ["Continue"]);
     }
 
     private (Vector2 Head, Vector2 Feet) Where(string who, WorldView world, Vector2 view)

@@ -145,7 +145,7 @@ internal sealed class FarmStand(IMerchant merchant) : IFarmStand
 
         // What comes up in a crab pot is caught, not made out of the bait.
         IEnumerable<int?> processed = context.Catalog.Machines
-            .Where(recipe => recipe.Output == item && recipe.Input is not null && recipe.Machine != "crab_pot")
+            .Where(recipe => recipe.Output == item && recipe.Input is not null && !context.Catalog.Pots.Contains(recipe.Machine))
             .Select(recipe => Cost(context, recipe.Input!, steps - 1) * recipe.InputCount / recipe.Count);
         IEnumerable<int?> cooked = context.Catalog.Recipes
             .Where(recipe => recipe.Output == item)

@@ -41,7 +41,7 @@ internal sealed partial class Catalog
     ];
 
     /// <inheritdoc />
-    public IReadOnlyList<FarmTroubleInfo> FarmTroubles { get; } =
+    public IReadOnlyList<FarmTroubleInfo> FarmTroubles { get; private set; } =
     [
         new()
         {

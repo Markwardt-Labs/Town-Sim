@@ -60,7 +60,7 @@ internal sealed class DeepShaftTests(Node testScene) : TestClass(testScene)
     {
         MapState embers = game.Services.Actions.Map(game.Context, "mine22");
         Enumerable.Range(0, embers.Tiles.Length).Any(index => (Ground)embers.Tiles[index] == Ground.Lava).ShouldBeTrue();
-        string[] allowed = [.. game.Services.Catalog.Depths[0].Beasts, "mimic", "cog_beetle", .. game.Services.FloorEvents.Rolled(game.Context, embers)?.Beasts.Select(beast => beast.Kind) ?? []];
+        string[] allowed = [.. game.Services.Catalog.Depths[0].Beasts, "mimic", "cog_beetle", .. game.Services.Catalog.MiniBosses.Where(boss => boss.Place == "mine22").Select(boss => boss.Kind), .. game.Services.FloorEvents.Rolled(game.Context, embers)?.Beasts.Select(beast => beast.Kind) ?? []];
         game.State.Enemies.Where(enemy => enemy.Map == "mine22").ShouldAllBe(enemy => allowed.Contains(enemy.Kind));
         game.State.Enemies.Count(enemy => enemy.Map == "mine22").ShouldBeGreaterThan(0);
 

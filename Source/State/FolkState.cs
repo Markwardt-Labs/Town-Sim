@@ -51,6 +51,10 @@ internal sealed class FolkState
     /// <summary>Gets or sets the scenes between villagers that wait for the villagers to be together, as "scene@phase".</summary>
     public List<string> Pending { get; set; } = [];
 
+    /// <summary>Gets or sets the day each authored line of a villager was last spoken, by "villager|line", so that a line rests before it is spoken again. It is kept only by the host and only as long as the game runs.</summary>
+    [JsonIgnore]
+    public Dictionary<string, int> Said { get; set; } = [];
+
     /// <summary>Finds the tie between two villagers.</summary>
     /// <param name="one">One villager.</param>
     /// <param name="other">Another.</param>

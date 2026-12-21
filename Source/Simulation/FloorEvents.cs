@@ -31,7 +31,7 @@ internal interface IFloorEvents
 }
 
 /// <inheritdoc />
-internal sealed class FloorEvents(ICombat combat, ILanding landing, IWards wards) : IFloorEvents
+internal sealed class FloorEvents(ICombat combat, ILanding landing, IWards wards, IPuzzles puzzles) : IFloorEvents
 {
     private readonly int chance = 45;
     private readonly int lairRest = 3;
@@ -112,6 +112,11 @@ internal sealed class FloorEvents(ICombat combat, ILanding landing, IWards wards
             placed += landing.Place(context, zone, found.Traps, () => new MapObject { Kind = ObjectKind.Trap, Item = trap }, true);
         }
 
+        if (found.Puzzle is { } puzzle && context.Catalog.Puzzles.FirstOrDefault(known => known.Id == puzzle) is { } laying && puzzles.Lay(context, zone, laying))
+        {
+            placed++;
+        }
+
         foreach (HappeningSpawn spawn in found.Spawns)
         {
             placed += landing.Place(context, zone, spawn.Count, () => new MapObject { Kind = spawn.Kind, Item = spawn.Items[context.Random.Next(spawn.Items.Count)], Health = spawn.Health }, true);
@@ -172,6 +177,12 @@ internal sealed class FloorEvents(ICombat combat, ILanding landing, IWards wards
     public void Use(ISimContext context, PlayerState player, MapState map, Cell target, MapObject fixture)
     {
         WorldFacts world = context.State.World;
+
+        if (fixture.Item.StartsWith("puzzle_", StringComparison.Ordinal))
+        {
+            puzzles.Use(context, player, map, target, fixture);
+            return;
+        }
 
         switch (fixture.Item)
         {

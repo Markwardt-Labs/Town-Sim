@@ -7,7 +7,7 @@ internal sealed partial class Catalog
     public IReadOnlyList<RoleInfo> Roles { get; }
 
     /// <inheritdoc />
-    public IReadOnlyList<CrewProjectInfo> CrewProjects { get; }
+    public IReadOnlyList<CrewProjectInfo> CrewProjects { get; private set; }
 
     private IReadOnlyList<RoleInfo> BuildRoles()
         =>

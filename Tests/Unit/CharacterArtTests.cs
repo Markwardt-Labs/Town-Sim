@@ -121,4 +121,23 @@ internal sealed class CharacterArtTests(Node testScene) : TestClass(testScene)
         art.Tips(look, "idle", "hoe").ShouldBeNull();
     }
 
+    /// <summary>A villager's face shows the attire they wear now, one picture for each attire.</summary>
+    [Test]
+    public void AVillagersFaceFollowsWhatTheyWear()
+    {
+        TestGame game = new(7, "Ada");
+        VillagerInfo info = game.Services.Catalog.Villager("rowan")!;
+        game.Arrive("rowan");
+
+        game.World.Day = 57;
+        Texture2D warm = art.Face(game.State, info);
+        game.State.Attire(game.State.Villagers["rowan"]).ShouldBe(AttireKind.Warm);
+        art.Face(game.State, info).ShouldBeSameAs(warm);
+        warm.ShouldBeSameAs(art.Portrait(info.Attires.Worn(AttireKind.Warm, false)));
+
+        game.World.Day = 85;
+        game.State.Attire(game.State.Villagers["rowan"]).ShouldBe(AttireKind.Cold);
+        art.Face(game.State, info).ShouldNotBeSameAs(warm);
+        art.Face(game.State, info).ShouldBeSameAs(art.Portrait(info.Attires.Worn(AttireKind.Cold, false)));
+    }
 }

@@ -49,6 +49,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
     public void NewDay(ISimContext context)
     {
         WorldFacts world = context.State.World;
+        context.PostSeasonLetters();
         world.Attended.Clear();
         world.Derby.Clear();
         world.FestivalClosed = false;
@@ -266,8 +267,11 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
     /// <inheritdoc />
     public void Conclude(ISimContext context)
     {
+        string? holiday = context.State.World.Holiday;
+        bool played = context.State.World.Derby.Count > 0 || context.State.World.Attended.Count > 0;
         cup.Judge(context);
         Close(context);
+        context.Remember(holiday, played);
     }
 
     private void Close(ISimContext context)

@@ -9,7 +9,7 @@ internal sealed partial class Catalog
         =>
         [
             .. RowanPlays(), .. MarigoldPlays(), .. BramPlays(), .. PellPlays(), .. HazelPlays(), .. ElowenPlays(), .. FinnPlays(), .. JuniperPlays(), .. OrrinPlays(), .. CassiusPlays(),
-            .. AskPlays(), .. TamsinPlays(), .. IonePlays(), .. LarkPlays(), .. OdilePlays(), .. SablePlays(), .. SamiraPlays(), .. TeaselPlays(), .. WrenPlays(), .. YarrowPlays(), .. HalvardPlays(), .. IslanderPlays(), .. AnselPlays(), .. LindenPlays(), .. DacePlays(), .. RuePlays(),
+            .. AskPlays(), .. TamsinPlays(), .. IonePlays(), .. LarkPlays(), .. OdilePlays(), .. SablePlays(), .. SamiraPlays(), .. TeaselPlays(), .. WrenPlays(), .. YarrowPlays(), .. HalvardPlays(), .. IslanderPlays(), .. AnselPlays(), .. LindenPlays(), .. DacePlays(), .. RuePlays(), .. GoodsPlays(),
         ];
 
     private BeatInfo Say(string who, string text)

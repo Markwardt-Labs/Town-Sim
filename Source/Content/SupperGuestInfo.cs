@@ -11,4 +11,7 @@ internal sealed record SupperGuestInfo
 
     /// <summary>Gets how they look.</summary>
     public required Appearance Look { get; init; }
+
+    /// <summary>Gets the warm, cold and combat attires, made from the wardrobe the catalog writes for them.</summary>
+    public Attires Attires { get; init; } = new();
 }

@@ -33,6 +33,9 @@ internal sealed class EnemyState : IPlaced
     /// <summary>Gets or sets whether it is a champion: bigger of health and blow than its kind, and worth more.</summary>
     public bool Champion { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether its second phase has begun.</summary>
+    public bool Phased { get; set; }
+
     /// <summary>Gets or sets the health it has mended that is less than a whole point so far.</summary>
     public float Mended { get; set; }
 

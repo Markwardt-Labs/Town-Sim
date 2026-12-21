@@ -56,4 +56,7 @@ internal enum BookEffect
 
     /// <summary>A fussed-over farm animal grows fonder, by the amount more.</summary>
     Fondness,
+
+    /// <summary>A harvested crop now and then leaves a seed to replant, one time in the amount.</summary>
+    Seeds,
 }

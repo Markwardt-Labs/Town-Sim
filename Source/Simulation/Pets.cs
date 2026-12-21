@@ -123,9 +123,16 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
             bool clockwork = Info(pet.Kind).Builder is not null;
             context.Sound(clockwork ? "ratchet" : "pick", pet.Map, pet.X, pet.Y);
 
+            string? bark = context.Bark(player, pet);
+
             if (clockwork)
             {
                 context.Toast(player.Id, $"You wind {pet.Name} up for the day.");
+            }
+
+            if (bark is not null)
+            {
+                context.Toast(player.Id, bark);
             }
         }
         else if (pet.Follows == player.Id)

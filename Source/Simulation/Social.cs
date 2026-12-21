@@ -142,6 +142,12 @@ internal sealed class Social : ISocial
             return true;
         }
 
+        if (context.Mend(player, villager, item))
+        {
+            Hand(context, player, state, item);
+            return true;
+        }
+
         // A birthday gift counts three times over and does not use up the week's two.
         bool birthday = info.BornOn(context.State.World);
 

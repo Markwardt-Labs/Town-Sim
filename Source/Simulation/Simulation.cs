@@ -330,7 +330,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
         }
 
         // A talk is a visit too: the screens it offers are opened after it has ended.
-        if (actor.Conversation is { } talk)
+        if (actor.Conversation is { Encounter.Length: 0 } talk)
         {
             actor.Visiting = talk.Villager;
         }
@@ -515,6 +515,9 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
             case CommandKind.Occasion:
                 timetable.Attend(context, actor, command.Text);
                 break;
+            case CommandKind.Notice:
+                context.Notice(actor, command.Text);
+                break;
             case CommandKind.Enchant:
                 economy.Enchant(context, actor, command.Text);
                 break;
@@ -698,6 +701,9 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
                 break;
             case CommandKind.Commission:
                 inventions.Commission(context, actor, command.Text);
+                break;
+            case CommandKind.Reply when actor.Conversation is { Encounter.Length: > 0 }:
+                actions.Answer(context, actor, command.Text);
                 break;
             case CommandKind.Reply when actor.Conversation is { Staged: true }:
                 settlement.Carry(context, actor, command.Text);
@@ -1014,7 +1020,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
             CommandKind.Donate => actor.Visiting == "cassius",
             CommandKind.Supper => actor.Visiting == "juniper",
             CommandKind.Expedition => actor.Visiting == "samira",
-            CommandKind.Crew => actor.Visiting == "board",
+            CommandKind.Crew or CommandKind.Notice => actor.Visiting == "board",
             CommandKind.Ride or CommandKind.Wait or CommandKind.Deliver => context.Catalog.Stops.Any(stop => stop.Id == actor.Visiting),
             CommandKind.Errand or CommandKind.Personal or CommandKind.Arc => actor.Visiting == command.Text,
             CommandKind.Build => actor.Visiting == "site",

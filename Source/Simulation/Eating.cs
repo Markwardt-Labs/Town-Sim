@@ -44,7 +44,7 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
     /// <inheritdoc />
     public void Swallow(ISimContext context, PlayerState player, ItemInfo food, int generosity = 100)
     {
-        int percent = (player.Relish(food, context.Catalog.Lore(context.State.World, BookEffect.Meals)) + context.Catalog.Worn(player, GearEffect.MealFill)) * generosity / 100;
+        int percent = (player.Relish(food, context.Catalog.Lore(context.State.World, BookEffect.Meals)) + context.Bonus(player, GearEffect.MealFill)) * generosity / 100;
         int hungry = player.Fullness;
         player.Fill(food.Fill * percent / 100);
         player.Health = Math.Min(player.MaxHealth, player.Health + (food.Health * percent / 100));
@@ -70,7 +70,7 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
 
         if (replaces)
         {
-            int sharper = context.Catalog.Worn(player, GearEffect.MealPotency);
+            int sharper = context.Bonus(player, GearEffect.MealPotency);
             player.Buffs.Clear();
             player.Meal = food.Id;
 
@@ -79,8 +79,8 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
                 bool ward = buff.Kind is BuffKind.Warmth or BuffKind.Coolness or BuffKind.Sight;
                 int boost = (index == 0 ? sharper : 0)
                     + (index == food.Buffs.Count - 1 && player.Perks.Contains("gourmet") ? 1 : 0)
-                    + (buff.Kind == BuffKind.Hearty ? context.Catalog.Worn(player, GearEffect.HeartyBoost) : 0)
-                    + (ward ? context.Catalog.Worn(player, GearEffect.WardBoost) + (player.Perks.Contains("hearthkeeper") ? 1 : 0) : 0);
+                    + (buff.Kind == BuffKind.Hearty ? context.Bonus(player, GearEffect.HeartyBoost) : 0)
+                    + (ward ? context.Bonus(player, GearEffect.WardBoost) + (player.Perks.Contains("hearthkeeper") ? 1 : 0) : 0);
                 player.Feed(buff.Kind, Math.Min(3, buff.Potency + boost));
                 context.Toast(player.Id, buff.Kind.Feeling);
                 string tally = "meal_" + buff.Kind.ToString().ToLowerInvariant();
@@ -118,7 +118,7 @@ internal sealed class Eating(ILibrary library, IAlchemy alchemy) : IEating
     /// <inheritdoc />
     public bool Pack(ISimContext context, PlayerState player)
     {
-        if (player.Fullness > 0 || player.Activity is PlayerActivity.Downed or PlayerActivity.Sleeping || context.Catalog.Worn(player, GearEffect.Pail) <= 0)
+        if (player.Fullness > 0 || player.Activity is PlayerActivity.Downed or PlayerActivity.Sleeping || context.Bonus(player, GearEffect.Pail) <= 0)
         {
             return false;
         }

@@ -64,7 +64,7 @@ internal sealed class Outstanding(IErrands errands, ISettlement settlement) : IO
             return "keepsake";
         }
 
-        if (errands.Chapter(catalog, player, villager.Id, context.State.Minutes) is not null)
+        if (errands.Chapter(context, player, villager.Id, context.State.Minutes) is not null)
         {
             return "story";
         }

@@ -89,6 +89,29 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
                 villager.Aimed = null;
             }
         }
+
+        context.Tend();
+    }
+
+    // Someone on their own now and then says what is on their mind, in their own words, to whoever is near.
+    private void Mutter(ISimContext context, VillagerState villager, float seconds)
+    {
+        villager.Chat -= seconds;
+
+        if (villager.Chat > 0)
+        {
+            return;
+        }
+
+        villager.Chat = 90 + context.Random.Next(90);
+        PlayerState? near = context.Active.Where(player => player.Map == villager.Map).OrderBy(player => MathF.Abs(player.X - villager.X) + MathF.Abs(player.Y - villager.Y)).FirstOrDefault();
+
+        if (near is null || villager.Bubble.Length > 0 || context.Voice(villager.Id, near, VoiceKind.Idle) is not { } words)
+        {
+            return;
+        }
+
+        villager.Say(words);
     }
 
     // Those who are together turn to one another, and now and then one of them says something to the rest.
@@ -96,6 +119,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
     {
         if (entry.Companions.Count == 0)
         {
+            Mutter(context, villager, seconds);
             return;
         }
 

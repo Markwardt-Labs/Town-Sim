@@ -256,15 +256,15 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
             game.World.Weather = (Weather)(day % 4);
             game.World.EncountersToday = 0;
             game.World.Happened.Clear();
-            int before = game.World.Happened.Count;
             game.Services.Happenings.NewDay(game.Context);
+            List<string> today = [.. game.World.Happened.Keys.Where(id => catalog.Happenings.Any(happening => happening.Id == id))];
 
-            if (game.World.Happened.Count == before)
+            if (today.Count == 0)
             {
                 quiet++;
             }
 
-            foreach (string id in game.World.Happened.Keys)
+            foreach (string id in today)
             {
                 areas.Add(catalog.Happenings.First(happening => happening.Id == id).Area);
             }
@@ -294,7 +294,7 @@ internal sealed class HappeningTests(Node testScene) : TestClass(testScene)
         for (int day = 0; day < 30 && !seen; day++)
         {
             game.Services.Days.Advance(game.Context);
-            seen = game.World.Happened.Count > 0;
+            seen = game.World.Happened.Keys.Any(id => catalog.Happenings.Any(happening => happening.Id == id));
         }
 
         seen.ShouldBeTrue();

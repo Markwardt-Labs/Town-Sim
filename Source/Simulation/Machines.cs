@@ -70,9 +70,19 @@ internal sealed class Machines(ILibrary library) : IMachines
 
             // The tinker's manual and a cellarman each coax out one more now and then, though never of what a pond or nursery keeps.
             int yielded = machine.Yield + (!Keeps(machine.Item) && context.Fortune(BookEffect.Yield) ? 1 : 0)
-                + (!Keeps(machine.Item) && player.Perks.Contains("cellarman") && context.Random.Next(8) == 0 ? 1 : 0);
+                + (!Keeps(machine.Item) && player.Perks.Contains("cellarman") && context.Random.Next(8) == 0 ? 1 : 0)
+                + (!Keeps(machine.Item) && context.Chance(player, GearEffect.ArtisanLuck) ? 1 : 0);
             context.Give(player, making, yielded);
             context.State.World.Count("artisan", yielded);
+
+            if (context.Catalog.Pots.Contains(machine.Item))
+            {
+                context.State.World.Count("pot_hauls", yielded);
+            }
+            else if (machine.Item == "smokehouse")
+            {
+                context.State.World.Count("smoked_goods", yielded);
+            }
 
             if (making is "cloth" or "angora_cloth" or "alpaca_cloth" or "linen_bolt")
             {

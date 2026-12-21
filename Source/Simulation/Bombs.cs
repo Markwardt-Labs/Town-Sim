@@ -81,7 +81,7 @@ internal sealed class Bombs(IQuarry quarry, ICombat combat, IPastimes pastimes) 
         context.Sound("blast", map.Id, x, y);
 
         // A demolitionist packs a charge that reaches a tile further.
-        float reach = radius + (owner?.Perks.Contains("demolitionist") == true ? 1 : 0);
+        float reach = radius + (owner?.Perks.Contains("demolitionist") == true ? 1 : 0) + context.Bonus(owner, GearEffect.BombReach);
 
         for (int row = bomb.Y - (int)reach; row <= bomb.Y + (int)reach; row++)
         {

@@ -21,6 +21,9 @@ internal sealed record RecipeInfo
     /// <summary>Gets the cooking level a cook must have reached to make it, 0 for a dish anyone can.</summary>
     public int Cooking { get; init; }
 
+    /// <summary>Gets the item of the station that makes it when that is not what its kind implies, or null.</summary>
+    public string? Station { get; init; }
+
     /// <summary>Gets the renown the tavern's supper must have earned before it is known.</summary>
     public int Renown { get; init; }
 }

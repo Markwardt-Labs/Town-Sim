@@ -21,6 +21,12 @@ internal sealed record SecretInfo
     /// <summary>Gets the stretches of the clock it opens in, or none for any.</summary>
     public IReadOnlyList<HourWindow> Hours { get; init; } = [];
 
+    /// <summary>Gets the phases of the moon it opens in, or none for any.</summary>
+    public IReadOnlyList<MoonPhase> Moons { get; init; } = [];
+
+    /// <summary>Gets the secret that must be found before this one shows itself, or null for none.</summary>
+    public string? After { get; init; }
+
     /// <summary>Gets the weather it opens in, or none for any.</summary>
     public IReadOnlyList<Weather> Weathers { get; init; } = [];
 

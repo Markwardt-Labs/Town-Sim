@@ -237,6 +237,22 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         slime.Health.ShouldBeLessThan(100);
     }
 
+    /// <summary>A farmer with more combat skill has a guard who strikes harder.</summary>
+    [Test]
+    public void AGuardStrikesHarderForASkilledFarmer()
+    {
+        Join("sable");
+        game.Clear(game.Farm, field);
+        game.Stand(player, field);
+        player.Practice[SkillKind.Combat] = 1_000_000;
+        player.Level(SkillKind.Combat).ShouldBe(10);
+        EnemyState slime = new() { Id = 9002, Kind = "slime", Map = game.Farm.Id, X = player.X + 2, Y = player.Y, Health = 100 };
+        game.State.Enemies.Add(slime);
+        game.Run(0.5f);
+
+        slime.Health.ShouldBeLessThanOrEqualTo(100 - (8 + player.Relationship("sable").Hearts + 5));
+    }
+
     /// <summary>A fighter reaches no further through a wall of rock than the farmer can.</summary>
     [Test]
     public void AGuardDoesNotStrikeThroughRock()

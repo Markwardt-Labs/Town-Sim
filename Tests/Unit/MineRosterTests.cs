@@ -11,7 +11,7 @@ internal sealed class MineRosterTests(Node testScene) : TestClass(testScene)
     {
         foreach (int floor in Enumerable.Range(1, 19))
         {
-            catalog.MineTiers.Count(tier => tier.Theme is null && floor >= tier.FromFloor && floor <= tier.ToFloor).ShouldBe(1, $"floor {floor}");
+            catalog.MineTiers.Count(tier => !tier.Extra && tier.Theme is null && floor >= tier.FromFloor && floor <= tier.ToFloor).ShouldBe(1, $"floor {floor}");
         }
 
         foreach (MineTier tier in catalog.MineTiers)
@@ -27,7 +27,7 @@ internal sealed class MineRosterTests(Node testScene) : TestClass(testScene)
     [Test]
     public void BandsGrowWithoutFalling()
     {
-        List<MineTier> bands = [.. catalog.MineTiers.Where(tier => tier.Theme is null).OrderBy(tier => tier.FromFloor)];
+        List<MineTier> bands = [.. catalog.MineTiers.Where(tier => !tier.Extra && tier.Theme is null).OrderBy(tier => tier.FromFloor)];
         float before = 0;
 
         for (int index = 0; index < bands.Count; index++)
@@ -54,8 +54,8 @@ internal sealed class MineRosterTests(Node testScene) : TestClass(testScene)
 
         foreach (string theme in themes)
         {
-            List<string> own = [.. catalog.MineTiers.Where(tier => tier.Theme == theme).SelectMany(tier => tier.Kinds.Keys).Distinct()];
-            List<string> others = [.. catalog.MineTiers.Where(tier => tier.Theme is not null && tier.Theme != theme).SelectMany(tier => tier.Kinds.Keys)];
+            List<string> own = [.. catalog.MineTiers.Where(tier => !tier.Extra && tier.Theme == theme).SelectMany(tier => tier.Kinds.Keys).Distinct()];
+            List<string> others = [.. catalog.MineTiers.Where(tier => !tier.Extra && tier.Theme is not null && tier.Theme != theme).SelectMany(tier => tier.Kinds.Keys)];
 
             own.Count.ShouldBeInRange(1, 3, theme);
             own.Except(others).ShouldNotBeEmpty(theme);
@@ -63,7 +63,7 @@ internal sealed class MineRosterTests(Node testScene) : TestClass(testScene)
 
         catalog.MineTiers.Select(tier => tier.Theme).Where(theme => theme is not null).Distinct().Order().ShouldBe(themes.Order());
 
-        foreach (MineTier tier in catalog.MineTiers.Where(tier => tier.Theme is not null))
+        foreach (MineTier tier in catalog.MineTiers.Where(tier => !tier.Extra && tier.Theme is not null))
         {
             MineTier band = catalog.MineTiers.First(plain => plain.Theme is null && plain.FromFloor <= tier.FromFloor && tier.FromFloor <= plain.ToFloor);
             tier.Kinds.Keys.ShouldAllBe(kind => Threat(kind) <= band.Kinds.Keys.Max(Threat) * 1.5f, tier.Theme);

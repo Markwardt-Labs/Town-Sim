@@ -829,7 +829,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Page.ShouldBe(MenuPage.Pause);
     }
 
-    /// <summary>The board's Villagers, Tasks and Crew tabs are the first three.</summary>
+    /// <summary>The board's Villagers, Tasks, Crew and Notices tabs are the first four.</summary>
     [Test]
     public void TheBoardsTabsAreReachedByNumber()
     {
@@ -846,7 +846,30 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Go(2).ShouldBeTrue();
         Refresh();
         menu.All<Button>().Single(button => button.Text == "Crew").ThemeTypeVariation.ToString().ShouldBe("TabSelected");
-        menu.Go(3).ShouldBeFalse();
+        menu.Go(3).ShouldBeTrue();
+        Refresh();
+        menu.All<Button>().Single(button => button.Text == "Notices").ThemeTypeVariation.ToString().ShouldBe("TabSelected");
+        menu.Go(4).ShouldBeFalse();
+    }
+
+    /// <summary>The board's Notices tab lists what neighbors have pinned, with a way to take up a notice that counts deeds and to hand one in.</summary>
+    [Test]
+    public void TheBoardListsNotices()
+    {
+        NoticeInfo deed = game.Services.Catalog.Tales.Notices.First(notice => notice.Total is not null);
+        NoticeInfo items = game.Services.Catalog.Tales.Notices.First(notice => notice.Total is null && notice.Id.Sum(letter => letter) % 3 == deed.Id.Sum(letter => letter) % 3);
+        game.Arrive(deed.Villager, items.Villager);
+        game.World.Day = Enumerable.Range(1, 40).First(day => deed.Week(day) && items.Week(day));
+        game.Hold(game.Player, items.Needs.Keys.First(), items.Needs.Values.First());
+        game.Player.Arcs.Clear();
+
+        menu.Open(MenuPage.Board);
+        Refresh();
+        menu.Go(3).ShouldBeTrue();
+        Refresh();
+
+        menu.Buttons("Take").Count.ShouldBeGreaterThanOrEqualTo(1);
+        menu.All<Label>().ShouldContain(label => label.Text == deed.Title);
     }
 
     /// <summary>With a gamepad a button has the focus and keeps it as the page is redrawn.</summary>

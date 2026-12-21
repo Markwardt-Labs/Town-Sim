@@ -26,4 +26,7 @@ internal sealed record ObstacleInfo
 
     /// <summary>Gets the materials it costs to clear.</summary>
     public required IReadOnlyDictionary<string, int> Materials { get; init; }
+
+    /// <summary>Gets the other ways past it when its helper is not there to ask, or cannot be paid.</summary>
+    public IReadOnlyList<ObstacleWay> Ways { get; init; } = [];
 }

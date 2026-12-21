@@ -112,6 +112,12 @@ Until Marigold lives here nothing needs a crop: the first neighbors' supplies ar
 | Dace | 3 | Finn | The sloop launched | Tarred rope, oars, boat hooks, ferry bells and ferry lanterns |
 | Rue | 2 | Orrin | The market square built | Glaze, jugs, painted tiles, celadon bowls and vases |
 
+### Stories beyond the first three scenes
+
+- **Second act.** At settlement tier 2 each villager's story goes on with three more scenes: the first at eight hearts, the second at eight hearts in a certain season, and the last at ten hearts, which ends one of two or three ways by what was chosen earlier.
+- **Sagas.** Twelve stories among two to four villagers, who must all live here. Each is told in turn by whoever has the next part, once the farmer has the hearts with that teller; most need tier 2. A farmer's own story with a villager is told before a saga scene they have the next part of.
+- **Notices.** Once any neighbor lives here the board has a Notices tab. Each notice is pinned by a neighbor for one week in three and stays up for a farmer who took it up; it asks for items from the pack or for a number of deeds done after taking it up, and pays gold, an item and friendship, and the neighbor thanks the farmer by letter. Each can be filled once by each farmer.
+
 ### What a villager asks, and what they teach
 
 - **Favors.** Each resident has favors, also called tasks, shown as compact flyers on the board's Tasks tab (the tab comes once somebody lives here): some things brought to the task's page from the pack, in as many goes as needed. A favor is shown once the favors before it are done and, for the later ones, once their home has reached a level. Bringing everything changes nothing by itself: the players talk to the villager and pick the favor in the talk, which starts its event, a scene that needs every player who is not resting in bed to be near the villager, and only then is the favor done and what it opens open. Favors are the main way the campaign opens up: they list new villagers on the board, let obstacles be cleared, offer shared buildings and offer each better home. The full list is below.
@@ -203,6 +209,26 @@ An obstacle is cleared by interacting with it, once a villager who can help alre
 | Frozen Pressure Hatch | 6 | Orrin | Collapsed Deep Shaft | The Rime Deeps, mine floors 30 to 39 |
 | Sealed Abyssal Door | 6 | Tamsin | Frozen Pressure Hatch | The Abyss, mine floors 40 and below |
 
+Where the helper has not moved in, has not been done their favor, or cannot be paid, an obstacle still gives way to another route, tried in order and spending only what that route names:
+
+| Route | What it asks |
+| --- | --- |
+| Key | One Gate Key, a reward of the Undervault gear lamps, the barrow seals and the Beacon Cairn |
+| Crossing | Materials from every pack, such as rope or planks, with no helper |
+| Tool | A tool of the grade named in the hand: a pickaxe of grade 2 to 4, an axe of grade 2 or 3, a sword of grade 2, a diving helmet. It is not spent |
+| Favor | A favor another neighbor asked, already done |
+| Friend | A neighbor with the right knack (stone, timber, water, angling, guarding, tinkering or foraging) out with the farmer |
+
+Every obstacle above except the four ships has one to three routes; the helper's work stays the way for those who prefer it.
+
+Three optional challenge areas stand off the beaten way, each laid once the area around it is open. Each is shut until a route in is found (three routes each, any one), sends out champion guardians, and pays out its chests, money and a journal page once they are down. The guardians return each morning until it is emptied.
+
+| Challenge area | Lies in | Routes in | Guardians |
+| --- | --- | --- | --- |
+| The Caved-In Mine Annex | The mine mouth, once the rockslide is cleared | A pickaxe of grade 2, a friend good with stone, or two bombs | Rock borers and a lode golem |
+| The Flooded Cellar | The river, once the bridge is mended | A diving helmet, a friend who knows water, or a Gate Key | Brine lurkers and tallow slimes |
+| The High Ledge | The highlands, once the rockfall is cleared | Twelve rope, a friend who guards, or an axe of grade 3 | Gloom hounds and crystal weavers |
+
 Other places have their own gate:
 
 | Place | Gate |
@@ -233,7 +259,7 @@ Other places have their own gate:
 - **Outposts and islanders.** Once a ship is built, each island's camp site raises its outpost in three levels of materials and money: a waystone and a campfire, then a hut, then a hall. Twelve islanders (Corsair Cove's Mags Pennywhistle, Tobias Vane and Isolde Marrow, Mangrove Reach's Brindle Ashgrove, Fenna Reed and Ottoline Cray, the Cinder Isles' Soot, Varga Kilnwright and Pyra Ashmantle, and the Glacier Floes' Brisa Frostwhistle, Ivar Longshanks and Hilde Snowdrift) are full neighbors who wait at their outpost: the first stands there from the start, the next appear with the camp and the hut, and each can be asked to come once the outpost reaches their level. An islander asked to come is on the message board with a tent and supplies, and moves in once the tent stands, with no other condition.
 - **The far islands.** Each built ship takes a farmer from the coast to an island that is laid out once and then kept: the pirate-haunted Corsair Cove, the crocodile-ridden Mangrove Reach, the volcanic Cinder Isles and the frozen Glacier Floes. Each has its own beasts set out afresh every morning, a champion among them, hardwood and granite to quarry, and chests that are laid again a week after they are opened. Everyone is sent home at nightfall as ever.
 - **Dungeon rooms.** From floor 2 a mine, barrow or Undervault floor has a room about two days in five, drawn from the world seed and the day: ore clusters, fungal gardens, chests with sleeping guards, trap gauntlets, lantern alcoves, a hermit's pack, a cursed shrine, a ghostly miner, a barrow scribe, an Undervault archivist, carved steles, and toughened beasts. Rooms are weighted by depth, and the Ember Depths, Rime Deeps and dark floors have rooms of their own. Nothing in them is needed to go deeper.
-- **Toughened beasts and lesser masters.** The rooms bring armored, swift, volatile and mending kinds that drop crafting materials (plate scrap, razor wings, powder gel, lichen silk, slag plate, rime flakes, gloam pearls, tomb gilt, bloat shells, canopic clay, vault plate and fuses). Three lesser masters lair on mine floor 12, barrow floor 6 and Undervault floor 5, rest three days and leave a trophy for gear.
+- **Toughened beasts and lesser masters.** The rooms bring armored, swift, volatile and mending kinds that drop crafting materials (plate scrap, razor wings, powder gel, lichen silk, slag plate, rime flakes, gloam pearls, tomb gilt, bloat shells, canopic clay, vault plate and fuses). Eight lesser masters lair on mine floors 12, 22, 33 and 44, barrow floors 6 and 8 and Undervault floors 5 and 8, rest three days and leave a trophy. Twenty-two further kinds live in the floors, rooms and deep strata, and some rooms hold a puzzle (braziers to light in order, dials to turn) whose chest opens once it is solved.
 - **The Sunken Barrow.** Ten floors, laid out afresh each day. The Barrow King drops the seal for the khopesh.
 - **The Undervault.** Ten floors, one old machine to sketch on each of floors 1 to 9, and the Brass Colossus at the bottom. Its salvage and sketches feed the great works.
 
@@ -272,9 +298,9 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Recipes | Shown by each teacher in an event, for everyone, and tied to the teacher's home level |
 | Songs | Lark, Finn, Bram, Elowen and Marigold teach them, for everyone, in a player's personal event as levels allow |
 | Brews | Odile, by relationship level; discovered by trying ingredients in a cauldron |
-| Achievements | 319 for the settlement, the later ones asking for thousands of harvests, catches and sales, a hundred mine floors, years lived, every skill mastered, every great beast felled, every song learned, every neighbor moved in, and the meals and wards: dishes against heat, cold and dark eaten, minutes held in them under a third-strength ward, travelers fed and dishes made to order, and the hours of the day: neighbors talked to at dawn, midday, dusk and night, early and late bedtimes, mornings and evenings spent with groups, fish caught at dawn or at night, and the hour-bound sights seen (mists, lamplightings, shooting stars, night markets), and the long goals that send a keepsake, a hat or a piece of furniture by post rather than money: neighbors' stories heard to their end up to every one (Hearth of the Valley), pages of lore and carvings read in the deep floors, lanterns rested by, shrines that blessed, lesser masters felled, the Ward Walker ladder (heat, cold and dark each walked under a first, second and third strength ward) and the Almanac (ten of a kind of work in each of the four seasons, for harvests, catches, foraging, beasts felled and sales); the harvest crops and the farm troubles turned away, the four legendary fish and bites on special baits, the seasonal wild finds, the museum sets, the hidden places by kind, the visitors' requests, the paired deeds and the extra seasonal gatherings |
+| Achievements | 379 for the settlement, the later ones asking for thousands of harvests, catches and sales, a hundred mine floors, years lived, every skill mastered, every great beast felled, every song learned, every neighbor moved in, and the meals and wards: dishes against heat, cold and dark eaten, minutes held in them under a third-strength ward, travelers fed and dishes made to order, and the hours of the day: neighbors talked to at dawn, midday, dusk and night, early and late bedtimes, mornings and evenings spent with groups, fish caught at dawn or at night, and the hour-bound sights seen (mists, lamplightings, shooting stars, night markets), and the long goals that send a keepsake, a hat or a piece of furniture by post rather than money: neighbors' stories heard to their end up to every one (Hearth of the Valley), pages of lore and carvings read in the deep floors, lanterns rested by, shrines that blessed, lesser masters felled, the Ward Walker ladder (heat, cold and dark each walked under a first, second and third strength ward) and the Almanac (ten of a kind of work in each of the four seasons, for harvests, catches, foraging, beasts felled and sales); the harvest crops and the farm troubles turned away, the four legendary fish and bites on special baits, the seasonal wild finds, the museum sets, the hidden places by kind, the visitors' requests, the paired deeds and the extra seasonal gatherings |
 | Stories | Each villager has a story of three scenes, begun from the talk once the hearts and the hour allow (two hearts, then six, then eight; some at night in their own house). It never gates a feature: its rewards are small things (a keepsake, a skill nudge, friendship, a page of lore), a ware the villager then sells and, for thirteen of them, a recipe taught early that the teacher otherwise shows at a home level |
-| Honors | At skill level 10, beside the pair of perks: twenty-three, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted, forty kinds of crop, the caldera drake felled, every armor worn, every ward dish cooked, a dry stomach filled again, fish caught at dawn, an evening with every neighbor, going home before dark, five minutes in the dark under Sight III, ten turned-away farm troubles, the four legendary fish and every seasonal wild find) |
+| Honors | At skill level 10, beside the pair of perks: twenty-nine, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted, forty kinds of crop, the caldera drake felled, every armor worn, every ward dish cooked, a dry stomach filled again, fish caught at dawn, an evening with every neighbor, going home before dark, five minutes in the dark under Sight III, ten turned-away farm troubles, the four legendary fish, every seasonal wild find, a thousand sheaves, every secret kept, a deep descent, the deep pots, a hunter of monsters and a library of recipes) |
 | Secrets | 24 hidden places across the wild country, never needed for anything else: each opens for a season, an hour of the day, a kind of weather, a ward meal or a held item, and pays a little with a journal page |
 | Museum sets | Nine sets of relics and gems, each paid once when its last piece is given to Cassius |
 | Wild finds | 24 seasonal finds by area, picked by whoever walks there; none gates anything beyond a few dishes |
@@ -298,7 +324,16 @@ Cooking practice comes from making dishes, finer ones giving more, so a cook who
 | --- | --- |
 | Festivals | Once anyone lives here: days 14 and 24 of every season, Lantern Night (summer 19) and a small gathering each season (spring 9, summer 3, fall 10, winter 8) |
 | Extra gatherings | Seedling Market (spring 4), Kite Day (spring 17), Ribbon Parade (summer 10), Melon Fair (summer 27), Scarecrow Contest (fall 3), Mushroom Fair (fall 20), Lamp Market (winter 3) and Snow Games (winter 18), with neighbors setting up on the plaza the day or two before |
-| Visitors' carts | Ten wanderers, each on a weekday of the first four of the week in their own seasons, on the days the traveling merchant does not call |
+| Festival-day activities | Blossom Walk (spring 6), Egg Rolling (spring 12), Bee Walk (spring 21), Sandcastle Day (summer 6), Catch Supper (summer 16), Star Watch (summer 22), Harvest Boughs (fall 6), Apple Press Day (fall 16), Owl Night (fall 27), Wreath Day (winter 5), Soup Night (winter 12) and Starlit Skate (winter 22), each with its own errand the day or two before |
+| Wayfarers | From day 2, each morning about half the open areas have a traveler, pedlar, stray, camp or old stone laid in them (a pool of seven or eight for each area), chosen by season, weather and hour and not repeated soon; some are won by a fight or a riddle |
+| Multi-day events | From day 3, one in five mornings an event of two or three stages begins (the Spring Thaw, the Blossom Storm, the Wandering Menagerie, the Dry Spell, the Corsair Scare, the Heat Wave, the Great Hunt, the Harvest Moon, the Fog Banks, the Long Frost, Snowed In, the Ice Fair), one at a time, a stage each morning |
+| Wild puzzles | Braziers, dials and statues in the open areas (sequence or setting puzzles), each laid once its area is open and paying out once |
+| Daily delves | About two days in five a mine, barrow or Undervault day has a theme (flooded, haunted, bountiful, swarming and others) that changes its beasts and rewards |
+| Visitors' carts | Thirty wanderers, each on a weekday of the first four of the week in their own seasons, on the days the traveling merchant does not call; each sets an errand of three steps over its visits and has news of what has been done since the last call |
+| Festival scenes | On each festival day a villager hosts a scene in the afternoon on the plaza, market or pond; the next morning another reads how it went (spring 4, 9, 14, 17, 24; summer 3, 10, 14, 19, 24, 27; fall 3, 10, 14, 20, 24; winter 3, 8, 14, 18, 24). The talent show is on summer 27 and the three scenes that look back over the year are on winter 26, 27 and 28 |
+| Seasonal letters | Villagers write on a set day of a season, once a year, while they live here; later ones come in the second year |
+| Sick days | From day 10, a neighbor now and then keeps to bed for up to three days (more often in winter, rain and snow, and never on a festival), until someone brings them what they need; no more than two at a time |
+| Ferry errands | From day 10, outside winter and festivals, a neighbor may spend a day away on the ferry and writes the next day with a souvenir |
 | Farm troubles | From day 6: crows, aphids, blight, heat, frost and slugs strike planted fields in their seasons, and a ward close by turns each away |
 | Anglers' Cup | Day 7 of each season, once a neighbor who fishes lives here |
 | Valley Show | Every seventh day: the 7th, 14th, 21st and 28th |
@@ -326,6 +361,16 @@ Roles need nothing but the first neighbor: any player takes one at the board, on
 | Survey of the Deep | Mine floor 8 reached | 6 days, repeats after 14 | 1200g, gold ore |
 | The Community Garden | Marigold lives here | Open-ended | 250g, parsnip seeds |
 | The Gate Watch | Sable lives here | Open-ended | 450g, boar hide |
+| Raise a Granary | Hazel lives here | Open-ended | 500g, barley meal, a wider chance of a second harvest |
+| Smoke Row | Finn lives here | Open-ended | 400g, hickory cheese, machines sometimes give one more |
+| Spice Market Stalls | Samira lives here | Open-ended | 600g, ground cumin, meals sell for more |
+| Build a Fish Weir | Finn lives here | Open-ended | 500g, dough balls, fish sell for more and come up in pairs more often |
+| Orchard Wall and Gate | Hazel lives here | Open-ended | 600g, quince, fruit trees sometimes give one more |
+| Raise the Windmill | Orrin lives here | Open-ended | 900g, buckwheat flour, artisan goods sell for more |
+| Lantern Walk | Lark lives here | 3 days, repeats after 14 | 300g, lamp oil, wild finds double more often |
+| Kitchen Garden | Juniper lives here | Open-ended | 400g, lovage salt, cooking sometimes costs nothing |
+| Shaft Props | Mine floor 8 reached | Open-ended | 800g, crystal, ore veins give one more more often |
+| Bounty Lodge | Sable lives here | Open-ended | 700g, bombs, beasts leave their wares more often |
 
 Everyone who brought anything is rewarded when a project is finished, wherever they are by then. A limited project that runs out of days is lost with what was brought.
 
@@ -356,6 +401,17 @@ Reed Delta Landing (Mara the reed-cutter, four cattails for coin and a lotus) an
 | The dry riverbed | Summer, from day 15 of the season | The river crossing is firm mud |
 | The low ford | Spring | The marsh ford floods; firm ground the rest of the year |
 | The highlands pass | First winter snow, once the Mountain Rockfall is cleared | Drifts close the road and the Highland Road caravan until they are broken or a few mornings pass |
+
+## Goods, gear and skills
+
+- **Kitchen stations.** Dishes of 550g and more are cooked at a stove, and the dearest at an oven; both are crafted at a workbench from Tamsin's lessons and sold by her in the later steps. Smokehouses and spice racks are machines from the same lessons, so smoked and ground goods wait on Tamsin's home being raised.
+- **Pots.** Eel traps, creel pots and trawl nets are crafted at Finn's lessons and set in the water beside the bank like a crab pot, each hauling a different catch from one bait a day.
+- **Seeds.** The temperate seeds are Marigold's, the desert and highland seeds are Samira's, and the tropical seeds and saplings are Isolde's. Heirloom seeds are sold only by the caravan, or come from the seed maker once a cross-bred crop has been grown; two ripe crops side by side raise an heirloom on bare soil in season or in a greenhouse.
+- **Lore fish.** Each legendary fish of the lore chain bites only once the one before it has been caught: the glass sturgeon, then the lantern pike, the bell eel, the rime koi and the crown salmon.
+- **Farm wards.** Scarecrows, sticky traps, owl boxes, drain tiles, glass cloches and the sprinkler tiers are crafted from Marigold's, Elowen's, Rue's and Tamsin's lessons; each turns away the troubles it names.
+- **Gear.** Rings, charms, boots, coats and tackle are crafted at lessons from the neighbors who know their kind, and the finer ones ask for materials from the mine, the coast and the cold. Worn together, the pieces of a set add a bonus on top of their own.
+- **Skills.** The third and eighth levels of every skill offer three perks each, and the fifth and tenth levels offer more than before; one perk is taken from each level's group. A neighbor's honor perk waits on a goal.
+- **Records.** The Journal keeps personal bests, the almanac of what has been grown, caught and cooked, and the cookbook of every dish by its station.
 
 ## Keeping this up to date
 
@@ -481,3 +537,37 @@ Done in order down each villager's list. A favor marked "after" waits for the on
 | Rue | Fixings for a cottage | clay x12 | Rue's cottage |
 | Rue | Fixings for a house (once the home is a cottage) | kaolin x6, brick x12 | Rue's house |
 | Rue | Fixings for a villa (once the home is a house) | tea set x2, slab x6 | Rue's villa |
+| Marigold | Heirloom tomatoes for the stall (once the home is a cottage) | heirloom tomato x3 | Nothing but thanks |
+| Marigold | Barley meal for the seed store | barley meal x4 | Nothing but thanks |
+| Finn | Dough balls for the lines (once the home is a cottage) | dough ball x5 | Nothing but thanks |
+| Finn | River chub for the smoker | river chub x3 | Nothing but thanks |
+| Finn | Proof of a legend (once the home is a house) | lantern pike x1 | Nothing but thanks |
+| Hazel | Guinea eggs for the table | guinea egg x6 | Nothing but thanks |
+| Hazel | Silk for a fine ribbon (once the home is a house) | silk x2 | Nothing but thanks |
+| Elowen | Gentian for a tonic | gentian x3 | Nothing but thanks |
+| Elowen | Aloe gel for a salve (once the home is a cottage) | aloe gel x2 | Nothing but thanks |
+| Juniper | Sweet potato pie for the tavern (once the home is a cottage) | sweet potato pie x2 | Nothing but thanks |
+| Juniper | Coconut curry for travelers (once the home is a house) | spiced coconut stew x2 | Nothing but thanks |
+| Juniper | A hearthmaker's table (once the home is a house) | hearthmakers table x1 | Nothing but thanks |
+| Tamsin | A brass sprinkler to test (once the home is a house) | brass sprinkler x1 | Nothing but thanks |
+| Tamsin | Silk line for a reel (once the home is a cottage) | silk line x1 | Nothing but thanks |
+| Rue | Glass cloches for the nursery (once the home is a cottage) | glass cloche x2 | Nothing but thanks |
+| Orrin | Gram flatbread for the crew | gram flatbread x4 | Nothing but thanks |
+| Orrin | Delver's boots to try (once the home is a house) | delvers boots x1 | Nothing but thanks |
+| Samira | Spice for the road (once the home is a cottage) | ground cumin x3, ground coriander x3 | Nothing but thanks |
+| Samira | Gilded rice for a client (once the home is a house) | gilded rice x1 | Nothing but thanks |
+| Teasel | Llama cloth for a coat (once the home is a house) | llama cloth x2 | Nothing but thanks |
+| Teasel | A llama poncho (once the home is a house) | llama poncho x1 | Nothing but thanks |
+| Ivar | Glacier stew for the ice camp (once the home is a house) | glacier stew x1 | Nothing but thanks |
+| Pyra | Cinder curry (once the home is a house) | cinder curry x1 | Nothing but thanks |
+| Mags | Crofter's stew for the watch (once the home is a cottage) | crofters stew x3 | Nothing but thanks |
+| Wren | A pet bed for the kennel (once the home is a cottage) | pet bed x2 | Nothing but thanks |
+| Bram | A ring to carry into the deep (once the home is a house) | leech ring x1 | Nothing but thanks |
+| Linden | Heather ale for the hives (once the home is a house) | heather ale x2 | Nothing but thanks |
+| Odile | Gentian bitters for a tonic (once the home is a house) | gentian bitters x2 | Nothing but thanks |
+| Marigold | Quest for the worldroot ring (once the home is a house) | honeynut x2 | Nothing but thanks |
+| Finn | Quest for the tidecaller's ring (after quest for the worldroot ring, once the home is a house) | lantern pike x1 | Nothing but thanks |
+| Juniper | Quest for the emberhearth charm (after quest for the tidecaller's ring, once the home is a house) | cinder core x1 | Nothing but thanks |
+| Tamsin | Quest for the stormwalker boots (after quest for the emberhearth charm, once the home is a house) | wyrm scale x2 | Nothing but thanks |
+| Teasel | Quest for the gilded vestments (after quest for the stormwalker boots, once the home is a house) | gold bar x2, silk x2 | Nothing but thanks |
+| Finn | Quest for the grandmaster spool (after quest for the gilded vestments, once the home is a house) | rime koi x1 | Nothing but thanks |

@@ -15,7 +15,7 @@ internal sealed partial class Catalog
         """;
 
     /// <inheritdoc />
-    public IReadOnlyList<CollectionSet> CollectionSets { get; } =
+    public IReadOnlyList<CollectionSet> CollectionSets { get; private set; } =
     [
         new() { Id = "hearth_home", Name = "Hearth and Home", Items = ["pewter_cup", "clay_lamp", "bone_comb", "loom_weight"], Money = 1200, Reward = "honey_cake", Line = "A whole household, laid out on a shelf. I could weep." },
         new() { Id = "scribes_desk", Name = "The Scribe's Desk", Items = ["ink_pot", "signet_seal", "mosaic_tile", "rune_tablet"], Money = 1500, Reward = "gold_bar", Line = "Pot, seal, tile and tablet. Somebody wrote their whole life with these." },

@@ -261,6 +261,16 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         {
             Defeat(context, owner, enemy);
         }
+        else if (!enemy.Phased && context.Catalog.MiniBosses.FirstOrDefault(lair => lair.Kind == enemy.Kind)?.Phase is { } add && enemy.Health * 2 <= context.Catalog.Enemies[enemy.Kind].Health && context.State.Maps.TryGetValue(enemy.Map, out MapState? floor))
+        {
+            enemy.Phased = true;
+            context.Sound("hit", enemy.Map, enemy.X, enemy.Y);
+
+            foreach ((int x, int y) in ((int, int)[])[(-2, 0), (2, 0), (0, 2)])
+            {
+                Spawn(context, add, floor, floor.OpenNear(new Cell((int)enemy.X + x, (int)enemy.Y + y)));
+            }
+        }
     }
 
     /// <inheritdoc />
@@ -700,7 +710,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         }
 
         int before = player.Health;
-        int worn = Math.Min(60, player.Guard + context.Catalog.Worn(player, GearEffect.Guard));
+        int worn = Math.Min(60, player.Guard + context.Bonus(player, GearEffect.Guard));
         player.Health = Math.Max(0, player.Health - (dulled * Math.Max(20, 100 - worn - learned - lamplit - bristled) / 100));
         player.Invulnerable = 1;
 
@@ -780,11 +790,11 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         return (open.X + 0.5f, open.Y + 0.5f);
     }
 
-    private void Feed(PlayerState? player)
+    private void Feed(ISimContext context, PlayerState? player)
     {
-        if (player?.Perks.Contains("lifedrinker") == true && player.Activity != PlayerActivity.Downed)
+        if (player is not null && player.Activity != PlayerActivity.Downed && (player.Perks.Contains("lifedrinker") ? 5 : 0) + context.Catalog.Bonus(player, GearEffect.Lifesteal) is > 0 and int healed)
         {
-            player.Health = Math.Min(player.MaxHealth, player.Health + 5);
+            player.Health = Math.Min(player.MaxHealth, player.Health + healed);
         }
     }
 
@@ -811,7 +821,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         // Sable's beasts leave nothing behind and count toward no tally, so a bout can never be farmed.
         if (enemy.Map == "arena")
         {
-            Feed(player);
+            Feed(context, player);
             return;
         }
 
@@ -821,6 +831,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         }
 
         library.Seek(context, player, "bestiary");
+        library.Seek(context, player, "duelists_notes");
         context.State.World.Count("slain");
         context.State.World.Count("slain_" + enemy.Kind);
 
@@ -848,7 +859,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             Plunder(context, player, enemy);
         }
 
-        int plunder = player is null ? 0 : context.Catalog.Worn(player, GearEffect.Plunder);
+        int plunder = player is null ? 0 : context.Bonus(player, GearEffect.Plunder);
 
         if (context.Catalog.Enemies[enemy.Kind].Burst is > 0 and int burst)
         {
@@ -877,7 +888,7 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             }
         }
 
-        Feed(player);
+        Feed(context, player);
         Cleared(context, enemy.Map);
 
         if (enemy.Kind == "golem")

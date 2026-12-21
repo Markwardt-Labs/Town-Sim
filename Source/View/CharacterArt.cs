@@ -139,3 +139,20 @@ internal sealed class CharacterArt(ICharacterPainter painter) : ICharacterArt
         return portrait;
     }
 }
+
+/// <summary>Faces of the villagers, painted from what they wear now.</summary>
+internal static class CharacterArtExtensions
+{
+    extension(ICharacterArt art)
+    {
+        /// <summary>Gets a villager's head and shoulders in the attire they have on at the moment, painted live and kept for each attire.</summary>
+        /// <param name="state">The game, which says what they wear where they are.</param>
+        /// <param name="info">Their fixed character.</param>
+        /// <returns>A square of 48 pixels.</returns>
+        public Texture2D Face(GameState state, VillagerInfo info)
+        {
+            AttireKind kind = state.Villagers.TryGetValue(info.Id, out VillagerState? living) && living.Arrived ? state.Attire(living) : AttireKind.Warm;
+            return art.Portrait(info.Attires.Worn(kind, kind == AttireKind.Combat));
+        }
+    }
+}

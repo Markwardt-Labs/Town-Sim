@@ -14,4 +14,7 @@ internal sealed record BossInfo
 
     /// <summary>Gets the purse of gold it leaves, shared out to the purse of the settlement.</summary>
     public required int Purse { get; init; }
+
+    /// <summary>Gets the kind that joins the fight when it falls to half its health, or null when it has no second phase.</summary>
+    public string? Phase { get; init; }
 }

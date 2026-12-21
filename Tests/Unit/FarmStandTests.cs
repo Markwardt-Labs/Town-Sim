@@ -181,7 +181,7 @@ internal sealed class FarmStandTests(Node testScene) : TestClass(testScene)
             .ToDictionary(wares => wares.Key, wares => wares.Min(ware => ware.Price / ware.Count));
         List<string> gains = [];
 
-        foreach (MachineRecipe recipe in game.Services.Catalog.Machines.Where(recipe => recipe.Machine != "crab_pot" && recipe.Input is { } input && cheapest.ContainsKey(input)))
+        foreach (MachineRecipe recipe in game.Services.Catalog.Machines.Where(recipe => !game.Services.Catalog.Pots.Contains(recipe.Machine) && recipe.Input is { } input && cheapest.ContainsKey(input)))
         {
             Weigh(gains, recipe.Output, 1, cheapest[recipe.Input!] * recipe.InputCount);
         }

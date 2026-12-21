@@ -48,6 +48,18 @@ internal interface ICatalog
     /// <summary>Gets every enemy by identifier.</summary>
     IReadOnlyDictionary<string, EnemyInfo> Enemies { get; }
 
+    /// <summary>Gets what perks, great works, shared projects ("crew:" and the project) and buildings give, by their identifier.</summary>
+    IReadOnlyDictionary<string, IReadOnlyList<BonusInfo>> Bonuses { get; }
+
+    /// <summary>Gets the sets of gear that give something more when worn together.</summary>
+    IReadOnlyList<GearSet> GearSets { get; }
+
+    /// <summary>Gets how far each kind of sprinkler reaches, in tiles.</summary>
+    IReadOnlyDictionary<string, int> Sprinklers { get; }
+
+    /// <summary>Gets the pots and nets that are set at the water's edge or in the water, and fill with catches.</summary>
+    IReadOnlySet<string> Pots { get; }
+
     /// <summary>Gets the shared building projects.</summary>
     IReadOnlyList<ProjectInfo> Projects { get; }
 
@@ -70,6 +82,9 @@ internal interface ICatalog
 
     /// <summary>Gets the obstacles.</summary>
     IReadOnlyList<ObstacleInfo> Obstacles { get; }
+
+    /// <summary>Gets the optional challenge areas, each shut until a way in is found.</summary>
+    IReadOnlyList<ChallengeInfo> Challenges { get; }
 
     /// <summary>Gets the great works that can be built from what the Aurel left, in the order they can first be had.</summary>
     IReadOnlyList<WorkInfo> Works { get; }
@@ -243,6 +258,9 @@ internal interface ICatalog
     /// <summary>Gets the travellers who stop for supper.</summary>
     IReadOnlyList<SupperGuestInfo> SupperGuests { get; }
 
+    /// <summary>Gets what the villagers say in their own voices and the stories they tell among themselves: the lines that fit a moment, the stories of several villagers, the notices, the festival acts, the letters and the review of the year.</summary>
+    StoryCatalog Tales { get; }
+
     /// <summary>Gets the food nobody orders at supper, being physic rather than a dish.</summary>
     IReadOnlySet<string> NotSupper { get; }
 
@@ -335,6 +353,15 @@ internal interface ICatalog
 
     /// <summary>Gets the hidden places of the wild.</summary>
     IReadOnlyList<SecretInfo> Secrets { get; }
+
+    /// <summary>Gets the wayfarers, strays, shrines and troubles of the open country.</summary>
+    IReadOnlyList<EncounterInfo> Encounters { get; }
+
+    /// <summary>Gets the events that run over two or three mornings.</summary>
+    IReadOnlyList<EpisodeInfo> Episodes { get; }
+
+    /// <summary>Gets the puzzles of the dungeons and the wild country.</summary>
+    IReadOnlyList<PuzzleInfo> Puzzles { get; }
 
     /// <summary>Gets the travelling visitors who bring a cart on market-less days.</summary>
     IReadOnlyList<VisitorInfo> Visitors { get; }
@@ -540,7 +567,7 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "dusk_sunflower", Name = "Dusk Sunflower", Days = 8, Seasons = summer, SeedPrice = 0, Price = 380, Parents = ["sunflower", "lavender"] },
             new() { Id = "star_poppy", Name = "Starburst Poppy", Days = 6, Seasons = summer, SeedPrice = 0, Price = 260, Parents = ["poppy", "aster"] },
             new() { Id = "moon_aster", Name = "Moonlit Aster", Days = 6, Seasons = fall, SeedPrice = 0, Price = 300, Parents = ["aster", "pansy"] },
-        }.Concat(FarmCrops()).Concat(HarvestCrops()).ToDictionary(crop => crop.Id);
+        }.Concat(FarmCrops()).Concat(HarvestCrops()).Concat(GoodsCrops()).ToDictionary(crop => crop.Id);
 
         List<ItemInfo> items = [];
         void Add(string id, string name, ItemKind kind, int price = 0, int fill = 0, int health = 0, BuffKind buff = BuffKind.None, bool supply = false, bool award = false)
@@ -559,7 +586,7 @@ internal sealed partial class Catalog : ICatalog
 
         foreach (CropInfo crop in Crops.Values)
         {
-            if (!crop.IsHybrid)
+            if (crop.HasSeed)
             {
                 Add(crop.Id + "_seeds", crop.Name + " Seeds", ItemKind.Seed, crop.SeedPrice / 2);
             }
@@ -1083,13 +1110,13 @@ internal sealed partial class Catalog : ICatalog
             new() { Id = "cave_weta", Seasons = all, Maps = ["seacave"], Weight = 10, Crawls = true },
             new() { Id = "gear_dragonfly", Seasons = all, Maps = ["skyholm"], Phases = daytime, Weight = 6 },
         ];
-        Critters = [.. Critters, .. WildlifeCritters()];
+        Critters = [.. Critters, .. WildlifeCritters(), .. WorldCritters()];
         int firefly = Critters.ToList().FindIndex(critter => critter.Id == "firefly");
         Critters = [.. Critters.Take(firefly), .. HourCritters(), .. Critters.Skip(firefly)];
-        Birds = [.. Birds, .. WildlifeBirds(), .. HourBirds()];
+        Birds = [.. Birds, .. WildlifeBirds(), .. HourBirds(), .. WorldBirds()];
         Tidelings = [.. Tidelings, .. WildlifeTidelings()];
 
-        foreach ((string id, string name, int price) in WildlifeInsects().Concat(HourInsects()))
+        foreach ((string id, string name, int price) in WildlifeInsects().Concat(HourInsects()).Concat(WorldInsects()))
         {
             Add(id, name, ItemKind.Bug, price);
         }
@@ -1237,6 +1264,7 @@ internal sealed partial class Catalog : ICatalog
         ];
 
         Fish = [.. Fish.Take(Fish.Count - 1), .. FlavorFish(), .. WaterFish(), Fish[^1]];
+        GoodsContent(items, machines);
 
         Add("wreck_grouper", "Wreck Grouper", ItemKind.Fish, 150, 60, 8);
         Add("mudskipper", "Mudskipper", ItemKind.Fish, 90, 48, 6);
@@ -1614,7 +1642,7 @@ internal sealed partial class Catalog : ICatalog
             machines.Add(new MachineRecipe { Machine = "fish_smoker", Input = fish.Id, Output = "smoked_" + fish.Id, Days = 1 });
         }
 
-        foreach (CropInfo crop in Crops.Values.Where(crop => !crop.IsHybrid))
+        foreach (CropInfo crop in Crops.Values.Where(crop => crop.HasSeed))
         {
             machines.Add(new MachineRecipe { Machine = "seed_maker", Input = crop.Id, Output = crop.Id + "_seeds", Count = crop.SeedPrice > crop.Price ? 1 : 2, Days = 1 });
         }
@@ -2531,6 +2559,8 @@ internal sealed partial class Catalog : ICatalog
         items.AddRange(SeasonDayItems());
         items.AddRange(GleaningItems());
         items.AddRange(SecretItems());
+        items.AddRange(DungeonItems());
+        items.AddRange(ObstacleItems());
 
         foreach (DyeInfo dye in Dyes)
         {
@@ -2616,7 +2646,8 @@ internal sealed partial class Catalog : ICatalog
         Curios = [.. Curios, .. MoreCurios().Select(curio => curio.Id)];
         Hiders = [.. Hiders, .. FlavorHiders()];
         Anglers = [.. Anglers, .. FlavorAnglers()];
-        SupperGuests = [.. SupperGuests, .. FlavorSupperGuests()];
+        SupperGuests = Costumed([.. SupperGuests, .. FlavorSupperGuests(), .. TravellerGuests()]);
+        Visitors = Told(Costumed([.. Visitors, .. Wayfarers()]));
         Arrangements = [.. Arrangements, .. FlavorArrangements()];
         Daydreams = [.. Daydreams, .. FlavorDaydreams()];
         Achievements =
@@ -2629,7 +2660,7 @@ internal sealed partial class Catalog : ICatalog
             Goal("brewed", "Bubbling Over", "Bottle 20 brews that work between you", "brewed", 20, 800),
             Goal("brews", "Great Work", "Discover every brew", "brews_found", Brews.Count, 3000),
             Goal("harvest", "Green Thumb", "Harvest 50 crops", "harvest", 50, 300),
-            Goal("hybrids", "Flower Breeder", "Raise every cross-bred flower", "hybrids", Crops.Values.Count(crop => crop.IsHybrid), 3000),
+            Goal("hybrids", "Crop Breeder", "Raise every cross-bred crop", "hybrids", Crops.Values.Count(crop => crop.IsHybrid), 3000),
             Goal("harvest_big", "Breadbasket", "Harvest 500 crops", "harvest", 500, 2000),
             Goal("fish", "Angler", "Catch 25 fish", "fish", 25, 300),
             Goal("fish_big", "Old Salt", "Catch 150 fish", "fish", 150, 1500),
@@ -2771,7 +2802,7 @@ internal sealed partial class Catalog : ICatalog
         Perks = [.. Perks, .. HourPerks()];
         Enemies = Enemies.Concat(WildBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
         Populations = [.. Populations, .. WildBeastPopulations()];
-        Happenings = [.. Happenings, .. WildBeastHappenings(), .. MoreHappenings(), .. HungerHappenings(), .. HourHappenings(), .. RoadsideHappenings()];
+        Happenings = [.. Happenings, .. WildBeastHappenings(), .. MoreHappenings(), .. HungerHappenings(), .. HourHappenings(), .. RoadsideHappenings(), .. WorldHappenings()];
         Rumors = [.. Rumors, .. MoreRumors(), .. HungerRumors(), .. HourRumors(), .. HarvestRumors()];
         Delves = [.. Delves, .. WildBeastDelves()];
         Hunts = [.. Hunts, .. WildBeastHunts()];
@@ -2781,19 +2812,28 @@ internal sealed partial class Catalog : ICatalog
         MineTiers = MineRosters();
         Missions = [.. Missions.Take(Missions.Count - 1), .. CalendarMissions(), .. HungerMissions(), .. HourMissions(), Missions[^1]];
         AskVariants = AskAlternates().Concat(AnselAskVariants()).Concat(LindenAskVariants()).Concat(DaceAskVariants()).Concat(RueAskVariants()).ToDictionary();
-        stories = AllStories();
-        Plays = [.. AllPlays(), .. ArcPlays(), .. FolkPlays()];
+        stories = ExtendStories(AllStories());
+        Plays = [.. AllPlays(), .. ArcPlays(), .. FolkPlays(), .. StoryPlays()];
         Folk = BuildFolk();
+        Tales = BuildStory();
         plays = Plays.ToDictionary(play => play.Id);
         Arcs = BuildArcs();
         Chronicle = BuildChronicle();
         Roles = BuildRoles();
         CrewProjects = BuildCrewProjects();
         Inscriptions = BuildInscriptions();
-        FloorEvents = BuildFloorEvents();
+        FloorEvents = [.. BuildFloorEvents(), .. WorldFloorEvents()];
+        Puzzles = BuildPuzzles();
+        Obstacles = [.. Obstacles.Select(obstacle => obstacle with { Ways = ObstacleWays(obstacle.Id) })];
+        Inscriptions = [.. Inscriptions, .. PuzzleClues()];
         MiniBosses = BuildMiniBosses();
         Gear = BuildGear();
         Enemies = Enemies.Concat(EliteBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
+        Enemies = Enemies.Concat(DungeonBeasts().Select(beast => KeyValuePair.Create(beast.Id, beast))).ToDictionary();
+        MiniBosses = [.. MiniBosses, .. DungeonMasters()];
+        MineTiers = [.. MineTiers, .. DungeonRosters()];
+        Depths = DungeonDepths();
+        Delves = [.. Delves, .. DungeonDelves()];
         Recipes = [.. Recipes, .. GearRecipes(), .. DelveRecipes()];
         Chats = [.. Chats, .. ArcChats()];
         Recipes = [.. Recipes, .. HarvestRecipes(), .. WaterRecipes(), .. GleaningRecipes(), .. SeasonDayRecipes()];
@@ -2801,13 +2841,19 @@ internal sealed partial class Catalog : ICatalog
         Perks = [.. Perks, .. HarvestPerks()];
         Missions = [.. Missions.Take(Missions.Count - 1), .. HarvestMissions(), Missions[^1]];
         Gleanings = BuildGleanings();
-        Gatherings = [.. Gatherings, .. SeasonGatherings()];
-        Activities = [.. Activities, .. SeasonPrep()];
+        Gatherings = [.. Gatherings, .. SeasonGatherings(), .. WorldGatherings()];
+        Activities = [.. Activities, .. SeasonPrep(), .. WorldPrep(), .. VillagerHobbies()];
+        Secrets = [.. Secrets, .. WorldSecrets()];
         Chronicle = [.. Chronicle, .. SecretPages(), .. WaterLegends()];
+        Encounters = BuildEncounters();
+        Episodes = BuildEpisodes();
+        Challenges = BuildChallenges();
+        Chronicle = [.. Chronicle, .. EncounterPages(), .. EpisodePages(), .. PuzzlePages(), .. ChallengePages()];
         Caravan = [.. Caravan, .. HarvestCaravan()];
         Villagers = [.. Villagers.Select(villager => villager.Id == "marigold" ? villager with { Stock = [.. villager.Stock, .. HarvestSeeds()] } : villager)];
         Achievements = [.. Achievements, .. StoryGoals(), .. DeepGoals(), .. AlmanacGoals()];
-        Recipes = [.. Levelled(Recipes)];
+        GoodsLate();
+        Recipes = [.. Levelled([.. Recipes, .. GoodsRecipes()])];
     }
 
     /// <inheritdoc />
@@ -3070,7 +3116,7 @@ internal sealed partial class Catalog : ICatalog
     ];
 
     /// <inheritdoc />
-    public IReadOnlyList<EnchantInfo> Enchants { get; } =
+    public IReadOnlyList<EnchantInfo> Enchants { get; private set; } =
     [
         new() { Id = "furrow", Name = "Rich Furrow", Tool = "hoe", Gem = "emerald", Count = 1, Gold = 600, Description = "Tilled soil sometimes comes up already fertilized." },
         new() { Id = "light_hoe", Name = "Light Hoe", Tool = "hoe", Gem = "topaz", Count = 2, Gold = 400, Description = "Hoeing costs no fullness." },
@@ -3320,13 +3366,13 @@ internal sealed partial class Catalog : ICatalog
     public IReadOnlyDictionary<string, CropInfo> Crops { get; }
 
     /// <inheritdoc />
-    public IReadOnlyList<RecipeInfo> Recipes { get; }
+    public IReadOnlyList<RecipeInfo> Recipes { get; private set; }
 
     /// <inheritdoc />
-    public IReadOnlyList<VillagerInfo> Villagers { get; }
+    public IReadOnlyList<VillagerInfo> Villagers { get; private set; }
 
     /// <inheritdoc />
-    public IReadOnlyList<FishInfo> Fish { get; }
+    public IReadOnlyList<FishInfo> Fish { get; private set; }
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, EnemyInfo> Enemies { get; }
@@ -3344,7 +3390,7 @@ internal sealed partial class Catalog : ICatalog
     public IReadOnlyList<UpgradeInfo> Upgrades { get; }
 
     /// <inheritdoc />
-    public IReadOnlyList<TaskInfo> Tasks { get; }
+    public IReadOnlyList<TaskInfo> Tasks { get; private set; }
 
 
     /// <inheritdoc />
@@ -3389,25 +3435,25 @@ internal sealed partial class Catalog : ICatalog
     public IReadOnlyList<MineTier> MineTiers { get; }
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<string, AnimalInfo> Animals { get; }
+    public IReadOnlyDictionary<string, AnimalInfo> Animals { get; private set; }
 
     /// <inheritdoc />
     public IReadOnlyList<MachineRecipe> Machines { get; }
 
     /// <inheritdoc />
-    public IReadOnlyDictionary<string, FruitInfo> Fruits { get; }
+    public IReadOnlyDictionary<string, FruitInfo> Fruits { get; private set; }
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, string> Roasts { get; }
 
     /// <inheritdoc />
-    public IReadOnlyList<string> Collectibles { get; }
+    public IReadOnlyList<string> Collectibles { get; private set; }
 
     /// <inheritdoc />
     public IReadOnlyList<string> Curios { get; } = ["aurel_coin", "glass_eye", "tuning_fork", "windup_dancer", "star_plate"];
 
     /// <inheritdoc />
-    public IReadOnlyList<AchievementInfo> Achievements { get; }
+    public IReadOnlyList<AchievementInfo> Achievements { get; private set; }
 
     /// <inheritdoc />
     public IReadOnlyList<CritterInfo> Critters { get; }
@@ -3492,7 +3538,7 @@ internal sealed partial class Catalog : ICatalog
     public IReadOnlyList<OfferingInfo> Offerings { get; }
 
     /// <inheritdoc />
-    public IReadOnlyList<PerkInfo> Perks { get; }
+    public IReadOnlyList<PerkInfo> Perks { get; private set; }
 
     /// <inheritdoc />
     public IReadOnlyList<ErrandInfo> Errands { get; }
@@ -4660,7 +4706,7 @@ internal static class CatalogExtensions
         /// <param name="recipe">The recipe.</param>
         /// <returns>The item of the station, which for a campfire stands for a fireplace as well.</returns>
         public string StationOf(RecipeInfo recipe)
-            => recipe.Output.EndsWith("_bar", StringComparison.Ordinal) || recipe.Output is "brick" or "steel_plate" or "frost_plate" or "mythril_plate" ? "furnace" : catalog.Items[recipe.Output].Kind == ItemKind.Food ? "campfire" : "workbench";
+            => recipe.Station is { } named ? named : recipe.Output.EndsWith("_bar", StringComparison.Ordinal) || recipe.Output is "brick" or "steel_plate" or "frost_plate" or "mythril_plate" ? "furnace" : catalog.Items[recipe.Output].Kind == ItemKind.Food ? "campfire" : "workbench";
 
         /// <summary>Describes an item for someone looking it over: its name, then what it is good for and what it is worth.</summary>
         /// <param name="item">The item.</param>

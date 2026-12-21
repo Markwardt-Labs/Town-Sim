@@ -639,7 +639,7 @@ internal sealed class TimeContentTests(Node testScene) : TestClass(testScene)
         => game.Services.Scripted.Talk(game.Context, new TalkRequest { Villager = villager, Player = game.Player.Id, Said = "", Ticket = 1 }).Line;
 
     private string Words(int number)
-        => number switch { 17 => "seventeen", 18 => "eighteen", 19 => "nineteen", 20 => "twenty", 21 => "twenty-one", 22 => "twenty-two", 23 => "twenty-three", _ => number.ToString() };
+        => number switch { 17 => "seventeen", 18 => "eighteen", 19 => "nineteen", 20 => "twenty", 21 => "twenty-one", 22 => "twenty-two", 23 => "twenty-three", 24 => "twenty-four", 25 => "twenty-five", 26 => "twenty-six", 27 => "twenty-seven", 28 => "twenty-eight", 29 => "twenty-nine", _ => number.ToString() };
 
     private string[] HourActivityIds()
         => ["wake_pond_walk", "wake_bake", "wake_milk", "wake_first_cast", "wake_hill", "wake_lamps_out", "market_open", "dew_herbs", "noon_nap", "afternoon_tea", "golden_sketch", "golden_walk", "supper_sunset_pond", "supper_hill", "supper_stall", "lantern_tend", "night_stroll", "late_write", "late_banking", "late_beam", "late_nightcap", "rain_window", "snow_window", "festival_prep", "storm_watch", "mushroom_hunt", "skate_pond", "snow_sculpt", "harvest_help", "berry_picking", "song_night", "ruins_sketch", "lantern_walk", "rain_porch", "bonfire_night"];
