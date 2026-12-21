@@ -74,6 +74,43 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.Window.HasPoint(new Vector2I(10, 10)).ShouldBeTrue();
     }
 
+    /// <summary>Once the view is drawn nothing is drawn again as the water shimmers, though the picture shown swaps.</summary>
+    [Test]
+    public void TheShimmerOfWaterDrawsNothing()
+    {
+        game.Farm.SetGround(new Cell(field.X + 1, field.Y), Ground.Water);
+        layer.Show(game.Farm, Season.Spring, (0, 0)).ShouldBeTrue();
+        layer.Follow(new Rect2((field.X - 10) * 16, (field.Y - 8) * 16, 480, 270));
+        Settle();
+
+        int drawn = layer.Builds;
+        int showing = layer.Showing;
+        drawn.ShouldBeGreaterThan(0);
+
+        for (int step = 0; step < 10; step++)
+        {
+            layer._Process(0.05);
+        }
+
+        layer.Builds.ShouldBe(drawn);
+        layer.Showing.ShouldNotBe(showing);
+    }
+
+    /// <summary>A change on the ground draws again only the chunks near it, not the whole window.</summary>
+    [Test]
+    public void AChangeDrawsOnlyTheChunksNearIt()
+    {
+        layer.Follow(new Rect2((field.X - 10) * 16, (field.Y - 8) * 16, 480, 270));
+        Settle();
+
+        int drawn = layer.Builds;
+        game.Farm.Soil[game.Farm.Index(field)] = new SoilState();
+        layer.Show(game.Farm, Season.Spring, (0, 0)).ShouldBeTrue();
+        Settle();
+
+        (layer.Builds - drawn).ShouldBeInRange(1, 8);
+    }
+
     /// <summary>What hangs on a back wall is drawn clear of the rail above and the skirting below, pictures level with the windows.</summary>
     [Test]
     public void WallPiecesHangWithinTheWall()
@@ -1098,5 +1135,13 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         }
 
         return map;
+    }
+
+    private void Settle()
+    {
+        for (int step = 0; step < 400; step++)
+        {
+            layer._Process(0.001);
+        }
     }
 }

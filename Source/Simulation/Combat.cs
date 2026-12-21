@@ -87,6 +87,8 @@ internal interface ICombat
 /// <inheritdoc />
 internal sealed class Combat(ILibrary library, IMovement movement, ISkills skills, IEnemyMoves moves, IWards wards) : ICombat
 {
+    private readonly List<(EnemyState Enemy, float X, float Y)> outside = [];
+
     /// <inheritdoc />
     public void Spawn(ISimContext context, string kind, MapState map, Cell cell)
     {
@@ -365,7 +367,19 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
         List<(string Kind, MapState Map, Cell Cell)> called = [];
 
         // Nothing walks or flies into the settlement from outside it, so each beast outside is put back where it stood if it ended up in.
-        List<(EnemyState Enemy, float X, float Y)> outside = [.. context.State.Enemies.Where(enemy => context.State.AreaOf(enemy) != "settlement").Select(enemy => (enemy, enemy.X, enemy.Y))];
+        outside.Clear();
+
+        foreach (EnemyState beast in context.State.Enemies)
+        {
+            if (context.State.AreaOf(beast) != "settlement")
+            {
+                outside.Add((beast, beast.X, beast.Y));
+            }
+        }
+
+        MapState current = null!;
+        Action<PlayerState, int, string> strike = (player, damage, element) => Hurt(context, player, damage, Learned(context), element);
+        Action<string, Cell> summon = (kind, cell) => called.Add((kind, current, cell));
 
         foreach (EnemyState enemy in context.State.Enemies)
         {
@@ -412,12 +426,22 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
                 continue;
             }
 
-            PlayerState? target = players
-                .Where(player => player.Map == enemy.Map && player.Activity != PlayerActivity.Downed && player.Activity != PlayerActivity.Sleeping && (context.State.AreaOf(enemy) == "settlement" || context.State.AreaOf(player) != "settlement"))
-                .OrderBy(player => Distance(enemy, player))
-                .FirstOrDefault();
+            PlayerState? target = null;
+            float nearest = float.MaxValue;
+            bool home = context.State.AreaOf(enemy) == "settlement";
 
-            if (moves.Busy(context, map, enemy, target, seconds, (player, damage, element) => Hurt(context, player, damage, Learned(context), element), (kind, cell) => called.Add((kind, map, cell))))
+            foreach (PlayerState player in players)
+            {
+                if (player.Map == enemy.Map && player.Activity != PlayerActivity.Downed && player.Activity != PlayerActivity.Sleeping && (home || context.State.AreaOf(player) != "settlement") && Distance(enemy, player) is float away && away < nearest)
+                {
+                    target = player;
+                    nearest = away;
+                }
+            }
+
+            current = map;
+
+            if (moves.Busy(context, map, enemy, target, seconds, strike, summon))
             {
                 continue;
             }
@@ -450,8 +474,13 @@ internal sealed class Combat(ILibrary library, IMovement movement, ISkills skill
             Step(map, enemy, enemy.DriftX * seconds, enemy.DriftY * seconds);
         }
 
-        foreach ((EnemyState enemy, float x, float y) in outside.Where(held => context.State.AreaOf(held.Enemy) == "settlement"))
+        foreach ((EnemyState enemy, float x, float y) in outside)
         {
+            if (context.State.AreaOf(enemy) != "settlement")
+            {
+                continue;
+            }
+
             (enemy.X, enemy.Y) = (x, y);
             (enemy.DriftX, enemy.DriftY) = (-enemy.DriftX, -enemy.DriftY);
             enemy.PushX = 0;

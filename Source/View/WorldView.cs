@@ -33,8 +33,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly Dictionary<string, int> wading = [];
     private readonly Dictionary<string, Sprite2D> buildings = [];
 
+    // The placed things and supply crates of the map, listed once for each time it is drawn anew, since several things look through them every frame and the rest of what is on a map is far more.
+    private readonly List<(int Index, MapObject Found)> kept = [];
+    private byte[] crownMemo = [];
+    private Rect2I objectWindow;
+    private Wind shownWind;
+
     // The things tall enough to hide a farmer.
-    private readonly List<(Sprite2D Node, Vector2 Size)> crowns = [];
+    private readonly List<(Sprite2D Node, Vector2 Size, Vector2 At, bool Dimmed)> crowns = [];
 
     // These are filled again every frame, and kept so that a frame makes no garbage of them.
     private readonly HashSet<string> present = [];
@@ -689,8 +695,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         (int Day, DayPhase Phase) turn = (state.World.Day, state.Phase);
 
+        bool rebuilt = false;
+
         if (revision != shownRevision || state.World.Season != shownSeason || decor != shownDecor || turn != shownTurn)
         {
+            rebuilt = true;
             shownRevision = revision;
             shownSeason = state.World.Season;
             shownDecor = decor;
@@ -700,6 +709,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             moon = state.World.Moon;
             today = state.World.Day;
             Rebuild(map, state.World.Season, state.World.Wind);
+            kept.Clear();
+            kept.AddRange(map.Objects.Where(pair => pair.Value.Kind is ObjectKind.Placed or ObjectKind.Supplies || pair.Value.Making is not null).Select(pair => (pair.Key, pair.Value)));
         }
 
         ground.Tick(state.TrapSeconds);
@@ -715,7 +726,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         DrawAnimals(state, self);
         PartNames();
         DrawBalls(state);
-        DrawEnemies(state);
+        DrawEnemies(state, Around(self).Grow(192));
         DrawDrops(state);
         DrawDecorations(state);
         DrawPlots(state);
@@ -746,15 +757,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         ambience.Step(sorted, state, map, waters, playerId, view, delta);
         sparkles.Step(water, state, map, watching, waters, view, delta);
 
-        if (scatterings.Step(sorted, state, map, watching) is { } kicked && view.HasPoint(kicked))
-        {
-            Sounded?.Invoke("rustle");
-        }
-
         if (puddles.Step(water, sorted, state, map, watching, view, delta) is { } splashed && view.HasPoint(splashed))
         {
             Sounded?.Invoke("splash");
         }
+
 
         shadows.Step(view, shadows.Light(state.Phase, map.Falling(state.World.Weather, watching), map), shadows.Slanting(state.Phase, map), delta);
 
@@ -772,9 +779,17 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
         }
 
-        Rustle(state, map, playerId);
+        Rustle(state, map, playerId, Around(self).Grow(64));
         Mist(map, delta);
         Frame(state, map, self, delta);
+        Fit(map, shownSeason);
+        Rect2 framed = ViewArea();
+
+        if (scatterings.Step(sorted, state, map, watching, framed, rebuilt) is { } kicked && framed.HasPoint(kicked))
+        {
+            Sounded?.Invoke("rustle");
+        }
+
         Shade(state, map, delta);
         ground.Follow(new Rect2(camera.Position - (seen / 2), seen));
         Hinter(map, new Rect2(camera.Position - (seen / 2), seen));
@@ -810,7 +825,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         hinterlandStale = false;
         hinterlandRevision = backdrop.Revision;
         hinterlandWindow = needed.Grow(6);
-        Dictionary<Cell, bool> crowned = [];
+        Uncrown(map);
         Dictionary<int, (string Sprite, Vector2 Feet)> wanted = [];
 
         for (int y = hinterlandWindow.Position.Y; y < hinterlandWindow.End.Y; y++)
@@ -819,7 +834,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             {
                 Cell cell = new(x, y);
 
-                if (!map.Contains(cell) || backdrop.ThingAt(cell) is not { } thing || (map.Tall(thing) && !Crowned(map, cell, crowned)))
+                if (!map.Contains(cell) || backdrop.ThingAt(cell) is not { } thing || (map.Tall(thing) && !Crowned(map, cell)))
                 {
                     continue;
                 }
@@ -870,20 +885,40 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         Vector2 feet = new(self.X * 16, self.Y * 16);
 
         // Crowns stacked over the farmer each take some of the view, so where there are several each turns a little fainter.
-        float faded = crowns.Count(crown => Hides(crown.Node, crown.Size, feet)) > 1 ? 0.45f : 0.65f;
+        int covering = 0;
 
-        foreach ((Sprite2D node, Vector2 size) in crowns)
+        foreach ((Sprite2D _, Vector2 size, Vector2 at, bool _) in crowns)
         {
-            Fade(node, Hides(node, size, feet) ? faded : 1, delta);
+            covering += Hides(at, size, feet) ? 1 : 0;
+        }
+
+        float faded = covering > 1 ? 0.45f : 0.65f;
+
+        for (int index = 0; index < crowns.Count; index++)
+        {
+            (Sprite2D node, Vector2 size, Vector2 at, bool dimmed) = crowns[index];
+            bool hides = Hides(at, size, feet);
+
+            if (!hides && !dimmed)
+            {
+                continue;
+            }
+
+            bool now = Fade(node, hides ? faded : 1, delta) < 1;
+
+            if (now != dimmed)
+            {
+                crowns[index] = (node, size, at, now);
+            }
         }
     }
 
     // Whether feet stand above the foot of a thing and near enough to its middle for its picture to cover the body over them.
-    private bool Hides(Sprite2D node, Vector2 size, Vector2 feet)
+    private bool Hides(Vector2 at, Vector2 size, Vector2 feet)
     {
-        float bottom = node.Position.Y + 3;
+        float bottom = at.Y + 3;
 
-        return feet.Y < bottom - 2 && feet.Y > bottom - size.Y + 8 && MathF.Abs(feet.X - node.Position.X) < size.X / 2;
+        return feet.Y < bottom - 2 && feet.Y > bottom - size.Y + 8 && MathF.Abs(feet.X - at.X) < size.X / 2;
     }
 
     // Which pictures are tall enough to hide a farmer.
@@ -897,7 +932,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
             if (size.Y >= 48)
             {
-                crowns.Add((node, size));
+                crowns.Add((node, size, node.Position, node.Modulate.A < 1));
             }
         }
     }
@@ -927,14 +962,17 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
     }
 
-    private void Fade(Sprite2D node, float wanted, float delta)
+    private float Fade(Sprite2D node, float wanted, float delta)
     {
-        float now = Mathf.MoveToward(node.Modulate.A, wanted, delta * 5);
+        Color color = node.Modulate;
+        float now = Mathf.MoveToward(color.A, wanted, delta * 5);
 
-        if (now != node.Modulate.A)
+        if (now != color.A)
         {
-            node.Modulate = node.Modulate with { A = now };
+            node.Modulate = color with { A = now };
         }
+
+        return now;
     }
 
     // The hot pools of the hollow breathe steam all day.
@@ -977,6 +1015,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         objects.Clear();
+        objectWindow = default;
+        kept.Clear();
         hinterland.Clear();
         hinterlandWindow = default;
         hinterlandStale = true;
@@ -1129,62 +1169,83 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         sorted.AddChild(new Rubble(art.Sheet, cuts, sparks) { Position = feet + new Vector2(0, 2) });
     }
 
-    private void Rebuild(MapState map, Season season, Wind wind)
+    // The tiles whose standing things are wanted drawn: those in view and as far round it as a crown or a tall picture reaches, or the whole of a small map.
+    private Rect2I Wanted(MapState map)
     {
-        // Where no snow lies in winter, and under a roof, what is in leaf stays green.
-        foliage = map.Snowbound(season, watching) ? Season.Winter : season == Season.Winter || map.IsIndoors || map.Id == "skyholm" ? Season.Summer : season;
-        // It is always spring above the clouds.
-        if (ground.Show(map, map.Id == "skyholm" ? Season.Spring : season, (shownDecor.Floor, shownDecor.Wall)))
+        if (map.Width * map.Height <= 4096)
         {
-            lava.Show(map);
+            return new Rect2I(0, 0, map.Width, map.Height);
         }
 
-        Unfurnish();
+        Rect2 view = ViewArea();
+        return new Rect2I((int)MathF.Floor(view.Position.X / 16) - 6, (int)MathF.Floor(view.Position.Y / 16) - 4, (int)MathF.Ceiling(view.Size.X / 16) + 13, (int)MathF.Ceiling(view.Size.Y / 16) + 19).Intersection(new Rect2I(0, 0, map.Width, map.Height));
+    }
 
-        foreach (Furnishing piece in map.Furnishings())
+    // What stands on the tiles of an area of the map.
+    private IEnumerable<(int Index, MapObject Found)> Candidates(MapState map, Rect2I window)
+    {
+        if (window.Size.X >= map.Width && window.Size.Y >= map.Height)
         {
-            if (piece.Sprite == "decor_window")
+            foreach ((int index, MapObject found) in map.Objects)
             {
-                Sprite2D view = new() { Centered = false, Position = new Vector2(piece.Cell.X * 16, (piece.Cell.Y * 16) + ground.Hung(piece.Sprite)), Visible = false };
-                ground.AddChild(view);
-                roomNodes.Add(view);
-                views.Add((view, piece.Cell.X));
+                yield return (index, found);
+            }
 
-                Rect2 region = art.Region("decor_beam");
-                float fits = Math.Min(region.Size.X, ((map.Width - 1) * 16) - ((piece.Cell.X * 16) - 2));
+            yield break;
+        }
 
-                if (fits <= 0)
+        for (int y = window.Position.Y; y < window.End.Y; y++)
+        {
+            for (int x = window.Position.X; x < window.End.X; x++)
+            {
+                if (map.Objects.TryGetValue((y * map.Width) + x, out MapObject? found))
                 {
-                    continue;
+                    yield return ((y * map.Width) + x, found);
                 }
-
-                Sprite2D beam = new() { Texture = new AtlasTexture { Atlas = art.Sheet, Region = new Rect2(region.Position, fits, region.Size.Y), FilterClip = true }, Centered = false, Position = new Vector2((piece.Cell.X * 16) - 2, 32), Material = radiant, Visible = false };
-                ground.AddChild(beam);
-                roomNodes.Add(beam);
-                beams.Add(beam);
-            }
-            else if (piece.Sprite == "decor_sconce")
-            {
-                PointLight2D lamp = new() { Texture = glow, TextureScale = 0.8f, Position = new Vector2((piece.Cell.X * 16) + 8, (piece.Cell.Y * 16) + 5), Energy = 0 };
-                ground.AddChild(lamp);
-                roomNodes.Add(lamp);
-                lamps.Add(lamp);
-                // The flame burns over the one painted on the wall.
-                Sprite2D flame = new() { Texture = art.Get(piece.Sprite), Centered = false, Position = new Vector2(piece.Cell.X * 16, piece.Cell.Y * 16) };
-                ground.AddChild(flame);
-                roomNodes.Add(flame);
-                stirring.Add((flame, [art.Get(piece.Sprite), art.Get(piece.Sprite + "_1"), art.Get(piece.Sprite), art.Get(piece.Sprite + "_2")], 7));
             }
         }
+    }
 
+    // The shadow along the front of a building.
+    private void Overshadow(BuildingState building)
+    {
+        Vector2 foot = new((building.X + (building.Width / 2f)) * 16, (building.Y + building.Height) * 16);
+        // The lighthouse is a tower far narrower and taller than the ground it takes up, so its shadow keeps to its foot.
+        bool tower = building.Id == "lighthouse";
+        shadows.Building(foot, new Vector2(tower ? 48 : building.Width * 16, tower ? 32 : building.Height * 16), tower ? 48 : art.Region(building.Sprite).Size.X);
+    }
+
+    // Lays what stands about a view again once it has come near the edge of what is laid.
+    private void Fit(MapState map, Season season)
+    {
+        if (objectWindow.Encloses(Wanted(map)))
+        {
+            return;
+        }
+
+        Lay(map, season);
+
+        foreach (BuildingState building in map.Buildings.Where(building => building.Sprite != "site"))
+        {
+            Overshadow(building);
+        }
+    }
+
+    // Puts the standing things of the map on it, and for a large map only those that are, or soon may be, in view, the rest being laid when the view comes near them.
+    private void Lay(MapState map, Season season)
+    {
+        Rect2I window = Wanted(map);
+        objectWindow = map.Width * map.Height > 4096 ? window.Grow(8).Intersection(new Rect2I(0, 0, map.Width, map.Height)) : window;
+        window = objectWindow;
         Dictionary<int, (string Sprite, Vector2 Feet)> wanted = [];
-        Dictionary<Cell, bool> crowns = [];
+        Uncrown(map);
+        Dictionary<string, (int Left, int Right, int Bottom)>? spans = null;
 
-        foreach ((int index, MapObject found) in map.Objects)
+        foreach ((int index, MapObject found) in Candidates(map, window))
         {
             Cell cell = map.CellAt(index);
 
-            if (found.Kind == ObjectKind.Scenery && map.Tall(found) && !Crowned(map, cell, crowns))
+            if (found.Kind == ObjectKind.Scenery && map.Tall(found) && !Crowned(map, cell))
             {
                 continue;
             }
@@ -1193,9 +1254,24 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             {
                 if (found.Health == 1)
                 {
-                    List<Cell> cells = [.. map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Obstacle && pair.Value.Item == found.Item).Select(pair => map.CellAt(pair.Key))];
+                    if (spans is null)
+                    {
+                        spans = [];
+
+                        foreach ((int at, MapObject other) in map.Objects)
+                        {
+                            if (other.Kind == ObjectKind.Obstacle)
+                            {
+                                Cell where = map.CellAt(at);
+                                (int Left, int Right, int Bottom) known = spans.GetValueOrDefault(other.Item, (int.MaxValue, int.MinValue, int.MinValue));
+                                spans[other.Item] = (Math.Min(known.Left, where.X), Math.Max(known.Right, where.X), Math.Max(known.Bottom, where.Y));
+                            }
+                        }
+                    }
+
                     string sprite = found.Item == "bridge" ? "bridge_broken" : "obstacle_" + found.Item;
-                    wanted[index] = (sprite, new Vector2((cells.Min(c => c.X) + cells.Max(c => c.X) + 1) * 8, (cells.Max(c => c.Y) + 1) * 16));
+                    (int left, int right, int bottom) = spans[found.Item];
+                    wanted[index] = (sprite, new Vector2((left + right + 1) * 8, (bottom + 1) * 16));
                 }
 
                 continue;
@@ -1243,7 +1319,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 name += found is { Kind: ObjectKind.Placed, Dye: { } dyed } ? "|dye:" + dyed : "";
                 name += found.Kind == ObjectKind.Forage && map.GroundAt(cell) == Ground.Water ? "|afloat" : "";
                 // The vane and the pinwheel turn with the day's wind, and hold still in a calm.
-                name += found is { Kind: ObjectKind.Placed, Item: "weathervane" or "whale_vane" or "pinwheel" or "windcatcher" } && wind != Wind.Calm ? wind == Wind.Gale ? "|gale" : "|breezy" : "";
+                name += found is { Kind: ObjectKind.Placed, Item: "weathervane" or "whale_vane" or "pinwheel" or "windcatcher" } && shownWind != Wind.Calm ? shownWind == Wind.Gale ? "|gale" : "|breezy" : "";
                 // A machine part way through its work is drawn at it, and stands still again once what it made is ready.
                 name += found is { Kind: ObjectKind.Placed, Making: not null, Age: > 0 } && workshops.Contains(found.Item) ? "|working" : "";
                 if (Overhangs(map, cell, found, name))
@@ -1254,7 +1330,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     continue;
                 }
 
-                float middle = (cell.X * 16) + 8 + (found.Kind == ObjectKind.Scenery && catalog.Islands.Any(island => found.Item == "ship_" + island.Hull) ? 8 : 0);
+                float middle = (cell.X * 16) + 8 + (found.Kind == ObjectKind.Scenery && found.Item.StartsWith("ship_", StringComparison.Ordinal) && catalog.Islands.Any(island => found.Item == "ship_" + island.Hull) ? 8 : 0);
 
                 // Kelp roots off the middle of its tile, so that its stands do not line up in rows.
                 if (name.StartsWith("kelp", StringComparison.Ordinal))
@@ -1289,7 +1365,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         // A crop taller than its tile stands on it as an object, under a negative key of its own; it sorts from the middle of its tile so that a farmer in the tile is drawn in front of it.
         foreach ((int index, SoilState soil) in map.Soil)
         {
-            if (soil.CropSprite(catalog) is { } crop && art.Region(crop).Size.Y > 16)
+            if (soil.CropSprite(catalog) is { } crop && art.Region(crop).Size.Y > 16 && window.HasPoint(new Vector2I(index % map.Width, index / map.Width)))
             {
                 Cell cell = map.CellAt(index);
                 wanted[~index] = (crop, new Vector2((cell.X * 16) + 8, (cell.Y + 1) * 16));
@@ -1442,9 +1518,65 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
             else
             {
-                shadows.Plant(name.Split('|')[0], feet);
+                int bar = name.IndexOf('|', StringComparison.Ordinal);
+                shadows.Plant(bar < 0 ? name : name[..bar], feet);
             }
         }
+
+        Survey();
+    }
+
+
+    private void Rebuild(MapState map, Season season, Wind wind)
+    {
+        shownWind = wind;
+        // Where no snow lies in winter, and under a roof, what is in leaf stays green.
+        foliage = map.Snowbound(season, watching) ? Season.Winter : season == Season.Winter || map.IsIndoors || map.Id == "skyholm" ? Season.Summer : season;
+        // It is always spring above the clouds.
+        if (ground.Show(map, map.Id == "skyholm" ? Season.Spring : season, (shownDecor.Floor, shownDecor.Wall)))
+        {
+            lava.Show(map);
+        }
+
+        Unfurnish();
+
+        foreach (Furnishing piece in map.Furnishings())
+        {
+            if (piece.Sprite == "decor_window")
+            {
+                Sprite2D view = new() { Centered = false, Position = new Vector2(piece.Cell.X * 16, (piece.Cell.Y * 16) + ground.Hung(piece.Sprite)), Visible = false };
+                ground.AddChild(view);
+                roomNodes.Add(view);
+                views.Add((view, piece.Cell.X));
+
+                Rect2 region = art.Region("decor_beam");
+                float fits = Math.Min(region.Size.X, ((map.Width - 1) * 16) - ((piece.Cell.X * 16) - 2));
+
+                if (fits <= 0)
+                {
+                    continue;
+                }
+
+                Sprite2D beam = new() { Texture = new AtlasTexture { Atlas = art.Sheet, Region = new Rect2(region.Position, fits, region.Size.Y), FilterClip = true }, Centered = false, Position = new Vector2((piece.Cell.X * 16) - 2, 32), Material = radiant, Visible = false };
+                ground.AddChild(beam);
+                roomNodes.Add(beam);
+                beams.Add(beam);
+            }
+            else if (piece.Sprite == "decor_sconce")
+            {
+                PointLight2D lamp = new() { Texture = glow, TextureScale = 0.8f, Position = new Vector2((piece.Cell.X * 16) + 8, (piece.Cell.Y * 16) + 5), Energy = 0 };
+                ground.AddChild(lamp);
+                roomNodes.Add(lamp);
+                lamps.Add(lamp);
+                // The flame burns over the one painted on the wall.
+                Sprite2D flame = new() { Texture = art.Get(piece.Sprite), Centered = false, Position = new Vector2(piece.Cell.X * 16, piece.Cell.Y * 16) };
+                ground.AddChild(flame);
+                roomNodes.Add(flame);
+                stirring.Add((flame, [art.Get(piece.Sprite), art.Get(piece.Sprite + "_1"), art.Get(piece.Sprite), art.Get(piece.Sprite + "_2")], 7));
+            }
+        }
+
+        Lay(map, season);
 
         // A building someone stands behind stays seen through while it is drawn anew.
         Dictionary<string, float> faded = buildings.ToDictionary(shown => shown.Key, shown => shown.Value.Modulate.A);
@@ -1477,9 +1609,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 stirring.Add((buildings[building.Id], [.. turning.Frames.Select(frame => art.Get(Capped(frame)))], turning.Pace));
             }
 
-            // The lighthouse is a tower far narrower and taller than the ground it takes up, so its shadow keeps to its foot.
-            bool tower = building.Id == "lighthouse";
-            shadows.Building(foot, new Vector2(tower ? 48 : building.Width * 16, tower ? 32 : building.Height * 16), tower ? 48 : art.Region(building.Sprite).Size.X);
+            Overshadow(building);
 
             if (Panes(building.Sprite) is { } panes)
             {
@@ -1500,7 +1630,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         hinterlandStale = true;
         Moor(map);
-        Survey();
     }
 
     // A started construction is fenced round its whole area, with its sign standing in the middle of the front.
@@ -1767,17 +1896,37 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         => [name + "_work0", name + "_work1", name + "_work2"];
 
     // A wall of woods has a tree in every row of a column, and a crown three rows tall drawn for each would run them together into one long smear. Working up each column from its foot, a tree of the woods' edge is drawn only where no drawn tree stands in the two rows below, whose crown covers it instead; one sunk below the southern edge covers only the row above it.
-    private bool Crowned(MapState map, Cell cell, Dictionary<Cell, bool> crowns)
+    private bool Crowned(MapState map, Cell cell)
     {
-        if (crowns.TryGetValue(cell, out bool known))
+        if (!map.Contains(cell))
         {
-            return known;
+            return false;
+        }
+
+        int index = map.Index(cell);
+
+        if (crownMemo[index] != 0)
+        {
+            return crownMemo[index] == 2;
         }
 
         bool drawn = (map.ObjectAt(cell) ?? ground.Backdrop.ThingAt(cell)) is { Kind: not ObjectKind.Sapling } found && map.Tall(found)
-            && (found.Kind != ObjectKind.Scenery || !(Crowned(map, cell with { Y = cell.Y + 1 }, crowns) || (cell.Y + 2 < map.Height - 1 && Crowned(map, cell with { Y = cell.Y + 2 }, crowns))));
-        crowns[cell] = drawn;
+            && (found.Kind != ObjectKind.Scenery || !(Crowned(map, cell with { Y = cell.Y + 1 }) || (cell.Y + 2 < map.Height - 1 && Crowned(map, cell with { Y = cell.Y + 2 }))));
+        crownMemo[index] = (byte)(drawn ? 2 : 1);
         return drawn;
+    }
+
+    // Starts the answers of Crowned afresh for a map.
+    private void Uncrown(MapState map)
+    {
+        if (crownMemo.Length != map.Width * map.Height)
+        {
+            crownMemo = new byte[map.Width * map.Height];
+        }
+        else
+        {
+            Array.Clear(crownMemo);
+        }
     }
 
     // A tall tree on the southern edge stands below the map, so that only its crown shows: whole, it would hide the four rows above it, the animal yard among them. Each stands to its own depth, so that the crowns do not make a ruled hedge.
@@ -1889,7 +2038,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     }
 
     // A tuft of tall grass shakes as anyone, two legged or four, steps into it, and is heard by whoever it is that steps.
-    private void Rustle(GameState state, MapState map, string playerId)
+    private void Rustle(GameState state, MapState map, string playerId, Rect2 near)
     {
         if (tufts.Count == 0)
         {
@@ -1906,7 +2055,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         foreach (VillagerState villager in state.Villagers.Values)
         {
-            if (villager.Arrived && villager.Map == shownMap)
+            if (villager.Arrived && villager.Map == shownMap && near.HasPoint(new Vector2(villager.X * 16, villager.Y * 16)))
             {
                 Wade(map, "v:" + villager.Id, villager.X, villager.Y);
             }
@@ -1914,7 +2063,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         foreach (AnimalState animal in state.Animals)
         {
-            if (animal.Map == shownMap)
+            if (animal.Map == shownMap && near.HasPoint(new Vector2(animal.X * 16, animal.Y * 16)))
             {
                 Wade(map, "a:" + animal.Id, animal.X, animal.Y);
             }
@@ -1922,7 +2071,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         foreach (PetState pet in state.Pets)
         {
-            if (pet.Map == shownMap)
+            if (pet.Map == shownMap && near.HasPoint(new Vector2(pet.X * 16, pet.Y * 16)))
             {
                 Wade(map, "c:" + pet.Id, pet.X, pet.Y);
             }
@@ -1930,7 +2079,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         foreach (EnemyState enemy in state.Enemies)
         {
-            if (enemy.Map == shownMap)
+            if (enemy.Map == shownMap && near.HasPoint(new Vector2(enemy.X * 16, enemy.Y * 16)))
             {
                 Wade(map, "e:" + enemy.Id, enemy.X, enemy.Y);
             }
@@ -2791,13 +2940,39 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
     }
 
-    private void DrawEnemies(GameState state)
+    // The area about the farmer, in pixels of the map, which is as far as the view can reach when the camera is held back at an edge.
+    private Rect2 Around(PlayerState self)
+    {
+        Vector2 size = GetViewportRect().Size;
+        return new Rect2(new Vector2(self.X * 16, self.Y * 16) - size, size * 2);
+    }
+
+    // The area on view, in pixels of the map.
+    private Rect2 ViewArea()
+    {
+        Vector2 size = GetViewportRect().Size;
+        return new Rect2(camera.Position - (size / 2), size);
+    }
+
+    // Beasts far beyond the view are not drawn, which nobody could see; the one that comes near is drawn from where it then stands.
+    private void DrawEnemies(GameState state, Rect2 near)
     {
         HashSet<int> seen = [];
 
         foreach (EnemyState enemy in state.Enemies.Where(enemy => enemy.Map == shownMap))
         {
             seen.Add(enemy.Id);
+
+            if (!near.HasPoint(new Vector2(enemy.X * 16, enemy.Y * 16)))
+            {
+                if (enemies.TryGetValue(enemy.Id, out Sprite2D? far))
+                {
+                    far.Position = new Vector2(enemy.X * 16, enemy.Y * 16);
+                }
+
+                continue;
+            }
+
             // The cave dwellers among the slimes show their own colour, which is what a jar will hold. The other kinds met in numbers come in a few colours too, which are only for looks.
             Rect2 region = art.Region(enemy.Disguised ? "enemy_mimic_doze" : enemy.Kind == "slime" && shownMap.IsMine ? "enemy_slime_blue" : art.Coat("enemy_" + enemy.Kind, enemy.Id));
             Vector2 frame = new(region.Size.X / 2, region.Size.Y);
@@ -3515,7 +3690,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         HashSet<int> seen = [];
 
-        foreach ((int index, MapObject found) in map.Objects)
+        foreach ((int index, MapObject found) in kept)
         {
             if (found is not { Kind: ObjectKind.Placed, Item: "aquarium" or "terrarium", Contents: { } contents } || !objects.TryGetValue(index, out (string Sprite, Sprite2D Node) tank))
             {
@@ -3628,7 +3803,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // A supply box with nothing yet in it for the day wears an alarm over its lid.
     private void DrawSupplyMarks(GameState state, MapState map)
     {
-        foreach ((int index, MapObject found) in map.Objects)
+        foreach ((int index, MapObject found) in kept)
         {
             if (found.Kind != ObjectKind.Supplies || !objects.TryGetValue(index, out (string Sprite, Sprite2D Node) box))
             {
@@ -3659,7 +3834,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         HashSet<int> seen = [];
 
-        foreach ((int index, MapObject found) in map.Objects)
+        foreach ((int index, MapObject found) in kept)
         {
             if (found is not { Kind: ObjectKind.Placed, Contents: not null } || !catalog.Vases.ContainsKey(found.Item) || !objects.TryGetValue(index, out (string Sprite, Sprite2D Node) vase))
             {
@@ -3729,7 +3904,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         HashSet<int> seen = [];
 
-        foreach ((int index, MapObject found) in map.Objects)
+        foreach ((int index, MapObject found) in kept)
         {
             if (found is not { Kind: ObjectKind.Placed, Item: "picnic_blanket", Contents: { } dishes } || dishes.All(dish => dish is null))
             {
@@ -3797,7 +3972,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         HashSet<int> seen = [];
 
-        foreach ((int index, MapObject found) in map.Objects)
+        foreach ((int index, MapObject found) in kept)
         {
             // A scarecrow wears its hat rather than showing it, and a bird feeder's food is in its tray.
             if (found is not { Kind: ObjectKind.Placed, Text: { } text } || found.Item is "scarecrow" or "bird_feeder")
@@ -4064,14 +4239,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         HashSet<string> seen = [];
 
-        foreach ((int index, MapObject machine) in map.Objects.Where(pair => pair.Value is { Making: not null, Age: <= 0 }))
+        foreach ((int index, MapObject machine) in kept.Where(pair => pair.Found is { Making: not null, Age: <= 0 }))
         {
             Cell cell = map.CellAt(index);
             Waiting("made:" + index, "item_" + machine.Making, new Vector2((cell.X * 16) + 8, (cell.Y * 16) - 12), index, seen);
         }
 
         // A nursery with a gem in it twinkles, faster once the copy is grown.
-        foreach ((int index, MapObject nursery) in map.Objects.Where(pair => pair.Value is { Item: "gem_nursery", Making: not null }))
+        foreach ((int index, MapObject nursery) in kept.Where(pair => pair.Found is { Item: "gem_nursery", Making: not null }))
         {
             Cell cell = map.CellAt(index);
             Sprite2D twinkle = Extra("twinkle:" + index, "fx_twinkle_" + ((int)((clock * (nursery.Age <= 0 ? 9 : 4)) + index) % 12), seen);

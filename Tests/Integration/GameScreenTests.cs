@@ -95,6 +95,28 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldNotContain("Flag 1 of 1");
     }
 
+    /// <summary>On a large map only the standing things about the view are drawn, and those about a place the farmer reaches are drawn on arriving.</summary>
+    [Test]
+    public void OnlyWhatIsAboutTheViewStands()
+    {
+        MapState farm = game.Farm;
+        screen.All<Sprite2D>().Count().ShouldBeLessThan(farm.Objects.Count / 4);
+
+        Cell tree = farm.Objects.Where(pair => pair.Value.Kind == ObjectKind.Tree).Select(pair => farm.CellAt(pair.Key)).OrderByDescending(cell => Math.Abs(cell.X - player.X) + Math.Abs(cell.Y - player.Y)).First();
+        Vector2 foot = new((tree.X + 0.5f) * 16, (tree.Y + 1) * 16);
+        screen.All<Sprite2D>().ShouldNotContain(picture => picture.Position.DistanceTo(foot) < 20);
+
+        game.Stand(player, new Cell(tree.X, tree.Y + 2));
+
+        for (int frame = 0; frame < 20; frame++)
+        {
+            Tick();
+        }
+
+        screen.All<Sprite2D>().ShouldContain(picture => picture.Position.DistanceTo(foot) < 20);
+        screen.All<Sprite2D>().Count().ShouldBeLessThan(farm.Objects.Count / 4);
+    }
+
     /// <summary>A beast that wandered while the farmer was elsewhere is not drawn as though it had just walked that far.</summary>
     [Test]
     public void ABeastForgetsItsHeadingWithTheMap()

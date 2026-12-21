@@ -5,6 +5,24 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 {
     private MapState? map;
     private Season season;
+    private readonly int chunkSize = 8;
+    private readonly Dictionary<(int X, int Y), Chunk> chunks = [];
+    private readonly List<(float Away, Chunk Chunk, int Frame)> work = [];
+    private readonly Rid[] tails = new Rid[2];
+    private readonly int[] tailStamps = [-1, -1];
+    private int[] chunkSigns = [];
+    private int[] nextSigns = [];
+    private int chunksAcross;
+    private int globalSign;
+    private int globalVersion;
+    private int furnishedStamp = -1;
+    private int showing;
+    private Rect2I viewTiles;
+    private Rect2I chunkRange;
+    private Rid pen;
+    private bool building;
+    private IReadOnlyList<Furnishing> furnishings = [];
+    private ILookup<Cell, Furnishing> furnished = Enumerable.Empty<Furnishing>().ToLookup(piece => piece.Cell);
     private int water;
     private string floor = "";
     private string wall = "";
@@ -30,7 +48,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     // The middles of the sea stacks off the headland, each a cross of cliff tiles which is drawn as sea with one tall rock in it.
     private readonly List<Cell> stacks = [];
 
-    // The layer of every tile's ground, read once for a drawing since each is asked for by all the tiles round it, and empty at other times.
+    // The layer of every tile's ground, read once for as long as the map stands unchanged since each is asked for by all the tiles round it, and only used while drawing.
     private int[] ranked = [];
 
     // The shadows that wall faces cast on a tile, painted once for each set of faces round it.
@@ -66,10 +84,19 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private bool trapped;
     private bool animated;
     private int signature;
+    private int nextGlobal;
     private int seed;
+
+    private bool Large => map is not null && map.Width * map.Height > 4096;
 
     /// <summary>Gets what covers the dark beyond the land of the map shown, when it is out of doors.</summary>
     internal IBackdrop Backdrop => backdrop;
+
+    /// <summary>Gets how many chunks have been drawn so far.</summary>
+    internal int Builds { get; private set; }
+
+    /// <summary>Gets which picture of the water is shown, 0 or 1.</summary>
+    internal int Showing => showing;
 
     /// <summary>The tiles that are drawn.</summary>
     internal Rect2I Window => new(windowLeft, windowTop, windowRight - windowLeft, windowBottom - windowTop);
@@ -78,7 +105,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     /// <param name="shown">The map.</param>
     /// <param name="time">The season.</param>
     /// <param name="decor">The floor and walls chosen for the players' home.</param>
-    /// <returns>True when what is shown has changed and is to be drawn again.</returns>
+    /// <returns>True when what is shown has changed, so that the chunks it touches are drawn again.</returns>
     public bool Show(MapState shown, Season time, (int Floor, int Wall) decor)
     {
         bool home = shown.Id == "home";
@@ -90,13 +117,29 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         int now = Sign(shown, time);
         bool same = ReferenceEquals(map, shown) && now == signature;
         bool another = !ReferenceEquals(map, shown) || (shown.Width, shown.Height) != extent;
+        bool wholly = another || nextGlobal != globalSign || nextSigns.Length != chunkSigns.Length;
+        globalSign = nextGlobal;
+        (chunkSigns, nextSigns) = (nextSigns, chunkSigns);
+        chunksAcross = (shown.Width + chunkSize - 1) / chunkSize;
         map = shown;
 
         if (another)
         {
+            Forget();
             extent = (shown.Width, shown.Height);
             followed = false;
             (windowLeft, windowTop, windowRight, windowBottom) = (0, 0, shown.Width, shown.Height);
+            viewTiles = new Rect2I(0, 0, shown.Width, shown.Height);
+        }
+
+        if (wholly)
+        {
+            globalVersion++;
+        }
+
+        if (!same)
+        {
+            Array.Fill(ranked, int.MinValue);
         }
 
         mouths.Clear();
@@ -124,20 +167,14 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             stacks.AddRange(shown.Id == "overworld" ? Enumerable.Range(0, shown.Width * shown.Height).Select(shown.CellAt).Where(cell => shown.AreaAt(cell) == "headland" && Stacked(shown, cell)) : []);
         }
 
-        // A tiny change elsewhere on the map, such as a machine finishing, leaves what is drawn here exactly as it was.
-        if (!same)
-        {
-            QueueRedraw();
-        }
-
         return !same;
     }
 
-    /// <summary>Keeps the drawn tiles of a large map around what the camera sees, drawing them again once the view nears the edge of them.</summary>
+    /// <summary>Keeps the drawn tiles of a large map around what the camera sees, moving what is drawn once the view nears the edge of it.</summary>
     /// <param name="view">What is in view, in pixels of the map.</param>
     public void Follow(Rect2 view)
     {
-        if (map is null || map.Width * map.Height <= 4096)
+        if (map is null || !Large)
         {
             return;
         }
@@ -146,6 +183,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         int top = (int)MathF.Floor(view.Position.Y / 16) - 3;
         int right = (int)MathF.Ceiling(view.End.X / 16) + 3;
         int bottom = (int)MathF.Ceiling(view.End.Y / 16) + 3;
+        viewTiles = new Rect2I(left + 2, top + 2, right - left - 4, bottom - top - 4);
 
         if (followed && left >= windowLeft - (windowLeft == 0 ? 3 : 0) && top >= windowTop - (windowTop == 0 ? 3 : 0) && right <= windowRight + (windowRight == map.Width ? 3 : 0) && bottom <= windowBottom + (windowBottom == map.Height ? 3 : 0))
         {
@@ -154,7 +192,6 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         followed = true;
         (windowLeft, windowTop, windowRight, windowBottom) = (Math.Max(0, left - 12), Math.Max(0, top - 12), Math.Min(map.Width, right + 12), Math.Min(map.Height, bottom + 12));
-        QueueRedraw();
     }
 
     /// <summary>Follows the trap clock, which the floor traps spring by.</summary>
@@ -166,7 +203,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         if (moved)
         {
-            QueueRedraw();
+            globalVersion++;
         }
     }
 
@@ -587,24 +624,218 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         if (waterSeconds > 0.7f && map is not null)
         {
-            waterSeconds = 0;
-
-            if (animated)
+            if (!animated)
             {
-                water = 1 - water;
-                QueueRedraw();
+                waterSeconds = 0;
+            }
+            else if (Drawn(1 - showing))
+            {
+                waterSeconds = 0;
+                showing = 1 - showing;
+
+                foreach (Chunk chunk in chunks.Values)
+                {
+                    for (int frame = 0; frame < 2; frame++)
+                    {
+                        if (chunk.Items[frame].IsValid)
+                        {
+                            RenderingServer.CanvasItemSetVisible(chunk.Items[frame], frame == showing);
+                        }
+                    }
+                }
+
+                for (int frame = 0; frame < 2; frame++)
+                {
+                    if (tails[frame].IsValid)
+                    {
+                        RenderingServer.CanvasItemSetVisible(tails[frame], frame == showing);
+                    }
+                }
+            }
+        }
+
+        Pump();
+    }
+
+    /// <inheritdoc />
+    public override void _ExitTree()
+        => Forget();
+
+    // Whether every chunk wanted shows a water frame as the map is now.
+    private bool Drawn(int frame)
+    {
+        if (map is null || (Large && !followed))
+        {
+            return false;
+        }
+
+        for (int y = windowTop / chunkSize; y <= (windowBottom - 1) / chunkSize; y++)
+        {
+            for (int x = windowLeft / chunkSize; x <= (windowRight - 1) / chunkSize; x++)
+            {
+                if (!chunks.TryGetValue((x, y), out Chunk? chunk) || Stale(chunk, frame))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return tailStamps[frame] == globalVersion;
+    }
+
+    private bool Stale(Chunk chunk, int frame)
+        => !chunk.Items[frame].IsValid || chunk.Globals[frame] != globalVersion || chunk.Signs[frame] != chunkSigns[(chunk.Y * chunksAcross) + chunk.X];
+
+    private void Forget()
+    {
+        foreach (Chunk chunk in chunks.Values)
+        {
+            Free(chunk);
+        }
+
+        chunks.Clear();
+
+        for (int frame = 0; frame < 2; frame++)
+        {
+            if (tails[frame].IsValid)
+            {
+                RenderingServer.FreeRid(tails[frame]);
+                tails[frame] = default;
+            }
+
+            tailStamps[frame] = -1;
+        }
+    }
+
+    private void Free(Chunk chunk)
+    {
+        for (int frame = 0; frame < 2; frame++)
+        {
+            if (chunk.Items[frame].IsValid)
+            {
+                RenderingServer.FreeRid(chunk.Items[frame]);
+                chunk.Items[frame] = default;
             }
         }
     }
 
-    /// <inheritdoc />
-    public override void _Draw()
+    // Draws what is not drawn yet or not any more, the chunks in view at once and the rest as far as there is time for them this frame, and lets go of the chunks left behind.
+    private void Pump()
     {
-        if (map is null)
+        if (map is null || (Large && !followed))
         {
             return;
         }
 
+        int firstX = windowLeft / chunkSize;
+        int lastX = (windowRight - 1) / chunkSize;
+        int firstY = windowTop / chunkSize;
+        int lastY = (windowBottom - 1) / chunkSize;
+
+        Rect2I range = new(firstX, firstY, lastX - firstX, lastY - firstY);
+
+        if (range != chunkRange)
+        {
+            chunkRange = range;
+
+            foreach (Chunk chunk in chunks.Values.Where(chunk => chunk.X < firstX || chunk.X > lastX || chunk.Y < firstY || chunk.Y > lastY).ToList())
+            {
+                Free(chunk);
+                chunks.Remove((chunk.X, chunk.Y));
+            }
+        }
+
+        int frames = animated ? 2 : 1;
+        Vector2 centre = new(viewTiles.Position.X + (viewTiles.Size.X / 2f), viewTiles.Position.Y + (viewTiles.Size.Y / 2f));
+        work.Clear();
+
+        for (int frame = 0; frame < frames; frame++)
+        {
+            int which = (showing + frame) % 2;
+
+            if (tailStamps[which] != globalVersion)
+            {
+                BuildTail(which);
+            }
+
+            for (int y = firstY; y <= lastY; y++)
+            {
+                for (int x = firstX; x <= lastX; x++)
+                {
+                    if (!chunks.TryGetValue((x, y), out Chunk? chunk))
+                    {
+                        chunks[(x, y)] = chunk = new Chunk(x, y);
+                    }
+
+                    if (!Stale(chunk, which))
+                    {
+                        continue;
+                    }
+
+                    bool visible = !Large || (frame == 0 && new Rect2I(x * chunkSize, y * chunkSize, chunkSize, chunkSize).Intersects(viewTiles));
+
+                    if (visible)
+                    {
+                        Build(chunk, which);
+                    }
+                    else
+                    {
+                        float away = new Vector2((x * chunkSize) + (chunkSize / 2f), (y * chunkSize) + (chunkSize / 2f)).DistanceSquaredTo(centre) + (frame * 100000);
+                        work.Add((away, chunk, which));
+                    }
+                }
+            }
+        }
+
+        if (work.Count == 0)
+        {
+            return;
+        }
+
+        work.Sort((first, second) => first.Away.CompareTo(second.Away));
+        long begun = System.Diagnostics.Stopwatch.GetTimestamp();
+
+        foreach ((float _, Chunk chunk, int which) in work)
+        {
+            Build(chunk, which);
+
+            if (System.Diagnostics.Stopwatch.GetElapsedTime(begun).TotalMilliseconds > 3)
+            {
+                break;
+            }
+        }
+    }
+
+    // Gives the pen a canvas item of its own for one picture of a chunk, or a clean one when it has had one.
+    private Rid Canvas(ref Rid item, int frame, int index)
+    {
+        if (item.IsValid)
+        {
+            RenderingServer.CanvasItemClear(item);
+        }
+        else
+        {
+            item = RenderingServer.CanvasItemCreate();
+            RenderingServer.CanvasItemSetParent(item, GetCanvasItem());
+            RenderingServer.CanvasItemSetDrawIndex(item, index);
+            RenderingServer.CanvasItemSetUseParentMaterial(item, true);
+        }
+
+        RenderingServer.CanvasItemSetVisible(item, frame == showing || !animated);
+        return item;
+    }
+
+    private void Build(Chunk chunk, int frame)
+    {
+        Builds++;
+        pen = Canvas(ref chunk.Items[frame], frame, -100);
+        chunk.Globals[frame] = globalVersion;
+        chunk.Signs[frame] = chunkSigns[(chunk.Y * chunksAcross) + chunk.X];
+        water = frame;
+        int left = chunk.X * chunkSize;
+        int top = chunk.Y * chunkSize;
+        int right = Math.Min(map!.Width, left + chunkSize);
+        int bottom = Math.Min(map.Height, top + chunkSize);
         Color grass = season switch
         {
             Season.Summer => new Color(1.05f, 1.02f, 0.82f),
@@ -612,25 +843,19 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             _ => Colors.White,
         };
 
-        ranked = [];
-        int[] ranks = new int[map.Width * map.Height];
-        Array.Fill(ranks, int.MinValue);
+        building = true;
+        fathoms = map.IsIndoors ? [] : sounded ??= Sounded();
 
-        for (int y = Math.Max(0, windowTop - 2); y < Math.Min(map.Height, windowBottom + 2); y++)
+        if (furnishedStamp != globalVersion)
         {
-            for (int x = Math.Max(0, windowLeft - 2); x < Math.Min(map.Width, windowRight + 2); x++)
-            {
-                ranks[(y * map.Width) + x] = Rank(new Cell(x, y));
-            }
+            furnishedStamp = globalVersion;
+            furnishings = map.Furnishings();
+            furnished = furnishings.ToLookup(piece => piece.Cell);
         }
 
-        ranked = ranks;
-        fathoms = map.IsIndoors ? [] : sounded ??= Sounded();
-        ILookup<Cell, Furnishing> furnished = map.Furnishings().ToLookup(piece => piece.Cell);
-
-        for (int y = windowTop; y < windowBottom; y++)
+        for (int y = top; y < bottom; y++)
         {
-            for (int x = windowLeft; x < windowRight; x++)
+            for (int x = left; x < right; x++)
             {
                 Cell cell = new(x, y);
                 Ground ground = Seen(cell);
@@ -766,10 +991,28 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             }
         }
 
-        // What hangs low on the wall reaches over its lower row, so it goes up once the whole wall is there.
-        foreach (Furnishing piece in furnished.SelectMany(pieces => pieces).Where(piece => Hung(piece.Sprite) > 0))
+        building = false;
+    }
+
+    private void BuildTail(int frame)
+    {
+        pen = Canvas(ref tails[frame], frame, -50);
+        tailStamps[frame] = globalVersion;
+        water = frame;
+
+        MapState map = this.map!;
+
+        if (furnishedStamp != globalVersion)
         {
-            DrawTextureRectRegion(art.Sheet, new Rect2(piece.Cell.X * 16, (piece.Cell.Y * 16) + Hung(piece.Sprite), 16, 16), art.Region(Coloured(piece.Sprite)), Colors.White);
+            furnishedStamp = globalVersion;
+            furnishings = map.Furnishings();
+            furnished = furnishings.ToLookup(piece => piece.Cell);
+        }
+
+        // What hangs low on the wall reaches over its lower row, so it goes up once the whole wall is there.
+        foreach (Furnishing piece in furnishings.Where(piece => Hung(piece.Sprite) > 0))
+        {
+            Paint(art.Sheet, new Rect2(piece.Cell.X * 16, (piece.Cell.Y * 16) + Hung(piece.Sprite), 16, 16), art.Region(Coloured(piece.Sprite)), Colors.White);
         }
 
         // Air streams up from a vent into the tile above it, over whatever that tile is.
@@ -789,14 +1032,14 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         {
             Rect2 region = art.Region("sea_cave_mouth");
             Vector2 foot = new((mouths.Min(cell => cell.X) + mouths.Max(cell => cell.X) + 1) * 8, (mouths[0].Y + 1) * 16);
-            DrawTextureRectRegion(art.Sheet, new Rect2(foot - new Vector2(region.Size.X / 2, region.Size.Y), region.Size), region);
+            Paint(art.Sheet, new Rect2(foot - new Vector2(region.Size.X / 2, region.Size.Y), region.Size), region);
         }
 
         foreach (Cell stack in stacks)
         {
             Rect2 region = art.Region((Scramble(stack.X, stack.Y) % 3) is int shape and > 0 ? "sea_stack_v" + shape : "sea_stack");
             Vector2 foot = new((stack.X * 16) + 8, (stack.Y + 2) * 16);
-            DrawTextureRectRegion(art.Sheet, new Rect2(foot - new Vector2(region.Size.X / 2, region.Size.Y), region.Size), region);
+            Paint(art.Sheet, new Rect2(foot - new Vector2(region.Size.X / 2, region.Size.Y), region.Size), region);
         }
 
         if (map.Id == "arena")
@@ -809,8 +1052,6 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         {
             Tile("anchor_line", exit.From, Colors.White);
         }
-
-        ranked = [];
 
         if (map.Id.IsUnderground)
         {
@@ -834,7 +1075,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         Rect2 ring = art.Region("arena_ring");
         Vector2 middle = new(map.Width * 8, (map.Height - 1) * 8);
-        DrawTextureRectRegion(art.Sheet, new Rect2(middle - (ring.Size / 2), ring.Size), ring);
+        Paint(art.Sheet, new Rect2(middle - (ring.Size / 2), ring.Size), ring);
 
         for (int index = 0; index < map.Width * map.Height; index++)
         {
@@ -893,7 +1134,27 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     }
 
     private int Rank(Cell cell)
-        => ranked.Length > 0 && map!.Contains(cell) && ranked[(cell.Y * map.Width) + cell.X] != int.MinValue ? ranked[(cell.Y * map.Width) + cell.X] : Surface(cell) is { } kind ? Array.IndexOf(layers, kind) : -1;
+    {
+        if (!building || !map!.Contains(cell))
+        {
+            return Surface(cell) is { } kind ? Array.IndexOf(layers, kind) : -1;
+        }
+
+        int index = (cell.Y * map.Width) + cell.X;
+
+        if (ranked.Length != map.Width * map.Height)
+        {
+            ranked = new int[map.Width * map.Height];
+            Array.Fill(ranked, int.MinValue);
+        }
+
+        if (ranked[index] == int.MinValue)
+        {
+            ranked[index] = Surface(cell) is { } found ? Array.IndexOf(layers, found) : -1;
+        }
+
+        return ranked[index];
+    }
 
     private int Speck(Cell cell)
         => (((cell.X * 73856093) ^ (cell.Y * 19349663)) & 0x7fffffff) % 100;
@@ -1142,7 +1403,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             foreach (string lip in RimLips(cell, quarter, piece))
             {
                 Rect2 region = art.Region(lip);
-                DrawTextureRectRegion(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), new Rect2(region.Position + quarters[quarter], 8, 8), Tint(lip, cell, grass));
+                Paint(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), new Rect2(region.Position + quarters[quarter], 8, 8), Tint(lip, cell, grass));
             }
         }
     }
@@ -1158,7 +1419,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         if (shore is { } painted)
         {
-            DrawTexture(painted.Picture, new Vector2(cell.X * 16, cell.Y * 16));
+            Paint(painted.Picture, new Vector2(cell.X * 16, cell.Y * 16));
         }
     }
 
@@ -1355,7 +1616,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         if (sheet is not null)
         {
-            DrawTexture(sheet, new Vector2(cell.X * 16, cell.Y * 16));
+            Paint(sheet, new Vector2(cell.X * 16, cell.Y * 16));
         }
     }
 
@@ -1436,7 +1697,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 foreach (string lip in RimLips(cell, quarter, piece))
                 {
                     Rect2 region = art.Region(lip);
-                    DrawTextureRectRegion(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), new Rect2(region.Position + quarters[quarter], 8, 8), Tint(lip, cell, grass));
+                    Paint(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), new Rect2(region.Position + quarters[quarter], 8, 8), Tint(lip, cell, grass));
                 }
 
                 Quarter($"{tile}_{piece}{quarter}", cell, quarter);
@@ -1470,7 +1731,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         else
         {
             Rect2 region = art.Region(tile);
-            DrawTextureRectRegion(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + part.Position, part.Size), new Rect2(region.Position + part.Position, part.Size), ground == Ground.Grass && season != Season.Winter && AreaAt(cell) is not ("dunes" or "isle") ? grass : Colors.White);
+            Paint(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + part.Position, part.Size), new Rect2(region.Position + part.Position, part.Size), ground == Ground.Grass && season != Season.Winter && AreaAt(cell) is not ("dunes" or "isle") ? grass : Colors.White);
         }
     }
 
@@ -1486,13 +1747,13 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             else
             {
                 Rect2 region = art.Region(name);
-                DrawTextureRectRegion(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), new Rect2(region.Position + quarters[quarter], 8, 8));
+                Paint(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), new Rect2(region.Position + quarters[quarter], 8, 8));
             }
         }
     }
 
     private void Quarter(string name, Cell cell, int quarter)
-        => DrawTextureRectRegion(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), art.Region(name));
+        => Paint(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), art.Region(name));
 
     // The grass of a meadow is lighter and darker in broad soft patches; the tint changes at every corner of a tile, so it blends smoothly across tile edges with no seam.
     private bool Varies(Cell cell)
@@ -1539,11 +1800,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         Vector2[] uvs = [from, new Vector2(to.X, from.Y), to, new Vector2(from.X, to.Y)];
         Color[] tints = [tint(left, top), tint(right, top), tint(right, bottom), tint(left, bottom)];
         Vector2[] points = [origin, origin + new Vector2(part.Size.X, 0), origin + part.Size, origin + new Vector2(0, part.Size.Y)];
-        DrawPrimitive(
-            points,
-            tints,
-            uvs,
-            art.Sheet);
+        RenderingServer.CanvasItemAddPrimitive(pen, points, tints, uvs, art.Sheet.GetRid());
     }
 
     private float Noise(int salt, float x, float y, float wave)
@@ -1639,7 +1896,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             shadows[casters] = shadow = ImageTexture.CreateFromImage(picture);
         }
 
-        DrawTexture(shadow, new Vector2(cell.X * 16, cell.Y * 16));
+        Paint(shadow, new Vector2(cell.X * 16, cell.Y * 16));
     }
 
     // The walls of a room end in skirting above the floor and are capped by a rail along the top.
@@ -1947,7 +2204,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
                     if (across is > 0 and <= 12 && far is > 81 and <= 121)
                     {
-                        DrawRect(new Rect2(origin + new Vector2(x, y), Vector2.One), far <= 100 ? rim : shade);
+                        RenderingServer.CanvasItemAddRect(pen, new Rect2(origin + new Vector2(x, y), Vector2.One), far <= 100 ? rim : shade);
                     }
                 }
             }
@@ -2000,63 +2257,92 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         Tile(look, cell, found.Dye is { } dyed && catalog.Dyes.FirstOrDefault(known => known.Id == dyed) is { } dye ? Color.FromHtml(dye.Color) : Colors.White);
     }
 
-    // Everything the drawing reads of a map, boiled down, so that it is only drawn again when something it shows has changed.
+    // Everything the drawing reads of a map, boiled down, so that it is only drawn again when something it shows has changed. What changes with a single tile of soil or paving is also boiled down for each chunk it reaches, and the rest for the map as a whole.
     private int Sign(MapState shown, Season time)
     {
-        HashCode hash = new();
-        hash.Add(shown.Id);
-        hash.Add(shown.Width);
-        hash.Add(shown.Height);
-        hash.Add(time);
-        hash.Add(floor);
-        hash.Add(wall);
-        hash.Add(rug);
-        hash.Add(shown.Warps.Count);
+        HashCode shared = new();
+        shared.Add(shown.Id);
+        shared.Add(shown.Width);
+        shared.Add(shown.Height);
+        shared.Add(time);
+        shared.Add(floor);
+        shared.Add(wall);
+        shared.Add(rug);
+        shared.Add(shown.Warps.Count);
 
         foreach (Warp warp in shown.Warps)
         {
-            hash.Add(warp.From);
+            shared.Add(warp.From);
         }
 
         foreach (BuildingState building in shown.Buildings)
         {
-            hash.Add(building.Id);
-            hash.Add(building.X);
-            hash.Add(building.Y);
+            shared.Add(building.Id);
+            shared.Add(building.X);
+            shared.Add(building.Y);
         }
 
-        hash.AddBytes(shown.Tiles);
+        shared.AddBytes(shown.Tiles);
         animated = shown.Tiles.AsSpan().ContainsAny(moving);
-        trapped = false;
 
         foreach (Furnishing piece in shown.Furnishings())
         {
-            hash.Add(piece);
+            shared.Add(piece);
         }
+
+        nextGlobal = shared.ToHashCode();
+        int across = (shown.Width + chunkSize - 1) / chunkSize;
+        int down = (shown.Height + chunkSize - 1) / chunkSize;
+
+        if (nextSigns.Length != across * down)
+        {
+            nextSigns = new int[across * down];
+        }
+        else
+        {
+            Array.Clear(nextSigns);
+        }
+
+        HashCode hash = new();
+        hash.Add(nextGlobal);
+        trapped = false;
+        int sum = 0;
 
         foreach ((int index, SoilState soil) in shown.Soil)
         {
-            hash.Add(index);
-            hash.Add(soil.Watered);
-            hash.Add(soil.Fertilized);
-            hash.Add(soil.Crop);
-            hash.Add(soil.Days);
-            hash.Add(soil.Harvested);
+            int mark = HashCode.Combine(index, soil.Watered, soil.Fertilized, soil.Crop, soil.Days, soil.Harvested);
+            sum = unchecked(sum + mark);
+            Reach(shown, index, mark, across);
         }
 
         foreach ((int index, MapObject found) in shown.Objects)
         {
             if (Flat(found) || found.Kind == ObjectKind.Trap)
             {
-                hash.Add(index);
-                hash.Add(found.Item);
-                hash.Add(found.Dye);
-                hash.Add(found.Look);
+                int mark = HashCode.Combine(index, found.Item, found.Dye, found.Look);
+                sum = unchecked(sum + mark);
+                Reach(shown, index, mark, across);
                 trapped |= found.Kind == ObjectKind.Trap;
             }
         }
 
+        hash.Add(sum);
         return hash.ToHashCode();
+    }
+
+    // Lays what a tile shows into each chunk that draws its surroundings.
+    private void Reach(MapState shown, int index, int mark, int across)
+    {
+        int x = index % shown.Width;
+        int y = index / shown.Width;
+
+        for (int down = Math.Max(0, y - 2) / chunkSize; down <= Math.Min(shown.Height - 1, y + 2) / chunkSize; down++)
+        {
+            for (int side = Math.Max(0, x - 2) / chunkSize; side <= Math.Min(shown.Width - 1, x + 2) / chunkSize; side++)
+            {
+                nextSigns[(down * across) + side] = unchecked(nextSigns[(down * across) + side] + mark);
+            }
+        }
     }
 
     private bool Flat(MapObject found)
@@ -2071,5 +2357,32 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             : 0;
 
     private void Tile(string name, Cell cell, Color tint)
-        => DrawTextureRectRegion(art.Sheet, new Rect2(cell.X * 16, cell.Y * 16, 16, 16), art.Region(name), tint);
+        => Paint(art.Sheet, new Rect2(cell.X * 16, cell.Y * 16, 16, 16), art.Region(name), tint);
+
+    private void Paint(Texture2D picture, Rect2 area, Rect2 source, Color? tint = null)
+        => RenderingServer.CanvasItemAddTextureRectRegion(pen, area, picture.GetRid(), source, tint ?? Colors.White);
+
+    private void Paint(Texture2D picture, Vector2 at)
+        => RenderingServer.CanvasItemAddTextureRect(pen, new Rect2(at, picture.GetSize()), picture.GetRid());
+
+    /// <summary>A square of tiles, drawn once for each picture of the water and kept until what it shows has changed.</summary>
+    /// <param name="x">The column of chunks.</param>
+    /// <param name="y">The row of chunks.</param>
+    private sealed class Chunk(int x, int y)
+    {
+        /// <summary>Gets the column of chunks.</summary>
+        public int X { get; } = x;
+
+        /// <summary>Gets the row of chunks.</summary>
+        public int Y { get; } = y;
+
+        /// <summary>Gets the canvas item of each picture of the water, or none where it has not been drawn.</summary>
+        public Rid[] Items { get; } = new Rid[2];
+
+        /// <summary>Gets the state of the whole map that each picture was drawn at.</summary>
+        public int[] Globals { get; } = [-1, -1];
+
+        /// <summary>Gets the state of the tiles round the chunk that each picture was drawn at.</summary>
+        public int[] Signs { get; } = new int[2];
+    }
 }

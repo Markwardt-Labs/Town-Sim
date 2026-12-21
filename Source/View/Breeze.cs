@@ -39,6 +39,7 @@ internal sealed class Breeze : IBreeze
 {
     private readonly List<Sway> swaying = [];
     private float time;
+    private float sweep = 2;
 
     /// <inheritdoc />
     public int Count => swaying.Count;
@@ -49,7 +50,7 @@ internal sealed class Breeze : IBreeze
 
     /// <inheritdoc />
     public void Add(Sprite2D node, float height, float reach)
-        => swaying.Add(new Sway(node, MathF.Max(8, height), reach, (node.Position.X * 0.045f) + (node.Position.Y * 0.02f)));
+        => swaying.Add(new Sway(node, MathF.Max(8, height), reach, (node.Position.X * 0.045f) + (node.Position.Y * 0.02f), node.Position));
 
     /// <inheritdoc />
     public void Clear()
@@ -62,7 +63,7 @@ internal sealed class Breeze : IBreeze
 
         foreach (Sway sway in swaying)
         {
-            if (GodotObject.IsInstanceValid(sway.Node) && sway.Node.Position.DistanceTo(at) < 12)
+            if (sway.At.DistanceTo(at) < 12 && GodotObject.IsInstanceValid(sway.Node))
             {
                 sway.Struck = time;
                 shaken = true;
@@ -76,13 +77,19 @@ internal sealed class Breeze : IBreeze
     public void Step(float delta, Wind wind, Weather weather, Rect2 view)
     {
         time += delta;
+        sweep += delta;
         float strength = Strength(wind, weather);
         Rect2 near = view.Grow(48);
-        swaying.RemoveAll(sway => !GodotObject.IsInstanceValid(sway.Node));
+
+        if (sweep >= 2)
+        {
+            sweep = 0;
+            swaying.RemoveAll(sway => !GodotObject.IsInstanceValid(sway.Node));
+        }
 
         foreach (Sway sway in swaying)
         {
-            if (!near.HasPoint(sway.Node.Position))
+            if (!near.HasPoint(sway.At) || !GodotObject.IsInstanceValid(sway.Node))
             {
                 continue;
             }
@@ -101,9 +108,11 @@ internal sealed class Breeze : IBreeze
         }
     }
 
-    private sealed class Sway(Sprite2D node, float height, float reach, float phase)
+    private sealed class Sway(Sprite2D node, float height, float reach, float phase, Vector2 at)
     {
         public Sprite2D Node => node;
+
+        public Vector2 At => at;
 
         public float Height => height;
 

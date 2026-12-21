@@ -101,6 +101,26 @@ internal sealed class ScatteringsTests(Node testScene) : TestClass(testScene)
         heap.IsQueuedForDeletion().ShouldBeTrue();
     }
 
+    /// <summary>On a large map only what is near the view is laid, and what the view leaves behind is cleared away.</summary>
+    [Test]
+    public void OnlyTheViewIsLaid()
+    {
+        game.Farm.Objects[game.Farm.Index(new Cell(101, 26))] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak", Health = 6 };
+
+        for (int x = 100; x <= 102; x++)
+        {
+            game.Farm.SetGround(new Cell(x, 27), Ground.Grass);
+        }
+
+        piles.Step(layer, game.State, game.Farm, "settlement", new Rect2(12 * 16, 20 * 16, 480, 270));
+        Pictures("leaf_pile").ShouldNotBeEmpty();
+        Pictures("leaf_pile").ShouldAllBe(picture => picture.Position.X < 70 * 16);
+
+        piles.Step(layer, game.State, game.Farm, "settlement", new Rect2(92 * 16, 20 * 16, 480, 270));
+        Pictures("leaf_pile").Where(picture => picture.Position.X < 70 * 16).ShouldAllBe(picture => picture.IsQueuedForDeletion());
+        Pictures("leaf_pile").ShouldContain(picture => picture.Position.X > 90 * 16 && !picture.IsQueuedForDeletion());
+    }
+
     private IReadOnlyList<Sprite2D> Pictures(string sprite)
         => [.. layer.GetChildren().OfType<Sprite2D>().Where(picture => Looks(sprite).Any(look => picture.Texture == art.Get(look)))];
 

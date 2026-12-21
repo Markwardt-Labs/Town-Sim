@@ -18,6 +18,7 @@ internal interface ICritters
 /// <inheritdoc />
 internal sealed class Critters(ISkills skills) : ICritters
 {
+    private readonly Dictionary<string, (MapState Map, int Count, Cell? Hotel, int Age)> hotels = [];
     private readonly int room = 4;
 
     // Each place only has so many to give in a day, or netting would be money for nothing; a dear insect uses up more of it.
@@ -128,15 +129,29 @@ internal sealed class Critters(ISkills skills) : ICritters
             return null;
         }
 
-        foreach ((int index, MapObject found) in zone.Objects)
+        int count = zone.Map.Objects.Count;
+
+        // The count alone misses one thing swapped for another within a step, so the scan is made again now and then.
+        if (hotels.TryGetValue(area, out (MapState Map, int Count, Cell? Hotel, int Age) known) && ReferenceEquals(known.Map, zone.Map) && known.Count == count && known.Age < 600
+            && (known.Hotel is not { } stands || zone.Map.ObjectAt(stands) is { Kind: ObjectKind.Placed, Item: "bug_hotel" }))
         {
-            if (found is { Kind: ObjectKind.Placed, Item: "bug_hotel" })
+            hotels[area] = known with { Age = known.Age + 1 };
+            return known.Hotel;
+        }
+
+        Cell? found = null;
+
+        foreach ((int index, MapObject thing) in zone.Objects)
+        {
+            if (thing is { Kind: ObjectKind.Placed, Item: "bug_hotel" })
             {
-                return zone.Map.CellAt(index);
+                found = zone.Map.CellAt(index);
+                break;
             }
         }
 
-        return null;
+        hotels[area] = (zone.Map, count, found, 0);
+        return found;
     }
 
     // Half of those that come out where a hotel stands come out round it.

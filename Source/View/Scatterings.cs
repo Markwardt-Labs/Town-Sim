@@ -11,8 +11,10 @@ internal interface IScatterings
     /// <param name="state">The game.</param>
     /// <param name="map">The map being shown.</param>
     /// <param name="area">The area of the map the viewer stands in, whose weather and season it shows.</param>
+    /// <param name="view">What is in view, in pixels of the map, so that only what lies near it is laid, or null to lay the whole map.</param>
+    /// <param name="changed">Whether the map has changed since the last call, which may have set something down where one lay.</param>
     /// <returns>Where something has just flown apart, in pixels, or null when nothing has.</returns>
-    Vector2? Step(Node2D layer, GameState state, MapState map, string area);
+    Vector2? Step(Node2D layer, GameState state, MapState map, string area, Rect2? view = null, bool changed = true);
 }
 
 /// <inheritdoc />
@@ -26,6 +28,8 @@ internal sealed class Scatterings(IArt art) : IScatterings
     // About one tile of open grass in this many has something lying on it.
     private readonly int sparse = 70;
     private (string Map, int Day, string Kind) laid = ("", 0, "");
+    private List<Cell>? beneath;
+    private Rect2I window;
     private int day;
 
     /// <inheritdoc />
@@ -38,10 +42,12 @@ internal sealed class Scatterings(IArt art) : IScatterings
 
         lying.Clear();
         laid = ("", 0, "");
+        beneath = null;
+        window = default;
     }
 
     /// <inheritdoc />
-    public Vector2? Step(Node2D layer, GameState state, MapState map, string area)
+    public Vector2? Step(Node2D layer, GameState state, MapState map, string area, Rect2? view = null, bool changed = true)
     {
         if (Kind(state.World.Season, map, area) is not { } kind)
         {
@@ -55,16 +61,32 @@ internal sealed class Scatterings(IArt art) : IScatterings
             day = state.World.Day;
         }
 
-        if (laid != (map.Id, day, kind))
+        bool fresh = laid != (map.Id, day, kind);
+
+        if (fresh)
         {
-            Lay(layer, map, kind);
+            Clear();
+            laid = (map.Id, day, kind);
+        }
+
+        Rect2I wanted = view is { } seen
+            ? new Rect2I((int)MathF.Floor(seen.Position.X / 16), (int)MathF.Floor(seen.Position.Y / 16), (int)MathF.Ceiling(seen.Size.X / 16) + 1, (int)MathF.Ceiling(seen.Size.Y / 16) + 1)
+            : new Rect2I(0, 0, map.Width, map.Height);
+
+        if (fresh || !window.Encloses(wanted))
+        {
+            Lay(layer, map, kind, view is null ? wanted : wanted.Grow(12));
+            changed = false;
         }
 
         // Something set down or dug where one lay takes its place.
-        foreach (Cell taken in lying.Keys.Where(cell => !Lies(map, cell)).ToList())
+        if (changed)
         {
-            lying[taken].QueueFree();
-            lying.Remove(taken);
+            foreach (Cell taken in lying.Keys.Where(cell => !Lies(map, cell)).ToList())
+            {
+                lying[taken].QueueFree();
+                lying.Remove(taken);
+            }
         }
 
         Vector2? burst = null;
@@ -100,27 +122,36 @@ internal sealed class Scatterings(IArt art) : IScatterings
             && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && map.BuildingAt(cell) is null;
 
     // Leaves fall where there are trees to drop them: about one broadleaf tree in three has a heap below it, a little to one side or the other. The rest are dotted about the open ground, in other places each day.
-    private IEnumerable<Cell> Spots(MapState map, string kind)
+    private IEnumerable<Cell> Spots(MapState map, string kind, Rect2I area)
     {
         if (kind != "leaf_pile")
         {
-            return Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => (((cell.X * 73856093) ^ (cell.Y * 19349663) ^ (day * 83492791)) & int.MaxValue) % sparse == 0);
+            return Enumerable.Range(Math.Max(0, area.Position.Y), Math.Max(0, Math.Min(map.Height, area.End.Y) - Math.Max(0, area.Position.Y)))
+                .SelectMany(y => Enumerable.Range(Math.Max(0, area.Position.X), Math.Max(0, Math.Min(map.Width, area.End.X) - Math.Max(0, area.Position.X))).Select(x => new Cell(x, y)))
+                .Where(cell => (((cell.X * 73856093) ^ (cell.Y * 19349663) ^ (day * 83492791)) & int.MaxValue) % sparse == 0);
         }
 
-        return map.Objects
+        beneath ??= [.. map.Objects
             .Where(pair => pair.Value.Kind == ObjectKind.FruitTree || (pair.Value.Kind == ObjectKind.Tree && pair.Value.Item == "tree_oak"))
             .Select(pair => map.CellAt(pair.Key))
             .Select(trunk => (Trunk: trunk, Roll: Math.Abs((trunk.X * 31) + (trunk.Y * 17) + day)))
             .Where(tree => tree.Roll % 3 == 0)
-            .Select(tree => new Cell(tree.Trunk.X + (tree.Roll / 3 % 3) - 1, tree.Trunk.Y + 1));
+            .Select(tree => new Cell(tree.Trunk.X + (tree.Roll / 3 % 3) - 1, tree.Trunk.Y + 1))];
+        return beneath.Where(cell => area.HasPoint(new Vector2I(cell.X, cell.Y)));
     }
 
-    private void Lay(Node2D layer, MapState map, string kind)
+    // Lays what lies in an area of the map and takes up what lay beyond it.
+    private void Lay(Node2D layer, MapState map, string kind, Rect2I area)
     {
-        Clear();
-        laid = (map.Id, day, kind);
+        window = area;
 
-        foreach (Cell cell in Spots(map, kind).ToList())
+        foreach (Cell far in lying.Keys.Where(cell => !area.HasPoint(new Vector2I(cell.X, cell.Y))).ToList())
+        {
+            lying[far].QueueFree();
+            lying.Remove(far);
+        }
+
+        foreach (Cell cell in Spots(map, kind, area).ToList())
         {
             if (lying.ContainsKey(cell) || !Lies(map, cell))
             {

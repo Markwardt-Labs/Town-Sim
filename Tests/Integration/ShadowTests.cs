@@ -217,7 +217,7 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
         layer.QueueFree();
     }
 
-    /// <summary>The view lays a shadow for each tree and building, keeps its node count over rebuilds, rebuilds them with the map, and has none in rain, rooms or mines.</summary>
+    /// <summary>The view lays a shadow for each tree and building, keeps its node count over rebuilds, rebuilds them with the map, lays only those near the view on a large map, and has none in rain, rooms or mines.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task TheViewCastsShadowsWithoutLeaking()
@@ -236,7 +236,8 @@ internal sealed class ShadowTests(Node testScene) : TestClass(testScene)
 
         ShadowLayer layer = screen.All<ShadowLayer>().Single();
         int casters = game.Farm.Objects.Values.Count(found => found.Kind is ObjectKind.Tree or ObjectKind.Bush) + game.Farm.Buildings.Count;
-        layer.Count.ShouldBeGreaterThanOrEqualTo(casters);
+        layer.Count.ShouldBeGreaterThan(0);
+        layer.Count.ShouldBeLessThan(casters, "a large map lays only the standing things near the view");
         layer.Strength.ShouldBe(1f);
         layer.GetChildCount().ShouldBe(0, "the shadows are drawn by one node, so none can be left behind");
         layer.GetParent().ShouldBeOfType<WorldView>();

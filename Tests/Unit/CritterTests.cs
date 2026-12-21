@@ -317,6 +317,27 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
         game.State.Critters.ShouldBeEmpty();
     }
 
+    /// <summary>A bug hotel built after the place was last looked at counts at once, and one taken away stops counting.</summary>
+    [Test]
+    public void ABugHotelIsNoticedAsItComesAndGoes()
+    {
+        Update(8);
+        game.State.Critters.Count.ShouldBe(4);
+
+        Cell site = new(here.X + 3, here.Y);
+        game.Farm.Objects[game.Farm.Index(site)] = new MapObject { Kind = ObjectKind.Placed, Item = "bug_hotel", Health = 1 };
+        Update(8);
+        game.State.Critters.Count.ShouldBeGreaterThan(4);
+
+        game.State.Netted["settlement"] = 10;
+        Update(4);
+        game.State.Critters.ShouldNotBeEmpty();
+
+        game.Farm.Objects.Remove(game.Farm.Index(site));
+        Update(4);
+        game.State.Critters.ShouldBeEmpty();
+    }
+
     /// <summary>Peeking into a bug hotel says whether anything is stirring.</summary>
     [Test]
     public void ABugHotelCanBePeekedInto()
