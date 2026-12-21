@@ -834,6 +834,132 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.Depth(new Vector2((6 * 16) + 8.5f, (2 * 16) + 0.5f)).ShouldBeLessThan(0);
     }
 
+    /// <summary>Rock cliff draws the same rim, outline and corner pieces against liquid as against grass, on every side and corner and for every set of neighbours, while a wall still runs square into liquid.</summary>
+    [Test]
+    public void RockHasItsRimAgainstLiquid()
+    {
+        (int X, int Y)[] sides = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
+
+        MapState Around(Ground centre, Ground rest, int open, Ground other)
+        {
+            MapState map = new() { Id = "overworld", Width = 3, Height = 3, Tiles = new byte[9] };
+            Array.Fill(map.Tiles, (byte)rest);
+            map.Tiles[4] = (byte)centre;
+
+            for (int bit = 0; bit < 8; bit++)
+            {
+                map.Tiles[((1 + sides[bit].Y) * 3) + 1 + sides[bit].X] = (byte)((open & (1 << bit)) != 0 ? other : rest);
+            }
+
+            return map;
+        }
+
+        foreach (Ground rock in (Ground[])[Ground.Cliff, Ground.Crag, Ground.Bluff])
+        {
+            foreach (Ground liquid in (Ground[])[Ground.Water, Ground.Lava, Ground.Chasm, Ground.Spring, Ground.Onsen])
+            {
+                for (int open = 0; open < 256; open++)
+                {
+                    layer.Show(Around(rock, rock, open, Ground.Grass), Season.Spring, (0, 0));
+                    int beside = layer.Continuing(new Cell(1, 1), rock);
+                    layer.Show(Around(rock, rock, open, liquid), Season.Spring, (0, 0));
+                    int against = layer.Continuing(new Cell(1, 1), rock);
+
+                    against.ShouldBe(beside, $"{rock} beside {liquid}, open {open}");
+                    against.ShouldBe(255 & ~open, $"{rock} beside {liquid}, open {open}");
+
+                    for (int quarter = 0; quarter < 4; quarter++)
+                    {
+                        layer.Piece(against, quarter).ShouldBe(layer.Piece(beside, quarter));
+                    }
+                }
+            }
+        }
+
+        layer.Show(Around(Ground.Wall, Ground.Water, 255, Ground.Water), Season.Spring, (0, 0));
+        layer.Continuing(new Cell(1, 1), Ground.Wall).ShouldBe(255);
+    }
+
+    /// <summary>A face stands in the water below it, and no shade falls on liquid.</summary>
+    [Test]
+    public void FacesStandInWaterAndShadeNoLiquid()
+    {
+        MapState map = Drawn(
+            ".RRRR.",
+            ".RRRR.",
+            ".~~~~.",
+            ".~~~~.");
+        layer.Show(map, Season.Spring, (0, 0));
+
+        layer.Faces(new Cell(2, 1), Ground.Cliff).ShouldBeTrue();
+
+        for (int y = 0; y < 16; y++)
+        {
+            layer.Shadow(new Cell(2, 2), 8, y).ShouldBe(0);
+        }
+    }
+
+    /// <summary>The rim of rock cliff is drawn over the edge of the water beside it: the pixels of the rock's outer columns are the same beside water as beside grass, and include the dark outline. This needs a real renderer, so it does nothing under a headless engine.</summary>
+    /// <returns>A task for the pictures.</returns>
+    [Test]
+    [Timeout(60000)]
+    public async Task TheRimOfRockIsNotCoveredByWater()
+    {
+        if (DisplayServer.GetName() == "headless")
+        {
+            return;
+        }
+
+        string[] rows = ["RRR...", "RRR...", "RRR...", "RRR..."];
+        Window window = TestScene.GetWindow();
+        (Vector2I size, float factor) = (window.Size, window.ContentScaleFactor);
+        Camera2D camera = new();
+        layer.Visible = false;
+        TestScene.AddChild(camera);
+        camera.MakeCurrent();
+
+        async Task<Image> Render(char beside)
+        {
+            GroundLayer drawn = new(screens.Art, screens.Catalog);
+            TestScene.AddChild(drawn);
+            drawn.Show(Drawn([.. rows.Select(row => row.Replace('.', beside))]), Season.Spring, (0, 0));
+            window.ContentScaleFactor = 1;
+            window.Size = new Vector2I(96, 64);
+            await TestScene.Frames();
+            camera.Position = TestScene.GetViewport().GetVisibleRect().Size / 2;
+            await TestScene.Frames();
+            await TestScene.Frames();
+            Image picture = TestScene.GetViewport().GetTexture().GetImage();
+            picture.Convert(Image.Format.Rgba8);
+            drawn.QueueFree();
+            return picture;
+        }
+
+        try
+        {
+            using Image water = await Render('~');
+            using Image grass = await Render('.');
+
+            for (int y = 16; y < 48; y++)
+            {
+                for (int x = 40; x < 48; x++)
+                {
+                    Color pixel = water.GetPixel(x, y);
+                    pixel.ShouldBe(grass.GetPixel(x, y), $"pixel {x},{y}");
+                }
+
+            }
+
+            Enumerable.Range(16, 32).Count(y => Math.Max(water.GetPixel(47, y).R, Math.Max(water.GetPixel(47, y).G, water.GetPixel(47, y).B)) < 0.2f).ShouldBeGreaterThan(8);
+        }
+        finally
+        {
+            window.Size = size;
+            window.ContentScaleFactor = factor;
+            camera.QueueFree();
+        }
+    }
+
     private MapState Drawn(params string[] rows)
     {
         MapState map = new() { Id = "overworld", Width = rows[0].Length, Height = rows.Length, Tiles = new byte[rows[0].Length * rows.Length] };

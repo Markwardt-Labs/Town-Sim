@@ -732,7 +732,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                     Lap(cell);
                 }
 
-                Shade(cell, ground);
+                Shade(cell);
                 Deck(cell, ground);
                 Causeway(cell, ground);
 
@@ -1425,14 +1425,22 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private bool Thawed(Cell cell)
         => map!.GroundAt(cell) == Ground.Onsen || (map.GroundAt(cell) == Ground.Tuff && map.BesidePool(cell));
 
-    // Draws the quarters of a tile of rug, wall or cliff that lie at its rim: the neighbour's ground first, then the tile's own surface cut to shape with its bank. A wall or cliff stays square where it drops into water or the deep.
+    /// <summary>Finds which of the eight tiles round a tile of rug, wall or cliff on the map last shown carry its ground on, so that no rim is drawn towards them. The edge of the map and the void carry on a wall or cliff, and so does any other wall or cliff; rock cliff has its rim against liquid as against any other ground, while another wall stays square where it drops into liquid.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <param name="ground">The ground it is.</param>
+    /// <param name="footed">Whether the tile is a face standing on a path, which keeps a straight foot.</param>
+    /// <returns>A bit for each neighbour that carries it on, as <see cref="Joined"/> gives them.</returns>
+    internal int Continuing(Cell cell, Ground ground, bool footed = false)
+        => Joined(cell, beside => !map!.Contains(beside) || Seen(beside) == ground || (footed && beside.Y == cell.Y + 1 && Surface(beside) == "path")
+            || (Casts(ground) ? Casts(Seen(beside)) || map.GroundAt(beside) == Ground.Void || (!ground.IsRockCliff && Liquid(map.GroundAt(beside))) : map.GroundAt(beside) == Ground.Bridge));
+
+    // Draws the quarters of a tile of rug, wall or cliff that lie at its rim: the neighbour's ground first, then the tile's own surface cut to shape with its bank. A wall stays square where it drops into water or the deep, while rock cliff keeps its rim against liquid as against any other ground.
     private void Banks(string tile, Cell cell, Ground ground, Color grass)
     {
-        bool cliff = Casts(ground);
         // A face that stands on a path keeps a straight foot, or a sliver of the path would show in under it.
         bool footed = tile.Contains("_face", StringComparison.Ordinal) && Surface(new Cell(cell.X, cell.Y + 1)) == "path";
-        int joined = Joined(cell, beside => !map!.Contains(beside) || Seen(beside) == ground || (footed && beside.Y == cell.Y + 1 && Surface(beside) == "path")
-            || (cliff ? Casts(Seen(beside)) || map.GroundAt(beside) is Ground.Void or Ground.Water or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm : map.GroundAt(beside) == Ground.Bridge));
+        int joined = Continuing(cell, ground, footed);
+
         for (int quarter = 0; quarter < quarters.Length; quarter++)
         {
             if (Piece(joined, quarter) is { } piece)
@@ -1584,7 +1592,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
     // Which of the faces to the north, north east and north west of a tile shade it.
     private int Casters(Cell cell)
-        => Joined(cell, Throws) & 0b1000_0011;
+        => Shadable(Seen(cell)) ? Joined(cell, Throws) & 0b1000_0011 : 0;
+
+    // Walls and cliffs, liquid, vents, the void and decks take no shade.
+    private bool Shadable(Ground ground)
+        => !Casts(ground) && ground is not (Ground.Water or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm or Ground.Vent or Ground.Void or Ground.Bridge);
 
     // A wall shows a face when something is open to stand below it: rock only when it draws one, other walls when the tile below is not wall.
     private bool Throws(Cell cell)
@@ -1617,13 +1629,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     }
 
     // Walls and cliffs shade the floor below their faces, and a little past the ends of them.
-    private void Shade(Cell cell, Ground ground)
+    private void Shade(Cell cell)
     {
-        if (Casts(ground) || ground is Ground.Water or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm or Ground.Vent or Ground.Void or Ground.Bridge)
-        {
-            return;
-        }
-
         int casters = Casters(cell);
 
         if (casters == 0)
