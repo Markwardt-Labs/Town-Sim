@@ -51,4 +51,6 @@ A player starts with the Warm attire alone. `PlayerState.ColdKnown` and `CombatK
 
 ## Interface
 
-The character editor has a selector for the known attires under the preview, hidden while only Warm is known. The Body tab holds what is shared (body type, skin, eyes, facial hair), as is the hair colour chosen beside the hairstyle; the Hair and Outfit tabs otherwise change the selected attire and list only what its concept offers; the Helmet tab shows for Combat only: the helmet, its variant axes and the mode. The HUD shows an icon of the worn attire and, beside it, the key cap of `combat_attire`. Randomize draws every known attire, each from its own concept.
+The character editor's top line chooses between Body, which holds what is shared (body, skin, eyes, hair colour, facial hair), and each known attire (an only one is not named), whose tabs under it change that attire alone and list only what its concept offers; the Helmet tab shows for Combat only: the helmet, its variant axes and the mode. The HUD shows an icon of the worn attire and, beside it, the key cap of `combat_attire`. Randomize draws every known attire, each from its own concept.
+
+Whether choices keep to what suits the body (`PlayerState.AnyBody` off, the default) is an editor and Randomize rule only: `Attires.Matched` changes what does not suit when the body changes or the rule is turned on, while `Refit`, `Customize` and loading accept anything on either body.

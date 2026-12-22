@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Which body types a piece of the wardrobe is drawn for when randomizing is kept to one of them.</summary>
+/// <summary>Which body types a piece of the wardrobe is for, where the wardrobe keeps to what suits the body.</summary>
 [Flags]
 internal enum Presentation
 {

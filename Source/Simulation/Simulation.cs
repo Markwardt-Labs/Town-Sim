@@ -601,6 +601,9 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
             case CommandKind.Lock:
                 actor.Locks = (AppearancePart)command.Number & Appearances.Parts;
                 break;
+            case CommandKind.Match:
+                actor.AnyBody = command.Number == 0;
+                break;
             case CommandKind.Decorate when actor.Map == "home":
                 Decorate(command.Text, command.Number);
                 break;

@@ -15,7 +15,7 @@ internal sealed record HelmetInfo : IVariantSet
     /// <summary>Gets a value indicating whether it covers the whole face, so that neither the face nor facial hair is drawn.</summary>
     public bool CoversFace { get; init; }
 
-    /// <summary>Gets which body types randomizing draws it for.</summary>
+    /// <inheritdoc />
     public Presentation Fit { get; init; } = Presentation.Both;
 
     /// <inheritdoc />

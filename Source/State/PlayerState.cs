@@ -82,6 +82,9 @@ internal sealed partial class PlayerState : IPlaced
     /// <summary>Gets or sets the parts of the look that randomizing in the wardrobe leaves as they are, which belong to this character in this game.</summary>
     public AppearancePart Locks { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the wardrobe offers and randomizes everything whatever the body, rather than only what suits it.</summary>
+    public bool AnyBody { get; set; }
+
     /// <summary>Gets or sets the colour of dye the outfit is tinted with, or null for the clothes as they came.</summary>
     public string? Outfit { get; set; }
 

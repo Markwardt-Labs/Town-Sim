@@ -15,7 +15,7 @@ internal sealed record OutfitInfo : IVariantSet
     /// <summary>Gets what the outfit is before any option is chosen: its cut of top and the colours its pieces take.</summary>
     public required OutfitEffects Base { get; init; }
 
-    /// <summary>Gets which body types randomizing draws it for.</summary>
+    /// <inheritdoc />
     public Presentation Fit { get; init; } = Presentation.Both;
 
     /// <inheritdoc />

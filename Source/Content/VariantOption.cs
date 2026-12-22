@@ -9,7 +9,7 @@ internal sealed record VariantOption
     /// <summary>Gets what choosing it changes.</summary>
     public required VariantEffects Effects { get; init; }
 
-    /// <summary>Gets which body types randomizing draws it for.</summary>
+    /// <summary>Gets which body types it is for, where the wardrobe keeps to what suits the body.</summary>
     public Presentation Fit { get; init; } = Presentation.Both;
 
     /// <summary>Gets which attires offer it.</summary>

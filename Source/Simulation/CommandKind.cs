@@ -293,4 +293,7 @@ internal enum CommandKind
 
     /// <summary>Give the companion who is along an order: 0 follow and fight, 1 attack at range, 2 hold fire, 3 stay.</summary>
     Order,
+
+    /// <summary>Set whether the wardrobe keeps to what suits the character's body: the number is 1 to keep to it, 0 to offer everything.</summary>
+    Match,
 }

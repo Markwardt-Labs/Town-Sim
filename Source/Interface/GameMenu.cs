@@ -678,6 +678,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         {
             Known = self.Known,
             Locking = parts => send(new PlayerCommand { Kind = CommandKind.Lock, Number = (int)parts }),
+            MatchesBody = !self.AnyBody,
+            Matching = matches => send(new PlayerCommand { Kind = CommandKind.Match, Number = matches ? 1 : 0 }),
             SizeFlagsHorizontal = Control.SizeFlags.ShrinkCenter,
             Dye = services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == self.Outfit) is { } dyed ? Color.FromHtml(dyed.Color).ToHtml(false) : null,
             Accepted = look =>

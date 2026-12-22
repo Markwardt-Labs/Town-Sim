@@ -99,6 +99,11 @@ internal sealed record Attires
         return this with { Warm = Shared(Warm, AttireKind.Warm), Cold = Shared(Cold, AttireKind.Cold), Combat = Shared(Combat, AttireKind.Combat) };
     }
 
+    /// <summary>Makes every attire keep to what suits the body.</summary>
+    /// <returns>The attires.</returns>
+    public Attires Matched()
+        => this with { Warm = AttireDefaults.Matched(Warm, AttireKind.Warm), Cold = AttireDefaults.Matched(Cold, AttireKind.Cold), Combat = AttireDefaults.Matched(Combat, AttireKind.Combat) };
+
     /// <summary>Dresses one attire by the defaults for its concept, keeping the shared traits.</summary>
     /// <param name="kind">The attire.</param>
     /// <returns>The attires.</returns>

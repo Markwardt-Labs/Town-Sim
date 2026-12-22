@@ -9,7 +9,7 @@ internal sealed record HairInfo : IVariantSet
     /// <summary>Gets what the hairstyle is before any option is chosen, such as the accent it always has.</summary>
     public HairEffects Base { get; init; } = new();
 
-    /// <summary>Gets which body types randomizing draws it for.</summary>
+    /// <inheritdoc />
     public Presentation Fit { get; init; } = Presentation.Both;
 
     /// <inheritdoc />

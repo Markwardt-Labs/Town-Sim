@@ -272,6 +272,38 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>With any body allowed, things for the other body are drawn too, and matching such attires leaves only what suits the body, after which matching again changes nothing.</summary>
+    [Test]
+    public void MatchingMakesAnyLookSuitItsBody()
+    {
+        Random random = new(15);
+        Attires first = Attires.Dressed(Appearances.Starting);
+        List<Attires> drawn = [.. Enumerable.Range(0, 300).Select(_ => Appearances.Reroll(random, first, anyBody: true))];
+
+        drawn.Any(attires => attires.Warm.Body == BodyType.Feminine && attires.Warm.Beard > 0).ShouldBeTrue();
+        drawn.Any(attires => attires.Warm.Body == BodyType.Masculine && !attires.Warm.Outfitting.Fit.HasFlag(Presentation.Masculine)).ShouldBeTrue();
+
+        foreach (Attires attires in drawn)
+        {
+            Attires matched = attires.Matched();
+            string text = attires.Code;
+
+            Appearances.Valid(attires).ShouldBeTrue(text);
+            Appearances.Valid(matched).ShouldBeTrue(text);
+            matched.Matched().ShouldBe(matched, text);
+
+            foreach (Appearance look in (Appearance[])[matched.Warm, matched.Cold, matched.Combat])
+            {
+                Presentation shown = look.Body.Shown;
+                (look.Hairstyle.Fit & shown).ShouldNotBe(Presentation.None, text);
+                (look.Hairdo.Fit & shown).ShouldNotBe(Presentation.None, text);
+                (look.Outfitting.Fit & shown).ShouldNotBe(Presentation.None, text);
+                (look.Clothes.Fit & shown).ShouldNotBe(Presentation.None, text);
+                (look.Body == BodyType.Feminine ? look.Beard == 0 : !Wardrobe.FeminineClothColors.Contains(look.OutfitColor) && !Wardrobe.FeminineHairColors.Contains(look.HairColor)).ShouldBeTrue(text);
+            }
+        }
+    }
+
     /// <summary>The rules of a locked body never touch a part that is locked itself.</summary>
     [Test]
     public void TheRulesOfALockedBodyLeaveLockedPartsAlone()

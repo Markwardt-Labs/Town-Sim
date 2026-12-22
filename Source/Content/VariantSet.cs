@@ -14,6 +14,9 @@ internal interface IVariantSet
 
     /// <summary>Gets which attires it suits.</summary>
     AttireConcepts Concepts { get; }
+
+    /// <summary>Gets which body types it is for.</summary>
+    Presentation Fit { get; }
 }
 
 /// <summary>What the choices made on the axes of an outfit or hairstyle mean: which option each stands for, which combinations are allowed, and how to repair or draw them.</summary>
@@ -143,6 +146,41 @@ internal static class VariantSetExtensions
         /// <returns>The choices, or the usual ones when nothing suits.</returns>
         public Choices Drawn(Random random, Presentation shown, double usual, AttireConcepts concept = AttireConcepts.All)
             => set.Search(random, shown, usual, false, concept) ?? default;
+
+        /// <summary>Tells whether it is for a body type and can be worn there in an attire.</summary>
+        /// <param name="shown">The body types.</param>
+        /// <param name="concept">The attire it is for.</param>
+        /// <returns>True when it is.</returns>
+        public bool Matches(Presentation shown, AttireConcepts concept = AttireConcepts.All)
+            => (set.Fit & shown) != Presentation.None && set.Suits(shown, concept);
+
+        /// <summary>Makes choices keep to a body type: those that suit it are left as they are, and otherwise each option that does not is changed for one that does.</summary>
+        /// <param name="choices">The choices.</param>
+        /// <param name="shown">The body types.</param>
+        /// <param name="concept">The attire it is for.</param>
+        /// <returns>Choices that are allowed together and, when any can, suit the body type.</returns>
+        public Choices Fitted(Choices choices, Presentation shown, AttireConcepts concept = AttireConcepts.All)
+        {
+            bool Suited(int axis, int option)
+                => (set.Axes[axis].Options[option].Fit & shown) != Presentation.None && set.Offers(axis, option, concept);
+
+            bool All(Choices made)
+                => Enumerable.Range(0, set.Axes.Count).All(axis => Suited(axis, Math.Clamp(made[axis], 0, set.Axes[axis].Options.Count - 1)));
+
+            Choices kept = set.Repaired(choices, concept);
+
+            for (int axis = 0; axis < set.Axes.Count; axis++)
+            {
+                if (!Suited(axis, kept[axis]))
+                {
+                    kept = kept.With(axis, Math.Max(0, Enumerable.Range(0, set.Axes[axis].Options.Count).FirstOrDefault(option => Suited(axis, option), -1)));
+                }
+            }
+
+            kept = set.Repaired(kept, concept);
+
+            return All(kept) ? kept : set.Cut(shown, false, concept);
+        }
 
         /// <summary>Picks the first choices that are allowed together and suit a body type, or the last when going from the end of every axis.</summary>
         /// <param name="shown">The body types.</param>

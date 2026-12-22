@@ -26549,6 +26549,11 @@ static partial class Art
         Add("ui_sort", Sorting());
         Add("ui_move", Moving());
         Add("ui_random", Dice());
+        Add("ui_turn_left", Glyph("..1......", ".11......", "111111...", ".11...1..", "..1....1.", ".......1.", ".......1.", "......1..", "....11..."));
+        Add("ui_turn_right", Glyph("......1..", "......11.", "...111111", "..1...11.", ".1....1..", ".1.......", ".1.......", "..1......", "...11...."));
+        Add("ui_spin", Glyph("...111.1.", "..1...11.", ".1...111.", ".1.......", ".1.....1.", ".......1.", ".111...1.", ".11...1..", ".1.111..."));
+        Add("ui_match", Glyph(".1111.1111.", "1....1....1", "1..11111..1", "1....1....1", ".1111.1111."));
+        Add("ui_unmatch", Glyph(".111...111.", "1.........1", "1..1...1..1", "1.........1", ".111...111."));
         Add("ui_close", Knob(outline, "f4d880", "b8842c", "1e2c30", "f6efd2"));
         Add("ui_close_hover", Knob(outline, "fff4c4", "d8a43c", "34505a", "ffffff"));
         Add("ui_close_pressed", Knob(outline, "9a6c28", "5c3c14", "141f23", "c8c0a0"));
@@ -27180,6 +27185,14 @@ static partial class Art
             c.Px(x, y, "1e2c30");
         }
 
+        return c;
+    }
+
+    // A button's picture drawn in ivory, a row of the picture to a string.
+    private static Canvas Glyph(params string[] rows)
+    {
+        Canvas c = New(rows[0].Length, rows.Length);
+        c.Stamp(0, 0, With(('1', "f6efd2")), rows);
         return c;
     }
 

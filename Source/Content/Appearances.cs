@@ -105,13 +105,14 @@ internal static class Appearances
         return made;
     }
 
-    /// <summary>Draws every part of a look again by chance but those kept. The eyebrows are always normal or long, the facial hair and anything worn in the hair more often none than not, the skin is never the colour of the outfit's first colour, the hair never that colour or the skin's, the outfit's colours differ from each other, and the eyebrows take the hair's colour. Whatever body is drawn or kept, only what suits it is drawn: feminine bodies get no facial hair and only feminine hairstyles, options and outfits, masculine bodies only masculine ones, with no hair accessories, skirts, pinks, purples or cyans.</summary>
+    /// <summary>Draws every part of a look again by chance but those kept. The eyebrows are always normal or long, the facial hair and anything worn in the hair more often none than not, the skin is never the colour of the outfit's first colour, the hair never that colour or the skin's, the outfit's colours differ from each other, and the eyebrows take the hair's colour. Unless any body is asked for, only what suits the body drawn or kept is drawn: feminine bodies get no facial hair and only feminine hairstyles, options and outfits, masculine bodies only masculine ones, with no hair accessories, skirts, pinks, purples or cyans.</summary>
     /// <param name="random">The chance.</param>
     /// <param name="look">The look to change.</param>
     /// <param name="kept">The parts left as they are.</param>
     /// <param name="kind">The attire the outfit and hairstyle are drawn for, which offers only what suits it, or null for any.</param>
+    /// <param name="anyBody">Whether everything is drawn whatever the body, rather than only what suits it.</param>
     /// <returns>The changed look.</returns>
-    public static Appearance Reroll(Random random, Appearance look, AppearancePart kept = AppearancePart.None, AttireKind? kind = null)
+    public static Appearance Reroll(Random random, Appearance look, AppearancePart kept = AppearancePart.None, AttireKind? kind = null, bool anyBody = false)
     {
         AttireConcepts concept = kind?.Concept ?? AttireConcepts.All;
         bool Drawn(AppearancePart part)
@@ -124,7 +125,7 @@ internal static class Appearances
             => options[Any(options.Count)];
 
         BodyType body = Drawn(AppearancePart.Body) ? (BodyType)Any(Wardrobe.Bodies.Count) : look.Body;
-        Presentation shown = body.Shown;
+        Presentation shown = anyBody ? Presentation.Both : body.Shown;
         bool Fits(Presentation fit)
             => (fit & shown) != Presentation.None;
 
@@ -188,21 +189,23 @@ internal static class Appearances
     /// <param name="attires">The attires to change.</param>
     /// <param name="kept">The parts left as they are, in every attire.</param>
     /// <param name="known">The attires drawn again, or null for all three; the others only take the shared traits.</param>
+    /// <param name="anyBody">Whether everything is drawn whatever the body, rather than only what suits it.</param>
     /// <returns>The changed attires.</returns>
-    public static Attires Reroll(Random random, Attires attires, AppearancePart kept = AppearancePart.None, IReadOnlyList<AttireKind>? known = null)
+    public static Attires Reroll(Random random, Attires attires, AppearancePart kept = AppearancePart.None, IReadOnlyList<AttireKind>? known = null, bool anyBody = false)
     {
-        Appearance shared = Reroll(random, attires.Warm, kept, AttireKind.Warm);
+        Appearance shared = Reroll(random, attires.Warm, kept, AttireKind.Warm, anyBody);
         AppearancePart same = kept | AppearancePart.Body | AppearancePart.Skin | AppearancePart.HairColor | AppearancePart.Eyes | AppearancePart.Beard;
         bool coldKnown = known is null || known.Contains(AttireKind.Cold);
         bool combatKnown = known is null || known.Contains(AttireKind.Combat);
-        Appearance cold = coldKnown ? Reroll(random, shared.Wearing(attires.Cold.Attire), same, AttireKind.Cold) : attires.Cold;
-        Appearance combat = combatKnown ? Reroll(random, shared.Wearing(attires.Combat.Attire), same, AttireKind.Combat) : attires.Combat;
+        Appearance cold = coldKnown ? Reroll(random, shared.Wearing(attires.Cold.Attire), same, AttireKind.Cold, anyBody) : attires.Cold;
+        Appearance combat = combatKnown ? Reroll(random, shared.Wearing(attires.Combat.Attire), same, AttireKind.Combat, anyBody) : attires.Combat;
 
         if (combatKnown && !kept.HasFlag(AppearancePart.Helmet))
         {
-            int[] helmets = [.. Enumerable.Range(1, Wardrobe.Helmets.Count - 1).Where(index => (Wardrobe.Helmets[index].Fit & combat.Body.Shown) != Presentation.None)];
+            Presentation shown = anyBody ? Presentation.Both : combat.Body.Shown;
+            int[] helmets = [.. Enumerable.Range(1, Wardrobe.Helmets.Count - 1).Where(index => (Wardrobe.Helmets[index].Fit & shown) != Presentation.None)];
             int helmet = helmets[random.Next(helmets.Length)];
-            combat = combat with { Helmet = helmet, HelmetChoices = Wardrobe.Helmets[helmet].Drawn(random, combat.Body.Shown, 0.4) };
+            combat = combat with { Helmet = helmet, HelmetChoices = Wardrobe.Helmets[helmet].Drawn(random, shown, 0.4) };
         }
 
         return attires.With(AttireKind.Warm, shared).With(AttireKind.Cold, cold).With(AttireKind.Combat, combat).With(AttireKind.Warm, shared);

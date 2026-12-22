@@ -60,6 +60,23 @@ internal sealed class CustomizeTests(Node testScene) : TestClass(testScene)
         bo.Locks.ShouldBe(Appearances.Parts);
     }
 
+    /// <summary>Whether the wardrobe keeps to the body is kept with the character, and it does until told otherwise.</summary>
+    [Test]
+    public void MatchingBelongsToTheCharacter()
+    {
+        TestGame game = new(7, "Ada", "Bo");
+        PlayerState ada = game.State.Players.Values.First();
+        PlayerState bo = game.State.Players.Values.Last();
+        ada.AnyBody.ShouldBeFalse();
+
+        game.Send(ada, CommandKind.Match, number: 0);
+
+        ada.AnyBody.ShouldBeTrue();
+        bo.AnyBody.ShouldBeFalse();
+        game.Send(ada, CommandKind.Match, number: 1);
+        ada.AnyBody.ShouldBeFalse();
+    }
+
     /// <summary>A change is not a way to become a child, to wear something out of range or to change the dye of the outfit.</summary>
     [Test]
     public void OnlyAWardrobeLookIsAccepted()
