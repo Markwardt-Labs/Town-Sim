@@ -40,6 +40,32 @@ internal sealed class HairPieceTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A high or low ponytail hangs far enough past the head to be seen from the front, below the shoulders, where hair put up in a bun is not.</summary>
+    [Test]
+    public void APonytailShowsFromTheFront()
+    {
+        CharacterPainter painter = new();
+        int style = Wardrobe.Hairs.ToList().FindIndex(hair => hair.Name == "Long straight");
+        List<VariantAxis> axes = [.. Wardrobe.Hairs[style].Axes];
+        int ties = axes.FindIndex(axis => axis.Name == "Ties");
+
+        byte[] Below(BodyType body, string tie)
+        {
+            int option = axes[ties].Options.ToList().FindIndex(found => found.Name == tie);
+            CharacterStrip strip = painter.Paint(new Appearance { Body = body, Hair = style, HairColor = 6, HairChoices = Choices.Usual.With(ties, option) }, "idle");
+            int width = strip.Frames * CharacterStrip.CellWidth * 4;
+            return [.. Enumerable.Range(17, 15).SelectMany(row => strip.Wide.AsSpan(row * width, CharacterStrip.CellWidth * 4).ToArray())];
+        }
+
+        foreach (BodyType body in Enum.GetValues<BodyType>())
+        {
+            foreach (string tie in (string[])["High ponytail", "Low ponytail"])
+            {
+                Below(body, tie).SequenceEqual(Below(body, "Top bun")).ShouldBeFalse($"{body} {tie}");
+            }
+        }
+    }
+
     /// <summary>A drawing for one side comes with its other side.</summary>
     [Test]
     public void LeftAndRightComeInPairs()
