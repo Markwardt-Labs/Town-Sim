@@ -646,14 +646,14 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         axe[3].HandX.ShouldBeGreaterThan(axe[0].HandX);
     }
 
-    /// <summary>In profile a sprint pumps the fist from behind the hip to out past the chest, and both feet leave the ground in the spring of each stride.</summary>
+    /// <summary>In profile a sprint pumps the fist from the back of the hip to out past the chest, and both feet leave the ground in the spring of each stride.</summary>
     [Test]
     public void ASprintInProfilePumpsAndSprings()
     {
         CharacterStrip sprint = painter.Paint(appearance, "sprint");
         FrameAnchors[] right = [.. sprint.Anchors.Skip((int)Direction.Right * sprint.Frames).Take(sprint.Frames)];
 
-        (right[2].HandX - right[0].HandX).ShouldBeGreaterThanOrEqualTo(7);
+        (right[2].HandX - right[0].HandX).ShouldBeGreaterThanOrEqualTo(5);
         right[3].HandX.ShouldBe(right[2].HandX);
 
         bool Grounded(int frame)

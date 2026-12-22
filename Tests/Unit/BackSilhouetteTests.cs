@@ -65,6 +65,27 @@ internal sealed class BackSilhouetteTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>Every gait stands upright in profile with the head over the torso, and no swinging, pumping or carrying arm reaches behind the back, any of which reads as a hunched back.</summary>
+    [Test]
+    public void EveryGaitStandsUprightWithItsArmsWithinTheBack()
+    {
+        ArmPainter arms = new(tops);
+
+        foreach (Scene scene in Scenes())
+        {
+            scene.Lean.ShouldBe(0, Describe(scene));
+            scene.HeadX.ShouldBe(0, Describe(scene));
+
+            int back = BackOf(tops.Torso(scene), scene.TorsoTop + 1);
+            Layer arm = arms.Arm(scene, true, false);
+
+            for (int y = scene.TorsoTop - 1; y <= scene.TorsoTop + scene.TorsoRows + 1; y++)
+            {
+                BackOf(arm, y).ShouldBeGreaterThanOrEqualTo(back - (y <= scene.TorsoTop ? 1 : 0), $"{Describe(scene)} row {y}");
+            }
+        }
+    }
+
     private static string Describe(Scene scene)
         => $"{scene.Appearance.Body}{(scene.Appearance.Child ? " child" : "")} {Wardrobe.Outfits[scene.Appearance.Outfit].Name} [{ChoiceCases.Name(Wardrobe.Outfits[scene.Appearance.Outfit], scene.Appearance.OutfitChoices)}] {scene.Pose.Mode} lean {scene.Lean} dy {scene.Dy}";
 
@@ -87,7 +108,7 @@ internal sealed class BackSilhouetteTests(Node testScene) : TestClass(testScene)
                         Rig rig = Rig.For(look);
                         Palette palette = new(look);
 
-                        foreach (string animation in (string[])["idle", "walk", "run", "sprint", "carry_walk", "carry_sprint"])
+                        foreach (string animation in (string[])["idle", "walk", "run", "sprint", "carry_walk", "carry_run", "carry_sprint"])
                         {
                             foreach (Pose pose in poses.Frames(animation)!)
                             {

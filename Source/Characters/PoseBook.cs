@@ -155,23 +155,23 @@ internal sealed class PoseBook
 
     // Over the planted foot, the other folded up and coming through.
     private Pose RunPass(Pose pose, bool right)
-        => Legs(pose, right, V(0.5f, 0f), V(1.5f, -4.5f), V(-3f, 3.5f), V(2f, -3f), 0f, ArmPump.Passing, ArmPump.Passing) with { ProfileLean = 1f };
+        => Legs(pose, right, V(0.5f, 0f), V(1.5f, -4.5f), V(-3f, 3.5f), V(2f, -3f), 0f, ArmPump.Passing, ArmPump.Passing);
 
     // The planted foot drives off its toes behind the body while the other knee rises in front.
     private Pose Drive(Pose pose, bool right)
-        => Legs(pose, right, V(-3f, 1f), V(-1f, -4.5f), V(2.5f, 2f), V(3f, -3f), 0f, ArmPump.Forward, ArmPump.Back) with { ProfileLean = 1f };
+        => Legs(pose, right, V(-3f, 1f), V(-1f, -4.5f), V(2.5f, 2f), V(3f, -3f), 0f, ArmPump.Forward, ArmPump.Back);
 
     // Both feet off the ground, the leading one out in front and the trailing heel up behind.
     private Pose Flight(Pose pose, bool right)
-        => Legs(pose, right, V(3f, 1.5f), V(2.5f, -3.5f), V(-4.5f, 2.5f), V(-2f, -4f), -1f, ArmPump.Back, ArmPump.Forward) with { ProfileLean = 1f };
+        => Legs(pose, right, V(3f, 1.5f), V(2.5f, -3.5f), V(-4.5f, 2.5f), V(-2f, -4f), -1f, ArmPump.Back, ArmPump.Forward);
 
     // The leading foot reaches down for the ground.
     private Pose Reach(Pose pose, bool right)
-        => Legs(pose, right, V(3f, 0.5f), V(2.5f, -4f), V(-4f, 3.5f), V(-2f, -4.5f), 0f, ArmPump.Back, ArmPump.Forward) with { ProfileLean = 1f };
+        => Legs(pose, right, V(3f, 0.5f), V(2.5f, -4f), V(-4f, 3.5f), V(-2f, -4.5f), 0f, ArmPump.Back, ArmPump.Forward);
 
     // The runner's foot lands on the ground ahead on a bent knee, the trailing heel kicked up behind.
     private Pose Land(Pose pose, bool right)
-        => Legs(pose, right, V(3f, 0f), V(2f, -4.5f), V(-4f, 3f), V(-2f, -4.5f), 1f, ArmPump.Back, ArmPump.Forward) with { ProfileLean = 1f };
+        => Legs(pose, right, V(3f, 0f), V(2f, -4.5f), V(-4f, 3f), V(-2f, -4.5f), 1f, ArmPump.Back, ArmPump.Forward);
 
     // Seen from the front, both feet off the ground with the near arm tucked up.
     private Pose Spring(float lead)
@@ -194,7 +194,7 @@ internal sealed class PoseBook
     private Vec3 Airborne(Vec3 foot)
         => foot with { U = foot.U == 0f ? 1f : 2f };
 
-    // A sprint in six: a landing on one foot, the drive over it and a spring with both feet off the ground, then the same on the other side. The body leans into it and the arms pump against the legs, one up and one down from the front. Profile has its own limbs, as a run only reads from the side by its bent knees, the heel kicked up behind and the elbows swinging past the body.
+    // A sprint in six: a landing on one foot, the drive over it and a spring with both feet off the ground, then the same on the other side. The arms pump against the legs, one up and one down from the front, and in profile the body stays upright, since a lean across so narrow a torso reads as a hunched back. Profile has its own limbs, as a run only reads from the side by its bent knees, the heel kicked up behind and the elbows swinging past the body.
     private Pose[] Sprint()
     {
         Pose[] lead =
@@ -240,7 +240,7 @@ internal sealed class PoseBook
         };
 
     private Pose Running(Vec3 footR, Vec3 footL, float crouch, float sway)
-        => new() { FootR = footR, FootL = footL, Crouch = crouch, Gait = true, Lean = 1f, ProfileLean = 2f, HeadF = 1f, Sway = sway };
+        => new() { FootR = footR, FootL = footL, Crouch = crouch, Gait = true, Lean = 1f, ProfileLean = 0f, Sway = sway };
 
     // A foot planted to take a blow, set out to the side of where it stands.
     private static Vec3 Planted(float forward, float spread)

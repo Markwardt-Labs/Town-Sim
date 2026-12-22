@@ -39,18 +39,18 @@ internal sealed class ArmPainter(TopPainter tops)
         [ArmPump.Forward] = [".0a", "1b.", "2c.", "d.."],
     };
 
-    // Arms raised to carry something over the head, placed as Stardew Valley's farmer holds them and written like the pumping ones: from the front and behind the left arm, in profile the near one, the far one being out of sight. Rows start the given number above the neck and columns that many before the torso.
+    // Arms raised to carry something over the head, placed as Stardew Valley's farmer holds them and written like the pumping ones: from the front and behind the left arm, in profile the near one, straight up beside the head so that no elbow stands out behind the back, the far one being out of sight. Rows start the given number above the neck and columns that many before the torso.
     private readonly Dictionary<Facing, (int Above, int Before, string[] Rows)> carrying = new()
     {
         [Facing.Front] = (4, 4, ["hh...", "hh...", "55...", "4e...", "33...", ".2c..", ".1b..", "..0a."]),
-        [Facing.Side] = (7, 5, ["hh...", "jhh..", ".5e..", "4e...", "4e...", "33...", "3c...", ".2c..", ".2c..", "..1b.", "..1b.", "...0a"]),
+        [Facing.Side] = (7, 5, ["....hh.", "....jhh", "....5e.", "....4e.", "....4e.", "....33.", "....3c.", "....2c.", ".....2c", ".....1b", ".....1b", ".....0a"]),
         [Facing.Back] = (7, 4, ["hh...", "hh...", ".5e..", ".4e..", ".4e..", ".3d..", ".33..", "..2c.", "..2c.", "..1b.", "...0a"]),
     };
 
     private readonly Dictionary<Facing, (int Above, int Before, string[] Rows)> smallCarrying = new()
     {
         [Facing.Front] = (3, 3, ["hh..", "hh..", "3c..", "2c..", ".1b.", "..0a"]),
-        [Facing.Side] = (4, 4, [".hh..", ".jhh.", "..3c.", ".2c..", "..1b.", "...0a"]),
+        [Facing.Side] = (4, 4, ["...hh.", "...jhh", "...3c.", "...2c.", "....1b", "....0a"]),
         [Facing.Back] = (5, 3, ["hh..", "hh..", ".3c.", ".2c.", ".2c.", "..1b", "..0a"]),
     };
 
@@ -318,13 +318,9 @@ internal sealed class ArmPainter(TopPainter tops)
         return (left, s.TorsoTop + 1, swing < 0 ? Pulled(Fit(rows, Along(s) - 1), left, x) : Fit(rows, Along(s) - 1));
     }
 
-    // A hand swung back stops at the back of the torso, since past it beside the hips it reads as a butt sticking out.
+    // A hand or elbow swung back stops at the back of the torso, since past it it reads as a hunched back or a butt sticking out.
     private static string[] Pulled(string[] rows, int left, int farthest)
         => [.. rows.Select(row => new string('.', Math.Max(0, farthest - left - (row.Length - row.TrimStart('.').Length))) + row)];
-
-    // A slim body's pumping arm stops short of the back of the torso too.
-    private static string[] Pulled(Scene s, string[] rows, int left, int farthest)
-        => s.Rig.Slim ? Pulled(rows, left, farthest) : rows;
 
     // A shorter torso takes rows out of the length of the arm, keeping the shoulder and the hand.
     private string[] Fit(string[] rows, int count)
@@ -559,7 +555,7 @@ internal sealed class ArmPainter(TopPainter tops)
             int wider = right ? 0 : pump switch { ArmPump.Forward => 1, _ => 0 };
 
             // A child's shorter arm leaves out the top row of the shoulder.
-            return (x + column + wider, s.TorsoTop + 1, pump == ArmPump.Back ? Pulled(s, s.Rig.Child ? rows[1..] : rows, x + column + wider, x - 2) : s.Rig.Child ? rows[1..] : rows);
+            return (x + column + wider, s.TorsoTop + 1, Pulled(s.Rig.Child ? rows[1..] : rows, x + column + wider, x));
         }
 
         // A short torso has no room for all of the drawing, so rows come out of the arm.
