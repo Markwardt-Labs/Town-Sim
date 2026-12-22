@@ -994,12 +994,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             }
 
             string[] parts = name.Split('|');
-            Sprite2D node = Standing(Capped(Look(parts[0], map.CellAt(index))), feet);
+            string picture = Drawn(name, map.CellAt(index));
+            Sprite2D node = Standing(Capped(picture), feet);
             hinterland[index] = (name, node);
 
             if (parts.Length > 1)
             {
-                Crown(node, parts[0], Look(parts[0], map.CellAt(index)));
+                Crown(node, parts[0], picture);
                 node.FlipH = parts.Length > 2;
             }
 
@@ -1238,7 +1239,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 continue;
             }
 
-            Rect2 region = art.Region(before.Sprite.Split('|')[0]);
+            // The look that stood there, so that what falls or breaks is what was seen.
+            Rect2 region = art.Region(Drawn(before.Sprite, map.CellAt(broken.Index)));
 
             switch (broken.Kind)
             {
@@ -1519,7 +1521,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             if (!objects.ContainsKey(index))
             {
                 string[] parts = name.Split('|');
-                string picture = index >= 0 ? Look(parts[0], map.CellAt(index)) : parts[0];
+                string picture = index >= 0 ? Drawn(name, map.CellAt(index)) : parts[0];
                 Sprite2D node = Standing(Capped(picture), feet);
                 objects[index] = (name, node);
 
@@ -2025,8 +2027,15 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         => found.Kind == ObjectKind.Bed ? 16
             : found.Kind == ObjectKind.Scenery && !map.IsIndoors && cell.Y == map.Height - 1 && art.Has(sprite) && art.Region(sprite).Size.Y >= 48 ? 38 + (Roll(cell, 4) % 11) : 0;
 
-    // A wild tree, bush, stone, weed or stand of reeds is drawn in one of the looks of its picture (its name and _v1, _v2 and so on), picked by its tile, so that a wood or a meadow is never one picture over and over. All the looks of a thing are the same size and differ only a little, so everything else goes by the plain picture.
-    private string Look(string sprite, Cell cell)
+    // The picture of what stands on a tile, in its own look. Only the first four looks of a tree stand tall enough to hang as a crown over the northern edge.
+    private string Drawn(string placed, Cell cell)
+    {
+        string[] parts = placed.Split('|');
+        return Look(parts[0], cell, parts is [_, "canopy", ..] ? 3 : int.MaxValue);
+    }
+
+    // A wild tree, bush, stone, weed or stand of reeds is drawn in one of the looks of its picture (its name and _v1, _v2 and so on), picked by its tile, so that a wood or a meadow is never one picture over and over. All the looks of a thing are the same size, so everything else goes by the plain picture.
+    private string Look(string sprite, Cell cell, int most = int.MaxValue)
     {
         if (!looks.TryGetValue(sprite, out int count))
         {
@@ -2039,7 +2048,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             looks[sprite] = count;
         }
 
-        return Roll(cell, 6) % (count + 1) is int look and > 0 ? $"{sprite}_v{look}" : sprite;
+        return Roll(cell, 6) % (Math.Min(count, most) + 1) is int look and > 0 ? $"{sprite}_v{look}" : sprite;
     }
 
     // A number fixed by the tile and the purpose it is drawn for, unrelated to its neighbours', so that what it varies shows no lattice.

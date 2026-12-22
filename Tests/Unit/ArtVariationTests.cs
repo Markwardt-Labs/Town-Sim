@@ -183,6 +183,28 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A wood of one kind of tree is not one tree over and over: every two of its looks differ plainly in outline, in every season.</summary>
+    [Test]
+    public void WildTreesDifferInShape()
+    {
+        foreach (string tree in (ReadOnlySpan<string>)["tree_oak", "tree_oak_fall", "tree_oak_winter", "tree_pine", "tree_snow", "tree_fir", "tree_fir_snow", "tree_willow", "tree_willow_fall", "tree_willow_snow", "tree_palm"])
+        {
+            IReadOnlyList<string> looks = art.Looks(tree);
+            looks.Count.ShouldBe(8, tree);
+            List<HashSet<int>> outlines = [.. looks.Select(Outline)];
+
+            for (int first = 0; first < outlines.Count; first++)
+            {
+                for (int second = first + 1; second < outlines.Count; second++)
+                {
+                    int apart = outlines[first].Count(pixel => !outlines[second].Contains(pixel)) + outlines[second].Count(pixel => !outlines[first].Contains(pixel));
+                    int either = outlines[first].Union(outlines[second]).Count();
+                    (apart * 100 / either).ShouldBeGreaterThanOrEqualTo(12, $"{looks[first]} and {looks[second]}");
+                }
+            }
+        }
+    }
+
     /// <summary>The worm, the clam, the flag and the tiki each have a second picture to stir with.</summary>
     [Test]
     public void SmallThingsStir()
@@ -219,6 +241,13 @@ internal sealed class ArtVariationTests(Node testScene) : TestClass(testScene)
     private Image Cut(string sprite)
         // The whole sheet is read back once, since reading it anew for every cut is slow.
         => (atlas ??= art.Sheet.GetImage()).GetRegion((Rect2I)art.Region(sprite));
+
+    // The pixels of a picture that are solid, its cast shade left out.
+    private HashSet<int> Outline(string sprite)
+    {
+        using Image cut = Cut(sprite);
+        return [.. Enumerable.Range(0, cut.GetWidth() * cut.GetHeight()).Where(at => cut.GetPixel(at % cut.GetWidth(), at / cut.GetWidth()).A > 0.9f)];
+    }
 
     private string Pixels(string sprite)
     {

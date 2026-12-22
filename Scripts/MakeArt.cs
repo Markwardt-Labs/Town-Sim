@@ -1606,22 +1606,33 @@ static partial class Art
 {
     private static readonly Ramp Bark = new("5a3428", "8a5634", "ac7444");
 
-    // A trunk centred on column 24 of a 48 wide canvas, swelling a little at the foot (row 78) but staying within the 16 columns of its tile.
-    private static void Trunk(Canvas c, int top)
+    // A trunk on column 24 of a 48 wide canvas, swelling a little at the foot (row 78) but staying within the 16 columns of
+    // its tile. A leaning one carries its head that many pixels aside of its foot.
+    private static void Trunk(Canvas c, int top, float girth = 4.6f, int lean = 0)
     {
         Random rng = Seeded("trunk");
+        int Aside(int y) => (int)MathF.Round(lean * Math.Clamp((64 - y) / (float)Math.Max(1, 64 - top), 0, 1));
         Part(c, l =>
         {
             for (int y = top; y < 79; y++)
             {
                 float flare = MathF.Max(0, y - 64) / 14f;
-                float half = 4.6f + (flare * flare * 1.1f) + (flare * 1.2f);
-                int left = (int)MathF.Round(24 - half);
-                int right = (int)MathF.Round(24 + half);
+                float half = MathF.Min(girth + (flare * flare * 1.1f) + (flare * 1.2f), 6.9f);
+                int left = (int)MathF.Round(24 - half) + Aside(y);
+                int right = (int)MathF.Round(24 + half) + Aside(y);
                 for (int x = left; x < right; x++)
                 {
                     float t = (x - left + 0.5f) / (right - left);
                     l.Px(x, y, t < 0.3f ? Bark.Light : t > 0.68f ? Bark.Dark : Bark.Mid);
+                }
+            }
+
+            // The furrows of the bark, drawn only where there is trunk, however slight it is.
+            void Mark(int x, int y, Rgba tone)
+            {
+                if (l.Solid(x + Aside(y), y))
+                {
+                    l.Px(x + Aside(y), y, tone);
                 }
             }
 
@@ -1631,7 +1642,11 @@ static partial class Art
                 while (y < 66)
                 {
                     int length = 4 + rng.Next(6);
-                    l.Line(x, y, x, Math.Min(y + length, 66), tone);
+                    for (int row = y; row <= Math.Min(y + length, 66); row++)
+                    {
+                        Mark(x, row, tone);
+                    }
+
                     y += length + 2 + rng.Next(3);
                 }
             }
@@ -1759,34 +1774,102 @@ static partial class Art
         return [.. spots.OrderBy(s => s.Y)];
     }
 
-    // Each look of an oak has its crown shaped a little differently, the same in every season.
-    private static Canvas Leafy(string name, Ramp leaf, int look = 0)
+    // How many looks besides its first each wild tree comes in: shapes unlike enough to be told apart across a wood, the same
+    // in every season. The first four stand as tall as the plain one, since only they hang as crowns over a northern edge.
+    private static readonly int TreeLooks = 7;
+
+    // Which way the leaves of each look of a tree lean in colour, so that shape and shade do not go together by rule.
+    private static readonly int[] Shades = [0, 2, 1, 3, 1, 0, 3, 2];
+
+    // A wood is not all one green: a look may be a little yellower, bluer or brighter than the plain one.
+    private static Ramp Toned(Ramp leaf, int look, params (string Tint, float Share)[] tints)
+    {
+        if (Shades[look] == 0)
+        {
+            return leaf;
+        }
+
+        (string tint, float share) = tints.Length > 0 ? tints[Shades[look] - 1] : (((string, float)[])[("b8b418", 0.16f), ("0c3c58", 0.2f), ("a0e440", 0.14f)])[Shades[look] - 1];
+        return new Ramp(leaf.Dark.Mix(tint, share), leaf.Mid.Mix(tint, share), leaf.Light.Mix(tint, share));
+    }
+
+    // The shapes of an oak: the row its trunk rises to, how thick and how aslant that is, and the masses of its crown.
+    private static (int Top, float Girth, int Lean, (float X, float Y, float Rx, float Ry)[] Blobs) OakShape(int look)
+        => look switch
+        {
+            0 => (44, 4.6f, 0, [(24, 19, 15, 14), (12, 31, 11, 11), (36, 31, 11, 11), (24, 35, 19, 15), (13, 45, 10, 9), (35, 45, 10, 9), (24, 47, 13, 10)]),
+            // Broad and low, as one grown in the open.
+            1 => (46, 5.8f, 0, [(24, 29, 14, 11), (13, 40, 10, 10), (35, 40, 10, 10), (24, 41, 18, 12), (14, 48, 9, 8), (34, 48, 9, 8), (24, 50, 13, 8)]),
+            // Tall and narrow.
+            2 => (46, 4.2f, 0, [(24, 14, 9, 11), (20, 25, 10, 11), (29, 27, 10, 11), (24, 33, 13, 15), (20, 43, 10, 10), (29, 45, 9, 9), (24, 50, 9, 8)]),
+            // Two heads of leaf, one standing over the shoulder of the other.
+            3 => (42, 4.8f, -2, [(17, 17, 12, 12), (13, 27, 10, 9), (23, 27, 9, 9), (35, 33, 11, 11), (37, 42, 9, 8), (23, 42, 13, 11), (14, 41, 9, 8)]),
+            // Young: a small round head on a slight trunk.
+            4 => (46, 3.2f, 0, [(24, 34, 11, 11), (17, 41, 8, 8), (31, 41, 8, 8), (24, 45, 13, 10), (24, 50, 9, 7)]),
+            // Lopsided, its weight to one side.
+            5 => (42, 4.6f, 4, [(30, 19, 13, 13), (38, 31, 9, 11), (29, 33, 14, 13), (15, 42, 9, 7), (35, 46, 10, 9), (26, 45, 10, 9)]),
+            // A high head on a long bare bole.
+            6 => (34, 4.0f, 0, [(24, 16, 13, 11), (13, 24, 10, 9), (35, 24, 10, 9), (24, 27, 18, 11), (16, 32, 9, 7), (32, 32, 9, 7)]),
+            // Ragged, in clumps with the light between them.
+            _ => (38, 4.6f, -1, [(27, 14, 9, 8), (13, 24, 9, 8), (35, 27, 10, 8), (21, 32, 8, 7), (11, 41, 9, 7), (27, 42, 8, 7), (38, 43, 8, 7)]),
+        };
+
+    private static Canvas Leafy(string name, Ramp leaf, int look = 0, params (string Tint, float Share)[] tints)
     {
         Random rng = Seeded(Look(name, look));
         Canvas c = New(48, 80);
-        Trunk(c, 44);
-        (float X, float Y, float Rx, float Ry)[] blobs = Gathered(Shaped("tree_oak", look, [(24, 19, 15, 14), (12, 31, 11, 11), (36, 31, 11, 11), (24, 35, 19, 15), (13, 45, 10, 9), (35, 45, 10, 9), (24, 47, 13, 10)]), 48, 0.86f);
-        c.Blit(Crown(48, 80, blobs, leaf, rng, 3.4f).Outline(0.6f), 0, 0);
+        (int top, float girth, int lean, (float X, float Y, float Rx, float Ry)[] blobs) = OakShape(look);
+        Trunk(c, top, girth, lean);
+        (float X, float Y, float Rx, float Ry)[] gathered = Gathered(blobs, 48, 0.86f);
+
+        // Boughs reach to the clumps of a ragged crown, to be seen between them.
+        if (look == 7)
+        {
+            foreach ((float x, float y, float _, float _) in gathered)
+            {
+                c.Line(24, 48, (int)x, (int)y, Bark.Mid).Line(25, 48, (int)x + 1, (int)y, Bark.Dark);
+            }
+        }
+
+        c.Blit(Crown(48, 80, gathered, Toned(leaf, look, tints), rng, 3.4f).Outline(0.6f), 0, 0);
         return Grounded(c, 0, 3, 70);
     }
 
-    // An oak in winter: bare boughs spread as wide as its crown, with snow lying along them.
+    // How the boughs of each look of an oak stand in winter: how wide they fan, how far they reach to the left and to the right.
+    private static (float Fan, float Left, float Right) BareShape(int look)
+        => look switch
+        {
+            0 => (1, 1, 1),
+            1 => (1.2f, 0.9f, 0.9f),
+            2 => (0.55f, 1.1f, 1.1f),
+            3 => (1.05f, 0.95f, 0.8f),
+            4 => (0.95f, 0.65f, 0.65f),
+            5 => (1, 0.7f, 0.95f),
+            6 => (0.95f, 0.85f, 0.85f),
+            _ => (1.2f, 0.9f, 0.85f),
+        };
+
+    // An oak in winter: bare boughs spread as its crown does in leaf, with snow lying along them.
     private static Canvas BareOak(int look)
     {
         Random rng = Seeded(Look("tree_oak_winter", look));
         Canvas c = New(48, 80);
-        Trunk(c, 40);
-        float sway = look == 0 ? 0 : (rng.NextSingle() - 0.5f) * 0.2f;
+        (int top, float girth, int lean, _) = OakShape(look);
+        int fork = top - 4;
+        Trunk(c, fork, girth, lean);
+        (float fan, float left, float right) = BareShape(look);
         foreach ((float x, float y, float angle, float length) in new[] { (21f, 48f, 2.75f, 7.5f), (22f, 44f, 2.2f, 9f), (24f, 42f, 1.6f, 10f), (26f, 44f, 0.95f, 9f), (27f, 48f, 0.4f, 7.5f) })
         {
-            Boughs(c, rng, x, y, angle + sway, length + ((rng.NextSingle() - 0.5f) * 1.5f), 3);
+            float turned = (MathF.PI / 2) + ((angle - (MathF.PI / 2)) * fan);
+            float reach = (length + ((rng.NextSingle() - 0.5f) * 1.5f)) * (angle > MathF.PI / 2 ? left : right);
+            Boughs(c, rng, x + lean, y + fork - 40, turned, reach, 3);
         }
 
         return Grounded(Slim(Frosted(c.Outline(0.6f), 62), 16, 32, 64), 0, 3, 70);
     }
 
     // Moves and resizes each blob of a crown by a pixel or so for every look but the first, the same way for every season of
-    // the same look, so that the looks of a tree differ only a little and a tree keeps its shape through the year.
+    // the same look, so that the looks of a bush differ a little and it keeps its shape through the year.
     private static (float X, float Y, float Rx, float Ry)[] Shaped(string kind, int look, (float X, float Y, float Rx, float Ry)[] blobs)
     {
         if (look == 0)
@@ -1802,7 +1885,7 @@ static partial class Art
     private static (float X, float Y, float Rx, float Ry)[] Gathered((float X, float Y, float Rx, float Ry)[] blobs, int width, float share)
         => [.. blobs.Select(blob => ((width / 2f) + ((blob.X - (width / 2f)) * share), blob.Y, blob.Rx * share, blob.Ry))];
 
-    // How many looks besides its first each wild tree, bush, weed and reed comes in; each is the same thing, a little different.
+    // How many looks besides its first each wild bush, weed and reed comes in; each is the same thing, a little different.
     private static readonly int Looks = 3;
 
     // The name of one look of a thing: the first keeps the plain name, so that whatever asks for the thing by it gets the first.
@@ -1810,10 +1893,10 @@ static partial class Art
         => look == 0 ? name : $"{name}_v{look}";
 
     // One bough of a conifer: pointed, with a drooping fringe (or, for a fir, long swept tips), needle strokes and a dark underside.
-    private static void Tier(Canvas c, Ramp needles, Random rng, int top, int bottom, int half, bool fir, bool snowy)
+    private static void Tier(Canvas c, Ramp needles, Random rng, int top, int bottom, int half, bool fir, bool snowy, int shift = 0)
     {
         Canvas l = New(c.W, c.H);
-        int mid = c.W / 2;
+        int mid = (c.W / 2) + shift;
         if (fir)
         {
             l.Poly(needles.Mid, (mid, top), (mid + (half / 2), bottom - 8), (mid + half, bottom), (mid + (half / 2), bottom - 3), (mid, bottom), (mid - (half / 2), bottom - 3), (mid - half, bottom), (mid - (half / 2), bottom - 8));
@@ -1903,34 +1986,41 @@ static partial class Art
         c.Blit(l.Outline(0.6f), 0, 0);
     }
 
+    // The shapes of a pine: the row its trunk rises to, how thick it is, and its tiers of boughs from the lowest, each with
+    // how far it sits to one side.
+    private static (int Trunk, float Girth, (int Top, int Bottom, int Half, int Shift)[] Tiers) PineShape(int look)
+        => look switch
+        {
+            0 => (58, 4.6f, [(39, 62, 21, 0), (30, 53, 18, 0), (22, 43, 15, 0), (15, 35, 12, 0), (8, 27, 9, 0), (2, 20, 6, 0)]),
+            // Tall and slim.
+            1 => (58, 4.0f, [(43, 62, 15, 0), (35, 55, 14, 0), (28, 47, 12, 0), (21, 39, 11, 0), (14, 31, 9, 0), (8, 24, 7, 0), (2, 17, 5, 0)]),
+            // Broad and squat.
+            2 => (58, 5.6f, [(40, 62, 22, 0), (31, 53, 20, 0), (23, 44, 16, 0), (15, 36, 12, 0), (9, 28, 7, 0)]),
+            // Its tip bowed over to one side.
+            3 => (58, 4.6f, [(39, 62, 20, 0), (30, 53, 17, 0), (22, 44, 14, 1), (15, 35, 11, 3), (8, 27, 8, 4), (3, 19, 5, 6)]),
+            // Young, short and slight.
+            4 => (60, 3.4f, [(45, 62, 15, 0), (37, 53, 13, 0), (30, 45, 10, 0), (23, 37, 7, 0)]),
+            // Ragged, its boughs longer on one side and then the other.
+            5 => (30, 4.6f, [(42, 62, 18, -3), (34, 53, 19, 3), (27, 44, 11, -2), (18, 37, 15, 2), (12, 28, 8, -2), (4, 20, 7, 1)]),
+            // Its head carried high on a bare bole.
+            6 => (36, 4.2f, [(29, 47, 19, 0), (21, 39, 17, 0), (14, 31, 13, 0), (8, 23, 10, 0), (2, 16, 6, 0)]),
+            // Open, the trunk showing between the tiers.
+            _ => (12, 3.6f, [(46, 61, 20, 0), (33, 46, 17, 0), (21, 33, 13, 0), (11, 22, 9, 0), (2, 13, 5, 0)]),
+        };
+
     private static Canvas Pine(bool snowy, int look = 0)
     {
         Random rng = Seeded(Look(snowy ? "tree_snow" : "tree_pine", look));
         Canvas c = New(48, 80);
-        Trunk(c, 58);
-        Ramp needles = snowy ? new Ramp("24494c", "336466", "47807a") : new Ramp("143e2c", "23703a", "58b24a");
-        foreach ((int top, int bottom, int half) in Tiers("tree_pine", look, [(39, 62, 21), (30, 53, 18), (22, 43, 15), (15, 35, 12), (8, 27, 9), (2, 20, 6)]))
+        (int trunk, float girth, (int Top, int Bottom, int Half, int Shift)[] tiers) = PineShape(look);
+        Trunk(c, trunk, girth);
+        Ramp needles = Toned(snowy ? new Ramp("24494c", "336466", "47807a") : new Ramp("143e2c", "23703a", "58b24a"), look);
+        foreach ((int top, int bottom, int half, int shift) in tiers)
         {
-            Tier(c, needles, rng, top, bottom, half, false, snowy);
+            Tier(c, needles, rng, top, bottom, half, false, snowy, shift);
         }
 
         return Grounded(c, 0, 3, 70);
-    }
-
-    // Raises, lowers, widens or narrows each bough of a conifer by a pixel for every look but the first, the same way in every season.
-    private static (int Top, int Bottom, int Half)[] Tiers(string kind, int look, (int Top, int Bottom, int Half)[] tiers)
-    {
-        if (look == 0)
-        {
-            return tiers;
-        }
-
-        Random shape = Seeded($"{kind}_shape{look}");
-        return [.. tiers.Select((tier, index) =>
-        {
-            int lift = index == tiers.Length - 1 ? shape.Next(2) : shape.Next(3) - 1;
-            return (tier.Top + lift, tier.Bottom + lift, tier.Half + shape.Next(3) - 1);
-        })];
     }
 
     // One ring on the water, wider and fainter with each beat of its eight.
@@ -2309,13 +2399,17 @@ static partial class Art
 
     private static void Nature()
     {
-        for (int look = 0; look <= Looks; look++)
+        for (int look = 0; look <= TreeLooks; look++)
         {
             Add(Look("tree_oak", look), Leafy("tree_oak", new Ramp("113e22", "22802a", "78cc34"), look));
-            Add(Look("tree_oak_fall", look), Leafy("tree_oak_fall", new Ramp("a2402c", "d9702c", "f4ae3c"), look));
+            Add(Look("tree_oak_fall", look), Leafy("tree_oak_fall", new Ramp("a2402c", "d9702c", "f4ae3c"), look, ("f4c818", 0.3f), ("9c1c20", 0.28f), ("6c3410", 0.24f)));
             Add(Look("tree_oak_winter", look), BareOak(look));
             Add(Look("tree_pine", look), Pine(false, look));
             Add(Look("tree_snow", look), Pine(true, look));
+        }
+
+        for (int look = 0; look <= Looks; look++)
+        {
             Add(Look("bush", look), Bush(false, look));
             Add(Look("bush_berry", look), Bush(true, look));
             Add(Look("bush_snow", look), WinterBush(look));
@@ -8752,19 +8846,45 @@ static partial class Art
 static partial class Art
 {
     // Every look but the first sweeps each frond a pixel or two another way and hangs the nuts a little differently.
+    // The shapes of a palm: how much lower its head sits, how far its trunk bows, how wide its fronds reach, how much
+    // further they droop and how many nuts it bears.
+    private static (int Drop, int Bend, float Spread, int Droop, int Nuts) PalmShape(int look)
+        => look switch
+        {
+            0 => (0, 12, 1, 0, 3),
+            // Nearly straight.
+            1 => (0, 3, 1, 0, 2),
+            // Bowed far over.
+            2 => (3, 16, 1, 2, 3),
+            // Its old fronds hanging low.
+            3 => (1, 8, 0.85f, 10, 3),
+            // Young and short, without nuts.
+            4 => (22, 5, 0.75f, 0, 0),
+            // Middling, leaning well out.
+            5 => (11, 14, 0.9f, 0, 2),
+            // A crooked trunk.
+            6 => (5, 10, 1, -3, 1),
+            // Short and stout in the crown, the fronds swept up.
+            _ => (13, 2, 1.05f, -6, 3),
+        };
+
     private static Canvas Palm(int look = 0)
     {
         Random sweep = Seeded(Look("tree_palm", look));
         int Sweep(int reach) => look == 0 ? 0 : sweep.Next((reach * 2) + 1) - reach;
+        (int drop, int bend, float spread, int droop, int nuts) = PalmShape(look);
+        int headX = 21 + bend;
+        int headY = 25 + drop;
         Canvas c = New(48, 80);
         Ramp trunk = new("7c5434", "b08450", "dcb474");
         Part(c, l =>
         {
-            for (int y = 24; y < 79; y++)
+            for (int y = headY - 1; y < 79; y++)
             {
-                float t = (78 - y) / 54f;
+                float t = (78 - y) / (54f - drop);
                 int width = y > 70 ? 9 : y > 50 ? 8 : 7;
-                int x = 20 + (int)MathF.Round(MathF.Pow(t, 1.8f) * 12) - (width / 2) + 4;
+                int crook = look == 6 ? (int)MathF.Round(MathF.Sin(t * MathF.PI * 2) * 3) : 0;
+                int x = 20 + (int)MathF.Round(MathF.Pow(t, 1.8f) * bend) - (width / 2) + 4 + crook;
                 int row = (78 - y) % 5;
                 l.Rect(x, y, width, 1, row == 0 ? trunk.Dark : row == 4 ? trunk.Light : trunk.Mid);
                 l.Px(x, y, row == 0 ? trunk.Mid : trunk.Light);
@@ -8773,17 +8893,20 @@ static partial class Art
 
             l.Rect(15, 77, 18, 2, trunk.Dark).Rect(17, 76, 4, 1, trunk.Mid);
         });
-        Ramp frond = new("24603c", "38924a", "74c850");
+        Ramp frond = Toned(new Ramp("24603c", "38924a", "74c850"), look);
+        int Across(int x) => Math.Clamp((int)MathF.Round(headX + ((x - 33) * spread)), 3, 42);
+        int Down(int y, int sag) => Math.Max(2, (int)MathF.Round(headY + ((y - 25) * spread)) + sag);
         foreach ((int mx, int my, int ex, int ey) in new[] { (20, 8, 3, 13), (42, 8, 43, 15), (13, 20, 3, 42), (44, 22, 43, 44), (31, -2, 16, 5), (26, 20, 8, 36), (40, 18, 40, 36), (37, 5, 43, 3) }
-            .Select(frond => (frond.Item1 + Sweep(2), frond.Item2 + Sweep(2), Math.Clamp(frond.Item3 + Sweep(2), 1, 44), Math.Max(2, frond.Item4 + Sweep(2)))))
+            .Select(frond => (frond.Item1 + Sweep(2), frond.Item2 + Sweep(2), frond.Item3 + Sweep(2), frond.Item4 + Sweep(2)))
+            .Select(frond => look == 0 ? frond : (Across(frond.Item1), Down(frond.Item2, droop / 2), Across(frond.Item3), Math.Min(Down(frond.Item4, droop), 60))))
         {
             Part(c, l =>
             {
                 for (int s = 0; s <= 38; s++)
                 {
                     float t = s / 38f;
-                    int x = (int)(((1 - t) * (1 - t) * 33) + (2 * (1 - t) * t * mx) + (t * t * ex));
-                    int y = (int)(((1 - t) * (1 - t) * 25) + (2 * (1 - t) * t * my) + (t * t * ey));
+                    int x = (int)(((1 - t) * (1 - t) * headX) + (2 * (1 - t) * t * mx) + (t * t * ex));
+                    int y = (int)(((1 - t) * (1 - t) * headY) + (2 * (1 - t) * t * my) + (t * t * ey));
                     int blade = (int)(MathF.Sin(t * MathF.PI) * 5f) + 1;
                     l.Rect(x, y, 3, 1, frond.Light);
                     l.Rect(x, y + 1, 3, blade, s % 4 < 2 ? frond.Dark : frond.Mid);
@@ -8793,9 +8916,11 @@ static partial class Art
 
         Ramp nut = new("4c2c20", "845030", "b87c48");
         int hang = Sweep(1);
-        Part(c, l => l.Ball(29 + hang, 27, 3.5f, 3.5f, nut));
-        Part(c, l => l.Ball(36 + hang, 27.5f, 3.5f, 3.5f, nut));
-        Part(c, l => l.Ball(32.5f + hang, 30.5f + Math.Max(0, Sweep(1)), 3.5f, 3.5f, nut));
+        float low = Math.Max(0, Sweep(1));
+        foreach ((float x, float y) in (((float, float)[])[(-4, 2), (3, 2.5f), (-0.5f, 5.5f + low)]).Take(nuts))
+        {
+            Part(c, l => l.Ball(headX + x + hang, headY + y, 3.5f, 3.5f, nut));
+        }
         return c;
     }
 
@@ -8968,7 +9093,7 @@ static partial class Art
 
     private static void Scenery()
     {
-        for (int look = 0; look <= Looks; look++)
+        for (int look = 0; look <= TreeLooks; look++)
         {
             Add(Look("tree_palm", look), Slim(Palm(look), 16, 32, 64));
         }
@@ -12647,23 +12772,48 @@ static partial class Art
         return c;
     }
 
+    // The shapes of a fir, as those of a pine.
+    private static (int Trunk, float Girth, (int Top, int Bottom, int Half, int Shift)[] Tiers) FirShape(int look)
+        => look switch
+        {
+            0 => (62, 4.6f, [(45, 62, 17, 0), (39, 55, 16, 0), (32, 48, 14, 0), (25, 41, 13, 0), (17, 34, 11, 0), (9, 26, 9, 0), (2, 18, 7, 0)]),
+            // A thin spire.
+            1 => (62, 3.8f, [(47, 62, 12, 0), (41, 55, 12, 0), (34, 49, 10, 0), (28, 43, 10, 0), (21, 36, 8, 0), (15, 30, 8, 0), (8, 23, 6, 0), (2, 16, 4, 0)]),
+            // Broad of skirt.
+            2 => (62, 5.4f, [(43, 62, 21, 0), (35, 54, 18, 0), (27, 45, 15, 0), (20, 37, 12, 0), (13, 29, 9, 0), (7, 22, 6, 0)]),
+            // Its tip bowed over to one side.
+            3 => (62, 4.6f, [(45, 62, 17, 0), (38, 54, 15, 0), (31, 47, 13, 0), (24, 40, 11, 2), (16, 33, 9, 3), (9, 25, 7, 4), (3, 18, 5, 6)]),
+            // Young.
+            4 => (62, 3.4f, [(46, 62, 13, 0), (40, 55, 11, 0), (34, 47, 9, 0), (28, 40, 7, 0), (22, 33, 5, 0)]),
+            // Ragged.
+            5 => (30, 4.4f, [(46, 62, 18, -3), (39, 54, 13, 3), (31, 48, 16, 2), (24, 40, 9, -3), (17, 33, 13, -1), (9, 25, 7, 2), (2, 17, 6, 0)]),
+            // Its head carried high on a bare bole.
+            6 => (36, 4.2f, [(30, 47, 16, 0), (23, 39, 14, 0), (16, 31, 12, 0), (9, 23, 9, 0), (2, 16, 6, 0)]),
+            // Open, the trunk showing between the tiers.
+            _ => (10, 3.4f, [(49, 62, 18, 0), (37, 50, 15, 0), (26, 39, 13, 0), (16, 28, 11, 0), (8, 19, 8, 0), (2, 11, 5, 0)]),
+        };
+
     // A narrow spire of many drooping boughs, bluer than the lowland pine.
     private static Canvas Fir(int look = 0)
     {
         Random rng = Seeded(Look("tree_fir", look));
         Canvas c = New(48, 80);
-        Trunk(c, 62);
-        Ramp needles = new("1c3c4c", "2c5a60", "55928a");
-        foreach ((int top, int bottom, int half) in Tiers("tree_fir", look, [(45, 62, 17), (39, 55, 16), (32, 48, 14), (25, 41, 13), (17, 34, 11), (9, 26, 9), (2, 18, 7)]))
+        (int trunk, float girth, (int Top, int Bottom, int Half, int Shift)[] tiers) = FirShape(look);
+        Trunk(c, trunk, girth);
+        Ramp needles = Toned(new Ramp("1c3c4c", "2c5a60", "55928a"), look);
+        foreach ((int top, int bottom, int half, int shift) in tiers)
         {
-            Tier(c, needles, rng, top, bottom, half, true, false);
+            Tier(c, needles, rng, top, bottom, half, true, false, shift);
         }
 
-        // The cones hang where the look puts them.
+        // The cones hang where the look puts them, wherever there are boughs to hang from.
         Random cones = Seeded($"tree_fir_cones{look}");
         foreach ((int x, int y) in new[] { (16, 43), (29, 50), (15, 55), (28, 36), (22, 28) }.Select(cone => look == 0 ? cone : (cone.Item1 + cones.Next(5) - 2, cone.Item2 + cones.Next(5) - 2)))
         {
-            c.Rect(x, y + 1, 2, 2, "6c4c60").Px(x, y, "947080").Px(x, y + 1, "947080").Px(x + 1, y + 3, "44303c");
+            if (look == 0 || (c.Solid(x, y) && c.Solid(x + 1, y + 3)))
+            {
+                c.Rect(x, y + 1, 2, 2, "6c4c60").Px(x, y, "947080").Px(x, y + 1, "947080").Px(x + 1, y + 3, "44303c");
+            }
         }
 
         return c;
@@ -13454,7 +13604,7 @@ static partial class Art
         Add("alpine_grass0", AlpineGrass("alpine_grass0", false));
         Add("alpine_grass1", AlpineGrass("alpine_grass1", true));
         Add("scree", Scree());
-        for (int look = 0; look <= Looks; look++)
+        for (int look = 0; look <= TreeLooks; look++)
         {
             Add(Look("tree_fir", look), Fir(look));
             Add(Look("tree_fir_snow", look), Frosted(Fir(look), 74));
@@ -16118,14 +16268,39 @@ static partial class Art
         return c;
     }
 
+    // The shapes of a willow: how far its curtain spreads, how much lower its head sits, how much longer its fronds hang,
+    // how far it leans, its trunk and the masses of its crown.
+    private static (float Spread, int Lift, int Hang, int Lean, float Girth, (float X, float Y, float Rx, float Ry)[] Blobs) WillowShape(int look)
+        => look switch
+        {
+            0 => (1, 0, 0, 0, 4.6f, [(24, 18, 17, 13), (11, 27, 10, 10), (37, 27, 10, 10), (24, 29, 17, 10)]),
+            // Broad and low.
+            1 => (1.1f, 6, 3, 0, 5.8f, [(24, 24, 18, 11), (10, 31, 10, 9), (38, 31, 10, 9), (24, 33, 20, 10)]),
+            // Tall and narrow.
+            2 => (0.72f, -2, 3, 0, 4.0f, [(24, 13, 11, 11), (18, 22, 9, 10), (31, 23, 9, 10), (24, 30, 13, 12)]),
+            // Two domes, one above the other.
+            3 => (1, 0, -3, -2, 4.8f, [(16, 16, 11, 11), (33, 23, 12, 12), (12, 29, 9, 9), (37, 32, 9, 9), (23, 31, 15, 9)]),
+            // Young, with a small head.
+            4 => (0.62f, 13, -6, 0, 3.2f, [(24, 31, 11, 9), (17, 37, 8, 8), (31, 37, 8, 8), (24, 39, 12, 8)]),
+            // Swept to one side.
+            5 => (0.95f, 1, 0, 4, 4.6f, [(27, 19, 15, 12), (38, 31, 9, 9), (16, 26, 10, 9), (28, 30, 14, 9)]),
+            // Thin of frond, the trunk and boughs in sight.
+            6 => (1, -1, -13, 0, 4.4f, [(24, 16, 14, 11), (11, 25, 9, 8), (37, 25, 9, 8), (24, 27, 11, 8)]),
+            // Weeping nearly to the ground.
+            _ => (0.9f, -1, 12, 1, 4.6f, [(24, 17, 14, 12), (13, 26, 9, 10), (35, 26, 9, 10), (24, 28, 14, 9)]),
+        };
+
     private static Canvas Willow(string name, Ramp leaf, int look = 0)
     {
         // Every season's willow is the same tree, so all are grown from the one seed, and so are the fronds of each look.
         Random rng = Seeded(Look("tree_willow", look));
         Random fronds = Seeded($"tree_willow_fronds{look}");
-        int Hang(int bottom) => look == 0 ? bottom : bottom + fronds.Next(7) - 3;
+        (float spread, int lift, int hang, int lean, float girth, (float X, float Y, float Rx, float Ry)[] shape) = WillowShape(look);
+        int Out(int x) => Math.Clamp((int)MathF.Round(24 + lean + ((x - 24) * spread)), 4, 41);
+        int Hang(int bottom) => look == 0 ? bottom : Math.Min(bottom + lift + hang + fronds.Next(7) - 3, 61);
+        leaf = Toned(leaf, look);
         Canvas c = New(48, 80);
-        Trunk(c, 30);
+        Trunk(c, 30 + lift, girth, lean);
 
         // Hanging fronds: the outer ones fall longest, leaving the trunk in view.
         void Frond(Canvas l, int x, int top, int bottom, Rgba tone, Rgba tip)
@@ -16152,13 +16327,14 @@ static partial class Art
             foreach ((int x, int top, int hung) in new[] { (7, 26, 58), (10, 30, 52), (14, 30, 48), (32, 30, 49), (36, 30, 53), (39, 26, 59), (19, 32, 40), (28, 32, 41) })
             {
                 int bottom = Hang(hung);
-                Frond(l, x, top, bottom, leaf.Dark, leaf.Mid);
-                Frond(l, x + 1, top, bottom - 4, leaf.Dark, leaf.Dark);
-                Frond(l, x + 2, top, bottom - 8, leaf.Dark, leaf.Mid);
+                int at = Out(x);
+                Frond(l, at, top + lift, bottom, leaf.Dark, leaf.Mid);
+                Frond(l, at + 1, top + lift, bottom - 4, leaf.Dark, leaf.Dark);
+                Frond(l, at + 2, top + lift, bottom - 8, leaf.Dark, leaf.Mid);
             }
         }, 0.55f);
 
-        (float X, float Y, float Rx, float Ry)[] blobs = Gathered(Shaped("tree_willow", look, [(24, 18, 17, 13), (11, 27, 10, 10), (37, 27, 10, 10), (24, 29, 17, 10)]), 48, 0.82f);
+        (float X, float Y, float Rx, float Ry)[] blobs = Gathered(shape, 48, 0.82f);
         c.Blit(Crown(48, 80, blobs, leaf, rng, 3f).Outline(0.6f), 0, 0);
 
         // Front fronds drape over the crown's lower edge.
@@ -16166,8 +16342,8 @@ static partial class Art
         {
             Part(c, l =>
             {
-                Frond(l, x, top, bottom, leaf.Mid, leaf.Light);
-                Frond(l, x + 1, top, bottom - 5, leaf.Mid, leaf.Mid);
+                Frond(l, Out(x), top + lift, bottom, leaf.Mid, leaf.Light);
+                Frond(l, Out(x) + 1, top + lift, bottom - 5, leaf.Mid, leaf.Mid);
             }, 0.5f);
         }
 
@@ -17095,11 +17271,15 @@ static partial class Art
     {
         Add("mud0", Mud("mud0", false));
         Add("mud1", Mud("mud1", true));
-        for (int look = 0; look <= Looks; look++)
+        for (int look = 0; look <= TreeLooks; look++)
         {
             Add(Look("tree_willow", look), Willow("tree_willow", new Ramp("2e5c3a", "4e9448", "8ccc5c"), look));
             Add(Look("tree_willow_fall", look), Willow("tree_willow_fall", new Ramp("8c5c1c", "c4962c", "f0d458"), look));
             Add(Look("tree_willow_snow", look), Frosted(Willow("tree_willow_snow", new Ramp("34585c", "5c847c", "94b4ac"), look), 56));
+        }
+
+        for (int look = 0; look <= Looks; look++)
+        {
             Add(Look("reeds", look), Reeds(look));
             Add(Look("reeds_snow", look), Withered(Reeds(look)));
         }
@@ -36860,7 +37040,7 @@ static partial class Art
     // Half the looks of the palm lean the other way, so that a grove is not one tree stood over and over.
     private static void LeaningPalms()
     {
-        foreach (string name in (string[])[Look("tree_palm", 2), Look("tree_palm", 3)])
+        foreach (string name in (string[])[Look("tree_palm", 2), Look("tree_palm", 3), Look("tree_palm", 5), Look("tree_palm", 7)])
         {
             int at = Sprites.FindIndex(sprite => sprite.Name == name);
             Canvas upright = Sprites[at].Image;
