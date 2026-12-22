@@ -41,6 +41,18 @@ internal sealed class ObjectFootprintArtTests(Node testScene) : TestClass(testSc
         problems.Take(40).ShouldBeEmpty($"{problems.Count} too wide: " + string.Join("; ", problems.Take(40)));
     }
 
+    /// <summary>The crown of every tall tree ends below the top of its picture, so none is sliced off flat.</summary>
+    [Test]
+    public void TreeTopsAreNotCutOff()
+        => AtlasNames()
+            .Where(name => name.StartsWith("tree_", StringComparison.Ordinal) && art.Region(name).Size.Y >= 48)
+            .Where(name =>
+            {
+                Rect2I region = (Rect2I)art.Region(name);
+                return Enumerable.Range(0, region.Size.X).Any(x => sheet.GetPixel(region.Position.X + x, region.Position.Y).A > 0);
+            })
+            .ShouldBeEmpty();
+
     private List<string> Violations()
     {
         List<string> problems = [];
