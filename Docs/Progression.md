@@ -312,6 +312,7 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 
 | Progression | How |
 | --- | --- |
+| Attires | Warm from the start; Cold once the weather first calls for it; Combat, with its switch key, after the first fight |
 | Skills | Six skills, levels 0 to 10, raised by doing; a choice of two perks at levels 5 and 10, and honors at 10 |
 | Tools | Copper, then iron, then gold, at the blacksmith (5 bars and money each), then mythril (5 bars, money and the trophy of a boss) |
 | Relationship | Stranger to Confidant with each villager, per player; each level is a personal task asked in a talk, once talks, gifts, meals and festivals have built up enough regard, and it brings a personal event |

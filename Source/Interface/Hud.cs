@@ -632,7 +632,7 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
         vitals.Visible = (roleIcon.Visible || healthIcon.Visible || hungerIcon.Visible || fullMeter.Visible || mealBuffs.Visible || ailments.Visible) && !Covered;
         markerKey.Visible = Aiming && !Covered;
         attireIcon.Texture = services.Art.Get("ui_attire_" + self.Worn.ToString().ToLowerInvariant());
-        attireIcon.Visible = attireKey.Visible = !Covered;
+        attireIcon.Visible = attireKey.Visible = self.CombatKnown && !Covered;
         string timing = self.Dash is { } run ? $"{(run.Next == run.Flags.Count - 1 ? "Back to the post" : $"Flag {run.Next + 1} of {run.Flags.Count - 1}")}   {self.DashSeconds:0.0}s   Gold {run.Gold:0.0}s"
             : self.Map == "arena" ? Bout(state)
             : state.Supper.Running ? Service(state, self)

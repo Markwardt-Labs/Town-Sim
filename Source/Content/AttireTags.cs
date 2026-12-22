@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Which attire concepts every outfit, hairstyle and option of the wardrobe fits: warm for light, short and airy, cold for heavy, long and wrapped up, combat for armour, practical and tied back. What is not listed here fits every attire.</summary>
+/// <summary>Which attire concepts every outfit and outfit option of the wardrobe fits: warm for light, short and airy, cold for heavy, long and wrapped up, combat for armour, practical and tied back. What is not listed here, every hairstyle among it, fits every attire.</summary>
 internal static class AttireTags
 {
     private static readonly AttireConcepts w = AttireConcepts.Warm;
@@ -59,10 +59,6 @@ internal static class AttireTags
         ["Battle robe"] = b | c,
         ["Berserker"] = b,
     };
-
-    /// <summary>Gets the concepts of each hairstyle that is not for every attire: the ones that suit a fight, being short, tied back or cropped.</summary>
-    public static IReadOnlyList<string> CombatHair { get; } =
-        ["Bald", "Buzz", "Short crop", "Side part", "Slicked back", "Pixie", "Ponytail", "Bun", "Braid", "Mohawk", "Undercut", "Top knot", "Fauxhawk", "Flat top", "Monk tonsure", "Fishtail braid", "Chignon", "French twist", "Pigtail braids", "Twin tails", "Quiff", "Wolf cut"];
 
     private static IReadOnlyDictionary<string, AttireConcepts> Options { get; } = new Dictionary<string, AttireConcepts>
     {
@@ -151,44 +147,11 @@ internal static class AttireTags
         ["Trim:Fringe"] = w | c,
     };
 
-    private static IReadOnlyDictionary<string, AttireConcepts> HairOptions { get; } = new Dictionary<string, AttireConcepts>
-    {
-        ["Accessory:Goggles"] = w | b,
-        ["Accessory:Headphones"] = w | c,
-        ["Accessory:Circlet"] = w,
-        ["Accessory:Tiara"] = w,
-        ["Accessory:Cat ears"] = w | c,
-        ["Accessory:Flower crown"] = w,
-        ["Accessory:Flower"] = w,
-        ["Accessory:Bow"] = w | c,
-        ["Accessory:Headscarf"] = w | c,
-        ["Accessory:Eye patch"] = w | c | b,
-        ["Ornament:Hairpins"] = w | c,
-        ["Ornament:Big bow"] = w,
-        ["Ornament:Leaf"] = w | b,
-        ["Ornament:Bell"] = w,
-        ["Ornament:Hair stick"] = w | c,
-        ["Length:Short"] = w | b,
-        ["Length:Chin"] = w | b,
-        ["Length:Chest"] = w | c,
-        ["Length:Waist"] = w | c,
-        ["Streaks:Highlights"] = w | c,
-        ["Streaks:Accent tips"] = w | c,
-        ["Streaks:Pale tips"] = w | c,
-        ["Volume:Fluffy"] = w | c,
-    };
-
     /// <summary>Tags the outfits with the attires they and their options fit.</summary>
     /// <param name="outfits">The outfits.</param>
     /// <returns>The outfits, tagged.</returns>
     public static IReadOnlyList<OutfitInfo> Tag(IReadOnlyList<OutfitInfo> outfits)
         => [.. outfits.Select(outfit => outfit with { Concepts = OutfitConcepts.GetValueOrDefault(outfit.Name, AttireConcepts.All), Axes = Axes(outfit.Axes, Options) })];
-
-    /// <summary>Tags the hairstyles with the attires they and their options fit.</summary>
-    /// <param name="hairs">The hairstyles.</param>
-    /// <returns>The hairstyles, tagged.</returns>
-    public static IReadOnlyList<HairInfo> Tag(IReadOnlyList<HairInfo> hairs)
-        => [.. hairs.Select(hair => hair with { Concepts = CombatHair.Contains(hair.Name) ? AttireConcepts.All : w | c, Axes = Axes(hair.Axes, HairOptions) })];
 
     private static IReadOnlyList<VariantAxis> Axes(IReadOnlyList<VariantAxis> axes, IReadOnlyDictionary<string, AttireConcepts> table)
         => [.. axes.Select(axis => axis with { Options = [.. axis.Options.Select(option => table.TryGetValue($"{axis.Name}:{option.Name}", out AttireConcepts concepts) ? option with { Concepts = concepts } : option)] })];

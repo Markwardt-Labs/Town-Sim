@@ -19,6 +19,9 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
     /// <summary>Gets how tall the lists of a section are at most before they scroll.</summary>
     public float Height { get; init; } = 150;
 
+    /// <summary>Gets the actions left out of the list of keys, for what the player has not come to yet.</summary>
+    public IReadOnlyList<string> Without { get; init; } = [];
+
     /// <summary>Gets or sets what is told when a switch or the storyteller is changed.</summary>
     public Action? Changed { get; set; }
 
@@ -66,7 +69,7 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
         AddChild(heading);
         HBoxContainer leaves = ui.Row(2);
         AddChild(leaves);
-        controls = new ControlsPanel(services, chosen) { Changed = Tell };
+        controls = new ControlsPanel(services, chosen) { Changed = Tell, Without = Without };
         (string Name, Control Page)[] pages = [("Sound", Sound()), ("Display", Display()), ("Controls", controls)];
 
         for (int index = 0; index < pages.Length; index++)

@@ -598,7 +598,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 Hosting(page, state, self, status);
                 break;
             case MenuPage.Settings:
-                Preference(page);
+                Preference(page, self);
                 break;
             case MenuPage.Leave:
                 Leaving(page);
@@ -3978,9 +3978,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Close();
     }
 
-    private void Preference(VBoxContainer page)
+    private void Preference(VBoxContainer page, PlayerState self)
     {
-        settingsPanel = new SettingsPanel(services, Preferences) { Width = 296 };
+        settingsPanel = new SettingsPanel(services, Preferences) { Width = 296, Without = self.CombatKnown ? [] : ["combat_attire"] };
         settingsPanel.Changed = () => Configured?.Invoke(settingsPanel.Chosen());
         page.AddChild(settingsPanel);
         page.AddChild(services.Ui.Button("Back", () => Open(MenuPage.Pause)));

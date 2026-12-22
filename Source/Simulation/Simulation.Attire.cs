@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>What each player wears: the combat attire when they chose it or are in a fight, otherwise warm or cold by the weather where they stand.</summary>
+/// <summary>What each player wears: the combat attire when they are in a fight or, once they have been in one, chose it, otherwise warm or cold by the weather where they stand.</summary>
 internal sealed partial class Simulation
 {
     private readonly Dictionary<string, int> hurts = [];
@@ -27,25 +27,33 @@ internal sealed partial class Simulation
 
             AttireKind wanted = player.Fighting || player.Armed ? AttireKind.Combat : context.State.Climate(player);
 
+            // An attire starts, the first time it is worn, with the hair as it is now worn in the warm one.
+            if (wanted == AttireKind.Cold && !player.ColdKnown)
+            {
+                player.ColdKnown = true;
+                player.Attires = player.Attires.Coiffed(wanted);
+            }
+            else if (wanted == AttireKind.Combat && !player.CombatKnown)
+            {
+                player.CombatKnown = true;
+                player.Attires = player.Attires.Coiffed(wanted);
+            }
+
             if (player.Worn != wanted)
             {
                 player.Worn = wanted;
             }
-
-            if (wanted == AttireKind.Cold)
-            {
-                player.ColdKnown = true;
-            }
-            else if (wanted == AttireKind.Combat)
-            {
-                player.CombatKnown = true;
-            }
         }
     }
 
-    // The combat attire goes on and off by choice, but not in a fight.
+    // The combat attire goes on and off by choice once there has been a fight, but not during one.
     private void Arm(PlayerState actor)
     {
+        if (!actor.CombatKnown)
+        {
+            return;
+        }
+
         if (actor.Fighting)
         {
             context.Toast(actor.Id, "In a fight");

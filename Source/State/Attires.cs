@@ -83,6 +83,12 @@ internal sealed record Attires
         return put.Refit(kind);
     }
 
+    /// <summary>Puts the hairstyle of the warm attire, with its options and the colour of what is worn in it, on another attire.</summary>
+    /// <param name="kind">The attire.</param>
+    /// <returns>The attires.</returns>
+    public Attires Coiffed(AttireKind kind)
+        => With(kind, Of(kind) with { Hair = Warm.Hair, HairChoices = Warm.HairChoices, HairAccent = Warm.HairAccent });
+
     /// <summary>Gives every attire the shared traits of one of them, and every attire only what its concept offers.</summary>
     /// <param name="source">The attire whose shared traits are kept.</param>
     /// <returns>The attires.</returns>

@@ -34,7 +34,7 @@ internal static class Wardrobe
     public static IReadOnlyList<int> FeminineClothColors { get; } = [11, 14, 15, 16, 22];
 
     /// <summary>Gets the hairstyles with the axes they are worn differently on, each drawn by the hair book entry of the same index; 0 is bald.</summary>
-    public static IReadOnlyList<HairInfo> Hairs { get; } = AttireTags.Tag(
+    public static IReadOnlyList<HairInfo> Hairs { get; } =
     [
         Hair(Presentation.Masculine, "Bald", Variants.Accessory("None", "Headband", "Bandana", "Headscarf", "Goggles", "Headphones", "Circlet", "Tiara")),
         Hair(Presentation.Masculine, "Buzz", Variants.Accessory("None", "Eye patch", "Headband", "Bandana", "Goggles", "Headphones", "Cat ears"), Variants.Streaks("None", "Accent streak", "Pale streak", "Highlights"), Variants.Temples("Default", "Sideburns")),
@@ -82,7 +82,7 @@ internal static class Wardrobe
         Hair(Presentation.Masculine, "Monk tonsure", Variants.Accessory("None", "Headband", "Circlet"), Variants.Temples("Default", "Sideburns"), Variants.Streaks("None", "Accent streak", "Pale streak", "Highlights")),
         Hair("Elder", Variants.Accessory("None", "Headband", "Bandana", "Headscarf"), Variants.Streaks("None", "Pale streak", "Highlights"), Variants.Temples("Default", "Sideburns")),
         Hair(Presentation.Feminine, "Wild mane", Variants.Accessory("None", "Headband", "Bandana", "Flower crown", "Goggles", "Headphones", "Circlet", "Tiara", "Cat ears", "Headscarf"), Variants.Streaks("None", "Accent streak", "Pale streak", "Highlights", "Accent tips", "Pale tips"), Variants.Ornament("None", "Hairpins", "Big bow", "Leaf", "Feather", "Bell", "Hair stick")),
-    ]);
+    ];
 
     /// <summary>Gets the helmets of the combat attire, 0 being none.</summary>
     public static IReadOnlyList<HelmetInfo> Helmets { get; } = TownSim.Helmets.All;

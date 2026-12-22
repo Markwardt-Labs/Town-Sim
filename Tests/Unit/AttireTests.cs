@@ -24,7 +24,7 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
         Wardrobe.Helmets.Skip(1).ShouldAllBe(helmet => helmet.Concepts == AttireConcepts.Combat);
     }
 
-    /// <summary>The warm attire offers nothing heavy and the cold attire nothing bare, and every attire's default is something it offers.</summary>
+    /// <summary>The warm attire offers nothing heavy and the cold attire nothing bare, every attire offers every hairstyle and every way of wearing it, and every attire's default is something it offers.</summary>
     [Test]
     public void EachAttireOffersWhatSuitsIt()
     {
@@ -36,6 +36,8 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
         int shoes = sundress.AxisOf("Shoes");
         sundress.Offers(shoes, sundress.Axes[shoes].Options.ToList().FindIndex(option => option.Name == "Sandals"), AttireConcepts.Warm).ShouldBeTrue();
         sundress.Offers(shoes, sundress.Axes[shoes].Options.ToList().FindIndex(option => option.Name == "Sandals"), AttireConcepts.Cold).ShouldBeFalse();
+
+        Wardrobe.Hairs.ShouldAllBe(hair => hair.Concepts == AttireConcepts.All && hair.Axes.All(axis => axis.Options.All(option => option.Concepts == AttireConcepts.All)));
 
         foreach (BodyType body in Enum.GetValues<BodyType>())
         {
@@ -167,6 +169,7 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
         game.Clear(game.Farm, here, 6);
         game.Stand(player, here);
         game.Run(0.2f);
+        player.CombatKnown = true;
 
         game.Send(player, CommandKind.Arm);
         game.Run(0.2f);
@@ -282,7 +285,7 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
         services.Json.Read<PlayerState>("{\"Id\":\"x\",\"Attires\":\"1|2|3|4\"}").Attires.ShouldBe(Attires.Dressed(new Appearance()));
     }
 
-    /// <summary>The cold and combat attires are not the player's to change until each has been worn, and are known from then on, whether by the weather, a fight or the choice.</summary>
+    /// <summary>The cold and combat attires are not the player's to change until the weather has called for the one and a fight for the other, and the combat attire cannot be put on before that fight.</summary>
     [Test]
     public void AnAttireIsKnownOnceItHasBeenWorn()
     {
@@ -300,9 +303,54 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
         player.Attires.Mode.ShouldBe(before.Mode);
 
         game.Send(player, CommandKind.Arm);
+        game.Run(0.2f);
+        player.Armed.ShouldBeFalse("there has been no fight");
+        player.CombatKnown.ShouldBeFalse();
+        player.Worn.ShouldBe(AttireKind.Warm);
+
+        game.Clear(game.Farm, here, 8);
+        game.Stand(player, here);
+        game.Services.Combat.Spawn(game.Context, "slime", game.Farm, new Cell(here.X + 3, here.Y));
+        game.State.Enemies[^1].Dozing = 0;
+        game.Run(0.2f);
         player.CombatKnown.ShouldBeTrue();
         player.ColdKnown.ShouldBeFalse();
         player.Known.ShouldBe([AttireKind.Warm, AttireKind.Combat]);
+    }
+
+    /// <summary>An attire is first worn with the hair as the warm one has it by then, any hairstyle there is, and keeps what is chosen for it from then on.</summary>
+    [Test]
+    public void AnAttireStartsWithTheHairOfTheWarmOne()
+    {
+        TestGame game = new();
+        PlayerState player = game.Player;
+        game.Clear(game.Farm, here, 6);
+        game.Stand(player, here);
+        game.State.World.Day = 1;
+        int hair = Wardrobe.Hairs.ToList().FindIndex(style => style.Name == "Long wavy");
+        player.Attires = player.Attires.With(AttireKind.Warm, player.Attires.Warm with { Hair = hair, HairChoices = Choices.Usual, HairAccent = 7 });
+
+        foreach ((AttireKind kind, int day) in new[] { (AttireKind.Cold, 85), (AttireKind.Combat, 1) })
+        {
+            game.State.World.Day = day;
+
+            if (kind == AttireKind.Combat)
+            {
+                game.Services.Combat.Spawn(game.Context, "slime", game.Farm, new Cell(here.X + 3, here.Y));
+                game.State.Enemies[^1].Dozing = 0;
+            }
+
+            game.Run(0.2f);
+            Appearance worn = player.Attires.Of(kind);
+            (worn.Hair, worn.HairChoices, worn.HairAccent).ShouldBe((hair, player.Attires.Warm.HairChoices, 7), kind.ToString());
+        }
+
+        player.Attires = player.Attires.With(AttireKind.Cold, player.Attires.Cold with { Hair = 1 });
+        game.State.Enemies.Clear();
+        game.State.World.Day = 85;
+        game.Run(10);
+        player.Worn.ShouldBe(AttireKind.Cold);
+        player.Attires.Cold.Hair.ShouldBe(1);
     }
 
     /// <summary>A joiner's cold and combat attires are the defaults whatever they send, since they have not been worn.</summary>

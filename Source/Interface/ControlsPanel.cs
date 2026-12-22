@@ -11,6 +11,9 @@ internal sealed partial class ControlsPanel(ScreenServices services, Settings se
     private float waited;
     private Label note = null!;
 
+    /// <summary>Gets the actions left out of the list, for what the player has not come to yet.</summary>
+    public IReadOnlyList<string> Without { get; init; } = [];
+
     /// <summary>Gets or sets what is told when a binding is changed.</summary>
     public Action? Changed { get; set; }
 
@@ -146,7 +149,7 @@ internal sealed partial class ControlsPanel(ScreenServices services, Settings se
         IUiKit ui = services.Ui;
         string group = "";
 
-        foreach (ControlAction action in services.Controls.Actions)
+        foreach (ControlAction action in services.Controls.Actions.Where(each => !Without.Contains(each.Id)))
         {
             if (action.Group != group)
             {

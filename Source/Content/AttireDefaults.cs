@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>How a look is made to fit an attire: the defaults a new character is given for each, and the repairs that keep an attire to the outfits, hairstyles and options of its concept.</summary>
+/// <summary>How a look is made to fit an attire: the defaults a new character is given for each, and the repairs that keep an attire to the outfits, helmets and options of its concept.</summary>
 internal static class AttireDefaults
 {
     /// <summary>Gets the outfit each attire starts with, by name, for a masculine and a feminine body.</summary>
@@ -15,7 +15,7 @@ internal static class AttireDefaults
             _ => "Chain mail",
         };
 
-    /// <summary>Makes a look fit an attire: an outfit, hairstyle and helmet that the attire offers, with the options of each repaired to ones it offers. Anything may be worn on either body, so nothing is replaced for not suiting it unless no way of wearing it does.</summary>
+    /// <summary>Makes a look fit an attire: an outfit and helmet that the attire offers and a hairstyle there is, with the options of each repaired to ones it offers. Anything may be worn on either body, so nothing is replaced for not suiting it unless no way of wearing it does.</summary>
     /// <param name="look">The look.</param>
     /// <param name="kind">The attire.</param>
     /// <returns>The look, changed only where it did not fit.</returns>
@@ -32,9 +32,9 @@ internal static class AttireDefaults
 
         int hair = look.Hair;
 
-        if (hair < 0 || hair >= Wardrobe.Hairs.Count || !Wardrobe.Hairs[hair].Suits(Presentation.Both, concept))
+        if (hair < 0 || hair >= Wardrobe.Hairs.Count)
         {
-            hair = Find(Wardrobe.Hairs, kind == AttireKind.Combat ? "Ponytail" : "Short crop", concept, shown);
+            hair = Find(Wardrobe.Hairs, "Short crop", concept, shown);
         }
 
         int helmet = kind == AttireKind.Combat ? Math.Clamp(look.Helmet, 0, Wardrobe.Helmets.Count - 1) : 0;
@@ -88,7 +88,7 @@ internal static class AttireDefaults
     /// <summary>Dresses a look in what a new character wears in an attire, keeping everything shared.</summary>
     /// <param name="look">The look, of which the body, skin, hair colour, eyes and beard are kept.</param>
     /// <param name="kind">The attire.</param>
-    /// <returns>The look in the attire's default outfit, with the hairstyle it already has if the attire offers it.</returns>
+    /// <returns>The look in the attire's default outfit, with the hairstyle it already has.</returns>
     public static Appearance Default(Appearance look, AttireKind kind)
     {
         AttireConcepts concept = kind.Concept;

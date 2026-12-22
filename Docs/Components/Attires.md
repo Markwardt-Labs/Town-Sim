@@ -1,6 +1,6 @@
 # Attires
 
-A character, a player or a villager, owns three attires: **Warm**, **Cold** and **Combat**. Which one is worn is decided by the host from the weather and from fighting, never by a client's say-so, except that the player may put the combat attire on and off out of a fight.
+A character, a player or a villager, owns three attires: **Warm**, **Cold** and **Combat**. Which one is worn is decided by the host from the weather and from fighting, never by a client's say-so, except that the player, once they have been in a fight, may put the combat attire on and off out of one.
 
 ## Data
 
@@ -10,7 +10,7 @@ A character, a player or a villager, owns three attires: **Warm**, **Cold** and 
 
 ## Concepts
 
-Every outfit, hairstyle and every option of every axis carries `AttireConcepts` (Warm, Cold, Combat, any combination). `AttireTags` assigns them from the name, in one place, over the wardrobe tables. An attire offers only what carries its concept: the pickers hide the rest, `Pick` and `Customize` refuse it, `Parse` repairs it, and Randomize draws from it. A set is offered to an attire only when it has at least one combination that carries the concept (`Suits`). Warm has light clothes and open hair, Cold has coats, scarves, gloves, boots and tied-up or covered hair, Combat has the armour outfits (chain mail, plate, leather armour, ranger, gambeson, knight, battle robe, berserker) and practical clothes, with hair that stays out of the eyes; the helmet is Combat only. Defaults when an attire is made without a choice: Warm sundress or farmhand, Cold winter parka, Combat chain mail with the nasal helmet.
+Every outfit, helmet and every option of their axes carries `AttireConcepts` (Warm, Cold, Combat, any combination); hairstyles and their options are never restricted, so every attire offers all of them. `AttireTags` assigns the outfits' from the name, in one place, over the wardrobe tables. An attire offers only what carries its concept: the pickers hide the rest, `Pick` and `Customize` refuse it, `Parse` repairs it, and Randomize draws from it. A set is offered to an attire only when it has at least one combination that carries the concept (`Suits`). Warm has light clothes, Cold has coats, scarves, gloves and boots, Combat has the armour outfits (chain mail, plate, leather armour, ranger, gambeson, knight, battle robe, berserker) and practical clothes; the helmet is Combat only. Defaults when an attire is made without a choice: Warm sundress or farmhand, Cold winter parka, Combat chain mail with the nasal helmet.
 
 ## Helmets
 
@@ -22,7 +22,7 @@ Every outfit, hairstyle and every option of every axis carries `AttireConcepts` 
 
 Combat on the host (`Simulation.Dress`, every step, also while paused so it settles): a player is **fighting** while an awake enemy (not dozing, health above zero) on their map is within 7 tiles, or after a loss of health with any enemy within 14 tiles; `FightSeconds` is then held at 6 and counts down only while the game runs, so the attire does not flicker between blows. `PlayerState.Fighting` and `Worn` are in the player's synced state, so every client sees them.
 
-`Worn` is Combat when the player is fighting or has chosen it (`Armed`), otherwise Warm or Cold by the climate. The `Arm` command toggles `Armed` and is refused with the toast "In a fight" while fighting, so combat attire is locked on in a fight and the player's choice is untouched and returns afterwards. The input action `combat_attire` (default R) sends it.
+`Worn` is Combat when the player is fighting or has chosen it (`Armed`), otherwise Warm or Cold by the climate. The `Arm` command does nothing before the player's first fight; after it, it toggles `Armed` and is refused with the toast "In a fight" while fighting, so combat attire is locked on in a fight and the player's choice is untouched and returns afterwards. The input action `combat_attire` (default R) sends it.
 
 Climate (`AttireClimate.IsCold`), deterministic from the map, the area, the season and the weather:
 
@@ -47,10 +47,10 @@ Villager portraits (the board, the menus, the map and the dialogue) show the vil
 
 ## Known attires
 
-A player starts with the Warm attire alone. `PlayerState.ColdKnown` and `CombatKnown` are set by `Simulation.Dress` the first time `Worn` becomes Cold (the climate) or Combat (a fight or the `Arm` choice), and are saved and synced. Until then the other attires are the defaults for their concept with the shared traits, and nothing about them is shown, customized or randomized. `Customize` takes only the attires the player knows (and the helmet mode only with Combat): what is sent for an unknown attire is dropped, and the shared traits are refitted from Warm. A joiner's Cold and Combat are reset to the defaults, whatever the join message carried. Villagers are not affected and have all three from the start.
+A player starts with the Warm attire alone. `Simulation.Dress` sets `PlayerState.ColdKnown` the first time the climate calls for the cold attire and `CombatKnown` the first time the player is in a fight; both are saved and synced. At that moment the attire takes the hairstyle, its options and accent colour from Warm as they are then (`Attires.Coiffed`), and it is the player's to change separately afterwards. Until then nothing about it is shown, customized or randomized, and before the first fight there is no combat switch either: `Arm` is ignored, and the HUD and the Controls settings leave it out. `Customize` takes only the attires the player knows (and the helmet mode only with Combat): what is sent for an unknown attire is dropped, and the shared traits are refitted from Warm. A joiner's Cold and Combat are reset to the defaults, whatever the join message carried. Villagers are not affected and have all three from the start.
 
 ## Interface
 
-The character editor's top line chooses between Body, which holds what is shared (body, skin, eyes, hair colour, facial hair), and each known attire (an only one is not named), whose tabs under it change that attire alone and list only what its concept offers; the Helmet tab shows for Combat only: the helmet, its variant axes and the mode. The HUD shows an icon of the worn attire and, beside it, the key cap of `combat_attire`. Randomize draws every known attire, each from its own concept.
+The character editor's top line chooses between Body, which holds what is shared (body, skin, eyes, hair colour, facial hair), and each known attire (an only one is not named), whose tabs under it change that attire alone and list only the outfits and helmets its concept offers; the Helmet tab shows for Combat only: the helmet, its variant axes and the mode. After the first fight the HUD shows an icon of the worn attire and, beside it, the key cap of `combat_attire`. Randomize draws every known attire, each from its own concept.
 
 Whether choices keep to what suits the body (`PlayerState.AnyBody` off, the default) is an editor and Randomize rule only: `Attires.Matched` changes what does not suit when the body changes or the rule is turned on, while `Refit`, `Customize` and loading accept anything on either body.

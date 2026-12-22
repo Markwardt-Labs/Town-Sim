@@ -432,7 +432,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Frame().ToString().ShouldBe("SlotSelected");
     }
 
-    /// <summary>An icon beside the hotbar shows the attire worn with the key that puts the combat attire on or off, and the key sends the command.</summary>
+    /// <summary>Once there has been a fight, an icon beside the hotbar shows the attire worn with the key that puts the combat attire on or off; before it neither is there.</summary>
     [Test]
     public void TheWornAttireIsShownBesideTheHotbar()
     {
@@ -443,6 +443,13 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Control key = hud.GetChildren().OfType<Control>().Single(child => child.Name == "AttireKey");
 
         Tick();
+        Icon().Visible.ShouldBeFalse();
+        key.Visible.ShouldBeFalse();
+
+        player.CombatKnown = true;
+        Tick();
+        Icon().Visible.ShouldBeTrue();
+        key.Visible.ShouldBeTrue();
         Icon().Texture.ShouldBe(screens.Art.Get("ui_attire_warm"));
         key.All<Label>().Single().Text.ShouldBe("R");
 

@@ -246,7 +246,7 @@ internal enum CommandKind
     /// <summary>Choose, with the number 1 or 0, whether a meal that would not be a better one is left uneaten while the day's meal is at work.</summary>
     KeepMeal,
 
-    /// <summary>Put the combat attire on or take it off, which is refused in a fight, where it stays on.</summary>
+    /// <summary>Put the combat attire on or take it off, which does nothing before the first fight and is refused in a fight, where it stays on.</summary>
     Arm,
 
     /// <summary>Do something about the ties and gossip of the villager being talked to: Text is a verb and what it is for, as the offers list it.</summary>

@@ -29,7 +29,7 @@ internal sealed partial class PlayerState : IPlaced
     /// <summary>Gets or sets a value indicating whether the cold attire has been worn yet, before which it is neither shown nor customized.</summary>
     public bool ColdKnown { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether the combat attire has been worn yet, before which it is neither shown nor customized.</summary>
+    /// <summary>Gets or sets a value indicating whether there has been a fight yet, before which the combat attire is neither shown nor customized and cannot be put on.</summary>
     public bool CombatKnown { get; set; }
 
     /// <summary>Gets the attires that have been worn at least once, the warm one always among them.</summary>
