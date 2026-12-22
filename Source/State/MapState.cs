@@ -496,6 +496,186 @@ internal static class MapStateExtensions
         public bool IsWhole => map.Width > 0 && map.Height > 0 && map.Tiles.LongLength == (long)map.Width * map.Height
             && map.Objects.Keys.Concat(map.Soil.Keys).All(map.Holds);
 
+        /// <summary>Bends the roads that run straight: a stretch of path up to three tiles wide that keeps to the same columns or rows for eight tiles or more drifts a tile or two to either side and back. Its ends stay put, as does any part by a door, a gate, a way out, a named place or water, so every road still leads where it did.</summary>
+        /// <param name="seed">The seed of the bends.</param>
+        /// <returns>How many tiles were changed.</returns>
+        public int WindRoads(int seed)
+        {
+            HashSet<Cell> held = [.. map.Places.Values];
+            List<(bool Down, int Start, int Across, int Width, int Length)> stretches = [.. map.StraightRoads(true), .. map.StraightRoads(false)];
+
+            return stretches.Sum(stretch => map.Bend(stretch, held, new Random(unchecked((seed * 31) + (stretch.Start * 1009) + (stretch.Across * 7) + (stretch.Down ? 1 : 0)))));
+        }
+
+        // The stretches of path that run straight, down the map or across it.
+        private List<(bool Down, int Start, int Across, int Width, int Length)> StraightRoads(bool down)
+        {
+            int lines = down ? map.Height : map.Width;
+            int span = down ? map.Width : map.Height;
+            Dictionary<(int Across, int Width), (int Start, int Length)> open = [];
+            List<(bool Down, int Start, int Across, int Width, int Length)> found = [];
+
+            bool Paved(int across, int along)
+                => across >= 0 && across < span && map.GroundAt(down ? new Cell(across, along) : new Cell(along, across)) == Ground.Path;
+
+            void Close((int Across, int Width) key)
+            {
+                (int start, int length) = open[key];
+
+                if (length >= 8)
+                {
+                    found.Add((down, start, key.Across, key.Width, length));
+                }
+
+                open.Remove(key);
+            }
+
+            for (int along = 0; along <= lines; along++)
+            {
+                HashSet<(int Across, int Width)> here = [];
+
+                for (int across = 0; along < lines && across < span; across++)
+                {
+                    if (!Paved(across, along) || Paved(across - 1, along))
+                    {
+                        continue;
+                    }
+
+                    int width = 1;
+
+                    while (Paved(across + width, along))
+                    {
+                        width++;
+                    }
+
+                    if (width <= 3)
+                    {
+                        here.Add((across, width));
+                    }
+                }
+
+                foreach ((int Across, int Width) key in open.Keys.Where(key => !here.Contains(key)).ToList())
+                {
+                    Close(key);
+                }
+
+                foreach ((int Across, int Width) key in here)
+                {
+                    open[key] = open.TryGetValue(key, out (int Start, int Length) run) ? (run.Start, run.Length + 1) : (along, 1);
+                }
+            }
+
+            return found;
+        }
+
+        private int Bend((bool Down, int Start, int Across, int Width, int Length) road, HashSet<Cell> held, Random random)
+        {
+            Cell At(int row, int across)
+                => road.Down ? new Cell(across, road.Start + row) : new Cell(road.Start + row, across);
+
+            bool Soft(Cell cell)
+                => map.Contains(cell) && map.GroundAt(cell) is Ground.Grass or Ground.Sand or Ground.Stone or Ground.Alpine or Ground.Scree or Ground.Mud or Ground.Dune or Ground.Snow;
+
+            bool Free(Cell cell)
+                => !held.Contains(cell) && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) <= 3)
+                    && !Enumerable.Range(0, 9).Any(at => map.BuildingAt(new Cell(cell.X + (at % 3) - 1, cell.Y + (at / 3) - 1)) is not null);
+
+            // Whether the road can lie a number of tiles aside of where it does on a row: the new tiles open land, and the old ones free to grow over with what is beside them.
+            bool Fits(int row, int aside)
+            {
+                if (aside == 0)
+                {
+                    return true;
+                }
+
+                Cell verge = At(row, aside > 0 ? road.Across - 1 : road.Across + road.Width);
+
+                return Soft(verge) && Enumerable.Range(road.Across, road.Width).Concat(Enumerable.Range(road.Across + aside, road.Width)).All(across =>
+                {
+                    Cell cell = At(row, across);
+                    bool old = across >= road.Across && across < road.Across + road.Width;
+                    bool stays = across >= road.Across + aside && across < road.Across + aside + road.Width;
+
+                    if (old && stays)
+                    {
+                        return true;
+                    }
+
+                    return Free(cell) && (old
+                        ? map.ObjectAt(cell) is null && !new Cell[] { new(cell.X + 1, cell.Y), new(cell.X - 1, cell.Y), new(cell.X, cell.Y + 1), new(cell.X, cell.Y - 1) }.Any(near => map.Contains(near) && map.GroundAt(near) is Ground.Water or Ground.Bridge)
+                        : Soft(cell) && map.ObjectAt(cell) is null or { Kind: ObjectKind.Weed });
+                });
+            }
+
+            int reach = road.Length >= 16 ? 2 : 1;
+            int[] bends = new int[road.Length];
+            int drift = 0;
+
+            for (int row = 2; row < road.Length - 2;)
+            {
+                drift += drift == 0 ? (random.Next(2) * 2) - 1 : Math.Abs(drift) == reach || random.Next(3) > 0 ? -Math.Sign(drift) : Math.Sign(drift);
+
+                for (int left = random.Next(4, 8); left > 0 && row < road.Length - 2; left--, row++)
+                {
+                    int room = Math.Min(row - 1, road.Length - 2 - row);
+                    bends[row] = Math.Clamp(drift, -room, room);
+                }
+            }
+
+            // Draws back every bend that does not fit, keeping each row within a tile of the next, and each row able to take the last one's place where the two join.
+            for (bool changed = true; changed;)
+            {
+                changed = false;
+
+                for (int row = 0; row < road.Length; row++)
+                {
+                    int limit = Math.Min(row == 0 ? 0 : Math.Abs(bends[row - 1]), row == road.Length - 1 ? 0 : Math.Abs(bends[row + 1])) + 1;
+                    bool fits = Fits(row, bends[row]) && (row == road.Length - 1 || Fits(row + 1, bends[row]));
+
+                    if (bends[row] != 0 && (!fits || Math.Abs(bends[row]) > limit))
+                    {
+                        bends[row] -= Math.Sign(bends[row]);
+                        changed = true;
+                    }
+                }
+            }
+
+            int moved = 0;
+
+            for (int row = 1; row < road.Length; row++)
+            {
+                int[] now = [bends[row], bends[row - 1]];
+
+                if (now.All(aside => aside == 0))
+                {
+                    continue;
+                }
+
+                HashSet<int> paved = [.. now.SelectMany(aside => Enumerable.Range(road.Across + aside, road.Width))];
+                Ground verge = map.GroundAt(At(row, now.Max() > 0 ? road.Across - 1 : road.Across + road.Width));
+
+                for (int across = road.Across - reach; across < road.Across + road.Width + reach; across++)
+                {
+                    Cell cell = At(row, across);
+                    bool old = across >= road.Across && across < road.Across + road.Width;
+
+                    if (paved.Contains(across) && !old)
+                    {
+                        map.Remove(cell);
+                        map.SetGround(cell, Ground.Path);
+                        moved++;
+                    }
+                    else if (old && !paved.Contains(across))
+                    {
+                        map.SetGround(cell, verge);
+                        moved++;
+                    }
+                }
+            }
+
+            return moved;
+        }
+
         /// <summary>Turns into path the planks that cross nothing: a deck with water on no two opposite sides of it, which a road leaves where it only clips the edge of a pool.</summary>
         /// <returns>How many tiles were changed.</returns>
         public int PaveStrayDecks()

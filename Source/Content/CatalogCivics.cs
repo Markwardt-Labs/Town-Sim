@@ -23,7 +23,7 @@ internal sealed partial class Catalog
     /// <summary>Gets the ground of the wild country beside the settlement that is cleared for the town's new buildings and homes, as the column, row, width and height in the settlement's own coordinates.</summary>
     public IReadOnlyList<(int X, int Y, int Width, int Height)> TownGrounds { get; } =
     [
-        (61, 34, 17, 34), (46, 51, 15, 12), (69, 22, 9, 12), (38, 0, 16, 7),
+        (61, 34, 17, 34), (44, 51, 17, 16), (69, 22, 9, 12), (38, 0, 16, 7),
     ];
 
     /// <summary>Gets the doors of the neighbors who come to the town as it grows, in the settlement's own coordinates.</summary>
