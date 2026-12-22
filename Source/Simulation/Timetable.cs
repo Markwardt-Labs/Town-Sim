@@ -301,7 +301,10 @@ internal static class TimetableExtensions
         public IReadOnlyList<ShopItem> Wares(GameState state, VillagerInfo villager)
         {
             IEnumerable<ShopItem> wares = catalog.Shelf(state.World, villager)
-                .Concat(catalog.Folk.Wares.Where(ware => ware.Villager == villager.Id && ware.Phases.Contains(state.Phase)).Select(ware => new ShopItem { Item = ware.Item, Price = ware.Price }));
+                .Concat(catalog.Folk.Wares.Where(ware => ware.Villager == villager.Id && ware.Phases.Contains(state.Phase)).Select(ware => new ShopItem { Item = ware.Item, Price = ware.Price }))
+                // What is also sold fresh at this time of day goes at the lower price, listed once.
+                .GroupBy(ware => ware.Item)
+                .Select(offers => offers.MinBy(ware => ware.Price)!);
 
             return state.Villagers.GetValueOrDefault(villager.Id) is { Road: true } && catalog.Folk.HoursOf(villager.Id) is { } hours
                 ? [.. wares.Where(ware => ware.Price <= hours.Pocket)]
@@ -328,17 +331,21 @@ internal static class TimetableExtensions
             }
 
             List<string> facts = [];
+            string Spoken(string place)
+                => place.StartsWith("door_", StringComparison.Ordinal) && catalog.Villager(place["door_".Length..]) is { } owner
+                    ? owner.Id == villager ? "their own doorstep" : $"{owner.Name}'s doorstep"
+                    : catalog.Folk.Place(place);
 
             if (other.Following is null && other.Doing(state.Minutes) is { } doing)
             {
-                facts.Add($"Now: {catalog.Folk.Place(doing.Place).Replace("door_", "", StringComparison.Ordinal)}{(other.Closed && catalog.Folk.HoursOf(villager) is not null ? ", shop closed" : "")}.");
+                facts.Add($"Now: {Spoken(doing.Place)}{(other.Closed && catalog.Folk.HoursOf(villager) is not null ? ", shop closed" : "")}.");
             }
 
             if (bond.Level >= 2)
             {
                 foreach (DayPhase phase in Enum.GetValues<DayPhase>())
                 {
-                    string[] places = [.. info.Routine.Where(stop => stop.Phase == phase).Select(stop => catalog.Folk.Place(stop.Place)).Distinct()];
+                    string[] places = [.. info.Routine.Where(stop => stop.Phase == phase).Select(stop => Spoken(stop.Place)).Distinct()];
 
                     if (places.Length > 0)
                     {
@@ -349,7 +356,7 @@ internal static class TimetableExtensions
 
             if (bond.Level >= 3 && other.Schedule.Count > 0)
             {
-                IEnumerable<string> today = Enum.GetValues<DayPhase>().Select(phase => (Phase: phase, Places: other.Schedule.Where(entry => entry.Place != "home" && DayPhase.At(entry.Start) == phase).Select(entry => catalog.Folk.Place(entry.Place)).Distinct().ToArray()))
+                IEnumerable<string> today = Enum.GetValues<DayPhase>().Select(phase => (Phase: phase, Places: other.Schedule.Where(entry => entry.Place != "home" && DayPhase.At(entry.Start) == phase).Select(entry => Spoken(entry.Place)).Distinct().ToArray()))
                     .Where(day => day.Places.Length > 0).Select(day => $"{day.Phase.Label}: {string.Join(", then ", day.Places)}");
                 facts.Add("Today: " + string.Join(". ", today) + ".");
             }

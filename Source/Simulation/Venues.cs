@@ -12,7 +12,7 @@ internal interface IVenues
 /// <inheritdoc />
 internal sealed class Venues(IPathfinder pathfinder) : IVenues
 {
-    private readonly int reach = 40;
+    private readonly int reach = 90;
 
     /// <inheritdoc />
     public VenueSet Open(ISimContext context)

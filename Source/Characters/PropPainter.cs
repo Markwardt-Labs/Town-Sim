@@ -14,7 +14,7 @@ internal sealed class PropPainter(ArmPainter arms)
             Prop.Lute when s.View != Facing.Back => Lute(s),
             // As in Stardew Valley, the pan shows from behind too, or a farmer panning away from the viewer would only shuffle.
             Prop.Pan => Pan(s),
-            Prop.Mug when s.Pose.Phase == 0f => Mug(s),
+            Prop.Mug when s.Pose.Phase == 0f && s.View != Facing.Back => Mug(s),
             Prop.Palette when s.View != Facing.Back => Palette(s),
             _ => null,
         };
@@ -34,7 +34,7 @@ internal sealed class PropPainter(ArmPainter arms)
     /// <param name="s">The scene.</param>
     /// <returns>The layer, or null when there is none.</returns>
     public Layer? Front(Scene s)
-        => s.Pose.Prop == Prop.Mug && s.Pose.Phase > 0f && s.View == Facing.Front ? Tipped(s) : null;
+        => s.Pose.Prop == Prop.Mug && s.Pose.Phase > 0f && s.View != Facing.Back ? (s.View == Facing.Front ? Tipped(s) : TippedAside(s)) : null;
 
     /// <summary>Paints the part of a prop that lies behind the body, which is the bow an archer aims away from the viewer.</summary>
     /// <param name="s">The scene.</param>
@@ -43,6 +43,7 @@ internal sealed class PropPainter(ArmPainter arms)
         => s.Pose.Prop switch
         {
             Prop.Bow when s.View == Facing.Back => Bow(s),
+            Prop.Mug when s.Pose.Phase == 0f && s.View == Facing.Back => Mug(s),
             // Held before the painter, the palette only peeks out past them from behind.
             Prop.Palette when s.View == Facing.Back => Palette(s),
             _ => null,
@@ -149,6 +150,23 @@ internal sealed class PropPainter(ArmPainter arms)
         l.Ellipse(8, y, 3.4f, 4.2f, wood);
         l.Ellipse(8, y + 1.5f, 2.6f, 2.2f, foot);
         l.Row(y - 1, 5, 10, band, Tone.Mid);
+
+        return l;
+    }
+
+    // In profile the mouth end is at the lips and the foot goes up and away as it tips.
+    private Layer TippedAside(Scene s)
+    {
+        Layer l = new(16, 32, CharacterStrip.Margin);
+        int wood = l.Register(Ramp.From("a85c30"));
+        int band = l.Register(Ramp.Flat(Rgba.Parse("e8943c")));
+        int foot = l.Register(Ramp.Flat(Rgba.Parse("6c3018")));
+        int x = s.HeadX + 10;
+        int y = s.HeadY + s.Rig.MouthRow - (int)(s.Pose.Phase - 1f);
+        l.Row(y, x, x + 1, wood);
+        l.Row(y - 1, x, x + 3, wood);
+        l.Row(y - 2, x + 1, x + 4, band, Tone.Mid);
+        l.Row(y - 3, x + 2, x + 4, foot, Tone.Mid);
 
         return l;
     }

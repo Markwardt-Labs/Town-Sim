@@ -22,7 +22,8 @@ internal sealed partial class MapGenerator
 
         foreach ((Cell cell, MapObject tree) in edge.OrderBy(found => found.Cell.X + found.Cell.Y + random.Next(5)).ToList())
         {
-            if (map.Headroom(cell, tree))
+            // No tree grows out of the water.
+            if (map.GroundAt(cell) != Ground.Water && map.Headroom(cell, tree))
             {
                 map.Objects[map.Index(cell)] = tree;
             }
@@ -31,6 +32,12 @@ internal sealed partial class MapGenerator
                 bare.Add(map.Index(cell));
             }
         }
+
+        // On water a line of rocks and reeds stands along the side a boat could come from, and behind it the sea is mostly open.
+        HashSet<int> wall = [.. bare.Where(index => map.GroundAt(map.CellAt(index)) == Ground.Water && map.ObjectAt(map.CellAt(index)) is null)];
+        List<int> behind = [.. wall.Where(index => !Around(map.CellAt(index)).Any(side => map.Contains(side) && map.GroundAt(side) == Ground.Water && map.ObjectAt(side) is null && !wall.Contains(map.Index(side))))];
+        // Some stand on behind it, so that it reads as a reef rather than as a fence.
+        bare.ExceptWith(behind.Where(_ => random.Next(3) > 0));
 
         foreach (int index in bare)
         {
@@ -44,11 +51,17 @@ internal sealed partial class MapGenerator
 
             // No bush grows out of the water, but what stands there still keeps boats out.
             bool wet = map.GroundAt(cell) == Ground.Water;
+
+            // Reeds keep to the shallows by the land; out on the open water only rocks show.
+            bool deep = wet && Around(cell).All(side => !map.Contains(side) || map.GroundAt(side) is Ground.Water or Ground.Void);
             bool wide = !wet && cell.X + 1 < map.Width && bare.Contains(index + 1) && map.GroundAt(cell with { X = cell.X + 1 }) != Ground.Water && random.Next(5) > 0;
-            IReadOnlyList<string> low = wet ? shallows : catalog.Biomes.GetValueOrDefault(map.AreaAt(cell))?.Underwood ?? underwood;
+            IReadOnlyList<string> low = wet ? (deep ? [shallows[0]] : shallows) : catalog.Biomes.GetValueOrDefault(map.AreaAt(cell))?.Underwood ?? underwood;
             map.Objects[index] = new MapObject { Kind = ObjectKind.Scenery, Item = wide ? "bush" : low[random.Next(low.Count)], Health = 1 };
         }
 
         return map;
     }
+
+    private IEnumerable<Cell> Around(Cell cell)
+        => Enumerable.Range(-1, 3).SelectMany(y => Enumerable.Range(-1, 3).Select(x => new Cell(cell.X + x, cell.Y + y))).Where(side => side != cell);
 }

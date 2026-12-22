@@ -272,6 +272,11 @@ internal sealed class StoryReactivityTests(Node testScene) : TestClass(testScene
                 game.Services.Actions.Map(game.Context, happening.Area);
             }
 
+            if (Sender(happening) is { } sender)
+            {
+                game.Arrive(sender);
+            }
+
             game.Services.Happenings.Options(game.Context).ShouldContain(option => option.Id == happening.Id, happening.Id);
             game.Services.Happenings.Run(game.Context, happening.Id).ShouldBeTrue(happening.Id);
 
@@ -281,6 +286,20 @@ internal sealed class StoryReactivityTests(Node testScene) : TestClass(testScene
             }
         }
     }
+
+    /// <summary>A happening with a gift signed by a neighbor waits until that neighbor lives here.</summary>
+    [Test]
+    public void NoGiftComesFromANeighborNotYetHere()
+    {
+        Reset();
+        List<HappeningInfo> signed = [.. catalog.Happenings.Where(happening => Sender(happening) is not null)];
+        signed.ShouldNotBeEmpty();
+
+        game.Services.Happenings.Options(game.Context).ShouldNotContain(option => signed.Contains(option));
+    }
+
+    private string? Sender(HappeningInfo happening)
+        => catalog.Villagers.FirstOrDefault(villager => villager.Name == happening.Parcel?.From)?.Id;
 
     private void Reset()
     {

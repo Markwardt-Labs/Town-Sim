@@ -147,8 +147,7 @@ internal sealed partial class TablePanel(ScreenServices services, Action<PlayerC
         house.Visible = !now.Matched;
         again.Visible = now.Matched && now.Result != 0 && falling < 0;
         change.Visible = Changeable(now) && falling < 0;
-        change.Text = $"{(paddock ? "Acorns" : "Fences")} ({(Pad ? "Y" : "Tab")})";
-        leave.Text = Pad ? "Leave (B)" : "Leave (Esc)";
+        change.Text = paddock ? "Acorns" : "Fences";
         house.Disabled = again.Disabled = change.Disabled = leave.Disabled = Typing;
         frame.QueueRedraw();
     }

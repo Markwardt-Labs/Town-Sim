@@ -15,7 +15,8 @@ internal sealed partial class GameMenu
             Note(page, $"{standing.Name}: {(level == 0 ? "None" : standing.Levels[level - 1])}", 8, services.Ui.Heading);
             Note(page, $"{points} points{next}", 6, null, 280);
 
-            foreach (UnlockInfo unlock in catalog.Unlocks.Where(known => known.Axis == standing.Id))
+            // Only what has been reached and what the next level brings, not the whole road ahead.
+            foreach (UnlockInfo unlock in catalog.Unlocks.Where(known => known.Axis == standing.Id && (known.Level <= level + 1 || catalog.Unlocked(world, known.Id))))
             {
                 string name = standing.Levels[Math.Clamp(unlock.Level, 1, standing.Levels.Count) - 1];
                 Note(page, $"- {name}: {unlock.Name}", 7, catalog.Unlocked(world, unlock.Id) ? services.Ui.Good : null, 280);

@@ -398,6 +398,46 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
         map.GroundAt(new Cell(3, 7)).ShouldBe(Ground.Bridge);
     }
 
+    /// <summary>A sliver of water against rock and a puddle under planks are filled in, a pool and a hole in the ice are left.</summary>
+    [Test]
+    public void WaterThatMakesNoPoolIsDrained()
+    {
+        MapState map = new() { Id = "a", Width = 12, Height = 8, Tiles = [.. Enumerable.Repeat((byte)Ground.Grass, 96)] };
+        map.SetGround(new Cell(1, 1), Ground.Cliff);
+        map.SetGround(new Cell(2, 1), Ground.Water);
+        map.SetGround(new Cell(5, 1), Ground.Water);
+        map.SetGround(new Cell(6, 1), Ground.Bridge);
+        map.SetGround(new Cell(7, 1), Ground.Water);
+        map.SetGround(new Cell(9, 2), Ground.Ice);
+        map.SetGround(new Cell(10, 2), Ground.Water);
+
+        for (int y = 4; y < 7; y++)
+        {
+            for (int x = 1; x < 5; x++)
+            {
+                map.SetGround(new Cell(x, y), Ground.Water);
+            }
+        }
+
+        map.DrainPuddles();
+        map.PaveStrayDecks();
+
+        map.GroundAt(new Cell(2, 1)).ShouldBe(Ground.Grass);
+        map.GroundAt(new Cell(5, 1)).ShouldBe(Ground.Grass);
+        map.GroundAt(new Cell(6, 1)).ShouldBe(Ground.Path);
+        map.GroundAt(new Cell(10, 2)).ShouldBe(Ground.Water);
+        map.GroundAt(new Cell(1, 4)).ShouldBe(Ground.Water);
+    }
+
+    /// <summary>The woods that wall the land in grow no tree out of the water.</summary>
+    [Test]
+    public void NoTreeStandsInTheSea()
+    {
+        MapState map = generator.Overworld(7);
+
+        map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Scenery && pair.Value.IsTree && map.GroundAt(map.CellAt(pair.Key)) == Ground.Water).ShouldBeEmpty();
+    }
+
     private static HashSet<Cell> Reach(MapState map, Cell start)
     {
         HashSet<Cell> seen = [start];

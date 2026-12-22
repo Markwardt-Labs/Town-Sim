@@ -47,6 +47,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     /// <summary>Gets where the left edge of the page lies on screen, or 0 while none is open.</summary>
     public float Edge => Visible ? panel.GlobalPosition.X : 0;
 
+    // A page without tabs is as tall as what is on it, once that has been laid out.
+    private int settling;
+    private bool fitted;
+
     private bool steered;
     private bool keys;
     private bool pointing;
@@ -158,6 +162,18 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (MathF.Abs(tilt) > 0.3f)
         {
             scroll.ScrollVertical += (int)MathF.Round(tilt * 260 * (float)delta);
+        }
+
+        if (Visible && fitted)
+        {
+            if (settling > 0)
+            {
+                settling--;
+            }
+            else
+            {
+                FitHeight();
+            }
         }
 
         // The mouse shows its own tooltips, so the box stands aside until a button or key is pressed again.
@@ -491,7 +507,17 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         panel.ThemeTypeVariation = Page == MenuPage.Board ? "Cork" : "";
         bool wide = Page == MenuPage.Wardrobe;
         bool compact = Page is MenuPage.Pause or MenuPage.Leave or MenuPage.MoveOn or MenuPage.Agree or MenuPage.Bed;
-        (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : (-160, 160, -132, 132);
+        // The tabbed pages and the boards keep one size, so that their tabs stay put.
+        bool fits = !compact && !wide && !Tabbed().Contains(Page) && Page != MenuPage.Board;
+
+        // A page drawn anew keeps its height until the new one is measured, or it would jump.
+        if (!fits || !fitted)
+        {
+            (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : (-160, 160, -132, 132);
+        }
+
+        fitted = fits;
+        settling = 1;
         close.Visible = Page is not (MenuPage.Pause or MenuPage.Leave or MenuPage.Agree);
         // The pack and its neighbors stay open to whoever is down, but the host hears none of their buttons.
         if (self.Activity == PlayerActivity.Downed && Page is MenuPage.Pack or MenuPage.Self or MenuPage.Craft)
@@ -630,6 +656,18 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         scroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, position);
+    }
+
+    private void FitHeight()
+    {
+        if (scroll.GetChildren().OfType<Control>().FirstOrDefault() is not { } page)
+        {
+            return;
+        }
+
+        float above = pinned.GetCombinedMinimumSize().Y;
+        float half = MathF.Ceiling(MathF.Min(page.GetCombinedMinimumSize().Y + above + 22, 264) / 2);
+        (panel.OffsetTop, panel.OffsetBottom) = (-half, half);
     }
 
     // A small page makes its panel only as big as what is on it, the frame and the gap above the page included.
@@ -867,7 +905,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     {
         PanelContainer frame = services.Ui.Inset();
         frame.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        frame.AddChild(new MapView(state, self, services) { CustomMinimumSize = new Vector2(290, 182) });
+        frame.AddChild(new MapView(state, self, services) { CustomMinimumSize = new Vector2(300, 208) });
         page.AddChild(frame);
     }
 
@@ -986,7 +1024,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Collection(VBoxContainer page, GameState state, PlayerState self)
     {
-        Note(page, $"The collection: {state.World.Collection.Count}/{services.Catalog.Collectibles.Count} (a reward every third piece)", 8, services.Ui.Heading);
+        Note(page, $"Collection {state.World.Collection.Count}/{services.Catalog.Collectibles.Count}", 8, services.Ui.Heading);
         HashSet<string> offered = [];
 
         for (int slot = 0; slot < self.Inventory.Count; slot++)
@@ -1382,7 +1420,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (IGrouping<int, RecipeInfo> shelf in known.GroupBy(Shelf))
         {
             Note(page, shelf.Key switch { 0 => state.World.Dishes.Count == 0 ? "Kitchen" : $"Kitchen ({state.World.Dishes.Count} dishes cooked)", 1 => "Machines", 2 => "Things to set down", _ => "Gear and supplies" }, 8, services.Ui.Heading);
-            GridContainer grid = new() { Columns = 13 };
+            GridContainer grid = new() { Columns = 13, SizeFlagsHorizontal = SizeFlags.ShrinkCenter };
             grid.AddThemeConstantOverride("h_separation", 1);
             grid.AddThemeConstantOverride("v_separation", 1);
             page.AddChild(grid);
@@ -1648,7 +1686,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             HBoxContainer row = services.Ui.Row(6);
             card.AddChild(row);
             PanelContainer frame = services.Ui.Well();
-            frame.SizeFlagsVertical = SizeFlags.ShrinkCenter;
+            frame.SizeFlagsVertical = SizeFlags.ShrinkBegin;
             frame.AddChild(services.Ui.Picture(services.Characters.Face(state, info), new Vector2(36, 36)));
             row.AddChild(frame);
             VBoxContainer words = services.Ui.Column(2);
@@ -1670,7 +1708,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             if (other.Following is null && other.Doing(state.Minutes) is { } doing)
             {
                 string company = doing.Companions.Count == 0 ? "" : ", with " + string.Join(" and ", doing.Companions.Select(id => services.Catalog.Villager(id)?.Name ?? id));
-                Note(words, doing.Activity + company + ".", 6, null, 200);
+                Note(words, char.ToUpperInvariant(doing.Activity[0]) + doing.Activity[1..] + company + ".", 6, null, 200);
             }
 
             if (bond is { Task: { } wanted })
@@ -2944,7 +2982,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 {
                     if (!headed)
                     {
-                        Note(page, "Tool upgrades (5 bars each)", 8, services.Ui.Heading);
+                        Note(page, "Tool upgrades", 8, services.Ui.Heading);
                         headed = true;
                     }
 
@@ -3174,7 +3212,10 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             title.SizeFlagsVertical = SizeFlags.ShrinkCenter;
             head.AddChild(title);
             body.AddChild(Written(notice.Wants, 6));
-            body.AddChild(Written($"{(notice.Total is null ? string.Join(", ", notice.Needs.Select(need => $"{services.Catalog.Items[need.Key].Name.ToLowerInvariant()} {Math.Min(need.Value, self.Inventory.CountOf(need.Key))}/{need.Value}")) + "  " : "")}{(notice.Total is not null && !taken ? 0 : done)}/{wanted}  {notice.Gold}g{(notice.Reward is { } reward ? $", {notice.Count} {services.Catalog.Items[reward].Name.ToLowerInvariant()}" : "")}", 6, done >= wanted && (notice.Total is null || taken) ? services.Ui.Good : null));
+            string progress = notice.Total is null
+                ? string.Join(", ", notice.Needs.Select(need => $"{services.Catalog.Items[need.Key].Name} {Math.Min(need.Value, self.Inventory.CountOf(need.Key))}/{need.Value}"))
+                : $"{(taken ? done : 0)}/{wanted}";
+            body.AddChild(Written($"{progress}  {notice.Gold}g{(notice.Reward is { } reward ? $", {services.Catalog.Items[reward].Name} x{notice.Count}" : "")}", 6, done >= wanted && (notice.Total is null || taken) ? services.Ui.Good : null));
 
             if (notice.Total is not null && !taken)
             {

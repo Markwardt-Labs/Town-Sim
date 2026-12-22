@@ -13,9 +13,15 @@ internal sealed partial class MapGenerator
         Oval(map, 28, 14, 17, 7, Ground.Grass);
 
         // Two channels cut the delta into three, each crossed by a bridge.
-        foreach (int channel in (int[])[19, 37])
+        foreach ((int channel, int north, int south) in ((int, int, int)[])[(19, -1, 1), (37, 1, 1)])
         {
-            Fill(map, channel, 6, 2, 19, Ground.Water);
+            // Each runs straight under its bridge and wanders off from there.
+            for (int y = 6; y < 25; y++)
+            {
+                int beyond = y < 14 ? 14 - y : y > 16 ? y - 16 : 0;
+                Fill(map, channel + (Math.Min(beyond / 3, 2) * (y < 14 ? north : south)), y, 2, 1, Ground.Water);
+            }
+
             Fill(map, channel, 14, 2, 3, Ground.Bridge);
         }
 
@@ -27,6 +33,8 @@ internal sealed partial class MapGenerator
         Raise(map, post, "ferry_post", "delta_landing");
         map.Places["spawn"] = new Cell(post.X, post.Y + 1);
         map.Places["landing"] = new Cell(post.X, post.Y + 1);
+
+        map.WindRoads(seed);
 
         Place(map, "reed_bed_0", new Cell(28, 7), 10, "reeds", ObjectKind.Weed);
         Place(map, "reed_bed_1", new Cell(10, 18), 8, "reeds", ObjectKind.Weed);
@@ -52,8 +60,10 @@ internal sealed partial class MapGenerator
         Random random = new(seed + 509);
         MapState map = Blank("fjord", 60, 40, Ground.Water);
         Oval(map, 30, 14, 27, 13, Ground.Snow);
-        Oval(map, 9, 12, 7, 10, Ground.Bluff);
-        Oval(map, 51, 12, 7, 10, Ground.Bluff);
+        Oval(map, 9, 11, 7, 10, Ground.Bluff);
+        Oval(map, 7, 21, 4, 3, Ground.Bluff);
+        Oval(map, 52, 14, 6, 9, Ground.Bluff);
+        Oval(map, 48, 7, 5, 4, Ground.Bluff);
         Oval(map, 30, 7, 12, 4, Ground.Alpine);
         Oval(map, 38, 18, 5, 3, Ground.Ice);
         Oval(map, 22, 15, 3, 2, Ground.Water);
@@ -67,6 +77,8 @@ internal sealed partial class MapGenerator
         Raise(map, post, "ferry_post", "fjord_landing");
         map.Places["spawn"] = new Cell(post.X, post.Y + 1);
         map.Places["landing"] = new Cell(post.X, post.Y + 1);
+
+        map.WindRoads(seed);
 
         Place(map, "pine_stand_0", new Cell(18, 9), 5, "tree_snow", ObjectKind.Tree);
         Place(map, "pine_stand_1", new Cell(44, 9), 5, "tree_snow", ObjectKind.Tree);

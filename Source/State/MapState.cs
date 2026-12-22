@@ -604,7 +604,7 @@ internal static class MapStateExtensions
                 => road.Down ? new Cell(across, road.Start + row) : new Cell(road.Start + row, across);
 
             bool Soft(Cell cell)
-                => map.Contains(cell) && map.GroundAt(cell) is Ground.Grass or Ground.Sand or Ground.Stone or Ground.Alpine or Ground.Scree or Ground.Mud or Ground.Dune or Ground.Snow;
+                => map.Contains(cell) && map.GroundAt(cell) is Ground.Grass or Ground.Sand or Ground.Stone or Ground.Alpine or Ground.Scree or Ground.Mud or Ground.Dune or Ground.Snow or Ground.Heath or Ground.Tuff or Ground.Ash;
 
             bool Free(Cell cell)
                 => !held.Contains(cell) && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) <= 3)
@@ -751,6 +751,91 @@ internal static class MapStateExtensions
             }
 
             return paved;
+        }
+
+        /// <summary>Fills in the water that makes no pool: a strip a tile wide against rock, a pocket of a few tiles, and a puddle a road is planked over. The holes cut in ice are left.</summary>
+        /// <returns>How many tiles were changed.</returns>
+        public int DrainPuddles()
+        {
+            int drained = 0;
+
+            for (bool changed = true; changed;)
+            {
+                List<Cell> slivers = [.. Enumerable.Range(0, map.Tiles.Length).Select(map.CellAt).Where(map.IsSliver)];
+                slivers.ForEach(cell => map.SetGround(cell, map.GroundBeside([cell])));
+                drained += slivers.Count;
+                changed = slivers.Count > 0;
+            }
+
+            drained += map.DrainPools(Ground.Onsen, cell => map.GroundAt(cell) == Ground.Onsen, 3);
+            drained += map.DrainPools(Ground.Water, cell => map.GroundAt(cell) == Ground.Water, 3);
+            drained += map.DrainPools(Ground.Water, cell => map.GroundAt(cell) is Ground.Water or Ground.Bridge, 6);
+
+            return drained;
+        }
+
+        private IEnumerable<Cell> SidesOf(Cell cell)
+            => [new Cell(cell.X, cell.Y - 1), new Cell(cell.X + 1, cell.Y), new Cell(cell.X, cell.Y + 1), new Cell(cell.X - 1, cell.Y)];
+
+        private bool IsSliver(Cell cell)
+            => map.GroundAt(cell) is (Ground.Water or Ground.Onsen) and Ground pool
+                && map.SidesOf(cell).Any(side => map.GroundAt(side).IsRockCliff)
+                && !Enumerable.Range(0, 4).Any(corner => Enumerable.Range(0, 4).All(at => map.GroundAt(new Cell(cell.X - (corner % 2) + (at % 2), cell.Y - (corner / 2) + (at / 2))) == pool));
+
+        // What a drained tile becomes: the commonest open ground beside it, or the rock that shuts it in.
+        private Ground GroundBeside(IReadOnlyList<Cell> pool)
+        {
+            List<Ground> beside = [.. pool.SelectMany(map.SidesOf).Select(map.GroundAt)];
+            List<Ground> open = [.. beside.Where(ground => ground is Ground.Grass or Ground.Dirt or Ground.Sand or Ground.Stone or Ground.Alpine or Ground.Scree or Ground.Mud or Ground.Dune or Ground.Snow or Ground.Heath or Ground.Shingle or Ground.Ash or Ground.Tuff)];
+
+            return (open.Count > 0 ? open : beside.Where(ground => ground.IsRockCliff)).GroupBy(ground => ground).OrderByDescending(group => group.Count()).Select(group => group.Key).DefaultIfEmpty(Ground.Grass).First();
+        }
+
+        // Fills every joined body of the tiles that holds no more water than a puddle does, decks and all.
+        private int DrainPools(Ground kind, Func<Cell, bool> joined, int most)
+        {
+            HashSet<Cell> seen = [];
+            int drained = 0;
+
+            for (int index = 0; index < map.Tiles.Length; index++)
+            {
+                Cell first = map.CellAt(index);
+
+                if (map.GroundAt(first) != kind || !seen.Add(first))
+                {
+                    continue;
+                }
+
+                List<Cell> pool = [first];
+                int water = 0;
+                bool open = false;
+
+                for (int at = 0; at < pool.Count; at++)
+                {
+                    water += map.GroundAt(pool[at]) == kind ? 1 : 0;
+
+                    foreach (Cell side in map.SidesOf(pool[at]))
+                    {
+                        open |= !map.Contains(side) || map.GroundAt(side) is Ground.Void or Ground.Ice or Ground.Chasm;
+
+                        if (map.Contains(side) && joined(side) && seen.Add(side))
+                        {
+                            pool.Add(side);
+                        }
+                    }
+                }
+
+                if (open || water > most)
+                {
+                    continue;
+                }
+
+                Ground ground = map.GroundBeside(pool);
+                pool.ForEach(cell => map.SetGround(cell, map.GroundAt(cell) == Ground.Bridge ? Ground.Path : ground));
+                drained += pool.Count;
+            }
+
+            return drained;
         }
 
         /// <summary>Gives back to the ground round it the rock cliff that makes no mountain: every part of it narrower than three tiles, and every body of it left with fewer than 120 tiles or no block of five tiles by five. The map's edge and the dark count as rock. The sea stacks off the headland, and rock that a way is cut into, are left as they are.</summary>

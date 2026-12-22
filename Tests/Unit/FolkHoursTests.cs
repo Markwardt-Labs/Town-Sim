@@ -120,6 +120,19 @@ internal sealed class FolkHoursTests(Node testScene) : TestClass(testScene)
         game.Services.Catalog.Wares(game.State, juniper).Select(ware => ware.Item).ShouldNotContain("bread");
     }
 
+    /// <summary>What a shelf also sells fresh at this time of day is listed once, at the lower price, so that it can be bought at it.</summary>
+    [Test]
+    public void AFreshPriceReplacesTheShelfPrice()
+    {
+        VillagerInfo hazel = game.Services.Catalog.Villager("hazel")!;
+        game.State.Phase = DayPhase.Morning;
+
+        IReadOnlyList<ShopItem> wares = game.Services.Catalog.Wares(game.State, hazel);
+
+        wares.Select(ware => ware.Item).ShouldBeUnique();
+        wares.Single(ware => ware.Item == "milk").Price.ShouldBe(60);
+    }
+
     /// <summary>A visiting merchant keeps to the parts of the day set for them, and the cart is taken in and set out as the day moves.</summary>
     [Test]
     public void AVisitingMerchantKeepsToTheirPartOfTheDay()

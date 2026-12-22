@@ -13,17 +13,11 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
     /// <summary>Gets a value indicating whether a fish is being reeled in.</summary>
     public bool IsPlaying => game is not null;
 
-    /// <summary>Gets or sets a value indicating whether a gamepad is in use.</summary>
-    public bool Pad { get; set; }
-
     /// <summary>Gets or sets a value indicating whether the gauge stands left of the middle, out of the way of a farmer who is right of it, as one is where the camera stops at the edge of a map.</summary>
     public bool Aside { get; set; }
 
     /// <summary>Gets where the gauge stands.</summary>
     public Rect2 Gauge => new(Origin + new Vector2(-8, -8), new Vector2(42, height + 16));
-
-    /// <summary>Gets the words that say how to reel.</summary>
-    public string Instruction => Pad ? "Hold A or X to reel" : "Hold Space or X to reel";
 
     /// <summary>Gets the contest being played, or null.</summary>
     public FishingGame? Game => game;
@@ -149,10 +143,6 @@ internal sealed partial class FishingPanel(IUiKit ui) : Control
         float filled = height * game.Progress;
         DrawRect(new Rect2(origin + new Vector2(24, height - filled), new Vector2(4, filled)), ui.Gold);
         DrawRect(new Rect2(origin + new Vector2(24, height - filled), new Vector2(1, filled)), new Color(1, 0.96f, 0.7f));
-
-        Rect2 hint = new(origin + new Vector2(-43, height + 12), new Vector2(112, 15));
-        DrawStyleBox(plank, hint);
-        DrawString(font, hint.Position + new Vector2(0, 11), Instruction, HorizontalAlignment.Center, hint.Size.X, size, ui.Light);
 
         if (grace > 0)
         {

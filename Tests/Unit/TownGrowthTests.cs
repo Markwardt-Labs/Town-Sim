@@ -124,6 +124,7 @@ internal sealed class TownGrowthTests(Node testScene) : TestClass(testScene)
             game.World.Totals[key] = 500;
         }
 
+        game.Arrive([.. game.Services.Catalog.TownEvents.Select(known => known.Herald).Distinct()]);
         int seen = 0;
 
         for (int day = 1; day <= 224; day++)

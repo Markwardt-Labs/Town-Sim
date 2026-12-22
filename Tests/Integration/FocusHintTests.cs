@@ -288,7 +288,7 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         talk.IsAncestorOf(Focused()).ShouldBeTrue();
     }
 
-    /// <summary>Reeling tells a gamepad's player of a gamepad's buttons, and they work.</summary>
+    /// <summary>A gamepad's buttons reel.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task ReelingWorksFromAGamepad()
@@ -297,8 +297,7 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         player.Activity = PlayerActivity.Reeling;
         session.Pending.Add(new SimEvent { Kind = SimEventKind.FishBite, Value = 20 });
         await Pad(JoyButton.LeftStick);
-        FishingPanel fishing = screen!.All<FishingPanel>().Single();
-        fishing.Instruction.ShouldBe("Hold A or X to reel");
+        screen!.All<FishingPanel>().Single().IsPlaying.ShouldBeTrue();
 
         foreach (JoyButton button in (JoyButton[])[JoyButton.A, JoyButton.X])
         {
@@ -309,9 +308,6 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
             Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = button, Pressed = false });
             await TestScene.Frames();
         }
-
-        await Press(Key.Shift);
-        fishing.Instruction.ShouldBe("Hold Space or X to reel");
     }
 
     /// <summary>Every button on each tab of the character creator can be walked to, the shoulder buttons turn the tabs, and B goes back.</summary>

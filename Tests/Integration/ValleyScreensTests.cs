@@ -513,29 +513,6 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         crowns.Select(sprite => sprite.Position.Y).Distinct().Count().ShouldBeGreaterThan(2, "the crowns hang raggedly");
     }
 
-    /// <summary>A wall of woods with a tree in every row of a column draws only every third, from the foot up, so that each crown shows whole rather than running into the next.</summary>
-    /// <returns>A task for the frames.</returns>
-    [Test]
-    public async Task AWallOfWoodsShowsSeparateCrowns()
-    {
-        MapState farm = game.Farm;
-        game.Clear(farm, TestAt.Of("settlement", 20, 27), 7);
-        game.Stand(player, TestAt.Of("settlement", 24, 28));
-
-        Cell wall = TestAt.Of("settlement", 20, 0);
-
-        foreach (int y in Enumerable.Range(22, 9))
-        {
-            farm.Objects[farm.Index(new Cell(wall.X, wall.Y + y))] = new MapObject { Kind = ObjectKind.Scenery, Item = "tree_oak", Health = 1 };
-        }
-
-        session.MapRevision++;
-        await Settle();
-
-        int[] drawn = [.. Enumerable.Range(22, 9).Where(y => screen.All<Sprite2D>().Any(sprite => sprite.Position == new Vector2((wall.X * 16) + 8, ((wall.Y + y + 1) * 16) - 3)))];
-        drawn.ShouldBe([24, 27, 30]);
-    }
-
     /// <summary>Beside a way out over the northern edge the crowns hang back from the road, rather than over it behind whatever blocks it.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

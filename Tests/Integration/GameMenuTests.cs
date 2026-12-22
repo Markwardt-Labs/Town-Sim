@@ -170,7 +170,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     {
         menu.Open(MenuPage.Shop, "bram");
         Refresh();
-        menu.Words().ShouldContain("Tool upgrades (5 bars each)");
+        menu.Words().ShouldContain("Tool upgrades");
 
         for (int slot = 0; slot < player.Inventory.Count; slot++)
         {
@@ -182,7 +182,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         menu.Open(MenuPage.Shop, "bram");
         Refresh();
-        menu.Words().ShouldNotContain("Tool upgrades (5 bars each)");
+        menu.Words().ShouldNotContain("Tool upgrades");
     }
 
     /// <summary>A map label and its outline stay inside the picture, even beside an edge.</summary>
@@ -753,7 +753,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.Arrive("cassius");
         menu.Open(MenuPage.Shop, "cassius");
         Refresh();
-        menu.Words().ShouldContain($"The collection: 0/{screens.Catalog.Collectibles.Count}");
+        menu.Words().ShouldContain($"Collection 0/{screens.Catalog.Collectibles.Count}");
 
         player.Inventory[22] = new ItemStack { Item = "ruby", Count = 1 };
         player.Inventory[23] = new ItemStack { Item = "ruby", Count = 1 };
@@ -765,7 +765,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.World.Collection.Add("ruby");
         Refresh();
         menu.Buttons("Donate").ShouldBeEmpty();
-        menu.Words().ShouldContain($"The collection: 1/{screens.Catalog.Collectibles.Count}");
+        menu.Words().ShouldContain($"Collection 1/{screens.Catalog.Collectibles.Count}");
 
         menu.Open(MenuPage.Journal);
         Refresh();
@@ -902,6 +902,27 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
     private List<Button> Buys()
         => [.. new[] { "Chicken, ", "Duck, ", "Cow, ", "Sheep, " }.SelectMany(name => Row(name).All<Button>())];
+
+    /// <summary>A page without tabs is as tall as what is on it, and a tabbed one keeps its size.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AShortPageLeavesNoEmptyPanel()
+    {
+        menu.Open(MenuPage.Pack);
+        Refresh();
+        await TestScene.Frames(4);
+        float tabbed = menu.All<PanelContainer>().First().Size.Y;
+
+        menu.Open(MenuPage.Bottle);
+        Refresh();
+        await TestScene.Frames(4);
+        menu.All<PanelContainer>().First().Size.Y.ShouldBeLessThan(tabbed / 2);
+
+        menu.Open(MenuPage.Pack);
+        Refresh();
+        await TestScene.Frames(4);
+        menu.All<PanelContainer>().First().Size.Y.ShouldBe(tabbed);
+    }
 
     private HBoxContainer Row(string start)
         => menu.All<HBoxContainer>().First(row => row.All<Label>().Any(label => label.Text.StartsWith(start, StringComparison.Ordinal)));

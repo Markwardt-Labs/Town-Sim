@@ -172,7 +172,7 @@ internal sealed class TownLife(ICombat combat, ISpots spots) : ITownLife
 
             foreach (TownEventInfo found in context.Catalog.TownEvents.Where(found => found.Season == world.Season))
             {
-                if (world.Total($"tev_year_{found.Id}") == world.Year || !context.Holds(null, null, found.Needs))
+                if (world.Total($"tev_year_{found.Id}") == world.Year || context.State.Villagers.GetValueOrDefault(found.Herald)?.Arrived != true || !context.Holds(null, null, found.Needs))
                 {
                     continue;
                 }

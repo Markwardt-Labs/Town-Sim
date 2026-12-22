@@ -266,6 +266,12 @@ internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents 
             return false;
         }
 
+        // A present signed by a neighbor comes only once they live here.
+        if (happening.Parcel is { } parcel && context.Catalog.Villagers.FirstOrDefault(villager => villager.Name == parcel.From) is { } sender && context.State.Villagers.GetValueOrDefault(sender.Id)?.Arrived != true)
+        {
+            return false;
+        }
+
         // News of something where nobody can get to would only puzzle the players. The sea cave opens off the headland, and an island's map exists only once a ship has reached it.
         string way = happening.Area == "seacave" ? "headland" : happening.Area;
         return context.State.ZoneOf(happening.Area) is not null
@@ -277,12 +283,14 @@ internal sealed class Happenings(ICombat combat, ILanding landing, IFloorEvents 
         WorldFacts world = context.State.World;
         world.Delve = "";
 
-        if (world.Day < firstDay || context.Random.Next(100) >= delveChance)
+        // Only the dungeons somebody can get into have news.
+        DelveInfo[] delves = [.. context.Catalog.Delves.Where(delve => !context.Catalog.Obstacles.Any(obstacle => obstacle.Area == delve.Floors + "1" && !world.Cleared.Contains(obstacle.Id)))];
+
+        if (world.Day < firstDay || context.Random.Next(100) >= delveChance || delves.Length == 0)
         {
             return;
         }
 
-        IReadOnlyList<DelveInfo> delves = context.Catalog.Delves;
         int pick = context.Random.Next(delves.Sum(delve => delve.Weight));
         DelveInfo chosen = delves.First(delve => (pick -= delve.Weight) < 0);
         world.Delve = chosen.Id;

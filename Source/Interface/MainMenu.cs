@@ -192,8 +192,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     {
         IUiKit ui = services.Ui;
         column.CustomMinimumSize = new Vector2(220, 0);
-        Heading(column, "New campaign");
-        column.AddChild(ui.Text("Name your campaign", 7));
+        column.AddChild(ui.Text("Campaign name", 7));
         LineEdit field = Field(suggestion, 24);
         column.AddChild(field);
         Label refusal = ui.Text("", 7, ui.Bad);
@@ -223,7 +222,6 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     {
         IUiKit ui = services.Ui;
         column.CustomMinimumSize = new Vector2(220, 0);
-        Heading(column, "Load campaign");
 
         if (saves.Count == 0)
         {
@@ -255,8 +253,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     {
         IUiKit ui = services.Ui;
         column.CustomMinimumSize = new Vector2(220, 0);
-        Heading(column, "Join a friend");
-        column.AddChild(ui.Text("The host's address", 7));
+        column.AddChild(ui.Text("Address", 7));
         LineEdit field = Field(current.Address, 64);
         column.AddChild(field);
         column.AddChild(ui.Text("Password", 7));
@@ -283,13 +280,6 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         Button button = services.Ui.Button(text, pressed);
         column.AddChild(button);
         return button;
-    }
-
-    private void Heading(VBoxContainer column, string text)
-    {
-        Label heading = services.Ui.Text(text, 8, services.Ui.Heading);
-        heading.HorizontalAlignment = HorizontalAlignment.Center;
-        column.AddChild(heading);
     }
 
     private void Ways(VBoxContainer column, string onward, Action pressed)

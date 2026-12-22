@@ -5,14 +5,17 @@ internal sealed partial class GameMenu
     private void Crew(VBoxContainer page, GameState state, PlayerState self)
     {
         WorldFacts world = state.World;
-        string today = self.RoleDay == world.Day ? "Role changed today." : self.Role.Length == 0 ? "No role." : $"{services.Catalog.Roles.First(known => known.Id == self.Role).Name}.";
-        Note(page, today, 8);
+
+        if (self.RoleDay == world.Day)
+        {
+            Note(page, "Role changed today.", 8);
+        }
 
         foreach (RoleInfo role in services.Catalog.Roles)
         {
-            string mine = role.Id == self.Role ? " Yours." : "";
+            string mine = role.Id == self.Role ? ", yours" : "";
             string others = string.Join(", ", state.Players.Values.Where(other => other != self && other.Role == role.Id).Select(other => other.Name));
-            HBoxContainer row = Entry(page, "role_" + role.Id, $"{role.Name}.{mine}\n{role.Gain} {role.Lends}{(others.Length > 0 ? $"\n{others}." : "")}");
+            HBoxContainer row = Entry(page, "role_" + role.Id, $"{role.Name}{mine}\n{role.Gain} {role.Lends}{(others.Length > 0 ? $"\n{others}." : "")}");
             Button take = services.Ui.Button("Take", () => send(new PlayerCommand { Kind = CommandKind.Crew, Text = "role:" + role.Id }));
             take.Disabled = role.Id == self.Role || self.RoleDay == world.Day;
             take.SizeFlagsVertical = SizeFlags.ShrinkCenter;

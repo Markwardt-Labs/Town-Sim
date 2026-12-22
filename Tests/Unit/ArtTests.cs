@@ -26,6 +26,26 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     public void EveryItemHasAnIcon()
         => Have(services.Catalog.Items.Keys.Select(item => "item_" + item));
 
+    /// <summary>No two items share a picture, so each can be told from the next in the pack.</summary>
+    [Test]
+    public void NoTwoItemsShareAnIcon()
+    {
+        using Image sheet = art.Sheet.GetImage();
+
+        string[][] shared = [.. services.Catalog.Items.Keys
+            .Where(item => art.Has("item_" + item))
+            .GroupBy(item =>
+            {
+                using Image icon = sheet.GetRegion((Rect2I)art.Region("item_" + item));
+
+                return Convert.ToBase64String(icon.GetData());
+            })
+            .Where(group => group.Count() > 1)
+            .Select(group => group.ToArray())];
+
+        shared.ShouldBeEmpty(string.Join("; ", shared.Select(group => string.Join(", ", group))));
+    }
+
     /// <summary>A thing that can be restyled has a picture for each of its looks and none the cycle cannot reach.</summary>
     [Test]
     public void EveryLookCanBeReached()

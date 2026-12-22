@@ -52176,7 +52176,19 @@ static partial class Art
                 Add($"crop_{id}_{stage}", HarvestCropStage(style, leafRamp, accent, stage));
             }
 
-            SeedPacket(id, [.. templates[style].Select(row => row.Replace('@', mark))]);
+            // Crops of one shape and colour would share a packet, so all but the first of such a pair are drawn their own.
+            string[] emblem = id switch
+            {
+                "lovage" => ["G.G.G.", "GGGGG.", ".GgG..", "..g...", "..g...", "..a..."],
+                "bok_choy" => ["g.gg.g", "gGggGg", ".gEEg.", "..EE..", "..EE..", "..ee.."],
+                "sunchoke" => ["..g...", "..gg..", ".aa.a.", "aaaaa.", ".aaaaa", "..a.a."],
+                "rainbow_carrot" => ["g.gg.g", ".g..g.", ".OOhh.", ".Oohh.", "..Oh..", "..o..."],
+                "savoy_cabbage" => [".gggg.", "gGfgGg", "gfGGfg", "gGfGGg", "ggGfgg", ".gggg."],
+                "sugar_snap" => ["....g.", "...GG.", "..GgG.", ".GgG..", "GgG...", "GG...."],
+                "heirloom_tomato" => ["..gg..", ".rggr.", "ryryrr", "rrrrrr", "ryryrq", ".qqqq."],
+                _ => [.. templates[style].Select(row => row.Replace('@', mark))]
+            };
+            SeedPacket(id, emblem);
             Drawn(id, c => HarvestProduce(c, style, leafRamp, accent, id));
         }
     }
@@ -52333,7 +52345,7 @@ static partial class Art
             ("smoked_cheese_melt", "round", "b8883c", "c8a068"),
             ("cumin_rice", "bowl", "f0ecd8", "a88848"),
             ("oasis_plate", "plate", "e8c868", "d8b8a0"),
-            ("silk_road_pilaf", "bowl", "f0ecd8", "a88848"),
+            ("silk_road_pilaf", "bowl", "f0d890", "b8404c"),
             ("fenugreek_curry", "bowl", "c8b848", "e8a020"),
             ("glacier_stew", "bowl", "b8d0e0", "d8b86c"),
             ("ember_barb_curry", "bowl", "f08040", "d83c2c"),
@@ -52343,7 +52355,7 @@ static partial class Art
             ("tidewatchers_banquet", "plate", "e8b0a8", "c8b468"),
             ("delvers_pie", "slice", "a8a098", "c8a068"),
             ("bastion_hotpot", "bowl", "a8c878", "d8b86c"),
-            ("spring_tonic_platter", "plate", "a0d870", "d8b068"),
+            ("spring_tonic_platter", "plate", "8cd8a0", "e878a0"),
             ("hearthmakers_table", "plate", "e8883c", "a87c48"),
             ("gilded_rice", "bowl", "f0ecd8", "f0903c"),
             ("cinder_curry", "bowl", "d83c2c", "8c3c2c"),
@@ -54066,18 +54078,37 @@ static partial class Art
         {
             Ramp ramp = Ramp.Of(tone);
 
-            foreach (string pose in Poses)
+            // A turkey recoloured has no face or eyed train left to tell it by, so the peacock has a drawing of its own.
+            if (kind == "peacock")
             {
-                foreach (Canvas source in Sprites.Where(sprite => sprite.Name == $"animal_{basis}{pose}").Select(sprite => sprite.Image).ToList())
+                Peacocks(ramp);
+            }
+            else
+            {
+                foreach (string pose in Poses)
                 {
-                    Add($"animal_{kind}{pose}", Retoned(source, ramp));
+                    foreach (Canvas source in Sprites.Where(sprite => sprite.Name == $"animal_{basis}{pose}").Select(sprite => sprite.Image).ToList())
+                    {
+                        Add($"animal_{kind}{pose}", Retoned(source, ramp));
+                    }
                 }
             }
 
             foreach (string alt in (string[])["e8d4b8", "484048", "a8683c"])
             {
                 Ramp other = Ramp.Of(alt);
-                Coat($"animal_{kind}", ($"{GoodsHex(ramp.Dark)} {GoodsHex(ramp.Mid)} {GoodsHex(ramp.Light)}", $"{GoodsHex(other.Dark)} {GoodsHex(other.Mid)} {GoodsHex(other.Light)}"));
+                (string From, string To) body = ($"{GoodsHex(ramp.Dark)} {GoodsHex(ramp.Mid)} {GoodsHex(ramp.Light)}", $"{GoodsHex(other.Dark)} {GoodsHex(other.Mid)} {GoodsHex(other.Light)}");
+
+                if (kind == "peacock")
+                {
+                    Ramp train = Ramp.Of(PeacockGreen);
+                    Ramp faded = Ramp.Of(Rgba.Hex(alt).Mix("2c2030", 0.2f));
+                    Coat($"animal_{kind}", body, ($"{GoodsHex(train.Dark)} {GoodsHex(train.Mid)} {GoodsHex(train.Light)}", $"{GoodsHex(faded.Dark)} {GoodsHex(faded.Mid)} {GoodsHex(faded.Light)}"));
+                }
+                else
+                {
+                    Coat($"animal_{kind}", body);
+                }
             }
         }
     }
@@ -54099,6 +54130,150 @@ static partial class Art
                     Add($"young_{kind}{pose}", Retoned(source, ramp));
                 }
             }
+        }
+    }
+}
+
+// The peacock: a long eyed train that drags behind in profile and stands in a fan from the front, a slim neck, a crest and a face.
+static partial class Art
+{
+    private static readonly Rgba PeacockGreen = "2c8c58";
+    private static readonly Rgba PeacockGold = "e8c048";
+    private static readonly Rgba PeacockBlue = "2840b8";
+    private static readonly Rgba PeacockBeak = "d8b478";
+    private static readonly Rgba PeacockFace = "f8f4ec";
+
+    private static void PeacockEye(Canvas c, int x, int y) => c.Rect(x - 1, y, 3, 1, PeacockGold).Rect(x, y - 1, 1, 3, PeacockGold).Px(x, y, PeacockBlue);
+
+    private static void PeacockFoot(Canvas c, int x, int lean, int bottom)
+    {
+        Rgba leg = "b09884";
+        c.Line(x, 15, x + lean, bottom, leg).Line(x + 1, 15, x + 1 + lean, bottom, "8c7468").Rect(x + lean - 1, bottom, 4, 1, leg);
+    }
+
+    private static void PeacockTrain(Canvas c, int f) => Part(c, l =>
+    {
+        Ramp train = Ramp.Of(PeacockGreen);
+        l.Poly(train.Mid, (11, 9), (7, 9), (3, 11 + f), (0, 15 + f), (0, 18), (3, 18), (7, 16), (11, 14));
+        l.Line(9, 10, 2, 15 + f, train.Light).Line(10, 13, 3, 17, train.Dark);
+        PeacockEye(l, 3, 15 + f);
+        PeacockEye(l, 6, 12);
+        PeacockEye(l, 9, 13);
+    });
+
+    private static void PeacockFan(Canvas c, float cx, float cy, float rx, float ry) => Part(c, l =>
+    {
+        Ramp train = Ramp.Of(PeacockGreen);
+        l.Ellipse(cx, cy, rx, ry, train.Dark).Ellipse(cx, cy + 0.4f, rx - 1, ry - 1, train.Mid);
+
+        for (int degrees = 180; degrees <= 360; degrees += 36)
+        {
+            float angle = degrees * MathF.PI / 180;
+            l.Line((int)cx, (int)cy + 2, (int)(cx + (MathF.Cos(angle) * (rx - 2))), (int)(cy + (MathF.Sin(angle) * (ry - 2))), train.Light);
+            PeacockEye(l, (int)MathF.Round(cx - 0.5f + (MathF.Cos(angle) * (rx - 2.4f))), (int)MathF.Round(cy - 0.5f + (MathF.Sin(angle) * (ry - 2.4f))));
+        }
+    });
+
+    // The head in profile, with its crest, white cheek and beak.
+    private static void PeacockHead(Canvas c, Ramp body, int x, int y, bool blink = false)
+    {
+        Part(c, l => l.Ball(x, y, 2.2f, 2.1f, body), 0.55f);
+        c.Line(x, y - 2, x - 1, y - 3, body.Dark).Px(x - 1, y - 4, PeacockBlue).Px(x + 1, y - 4, PeacockBlue).Px(x + 1, y - 3, body.Dark);
+        c.Rect(x, y - 1, 2, 1, PeacockFace).Px(x, y, blink ? body.Dark : "1c101c").Rect(x + 2, y, 2, 1, PeacockBeak).Px(x + 2, y + 1, "a88450");
+    }
+
+    private static void PeacockSide(Canvas c, Ramp body, int f, int bob, bool blink = false)
+    {
+        PeacockFoot(c, 9, -f, 18);
+        PeacockFoot(c, 12, f, 18);
+        PeacockTrain(c, 0);
+        Part(c, l => l.Ball(11, 12.5f, 4.6f, 3.6f, body));
+        Part(c, l => l.Poly(body.Dark, (8, 11), (13, 11), (10, 14), (6, 13)).Line(8, 12, 11, 12, body.Mid), 0.55f);
+        Part(c, l => l.Poly(body.Mid, (12, 10), (13, 6 + bob), (16, 6 + bob), (15, 11), (14, 13)).Line(14, 7 + bob, 13, 11, body.Light), 0.55f);
+        PeacockHead(c, body, 14, 6 + bob, blink);
+        c.Outline();
+    }
+
+    private static void PeacockFacing(Canvas c, Ramp body, int f, bool back, int bob, bool blink = false)
+    {
+        PeacockFoot(c, 7, 0, f == 1 ? 17 : 18);
+        PeacockFoot(c, 12, 0, 18);
+
+        if (back)
+        {
+            Part(c, l => l.Ball(10, 5.5f + bob, 2.2f, 2.1f, body), 0.55f);
+            c.Px(8, 3 + bob, PeacockBlue).Px(10, 2 + bob, PeacockBlue).Px(12, 3 + bob, PeacockBlue);
+            Part(c, l => l.Rect(9, 7 + bob, 2, 5, body.Mid), 0.55f);
+            Part(c, l => l.Ball(10, 12, 4.6f, 3.6f, body), 0.55f);
+            // The train hangs down behind, so from here it lies over the back.
+            Part(c, l =>
+            {
+                Ramp train = Ramp.Of(PeacockGreen);
+                l.Poly(train.Mid, (7, 11), (13, 11), (17, 17), (13, 18), (7, 18), (3, 17));
+                l.Line(10, 12, 10, 17, train.Light).Line(8, 12, 5, 16, train.Dark).Line(12, 12, 15, 16, train.Dark);
+                PeacockEye(l, 6, 16);
+                PeacockEye(l, 10, 15);
+                PeacockEye(l, 14, 16);
+            });
+        }
+        else
+        {
+            PeacockFan(c, 10, 10, 9.4f, 8.6f);
+            Part(c, l => l.Ball(10, 13, 4.4f, 3.8f, body));
+            Part(c, l => l.Poly(body.Mid, (9, 8 + bob), (11, 8 + bob), (12, 12), (8, 12)).Line(9, 9 + bob, 9, 11, body.Light), 0.55f);
+            Part(c, l => l.Ball(10, 6.5f + bob, 2.6f, 2.4f, body), 0.55f);
+            c.Px(8, 3 + bob, PeacockBlue).Px(10, 2 + bob, PeacockBlue).Px(12, 3 + bob, PeacockBlue).Px(10, 3 + bob, body.Dark);
+            c.Rect(8, 5 + bob, 1, 2, PeacockFace).Rect(11, 5 + bob, 1, 2, PeacockFace).Px(8, 6 + bob, blink ? body.Dark : "1c101c").Px(11, 6 + bob, blink ? body.Dark : "1c101c").Rect(9, 7 + bob, 2, 1, PeacockBeak).Px(10, 8 + bob, "a88450");
+        }
+
+        c.Outline();
+    }
+
+    private static void PeacockGraze(Canvas c, Ramp body, int f)
+    {
+        PeacockFoot(c, 9, 0, 18);
+        PeacockFoot(c, 12, 0, 18);
+        PeacockTrain(c, -1);
+        Part(c, l => l.Ball(11, 12, 4.6f, 3.6f, body));
+        Part(c, l => l.Poly(body.Dark, (8, 11), (13, 11), (10, 14), (6, 13)).Line(8, 12, 11, 12, body.Mid), 0.55f);
+        Part(c, l => l.Poly(body.Mid, (12, 9), (15, 10), (17, 13 + f), (15, 15 + f), (14, 13), (12, 13)), 0.55f);
+        PeacockHead(c, body, 15, 14 + f);
+        c.Outline();
+    }
+
+    private static void PeacockSleep(Canvas c, Ramp body, int f)
+    {
+        Part(c, l =>
+        {
+            Ramp train = Ramp.Of(PeacockGreen);
+            l.Poly(train.Mid, (10, 13), (5, 13), (0, 16), (0, 18), (10, 18));
+            PeacockEye(l, 3, 16);
+            PeacockEye(l, 7, 15);
+        });
+        Part(c, l => l.Ball(11, 15 - (f * 0.5f), 5.4f, 3.2f + (f * 0.5f), body));
+        Part(c, l => l.Poly(body.Dark, (8, 14), (13, 14), (10, 17), (7, 16)), 0.55f);
+        Part(c, l => l.Ball(15, 12 - f, 2.3f, 2.2f, body), 0.55f);
+        c.Line(15, 10 - f, 14, 8 - f, body.Dark).Px(14, 7 - f, PeacockBlue).Px(16, 8 - f, PeacockBlue);
+        c.Rect(17, 12 - f, 2, 1, PeacockBeak);
+        ClosedEye(c, 14, 12 - f);
+        c.Outline();
+    }
+
+    private static void Peacocks(Ramp body)
+    {
+        Add("animal_peacock", Frames(20, 20, (c, f) => PeacockSide(c, body, f, 0)));
+        Add("animal_peacock_down", Frames(20, 20, (c, f) => PeacockFacing(c, body, f, false, 0)));
+        Add("animal_peacock_up", Frames(20, 20, (c, f) => PeacockFacing(c, body, f, true, 0)));
+        Add("animal_peacock_sleep", Frames(20, 20, (c, f) => PeacockSleep(c, body, f)));
+        Add("animal_peacock_graze", Frames(20, 20, (c, f) => PeacockGraze(c, body, f)));
+        Add("animal_peacock_idle", Frames(20, 20, (c, f) => PeacockSide(c, body, 0, f, f == 0)));
+        Add("animal_peacock_down_idle", Frames(20, 20, (c, f) => PeacockFacing(c, body, 0, false, f, f == 0)));
+
+        // The body rides up on the second beat, as the other beasts' do.
+        foreach ((string pose, int hip) in ((string, int)[])[("", 18), ("_down", 17), ("_up", 17)])
+        {
+            Canvas sheet = Sprites.Single(sprite => sprite.Name == "animal_peacock" + pose).Image;
+            Raise(sheet, sheet.W / 2, sheet.W / 2, 0, hip);
         }
     }
 }

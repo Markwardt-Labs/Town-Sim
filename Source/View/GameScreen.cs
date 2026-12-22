@@ -342,12 +342,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (@event is InputEventJoypadButton or InputEventJoypadMotion { AxisValue: > 0.5f or < -0.5f })
         {
-            menu.Pad = dialogue.Pad = fishing.Pad = table.Pad = wheel.Pad = orders.Pad = true;
+            menu.Pad = dialogue.Pad = table.Pad = wheel.Pad = orders.Pad = true;
             pointer = null;
         }
         else if (@event is InputEventMouseButton or InputEventKey)
         {
-            menu.Pad = dialogue.Pad = fishing.Pad = table.Pad = wheel.Pad = orders.Pad = false;
+            menu.Pad = dialogue.Pad = table.Pad = wheel.Pad = orders.Pad = false;
         }
 
         // A box being typed in takes Escape for itself, so it is answered before the box sees it.

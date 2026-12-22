@@ -12,7 +12,7 @@ internal sealed partial class Catalog
             new() { Name = "tool_cache", Layout = ["rr.", "cbr"], Legend = Parts(('r', ObjectKind.Rock, "rock", 3), ('c', ObjectKind.Scenery, "crate", 1), ('b', ObjectKind.Scenery, "barrel", 1)) },
             new() { Name = "collapsed_shaft", Layout = ["rrr", "roo", "r.r"], Legend = Parts(('r', ObjectKind.Rock, "rock", 3), ('o', ObjectKind.Ore, "ore_copper", 3)) },
             new() { Name = "fallen_timbers", Layout = ["wws", "s.w"], Legend = Parts(('w', ObjectKind.Scenery, "driftwood", 1), ('s', ObjectKind.Stump, "stump", 3)) },
-            new() { Name = "mushroom_ring", Layout = ["mmm", "mgm", "mmm"], Legend = Parts(('m', ObjectKind.Forage, "wild_mushroom", 1), ('g', ObjectKind.Forage, "glowcap", 1)) },
+            new() { Name = "mushroom_ring", Layout = [".mm..", "m..m.", "m.g.m", ".m.m."], Legend = Parts(('m', ObjectKind.Forage, "wild_mushroom", 1), ('g', ObjectKind.Forage, "glowcap", 1)) },
         ],
         ["mine_deep"] =
         [

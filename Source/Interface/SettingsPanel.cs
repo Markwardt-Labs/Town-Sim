@@ -64,9 +64,6 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
         IUiKit ui = services.Ui;
         AddThemeConstantOverride("separation", 3);
         CustomMinimumSize = new Vector2(Width, 0);
-        Label heading = ui.Text("Settings", 8, ui.Heading);
-        heading.HorizontalAlignment = HorizontalAlignment.Center;
-        AddChild(heading);
         HBoxContainer leaves = ui.Row(2);
         AddChild(leaves);
         controls = new ControlsPanel(services, chosen) { Changed = Tell, Without = Without };
@@ -135,11 +132,12 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
             local.Visible = provider == AiProvider.Local;
             about.Text = provider switch
             {
-                AiProvider.Off => "Villagers follow their routines and say authored lines.",
-                AiProvider.Claude => "Claude Code directs events and voices villagers. Needs the claude CLI signed in on the host; play counts against its usage.",
-                AiProvider.Codex => "Codex directs events and voices villagers. Needs the codex CLI signed in on the host; play counts against its usage.",
-                _ => "A local model through OpenCode. Needs the opencode CLI and a running model server on the host.",
+                AiProvider.Claude => "Needs the claude CLI signed in on the host. Uses its quota.",
+                AiProvider.Codex => "Needs the codex CLI signed in on the host. Uses its quota.",
+                AiProvider.Local => "Needs the opencode CLI and a model server on the host.",
+                _ => "",
             };
+            about.Visible = about.Text.Length > 0;
         }
 
         storyteller.Pressed += () =>

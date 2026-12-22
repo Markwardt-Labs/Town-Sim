@@ -454,7 +454,9 @@ internal sealed partial class ActorSprite : Node2D
         Board(vehicle, status.RidePaint ?? "");
         // A gyrocopter and whoever flies it hang clear of the ground, over their own shadow.
         float lift = vehicle == "gyrocopter" ? 14 : 0;
-        float seat = vehicle switch { "velocipede" => 5, "tractor" => 9, "strider" => 13, "gyrocopter" => 7, _ => 5 };
+        float seat = vehicle switch { null => 7, "velocipede" => 5, "tractor" => 9, "strider" => 13, "gyrocopter" => 7, _ => 5 };
+        // In profile a rider sits back from the horse's head, which would otherwise be behind their face.
+        float astride = !mounted || vehicle is not null ? 0 : view switch { Direction.Left => 4, Direction.Right => -4, _ => 0 };
         float rise = mounted ? seat + lift : status.Lift + current switch { "swim" => 3, "soak" => -5, _ => 0 } - bob - settled;
         bool tucked = current == "sleep" && status.Tucked;
 
@@ -528,6 +530,7 @@ internal sealed partial class ActorSprite : Node2D
         PlaceUmbrella(open, anchors, rise, view);
         // The rotor stands higher than any hat, so a name goes above it.
         PlaceLabels(painted, tucked ? 0 : lying ? status.Lift - 11 : rise + (lift > 0 ? 8 : 0));
+        Move(new Vector2(astride, 0));
         Jolt();
     }
 
@@ -597,15 +600,22 @@ internal sealed partial class ActorSprite : Node2D
         }
 
         Vector2 shake = new((int)(hurtLeft * 40) % 2 == 0 ? 1 : -1, 0);
-        body.Position += shake;
         horse.Position += shake;
-        toolBehind.Position += shake;
-        toolInFront.Position += shake;
-        hat.Position += shake;
-        shaft.Position += shake;
-        shaftBehind.Position += shake;
-        canopy.Position += shake;
-        load.Position += shake;
+        Move(shake);
+    }
+
+    // Shifts the figure and everything it wears or holds.
+    private void Move(Vector2 by)
+    {
+        body.Position += by;
+        toolBehind.Position += by;
+        toolInFront.Position += by;
+        hat.Position += by;
+        shaft.Position += by;
+        shaftBehind.Position += by;
+        canopy.Position += by;
+        load.Position += by;
+        prize.Position += by;
     }
 
     private void PlaceTool(string? held, FrameAnchors anchors, float rise, int frame, Direction view, CharacterStrip painted)

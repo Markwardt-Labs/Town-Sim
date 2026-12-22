@@ -272,7 +272,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
     {
         MapState map = stitcher.Stitch("overworld", [Settlement(seed), Forest(seed), River(seed), Ruins(seed), Coast(seed), Highlands(seed), Marsh(seed), Dunes(seed), Frostpeak(seed), Headland(seed), Hollow(seed)], seed);
         map.WindRoads(seed);
-        return Broadened(Spaced(Raised(map, seed), seed));
+        return Broadened(Spaced(Drained(Raised(map, seed)), seed));
     }
 
     /// <inheritdoc />
@@ -280,7 +280,16 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
     {
         MapState map = stitcher.Stitch("isles", [Isle(seed), Volcano(seed)], seed);
         map.WindRoads(seed);
-        return Broadened(Spaced(map, seed));
+        return Broadened(Spaced(Drained(map), seed));
+    }
+
+    private MapState Drained(MapState map)
+    {
+        map.DrainPuddles();
+        // Rock left round a drained pool can stand out from its mountain as a speck.
+        map.TrimSmallRock();
+        map.PaveStrayDecks();
+        return map;
     }
 
     /// <inheritdoc />
@@ -365,7 +374,8 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         Scatter(map, random, 40, cell => map.GroundAt(cell) != Ground.Dirt, Weed);
         Scatter(map, random, 14, cell => map.GroundAt(cell) != Ground.Dirt, Rock);
         Flowers(map, random);
-        Meadows(map, seed, 12, Reserved);
+        // Much of the home ground is spoken for, so far more patches are tried here than take.
+        Meadows(map, seed, 48, Reserved);
         Seal(map);
         return map;
     }

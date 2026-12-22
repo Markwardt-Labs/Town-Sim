@@ -80,6 +80,7 @@ internal sealed class HelmetPainter
 
         public void Cap(bool nasal)
         {
+            NeckGuard();
             Dome(0, 3);
             Rim(4, 3, side ? 11 : 12);
 
@@ -106,6 +107,7 @@ internal sealed class HelmetPainter
 
         public void Kettle()
         {
+            NeckGuard();
             int back = v.Wide ? 2 : 3;
             int forward = v.Wide ? 13 : 12;
 
@@ -168,6 +170,7 @@ internal sealed class HelmetPainter
 
         public void Crested()
         {
+            NeckGuard();
             Dome(0, 3);
             Rim(4, 3, side ? 11 : 12);
 
@@ -245,6 +248,11 @@ internal sealed class HelmetPainter
 
         public void Mask()
         {
+            if (side)
+            {
+                NeckGuard();
+            }
+
             Dome(0, 3);
             Rim(4, 3, side ? 10 : 12);
 
@@ -316,6 +324,21 @@ internal sealed class HelmetPainter
             if (top && v.Banded)
             {
                 l.Row(y0 + row, x0 + from, x0 + to, gold, Tone.Light);
+            }
+        }
+
+        private void NeckGuard()
+        {
+            if (front)
+            {
+                return;
+            }
+
+            (int from, int to) = side ? (3, 5) : (4, 11);
+
+            for (int row = 4; row <= 7; row++)
+            {
+                Span(row, from, to, row % 2 == 0 ? Tone.Dark : Tone.Mid);
             }
         }
 
@@ -460,10 +483,9 @@ internal sealed class HelmetPainter
                 case HelmetPlume.Plume:
                     if (side)
                     {
-                        l.Set(x0 + 5, y - 1, plume, Tone.Light);
                         l.Row(y - 2, x0 + 3, x0 + 6, plume, Tone.Mid);
-                        l.Row(y - 3, x0 + 2, x0 + 5, plume, Tone.Light);
-                        l.Row(y - 4, x0 + 1, x0 + 3, plume, Tone.Dark);
+                        l.Row(y - 1, x0 + 3, x0 + 5, plume, Tone.Light);
+                        l.Row(y, x0 + 3, x0 + 4, plume, Tone.Dark);
                     }
                     else
                     {

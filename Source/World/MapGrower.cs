@@ -195,7 +195,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
         {
             Cell cell = map.CellAt(index);
 
-            if (!growing.Open[index] || growing.InCore(cell) || map.GroundAt(cell) != style.Land || Near(growing, cell) < 4)
+            if (!growing.Open[index] || growing.InCore(cell) || map.GroundAt(cell) != style.Land || Near(growing, cell) < (style.Sea ? 4 : 4 + (int)(7 * Wave(growing, cell.X, cell.Y, 5, 16))))
             {
                 continue;
             }
@@ -209,7 +209,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
             {
                 kind[index] = 2;
             }
-            else if (style.Patch is not null && Wave(growing, cell.X, cell.Y, 6, 13) > (style.Sea ? 0.6 : 0.58))
+            else if (style.Patch is not null && (style.Sea ? Wave(growing, cell.X, cell.Y, 6, 13) > 0.6 : (0.75 * Wave(growing, cell.X, cell.Y, 6, 13)) + (0.25 * Wave(growing, cell.X, cell.Y, 2.5, 17)) > 0.58))
             {
                 kind[index] = 3;
             }
