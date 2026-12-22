@@ -876,6 +876,30 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.Faces(new Cell(2, 5), Ground.Cliff).ShouldBeTrue();
     }
 
+    /// <summary>Where a face ends against rock that comes forward, that rock turns the corner for it, on whichever side the face is, and no other tile does.</summary>
+    [Test]
+    public void RockThatComesForwardTurnsTheCornerOfAFace()
+    {
+        MapState map = Drawn(
+            "..........",
+            ".RRRRRRRR.",
+            "...RRRR...",
+            "..........");
+        layer.Show(map, Season.Spring, (0, 0));
+
+        List<(int X, int Y, int Side)> turns = [];
+
+        for (int y = 0; y < map.Height; y++)
+        {
+            for (int x = 0; x < map.Width; x++)
+            {
+                turns.AddRange(((int[])[-1, 1]).Where(side => layer.Returns(new Cell(x, y), side)).Select(side => (x, y, side)));
+            }
+        }
+
+        turns.ShouldBe([(3, 1, -1), (6, 1, 1)]);
+    }
+
     /// <summary>The shadow of a wall face is a faint shade, at most twelve percent, that fades smoothly with distance over eight pixels below the face and a few past its ends, with no jump between pixels or across the edge between two tiles, and falls nowhere else.</summary>
     [Test]
     public void WallShadowsAreFaintAndFadeWithoutSteps()

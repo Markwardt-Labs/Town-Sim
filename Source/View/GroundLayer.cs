@@ -1695,6 +1695,13 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         {
             if (Piece(joined, quarter) is { } piece)
             {
+                // Where a face ends against rock that comes forward, the two meet in a corner of their own, not the nub.
+                if (piece == "inner" && quarter >= 2 && Returns(cell, quarter == 2 ? 1 : -1))
+                {
+                    Return(tile, cell, quarter == 2 ? 1 : -1, grass);
+                    continue;
+                }
+
                 Past(Beneath(map!, cell, quarter, piece), cell, new Rect2(quarters[quarter], 8, 8), grass);
 
                 foreach (string lip in RimLips(cell, quarter, piece))
@@ -1706,6 +1713,49 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 Quarter($"{tile}_{piece}{quarter}", cell, quarter);
             }
         }
+    }
+
+    /// <summary>Tells whether the face of the rock beside a tile, on the map last shown, ends against it: the tile is rock that carries on to the south, past the foot of the face.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <param name="side">The side the face is on: 1 to the east, -1 to the west.</param>
+    /// <returns>True when the tile turns the corner for that face.</returns>
+    internal bool Returns(Cell cell, int side)
+    {
+        Cell beside = new(cell.X + side, cell.Y);
+        return Seen(cell).IsRockCliff && Seen(beside).IsRockCliff && Seen(new Cell(cell.X, cell.Y + 1)).IsRockCliff && !Seen(new Cell(beside.X, cell.Y + 1)).IsRockCliff && Faces(beside, Seen(beside));
+    }
+
+    // The face beside carries on into the strip of this tile that its side edge leaves bare, and that edge runs up to meet the lip of the face.
+    private void Return(string tile, Cell cell, int side, Color grass)
+    {
+        Cell beside = new(cell.X + side, cell.Y);
+        Cell below = new(beside.X, cell.Y + 1);
+        string face = Face(Seen(beside) switch { Ground.Crag => "crag_face", Ground.Bluff => "bluff_face", _ => "cliff_face" }, cell);
+        bool footed = Surface(below) == "path";
+        int across = side > 0 ? 12 : 0;
+        int lower = side > 0 ? 2 : 3;
+        int upper = side > 0 ? 1 : 0;
+        Vector2 origin = new(cell.X * 16, cell.Y * 16);
+
+        // Part of a picture that covers the tile from one point of it on.
+        void Lay(string sprite, Vector2 from, Rect2 part)
+            => Paint(art.Sheet, new Rect2(origin + part.Position, part.Size), new Rect2(art.Region(sprite).Position + part.Position - from, part.Size), Colors.White);
+
+        if (!footed)
+        {
+            Past(below, cell, new Rect2(across, 14, 4, 2), grass);
+        }
+
+        // The face starts at its lip, three rows down, and ends as ragged as the face beside it does.
+        Lay(face, Vector2.Zero, new Rect2(across, 3, 4, footed ? 13 : 11));
+
+        if (!footed)
+        {
+            Lay($"{face}_{(side > 0 ? "first" : "second")}{lower}", quarters[lower], new Rect2(across, 14, 4, 2));
+        }
+
+        Lay($"{tile}_{(side > 0 ? "first" : "second")}{upper}", quarters[upper], new Rect2(quarters[upper].X, 5, 8, 3));
+        Quarter($"{tile}_{(side > 0 ? "second" : "first")}{lower}", cell, lower);
     }
 
     // A rug laid as a furnishing takes the colour of the one whose home it is.
