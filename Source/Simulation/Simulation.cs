@@ -846,6 +846,8 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
         {
             noted = 0;
             settlement.Advance(context);
+            // A route opened by what was just cleared or learned gets its posts.
+            travel.Lay(context);
             context.Furnish();
         }
 

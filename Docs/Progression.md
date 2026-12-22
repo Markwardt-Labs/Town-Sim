@@ -521,7 +521,7 @@ Everyone who brought anything is rewarded when a project is finished, wherever t
 
 ## Ferries and caravans
 
-Every post stands at a pier or on a road of an area already open, and the stop's own obstacle must be cleared before it can be a destination. The ferry runs in the morning and afternoon, the caravan in the morning only; a storm stops both, and winter snow stops the ferry. Fares come from the shared purse for the rider and every waiting companion within reach who can pay; the Repair the Ferry project halves ferry fares. A far stop always has a free way back whatever the hour or weather.
+A new valley has no posts. A stop's wagon or post appears once its own obstacle is cleared and another stop of its kind is open too, so there is somewhere to go. The ferry runs in the morning and afternoon, the caravan in the morning only; a storm stops both, and winter snow stops the ferry. Fares come from the shared purse for the rider and every waiting companion within reach who can pay; the Repair the Ferry project halves ferry fares. A far stop always has a free way back whatever the hour or weather.
 
 | Stop | Kind | Opens when | Fare |
 | --- | --- | --- | --- |
@@ -530,7 +530,7 @@ Every post stands at a pier or on a road of an area already open, and the stop's
 | Gull Isle Pier | Ferry | Holed Sailboat cleared | 100g |
 | Reed Delta Landing | Ferry | Broken Bridge cleared | 120g |
 | Northern Fjord Landing | Ferry | Frozen Icefall cleared and renown at Named Abroad | 300g and 2 lamp oil |
-| Road Gate | Caravan | Always | 30g |
+| Road Gate | Caravan | Another caravan road opens | 30g |
 | Highland Road | Caravan | Mountain Rockfall cleared | 50g |
 | Coast Road | Caravan | Washed-out Causeway cleared | 50g |
 | Dunes Road | Caravan | Buried Caravan Road cleared | 80g |

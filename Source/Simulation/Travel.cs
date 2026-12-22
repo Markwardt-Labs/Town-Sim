@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>The ferries and caravans that carry players, and anyone waiting with them, between the stops of the valley.</summary>
 internal interface ITravel
 {
-    /// <summary>Sets a post down at every stop whose map exists and has none, and a stall where a stop has one.</summary>
+    /// <summary>Sets a post down at every stop that has somewhere to go, whose map exists and has none. A stop has somewhere to go once it is open and so is another of its kind.</summary>
     /// <param name="context">The game.</param>
     void Lay(ISimContext context);
 
@@ -47,7 +47,7 @@ internal sealed class Travel(IActions actions, ICombat combat) : ITravel
     {
         foreach (StopInfo stop in context.Catalog.Stops)
         {
-            if (!context.State.Maps.TryGetValue(stop.Map, out MapState? map) || map.Places.ContainsKey(Mark(stop)) || !Where(map, stop.Place, out Cell near))
+            if (!context.State.Maps.TryGetValue(stop.Map, out MapState? map) || map.Places.ContainsKey(Mark(stop)) || !Routed(context, stop) || !Where(map, stop.Place, out Cell near))
             {
                 continue;
             }
@@ -217,6 +217,9 @@ internal sealed class Travel(IActions actions, ICombat combat) : ITravel
 
     private string Mark(StopInfo stop)
         => "stop_" + stop.Id;
+
+    private bool Routed(ISimContext context, StopInfo stop)
+        => context.State.IsOpen(stop) && context.Catalog.Stops.Any(other => other.Id != stop.Id && other.Kind == stop.Kind && context.State.IsOpen(other));
 
     private bool Where(MapState map, string place, out Cell cell)
         => map.Places.TryGetValue(place, out cell);

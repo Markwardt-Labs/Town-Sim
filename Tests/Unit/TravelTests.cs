@@ -23,6 +23,26 @@ internal sealed class TravelTests(Node testScene) : TestClass(testScene)
         game.State.World.Weather = Weather.Sunny;
     }
 
+    /// <summary>A new valley has no posts, and they are set down once a second stop of their kind opens, without anything else asking for it.</summary>
+    [Test]
+    public void PostsComeOnlyWithSomewhereToGo()
+    {
+        TestGame fresh = new();
+        IEnumerable<MapObject> Posts()
+            => fresh.State.Maps.Values.Where(map => map.Id is "overworld" or "isles").SelectMany(map => map.Objects.Values).Where(thing => thing.Item is "ferry_post" or "caravan_wagon");
+
+        fresh.Run(1);
+        Posts().ShouldBeEmpty();
+
+        fresh.World.Cleared.Add("causeway");
+        fresh.Run(1);
+        Posts().Select(post => post.Text).ShouldBe(["gate_wagon", "coast_wagon"], ignoreOrder: true);
+
+        fresh.World.Cleared.Add("bridge");
+        fresh.Run(1);
+        Posts().Select(post => post.Text).ShouldBe(["gate_wagon", "coast_wagon", "river_dock", "coast_pier"], ignoreOrder: true);
+    }
+
     /// <summary>Every stop stands on a map and place that exist, asks for obstacles and items that exist, and a far stop always has a way home.</summary>
     [Test]
     public void EveryStopIsReal()
@@ -30,6 +50,9 @@ internal sealed class TravelTests(Node testScene) : TestClass(testScene)
         catalog.Stops.Select(stop => stop.Id).Distinct().Count().ShouldBe(catalog.Stops.Count);
         catalog.Stops.Count(stop => stop.Kind == StopKind.Ferry).ShouldBeGreaterThanOrEqualTo(2);
         catalog.Stops.Count(stop => stop.Kind == StopKind.Caravan).ShouldBeGreaterThanOrEqualTo(2);
+
+        game.World.Cleared.UnionWith(catalog.Stops.SelectMany(stop => stop.Needs).Where(need => !need.StartsWith("fact:", StringComparison.Ordinal)));
+        game.World.Totals["fact_unlock_ren_fjord"] = 1;
 
         foreach (StopInfo stop in catalog.Stops)
         {
