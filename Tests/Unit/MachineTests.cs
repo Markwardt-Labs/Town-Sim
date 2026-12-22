@@ -132,6 +132,28 @@ internal sealed class MachineTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("wood").ShouldBe(0);
     }
 
+    /// <summary>What a machine wants, and what a vane reads, open on a page, since short messages are not drawn.</summary>
+    [Test]
+    public void AnIdleMachineAndAVaneOpenAPage()
+    {
+        MapObject press = Put("cheese_press");
+        game.Hold(player, null);
+
+        Interact();
+
+        game.Context.Events.Last(happened => happened.Kind == SimEventKind.OpenReading).Text.ShouldBe("Cheese Press\nTakes some milk.");
+        game.Context.Events.Clear();
+        game.Hold(player, "milk");
+        Interact();
+        press.Making.ShouldBe("cheese");
+        game.Context.Events.ShouldNotContain(happened => happened.Kind == SimEventKind.OpenReading);
+
+        Put("weathervane");
+        Interact();
+
+        game.Context.Events.Last(happened => happened.Kind == SimEventKind.OpenReading).Text.ShouldStartWith("Weathervane\nThe vane swings round:");
+    }
+
     /// <summary>Finer inputs give more.</summary>
     [Test]
     public void LargeInputsGiveTwo()

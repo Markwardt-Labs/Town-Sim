@@ -142,7 +142,7 @@ internal sealed class Bathhouse : IBathhouse
             return;
         }
 
-        context.Toast(player.Id, "A sign hangs on the bathhouse door: Closed until a keeper comes. The pools are free to anyone.");
+        context.Read(player, "Bathhouse", "Closed until a keeper comes.", "The pools are free to anyone.");
     }
 
     private void Finish(ISimContext context, PlayerState player)

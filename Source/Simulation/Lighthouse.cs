@@ -38,19 +38,19 @@ internal sealed class Lighthouse(IBottles bottles) : ILighthouse
 
         if (world.BeaconLit)
         {
-            context.Toast(player.Id, "The beacon is already burning for tonight.");
+            context.Read(player, "Lighthouse", "The beacon is already burning for tonight.");
             return;
         }
 
         if (context.State.Phase != DayPhase.Evening)
         {
-            context.Toast(player.Id, "The lamp is lit in the evening.");
+            context.Read(player, "Lighthouse", "The lamp is lit in the evening.");
             return;
         }
 
         if (Fuel(context, player) is not { } fuel)
         {
-            context.Toast(player.Id, $"The lamp wants fuel: {string.Join(", or ", context.Catalog.Fuels.Select(fuel => $"{fuel.Value} {context.Catalog.Items[fuel.Key].Name.ToLowerInvariant()}"))}.");
+            context.Read(player, "Lighthouse", $"The lamp wants fuel: {string.Join(", or ", context.Catalog.Fuels.Select(fuel => $"{fuel.Value} {context.Catalog.Items[fuel.Key].Name.ToLowerInvariant()}"))}.");
             return;
         }
 
@@ -70,7 +70,7 @@ internal sealed class Lighthouse(IBottles bottles) : ILighthouse
             ? world.BeaconLit ? "A sail is due tonight, and the beacon is lit to bring her in" : "A sail is due tonight: light the beacon, and she may leave something on the coast"
             : "No sail is expected tonight";
         string after = ShipDue(context, world.Day + 1) ? "one is expected the night after" : "none the night after";
-        context.Toast(player.Id, $"Through the glass: tomorrow, {weather}, and {world.SkyTomorrow.Omen}. {tonight}; {after}.");
+        context.Read(player, "Looking Glass", $"Through the glass: tomorrow, {weather}, and {world.SkyTomorrow.Omen}. {tonight}; {after}.");
     }
 
     /// <inheritdoc />

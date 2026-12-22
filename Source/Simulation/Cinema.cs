@@ -89,7 +89,7 @@ internal sealed class Cinema(IMovement movement, IPathfinder pathfinder, ISkills
         {
             player.Moving = false;
             player.Visiting = run.Villager;
-            player.Conversation = new Conversation { Villager = run.Villager, Staged = true };
+            player.Conversation = new Conversation { Villager = run.Villager, Staged = true, Cast = [.. run.Cast] };
         }
 
         teller.Moving = false;

@@ -266,6 +266,13 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
         context.Toast(null, $"{back.Name} is here.");
         wonders.Greet(context, back);
         coop.Welcome(context, back);
+
+        // A day waiting to be moved on waits for them too, so they are asked like the others.
+        if (asker is not null && context.State.Players.TryGetValue(asker, out PlayerState? asking))
+        {
+            context.Events.Add(new SimEvent { Kind = SimEventKind.AskMoveOn, Player = back.Id, Text = asking.Name, Value = asked });
+        }
+
         return back;
     }
 
@@ -1517,12 +1524,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
 
         float length = MathF.Max(1, MathF.Sqrt((heading.X * heading.X) + (heading.Y * heading.Y)));
         player.Sprinting = heading.Sprint && player.CanSprint;
-        float speed = player.Speed(context.State.Minutes);
-
-        if (player.Afloat && player.Map == "sea")
-        {
-            speed *= 1 + (0.12f * context.State.World.Total("ship_level"));
-        }
+        float speed = player.Speed(context.State);
 
         MapState map = context.State.Maps[player.Map];
         player.Facing = Direction.Heading(heading.X, heading.Y);

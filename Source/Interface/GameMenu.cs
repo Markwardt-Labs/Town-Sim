@@ -558,6 +558,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             case MenuPage.Site:
                 Site(page, state, self);
                 break;
+            case MenuPage.Reading:
+                Reading(page);
+                break;
             case MenuPage.Needs:
                 Needs(page, state, self);
                 break;
@@ -775,7 +778,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         now.Append('|').Append(self.Health).Append('/').Append(self.Fullness).Append('/').Append(self.MaxHealth).Append('/').Append(self.MaxFullness).Append(self.Name);
         now.AppendJoin(',', state.Players.Values.Select(other => $"{other.Connected}{other.Activity is PlayerActivity.Downed}{other.Activity == PlayerActivity.Sleeping}"));
         now.Append('|').Append(world.Expedition?.Route).Append('|').Append(world.Bottles).Append('|').Append(world.LostBy).Append(world.LostFound).Append('|').AppendJoin(',', self.Enchants.Values);
-        now.Append('|').AppendJoin(',', world.Rooms.Select(room => $"{room.Key}{room.Value}")).Append(world.Furnished.Count).Append(world.Taught.Count).Append(world.Fought.Count);
+        now.Append('|').AppendJoin(',', world.Rooms.Select(room => $"{room.Key}{room.Value}")).Append(world.Furnished.Count).Append(world.Standing.Count).Append(world.Taught.Count).Append(world.Fought.Count);
 
         // The supper's page changes with the part of the day, where the farmer stands and what is on the board.
         if (Page == MenuPage.Journal || (Page == MenuPage.Shop && villager == "juniper"))
@@ -1423,7 +1426,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         foreach (FurnitureSet set in services.Catalog.FurnitureSets)
         {
-            int have = state.MapOf("home")?.Objects.Values.Select(found => found.Item).Distinct().Count(set.Pieces.Contains) ?? 0;
+            int have = set.Pieces.Count(state.World.Standing.Contains);
             Note(page, $"{set.Name} set: {have}/{set.Pieces.Count}{(state.World.Furnished.Contains(set.Id) ? ", " + set.Telling : "")}", 7);
         }
     }
@@ -2166,7 +2169,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         string thing = services.Catalog.Keepsakes.First(keepsake => keepsake.Villager == owner).Name;
         string where = state.World.LostFound ? "found, and waiting to be given back"
-            : "lost " + (state.Maps.TryGetValue(state.World.LostMap, out MapState? lostOn) ? lostOn.Whereabouts(lostOn.AreaAt(lostOn.CellAt(state.World.LostCell))) : "somewhere");
+            : "lost " + state.World.LostWhere;
         Note(page, "Lost Property", 8, services.Ui.Heading);
         Entry(page, "item_keepsake_" + owner, $"{services.Catalog.Villager(owner)!.Name}'s {thing}, {where}");
     }
@@ -2730,6 +2733,17 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         if (plot.Gold > 0)
         {
             Card(cards, step => new PlayerCommand { Kind = CommandKind.Deposit, Text = plot.Id, Target = "gold", Number = step }, "gold", "Gold", services.Art.Get("ui_coin"), plot.Paid, plot.Gold, state.World.Money, "Purse", [10, 100], "");
+        }
+    }
+
+    private void Reading(VBoxContainer page)
+    {
+        string[] lines = villager.Split('\n');
+        Note(page, lines[0], 9, services.Ui.Heading);
+
+        foreach (string fact in lines.Skip(1))
+        {
+            Note(page, fact);
         }
     }
 
@@ -4170,7 +4184,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Preference(VBoxContainer page, PlayerState self)
     {
-        settingsPanel = new SettingsPanel(services, Preferences) { Width = 296, Without = self.CombatKnown ? [] : ["combat_attire"] };
+        settingsPanel = new SettingsPanel(services, Preferences) { Width = 296, Without = self.CombatKnown ? [] : ["combat_attire"], Storytelling = IsHost };
         settingsPanel.Changed = () => Configured?.Invoke(settingsPanel.Chosen());
         page.AddChild(settingsPanel);
         page.AddChild(services.Ui.Button("Back", () => Open(MenuPage.Pause)));

@@ -2711,15 +2711,10 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     private bool Talking(GameState state, string villager)
     {
-        // Everyone in a scene has put their work down, not only the one it is about.
-        if (state.Scene?.Cast.Contains(villager) == true)
-        {
-            return true;
-        }
-
         foreach (PlayerState player in state.Players.Values)
         {
-            if (player.Conversation?.Villager == villager)
+            // Everyone in a scene has put their work down, not only the one it is about.
+            if (player.Conversation is { } talk && (talk.Villager == villager || talk.Cast.Contains(villager)))
             {
                 return true;
             }

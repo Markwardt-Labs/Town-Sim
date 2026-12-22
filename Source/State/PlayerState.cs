@@ -627,6 +627,12 @@ internal sealed partial class PlayerState : IPlaced
     public float Speed(float minutes)
         => Stunned > 0 ? 0 : MathF.Max(1f, Pace(minutes) - (Mounted || Afloat ? 0 : Hunger.Drag * (Perks.Contains("leanwalker") ? 0.5f : 1f))) * Chill * (Guarding ? 0.5f : Charge > 0 ? 0.7f : 1f);
 
+    /// <summary>Gets the speed of travel where they are, the upgrades of a ship at sea included.</summary>
+    /// <param name="state">The game.</param>
+    /// <returns>Tiles a second.</returns>
+    public float Speed(GameState state)
+        => Speed(state.Minutes) * (Afloat && Map == "sea" ? 1 + (0.12f * state.World.Total("ship_level")) : 1);
+
     /// <summary>Gets how fast a meal's speed makes them go.</summary>
     /// <returns>Tiles a second more, up a quarter of that for each strength past the first.</returns>
     public float Haste()

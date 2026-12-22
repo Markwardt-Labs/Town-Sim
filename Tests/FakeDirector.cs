@@ -6,6 +6,9 @@ internal sealed class FakeDirector : IStoryDirector
     /// <inheritdoc />
     public string Status => "A test storyteller.";
 
+    /// <inheritdoc />
+    public IReadOnlyList<TalkRequest> Waiting => [];
+
     /// <summary>Gets the time passed at each update.</summary>
     public List<float> Updates { get; } = [];
 

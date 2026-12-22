@@ -190,6 +190,8 @@ internal sealed class HostSession : IGameSession
 
         IStoryDirector before = director;
         director = storytellers(choice);
+        // A talk the old one never answered would be left thinking for good.
+        simulation.Context.Talks.AddRange(before.Waiting);
         // Closing does not wait for the AI, so there is nothing to wait for here either.
         _ = before.DisposeAsync().AsTask();
     }

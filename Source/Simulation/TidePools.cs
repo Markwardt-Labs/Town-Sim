@@ -68,7 +68,7 @@ internal sealed class TidePools(IPathfinder pathfinder, ISkills skills) : ITideP
             return;
         }
 
-        context.Toast(player.Id, pool.Item == housed ? "The hermit crab potters about, very pleased with its new shell." : creature.Sight);
+        context.Read(player, creature.Name, pool.Item == housed ? "The hermit crab potters about, very pleased with its new shell." : creature.Sight);
         context.Sound("skip", map.Id, target.X, target.Y);
 
         // The first look at each pool teaches something, however often it is looked into after.

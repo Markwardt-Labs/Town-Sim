@@ -70,13 +70,13 @@ internal sealed class Skyward : ISkyward
 
         if (world.ForecastSung == world.Day)
         {
-            context.Toast(player.Id, $"The sky has been asked once today. Tomorrow holds {coming}.");
+            context.Read(player, context.Catalog.Items["storm_bell"].Name, $"The sky has been asked once today. Tomorrow holds {coming}.");
             return;
         }
 
         if (player.Held != "skystone")
         {
-            context.Toast(player.Id, $"Tomorrow holds {coming}. Hold a skystone to the bell to ring for {(wet ? "a clear sky" : winter ? "snow" : "rain")}.");
+            context.Read(player, context.Catalog.Items["storm_bell"].Name, $"Tomorrow holds {coming}. Hold a skystone to the bell to ring for {(wet ? "a clear sky" : winter ? "snow" : "rain")}.");
             return;
         }
 

@@ -125,7 +125,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (context.Catalog.Cards.ContainsKey(item))
         {
-            context.Read(player, item);
+            context.Study(player, item);
             return;
         }
 
@@ -440,7 +440,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 tidePools.Peer(context, player, map, target);
                 break;
             case ObjectKind.FairyRing:
-                context.Toast(player.Id, "A ring of toadstools. They say it is fond of dancing: step inside and dance (the pause menu has the dance).");
+                context.Read(player, "Fairy Ring", "A ring of toadstools.", "They say it is fond of dancing.");
                 break;
             case ObjectKind.Forage:
                 map.Objects.Remove(map.Index(target));
@@ -579,7 +579,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Use(player, map, target, found);
                 break;
             case ObjectKind.Placed when found.Item == "achievement_plaque":
-                context.Toast(player.Id, $"{context.State.World.Achievements.Count} of {context.Catalog.Achievements.Count} goals met, {context.State.World.Fish.Count} of {context.Catalog.Fish.Count} fish landed, {context.State.World.Collection.Count} finds in the museum.");
+                context.Read(player, context.Catalog.Items[found.Item].Name, $"{context.State.World.Achievements.Count} of {context.Catalog.Achievements.Count} goals met.", $"{context.State.World.Fish.Count} of {context.Catalog.Fish.Count} fish landed.", $"{context.State.World.Collection.Count} finds in the museum.");
                 break;
             case ObjectKind.Placed when found.Item == "crop_sign":
                 context.Sign(player, map, target);
@@ -616,13 +616,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
                     if (found.Item == "grandfather_clock")
                     {
-                        context.Toast(player.Id, $"It is {context.State.Phase.Label.ToLowerInvariant()}. {context.State.World.CalendarNews}");
+                        context.Read(player, context.Catalog.Items[found.Item].Name, $"It is {context.State.Phase.Label.ToLowerInvariant()}. {context.State.World.CalendarNews}");
                     }
 
                     if (found.Item == "telescope")
                     {
-                        context.Toast(player.Id, $"Through the glass you read the sky. Tomorrow, {context.State.World.SkyTomorrow.Omen}.");
-                        context.Toast(player.Id, context.State.World.MoonNews);
+                        context.Read(player, context.Catalog.Items[found.Item].Name, $"Through the glass you read the sky. Tomorrow, {context.State.World.SkyTomorrow.Omen}.", context.State.World.MoonNews);
                     }
                 }
 
@@ -638,7 +637,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 context.Show(player, new SimEvent { Kind = SimEventKind.OpenPainting, Player = player.Id, Text = found.Item });
                 break;
             case ObjectKind.Placed when found.Item == "bug_hotel":
-                context.Toast(player.Id, context.State.Critters.Any(critter => critter.Map == map.Id) ? "Something is rustling inside, and its neighbors are out and about." : "All is quiet inside just now.");
+                context.Read(player, context.Catalog.Items[found.Item].Name, context.State.Critters.Any(critter => critter.Map == map.Id) ? "Something is rustling inside, and its neighbors are out and about." : "All is quiet inside just now.");
                 break;
             case ObjectKind.Placed when found.Item == "signpost":
                 Open(context, player, SimEventKind.OpenSign, target);
@@ -666,10 +665,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             case ObjectKind.Placed when found.Item is "weathervane" or "whale_vane":
                 string coming = context.State.World.Forecast switch { Weather.Rain => "rain", Weather.Storm => "a storm", Weather.Snow => "snow", _ => "a clear sky" };
-                context.Toast(player.Id, $"The vane swings round: {coming} tomorrow. It points to {context.State.World.WindTomorrow.Omen}.");
+                context.Read(player, context.Catalog.Items[found.Item].Name, $"The vane swings round: {coming} tomorrow. It points to {context.State.World.WindTomorrow.Omen}.");
                 break;
             case ObjectKind.Placed when found.Item == "moon_dial":
-                context.Toast(player.Id, context.State.World.MoonNews);
+                context.Read(player, context.Catalog.Items[found.Item].Name, context.State.World.MoonNews);
                 break;
             case ObjectKind.Placed when found.Item == "cauldron":
                 alchemy.Tend(context, player, map, target, found);

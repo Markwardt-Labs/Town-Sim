@@ -171,10 +171,18 @@ internal sealed class Machines(ILibrary library) : IMachines
             if (machine.Item == "seed_maker" && player.Held is { } held && context.Catalog.Crops.TryGetValue(held, out CropInfo? crop) && crop.IsHybrid)
             {
                 context.Toast(player.Id, $"{crop.Name.OpeningWithArticle} gives no seed.");
+                Explain(context, player, machine, $"{crop.Name.OpeningWithArticle} gives no seed.");
                 return;
             }
 
             context.Toast(player.Id, takes.Count == 0 ? (machine.Item == "tapper" && machine.Making is not null ? "The sap begins to drip." : idle) : $"Hold {wanted} to put in the {name}.");
+
+            // One that has started on its own shows as much; anything else would leave nothing to see.
+            if (machine.Making is null)
+            {
+                Explain(context, player, machine, takes.Count == 0 ? idle : machine.Item == "drying_rack" && map.IsIndoors ? "Nothing dries indoors." : $"Takes {wanted}.");
+            }
+
             return;
         }
 
@@ -182,12 +190,15 @@ internal sealed class Machines(ILibrary library) : IMachines
         if (machine.Item == "drying_rack" && map.IsIndoors)
         {
             context.Toast(player.Id, "Nothing dries indoors. Stand the rack in the open.");
+            Explain(context, player, machine, "Nothing dries indoors.");
             return;
         }
 
         if (!player.Inventory.Remove(recipe.Input!, recipe.InputCount))
         {
-            context.Toast(player.Id, $"Not enough {context.Catalog.Items[recipe.Input!].Name.ToLowerInvariant()} for the {name}: it takes {recipe.InputCount} at a time.");
+            string input = context.Catalog.Items[recipe.Input!].Name.ToLowerInvariant();
+            context.Toast(player.Id, $"Not enough {input} for the {name}: it takes {recipe.InputCount} at a time.");
+            Explain(context, player, machine, $"Takes {recipe.InputCount} {input} at a time.");
             return;
         }
 
@@ -202,6 +213,10 @@ internal sealed class Machines(ILibrary library) : IMachines
             context.Toast(player.Id, $"{context.Catalog.Items[recipe.Input!].Name} goes into the flower book.");
         }
     }
+
+    // Short messages are not drawn over the world, so what a machine wants is put on a page.
+    private void Explain(ISimContext context, PlayerState player, MapObject machine, string fact)
+        => context.Show(player, new SimEvent { Kind = SimEventKind.OpenReading, Player = player.Id, Map = player.Map, Text = $"{context.Catalog.Items[machine.Item].Name}\n{fact}" });
 
     // Up to two more batches wait behind the one at work, each put in whole and taken up as the one before is collected.
     private bool Line(ISimContext context, PlayerState player, MapState map, Cell target, MapObject machine)
@@ -363,6 +378,8 @@ internal sealed class Machines(ILibrary library) : IMachines
         => machine switch
         {
             "seed_maker" => "a crop",
+            "kiln" => "wood, clay or the like",
+            "recycling_machine" => "some junk",
             "drying_rack" => "some fruit or mushrooms",
             "cheese_press" => "some milk",
             "gem_nursery" => "a gem",

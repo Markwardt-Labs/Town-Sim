@@ -6,6 +6,9 @@ internal interface IStoryDirector : IAsyncDisposable
     /// <summary>Gets what the storyteller is doing, for the pause screen.</summary>
     string Status { get; }
 
+    /// <summary>Gets the talks still waiting on the AI, which whoever takes over from this director has to answer.</summary>
+    IReadOnlyList<TalkRequest> Waiting { get; }
+
     /// <summary>Starts new work and applies finished work; called every step on the game's thread.</summary>
     /// <param name="simulation">The game.</param>
     /// <param name="seconds">The time passed.</param>
@@ -38,6 +41,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
 {
     private readonly CancellationTokenSource closing = new();
     private readonly Queue<string> happenings = new();
+    private readonly List<TalkRequest> waiting = [];
     private int failures;
     private float restSeconds;
     private float quietSeconds = 150;
@@ -52,6 +56,9 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
 
     /// <inheritdoc />
     public string Status => ai is null ? "AI off: authored story" : trouble.Length > 0 ? "AI unavailable: " + trouble : directing > 0 ? "AI is planning" : "AI ready";
+
+    /// <inheritdoc />
+    public IReadOnlyList<TalkRequest> Waiting => waiting;
 
     private bool Available => ai is not null && restSeconds <= 0;
 
@@ -180,6 +187,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
         }
 
         CancellationToken cancellation = closing.Token;
+        waiting.Add(request);
         _ = Task.Run(async () =>
         {
             using CancellationTokenSource limit = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
@@ -191,6 +199,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
                 await world.Run(
                     game =>
                     {
+                        waiting.Remove(request);
                         social.Deliver(game, request, reply);
                         return Succeeded();
                     },
@@ -201,6 +210,7 @@ internal sealed class StoryDirector(IScriptedStoryteller scripted, ISocial socia
                 await world.Run(
                     game =>
                     {
+                        waiting.Remove(request);
                         social.Deliver(game, request, scripted.Talk(game, request));
                         return failure is StillSpeakingException || Failed(failure);
                     },

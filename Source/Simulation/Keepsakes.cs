@@ -60,7 +60,8 @@ internal sealed class Keepsakes(IPathfinder pathfinder) : IKeepsakes
         world.LostBy = loser;
         world.LostFound = false;
         MapState lost = context.State.Maps[world.LostMap];
-        context.Announce($"{context.Catalog.Villager(loser)!.Name} has lost their {Thing(context, loser)} somewhere {lost.Whereabouts(lost.AreaAt(lost.CellAt(world.LostCell)))}.");
+        world.LostWhere = lost.Whereabouts(lost.AreaAt(lost.CellAt(world.LostCell)));
+        context.Announce($"{context.Catalog.Villager(loser)!.Name} has lost their {Thing(context, loser)} somewhere {world.LostWhere}.");
     }
 
     /// <inheritdoc />

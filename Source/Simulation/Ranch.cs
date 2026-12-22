@@ -228,14 +228,27 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
     /// <inheritdoc />
     public void Store(ISimContext context, PlayerState player, string building)
     {
+        bool stored = false;
+
         if (player.Held == "hay" && player.Inventory[player.Selected] is { } stack)
         {
             context.State.World.Count("hay", stack.Count);
             player.Inventory[player.Selected] = null;
             context.Sound("pick", player.Map, player.X, player.Y);
+            stored = true;
         }
 
-        context.Toast(player.Id, $"The {building} holds {context.State.World.Total("hay")} hay for rainy days.");
+        string held = $"The {building} holds {context.State.World.Total("hay")} hay for rainy days.";
+
+        // Hay going in is seen to go; a look at the store would otherwise show nothing.
+        if (stored)
+        {
+            context.Toast(player.Id, held);
+        }
+        else
+        {
+            context.Read(player, "Hay", held);
+        }
     }
 
     /// <inheritdoc />

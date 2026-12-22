@@ -24,7 +24,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         saves = new SaveStore(game.Services.Json, folder.Data);
         network = new FakeNetwork();
         IStoryDirector director = new IStoryDirector.Factory(game.Services.Scripted, game.Services.Social, new IAiStoryteller.Factory(new FakePrompter(), game.Services.Director, game.Services.Digest)).Create(new AiSettings { Provider = AiProvider.Off }, folder.Root);
-        host = new HostSession(game.Simulation, director, network.Host, game.Services.Wire, game.Services.Json, saves, "coop", "Ada", "ada-key");
+        host = new HostSession(game.Simulation, director, network.Host, game.Services.Wire, game.Services.Json, saves, "coop", "Ada", "ada-key", storytellers: Storyteller);
         hostEvents = [];
         clientEvents = [];
         game.Clear(game.Farm, plot, 4);
@@ -766,6 +766,45 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         Pump(8);
         client.State.Players["bo"].Buffs.ShouldBeEmpty();
     }
+
+    /// <summary>A talk the old storyteller never answered is answered by the one the host changes to.</summary>
+    [Test]
+    public void ATalkOutlivesAChangeOfStoryteller()
+    {
+        game.Arrive("rowan");
+        host.Retell(new AiSettings { Provider = AiProvider.Claude });
+        game.Services.Social.Talk(game.Context, host.State.Players["bo"], "rowan");
+        Pump();
+        client.State!.Players["bo"].Conversation!.Thinking.ShouldBeTrue();
+
+        host.Retell(new AiSettings { Provider = AiProvider.Off });
+        Pump();
+
+        client.State!.Players["bo"].Conversation!.Thinking.ShouldBeFalse();
+        client.State.Players["bo"].Conversation!.Line.ShouldNotBeEmpty();
+    }
+
+    /// <summary>A player who joins while the day is waiting to be moved on is asked too.</summary>
+    /// <returns>A task for the test.</returns>
+    [Test]
+    public async Task AJoinerIsAskedToMoveTheDayOn()
+    {
+        host.Kick("bo");
+        Pump();
+        await client.DisposeAsync();
+        game.Simulation.Join("Cy");
+        host.Send(new PlayerCommand { Kind = CommandKind.MoveOn, Number = 1 });
+        Pump();
+        clientEvents.Clear();
+        Join();
+        Pump();
+
+        clientEvents.ShouldContain(happened => happened.Kind == SimEventKind.AskMoveOn && happened.Player == "bo");
+    }
+
+    // Off is the authored storyteller; anything else is an AI that is asked and never answers.
+    private IStoryDirector Storyteller(AiSettings choice)
+        => new StoryDirector(game.Services.Scripted, game.Services.Social, new StoryWorld(), choice.Provider == AiProvider.Off ? null : new SilentStoryteller());
 
     private void Join()
     {

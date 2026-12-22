@@ -24,6 +24,7 @@ internal sealed class KeepsakeTests(Node testScene) : TestClass(testScene)
 
         game.World.LostBy.ShouldBe("rowan");
         game.World.LostMap.ShouldBe(game.Farm.Id);
+        game.World.LostWhere.ShouldBe("around the farm");
         Cell cell = game.Farm.CellAt(game.World.LostCell);
         game.Farm.AreaAt(cell).ShouldBe("settlement");
         game.Farm.ObjectAt(cell)!.Kind.ShouldBe(ObjectKind.Keepsake);

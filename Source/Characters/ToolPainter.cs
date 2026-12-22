@@ -349,7 +349,18 @@ internal sealed class ToolPainter
             wood.Stroke(cx - 1.5f, foot, cx - 1.5f, top, 1, (d, e) => w);
             wood.Stroke(cx - 1.5f, top, cx + 1.5f, top, 1, (d, e) => w);
             wood.Stroke(cx + 1.5f, top, cx + 1.5f, foot, 1, (d, e) => w);
-            Drops(fine, s, at, ax);
+
+            // The water leaves what is seen of the can: the end of the spout from the front, and from behind, where the can hides the spout, its outer side.
+            if (end.Y > 0f)
+            {
+                Drops(fine, s, (cx, cy + MathF.Max(4.5f * end.Y, 0.9f)), 0f);
+            }
+            else
+            {
+                float outward = ax < 0f ? -1f : 1f;
+                Drops(fine, s, (cx + (2.5f * outward), cy), outward);
+            }
+
             return;
         }
 
@@ -364,10 +375,10 @@ internal sealed class ToolPainter
         wood.Stroke(hx1, hy1, hx2, hy2, 1, (d, e) => w);
         wood.Stroke(hx2, hy2, hx3, hy3, 1, (d, e) => w);
 
-        Drops(fine, s, at, ax);
+        Drops(fine, s, at(12f, -0.9f), MathF.Abs(ax) < 0.3f ? 0f : ax < 0f ? -1f : 1f);
     }
 
-    private void Drops(Layer fine, Scene s, Func<float, float, (float X, float Y)> at, float ax)
+    private void Drops(Layer fine, Scene s, (float X, float Y) from, float forward)
     {
         int drops = (int)MathF.Round(6f * s.Pose.Pour);
 
@@ -375,8 +386,7 @@ internal sealed class ToolPainter
         {
             int light = fine.Register(Ramp.Flat(Rgba.Parse("dff4ff")));
             int deep = fine.Register(Ramp.Flat(Rgba.Parse("6cb8f0")));
-            (float ox, float oy) = at(12f, -0.9f);
-            float forward = MathF.Abs(ax) < 0.3f ? 0f : ax < 0f ? -1f : 1f;
+            (float ox, float oy) = from;
 
             for (int i = 1; i <= drops; i++)
             {

@@ -120,4 +120,7 @@ internal enum MenuPage
 
     /// <summary>What a blocked way or an island's camp still wants, shown when a try at it falls short.</summary>
     Needs,
+
+    /// <summary>What something says when it is looked at, such as a vane or an idle machine.</summary>
+    Reading,
 }

@@ -137,7 +137,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 
         float length = MathF.Max(1, MathF.Sqrt((heading.X * heading.X) + (heading.Y * heading.Y)));
         self.Sprinting = sprint && self.CanSprint;
-        float speed = self.Speed(State.Minutes);
+        float speed = self.Speed(State);
         self.Facing = Direction.Heading(heading.X, heading.Y);
         (float x, float y) = movement.Move(map, self.X, self.Y, heading.X / length * speed * seconds, heading.Y / length * speed * seconds, self.Afloat, close: true, aloft: self.Flying);
         self.Moving = x != self.X || y != self.Y;
@@ -298,7 +298,7 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
     // The host's word is always a little old, and the faster the walker the further behind it lies.
     private bool Close(PlayerState self, float x, float y)
     {
-        float leeway = MathF.Max(1.3f, self.Speed(State!.Minutes) * 0.35f);
+        float leeway = MathF.Max(1.3f, self.Speed(State!) * 0.35f);
         return MathF.Abs(self.X - x) < leeway && MathF.Abs(self.Y - y) < leeway;
     }
 

@@ -47,6 +47,12 @@ internal interface ISimContext
     /// <param name="text">The message.</param>
     void Toast(string? player, string text);
 
+    /// <summary>Tells a player what something they looked at says, on a page of its own, since short messages are not drawn over the world.</summary>
+    /// <param name="player">The only player to tell.</param>
+    /// <param name="title">What was looked at.</param>
+    /// <param name="facts">What it says, a line each.</param>
+    void Read(PlayerState player, string title, params IReadOnlyList<string> facts);
+
     /// <summary>Opens a shop or the message board for a player, who may then use it.</summary>
     /// <param name="player">The player.</param>
     /// <param name="screen">What is to be opened, naming the keeper of a shop in its text.</param>
@@ -222,6 +228,17 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
     /// <inheritdoc />
     public void Toast(string? player, string text)
         => Events.Add(new SimEvent { Kind = SimEventKind.Toast, Player = player, Text = text });
+
+    /// <inheritdoc />
+    public void Read(PlayerState player, string title, params IReadOnlyList<string> facts)
+    {
+        foreach (string fact in facts)
+        {
+            Toast(player.Id, fact);
+        }
+
+        Show(player, new SimEvent { Kind = SimEventKind.OpenReading, Player = player.Id, Map = player.Map, Text = string.Join('\n', [title, .. facts]) });
+    }
 
     /// <inheritdoc />
     public void Announce(string text)

@@ -190,6 +190,7 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
                 MenuPage.Errand => [("rowan", default)],
                 MenuPage.Post => [("pell", default)],
                 MenuPage.Task => [("rowan_bridge", default)],
+                MenuPage.Reading => [("Weathervane\nRain tomorrow.", default)],
                 MenuPage.Supplies => [("rowan", default)],
                 MenuPage.Stop => [("river_dock", default), ("delta_landing", default), ("gate_wagon", default)],
                 _ => [("", default)],

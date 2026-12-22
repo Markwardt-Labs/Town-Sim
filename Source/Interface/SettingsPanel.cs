@@ -22,6 +22,9 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
     /// <summary>Gets the actions left out of the list of keys, for what the player has not come to yet.</summary>
     public IReadOnlyList<string> Without { get; init; } = [];
 
+    /// <summary>Gets a value indicating whether the storyteller can be chosen here, which a joined player has no say in.</summary>
+    public bool Storytelling { get; init; } = true;
+
     /// <summary>Gets or sets what is told when a switch or the storyteller is changed.</summary>
     public Action? Changed { get; set; }
 
@@ -112,6 +115,7 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
         ambience.FocusNeighborLeft = ambience.GetPathTo(sounds);
 
         Button storyteller = ui.Button("", () => { });
+        storyteller.Visible = Storytelling;
         page.AddChild(storyteller);
         HBoxContainer local = ui.Row();
         page.AddChild(local);
@@ -129,7 +133,7 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
         void Describe()
         {
             storyteller.Text = "AI storyteller: " + provider;
-            local.Visible = provider == AiProvider.Local;
+            local.Visible = Storytelling && provider == AiProvider.Local;
             about.Text = provider switch
             {
                 AiProvider.Claude => "Needs the claude CLI signed in on the host. Uses its quota.",
@@ -137,7 +141,7 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
                 AiProvider.Local => "Needs the opencode CLI and a model server on the host.",
                 _ => "",
             };
-            about.Visible = about.Text.Length > 0;
+            about.Visible = Storytelling && about.Text.Length > 0;
         }
 
         storyteller.Pressed += () =>

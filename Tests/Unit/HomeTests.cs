@@ -85,6 +85,7 @@ internal sealed class HomeTests(Node testScene) : TestClass(testScene)
         game.Context.Furnish();
 
         game.World.Furnished.ShouldContain("rustic");
+        game.World.Standing.Count.ShouldBe(set.Needed);
         game.Context.Bonus(player, set.Bonus.Effect).ShouldBe(before + set.Bonus.Amount);
         game.World.Total("sets_done").ShouldBe(1);
 
@@ -92,6 +93,7 @@ internal sealed class HomeTests(Node testScene) : TestClass(testScene)
         game.Context.Furnish();
 
         game.World.Furnished.ShouldNotContain("rustic");
+        game.World.Standing.ShouldNotContain(set.Pieces[0]);
         game.World.Matched.ShouldContain("rustic");
     }
 

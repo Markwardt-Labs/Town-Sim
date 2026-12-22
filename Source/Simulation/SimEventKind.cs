@@ -107,4 +107,7 @@ internal enum SimEventKind
 
     /// <summary>Open the page of what a blocked way or an island's camp still wants.</summary>
     OpenNeeds,
+
+    /// <summary>Open a page of what something says: Text is its name, then a fact to a line.</summary>
+    OpenReading,
 }

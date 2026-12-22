@@ -16,6 +16,7 @@ internal static class Homestead
             }
 
             HashSet<string> placed = [.. home.Objects.Values.Where(found => found.Kind == ObjectKind.Placed).Select(found => found.Item)];
+            world.Standing = [.. placed.Where(piece => context.Catalog.FurnitureSets.Any(set => set.Pieces.Contains(piece)))];
             HashSet<string> now = [.. context.Catalog.FurnitureSets.Where(set => set.Pieces.Count(placed.Contains) >= set.Needed).Select(set => set.Id)];
 
             if (now.SetEquals(world.Furnished))
@@ -144,7 +145,7 @@ internal static class Homestead
         /// <summary>Learns the recipe on a card, which is used up.</summary>
         /// <param name="player">Who reads it.</param>
         /// <param name="card">The card.</param>
-        public void Read(PlayerState player, string card)
+        public void Study(PlayerState player, string card)
         {
             string recipe = context.Catalog.Cards[card];
 

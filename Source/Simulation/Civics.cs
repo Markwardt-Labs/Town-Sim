@@ -55,10 +55,10 @@ internal sealed class Civics(ISkills skills) : ICivics
                 Bathe(context, player, world);
                 break;
             case "harbour":
-                context.Toast(player.Id, $"Harbour office. {world.Total("rides")} crossings made. Fares {context.Catalog.FareOff(world)}% off.");
+                context.Read(player, "Harbour Office", $"Harbour office. {world.Total("rides")} crossings made. Fares {context.Catalog.FareOff(world)}% off.");
                 break;
             case "lookout":
-                context.Toast(player.Id, $"From the tower: tomorrow is {world.Forecast.ToString().ToLowerInvariant()}.");
+                context.Read(player, "Watchtower", $"From the tower: tomorrow is {world.Forecast.ToString().ToLowerInvariant()}.");
                 break;
             case "stage":
                 Perform(context, player, world);

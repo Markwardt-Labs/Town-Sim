@@ -153,6 +153,9 @@ internal sealed class WorldFacts
     /// <summary>Gets or sets the sets of furniture that stand complete enough in the home to give their bonus now.</summary>
     public HashSet<string> Furnished { get; set; } = [];
 
+    /// <summary>Gets or sets the kinds of furniture standing in the home, for a joined player who may not hold that map.</summary>
+    public HashSet<string> Standing { get; set; } = [];
+
     /// <summary>Gets or sets the sets of furniture the home has ever been furnished with.</summary>
     public HashSet<string> Matched { get; set; } = [];
 
@@ -176,6 +179,9 @@ internal sealed class WorldFacts
 
     /// <summary>Gets or sets the tile of that map it lies on, as an index.</summary>
     public int LostCell { get; set; }
+
+    /// <summary>Gets or sets the words for where it was lost, for a joined player who may not hold that map.</summary>
+    public string LostWhere { get; set; } = "";
 
     /// <summary>Gets or sets whether a farmer has picked it up and still has to give it back.</summary>
     public bool LostFound { get; set; }

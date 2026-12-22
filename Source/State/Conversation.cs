@@ -27,6 +27,9 @@ internal sealed class Conversation
     /// <summary>Gets or sets a value indicating whether this is a scene being played out, where the lines come one at a time and the answers, if any, are gestures.</summary>
     public bool Staged { get; set; }
 
+    /// <summary>Gets or sets the other villagers who have come to stand in the scene, whom every machine draws with their work put down.</summary>
+    public List<string> Cast { get; set; } = [];
+
     /// <summary>Gets or sets the encounter in the open country being played, or nothing; its choices are answered by the host rather than a villager.</summary>
     public string Encounter { get; set; } = "";
 

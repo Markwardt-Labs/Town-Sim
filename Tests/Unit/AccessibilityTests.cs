@@ -99,6 +99,28 @@ internal sealed class AccessibilityTests(Node testScene) : TestClass(testScene)
         screens.Art.TextSize.ShouldBe(8);
     }
 
+    /// <summary>A keycap is a picture of a fixed size, so its letter keeps the plain size at any text size.</summary>
+    [Test]
+    public void AKeycapKeepsItsLetterInside()
+    {
+        IUiKit ui = screens.Ui;
+        Control? cap = null;
+
+        try
+        {
+            screens.Art.Access.Apply(new Settings { TextScale = 200 });
+            cap = ui.KeyCap("Q");
+            TestScene.AddChild(cap);
+            ui.Resize(cap);
+            cap.GetChildren().OfType<Label>().Single().GetThemeFontSize("font_size").ShouldBe(8);
+        }
+        finally
+        {
+            screens.Art.Access.Apply(new Settings());
+            cap?.QueueFree();
+        }
+    }
+
     /// <summary>Good and bad news are drawn in the palette chosen.</summary>
     [Test]
     public void TheKitFollowsThePalette()

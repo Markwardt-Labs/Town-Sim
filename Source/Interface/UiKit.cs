@@ -172,6 +172,7 @@ internal interface IUiKit
 internal sealed class UiKit(IArt art) : IUiKit
 {
     private readonly Color ink = new(0.94f, 0.92f, 0.82f);
+    private readonly StringName fixedSize = "fixed_size";
     private bool watching;
     private readonly Color cream = new(1, 0.95f, 0.84f);
     private Theme? theme;
@@ -241,6 +242,9 @@ internal sealed class UiKit(IArt art) : IUiKit
         label.HorizontalAlignment = HorizontalAlignment.Center;
         label.VerticalAlignment = VerticalAlignment.Center;
         label.MouseFilter = Control.MouseFilterEnum.Ignore;
+        // The cap is a picture of a fixed size, so its letter keeps the plain size whatever the text is set to, or it would spill out.
+        label.AddThemeFontSizeOverride("font_size", 8);
+        label.SetMeta(fixedSize, true);
         cap.AddChild(label);
         return cap;
     }
@@ -464,7 +468,7 @@ internal sealed class UiKit(IArt art) : IUiKit
     {
         foreach (Control control in root.FindChildren("*", nameof(Control), true, false).OfType<Control>().Append(root as Control).OfType<Control>())
         {
-            if (control.HasThemeFontSizeOverride("font_size"))
+            if (control.HasThemeFontSizeOverride("font_size") && !control.HasMeta(fixedSize))
             {
                 control.AddThemeFontSizeOverride("font_size", art.TextSize);
             }

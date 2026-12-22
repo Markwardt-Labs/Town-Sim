@@ -161,8 +161,7 @@ internal sealed class Sky(IWonders wonders) : ISky
 
         WorldFacts world = context.State.World;
         string tonight = world.Sky.IsNightly && context.State.Phase != DayPhase.Evening ? $"Tonight, {world.Sky.Omen}. " : "";
-        context.Toast(player.Id, $"{context.Catalog.Villager(astronomer)!.Name}: \"{tonight}Tomorrow, {world.SkyTomorrow.Omen}.\"");
-        context.Toast(player.Id, world.MoonNews);
+        context.Read(player, context.Catalog.Villager(astronomer)!.Name, $"{context.Catalog.Villager(astronomer)!.Name}: \"{tonight}Tomorrow, {world.SkyTomorrow.Omen}.\"", world.MoonNews);
     }
 
     /// <inheritdoc />
