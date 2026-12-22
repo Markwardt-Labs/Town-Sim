@@ -657,7 +657,8 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         Fill(map, 23, 28, 16, 2, Ground.Path);
         Border(map, Wall(map));
         Exit(map, [new(21, 0), new(22, 0)], "coast", new Cell(6, 29), [], null);
-        map.Buildings.Add(new BuildingState { Id = "caravan", Sprite = "caravan", X = 25, Y = 6, Width = 3, Height = 2 });
+        // Where the caravan master's stall goes up once she lives in the valley; nothing is scattered this close to the road.
+        map.Places["stall"] = new Cell(25, 6);
 
         // The way down into the barrow, sealed behind a slab one of whose tiles draws it.
         map.Buildings.Add(new BuildingState { Id = "barrow", Sprite = "barrow_gate", X = 33, Y = 3, Width = 5, Height = 3 });

@@ -13,7 +13,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private readonly NodePath footing = new("Shadow");
     private readonly ShadowLayer shadows = new(art) { Name = "Shadows" };
     private readonly ShadowLayer hinterShadows = new(art) { Name = "HinterShadows" };
-    private readonly FarLayer far = new(art, catalog) { Name = "Far", ZIndex = 1 };
+    private readonly FarLayer far = new(art, catalog) { Name = "Far", YSortEnabled = true };
     private readonly FightLayer fight = new(art, catalog) { Name = "Fight", ZIndex = 6 };
     private readonly Dictionary<string, Sprite2D> crosses = [];
     private readonly Sprite2D cursor = new() { Centered = false, ZIndex = 1 };
@@ -225,7 +225,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         AddChild(ground);
         AddChild(water);
         AddChild(lava);
-        AddChild(far);
         AddChild(fight);
         AddChild(shadows);
         AddChild(hinterShadows);
@@ -234,6 +233,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         AddChild(placement);
         AddChild(sorted);
         sorted.AddChild(wild);
+        sorted.AddChild(far);
         flag.Texture = following.Texture = art.Get("race_flag");
         pointer.Texture = art.Get("dash_arrow");
         sorted.AddChild(flag);
@@ -1143,7 +1143,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     {
         adrift.Clear();
         shots.Clear();
-        foreach (Node child in sorted.GetChildren().Where(child => child != wild && child != flag && child != following))
+        foreach (Node child in sorted.GetChildren().Where(child => child != wild && child != far && child != flag && child != following))
         {
             child.QueueFree();
         }
@@ -2647,6 +2647,12 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     private bool Talking(GameState state, string villager)
     {
+        // Everyone in a scene has put their work down, not only the one it is about.
+        if (state.Scene?.Cast.Contains(villager) == true)
+        {
+            return true;
+        }
+
         foreach (PlayerState player in state.Players.Values)
         {
             if (player.Conversation?.Villager == villager)
@@ -4322,12 +4328,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 }
 
                 critters[critter.Id] = node = new Sprite2D { Texture = art.Sheet, RegionEnabled = true, Position = start };
+                node.AddChild(new Sprite2D { Name = "CritterShadow", Texture = art.Get("shadow"), Scale = new Vector2(0.45f, 0.6f), ShowBehindParent = true });
                 sorted.AddChild(node);
 
                 // These give themselves away in the dark.
                 if (critter.Kind is "firefly" or "glow_beetle" or "lantern_bug" or "ember_beetle")
                 {
-                    PointLight2D lamp = new() { Texture = glow, TextureScale = 0.3f, Color = critter.Kind is "lantern_bug" or "ember_beetle" ? new Color(1, 0.7f, 0.35f) : new Color(0.8f, 1, 0.5f), Energy = 0 };
+                    PointLight2D lamp = new() { Texture = glow, TextureScale = 0.3f, Color = critter.Kind is "lantern_bug" or "ember_beetle" ? new Color(1, 0.7f, 0.35f) : new Color(0.8f, 1, 0.5f), Energy = 0, Position = new Vector2(0, critter.Kind == "firefly" ? -12 : -4) };
                     node.AddChild(lamp);
                     lamps.Add(lamp);
                 }
@@ -4349,8 +4356,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 node.FlipH = critter.DriftX < 0;
             }
 
-            // A walker stands with its feet on its tile; the rest hover and bob.
-            node.Offset = catalog.Critters.FirstOrDefault(info => info.Id == critter.Kind)?.Crawls == true ? new Vector2(0, -6) : new Vector2(0, -4 + (MathF.Sin((clock * 5) + critter.Id) * 2));
+            // A walker stands with its feet on its tile; the rest hover and bob well clear of the shadow they throw.
+            node.Offset = catalog.Critters.FirstOrDefault(info => info.Id == critter.Kind)?.Crawls == true ? new Vector2(0, -6) : new Vector2(0, -14 + (MathF.Sin((clock * 5) + critter.Id) * 2));
             node.RegionRect = new Rect2(region.Position + new Vector2((int)((clock * 7) + critter.Id) % 2 * frame.X, 0), frame);
         }
 

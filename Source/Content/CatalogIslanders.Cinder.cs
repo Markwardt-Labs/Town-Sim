@@ -80,7 +80,7 @@ internal sealed partial class Catalog
             Play(
                 "pyra_cottage",
                 "pyra",
-                Say("pyra", "Thirty lumps of coal, black as a good coat. And a cottage. A hearth, small and square, with a flue I swept myself before the cart had left. Soot in a chimney is a rumour, and I do not like rumours."),
+                Say("pyra", "Thirty lumps of coal, black as a good coat. And a cottage. A hearth, small and square, with a flue I swept myself before the cart had left. Any soot in that chimney is a rumour, and I do not like rumours."),
                 Say("pyra", "I laid the first fire. Three sticks, a twist of bark, a pinch of ash from the old hearth to remember it by. It caught on the second breath. I held my hands to it and said nothing. That is a prayer."),
                 Result(),
                 Say("pyra", "A chair by the flames, a hook for the poker, a niche for the clay pot I carried over the sea. It all fits. It looks as if it was always going to."),

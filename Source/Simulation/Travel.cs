@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>The ferries and caravans that carry players, and anyone waiting with them, between the stops of the valley.</summary>
 internal interface ITravel
 {
-    /// <summary>Sets a post down at every stop that has somewhere to go, whose map exists and has none. A stop has somewhere to go once it is open and so is another of its kind.</summary>
+    /// <summary>Sets a post down at every stop that has somewhere to go, whose map exists and has none. A stop has somewhere to go once it is open and so is another of its kind. Also puts up the caravan master's stall in the dunes once she lives in the valley.</summary>
     /// <param name="context">The game.</param>
     void Lay(ISimContext context);
 
@@ -45,6 +45,8 @@ internal sealed class Travel(IActions actions, ICombat combat) : ITravel
     /// <inheritdoc />
     public void Lay(ISimContext context)
     {
+        Stall(context);
+
         foreach (StopInfo stop in context.Catalog.Stops)
         {
             if (!context.State.Maps.TryGetValue(stop.Map, out MapState? map) || map.Places.ContainsKey(Mark(stop)) || !Routed(context, stop) || !Where(map, stop.Place, out Cell near))
@@ -213,6 +215,19 @@ internal sealed class Travel(IActions actions, ICombat combat) : ITravel
         {
             combat.Scatter(context, kind, map, 1);
         }
+    }
+
+    private void Stall(ISimContext context)
+    {
+        if (context.State.Villagers.GetValueOrDefault("samira")?.Arrived != true || context.State.MapOf("dunes") is not { } map
+            || map.Buildings.Any(building => building.Id == "caravan") || !map.TryPlace("dunes", "stall", out Cell corner))
+        {
+            return;
+        }
+
+        BuildingState stall = new() { Id = "caravan", Sprite = "caravan", X = corner.X, Y = corner.Y, Width = 3, Height = 2 };
+        map.Buildings.Add(stall);
+        context.Touch(map);
     }
 
     private string Mark(StopInfo stop)

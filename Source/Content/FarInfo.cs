@@ -24,6 +24,9 @@ internal sealed record FarInfo
     /// <summary>Gets how many pixels higher than its feet it is drawn, so that it clears the treetops of the country in front of it.</summary>
     public float Rise { get; init; } = 44;
 
+    /// <summary>Gets whether it hangs over the country, as smoke or a glow does; anything else stands in it, so that what grows in front of it covers its foot.</summary>
+    public bool Aloft { get; init; }
+
     /// <summary>Gets whether it is only to be seen after dark.</summary>
     public bool Night { get; init; }
 

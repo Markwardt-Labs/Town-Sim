@@ -1713,7 +1713,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
             if (bond is { Task: { } wanted })
             {
-                Note(words, $"Wants {wanted.Count} {services.Catalog.Items[wanted.Item].Name.ToLowerInvariant()} from you.", 6, services.Ui.Heading, 200);
+                Note(words, $"Wants {wanted.Count} {services.Catalog.Items[wanted.Item].Name.ToLowerInvariant().Counted(wanted.Count)} from you.", 6, services.Ui.Heading, 200);
             }
 
             if (bond is { Level: >= 2 })
@@ -1941,7 +1941,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (state.World.Commission is { } order && services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == order.Dye) is { } wanted)
         {
-            Entry(page, "item_" + wanted.Item, $"The sewing circle wants {order.Count} {wanted.Name.ToLowerInvariant()} dye ({order.Given}/{order.Count}). Bring it to Teasel in a talk.");
+            Entry(page, "item_" + wanted.Item, $"The sewing circle wants {order.Count} {wanted.Name.ToLowerInvariant()} dye ({order.Given}/{order.Count}).");
         }
     }
 
@@ -2146,7 +2146,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Chronicle(VBoxContainer page, GameState state)
     {
         List<LoreInfo> found = [.. services.Catalog.Chronicle.Where(entry => state.World.Lore.Contains(entry.Id))];
-        Note(page, $"Chronicle {found.Count}/{services.Catalog.Chronicle.Count}, stories told {state.World.Told.Count}/{services.Catalog.Arcs.Count}, hidden places {state.World.Total("secrets")}/{services.Catalog.Secrets.Count}", 8, services.Ui.Heading);
+        Note(page, $"Lore {found.Count}/{services.Catalog.Chronicle.Count}, stories told {state.World.Told.Count}/{services.Catalog.Arcs.Count}, hidden places {state.World.Total("secrets")}/{services.Catalog.Secrets.Count}", 8, services.Ui.Heading);
 
         foreach (LoreInfo entry in found)
         {
@@ -3407,7 +3407,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (!ready)
         {
-            lines.Add($"Wants {string.Join(", ", task.Needs.Select(need => $"{need.Value} {services.Catalog.Items[need.Key].Name.ToLowerInvariant()}"))}.");
+            lines.Add($"Wants {string.Join(", ", task.Needs.Select(need => $"{need.Value} {services.Catalog.Items[need.Key].Name.ToLowerInvariant().Counted(need.Value)}"))}.");
         }
 
         return string.Join("\n", lines);

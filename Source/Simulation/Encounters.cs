@@ -249,7 +249,7 @@ internal sealed class Encounters(ICombat combat, ILanding landing, ISkills skill
 
         if (option.Item is { } item)
         {
-            costs.Add($"{option.Count} {catalog.Items[item].Name.ToLowerInvariant()}");
+            costs.Add($"{option.Count} {catalog.Items[item].Name.ToLowerInvariant().Counted(option.Count)}");
         }
 
         return costs.Count == 0 ? option.Label : $"{option.Label}, {string.Join(" and ", costs)}";
@@ -315,7 +315,7 @@ internal sealed class Encounters(ICombat combat, ILanding landing, ISkills skill
             return $"{option.Gold}g needed.";
         }
 
-        return option.Item is { } item && player.Inventory.CountOf(item) < option.Count ? $"{option.Count} {context.Catalog.Items[item].Name.ToLowerInvariant()} needed." : null;
+        return option.Item is { } item && player.Inventory.CountOf(item) < option.Count ? $"{option.Count} {context.Catalog.Items[item].Name.ToLowerInvariant().Counted(option.Count)} needed." : null;
     }
 
     private void Apply(ISimContext context, PlayerState player, MapState map, Cell cell, string outcome)

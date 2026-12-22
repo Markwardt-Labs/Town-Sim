@@ -741,7 +741,7 @@ internal sealed class PoseBook
     private Pose[] Wave()
     {
         Vec3[] arm = [V(0.5f, 10f, 0.5f), V(0.5f, 9.5f, 2f), V(0.5f, 9f, 3.5f), V(0.5f, 9.5f, 2f)];
-        Vec3[] profile = [V(6f, 5f), V(6.4f, 4f), V(6.8f, 3f), V(6.4f, 4f)];
+        Vec3[] profile = [V(5.5f, 9f), V(6.5f, 9f), V(7.5f, 9f), V(6.5f, 9f)];
 
         return [.. Enumerable.Range(0, 4).Select(i => new Pose { HandR = arm[i], ProfileR = profile[i], ArmOver = true, ArmBehindHead = true, Eyes = EyeState.Open, Mouth = MouthState.Smile, HeadU = i % 2 == 0 ? 0f : -0.5f, Lean = i == 2 ? 0.5f : 0f })];
     }
@@ -749,10 +749,10 @@ internal sealed class PoseBook
     private Pose[] Cheer()
         =>
         [
-            Cheering(V(0f, 6f, 2.5f), V(6f, 4f), 1f, MouthState.Open, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
-            Cheering(V(0f, 7.5f, 2.5f), V(5.5f, 6f), 0f, MouthState.Open, V(0.5f, 2f, 0.5f), V(-0.5f, 2f, 0.5f)),
-            Cheering(V(0f, 6f, 2.5f), V(6f, 4f), 1f, MouthState.Smile, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
-            Cheering(V(0f, 7.5f, 2.5f), V(5.5f, 6f), 0f, MouthState.Open, V(-0.5f, 2f, 0.5f), V(0.5f, 2f, 0.5f)),
+            Cheering(V(0f, 6f, 2.5f), V(7f, 9f), 1f, MouthState.Open, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
+            Cheering(V(0f, 7.5f, 2.5f), V(6f, 10f), 0f, MouthState.Open, V(0.5f, 2f, 0.5f), V(-0.5f, 2f, 0.5f)),
+            Cheering(V(0f, 6f, 2.5f), V(7f, 9f), 1f, MouthState.Smile, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
+            Cheering(V(0f, 7.5f, 2.5f), V(6f, 10f), 0f, MouthState.Open, V(-0.5f, 2f, 0.5f), V(0.5f, 2f, 0.5f)),
         ];
 
     // Lying on their back, which seen from above is a figure facing the viewer: the arms sweep from their sides to over the head and back while the legs open and close.
@@ -784,8 +784,8 @@ internal sealed class PoseBook
         {
             HandR = i % 2 == 0 ? high : low,
             HandL = i % 2 == 0 ? low : high,
-            ProfileR = i % 2 == 0 ? V(6.8f, 3f) : V(5.5f, 6.5f),
-            ProfileL = i % 2 == 0 ? V(5.5f, 6.5f) : V(6.8f, 3f),
+            ProfileR = i % 2 == 0 ? V(7.5f, 9f) : V(5.5f, 10f),
+            ProfileL = i % 2 == 0 ? V(5.5f, 10f) : V(7.5f, 9f),
             ArmOver = true,
             ArmBehindHead = true,
             Eyes = EyeState.Open,

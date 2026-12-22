@@ -86,7 +86,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     /// <inheritdoc />
     public override void _Input(InputEvent @event)
     {
-        if (Visible && stepping && !Beneath && !thinking && !sent && Advances(@event))
+        if (stepping && !Beneath && !thinking && !sent && Advances(@event))
         {
             sent = true;
             Say(offered[0]);
@@ -147,9 +147,10 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
         if (self.Conversation is not { } talk || (talk.Staged && talk.Line.Length == 0))
         {
-            if (Visible)
+            if (Visible || stepping)
             {
                 Visible = false;
+                stepping = false;
                 shown = "";
                 turn = "";
                 keys = false;
@@ -159,7 +160,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         }
 
         reserve = MathF.Max(reserve, 44);
-        Visible = !talk.Thinking;
+        // A line in a scene with nothing to answer is stepped past by a click anywhere, so it has no panel at all.
+        bool passing = (talk.Staged || talk.Encounter.Length > 0) && talk.Choices is ["Continue"];
+        Visible = !talk.Thinking && !passing;
 
         if (Beneath)
         {
@@ -193,8 +196,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         turn = asked;
         thinking = talk.Thinking;
         staged = talk.Staged || talk.Encounter.Length > 0;
-        // A line in a scene with nothing but "Continue" to answer it is also stepped past by a click anywhere.
-        stepping = (talk.Staged || talk.Encounter.Length > 0) && talk.Choices.Count == 1 && talk.Choices[0] == "Continue";
+        stepping = passing;
         Relationship? bond = self.Relationships.GetValueOrDefault(talk.Villager);
         offered.Clear();
 
@@ -202,6 +204,12 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
         {
             child.GetParent().RemoveChild(child);
             child.QueueFree();
+        }
+
+        if (passing)
+        {
+            offered.Add(talk.Choices[0]);
+            return;
         }
 
         if (!thinking)
@@ -226,7 +234,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 if (services.Errands.Personal(services.Catalog, self, talk.Villager) is { } task)
                 {
                     ItemInfo needed = services.Catalog.Items[task.Item];
-                    string words = self.Relationships.GetValueOrDefault(talk.Villager)?.Task is null ? $"Personal task: bring {task.Count} {needed.Name.ToLowerInvariant()}" : $"Bring {task.Count} {needed.Name.ToLowerInvariant()}: {Math.Min(self.Inventory.CountOf(task.Item), task.Count)}/{task.Count}";
+                    string words = self.Relationships.GetValueOrDefault(talk.Villager)?.Task is null ? $"Personal task: bring {task.Count} {needed.Name.ToLowerInvariant().Counted(task.Count)}" : $"Bring {task.Count} {needed.Name.ToLowerInvariant().Counted(task.Count)}: {Math.Min(self.Inventory.CountOf(task.Item), task.Count)}/{task.Count}";
                     Deed(words, () => send(new PlayerCommand { Kind = CommandKind.Personal, Text = talk.Villager }));
                 }
 
@@ -382,7 +390,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     private bool Advances(InputEvent @event)
         => @event switch
         {
-            InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } click => !close.GetGlobalRect().HasPoint(click.Position),
+            InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } => true,
             InputEventKey { Pressed: true, Echo: false } => @event.IsActionPressed("interact") || @event.IsActionPressed("ui_accept"),
             InputEventJoypadButton { Pressed: true, ButtonIndex: JoyButton.A } => true,
             _ => false,

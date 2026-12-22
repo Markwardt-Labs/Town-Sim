@@ -332,7 +332,7 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheClientTradesAtTheCaravan()
     {
-        host.State.World.Cleared.Add("dunegate");
+        host.State.Villagers["samira"].Arrived = true;
         host.State.World.Money = 500;
         Pump();
 

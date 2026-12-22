@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The far-off landmarks past the edge of the land of a map out of doors: a lighthouse and its beam, smoke over the isles, a mountain range and snow peaks, a ruined tower, a ship and the glow of a far town at night. They are only ever drawn, never part of a map, never saved or sent, and stand wherever the catalog puts them, so every machine sees the same. Each slides a little with the view, the further the less, and is shown only where the tile under its feet is dark. One sprite is kept for each, made when a map is shown, and only moved after that.</summary>
+/// <summary>The far-off landmarks past the edge of the land of a map out of doors: a lighthouse and its beam, smoke over the isles, a mountain range and snow peaks, a ruined tower, a ship and the glow of a far town at night. They are only ever drawn, never part of a map, never saved or sent, and stand wherever the catalog puts them, so every machine sees the same. Each slides a little with the view, the further the less, and is shown only where the tile under its feet is dark. It is sorted by its feet with whatever stands about it, unless it hangs over the country. One sprite is kept for each, made when a map is shown, and only moved after that.</summary>
 internal sealed partial class FarLayer(IArt art, ICatalog catalog) : Node2D
 {
     private readonly List<Stand> stands = [];
@@ -55,6 +55,13 @@ internal sealed partial class FarLayer(IArt art, ICatalog catalog) : Node2D
         {
             Sprite2D body = Pooled(landmark.Id);
             Sprite2D? beam = landmark.Beam is { } beamSprite ? Pooled(beamSprite) : null;
+            body.ZIndex = landmark.Aloft ? 1 : 0;
+
+            if (beam is not null)
+            {
+                beam.ZIndex = 1;
+            }
+
             stands.Add(new Stand(landmark, body, beam));
         }
     }
@@ -90,7 +97,7 @@ internal sealed partial class FarLayer(IArt art, ICatalog catalog) : Node2D
 
             if (stand.Beam is { } lit && lit.Visible)
             {
-                lit.Position = feet - new Vector2(0, stand.Half.Y - 4);
+                lit.Position = feet - new Vector2(0, stand.Half.Y - 23);
                 lit.Modulate = new Color(1, 1, 1, 0.35f + (0.35f * MathF.Abs(MathF.Sin(swing * 0.6f))));
                 lit.Scale = new Vector2(MathF.Cos(swing * 0.6f) >= 0 ? 1 : -1, 1);
             }

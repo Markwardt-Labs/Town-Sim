@@ -44,6 +44,12 @@ internal sealed class DialogueAuditTests(Node testScene) : TestClass(testScene)
         faults.ShouldBeEmpty();
     }
 
+    /// <summary>A number of things is said in the plural, except of what is not counted.</summary>
+    [Test]
+    public void CountedThingsAreSaidInTheirNumber()
+        => new[] { "parsnip", "wild mushroom", "blueberry", "peach", "baked potato", "bolt of linen", "goat milk", "pine nuts", "carp" }.Select(name => name.Counted(5))
+            .ShouldBe(["parsnips", "wild mushrooms", "blueberries", "peaches", "baked potatoes", "bolts of linen", "goat milk", "pine nuts", "carp"]);
+
     /// <summary>Every {token} in a line is one the game fills in.</summary>
     [Test]
     public void EveryTokenIsKnown()

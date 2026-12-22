@@ -37,14 +37,19 @@ internal interface ICinema
 }
 
 /// <inheritdoc />
-internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
+internal sealed class Cinema(IMovement movement, IPathfinder pathfinder, ISkills skills) : ICinema
 {
     private readonly Dictionary<string, (float X, float Y)> goals = [];
     private readonly Dictionary<string, float> stuck = [];
+    private readonly Dictionary<string, List<Cell>> routes = [];
     private readonly string[] emotes = ["wave", "heart", "laugh", "lookout", "dance"];
     private readonly string[] labels = ["Wave", "Heart", "Laugh", "Look out", "Dance"];
     private readonly float[] lasts = [2f, 2.2f, 2.4f, 1.8f, 3.6f];
     private readonly float pace = 2.8f;
+    private readonly float hurry = 4.5f;
+    private readonly int offstage = 17;
+    private readonly int reach = 4;
+    private readonly int stage = 6;
     private readonly float gather = 7f;
 
     /// <inheritdoc />
@@ -89,8 +94,7 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
 
         teller.Moving = false;
         context.State.Scene = run;
-        goals.Clear();
-        stuck.Clear();
+        Forget();
         return true;
     }
 
@@ -206,21 +210,25 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
     {
         run.Started = true;
         run.Clock = 0;
-        goals.Clear();
-        stuck.Clear();
+        Forget();
 
         if (run.Step < 0)
         {
             Quiet(here);
+            Set(context, run);
+            List<(float X, float Y)> held = Standing(context, run, [$"v:{run.Villager}", .. run.Players.Select(id => $"p:{id}"), .. run.Cast.Select(id => $"v:{id}")]);
+            held.Add((run.X, run.Y));
 
             foreach ((string id, int index) in run.Players.Select((id, index) => (id, index)))
             {
-                Aim($"p:{id}", run, context, Spread(run, index, 0, 1.5f));
+                Aim($"p:{id}", run, context, Spread(run, index, 0, 2f), held);
             }
 
             foreach ((string id, int index) in run.Cast.Select((id, index) => (id, index)))
             {
-                Aim($"v:{id}", run, context, (run.X + (index % 2 == 0 ? 2f : -2f), run.Y + 0.5f + (0.7f * (index / 2))));
+                // Neighbors line up beside the teller, not in front, where the teller's words would hang over them.
+                Aim($"v:{id}", run, context, (run.X + ((index % 2 == 0 ? 1 : -1) * (2f + (1.4f * (index / 2)))), run.Y), held);
+                Approach(context, id);
             }
 
             return;
@@ -245,6 +253,11 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
                 {
                     player.Facing = Direction.Heading(speaker.X - player.X, speaker.Y - player.Y);
                     Show(context, player, beat.Text, run.Speaker, ["Continue"]);
+                }
+
+                foreach (VillagerState listener in Villagers(context, run).Where(villager => villager != speaker))
+                {
+                    listener.Facing = Direction.Heading(speaker.X - listener.X, speaker.Y - listener.Y);
                 }
 
                 break;
@@ -296,10 +309,13 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
             case BeatKind.Walk:
                 Quiet(here);
 
-                foreach ((string Key, float X, float Y) actor in Actors(context, run, here, beat.Who))
+                List<(string Key, float X, float Y)> walkers = Actors(context, run, here, beat.Who);
+                List<(float X, float Y)> others = Standing(context, run, [.. walkers.Select(walker => walker.Key)]);
+
+                foreach ((string Key, float X, float Y) actor in walkers)
                 {
                     int index = actor.Key.StartsWith("p:", StringComparison.Ordinal) ? run.Players.IndexOf(actor.Key[2..]) : 0;
-                    Aim(actor.Key, run, context, Spread(run, index, beat.X, beat.Y, actor.Key.StartsWith("p:", StringComparison.Ordinal)));
+                    Aim(actor.Key, run, context, Spread(run, index, beat.X, beat.Y, actor.Key.StartsWith("p:", StringComparison.Ordinal)), others);
                 }
 
                 break;
@@ -313,7 +329,7 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
     {
         if (run.Step < 0)
         {
-            return Walked(context, run, here, seconds, 8f);
+            return Arrived(context, run, here, seconds, 8f);
         }
 
         if (Current(run) is not { } beat)
@@ -327,10 +343,35 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
             BeatKind.Spark => run.Clock >= 0.9f,
             BeatKind.Face => run.Clock >= 0.35f,
             BeatKind.Pause => run.Clock >= beat.Seconds,
-            BeatKind.Walk => Walked(context, run, here, seconds, 7f),
+            BeatKind.Walk => Arrived(context, run, here, seconds, 7f),
             BeatKind.Say or BeatKind.Ask => false,
             _ => true,
         };
+    }
+
+    // Whoever has walked somewhere turns back to the others when all have got there, rather than staring the way they went.
+    private bool Arrived(ISimContext context, SceneRun run, List<PlayerState> here, float seconds, float limit)
+    {
+        if (!Walked(context, run, here, seconds, limit))
+        {
+            return false;
+        }
+
+        Settle(context, run, here);
+        VillagerState teller = context.State.Villagers[run.Villager];
+        teller.Facing = Direction.Heading(here.Average(player => player.X) - teller.X, here.Average(player => player.Y) - teller.Y);
+
+        foreach (PlayerState player in here)
+        {
+            player.Facing = Direction.Heading(teller.X - player.X, teller.Y - player.Y);
+        }
+
+        foreach (VillagerState other in Villagers(context, run).Where(villager => villager != teller))
+        {
+            other.Facing = Direction.Heading(teller.X - other.X, teller.Y - other.Y);
+        }
+
+        return true;
     }
 
     // Everyone with somewhere to be steps toward it, and when all are there, or the way is blocked or takes too long, they are put there.
@@ -342,11 +383,21 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
         foreach ((string key, (float gx, float gy)) in goals.ToList())
         {
             (float x, float y, Action<float, float, Direction, bool> set) = Handle(context, key);
-            float dx = gx - x;
-            float dy = gy - y;
+            List<Cell> route = routes.GetValueOrDefault(key) ?? [];
+            float step = (route.Count > 6 ? hurry : pace) * seconds;
+
+            // Corners of the way are passed as they are reached, and the last tile gives way to the spot itself.
+            while (route.Count > 0 && (route.Count == 1 || MathF.Abs(route[0].X + 0.5f - x) + MathF.Abs(route[0].Y + 0.6f - y) < 0.15f))
+            {
+                route.RemoveAt(0);
+            }
+
+            (float tx, float ty) = route.Count > 0 ? (route[0].X + 0.5f, route[0].Y + 0.6f) : (gx, gy);
+            float dx = tx - x;
+            float dy = ty - y;
             float distance = MathF.Sqrt((dx * dx) + (dy * dy));
 
-            if (distance < 0.1f)
+            if (route.Count == 0 && distance < 0.1f)
             {
                 set(gx, gy, Direction.Down, false);
                 (x, y) = (gx, gy);
@@ -354,7 +405,7 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
                 continue;
             }
 
-            float step = MathF.Min(distance, pace * seconds);
+            step = MathF.Min(distance, step);
             (float nx, float ny) = movement.Move(map, x, y, dx / distance * step, dy / distance * step, close: true);
             bool moved = MathF.Abs(nx - x) + MathF.Abs(ny - y) > step * 0.2f;
             stuck[key] = moved ? 0 : stuck.GetValueOrDefault(key) + seconds;
@@ -412,7 +463,7 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
             player.Moving = false;
         }
 
-        foreach (VillagerState villager in new[] { run.Villager }.Concat(run.Cast).Select(id => context.State.Villagers.GetValueOrDefault(id)).OfType<VillagerState>())
+        foreach (VillagerState villager in Villagers(context, run))
         {
             villager.Moving = false;
         }
@@ -569,9 +620,18 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
 
         Settle(context, run, here);
         context.State.Scene = null;
+        Forget();
+    }
+
+    private void Forget()
+    {
         goals.Clear();
         stuck.Clear();
+        routes.Clear();
     }
+
+    private IEnumerable<VillagerState> Villagers(ISimContext context, SceneRun run)
+        => new[] { run.Villager }.Concat(run.Cast).Select(id => context.State.Villagers.GetValueOrDefault(id)).OfType<VillagerState>();
 
     private void Quiet(List<PlayerState> here)
     {
@@ -592,14 +652,127 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
     }
 
     private (float X, float Y) Spread(SceneRun run, int index, float x, float y, bool player = true)
-        => (run.X + x + (player ? (index - ((run.Players.Count - 1) / 2f)) * 0.9f : 0), run.Y + y);
+        => (run.X + x + (player ? (index - ((run.Players.Count - 1) / 2f)) * 1.2f : 0), run.Y + y);
 
-    private void Aim(string key, SceneRun run, ISimContext context, (float X, float Y) wanted)
+    // A scene that would be played out behind a roof or the crowns of trees is moved to the nearest open ground, where the villager leads the way.
+    private void Set(ISimContext context, SceneRun run)
     {
         MapState map = context.State.Maps[run.Map];
-        Cell cell = new((int)MathF.Floor(wanted.X), (int)MathF.Floor(wanted.Y));
-        Cell open = map.Contains(cell) ? map.OpenNear(cell) : map.OpenNear(new Cell(Math.Clamp(cell.X, 0, map.Width - 1), Math.Clamp(cell.Y, 0, map.Height - 1)));
-        goals[key] = open == cell ? wanted : (open.X + 0.5f, open.Y + 0.6f);
+        VillagerState teller = context.State.Villagers[run.Villager];
+        Cell from = new((int)MathF.Floor(teller.X), (int)MathF.Floor(teller.Y));
+
+        // The villager's own tile and the two where the farmers will stand in front of them.
+        float Cover(Cell at)
+            => new[] { at, new Cell(at.X - 1, at.Y + 2), new Cell(at.X, at.Y + 2) }
+                .Sum(cell => !map.Contains(cell) || map.IsBlocked(cell) ? 2 : Clutter(map, cell));
+
+        float worst = 3f;
+
+        if (Cover(from) < worst)
+        {
+            return;
+        }
+
+        List<Cell> spots = [.. Enumerable.Range(-stage, (stage * 2) + 1)
+            .SelectMany(row => Enumerable.Range(-stage, (stage * 2) + 1).Select(column => new Cell(from.X + column, from.Y + row)))
+            .Where(cell => map.Contains(cell) && !map.IsBlocked(cell) && Cover(cell) < worst)
+            .OrderBy(cell => Cover(cell) + (0.2f * (Math.Abs(cell.X - from.X) + Math.Abs(cell.Y - from.Y))))
+            .Take(8)];
+
+        foreach (Cell spot in spots)
+        {
+            List<Cell> route = map.Contains(from) ? pathfinder.Find(map, from, spot) : [];
+
+            if (route.Count > 0 && route.Count <= stage * 3)
+            {
+                (run.X, run.Y) = (spot.X + 0.5f, spot.Y + 0.6f);
+                goals[$"v:{run.Villager}"] = (run.X, run.Y);
+                routes[$"v:{run.Villager}"] = route;
+                return;
+            }
+        }
+    }
+
+    // Where those stay who are not walking now, neighbors who only look on included, so that nobody is sent to stand on them.
+    private List<(float X, float Y)> Standing(ISimContext context, SceneRun run, List<string> walking)
+        => [.. run.Players.Where(id => !walking.Contains($"p:{id}")).Select(id => context.State.Players[id]).Select(player => (player.X, player.Y)),
+            .. context.State.Villagers.Values.Where(villager => villager.Arrived && villager.Map == run.Map && !walking.Contains($"v:{villager.Id}")).Select(villager => (villager.X, villager.Y))];
+
+    // The spot nearest the one wanted that can be walked to, on which nobody else stands and which nothing hides.
+    private void Aim(string key, SceneRun run, ISimContext context, (float X, float Y) wanted, List<(float X, float Y)> taken)
+    {
+        MapState map = context.State.Maps[run.Map];
+        (float x, float y, _) = Handle(context, key);
+        Cell from = new((int)MathF.Floor(x), (int)MathF.Floor(y));
+        Cell center = new(Math.Clamp((int)MathF.Floor(wanted.X), 0, map.Width - 1), Math.Clamp((int)MathF.Floor(wanted.Y), 0, map.Height - 1));
+        List<(float X, float Y)> spots = [wanted];
+
+        for (int row = center.Y - reach; row <= center.Y + reach; row++)
+        {
+            for (int column = center.X - reach; column <= center.X + reach; column++)
+            {
+                spots.Add((column + 0.5f, row + 0.6f));
+            }
+        }
+
+        Cell Under((float X, float Y) spot)
+            => new((int)MathF.Floor(spot.X), (int)MathF.Floor(spot.Y));
+
+        List<(float X, float Y)> fit = [.. spots
+            .Where(spot => map.Contains(Under(spot)) && !map.IsBlocked(Under(spot)) && !taken.Any(other => MathF.Abs(other.X - spot.X) < 0.9f && MathF.Abs(other.Y - spot.Y) < 1.7f))
+            .OrderBy(spot => MathF.Sqrt(((spot.X - wanted.X) * (spot.X - wanted.X)) + ((spot.Y - wanted.Y) * (spot.Y - wanted.Y))) + Clutter(map, Under(spot)))];
+
+        (float X, float Y) goal = wanted;
+        List<Cell> route = [];
+        bool found = false;
+
+        foreach ((float X, float Y) spot in fit.Take(8))
+        {
+            route = from == Under(spot) || !map.Contains(from) ? [] : pathfinder.Find(map, from, Under(spot));
+
+            if (route.Count > 0 || from == Under(spot))
+            {
+                (goal, found) = (spot, true);
+                break;
+            }
+        }
+
+        if (!found)
+        {
+            Cell open = map.OpenNear(center);
+            goal = fit.Count > 0 ? fit[0] : (open.X + 0.5f, open.Y + 0.6f);
+        }
+
+        taken.Add(goal);
+        goals[key] = goal;
+        routes[key] = route;
+    }
+
+    // How poor a tile is to stand on: something underfoot, a roof in front, or a tree, whose crown reaches three tiles across and more than four back.
+    private float Clutter(MapState map, Cell cell)
+    {
+        bool Tree(int column)
+            => Enumerable.Range(1, 4).Any(south => map.Contains(new Cell(cell.X + column, cell.Y + south)) && map.ObjectAt(new Cell(cell.X + column, cell.Y + south)) is { Kind: ObjectKind.Tree });
+
+        return (map.ObjectAt(cell) is null && map.SoilAt(cell) is null ? 0 : 0.8f)
+            + (Enumerable.Range(1, 3).Any(south => map.Contains(cell with { Y = cell.Y + south }) && map.BuildingAt(cell with { Y = cell.Y + south }) is not null) ? 2.5f : 0)
+            + (Tree(0) ? 3f : Tree(-1) || Tree(1) ? 1.5f : 0);
+    }
+
+    // Somebody coming from far off sets out from just beyond the picture, so that they are seen walking in and do not appear out of thin air when the wait is over.
+    private void Approach(ISimContext context, string villager)
+    {
+        List<Cell> route = routes[$"v:{villager}"];
+
+        if (route.Count <= offstage)
+        {
+            return;
+        }
+
+        Cell start = route[^offstage];
+        VillagerState state = context.State.Villagers[villager];
+        (state.X, state.Y) = (start.X + 0.5f, start.Y + 0.6f);
+        route.RemoveRange(0, route.Count - offstage + 1);
     }
 
     private List<(string Key, float X, float Y)> Actors(ISimContext context, SceneRun run, List<PlayerState> here, string who)
@@ -667,7 +840,7 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
     private List<BeatInfo> Prepare(ISimContext context, SceneRun run, VillagerInfo info, PlayerState starter)
     {
         string who = run.Villager;
-        List<BeatInfo> beats = [.. (context.Catalog.Play(run.Play)?.Beats ?? Generic(context, run, info)).Select(beat => Told(context, beat, starter)).OfType<BeatInfo>()];
+        List<BeatInfo> beats = [.. (context.Catalog.Play(run.Play)?.Beats ?? Generic(context, run, info)).Select(beat => Told(context, info, beat, starter)).OfType<BeatInfo>()];
         List<BeatInfo> shown = [];
 
         foreach (BeatInfo beat in beats)
@@ -709,12 +882,17 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
         return shown;
     }
 
+    // Nobody is spoken of before they have moved in, unless they belong to the teller's own past.
+    private bool Unmet(ISimContext context, VillagerInfo teller, string line)
+        => context.Catalog.Villagers.Any(other => other.Id != teller.Id && !context.Lives(other.Id) && !teller.Backstory.Contains(other.Name, StringComparison.Ordinal)
+            && System.Text.RegularExpressions.Regex.IsMatch(line, $@"\b{other.Name}\b"));
+
     // A beat the farmer's deeds rule out is left out, and what the rest say is filled in with what the farmer is doing.
-    private BeatInfo? Told(ISimContext context, BeatInfo beat, PlayerState starter)
+    private BeatInfo? Told(ISimContext context, VillagerInfo teller, BeatInfo beat, PlayerState starter)
     {
         VillagerState? speaker = context.State.Villagers.GetValueOrDefault(beat.Who);
 
-        if (beat.Needs.Count > 0 && !context.Holds(starter, speaker, beat.Needs))
+        if ((beat.Needs.Count > 0 && !context.Holds(starter, speaker, beat.Needs)) || (beat.Kind == BeatKind.Say && Unmet(context, teller, beat.Text)))
         {
             return null;
         }
@@ -722,7 +900,7 @@ internal sealed class Cinema(IMovement movement, ISkills skills) : ICinema
         return beat with
         {
             Text = beat.Kind == BeatKind.Say ? context.Fill(beat.Text, starter, speaker) : beat.Text,
-            Options = [.. beat.Options.Select(option => option with { Then = [.. option.Then.Select(then => Told(context, then, starter)).OfType<BeatInfo>()] })],
+            Options = [.. beat.Options.Select(option => option with { Then = [.. option.Then.Select(then => Told(context, teller, then, starter)).OfType<BeatInfo>()] })],
         };
     }
 

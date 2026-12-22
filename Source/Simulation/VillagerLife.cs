@@ -350,11 +350,29 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
         if (villager.Aimed != entry || outside.IsBlocked(villager.Spot))
         {
             villager.Aimed = entry;
-            villager.Spot = spots.Find(context, outside, villager, entry);
+            villager.Spot = Unshared(context, outside, villager, spots.Find(context, outside, villager, entry));
             DayDice dice = new(context.State.World.Seed, context.State.World.Day);
             villager.Chat = 15 + dice.Below(25, "arrive", villager.Id, entry.Start);
         }
 
         return villager.Spot;
+    }
+
+    // Two places close by can come to the same tile, where one of them steps aside.
+    private Cell Unshared(ISimContext context, MapState outside, VillagerState villager, Cell wanted)
+    {
+        HashSet<Cell> taken = [.. context.State.Villagers.Values.Where(other => other != villager && other.Arrived && other.Aimed is not null).Select(other => other.Spot)];
+
+        if (!taken.Contains(wanted))
+        {
+            return wanted;
+        }
+
+        return (from y in Enumerable.Range(wanted.Y - 2, 5)
+                from x in Enumerable.Range(wanted.X - 3, 7)
+                let cell = new Cell(x, y)
+                where !taken.Contains(cell) && !outside.IsBlocked(cell) && !outside.Warps.Any(warp => warp.From == cell)
+                orderby Math.Abs(x - wanted.X) + Math.Abs(y - wanted.Y), Math.Abs(y - wanted.Y), x
+                select cell).DefaultIfEmpty(wanted).First();
     }
 }

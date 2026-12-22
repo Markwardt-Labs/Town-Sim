@@ -4476,7 +4476,7 @@ internal sealed partial class Catalog : ICatalog
                 Umbrella = "5a4aa8",
                 Cunning = 92,
                 Personality = "Quiet, exact, wakes at noon, dryly funny, speaks of stars as neighbors with habits, forgets which day it is but never which phase the moon is in.",
-                Backstory = "Read the sky for a city court until its lamps drowned the stars. A letter from Cassius said the valley's nights are still dark, and that was enough.",
+                Backstory = "Read the sky for a city court until its lamps drowned the stars, and left a sister, Calla, behind there. A letter from Cassius said the valley's nights are still dark, and that was enough.",
                 Story = "I read the sky for a city court until its lamps drowned the stars. Cassius wrote that your nights are still dark, and that was enough.",
                 Offers = "Word of what the sky will bring tomorrow, star shards, telescopes and lamps and rings made from fallen stars.",
                 Craft = "Starlight", Lesson = "things that watch the sky",

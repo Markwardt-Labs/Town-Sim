@@ -22,7 +22,7 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
         {
             MapState dunes = game.Services.Generator.Dunes(seed);
             HashSet<Cell> reached = Reach(dunes, dunes.Places["spawn"]);
-            BuildingState caravan = dunes.Buildings.Single(building => building.Id == "caravan");
+            BuildingState caravan = new() { X = dunes.Places["stall"].X, Y = dunes.Places["stall"].Y, Width = 3, Height = 2 };
 
             reached.ShouldContain(new Cell(caravan.Door.X, caravan.Door.Y + 1), $"seed {seed}");
             reached.ShouldContain(new Cell(38, 28), $"seed {seed}");
@@ -83,7 +83,7 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
         game.State.AreaOf(player).ShouldBe("coast");
     }
 
-    /// <summary>The stall opens at its door and sells for money once the road is open, with nobody to mind it.</summary>
+    /// <summary>The stall goes up once the caravan master lives in the valley, then opens at its door and sells for money.</summary>
     [Test]
     public void TheCaravanTrades()
     {
@@ -92,6 +92,11 @@ internal sealed class DunesTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("sunfruit_seeds").ShouldBe(0);
 
         game.World.Cleared.Add("dunegate");
+        game.Services.Travel.Lay(game.Context);
+        game.State.MapOf("dunes")!.Buildings.ShouldNotContain(building => building.Id == "caravan");
+
+        game.Arrive("samira");
+        game.Services.Travel.Lay(game.Context);
         BuildingState caravan = game.State.MapOf("dunes")!.Buildings.Single(building => building.Id == "caravan");
         game.State.Enemies.Clear();
         game.Stand(player, new Cell(caravan.Door.X, caravan.Door.Y + 1), "dunes");

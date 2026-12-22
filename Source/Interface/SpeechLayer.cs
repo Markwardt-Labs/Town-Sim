@@ -154,6 +154,12 @@ internal sealed partial class SpeechLayer(ScreenServices services) : Control
             {
                 float top = Math.Max(screen.Position.Y, taken.Position.Y - box.Size.Y - 2);
                 balloon.Position = new Vector2(box.Position.X, top);
+
+                // With no room above, the old words go at once rather than show through the new ones.
+                if (top + box.Size.Y > taken.Position.Y)
+                {
+                    balloon.Modulate = Colors.Transparent;
+                }
             }
         }
     }

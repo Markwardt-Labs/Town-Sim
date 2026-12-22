@@ -323,7 +323,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         }
     }
 
-    /// <summary>In a scene the panel is out of the way while people walk and gesture, holds only the way on while someone speaks (their words are a balloon), and offers gestures to answer a question.</summary>
+    /// <summary>In a scene the panel is out of the way while people walk and gesture, is away too while someone speaks (their words are a balloon and a click goes on), and offers gestures to answer a question.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task ASceneOffersOnlyAnswersAndStepsAsideForAction()
@@ -340,11 +340,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         player.Conversation = new Conversation { Villager = "rowan", Speaker = "bram", Staged = true, Line = "Mind the hammer.", Choices = ["Continue"], Ticket = 2 };
         panel.Refresh(game.State, player);
         await TestScene.Frames(3);
-        panel.Visible.ShouldBeTrue();
-        panel.Words().ShouldBeEmpty();
-        panel.Buttons("1. Continue").Count.ShouldBe(1);
-        panel.Shift.ShouldBeGreaterThanOrEqualTo(panel.Covering);
-        panel.Covering.ShouldBeLessThan(80, "a line with nothing to answer takes little of the screen");
+        panel.Visible.ShouldBeFalse("a line with nothing to answer has no panel, and no button");
         panel._Input(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = new Vector2(3, 3) });
         panel._Input(new InputEventMouseButton { Pressed = true, ButtonIndex = MouseButton.Left, Position = new Vector2(4, 4) });
         sent.Count(command => command.Kind == CommandKind.Reply && command.Text == "Continue").ShouldBe(1, "a click anywhere steps on, once for each line");
@@ -377,7 +373,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
 
         player.Relationship("rowan").Points = screens.Catalog.Bonds[2].Regard;
         PersonalTask task = screens.Errands.Personal(screens.Catalog, player, "rowan")!;
-        string item = screens.Catalog.Items[task.Item].Name.ToLowerInvariant();
+        string item = screens.Catalog.Items[task.Item].Name.ToLowerInvariant().Counted(task.Count);
         panel.Refresh(game.State, player);
         await TestScene.Frames(3);
         panel.Press($"Personal task: bring {task.Count} {item}");

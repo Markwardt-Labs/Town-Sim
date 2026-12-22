@@ -25,8 +25,8 @@ internal sealed class FestivalTests(Node testScene) : TestClass(testScene)
         game.Sleep();
         game.World.DayOfSeason.ShouldBe(13);
         game.World.Festival.ShouldBeEmpty();
-        game.World.Letters[^1].From.ShouldBe("The whole valley");
-        game.World.Letters[^1].Text.ShouldStartWith("Tomorrow is the Blossom Dance, on the plaza.");
+        // Something else may turn up in the post the same morning.
+        game.World.Letters.ShouldContain(letter => letter.From == "The whole valley" && letter.Text.StartsWith("Tomorrow is the Blossom Dance, on the plaza."));
         game.Messages.ShouldContain("Tomorrow is the Blossom Dance.");
 
         game.Sleep();

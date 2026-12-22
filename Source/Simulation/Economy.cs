@@ -198,12 +198,12 @@ internal sealed class Economy(ISkills skills) : IEconomy
         context.Sound("coin", player.Map, player.X, player.Y);
     }
 
-    // The caravan stall needs nobody to mind it, only the road to it.
+    // The stall in the dunes is the caravan master's, and stands only once she lives here.
     private IReadOnlyList<ShopItem>? Shelves(ISimContext context, string seller)
     {
         if (seller == "caravan")
         {
-            return context.State.World.Cleared.Contains("dunegate") ? context.Catalog.Caravan : null;
+            return context.State.Villagers.GetValueOrDefault("samira")?.Arrived == true ? context.Catalog.Caravan : null;
         }
 
         if (seller == "hermit")

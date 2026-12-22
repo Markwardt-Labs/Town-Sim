@@ -168,7 +168,7 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
         {
             bond.Task = task;
             string asked = Wording(context.Catalog, villager, bond.Level + 1, context.State.World.Day);
-            talk.Line = asked.Replace("{count}", task.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal).Replace("{item}", item.Name.ToLowerInvariant(), StringComparison.Ordinal);
+            talk.Line = asked.Replace("{count}", task.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal).Replace("{item}", item.Name.ToLowerInvariant().Counted(task.Count), StringComparison.Ordinal);
             talk.Choices = [];
             talk.Ticket = context.State.World.NextId++;
             return;
@@ -182,7 +182,7 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
 
         if (!player.Inventory.Remove(task.Item, task.Count))
         {
-            context.Toast(player.Id, $"You need {task.Count} {item.Name.ToLowerInvariant()}.");
+            context.Toast(player.Id, $"You need {task.Count} {item.Name.ToLowerInvariant().Counted(task.Count)}.");
             return;
         }
 
@@ -190,7 +190,7 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
         bond.Level++;
         bond.Points = Math.Max(bond.Points, context.Catalog.Bonds[bond.Level].Regard);
         context.State.World.Count("bonds");
-        neighbor.Remember($"Day {context.State.World.Day}: {player.Name} brought me {task.Count} {item.Name.ToLowerInvariant()}, and I know them as a {context.Catalog.Bonds[bond.Level].Name.ToLowerInvariant()} now.");
+        neighbor.Remember($"Day {context.State.World.Day}: {player.Name} brought me {task.Count} {item.Name.ToLowerInvariant().Counted(task.Count)}, and I know them as a {context.Catalog.Bonds[bond.Level].Name.ToLowerInvariant()} now.");
         List<string> songs = [];
 
         foreach (SongInfo song in context.Catalog.Songs.Where(song => song.Teacher == villager && song.Hearts <= bond.Hearts && !context.State.World.Songs.Contains(song.Id)))

@@ -507,7 +507,8 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         game.Stand(player, TestAt.Of("settlement", 20, 4));
         await Settle();
 
-        List<Sprite2D> crowns = screen.All<Sprite2D>().Where(sprite => sprite.Texture is AtlasTexture && sprite.Position.Y <= 25).ToList();
+        // The far landmarks stand back among the trees up here, and are not crowns.
+        List<Sprite2D> crowns = screen.All<Sprite2D>().Where(sprite => sprite.Texture is AtlasTexture && sprite.Position.Y <= 25 && sprite.GetParent().Name != "Far").ToList();
         crowns.ShouldNotBeEmpty();
         crowns.ShouldAllBe(sprite => ((AtlasTexture)sprite.Texture).Region.Size.Y < 80);
         crowns.Select(sprite => sprite.Position.Y).Distinct().Count().ShouldBeGreaterThan(2, "the crowns hang raggedly");
@@ -650,5 +651,5 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
     }
 
     private int Sprites()
-        => screen.All<Sprite2D>().Count(sprite => sprite is not Effect && sprite.IsVisibleInTree() && sprite.GetParent().Name != "Wildlife" && sprite.Name != "WildShadow");
+        => screen.All<Sprite2D>().Count(sprite => sprite is not Effect && sprite.IsVisibleInTree() && sprite.GetParent().Name != "Wildlife" && sprite.Name != "WildShadow" && sprite.Name != "CritterShadow");
 }

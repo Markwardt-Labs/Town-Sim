@@ -12335,43 +12335,106 @@ static partial class Art
         return c.Outline();
     }
 
-    private static void Peak(Canvas c, int bottom, int cx, int top, int half, Rgba body, Rgba shade, Rgba snow)
+    // A rocky summit: ragged flanks, a wandering ridge with the lit face left of it and the shaded face right, gullies down both and
+    // snow on top with a torn lower edge.
+    private static void Summit(Canvas c, int cx, int top, int half, int bottom, Ramp rock, Rgba snow, Rgba snowShade, int seed)
     {
-        c.Poly(body, (cx - half, bottom), (cx, top), (cx + half, bottom));
-        c.Poly(shade, (cx, top), (cx + half, bottom), (cx + 2, bottom));
-        int cap = Math.Max(4, (bottom - top) / 3);
-        int wide = Math.Max(2, cap * half / (bottom - top));
-        c.Poly(snow, (cx, top), (cx + wide, top + cap), (cx - wide, top + cap));
-        c.Px(cx - wide + 1, top + cap, snow).Px(cx + wide - 1, top + cap, snow).Px(cx, top + cap, snow);
+        Random rng = Seeded("summit" + seed);
+        int tall = bottom - top;
+        int left = 0;
+        int right = 0;
+        int ridge = 0;
+        int cap = top + (tall * 2 / 5);
+        // Gullies run down and away from the ridge from scattered heads, wandering as they go.
+        HashSet<(int, int)> gullies = [];
+        for (int head = 0; head < half / 3; head++)
+        {
+            int way = head % 2 == 0 ? -1 : 1;
+            float x = cx + (way * rng.Next(half / 2));
+            int y = top + 8 + rng.Next(tall - 16);
+            float slant = 0.3f + (rng.NextSingle() * 0.6f);
+            for (int step = 6 + rng.Next(tall / 3); step > 0; step--, y++)
+            {
+                x += (way * slant) + rng.Next(-1, 2) * 0.5f;
+                gullies.Add(((int)x, y));
+                if (step > 5)
+                {
+                    gullies.Add(((int)x + 1, y));
+                }
+            }
+        }
+
+        for (int y = top; y <= bottom; y++)
+        {
+            float reach = half * MathF.Pow((y - top + 2f) / (tall + 2f), 0.85f);
+            left = Math.Clamp(left + rng.Next(-1, 2), -3, 3);
+            right = Math.Clamp(right + rng.Next(-1, 2), -3, 3);
+            ridge = Math.Clamp(ridge + rng.Next(-1, 2), -5, 5);
+            int crest = cx + ridge * Math.Min(y - top, 10) / 10;
+            for (int x = cx - (int)reach + left; x <= cx + (int)reach + right; x++)
+            {
+                bool lit = x < crest;
+                bool gully = gullies.Contains((x, y));
+                int torn = cap + (((x * 7) + (x / 3 * 5)) % 9) - 4;
+                Rgba color = y < torn ? (lit ? (gully ? snowShade : snow) : (gully ? rock.Mid : snowShade)) : lit ? (gully ? rock.Mid : rock.Light) : gully ? rock.Dark : rock.Mid;
+                c.Px(x, y, y > bottom - 10 ? color.Mix(rock.Dark, (y - (bottom - 10)) / 14f) : color);
+            }
+
+            c.Px(crest, y, y < cap ? snow : rock.Light);
+        }
     }
 
     private static void FarPieces()
     {
-        Rgba rock = "6a7ca0";
-        Rgba shade = "56668a";
-        Rgba snow = "f2f8ff";
-        Canvas range = New(72, 30);
-        foreach ((int cx, int top, int half) in new[] { (10, 14, 12), (62, 12, 12), (22, 8, 15), (50, 6, 16), (36, 1, 17) })
+        Ramp far = new("4c5878", "64749a", "8494b8");
+        Ramp near = new("465270", "5c6a8c", "8290ae");
+        Canvas range = New(192, 112);
+        Summit(range, 40, 34, 40, 111, far, "e8f0fc", "b8c8e4", 1);
+        Summit(range, 152, 26, 40, 111, far, "e8f0fc", "b8c8e4", 2);
+        Summit(range, 96, 4, 72, 111, near, "f6faff", "c4d4ec", 3);
+        Add("far_range", range.Outline());
+
+        Canvas peaks = New(128, 104);
+        Summit(peaks, 34, 32, 34, 103, far, "e8f0fc", "b8c8e4", 4);
+        Summit(peaks, 98, 40, 30, 103, far, "e8f0fc", "b8c8e4", 5);
+        Summit(peaks, 66, 6, 52, 103, near, "f6faff", "c4d4ec", 6);
+        Add("far_peaks", peaks.Outline());
+
+        // An old round keep, broken open at the top, lit on the left, with ivy climbing it and its fallen stones at the foot.
+        Canvas tower = New(48, 104);
+        Rgba stone = "8a8694";
+        Rgba lit = "aaa6b2";
+        Rgba dim = "5e5a6c";
+        Rgba joint = "6c687a";
+        int[] crown = [14, 14, 13, 8, 8, 8, 12, 17, 19, 18, 22, 24, 23, 20, 18, 26, 30, 31, 28, 27, 29, 33, 32, 34];
+        for (int x = 12; x < 36; x++)
         {
-            Peak(range, 30, cx, top, half, rock, shade, snow);
+            for (int y = crown[x - 12]; y < 100; y++)
+            {
+                int across = x - 12;
+                Rgba color = across < 6 ? lit : across > 16 ? dim : stone;
+                bool mortar = y % 6 == 0 || (x + (y / 6 * 5)) % 9 == 0;
+                tower.Px(x, y, mortar ? color.Mix(joint, 0.6f) : color);
+            }
+
+            tower.Px(x, crown[x - 12], "c4c0cc");
         }
 
-        Add("far_range", range);
-
-        Canvas peaks = New(40, 34);
-        foreach ((int cx, int top, int half) in new[] { (11, 12, 11), (28, 8, 12), (20, 1, 16) })
+        tower.Rect(9, 92, 30, 8, stone).Rect(9, 92, 30, 1, lit).Rect(32, 93, 7, 7, dim);
+        tower.Rect(19, 38, 4, 9, "1c1824").Px(19, 38, stone).Px(22, 38, stone).Rect(18, 47, 6, 2, lit);
+        tower.Rect(25, 62, 4, 9, "1c1824").Px(25, 62, stone).Px(28, 62, stone).Rect(24, 71, 6, 2, lit);
+        tower.Rect(20, 86, 8, 14, "241e2c").Rect(21, 84, 6, 2, "241e2c").Rect(19, 86, 1, 14, dim).Rect(28, 86, 1, 14, lit);
+        foreach ((int x, int y, int rx, int ry) in new[] { (13, 74, 4, 7), (14, 86, 5, 5), (11, 94, 5, 4), (16, 62, 2, 4), (35, 80, 3, 6), (33, 93, 4, 4) })
         {
-            Peak(peaks, 34, cx, top, half, "7a8cb0", "5c6c92", snow);
+            tower.Ellipse(x, y, rx, ry, "3c6c40").Ellipse(x - 1, y - 1, rx * 0.6f, ry * 0.6f, "54904c").Px(x - 2, y - 2, "74b05c");
         }
 
-        Add("far_peaks", peaks);
+        foreach ((int x, int y, int w) in new[] { (2, 98, 7), (40, 97, 6), (6, 94, 4), (38, 101, 8), (1, 101, 6) })
+        {
+            tower.Rect(x, y, w, 4, stone).Rect(x, y, w, 1, lit).Rect(x, y + 3, w, 1, dim);
+        }
 
-        Canvas tower = New(20, 34);
-        tower.Poly("5c6a52", (0, 34), (3, 28), (8, 30), (14, 27), (20, 34));
-        tower.Rect(7, 8, 6, 22, "7c7a8c").Rect(7, 8, 1, 22, "9c9aac").Rect(12, 8, 1, 22, "5c5a6c");
-        tower.Rect(7, 8, 2, 2, "7c7a8c").Rect(10, 6, 3, 4, "7c7a8c").Rect(9, 9, 2, 2, "100c18").Rect(9, 16, 2, 3, "100c18");
-        tower.Px(7, 7, "7c7a8c").Px(12, 5, "7c7a8c");
-        Add("far_tower", tower);
+        Add("far_tower", tower.Outline());
 
         Canvas smoke = New(28, 48);
         smoke.Rect(11, 38, 6, 10, Rgba.Hex("5c5468", 220)).Ellipse(14, 34, 4, 5, Rgba.Hex("6c6478", 210)).Ellipse(13, 26, 5, 5.5f, Rgba.Hex("7e7688", 190)).Ellipse(15, 17, 6.5f, 6, Rgba.Hex("908a9a", 165)).Ellipse(12, 8, 8, 6, Rgba.Hex("a8a4b2", 130));
@@ -12391,11 +12454,24 @@ static partial class Art
 
         Add("far_town", town);
 
-        Canvas house = New(14, 40);
-        house.Rect(5, 12, 4, 26, "e8e4e0").Rect(5, 12, 1, 26, "ffffff").Rect(8, 12, 1, 26, "c0b8b4");
-        house.Rect(5, 18, 4, 2, "d84c3c").Rect(5, 26, 4, 2, "d84c3c").Rect(3, 38, 8, 2, "6c6a7c");
-        house.Rect(4, 8, 6, 4, "fcd050").Rect(5, 9, 4, 2, "fff4b0").Rect(3, 7, 8, 1, "484658").Poly("484658", (4, 7), (7, 3), (10, 7));
-        Add("far_lighthouse", house);
+        Canvas house = New(32, 112);
+        Rgba white = "e8e4e0";
+        Rgba red = "c8483c";
+        for (int y = 26; y < 104; y++)
+        {
+            int half = 6 + ((y - 26) / 26);
+            bool band = (y - 26) / 13 % 2 == 1;
+            Rgba wall = band ? red : white;
+            for (int x = 16 - half; x < 16 + half; x++)
+            {
+                house.Px(x, y, x < 16 - half + 3 ? wall.Mix("ffffff", 0.4f) : x >= 16 + half - 4 ? wall.Mix("3c3050", 0.3f) : wall);
+            }
+        }
+
+        house.Rect(5, 103, 22, 7, "7c7a8c").Rect(5, 103, 22, 1, "9c9aac").Rect(13, 92, 6, 11, "3a2830").Rect(15, 46, 3, 5, "2c2838").Rect(15, 72, 3, 5, "2c2838");
+        house.Rect(7, 23, 18, 3, "484658").Rect(7, 23, 18, 1, "68667a").Rect(10, 13, 12, 10, "fcd050").Rect(12, 15, 8, 6, "fff4b0").Rect(15, 13, 1, 10, "484658");
+        house.Poly("a83830", (8, 13), (16, 4), (24, 13)).Rect(8, 12, 16, 1, "68201c").Rect(15, 1, 2, 4, "484658");
+        Add("far_lighthouse", house.Outline());
 
         Canvas beam = New(56, 10);
         beam.Poly(Rgba.Hex("fff4b0", 60), (28, 5), (0, 0), (0, 9)).Poly(Rgba.Hex("fff4b0", 60), (28, 5), (55, 0), (55, 9));
@@ -23928,14 +24004,14 @@ static partial class Art
         return c;
     }
 
-    // Seen from above, a cliff is a jumble of dark facets.
+    // Seen from above, a crag is a broken dome of warm rock, much lighter than the face below it so that the height reads.
     private static Canvas Cliff()
     {
         Random rng = Seeded("crag");
-        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "3a262e");
-        Patches(c, rng, "3a262e", 0.07f, 2);
-        Speckle(c, rng, "4c3440", 18);
-        Chips(c, rng, "5c404a", "4c3440", "281822", 4);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "5a3e46");
+        Patches(c, rng, "5a3e46", 0.09f, 2);
+        Speckle(c, rng, "684a52", 18);
+        Chips(c, rng, "8a6670", "745258", "3e2830", 4);
         return c;
     }
 
@@ -25387,8 +25463,10 @@ static partial class Art
         Add("shingle0", Shingle("shingle0"));
         Add("shingle1", Shingle("shingle1"));
         Add("cliff", SeaCliff());
-        Add("cliff1", SeaCliffCut("cliff1", false));
-        Add("cliff2", SeaCliffCut("cliff2", true));
+        foreach (string cut in (string[])["cliff1", "cliff2", "cliff3", "cliff4"])
+        {
+            Add(cut, SeaCliffCut(cut));
+        }
         for (int cut = 0; cut < Joints * Joints; cut++)
         {
             Add(Cut("cliff_face", cut), SeaCliffFace(cut));
@@ -25478,23 +25556,43 @@ static partial class Art
         return c;
     }
 
-    // Seen from above, a sea cliff is a grey, wet crown of rock streaked white by the birds.
+    // Seen from above, a sea cliff is a broad plateau of pale grey stone, much lighter than the face below it so that the height reads.
     private static Canvas SeaCliff()
-        => SeaCliffCut("cliff", false);
+        => SeaCliffCut("cliff");
 
-    // Most of the crown is bare: a streak on every tile would rule the cliff into a grid of dots.
-    private static Canvas SeaCliffCut(string name, bool streaked)
+    // Most of the crown is bare stone: a streak, tuft or boulder on every tile would rule the cliff into a grid of dots.
+    private static Canvas SeaCliffCut(string name)
     {
         Random rng = Seeded(name);
-        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "3c4650");
-        Patches(c, rng, "3c4650", 0.05f, 1);
-        Speckle(c, rng, "4c5862", 18);
-        Chips(c, rng, "5c6874", "4c5862", "262e38", 4);
-
-        if (streaked)
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "6c7884");
+        // The bare tile repeats over the whole plateau, so anything that stands out on it would line up into a grid.
+        if (name == "cliff")
         {
-            c.Wrap(8, 5, "d8dcdc");
-            c.Wrap(9, 6, "d8dcdc");
+            Speckle(c, rng, "6f7b87", 6);
+            Speckle(c, rng, "697581", 5);
+        }
+        else
+        {
+            Patches(c, rng, "6c7884", 0.07f, 2);
+            Speckle(c, rng, "737f8b", 14);
+            Speckle(c, rng, "65717d", 12);
+            Chips(c, rng, "7e8a95", "75818d", "5c6874", 2);
+        }
+
+        switch (name)
+        {
+            case "cliff1":
+                c.Line(3, 4, 6, 6, "4e5a66").Line(6, 6, 7, 10, "4e5a66").Line(4, 4, 7, 6, "8c98a2");
+                break;
+            case "cliff2":
+                c.Px(8, 5, "d8dcdc").Px(9, 6, "d8dcdc");
+                break;
+            case "cliff3":
+                c.Rect(4, 9, 6, 2, "4f7a54").Rect(5, 8, 4, 1, "6c9c5c").Px(4, 8, "7cae60").Px(8, 9, "7cae60").Px(10, 11, "44664c").Rect(5, 11, 4, 1, "505c68").Px(12, 4, "5c8c58").Px(11, 4, "4f7a54");
+                break;
+            case "cliff4":
+                c.Rect(6, 6, 4, 1, "a4b0ba").Rect(5, 7, 6, 3, "87939e").Rect(5, 7, 2, 1, "a4b0ba").Rect(9, 8, 2, 2, "6a7682").Rect(6, 10, 5, 1, "454f5b").Px(11, 9, "505c68").Px(3, 12, "87939e").Px(3, 13, "454f5b");
+                break;
         }
 
         return c;
@@ -26144,10 +26242,10 @@ static partial class Art
     private static Canvas Bluff()
     {
         Random rng = Seeded("bluff");
-        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "5e443e");
-        Patches(c, rng, "5e443e", 0.07f, 2);
-        Speckle(c, rng, "6c4e44", 18);
-        Chips(c, rng, "7c5a4c", "6c4e44", "382620", 4);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "86665a");
+        Patches(c, rng, "86665a", 0.08f, 2);
+        Speckle(c, rng, "947264", 18);
+        Chips(c, rng, "ac8874", "987868", "5e4238", 4);
         c.Wrap(8, 5, "d8a448");
         c.Wrap(9, 6, "e8c460");
         c.Wrap(4, 12, "d8a448");
@@ -28379,19 +28477,122 @@ static partial class Art
         Quarters("tilled", Tilled("tilled", false), piece => Banked(piece, [rim, rim.WithAlpha(120)], Furrows, shadow: rim.WithAlpha(60)));
         Quarters("tilled_wet", Tilled("tilled_wet", true), piece => Banked(piece, [rim.WithAlpha(230), rim.WithAlpha(100)], Furrows));
 
-        foreach ((string name, Canvas top, Rgba light) in new[] { ("crag", Cliff(), (Rgba)"a07c88"), ("cliff", SeaCliff(), (Rgba)"aebcc8"), ("cliff1", SeaCliffCut("cliff1", false), (Rgba)"aebcc8"), ("cliff2", SeaCliffCut("cliff2", true), (Rgba)"aebcc8"), ("bluff", Bluff(), (Rgba)"bc9680") })
+        RockRim volcanic = new("c49aa0", "4a323a", "24161c");
+        RockRim sea = new("c4d0da", "4e5a68", "2e3844");
+        RockRim earthen = new("d4ac90", "66483c", "3a2822");
+
+        foreach ((string name, Canvas top, RockRim brink) in new[] { ("crag", Cliff(), volcanic), ("cliff", SeaCliff(), sea), ("cliff1", SeaCliffCut("cliff1"), sea), ("cliff2", SeaCliffCut("cliff2"), sea), ("cliff3", SeaCliffCut("cliff3"), sea), ("cliff4", SeaCliffCut("cliff4"), sea), ("bluff", Bluff(), earthen) })
         {
-            Quarters(name, top, piece => Banked(piece, ["1c1018", light, light.WithAlpha(120)]));
+            RockQuarters(name, top, brink, false);
 
             // The other cuts of a crown have no face of their own.
             if (!char.IsDigit(name[^1]))
             {
                 for (int cut = 0; cut < Joints * Joints; cut++)
                 {
-                    Quarters(Cut(name + "_face", cut), Made(Cut(name + "_face", cut)), piece => Banked(piece, ["1c1018"]));
+                    RockQuarters(Cut(name + "_face", cut), Made(Cut(name + "_face", cut)), brink, true);
                 }
             }
         }
+    }
+
+    // The lit brink of a mountain, and the walls of its west side, which the light reaches, and of its east side, which it does not.
+    private sealed record RockRim(Rgba Lip, Rgba West, Rgba East);
+
+    // Like Quarters, but the rim differs by the side it is on, so that a mountain stands up from the ground on every side: a lit brink
+    // at the back, a narrow wall down either flank and, on a face, the light and shade of its two ends.
+    private static void RockQuarters(string name, Canvas tile, RockRim rim, bool face)
+    {
+        foreach (string piece in Pieces)
+        {
+            for (int quarter = 0; quarter < 4; quarter++)
+            {
+                int left = quarter is 1 or 2 ? 8 : 0;
+                int top = quarter >= 2 ? 8 : 0;
+                Canvas c = New(8, 8);
+
+                // The pixel of the finished quarter that a pixel of the top left shape is turned to.
+                (int X, int Y) Turned(int x, int y)
+                    => quarter switch { 1 => (7 - y, x), 2 => (7 - x, 7 - y), 3 => (y, 7 - x), _ => (x, y) };
+
+                for (int y = 0; y < 8; y++)
+                {
+                    for (int x = 0; x < 8; x++)
+                    {
+                        if (Outside(Shore, piece, x, y))
+                        {
+                            continue;
+                        }
+
+                        (int px, int py) = Turned(x, y);
+                        c.Px(px, py, tile.Get(left + px, top + py));
+                        (int depth, int side) = Rimmed(piece, x, y);
+
+                        // 0 is north, 1 east, 2 south and 3 west.
+                        side = (side + quarter) % 4;
+
+                        if (depth == 0)
+                        {
+                            c.Px(px, py, "1c1018");
+                        }
+                        else if (face && top + py >= 4)
+                        {
+                            if (side == 3 && depth == 1)
+                            {
+                                c.Px(px, py, rim.Lip.WithAlpha(120));
+                            }
+                            else if (side == 1 && depth < 3)
+                            {
+                                c.Px(px, py, Rgba.Hex("0c0810", depth == 1 ? (byte)140 : (byte)80));
+                            }
+                        }
+                        else if (side == 0 && depth < 3)
+                        {
+                            c.Px(px, py, depth == 1 ? rim.Lip : rim.Lip.WithAlpha(110));
+                        }
+                        else if (side is 1 or 3 && depth < 4)
+                        {
+                            Rgba wall = side == 1 ? rim.East : rim.West;
+                            int along = (top + py) % 8;
+                            c.Px(px, py, depth == 3 ? rim.Lip.WithAlpha(side == 1 ? (byte)120 : (byte)210) : along == 5 ? wall.Mix("0c0810", 0.4f) : along == 6 ? wall.Mix(rim.Lip, 0.3f) : wall);
+                        }
+                    }
+                }
+
+                Add($"{name}_{piece}{quarter}", c);
+            }
+        }
+    }
+
+    // How deep a pixel of the top left quarter lies inside the rim, and which side that rim is on: 0 north, 3 west, and at an inner
+    // corner whichever of the two rims beside it turns here.
+    private static (int Depth, int Side) Rimmed(string piece, int x, int y)
+    {
+        if (piece == "inner")
+        {
+            (int across, int down) = (x - 1, y - 1);
+            return across <= down ? (down < 0 ? 0 : down, 0) : (Math.Max(across, 0), 3);
+        }
+
+        (float Far, int Side) nearest = (float.MaxValue, 0);
+
+        for (int j = -8; j < 16; j++)
+        {
+            for (int i = -8; i < 16; i++)
+            {
+                if (Outside(Shore, piece, i, j))
+                {
+                    float far = ((x - i) * (x - i)) + ((y - j) * (y - j));
+
+                    if (far < nearest.Far)
+                    {
+                        nearest = (far, Math.Abs(x - i) > Math.Abs(y - j) ? 3 : 0);
+                    }
+                }
+            }
+        }
+
+        return ((int)MathF.Round(MathF.Sqrt(nearest.Far)) - 1, nearest.Side);
     }
 
     // Cuts the four quarters of a tile into every shape. The shape is made for the top left quarter and turned for the others, while the
@@ -50189,24 +50390,21 @@ static partial class Art
             c.Line(8, 10, 7, 13, leg).Line(10, 10, 11, 13, leg);
         }, winged, "c8a838", "dcecf8", "f8e088");
 
-        Ramp tigerBody = new("5c1c20", "d84c3c", "f8a888");
+        Dictionary<char, Rgba> tigerPaint = With(('k', "2c2430"), ('d', "243c34"), ('w', "f4e8a0"), ('r', "d84c3c"), ('R', "a82c30"));
         Kind("scarlet_tiger", 0, (c, f) =>
         {
-            c.Ball(7.5f, 9, 3.6f, 1.2f, tigerBody);
-            c.Ball(11.5f, 9, 1.2f, 1.2f, new Ramp("2c1c1c", "5c3c3c", "8c6c6c"));
-            c.Px(5, 8, "2c2430").Px(8, 9, "2c2430").Px(6, 10, "f4e8a0");
-
             if (f == 0)
             {
-                c.Ellipse(7, 5.5f, 2.4f, 3, "e8f0f8").Px(7, 5, "2c2430");
+                Mirrored(c, 4, tigerPaint, "dd.....k", "ddwwd..k", ".dwddwdk", "..dddwdk", "...rrrdk", "..rkrRrk", "..rrRr.k", "...rr...");
             }
             else
             {
-                c.Ellipse(7, 6, 3.4f, 2, "e8f0f8").Px(7, 6, "2c2430");
+                Mirrored(c, 3, tigerPaint, "....dd.k", "....dwdk", "....ddwk", ".....wdk", ".....ddk", ".....rrk", ".....krk", "......rk");
             }
         }, (c, f) =>
         {
-            c.Line(8, 10, 7, 13, leg).Line(10, 10, 11, 13, leg);
+            Pair(c, 6, 3 - f, feeler);
+            Pair(c, 5, 2 - f, feeler);
         }, winged, "d84c3c", "e8f0f8", "f8a888");
 
         Ramp boatman = new("3c3c28", "8c8c58", "c8c890");
@@ -50263,44 +50461,38 @@ static partial class Art
             c.Line(8, 10, 7, 13, leg).Line(10, 10, 11, 13, leg);
         }, winged, "a8c0d8", "f0f8fc", "e8f4fc");
 
-        Ramp hawkBody = new("5c3c3c", "b07c78", "e8b8a8");
+        Dictionary<char, Rgba> hawkmothPaint = With(('k', "3c2828"), ('b', "7c5450"), ('t', "c8a488"), ('l', "f0d8c0"), ('p', "d8788c"));
         Kind("dusk_hawkmoth", 0, (c, f) =>
         {
-            c.Ball(7.5f, 9, 3.8f, 1.2f, hawkBody);
-            c.Ball(11.5f, 9, 1.3f, 1.3f, new Ramp("3c2828", "7c5450", "b08880"));
-
             if (f == 0)
             {
-                c.Ellipse(8, 5.5f, 2.6f, 2.2f, "c8a488").Px(8, 5, "f0d8c0");
+                Mirrored(c, 4, hawkmothPaint, "bb.....k", "bttb...k", ".blltbbk", "..bttltk", "...bbbtk", "....pptk", "...ppp.k", ".......k");
             }
             else
             {
-                c.Ellipse(8, 7, 3.4f, 1.4f, "c8a488").Px(8, 7, "f0d8c0");
+                Mirrored(c, 3, hawkmothPaint, "....bb.k", "....bttk", "....bltk", ".....tbk", ".....ttk", ".....ptk", ".....ppk", ".......k");
             }
         }, (c, f) =>
         {
-            Pair(c, 6, 4 - f, feeler);
-            c.Line(8, 10, 7, 13, leg).Line(10, 10, 11, 13, leg);
+            Pair(c, 6, 3 - f, feeler);
+            Pair(c, 5, 2 - f, feeler);
         }, winged, "b07c78", "c8a488", "f0d8c0");
 
-        Ramp moonBody = new("6c8c5c", "c8e8b0", "f4fce8");
+        Dictionary<char, Rgba> mothPaint = With(('k', "5c7c4c"), ('g', "a8c890"), ('G', "d8f0d0"), ('w', "f8fff0"), ('e', "58a060"), ('y', "e8d870"));
         Kind("moon_moth", 0, (c, f) =>
         {
-            c.Ball(7.5f, 9, 3.4f, 1.2f, moonBody);
-            c.Ball(11.5f, 9, 1.2f, 1.2f, new Ramp("5c7c4c", "a8c890", "e0f0d0"));
-
             if (f == 0)
             {
-                c.Ellipse(8, 5.5f, 2.8f, 2.4f, "d8f0d0").Px(7, 5, "58a060");
+                Mirrored(c, 4, mothPaint, ".ggg...k", "gGGGGg.k", "gGweGGgk", ".gGGGGGk", "..ggGGgk", "..gGyGgk", "..gGGg.k", "...gg...");
             }
             else
             {
-                c.Ellipse(8, 7, 3.6f, 1.5f, "d8f0d0").Px(7, 7, "58a060");
+                Mirrored(c, 3, mothPaint, "....gg.k", "....gGgk", "....GeGk", "....gGGk", ".....gGk", "....gyGk", "....ggGk", "......gk");
             }
         }, (c, f) =>
         {
-            Pair(c, 6, 4 - f, feeler);
-            c.Line(8, 10, 7, 13, leg).Line(10, 10, 11, 13, leg);
+            Pair(c, 6, 3 - f, feeler);
+            Pair(c, 5, 2 - f, feeler);
         }, winged, "c8e8b0", "d8f0d0", "f4fce8");
     }
 }

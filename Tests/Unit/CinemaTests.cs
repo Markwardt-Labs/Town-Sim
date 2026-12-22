@@ -139,6 +139,43 @@ internal sealed class CinemaTests(Node testScene) : TestClass(testScene)
         game.State.Scene!.Cast.ShouldBeEmpty();
     }
 
+    /// <summary>Those who gather never stand on one another, even when the ground in front of the villager is taken.</summary>
+    [Test]
+    public void NobodyStandsOnAnybodyElse()
+    {
+        VillagerState rowan = game.State.Villagers["rowan"];
+
+        for (int x = -2; x <= 2; x++)
+        {
+            for (int y = 1; y <= 3; y++)
+            {
+                game.Farm.Objects[game.Farm.Index(new Cell((int)rowan.X + x, (int)rowan.Y + y))] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 1 };
+            }
+        }
+
+        Begin("rowan_intro");
+        game.Await(ada);
+
+        (float X, float Y)[] stood = [(ada.X, ada.Y), (bo.X, bo.Y), (rowan.X, rowan.Y)];
+        stood.SelectMany((one, index) => stood.Skip(index + 1).Where(other => MathF.Abs(one.X - other.X) < 0.9f && MathF.Abs(one.Y - other.Y) < 1.7f)).ShouldBeEmpty();
+    }
+
+    /// <summary>A line naming a neighbor who has not moved in is passed over, and told once they have.</summary>
+    [Test]
+    public void NobodyIsSpokenOfBeforeTheyArrive()
+    {
+        game.Services.Catalog.Play("marigold_pasture")!.Beats.ShouldContain(beat => beat.Text.Contains("Rowan", StringComparison.Ordinal));
+        game.State.Scene = null;
+        game.State.Villagers["rowan"].Arrived = false;
+        game.Meet(ada, "marigold");
+
+        Tell().Beats.ShouldNotContain(beat => beat.Text.Contains("Rowan", StringComparison.Ordinal));
+
+        game.State.Scene = null;
+        game.State.Villagers["rowan"].Arrived = true;
+        Tell().Beats.ShouldContain(beat => beat.Text.Contains("Rowan", StringComparison.Ordinal));
+    }
+
     /// <summary>Leaving ends your part, and a scene nobody remains in is called off with nothing granted.</summary>
     [Test]
     public void ASceneEveryoneLeavesGrantsNothing()
@@ -168,6 +205,13 @@ internal sealed class CinemaTests(Node testScene) : TestClass(testScene)
         game.Send(ada, CommandKind.Tell, text: "rowan_bridge");
         game.Services.Cinema.Busy(game.Context, "rowan").ShouldBeTrue();
         game.Services.Cinema.Busy(game.Context, "marigold").ShouldBeFalse();
+    }
+
+    private SceneRun Tell()
+    {
+        SceneRun run = new() { Play = "marigold_pasture", Kind = SceneKind.Task, Villager = "marigold", Task = "marigold_pasture" };
+        game.Services.Cinema.Begin(game.Context, ada, run).ShouldBeTrue();
+        return run;
     }
 
     private SceneRun Begin(string play, bool personal = false)

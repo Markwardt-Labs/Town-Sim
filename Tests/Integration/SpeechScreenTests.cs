@@ -99,7 +99,7 @@ internal sealed class SpeechScreenTests(Node testScene) : TestClass(testScene)
         SpeechBalloon second = screen.All<SpeechBalloon>().Single(known => known.Words == "Well met.");
         second.Speaker.ShouldBe("Rowan");
         second.More.ShouldBeTrue();
-        screen.All<DialoguePanel>().Single().Buttons("1. Continue").Count.ShouldBe(1);
+        screen.All<DialoguePanel>().Single().Visible.ShouldBeFalse("a line with nothing to answer has no panel, and no button");
 
         for (int step = 0; step < 20; step++)
         {

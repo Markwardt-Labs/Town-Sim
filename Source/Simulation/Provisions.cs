@@ -328,7 +328,7 @@ internal sealed class Provisions : IProvisions
 
     private bool ForSale(ISimContext context, string item)
         => context.Catalog.Villagers.Any(villager => context.State.Villagers[villager.Id].Arrived && villager.Stock.Any(ware => ware.Item == item && ware.Tier <= context.State.World.Tier))
-            || (context.State.World.Cleared.Contains("dunegate") && context.Catalog.Caravan.Any(ware => ware.Item == item))
+            || (context.State.Villagers["samira"].Arrived && context.Catalog.Caravan.Any(ware => ware.Item == item))
             || (context.State.World.Cleared.Contains("sloop") && context.Catalog.SeaWares.Any(ware => ware.Item == item))
             || context.State.World.Wares.Any(ware => ware.Item == item);
 }

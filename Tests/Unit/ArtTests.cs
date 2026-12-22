@@ -135,7 +135,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
     [Test]
     public void EveryPatchHasItsQuartersAndTheyJoinUp()
     {
-        string[] patches = ["ice0", "ice1", "tilled", "tilled_wet", "crag", "cliff", "cliff1", "cliff2", "bluff",
+        string[] patches = ["ice0", "ice1", "tilled", "tilled_wet", "crag", "cliff", "cliff1", "cliff2", "cliff3", "cliff4", "bluff",
             .. ((string[])["crag_face", "cliff_face", "bluff_face"]).SelectMany(face => Enumerable.Range(0, 9).Select(cut => cut == 0 ? face : face + cut))];
         Have(patches.SelectMany(patch => ((string[])["first", "second", "outer", "inner"]).SelectMany(piece => Enumerable.Range(0, 4).Select(quarter => $"{patch}_{piece}{quarter}"))));
 

@@ -159,7 +159,7 @@ internal sealed partial class GameMenu
 
         if (here.Errand is { } errand && world.Total("errand_" + here.Id) == 0)
         {
-            HBoxContainer row = Entry(page, "item_" + errand.Item, $"{(here.Keeper ?? "").Split(' ')[0]} asks for {errand.Count} {services.Catalog.Items[errand.Item].Name.ToLowerInvariant()}.");
+            HBoxContainer row = Entry(page, "item_" + errand.Item, $"{(here.Keeper ?? "").Split(' ')[0]} asks for {errand.Count} {services.Catalog.Items[errand.Item].Name.ToLowerInvariant().Counted(errand.Count)}.");
             Button hand = services.Ui.Button("Give", () => send(new PlayerCommand { Kind = CommandKind.Deliver }));
             hand.Disabled = self.Inventory.CountOf(errand.Item) < errand.Count;
             hand.SizeFlagsVertical = SizeFlags.ShrinkCenter;

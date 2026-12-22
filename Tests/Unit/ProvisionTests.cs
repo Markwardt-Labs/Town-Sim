@@ -83,6 +83,9 @@ internal sealed class ProvisionTests(Node testScene) : TestClass(testScene)
         soil.Fertilized.ShouldBeTrue();
         player.Inventory.CountOf("fertilizer").ShouldBe(2);
 
+        // Crows are a matter of luck, which this is not about.
+        game.Farm.Objects[game.Farm.Index(new Cell(spot.X, spot.Y - 2))] = new MapObject { Kind = ObjectKind.Placed, Item = "scarecrow", Health = 1 };
+
         for (int night = 0; night < 15; night++)
         {
             soil.Watered = true;

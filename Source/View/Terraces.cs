@@ -33,7 +33,13 @@ internal sealed class Terraces : ITerraces
         for (int level = 2; level <= highest; level++)
         {
             int[] inland = Inland(width, height, heights, level - 1);
-            bool[] within = [.. inland.Select((far, index) => far > Margin(index % width, index / width, seed + level))];
+            bool[] within = new bool[inland.Length];
+
+            for (int index = 0; index < within.Length; index++)
+            {
+                // A margin is two or three tiles, so only a tile exactly three in needs it worked out.
+                within[index] = inland[index] > 3 || (inland[index] == 3 && Margin(index % width, index / width, seed + level) < 3);
+            }
 
             if (Keep(width, height, Broad(width, height, within), heights, level) == 0)
             {
@@ -76,22 +82,38 @@ internal sealed class Terraces : ITerraces
     {
         bool[] broad = new bool[within.Length];
 
-        for (int index = 0; index < within.Length; index++)
+        for (int y = 1; y < height - 1; y++)
         {
-            (int x, int y) = (index % width, index / width);
-
-            if (x < 1 || y < 1 || x >= width - 1 || y >= height - 1 || !Enumerable.Range(0, 9).All(bit => within[((y + (bit / 3) - 1) * width) + x + (bit % 3) - 1]))
+            for (int x = 1; x < width - 1; x++)
             {
-                continue;
-            }
+                int index = (y * width) + x;
 
-            for (int bit = 0; bit < 9; bit++)
-            {
-                broad[((y + (bit / 3) - 1) * width) + x + (bit % 3) - 1] = true;
+                if (!within[index] || !Square(within, width, index))
+                {
+                    continue;
+                }
+
+                for (int row = index - width; row <= index + width; row += width)
+                {
+                    broad[row - 1] = broad[row] = broad[row + 1] = true;
+                }
             }
         }
 
         return broad;
+    }
+
+    private bool Square(bool[] within, int width, int middle)
+    {
+        for (int row = middle - width; row <= middle + width; row += width)
+        {
+            if (!within[row - 1] || !within[row] || !within[row + 1])
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     // Raises each body of tiles that is large enough, and tells how many were.

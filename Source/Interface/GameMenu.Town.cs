@@ -22,15 +22,5 @@ internal sealed partial class GameMenu
                 Note(page, $"- {name}: {unlock.Name}", 7, catalog.Unlocked(world, unlock.Id) ? services.Ui.Good : null, 280);
             }
         }
-
-        if (world.Annals.Count > 0)
-        {
-            Note(page, "Chronicle", 8, services.Ui.Heading);
-
-            foreach (AnnalEntry entry in world.Annals.AsEnumerable().Reverse().Take(60))
-            {
-                Note(page, $"Day {entry.Day}: {entry.Text}", 6, null, 280);
-            }
-        }
     }
 }

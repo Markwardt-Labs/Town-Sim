@@ -1152,6 +1152,26 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The terraces kept for a map that was walked out of are used again only while its ground is as it was.</summary>
+    [Test]
+    public void KeptTerracesAreForgottenOnceTheGroundChanges()
+    {
+        MapState mountain = Drawn(".....", ".RRR.", ".RRR.", ".....");
+        MapState meadow = Drawn(".....");
+        meadow.Id = "meadow";
+
+        layer.Show(mountain, Season.Spring, (0, 0));
+        layer.Height(new Cell(2, 1)).ShouldBe(1);
+        layer.Show(meadow, Season.Spring, (0, 0));
+        layer.Show(mountain, Season.Spring, (0, 0));
+        layer.Height(new Cell(2, 1)).ShouldBe(1);
+
+        layer.Show(meadow, Season.Spring, (0, 0));
+        mountain.SetGround(new Cell(2, 1), Ground.Grass);
+        layer.Show(mountain, Season.Spring, (0, 0));
+        layer.Height(new Cell(2, 1)).ShouldBe(0);
+    }
+
     private MapState Drawn(params string[] rows)
     {
         MapState map = new() { Id = "overworld", Width = rows[0].Length, Height = rows.Length, Tiles = new byte[rows[0].Length * rows.Length] };

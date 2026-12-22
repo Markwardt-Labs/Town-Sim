@@ -4,7 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed class ChatterTests(Node testScene) : TestClass(testScene)
 {
     private readonly Catalog catalog = new();
-    private readonly Cinema cinema = new(new Mock<IMovement>().Object, new Skills());
+    private readonly Cinema cinema = new(new Mock<IMovement>().Object, new Pathfinder(), new Skills());
 
     /// <summary>Every villager has at least three chats, each with both an opening and a closing.</summary>
     [Test]

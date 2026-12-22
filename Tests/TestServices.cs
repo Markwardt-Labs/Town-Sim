@@ -16,7 +16,7 @@ internal sealed class TestServices
         Quarry = new Quarry(Skills, Library);
         Bombs = new Bombs(Quarry, Combat, Pastimes);
         Merchant = new Merchant(Pastimes);
-        Cinema = new Cinema(Movement, Skills);
+        Cinema = new Cinema(Movement, Pathfinder, Skills);
         Settlement = new Settlement(Generator, Cinema);
         Economy = new Economy(Skills);
         Ranch = new Ranch(Movement, Skills, Library, Generator);

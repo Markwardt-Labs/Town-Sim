@@ -55,7 +55,7 @@ Ill villagers (`Ailments`) keep to bed until someone gives them the one remedy t
 
 ## The town's life
 
-`TownLife` (host-only, run each morning after the episodes) keeps the town's standing, chronicle and happenings in `WorldFacts.Totals`, so nothing new is saved apart from `Annals`, the town's chronicle of up to 300 lines.
+`TownLife` (host-only, run each morning after the episodes) keeps the town's standing, chronicle and happenings in `WorldFacts.Totals`, so nothing new is saved apart from `Annals`, a dated record of up to 300 lines that no page shows.
 
 Standing is derived, not stored per deed: each axis sums weighted counters the game already keeps plus `rep_<axis>`, which buildings (`CivicInfo.Gains`), happenings and scenes add through the `rep` outcome. The level is the number of thresholds reached, so nothing is lost if a source falls. The same morning pass writes the chronicle (a building raised, a neighbor arrived, a boss felled, a festival kept, a level reached), sets the facts that open ferry stops, and sets out the festival dressing and monuments once as `Scenery` objects marked `civic`.
 

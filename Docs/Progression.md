@@ -363,7 +363,7 @@ The town's own buildings are raised like any project, from Rowan's shop, once th
 | Harbour Office | Market Square | Finn | Renown level 1 | 7:00 to 18:00 | Counts the crossings and the fares |
 | Watchtower | Town Hall | Sable | Safety level 2 | 6:00 to 23:00 | Tells tomorrow's weather |
 
-The Market Hall and the Bakery are shops whose shelves grow a tier with each level of the standing they are for. The Town Hall opens the town page: each standing with its level, the points to the next, what has been unlocked and what the next level brings, and the chronicle of what has been built, who has come, what has been weathered and which levels were reached. The Town Library lends one volume a day (two from Hall of Letters) from six shelves of the valley's almanacs.
+The Market Hall and the Bakery are shops whose shelves grow a tier with each level of the standing they are for. The Town Hall opens the town page: each standing with its level, the points to the next, and what has been unlocked and what the next level brings. The Town Library lends one volume a day (two from Hall of Letters) from six shelves of the valley's almanacs.
 
 ### Standing
 
@@ -442,7 +442,7 @@ Each moves in from a tent put up at the board, after the neighbor named, once th
 
 One town happening at a time runs for a few days in its season, starting on a day chosen from its window by the year, with a gap of two days after each. None comes before its herald lives in the settlement. Each is staged over its days: a herald's notice on the first morning, an afternoon meeting on the plaza at which the town decides what to do, then the outcome by what was decided (and for some by who helped), then the days after. Which of several openings is told, and what the outcome is, changes from year to year. Outcomes change tiles and objects on the green and the lanes, the traveling merchant's wares, a few coins and the town's standing, and are remembered as facts that neighbors speak of afterwards. What an event sets is forgotten when it comes round again. The shared project Sandbag the Bank is offered once the flood is met by a wall.
 
-| Event | Season and days | Opens when | Herald | Told in the chronicle as |
+| Event | Season and days | Opens when | Herald | Remembered as |
 | --- | --- | --- | --- | --- |
 | Spring Flood | Spring 7 to 14 | River wardens | Finn | The spring flood came down and was met. |
 | Founders' Day | Spring 1 to 3 | Second year onward | Rowan | Founders' Day was kept, and the first bench was sat on again. |

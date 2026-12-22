@@ -93,7 +93,7 @@ internal sealed partial class Catalog
             ("brindle",
             [
                 Later("brindle", "4", "The leaf with a name", 8, "dusk", "tier:2",
-                    ["I found the plant. The little white one that smells like wet iron. I had written it down on a page I lost, and found the page in my boot.", "It is bog-bright. Its name is Sorrow's Mercy. A terrible name for a lovely little thing.", "It is poisonous in a bucket and healing in a pinch. I do not know which this is. I will have to taste it."],
+                    ["I found the plant. The little white one that smells like wet iron. I had written it down on a page I lost, and found the page in my boot.", "It is bog-bright. Its name is Sorrow's Comfort. A terrible name for a lovely little thing.", "It is poisonous in a bucket and healing in a pinch. I do not know which this is. I will have to taste it."],
                     Ask(
                         Pick("+heart", "fact:brindle_wait;points:60", "Wait, and test it on a mouse first? Yes. I am bitter, not mad. A mouse, a pinch, a day."),
                         Pick("laugh", "fact:brindle_taste;skill:foraging:50", "Taste it myself, with you there? Yes. A botanist who does not taste is only a collector. Stand by with the potion."),

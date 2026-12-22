@@ -47,6 +47,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
     // The middles of the sea stacks off the headland, each a cross of cliff tiles which is drawn as sea with one tall rock in it.
     private readonly List<Cell> stacks = [];
+    private readonly HashSet<Cell> stackSea = [];
+    private readonly Dictionary<string, (int Ground, int[]? Heights, int[]? Sounded)> surveys = [];
+    private string surveyed = "";
 
     // The layer of every tile's ground, read once for as long as the map stands unchanged since each is asked for by all the tiles round it, and only used while drawing.
     private int[] ranked = [];
@@ -161,15 +164,33 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
         if (ground.ToHashCode() is int fresh && (fresh != shored || another))
         {
+            // Terraces and depths take long to work out over a large map, so they are kept for when it is walked into again.
+            if (heights is not null || sounded is not null)
+            {
+                surveys[surveyed] = (shored, heights, sounded);
+            }
+
+            surveyed = shown.Id;
+
             shored = fresh;
             backdrop.Show(shown, fresh);
             shores.Clear();
             soundings.Clear();
             sheets.Clear();
-            sounded = null;
-            heights = null;
+            (heights, sounded) = surveys.TryGetValue(shown.Id, out (int Ground, int[]? Heights, int[]? Sounded) kept) && kept.Ground == fresh ? (kept.Heights, kept.Sounded) : (null, null);
+            stackSea.Clear();
             stacks.Clear();
-            stacks.AddRange(shown.Id == "overworld" ? Enumerable.Range(0, shown.Width * shown.Height).Select(shown.CellAt).Where(cell => shown.AreaAt(cell) == "headland" && Stacked(shown, cell)) : []);
+            stacks.AddRange(shown.Id == "overworld" ? Enumerable.Range(0, shown.Width * shown.Height).Select(shown.CellAt).Where(cell => Stacked(shown, cell) && shown.AreaAt(cell) == "headland") : []);
+
+            foreach (Cell stack in stacks)
+            {
+                stackSea.Add(stack);
+
+                foreach ((int x, int y) in sides)
+                {
+                    stackSea.Add(new Cell(stack.X + x, stack.Y + y));
+                }
+            }
         }
 
         return !same;
@@ -885,6 +906,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 {
                     Shaded(tile, cell, Deep, new Rect2(0, 0, 16, 16));
                 }
+                else if (tile.Length > 0 && Seen(cell).IsRockCliff)
+                {
+                    Shaded(tile, cell, (x, y) => Stony(cell, x, y), new Rect2(0, 0, 16, 16));
+                }
                 else if (tile.Length > 0)
                 {
                     Tile(tile, cell, ground == Ground.Grass && season != Season.Winter && AreaAt(cell) is not ("dunes" or "isle") ? grass : Shine(cell));
@@ -1108,7 +1133,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
     // The ground a tile is drawn as, which is cliff where the sea cave's mouth is cut into it, water under a sea stack and road before the barrow's door.
     private Ground Seen(Cell cell)
-        => mouths.Contains(cell) ? Ground.Cliff : steps.Contains(cell) ? Ground.Path : stacks.Exists(stack => Math.Abs(stack.X - cell.X) + Math.Abs(stack.Y - cell.Y) <= 1) ? Ground.Water : GroundAt(cell);
+        => mouths.Contains(cell) ? Ground.Cliff : steps.Contains(cell) ? Ground.Path : stackSea.Contains(cell) ? Ground.Water : GroundAt(cell);
 
     // A stack is a cross of five cliff tiles with no cliff at its corners; the map's edge may cut one of its arms off.
     private bool Stacked(MapState shown, Cell cell)
@@ -1229,8 +1254,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             // The second cut, in flower or with dead heather standing out of the snow, is strewn thinly and unevenly.
             Ground.Heath => (Snowy(cell) ? "heath_snow" : "heath") + (Scramble(x, y) % 6 == 0 ? 1 : 0),
             Ground.Shingle => "shingle" + (hash % 2),
-            // A sea cliff seen from the ground below it shows its face. Its crown comes in three cuts, the one the birds have streaked strewn thinly so that the streaks show no lattice.
-            Ground.Cliff when !Faces(cell, Ground.Cliff) => Scramble(x, y) % 11 == 0 ? "cliff2" : Scramble(x, y) % 2 == 0 ? "cliff1" : "cliff",
+            // A sea cliff seen from the ground below it shows its face.
+            Ground.Cliff when !Faces(cell, Ground.Cliff) => Crown(x, y),
             Ground.Cliff => Face("cliff_face", cell),
             Ground.Brine => "brine" + (hash < 20 ? 1 : 0),
             // Snow lies thick round the steaming hollow in winter.
@@ -1773,11 +1798,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         int upper = side > 0 ? 1 : 0;
         Vector2 origin = new(cell.X * 16, cell.Y * 16);
 
-        Color light = Shine(cell);
-
         // Part of a picture that covers the tile from one point of it on.
         void Lay(string sprite, Vector2 from, Rect2 part)
-            => Paint(art.Sheet, new Rect2(origin + part.Position, part.Size), new Rect2(art.Region(sprite).Position + part.Position - from, part.Size), light);
+            => Shaded(sprite, cell, (x, y) => Stony(cell, x, y), part, from);
 
         if (!footed)
         {
@@ -1811,7 +1834,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             return;
         }
 
-        if (ground == Ground.Grass && Varies(cell))
+        if (Seen(beside).IsRockCliff)
+        {
+            Shaded(tile, cell, (x, y) => Stony(beside, x, y), part);
+        }
+        else if (ground == Ground.Grass && Varies(cell))
         {
             Shaded(tile, cell, (x, y) => Lit(grass, x, y), part);
         }
@@ -1844,7 +1871,15 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     }
 
     private void Quarter(string name, Cell cell, int quarter)
-        => Paint(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), art.Region(name), Shine(cell));
+    {
+        if (Seen(cell).IsRockCliff)
+        {
+            Shaded(name, cell, (x, y) => Stony(cell, x, y), new Rect2(quarters[quarter], 8, 8), quarters[quarter]);
+            return;
+        }
+
+        Paint(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), art.Region(name), Shine(cell));
+    }
 
     // Rock is a little lighter on each terrace up a mountain, so that the levels tell apart.
     private Color Shine(Cell cell)
@@ -1852,6 +1887,19 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         float light = Seen(cell).IsRockCliff ? 1 + (0.09f * (Height(cell) - 1)) : 1;
         return new Color(light, light, light);
     }
+
+    // Stone is weathered paler and darker, warmer and colder, in broad soft patches that run across the tiles of a mountain.
+    private Color Stony(Cell cell, float x, float y)
+    {
+        // Under a roof the same stone stands in the dark.
+        float light = Shine(cell).R * (1 + (0.22f * (Noise(9, x, y, 4) - 0.5f))) * (map!.IsIndoors ? 0.6f : 1);
+        float warm = 1 + (0.1f * (Noise(10, x, y, 6) - 0.5f));
+        return new Color(light * warm, light, light / warm);
+    }
+
+    // The crown of a sea cliff is mostly bare stone; cracks, bird streaks, moss and boulders are strewn thinly so that they show no lattice.
+    private string Crown(int x, int y)
+        => (Scramble(x, y) % 31) switch { < 4 => "cliff1", 4 => "cliff2", 5 or 6 => "cliff3", 7 => "cliff4", _ => "cliff" };
 
     // The grass of a meadow is lighter and darker in broad soft patches; the tint changes at every corner of a tile, so it blends smoothly across tile edges with no seam.
     private bool Varies(Cell cell)
@@ -1882,20 +1930,21 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     internal Rect2 Sampled(Rect2 source)
         => source.Grow(-0.05f);
 
-    // Part of a grass or earth tile, its tint changing from one corner of the part to the next.
-    private void Shaded(string name, Cell cell, Func<float, float, Color> tint, Rect2 part)
+    // Part of a grass, earth or rock tile, its tint changing from one corner of the part to the next. The picture covers the tile from
+    // one point of it on, its top left unless told otherwise.
+    private void Shaded(string name, Cell cell, Func<float, float, Color> tint, Rect2 part, Vector2 from = default)
     {
         Rect2 region = art.Region(name);
         Vector2 size = art.Sheet.GetSize();
         Vector2 origin = new Vector2(cell.X * 16, cell.Y * 16) + part.Position;
-        Rect2 sampled = Sampled(new Rect2(region.Position + part.Position, part.Size));
-        Vector2 from = sampled.Position / size;
-        Vector2 to = sampled.End / size;
+        Rect2 sampled = Sampled(new Rect2(region.Position + part.Position - from, part.Size));
+        Vector2 start = sampled.Position / size;
+        Vector2 end = sampled.End / size;
         float left = cell.X + (part.Position.X / 16);
         float top = cell.Y + (part.Position.Y / 16);
         float right = cell.X + (part.End.X / 16);
         float bottom = cell.Y + (part.End.Y / 16);
-        Vector2[] uvs = [from, new Vector2(to.X, from.Y), to, new Vector2(from.X, to.Y)];
+        Vector2[] uvs = [start, new Vector2(end.X, start.Y), end, new Vector2(start.X, end.Y)];
         Color[] tints = [tint(left, top), tint(right, top), tint(right, bottom), tint(left, bottom)];
         Vector2[] points = [origin, origin + new Vector2(part.Size.X, 0), origin + part.Size, origin + new Vector2(0, part.Size.Y)];
         RenderingServer.CanvasItemAddPrimitive(pen, points, tints, uvs, art.Sheet.GetRid());
@@ -1933,9 +1982,29 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
     // Which of the faces to the north, north east and north west of a tile shade it. On rock only the faces of a higher terrace do.
     private int Casters(Cell cell)
-        => Shadable(Seen(cell)) ? Joined(cell, Throws) & 0b1000_0011
-            : Seen(cell).IsRockCliff ? Joined(cell, beside => Height(beside) > Height(cell) && Throws(beside)) & 0b1000_0011
-            : 0;
+    {
+        Ground ground = Seen(cell);
+        bool open = Shadable(ground);
+
+        if (!open && !ground.IsRockCliff)
+        {
+            return 0;
+        }
+
+        int casters = 0;
+
+        foreach ((int bit, int x) in (ReadOnlySpan<(int, int)>)[(0, 0), (1, 1), (7, -1)])
+        {
+            Cell above = new(cell.X + x, cell.Y - 1);
+
+            if ((open || Height(above) > Height(cell)) && Throws(above))
+            {
+                casters |= 1 << bit;
+            }
+        }
+
+        return casters;
+    }
 
     // Walls and cliffs, liquid, vents, the void and decks take no shade from the faces round them, save for rock below a terrace.
     private bool Shadable(Ground ground)
@@ -2186,33 +2255,38 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     // Spreads outward from dry ground through the water, a tile at a time, as far as the darkest water.
     private int[] Sounded()
     {
-        int[] depths = new int[map!.Width * map.Height];
-        Queue<Cell> wet = new();
+        (int width, int height) = (map!.Width, map.Height);
+        int[] depths = new int[width * height];
+        int[] wet = new int[depths.Length];
+        int count = 0;
 
         for (int index = 0; index < depths.Length; index++)
         {
-            Cell cell = map.CellAt(index);
-            bool water = Seen(cell) is Ground.Water or Ground.Bridge;
-            depths[index] = water ? 7 : 0;
-
-            if (!water)
+            if (Seen(map.CellAt(index)) is Ground.Water or Ground.Bridge)
             {
-                wet.Enqueue(cell);
+                depths[index] = 7;
+            }
+            else
+            {
+                wet[count++] = index;
             }
         }
 
-        while (wet.TryDequeue(out Cell from))
+        for (int at = 0; at < count; at++)
         {
-            int next = depths[(from.Y * map.Width) + from.X] + 1;
+            (int fromX, int fromY) = (wet[at] % width, wet[at] / width);
+            int next = depths[wet[at]] + 1;
 
-            for (int y = from.Y - 1; y <= from.Y + 1; y++)
+            for (int y = Math.Max(0, fromY - 1); y <= Math.Min(height - 1, fromY + 1); y++)
             {
-                for (int x = from.X - 1; x <= from.X + 1; x++)
+                for (int x = Math.Max(0, fromX - 1); x <= Math.Min(width - 1, fromX + 1); x++)
                 {
-                    if (map.Contains(new Cell(x, y)) && depths[(y * map.Width) + x] > next)
+                    int index = (y * width) + x;
+
+                    if (depths[index] > next)
                     {
-                        depths[(y * map.Width) + x] = next;
-                        wet.Enqueue(new Cell(x, y));
+                        depths[index] = next;
+                        wet[count++] = index;
                     }
                 }
             }
