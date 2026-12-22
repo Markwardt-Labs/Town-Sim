@@ -26,6 +26,8 @@ Water that makes no pool is filled in again by `MapState.DrainPuddles` once the 
 
 A road is planked wherever it meets water, which leaves a stray plank or two where it only clips the corner of a pool. `MapState.PaveStrayDecks` turns into path each deck that has water on no two opposite sides of it, and runs on the stitched map after the areas are cut.
 
+Places are authored in rectangles, so after the overworld is stitched, water eats unevenly into the land, and sand into grass, along every straight edge of six tiles or more (`MapGenerator.Ragged`), leaving a strip behind and moving nothing near a path, bridge, building, named place or way out (the ground a tent can cover round each neighbor's door is left alone), and flooding no tile that would cut land off. The borders between areas in the filler country are cut with costs that come in clumps, so that they wander.
+
 Roads are authored as rectangles, so `MapState.WindRoads` bends them once the areas are stitched: any stretch up to three tiles wide that keeps to the same columns or rows for eight tiles or more drifts aside and back by a tile (two on long ones), differently on each seed. The roads of the ferry stops bend the same way. Both ends stay put, as does any part beside a way out, a building, a named place or water, and it only moves onto open soft ground, so every road still leads where it did and causeways stay straight.
 
 Every area where trees grow wild has a kind of country (`Catalog.Biomes`, keyed by area) naming its one tree, so that nothing natural in an area looks out of place beside the rest: it is the only tree the generator scatters there and walls the area in with, and the only one a sapling that comes up there by itself grows into (`DayCycle`; a sown one grows true to its seed). The settlement and the river are oak woodland, the forest and the ruins pinewood, the highlands fir, Frostpeak snow-laden pine, the marsh willow, and the coast, Gull Isle and the oasis of the Dunes palm (the Dunes walled in by cacti). Seasons change how each tree looks, never which tree it is.
@@ -40,7 +42,7 @@ The floors of the mine, the barrow, the Undervault and the sea cave carry a few 
 
 ## The barrow
 
-Floors one to nine are six rooms, one to a part of the map, dug and joined in a snake from the bottom, so they are connected by construction; the stair goes in the room farthest to walk to. The tenth is a fixed hall. Urns, braziers and sarcophagi are solid, so each is only stood where the open tiles stay one piece and nothing solid is beside it. Its doorway is a building in the dunes, sealed by an obstacle in front.
+Floors one to nine are six rooms, one to a part of the map, dug and joined in a snake from the bottom, so they are connected by construction (any sliver of wall a single tile thick left between them falls in); the stair goes in the room farthest to walk to. The tenth is a fixed hall. Urns, braziers and sarcophagi are solid, so each is only stood where the open tiles stay one piece and nothing solid is beside it. Its doorway is a building in the dunes, sealed by an obstacle in front.
 
 ## The Undervault
 

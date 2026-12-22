@@ -67,7 +67,7 @@ internal sealed class Figure
             props.Behind(s)?.Commit(canvas, null, false, pose.Prop == Prop.Palette);
         }
 
-        // A raised arm goes over the head, except one reaching to the face seen from behind, which the head hides, and a gesture seen in profile, which passes behind the head to leave the face clear. Arms that carry always do, or long hair would swallow them.
+        // A raised arm goes over the head, except one reaching to the face seen from behind, which the head hides, and a sweep over the head seen in profile, which passes behind it to leave the face clear. Arms that carry always do, or long hair would swallow them.
         bool over = pose.Carry || (pose.ArmOver && !(back && pose.HandR.S < 0f) && !(side && pose.ArmBehindHead));
 
         if (side)

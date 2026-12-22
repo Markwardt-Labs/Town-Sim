@@ -12,7 +12,7 @@ How a campaign opens up, from the first tent to the last unlock: what gates each
 
 ## First steps (the mission list, in order)
 
-A step completes once its counter has reached its target, whatever order things happen in. What a step reveals is in the last column.
+A step completes once its counter has reached its target, whatever order things happen in. What a step reveals is in the last column. Deeds done side by side pay a farmer playing alone only once a neighbor lives here.
 
 | # | Mission | Counter | Reveals |
 | --- | --- | --- | --- |

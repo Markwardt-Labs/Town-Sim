@@ -203,7 +203,44 @@ internal sealed class Backdrop : IBackdrop
             }
         }
 
-        sources = found;
+        sources = Waver(found, width);
+    }
+
+    // The nearest land alone parts one kind of country from the next along ruler straight diagonals, so each tile looks a little aside, further the further out it lies, and the borders wander.
+    private int[] Waver(int[] found, int width)
+    {
+        int[] wavered = [.. found];
+
+        for (int index = 0; index < found.Length; index++)
+        {
+            if (found[index] < 0)
+            {
+                continue;
+            }
+
+            int x = index % width;
+            int y = index / width;
+            int reach = Math.Min(10, Math.Max(Math.Abs((found[index] % width) - x), Math.Abs((found[index] / width) - y)));
+            int nx = x + (int)Math.Round(((Wave(x, y, 11) * 2) - 1) * reach);
+            int ny = y + (int)Math.Round(((Wave(y + 91, x + 57, 11) * 2) - 1) * reach);
+
+            if (nx >= 0 && ny >= 0 && nx < width && (ny * width) + nx < found.Length && found[(ny * width) + nx] >= 0)
+            {
+                wavered[index] = found[(ny * width) + nx];
+            }
+        }
+
+        return wavered;
+    }
+
+    private float Wave(int x, int y, int scale)
+    {
+        float tx = (float)(x % scale) / scale;
+        float ty = (float)(y % scale) / scale;
+        float At(int column, int row) => (Chance(new Cell(column, row)) % 1000) / 999f;
+        float top = float.Lerp(At(x / scale, y / scale), At((x / scale) + 1, y / scale), tx);
+        float bottom = float.Lerp(At(x / scale, (y / scale) + 1), At((x / scale) + 1, (y / scale) + 1), tx);
+        return float.Lerp(top, bottom, ty);
     }
 
     private bool Beside(int index, int width, int height)

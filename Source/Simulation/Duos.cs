@@ -5,7 +5,7 @@ internal static class Duos
 {
     extension(ISimContext context)
     {
-        /// <summary>Notes a farmer's deed, and pays a pair when another farmer has just done the same close by, or the farmer alone when they are the only one playing.</summary>
+        /// <summary>Notes a farmer's deed, and pays a pair when another farmer has just done the same close by, or the farmer alone when they are the only one playing and a neighbor lives here.</summary>
         /// <param name="player">Who did it.</param>
         /// <param name="kind">The kind of deed, as a duo's identifier.</param>
         public void Deed(PlayerState player, string kind)
@@ -41,7 +41,8 @@ internal static class Duos
 
             if (state.Players.Values.Count(found => found.Connected) <= 1)
             {
-                if (context.Today(kind, 2))
+                // Alone, there is nobody to have been beside until a neighbor lives here.
+                if (state.Villagers.Values.Any(villager => villager.Arrived) && context.Today(kind, 2))
                 {
                     context.State.World.Count("duos");
                     context.State.World.Count("duo_" + duo.Id);

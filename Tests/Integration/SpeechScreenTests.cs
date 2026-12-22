@@ -58,6 +58,24 @@ internal sealed class SpeechScreenTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
+    /// <summary>A neighbor gone hungry helps with nothing, but a finished task of theirs can still be told of.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AFinishedTaskIsOfferedByAHungryNeighbor()
+    {
+        game.State.Villagers["rowan"].Neglect = VillagerState.UnhappyAfter;
+        TaskInfo task = screens.Catalog.Tasks.First(known => known.Villager == "rowan" && known.After.Count == 0 && known.Home == 0);
+        game.World.Tasks.Remove(task.Id);
+        game.World.Ready.Add(task.Id);
+        player.Conversation = new Conversation { Villager = "rowan", Line = "Hm.", Choices = ["Goodbye"], Ticket = 2 };
+        Tick();
+        await TestScene.Frames();
+
+        screen.All<DialoguePanel>().Single().Press(task.Title);
+
+        session.Sent.ShouldContain(command => command.Kind == CommandKind.Tell && command.Text == task.Id);
+    }
+
     /// <summary>A villager's line is a balloon with their name, and the panel holds the answers alone.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

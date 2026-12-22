@@ -184,6 +184,11 @@ internal sealed class SeatingTests(Node testScene) : TestClass(testScene)
         game.World.Money -= 40;
         tally.Watch(game.World);
         tally.Close().Select(line => line.Text).ShouldBe(["40g spent"]);
+
+        game.World.Money += 500 - 40;
+        game.World.Count("achievement_gold", 500);
+        tally.Watch(game.World);
+        tally.Close().Select(line => line.Text).ShouldBe(["40g spent", "+500g from achievements"]);
     }
 
     private void Place(string item)

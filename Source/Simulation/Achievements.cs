@@ -23,6 +23,7 @@ internal sealed class Achievements : IAchievements
             if (world.Total(goal.Total) >= goal.Goal && world.Achievements.Add(goal.Id))
             {
                 world.Money += goal.Reward;
+                world.Count("achievement_gold", goal.Reward);
                 context.Announce($"Achievement: {goal.Name}! {goal.Description}. ({goal.Reward}g)");
 
                 if (goal.Gift is not null)

@@ -76,7 +76,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     // Whether each monster was last seen heading left, and the kinds drawn in profile, which are turned about to face their way.
     private readonly Dictionary<int, bool> leftward = [];
     private readonly HashSet<string> drawnLeftward = ["moray", "shark", "salamander"];
-    private readonly HashSet<string> drawnRightward = ["boar", "wyrm", "ram", "toad", "mosquito", "scorpion", "serpent", "frost_wolf", "pit_hound", "tuskhog", "brass_sentry", "weathercock", "hoarfang", "caldera_drake", "stag_beetle", "cliff_lynx", "dune_jackal", "lantern_eel", "steam_newt", "icicle_stag"];
+    private readonly HashSet<string> drawnRightward = ["boar", "wyrm", "ram", "toad", "mosquito", "scorpion", "serpent", "frost_wolf", "pit_hound", "tuskhog", "brass_sentry", "weathercock", "hoarfang", "caldera_drake", "stag_beetle", "cliff_lynx", "dune_jackal", "lantern_eel", "steam_newt", "icicle_stag", "bog_croc", "croc_king", "sea_serpent", "raider", "kraken", "sand_skipper", "slag_ram", "basalt_ram", "rime_stalker", "cog_hound", "gloom_hound", "rock_borer", "hardened_sentry", "furnace_sentinel", "vault_warden", "boiler_baron"];
     private readonly HashSet<string> airborne = ["bat", "wisp", "ghost", "shade", "spirit", "urn_spirit", "thunder_roc", "hawk", "mosquito", "cinder_bat", "vapor_wisp", "petrel", "gustling", "jellyfish", "boiler_sprite"];
     private readonly List<(Vector2 At, float When)> defeats = [];
     private readonly List<(Vector2 At, float When, Rect2 Region, Vector2 Offset, bool Flip)> departed = [];
@@ -1013,6 +1013,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             string picture = Drawn(name, map.CellAt(index));
             Sprite2D node = Standing(Capped(picture), feet);
             hinterland[index] = (name, node);
+            node.SelfModulate = Thicket(map.CellAt(index));
 
             if (parts.Length > 1)
             {
@@ -1499,8 +1500,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     // What walls a place in stands off the middle of its tile, so that a thicket or a reef shows no ruled rows.
                     if (found.Item is "rock" or "bush" or "stump" or "reeds")
                     {
-                        footing += new Vector2((Roll(cell, 8) % (wet ? 11 : 7)) - (wet ? 5 : 3), (Roll(cell, 9) % (wet ? 9 : 5)) - (wet ? 6 : 3));
+                        footing += new Vector2((Roll(cell, 8) % (wet ? 15 : 7)) - (wet ? 7 : 3), (Roll(cell, 9) % (wet ? 13 : 5)) - (wet ? 9 : 3));
                     }
+                }
+                else if ((map.Id.IsMine || map.Id == "seacave") && found.Kind is ObjectKind.Rock or ObjectKind.Ore)
+                {
+                    // Stone underground lies as it fell, not in the rows of the tiles.
+                    footing += new Vector2((Roll(cell, 8) % 7) - 3, (Roll(cell, 9) % 7) - 4);
                 }
 
                 // A picture on a wall is its frame alone, hung up where it can be seen.
@@ -1560,6 +1566,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 {
                     Crown(node, parts[0], picture);
                     node.FlipH = parts.Length > 2;
+                }
+
+                if (index >= 0 && !map.IsIndoors && map.Objects[index] is { Kind: ObjectKind.Scenery } wall && (wall.IsTree || wall.Item is "bush" or "stump"))
+                {
+                    node.SelfModulate = Thicket(map.CellAt(index));
                 }
 
                 if (index < 0)
@@ -2081,6 +2092,23 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         }
 
         return Roll(cell, 6) % (Math.Min(count, most) + 1) is int look and > 0 ? $"{sprite}_v{look}" : sprite;
+    }
+
+    // The woods that wall the land in lie in broad patches of light and shade, or a deep stand of them is one mosaic over and over.
+    private Color Thicket(Cell cell)
+    {
+        float Patch(int salt, float wave)
+        {
+            float x = cell.X / wave;
+            float y = cell.Y / wave;
+            (int column, int row) = ((int)MathF.Floor(x), (int)MathF.Floor(y));
+            float At(int across, int down) => (Roll(new Cell(across, down), salt) % 1000) / 999f;
+            return float.Lerp(float.Lerp(At(column, row), At(column + 1, row), x - column), float.Lerp(At(column, row + 1), At(column + 1, row + 1), x - column), y - row);
+        }
+
+        float light = 0.74f + (0.34f * Patch(31, 6));
+        float warm = 1 + (0.22f * (Patch(37, 9) - 0.5f));
+        return new Color(light * warm, light, light / warm);
     }
 
     // A number fixed by the tile and the purpose it is drawn for, unrelated to its neighbours', so that what it varies shows no lattice.

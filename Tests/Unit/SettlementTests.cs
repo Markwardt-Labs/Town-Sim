@@ -76,6 +76,25 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.World.Recruits.ShouldContain("sable");
     }
 
+    /// <summary>A tent filled before the last condition is met has its villager asked the day it is, so that they arrive the next morning.</summary>
+    [Test]
+    public void AWaitingTentIsFilledTheNightAfterTheLastCondition()
+    {
+        TestGame game = new();
+        ISettlement settlement = game.Services.Settlement;
+        game.Arrive("rowan", "bram");
+        game.Farm.Buildings.Add(new BuildingState { Id = "house_sable", Sprite = "house_sable", X = 1, Y = 1, Width = 2, Height = 2 });
+        settlement.Advance(game.Context);
+        game.World.Recruits.ShouldNotContain("sable");
+
+        game.World.Cleared.Add("log");
+        settlement.Advance(game.Context);
+        game.World.Recruits.ShouldContain("sable");
+        settlement.CheckArrivals(game.Context);
+
+        game.State.Villagers["sable"].Arrived.ShouldBeTrue();
+    }
+
     /// <summary>A villager is listed as soon as the one before them lives here, with their task on the sign as something still to do, and they do not move in until it is.</summary>
     [Test]
     public void AListedVillagerWaitsForTheirTask()

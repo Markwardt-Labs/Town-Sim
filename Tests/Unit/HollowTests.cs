@@ -81,11 +81,13 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(0);
         highlands.ObjectAt(TestAt.Edge("highlands", 42, 20)).ShouldBeNull();
 
+        MapState overworld = game.State.MapOf("hollow")!;
+        Reach(overworld, TestAt.Edge("highlands", 41, 20)).ShouldContain(overworld.PlaceOf("hollow", "spawn"));
+
         game.State.Enemies.Clear();
         game.Walk(player, 1, 0);
-        game.Run(1.5f);
-        game.State.AreaOf(player).ShouldBe("hollow");
-        game.Walk(player, 0, 0);
+        game.Run(2);
+        player.X.ShouldBeGreaterThan(TestAt.Edge("highlands", 42, 20).X + 3);
         game.State.Enemies.Clear();
         game.Walk(player, -1, 0);
         game.Run(4);

@@ -945,6 +945,12 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
                 Trim(cell, ground);
                 Decorate(cell, ground, grass);
+
+                if (ground.IsRockCliff)
+                {
+                    Crest(cell);
+                }
+
                 MapObject? flat = map.ObjectAt(cell) is { } found && Flat(found) ? found : null;
 
                 // Loose paving is part of the ground, so what hangs over the ground hangs over it too.
@@ -2533,6 +2539,31 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
     private void Tile(string name, Cell cell, Color tint)
         => Paint(art.Sheet, new Rect2(cell.X * 16, cell.Y * 16, 16, 16), art.Region(name), tint);
+
+    // A mountain's top carries drifts of scrub and fallen stone, or it lies as one flat slab. Only tiles well in from every drop take any.
+    private void Crest(Cell cell)
+    {
+        if (map!.IsIndoors || Snowy(cell) || Noise(11, cell.X, cell.Y, 4) < 0.52f)
+        {
+            return;
+        }
+
+        int chance = Scramble(cell.X + 53, cell.Y + 29);
+        int high = Height(cell);
+        bool Level(int x, int y) => Seen(new Cell(cell.X + x, cell.Y + y)).IsRockCliff && Height(new Cell(cell.X + x, cell.Y + y)) == high;
+
+        if (chance % 8 >= 3 || !(Level(-1, -1) && Level(0, -1) && Level(1, -1) && Level(-1, 0) && Level(1, 0) && Level(-1, 1) && Level(0, 1) && Level(1, 1)))
+        {
+            return;
+        }
+
+        // Nothing green grows on snow, ash or desert rock.
+        string thing = chance % 8 == 0 || AreaAt(cell) is "frostpeak" or "volcano" or "dunes" ? "rock" : "weed";
+        string look = $"{thing}_v{(chance >> 4) % 3}";
+        Rect2 region = art.Region(art.Has(look) ? look : thing);
+        Vector2 at = new((cell.X * 16) + ((chance >> 7) % 7) - 3, (cell.Y * 16) + 16 - region.Size.Y + ((chance >> 11) % 7) - 3);
+        Paint(art.Sheet, new Rect2(at, region.Size), region, Shine(cell));
+    }
 
     private void Paint(Texture2D picture, Rect2 area, Rect2 source, Color? tint = null)
         => RenderingServer.CanvasItemAddTextureRectRegion(pen, area, picture.GetRid(), source, tint ?? Colors.White);

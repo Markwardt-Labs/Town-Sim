@@ -46,6 +46,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private Vector2? pointer;
     private PlacementInfo? held;
     private float heldSeconds;
+    private bool opening;
+    // Where the area started when the ground just ahead was taken, kept until the farmer walks or turns.
+    private (Cell Here, Direction Facing, Cell At)? aside;
     private float useSeconds;
     private bool swinging;
     private float heldSwing;
@@ -437,7 +440,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             {
                 session.Send(new PlayerCommand { Kind = CommandKind.LeaveTable });
             }
-            else if (placing is not null)
+            else if (held is not null)
             {
                 Cancel();
             }
@@ -596,7 +599,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             hud.OpenChat();
             GetViewport().SetInputAsHandled();
         }
-        else if (placing is not null && (@event.IsActionPressed("interact") || @event.IsActionPressed("use_tool")))
+        // Only an area that is shown takes the keys: indoors, or anywhere it cannot go, they do what they always do.
+        else if (held is not null && (@event.IsActionPressed("interact") || @event.IsActionPressed("use_tool")))
         {
             Settle();
         }
@@ -855,15 +859,28 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         heldSeconds -= seconds;
         Cell here = map.Underfoot(self.X, self.Y);
+        Cell ahead = self.Facing switch
+        {
+            Direction.Left => new Cell(here.X - width, here.Y - (height / 2)),
+            Direction.Right => new Cell(here.X + 1, here.Y - (height / 2)),
+            Direction.Up => new Cell(here.X - (width / 2), here.Y - height),
+            _ => new Cell(here.X - (width / 2), here.Y + 1),
+        };
+
+        if (opening)
+        {
+            opening = false;
+            aside = Pointed() is null && Freest(reading, plot, ahead) is { } free && free != ahead ? (here, self.Facing, free) : null;
+        }
+
+        if (aside is { } kept && (kept.Here != here || kept.Facing != self.Facing || Pointed() is not null))
+        {
+            aside = null;
+        }
+
         Cell at = Pointed() is { } pointed
             ? new Cell(pointed.X - (width / 2), pointed.Y - (height / 2))
-            : self.Facing switch
-            {
-                Direction.Left => new Cell(here.X - width, here.Y - (height / 2)),
-                Direction.Right => new Cell(here.X + 1, here.Y - (height / 2)),
-                Direction.Up => new Cell(here.X - (width / 2), here.Y - height),
-                _ => new Cell(here.X - (width / 2), here.Y + 1),
-            };
+            : aside?.At ?? ahead;
 
         if (held is null || held.Area.X != at.X || held.Area.Y != at.Y || heldSeconds <= 0)
         {
@@ -873,10 +890,25 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
     }
 
+    // The free spot nearest to the one asked for that is still on screen, if there is any.
+    private Cell? Freest(SimContext reading, string plot, Cell ahead)
+        => (from y in Enumerable.Range(-6, 13)
+            from x in Enumerable.Range(-10, 21)
+            orderby Math.Abs(x) + Math.Abs(y), Math.Abs(y), y, x
+            let corner = new Cell(ahead.X + x, ahead.Y + y)
+            where services.Settlement.Layout(reading, plot, corner) is { Valid: true }
+            select (Cell?)corner).FirstOrDefault();
+
     private void Settle()
     {
-        if (placing is null || held is not { Valid: true } layout)
+        if (placing is null || held is not { } layout)
         {
+            return;
+        }
+
+        if (!layout.Valid)
+        {
+            Warn("That ground is not free.");
             return;
         }
 
@@ -1411,6 +1443,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "tavern" => state.Supper.Running ? "Join the supper" : state.Villagers["juniper"].Arrived ? "Visit the tavern" : "",
                 "coop" or "barn" => self.Held == "hay" ? "Store the hay" : "Enter",
                 "hutch" => self.Held == "fiber" ? "Fill the trough" : self.Held?.StartsWith("jar_", StringComparison.Ordinal) == true ? "Let it in" : "Look in on the hutch",
+                // A sign that is faced is answered before a fire or a bench beside it.
+                _ when building.Id.StartsWith("site_", StringComparison.Ordinal) => "Look at the sign",
                 _ => building.Id.StartsWith("house_", StringComparison.Ordinal) ? "Enter" : "",
             };
         }
@@ -1430,6 +1464,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.FairyRing } => self.RingDay != state.World.Day && InRing(map, map.Underfoot(self.X, self.Y)) ? "" : "Look at the toadstools",
             { Kind: ObjectKind.Bed } => "Sleep",
             { Kind: ObjectKind.Board } => "Read the board",
+            { Kind: ObjectKind.Supplies } => "Look in the supply box",
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3, Text: { } worn } => $"Take back the {services.Catalog.Items[worn].Name.ToLowerInvariant()}",
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3 } => self.Held is { } hat && services.Catalog.Items[hat].Kind == ItemKind.Hat ? "Give it the hat" : "",
             { Kind: ObjectKind.Placed, Item: "scarecrow", Text: { } lent } => $"Take back the {services.Catalog.Items[lent].Name.ToLowerInvariant()}",
@@ -1598,6 +1633,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             case SimEventKind.Place:
                 menu.Close();
                 placing = happened.Text;
+                opening = true;
                 heldSeconds = 0;
                 break;
             case SimEventKind.OpenChest:

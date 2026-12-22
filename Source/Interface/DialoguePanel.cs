@@ -259,10 +259,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                     Deed(friend.Following == self.Id ? "Head on home" : "Come along with me", () => send(new PlayerCommand { Kind = CommandKind.Companion, Text = talk.Villager }));
                 }
 
-                foreach (TaskInfo done in services.Settlement.Asked(new SimContext(state, services.Catalog, Random.Shared), talk.Villager).Where(task => state.World.Ready.Contains(task.Id)))
-                {
-                    Deed(done.Title, () => send(new PlayerCommand { Kind = CommandKind.Tell, Text = done.Id }));
-                }
+                Finished(state, talk.Villager);
 
                 if (services.Catalog.Wares(state, services.Catalog.Villager(talk.Villager)!).Count > 0 || services.Catalog.Shelf(state.World, services.Catalog.Villager(talk.Villager)!).Count > 0)
                 {
@@ -336,6 +333,11 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                     Deed("Ask about the sky", () => send(new PlayerCommand { Kind = CommandKind.Stargaze }));
                 }
             }
+            else if (!talk.Staged && talk.Encounter.Length == 0)
+            {
+                // Gone hungry they help with nothing, but what was brought for them can still be told of.
+                Finished(state, talk.Villager);
+            }
         }
 
         if (Beneath)
@@ -385,6 +387,14 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     {
         SimContext reading = new(state, services.Catalog, Random.Shared);
         return string.Join(',', services.Bonds.Offers(reading, self, villager).Select(offer => offer.Text)) + services.Timetable.Joinable(reading, self, villager)?.Id + services.Timetable.Missed(reading, self, villager)?.Id + state.Villagers.GetValueOrDefault(villager)?.Closed;
+    }
+
+    private void Finished(GameState state, string villager)
+    {
+        foreach (TaskInfo done in services.Settlement.Asked(new SimContext(state, services.Catalog, Random.Shared), villager).Where(task => state.World.Ready.Contains(task.Id)))
+        {
+            Deed(done.Title, () => send(new PlayerCommand { Kind = CommandKind.Tell, Text = done.Id }));
+        }
     }
 
     private bool Advances(InputEvent @event)

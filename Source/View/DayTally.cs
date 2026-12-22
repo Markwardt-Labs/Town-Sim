@@ -30,11 +30,14 @@ internal sealed class DayTally : IDayTally
     private Dictionary<string, int> now = [];
     private int startMoney;
     private int money;
+    private int startRewards;
+    private int rewards;
 
     /// <inheritdoc />
     public void Watch(WorldFacts world)
     {
         money = world.Money;
+        rewards = world.Total("achievement_gold");
 
         foreach (string total in counted.SelectMany(row => row.Totals))
         {
@@ -45,6 +48,7 @@ internal sealed class DayTally : IDayTally
         {
             start = new Dictionary<string, int>(now);
             startMoney = money;
+            startRewards = rewards;
         }
     }
 
@@ -58,9 +62,17 @@ internal sealed class DayTally : IDayTally
             return lines;
         }
 
-        if (money != startMoney)
+        int paid = rewards - startRewards;
+        int traded = money - startMoney - paid;
+
+        if (traded != 0)
         {
-            lines.Add(("ui_coin", money > startMoney ? $"+{money - startMoney:N0}g in the purse" : $"{startMoney - money:N0}g spent"));
+            lines.Add(("ui_coin", traded > 0 ? $"+{traded:N0}g in the purse" : $"{-traded:N0}g spent"));
+        }
+
+        if (paid > 0)
+        {
+            lines.Add(("ui_coin", $"+{paid:N0}g from achievements"));
         }
 
         foreach ((string icon, string one, string many, string[] totals) in counted)
@@ -75,6 +87,7 @@ internal sealed class DayTally : IDayTally
 
         start = new Dictionary<string, int>(now);
         startMoney = money;
+        startRewards = rewards;
         return lines;
     }
 }

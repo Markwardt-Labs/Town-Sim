@@ -62,6 +62,122 @@ internal sealed partial class MapGenerator
         return map;
     }
 
+    // Places are authored in rectangles, so along any long straight edge water eats unevenly into the land and sand into the grass. Nothing that stands, is built or is walked on is moved.
+    private MapState Ragged(MapState map, int seed)
+    {
+        List<(Cell Cell, Ground Ground)> eaten = [];
+
+        foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(0, 1), (0, -1), (1, 0), (-1, 0)])
+        {
+            (int alongX, int alongY) = (Math.Abs(dy), Math.Abs(dx));
+            int lines = dy != 0 ? map.Height : map.Width;
+            int length = dy != 0 ? map.Width : map.Height;
+
+            for (int line = 0; line < lines; line++)
+            {
+                List<Cell> run = [];
+                (Ground Land, Ground Other) kind = default;
+
+                for (int step = 0; step <= length; step++)
+                {
+                    Cell cell = new((alongX * step) + (alongY * line), (alongY * step) + (alongX * line));
+                    Cell beyond = new(cell.X + dx, cell.Y + dy);
+                    (Ground Land, Ground Other) found = step < length && map.Contains(beyond) ? (map.GroundAt(cell), map.GroundAt(beyond)) : default;
+                    bool edge = found is (Ground.Grass or Ground.Sand, Ground.Water) or (Ground.Grass, Ground.Sand);
+
+                    if (run.Count > 0 && (!edge || found != kind))
+                    {
+                        Fray(map, run, kind.Land, kind.Other, -dx, -dy, seed, eaten);
+                        run = [];
+                    }
+
+                    if (edge)
+                    {
+                        kind = found;
+                        run.Add(cell);
+                    }
+                }
+            }
+        }
+
+        foreach ((Cell cell, Ground ground) in eaten)
+        {
+            if (ground != Ground.Water || Spares(map, cell))
+            {
+                map.SetGround(cell, ground);
+            }
+        }
+
+        // Two edges eaten at once may leave a lone tile of land jutting into the water.
+        foreach (Cell cell in eaten.Where(found => found.Ground == Ground.Water).SelectMany(found => Around(found.Cell)).Distinct().ToList())
+        {
+            if (map.Contains(cell) && map.GroundAt(cell) is Ground.Grass or Ground.Sand && Loose(map, cell) && Spares(map, cell)
+                && Around(cell).Count(side => Math.Abs(side.X - cell.X) + Math.Abs(side.Y - cell.Y) == 1 && map.Contains(side) && map.GroundAt(side) == Ground.Water) >= 3)
+            {
+                map.SetGround(cell, Ground.Water);
+            }
+        }
+
+        return map;
+    }
+
+    // Whether flooding a tile cuts no land off: the dry tiles beside it stay joined round its corners.
+    private bool Spares(MapState map, Cell cell)
+    {
+        bool[] dry = [.. ((ReadOnlySpan<(int X, int Y)>)[(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)]).ToArray()
+            .Select(side => new Cell(cell.X + side.X, cell.Y + side.Y))
+            .Select(near => map.Contains(near) && map.GroundAt(near) is not (Ground.Water or Ground.Void) && map.BuildingAt(near) is null && map.ObjectAt(near) is not { Kind: ObjectKind.Scenery })];
+        int[] sides = [0, 2, 4, 6];
+        // A side starts a stretch of its own where the way round to it from the side before is broken.
+        int stretches = sides.Count(side => dry[side] && !(dry[(side + 6) % 8] && dry[(side + 7) % 8]));
+        return stretches <= 1;
+    }
+
+    private void Fray(MapState map, List<Cell> run, Ground land, Ground other, int inX, int inY, int seed, List<(Cell, Ground)> eaten)
+    {
+        if (run.Count < 6)
+        {
+            return;
+        }
+
+        Random random = new(unchecked((seed * 397) + (run[0].X * 7919) + (run[0].Y * 104729) + (inX * 3) + inY));
+        int depth = 0;
+        int left = 0;
+
+        foreach (Cell cell in run.Skip(1).SkipLast(1))
+        {
+            if (left-- <= 0)
+            {
+                depth = depth > 0 ? random.Next(2) * random.Next(3) : 1 + random.Next(2);
+                left = 1 + random.Next(3);
+            }
+
+            for (int step = 0; step < depth; step++)
+            {
+                Cell at = new(cell.X + (inX * step), cell.Y + (inY * step));
+                Cell behind = new(at.X + inX, at.Y + inY);
+
+                // A strip of the land is always left behind.
+                if (!map.Contains(behind) || map.GroundAt(behind) != land || !Loose(map, at))
+                {
+                    break;
+                }
+
+                eaten.Add((at, other));
+            }
+        }
+    }
+
+    private bool Loose(MapState map, Cell cell)
+        => map.ObjectAt(cell) is null && !map.Soil.ContainsKey(map.Index(cell))
+            && Around(cell).Append(cell).All(side => !map.Contains(side) || (map.GroundAt(side) is not (Ground.Path or Ground.Bridge) && map.BuildingAt(side) is null && map.ObjectAt(side) is null or { Kind: ObjectKind.Weed or ObjectKind.Forage or ObjectKind.Tree or ObjectKind.Rock }))
+            && !map.Places.Any(place => Math.Abs(place.Value.X - cell.X) + Math.Abs(place.Value.Y - cell.Y) < 3 || Pitched(place.Key, place.Value, cell))
+            && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 5);
+
+    // A neighbor's tent may be pitched over the ground behind and beside its door.
+    private bool Pitched(string place, Cell door, Cell cell)
+        => place.Contains(":door_", StringComparison.Ordinal) && Math.Abs(door.X - cell.X) <= 5 && cell.Y >= door.Y - 5 && cell.Y <= door.Y + 1;
+
     private IEnumerable<Cell> Around(Cell cell)
         => Enumerable.Range(-1, 3).SelectMany(y => Enumerable.Range(-1, 3).Select(x => new Cell(cell.X + x, cell.Y + y))).Where(side => side != cell);
 }

@@ -727,10 +727,10 @@ internal sealed class TiePieces
             ],
             Side =
             [
-                "......LLm.......",
-                ".....LhmmmLm....",
-                "....LhdmmdLmm...",
-                "...Lmmmaammmm...",
+                "..LLm...........",
+                ".LhmmdLLLm.Lm...",
+                ".dmmmdLhhmmmd...",
+                "..aaLmmmmmmmm...",
                 "................",
                 "................",
                 "................",

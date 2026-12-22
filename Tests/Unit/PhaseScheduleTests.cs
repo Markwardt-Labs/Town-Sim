@@ -231,7 +231,7 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         Update(0.1f);
         game.Farm.Contains(rowan.Goal).ShouldBeTrue();
         game.Farm.AreaAt(rowan.Goal).ShouldBe("settlement");
-        Math.Abs(rowan.Goal.X - (game.Farm.Origin("settlement").X + 32)).ShouldBeLessThan(8);
+        Math.Abs(rowan.Goal.X - (int)game.Farm.CellsOf("settlement").Average(cell => cell.X)).ShouldBeLessThan(8);
 
         game.Farm.Places.Remove(game.Farm.PlaceKey("settlement", "door_rowan"));
         rowan.Map = "house_rowan";

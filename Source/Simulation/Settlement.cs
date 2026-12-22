@@ -804,6 +804,12 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
             context.Announce($"{info.Name} the {info.Role.ToLowerInvariant()} has heard of your settlement and is asking to join. See the message board.");
         }
 
+        // A tent may have been waiting on a task told or a road cleared since it was filled: they are asked that day, to arrive the next morning.
+        foreach (RecruitInfo recruit in context.Catalog.Recruits.Where(recruit => !context.State.Villagers[recruit.Villager].Arrived && !world.Recruits.Contains(recruit.Villager) && HasHouse(context, recruit.Villager) && IsEligible(context, recruit.Villager)))
+        {
+            Invite(context, recruit.Villager);
+        }
+
         while (world.Mission < context.Catalog.Missions.Count && Progress(context, context.Catalog.Missions[world.Mission]) >= context.Catalog.Missions[world.Mission].Target)
         {
             context.Announce($"Done: {context.Catalog.Missions[world.Mission].Title}.{(world.Mission + 1 < context.Catalog.Missions.Count ? $" Next: {context.Catalog.Missions[world.Mission + 1].Title}" : "")}");

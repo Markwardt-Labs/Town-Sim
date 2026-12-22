@@ -272,7 +272,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
     {
         MapState map = stitcher.Stitch("overworld", [Settlement(seed), Forest(seed), River(seed), Ruins(seed), Coast(seed), Highlands(seed), Marsh(seed), Dunes(seed), Frostpeak(seed), Headland(seed), Hollow(seed)], seed);
         map.WindRoads(seed);
-        return Broadened(Spaced(Drained(Raised(map, seed)), seed));
+        return Broadened(Spaced(Drained(Ragged(Raised(map, seed), seed)), seed));
     }
 
     /// <inheritdoc />
@@ -450,6 +450,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         Fill(map, 0, 11, 48, 2, Ground.Sand);
         Fill(map, 0, 13, 48, 7, Ground.Water);
         Fill(map, 0, 20, 48, 2, Ground.Sand);
+        Meander(map, seed);
         Fill(map, 23, 0, 2, 12, Ground.Path);
         Fill(map, 23, 11, 2, 11, Ground.Bridge);
         Pool(map, 38, 26, 5, 3);
@@ -465,6 +466,35 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         Flowers(map, random);
         Meadows(map, seed, 8, Reserved);
         return map;
+    }
+
+    // The river's banks wander a tile or two, each on its own, and run true only by the dock and the bridge.
+    private void Meander(MapState map, int seed)
+    {
+        Random bend = new(seed + 31);
+        int north = 0;
+        int south = 0;
+
+        for (int column = 0; column < map.Width; column++)
+        {
+            if (column is >= 16 and <= 28)
+            {
+                (north, south) = (0, 0);
+            }
+            else if (column % 3 == 0)
+            {
+                north = Math.Clamp(north + bend.Next(-1, 2), -1, 2);
+                south = Math.Clamp(south + bend.Next(-1, 2), -2, 1);
+            }
+
+            for (int row = 10; row <= 23; row++)
+            {
+                Ground ground = row < 11 + north || row > 21 + south ? Ground.Grass
+                    : row < 13 + north || row > 19 + south ? Ground.Sand
+                    : Ground.Water;
+                map.SetGround(new Cell(column, row), ground);
+            }
+        }
     }
 
     /// <inheritdoc />
@@ -620,10 +650,11 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
             Fill(map, random.Next(2, 37), random.Next(2, 29), random.Next(2, 6), random.Next(2, 4), Ground.Grass);
         }
 
-        Pool(map, 9, 10, 6, 5);
-        Pool(map, 33, 9, 7, 4);
-        Pool(map, 12, 25, 8, 4);
-        Pool(map, 33, 25, 6, 5);
+        Pool(map, 8, 9, 6, 4);
+        Pool(map, 34, 12, 5, 5);
+        Pool(map, 14, 26, 8, 4);
+        Pool(map, 29, 27, 4, 3);
+        Pool(map, 38, 23, 3, 2);
         Fill(map, 21, 0, 2, 18, Ground.Path);
         Fill(map, 6, 17, 32, 2, Ground.Bridge);
         Fill(map, 32, 17, 2, 9, Ground.Bridge);
@@ -2195,6 +2226,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
             Passage(map, rooms[1], rooms[4]);
         }
 
+        Knock(map);
         (int X, int Y, int Width, int Height) first = rooms[0];
         Cell spawn = Arrive(map, first.X + (first.Width / 2) - 1, first.Y + first.Height);
         Dictionary<Cell, int> paces = Distances(map, spawn);
@@ -2299,6 +2331,26 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
 
     private void Passage(MapState map, (int X, int Y, int Width, int Height) from, (int X, int Y, int Width, int Height) to)
         => Corridor(map, from, to, Ground.Sandstone);
+
+    // Rooms and passages that all but meet leave slivers of wall between them, which fall in.
+    private void Knock(MapState map)
+    {
+        bool Open(int x, int y) => map.GroundAt(new Cell(x, y)) == Ground.Sandstone;
+
+        for (bool fell = true; fell;)
+        {
+            fell = false;
+
+            foreach (Cell cell in Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => !Open(cell.X, cell.Y)))
+            {
+                if ((Open(cell.X - 1, cell.Y) && Open(cell.X + 1, cell.Y)) || (Open(cell.X, cell.Y - 1) && Open(cell.X, cell.Y + 1)))
+                {
+                    map.SetGround(cell, Ground.Sandstone);
+                    fell = true;
+                }
+            }
+        }
+    }
 
     // A passage two wide from the middle of one room to the middle of another, along and then up or down.
     private void Corridor(MapState map, (int X, int Y, int Width, int Height) from, (int X, int Y, int Width, int Height) to, Ground floor)
@@ -2633,17 +2685,25 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
     {
         // A true oval leaves a small pool shaped like a cross, so water also takes most of the corners, unevenly.
         bool wet = ground is Ground.Water or Ground.Chasm;
+        // A pond of any size bulges and pinches its own way, so that no two are one shape.
+        bool wobbles = ground == Ground.Water && radiusX >= 3 && radiusY >= 2;
+        float lean = (centerX * 1.7f) + (centerY * 0.9f);
+        float ripple = (centerX * 0.6f) + (centerY * 2.3f);
 
-        for (int row = centerY - radiusY; row <= centerY + radiusY; row++)
+        for (int row = centerY - radiusY - 1; row <= centerY + radiusY + 1; row++)
         {
-            for (int column = centerX - radiusX; column <= centerX + radiusX; column++)
+            for (int column = centerX - radiusX - 1; column <= centerX + radiusX + 1; column++)
             {
                 float dx = MathF.Abs(column - centerX);
                 float dy = MathF.Abs(row - centerY);
-                bool within = MathF.Pow(dx / (radiusX + 0.3f), 2) + MathF.Pow(dy / (radiusY + 0.3f), 2) <= 1;
-                bool shore = wet && ((column * 5) + (row * 11)) % 4 != 0 && MathF.Pow(dx / (radiusX + 0.45f), 2.6f) + MathF.Pow(dy / (radiusY + 0.45f), 2.6f) <= 1;
+                float around = MathF.Atan2((row - centerY) / (float)Math.Max(1, radiusY), (column - centerX) / (float)Math.Max(1, radiusX));
+                float swell = wobbles ? 1 + (0.17f * MathF.Sin((2 * around) + lean)) + (0.13f * MathF.Sin((3 * around) + ripple)) : 1;
+                bool within = MathF.Pow(dx / ((radiusX + 0.3f) * swell), 2) + MathF.Pow(dy / ((radiusY + 0.3f) * swell), 2) <= 1;
+                bool shore = wet && ((column * 5) + (row * 11)) % 4 != 0 && MathF.Pow(dx / ((radiusX + 0.45f) * swell), 2.6f) + MathF.Pow(dy / ((radiusY + 0.45f) * swell), 2.6f) <= 1;
+                // The middle stays wet however the rim wanders.
+                bool heart = wobbles && MathF.Pow(dx / radiusX, 2) + MathF.Pow(dy / radiusY, 2) <= 0.6f;
 
-                if (within || shore)
+                if (within || shore || heart)
                 {
                     map.SetGround(new Cell(column, row), ground);
                 }

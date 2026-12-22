@@ -280,7 +280,8 @@ internal sealed class MapStitcher(ICatalog catalog, IMapGrower grower) : IMapSti
                 }
 
                 int next = (ny * map.Width) + nx;
-                int total = paid + (inside[next] >= 0 ? 1 : 2 + (Noise(nx, ny, seed + 7) % 3));
+                // Dear and cheap ground comes in clumps, or the noise would even out and leave the borders ruler straight.
+                int total = paid + (inside[next] >= 0 ? 1 : 1 + (Noise(nx / 4, ny / 4, seed + 7) % 6) + (Noise(nx, ny, seed + 7) % 2));
 
                 if (total < cost[next])
                 {

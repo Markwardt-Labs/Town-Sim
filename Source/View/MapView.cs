@@ -11,8 +11,11 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
     // Room above the ground for the name of a way out that lies along the top edge.
     private readonly float headroom = 9;
     private readonly Vector2 faceSize = new(12, 12);
+    private readonly Vector2 dotSize = new(4, 4);
+    // How far a face may stand from its owner: past this a village's worth of faces would cover the village.
+    private readonly float drift = 16;
     // Every step a face may be moved off its owner, nearest first.
-    private readonly Vector2[] nudges = [.. Enumerable.Range(-30, 61).SelectMany(x => Enumerable.Range(-30, 61).Select(y => new Vector2(x * 2, y * 2))).OrderBy(nudge => nudge.LengthSquared())];
+    private readonly Vector2[] nudges = [.. Enumerable.Range(-8, 17).SelectMany(x => Enumerable.Range(-8, 17).Select(y => new Vector2(x * 2, y * 2))).OrderBy(nudge => nudge.LengthSquared())];
 
     private PlayerState Self => state.Players.GetValueOrDefault(selfId) ?? first;
 
@@ -210,7 +213,13 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
             DrawCircle(At(pet.X, pet.Y), 1.5f, new Color(0.85f, 0.6f, 0.35f));
         }
 
-        List<(Rect2 Frame, Vector2 Spot, Texture2D Face, Color Ring, string Name)> faces = Faces(map);
+        List<(Rect2 Frame, Vector2 Spot, Texture2D? Face, Color Ring, string Name)> faces = Faces(map);
+
+        foreach ((Rect2 frame, _, _, Color ring, _) in faces.Where(face => face.Face is null))
+        {
+            DrawRect(frame.Grow(1), new Color(0.16f, 0.08f, 0.06f));
+            DrawRect(frame, ring);
+        }
 
         // A face moved aside for others is tied to where its owner is, under every face.
         foreach ((Rect2 frame, Vector2 spot, _, Color ring, _) in faces.Where(face => !face.Frame.Grow(1).HasPoint(face.Spot)))
@@ -220,7 +229,7 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
             DrawCircle(spot, 1.5f, ring);
         }
 
-        foreach ((Rect2 frame, _, Texture2D face, Color ring, _) in faces)
+        foreach ((Rect2 frame, _, Texture2D? face, Color ring, _) in faces.Where(face => face.Face is not null))
         {
             DrawRect(frame.Grow(1), new Color(0.16f, 0.08f, 0.06f));
             DrawRect(frame, ring);
@@ -353,32 +362,34 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
     private Vector2 Point(float x, float y)
         => new Vector2((Size.X - (shown.Size.X * Zoom())) / 2, (Size.Y + headroom - (shown.Size.Y * Zoom())) / 2) + ((new Vector2(x, y) - shown.Position) * Zoom());
 
-    // Each a face in a frame of the color that tells them apart, listed as drawn: villagers, then farmers, this screen's own on top. They are placed in the reverse order, so that the most important stay nearest to where they are and none hides another or a way's name.
-    private List<(Rect2 Frame, Vector2 Spot, Texture2D Face, Color Ring, string Name)> Faces(MapState map)
+    // Each a face in a frame of the color that tells them apart, listed as drawn: villagers, then farmers, this screen's own on top. They are placed in the reverse order, so that the most important stay nearest to where they are and none hides another or a way's name. A villager with no room nearby is a dot where they stand, with no face.
+    private List<(Rect2 Frame, Vector2 Spot, Texture2D? Face, Color Ring, string Name)> Faces(MapState map)
     {
         HashSet<string> open = Opened(map);
-        List<(Vector2 Spot, Texture2D Face, Color Ring, string Name)> owners =
+        List<(Vector2 Spot, Texture2D Face, Color Ring, string Name, bool Farmer)> owners =
         [
             .. state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id && open.Contains(map.AreaAt(villager.X, villager.Y)))
-                .Select(villager => (Point(villager.X, villager.Y), services.Characters.Face(state, services.Catalog.Villager(villager.Id)!), new Color(0.98f, 0.86f, 0.62f), services.Catalog.Villager(villager.Id)!.Name)),
+                .Select(villager => (Point(villager.X, villager.Y), services.Characters.Face(state, services.Catalog.Villager(villager.Id)!), new Color(0.98f, 0.86f, 0.62f), services.Catalog.Villager(villager.Id)!.Name, false)),
             .. state.Players.Values.Where(player => player.Connected && player.Map == map.Id && open.Contains(map.AreaAt(player.X, player.Y))).OrderBy(player => player.Id == selfId)
-                .Select(player => (Point(player.X, player.Y), services.Characters.Portrait(player.Appearance), player.Id == selfId ? Colors.White : new Color(0.4f, 0.85f, 1), player.Name)),
+                .Select(player => (Point(player.X, player.Y), services.Characters.Portrait(player.Appearance), player.Id == selfId ? Colors.White : new Color(0.4f, 0.85f, 1), player.Name, true)),
         ];
 
         List<Rect2> taken = [.. Labels(map).Select(label => label.Area), .. Sights(map).Select(sight => sight.Area)];
         Rect2 view = new(Vector2.Zero, Size);
-        List<(Rect2 Frame, Vector2 Spot, Texture2D Face, Color Ring, string Name)> faces = [];
+        List<(Rect2 Frame, Vector2 Spot, Texture2D? Face, Color Ring, string Name)> faces = [];
 
-        foreach ((Vector2 spot, Texture2D face, Color ring, string name) in Enumerable.Reverse(owners))
+        foreach ((Vector2 spot, Texture2D face, Color ring, string name, bool farmer) in Enumerable.Reverse(owners))
         {
             Rect2 own = new((spot - (faceSize / 2)).Clamp(Vector2.One, (Size - faceSize - Vector2.One).Max(Vector2.One)), faceSize);
-            // With nowhere left to go, a face stays where its owner is.
-            Rect2 frame = nudges.Select(nudge => new Rect2(own.Position + nudge, faceSize))
+            Rect2? room = nudges.TakeWhile(nudge => nudge.LengthSquared() <= drift * drift)
+                .Select(nudge => new Rect2(own.Position + nudge, faceSize))
                 .Where(candidate => view.Encloses(candidate.Grow(1)) && !taken.Any(other => other.Intersects(candidate.Grow(1))))
-                .DefaultIfEmpty(own)
-                .First();
+                .Select(candidate => (Rect2?)candidate)
+                .FirstOrDefault();
+            // A farmer is never a mere dot: with nowhere to go, their face stays where they are.
+            Rect2 frame = room ?? (farmer ? own : new Rect2(spot - (dotSize / 2), dotSize));
             taken.Add(frame.Grow(1));
-            faces.Add((frame, spot, face, ring, name));
+            faces.Add((frame, spot, room is not null || farmer ? face : null, ring, name));
         }
 
         faces.Reverse();

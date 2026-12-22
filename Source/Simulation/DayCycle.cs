@@ -698,7 +698,8 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             return;
         }
 
-        for (int attempt = 0; attempt < count * 30 && count > 0; attempt++)
+        // Much of an island's ground is sea, so it takes many picks to find room for them all.
+        for (int attempt = 0; attempt < count * 100 && count > 0; attempt++)
         {
             if (zone.Pick(context.Random, 2) is not { } cell)
             {

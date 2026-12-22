@@ -12426,16 +12426,16 @@ static partial class Art
     {
         Ramp far = new("4c5878", "64749a", "8494b8");
         Ramp near = new("465270", "5c6a8c", "8290ae");
-        Canvas range = New(192, 112);
-        Summit(range, 40, 34, 40, 111, far, "e8f0fc", "b8c8e4", 1);
-        Summit(range, 152, 26, 40, 111, far, "e8f0fc", "b8c8e4", 2);
-        Summit(range, 96, 4, 72, 111, near, "f6faff", "c4d4ec", 3);
+        Canvas range = New(304, 176);
+        Summit(range, 64, 54, 64, 175, far, "e8f0fc", "b8c8e4", 1);
+        Summit(range, 240, 42, 64, 175, far, "e8f0fc", "b8c8e4", 2);
+        Summit(range, 152, 6, 114, 175, near, "f6faff", "c4d4ec", 3);
         Add("far_range", range.Outline());
 
-        Canvas peaks = New(128, 104);
-        Summit(peaks, 34, 32, 34, 103, far, "e8f0fc", "b8c8e4", 4);
-        Summit(peaks, 98, 40, 30, 103, far, "e8f0fc", "b8c8e4", 5);
-        Summit(peaks, 66, 6, 52, 103, near, "f6faff", "c4d4ec", 6);
+        Canvas peaks = New(208, 168);
+        Summit(peaks, 55, 52, 55, 167, far, "e8f0fc", "b8c8e4", 4);
+        Summit(peaks, 159, 65, 49, 167, far, "e8f0fc", "b8c8e4", 5);
+        Summit(peaks, 107, 10, 84, 167, near, "f6faff", "c4d4ec", 6);
         Add("far_peaks", peaks.Outline());
 
         // An old round keep, broken open at the top, lit on the left, with ivy climbing it and its fallen stones at the foot.
@@ -36105,6 +36105,13 @@ static partial class Art
     {
         for (int x = left; x < left + wide; x++)
         {
+            // What touches the top has no outline there until Rim inks it, which would miss it a row lower.
+            Rgba top = sheet.Get(x, 0);
+            if (sheet.Solid(x, 0) && ((top.R * 3) + (top.G * 6) + top.B) / 10 > 75)
+            {
+                Put(sheet, x, 0, top.Mix("2b1a2c", 0.85f));
+            }
+
             for (int y = bottom; y >= 0; y--)
             {
                 Put(sheet, x, y, sheet.Get(x, y - 1));
@@ -44427,22 +44434,22 @@ static partial class Art
         }
     }
 
-    // Room for an outline about a head held high, out to the side or down to the grass.
+    // Room for an outline about a head held high (and a pixel higher on the step), out to the side or down to the grass.
     private static Cub Roomy(Cub cub)
         => cub with
         {
             Width = cub.Width + 2,
-            Height = cub.Height + 1,
-            SideBody = (cub.SideBody.X + 1, cub.SideBody.Y + 1),
-            SideHead = (cub.SideHead.X + 1, cub.SideHead.Y + 1),
-            Feeding = (cub.Feeding.X + 1, cub.Feeding.Y + 1),
-            Dozing = (cub.Dozing.X + 1, cub.Dozing.Y + 1),
-            FaceBody = (cub.FaceBody.X + 1, cub.FaceBody.Y + 1),
-            FaceHead = (cub.FaceHead.X + 1, cub.FaceHead.Y + 1),
-            RearHead = (cub.RearHead.X + 1, cub.RearHead.Y + 1),
+            Height = cub.Height + 3,
+            SideBody = (cub.SideBody.X + 1, cub.SideBody.Y + 3),
+            SideHead = (cub.SideHead.X + 1, cub.SideHead.Y + 3),
+            Feeding = (cub.Feeding.X + 1, cub.Feeding.Y + 3),
+            Dozing = (cub.Dozing.X + 1, cub.Dozing.Y + 3),
+            FaceBody = (cub.FaceBody.X + 1, cub.FaceBody.Y + 3),
+            FaceHead = (cub.FaceHead.X + 1, cub.FaceHead.Y + 3),
+            RearHead = (cub.RearHead.X + 1, cub.RearHead.Y + 3),
             SideLegs = [.. cub.SideLegs.Select(x => x + 1)],
             FaceLegs = [.. cub.FaceLegs.Select(x => x + 1)],
-            Hip = cub.Hip + 1,
+            Hip = cub.Hip + 3,
         };
 
     private static void Rear(Canvas c, Cub cub, Aspect look, Doing doing, int f)
@@ -51141,7 +51148,7 @@ static partial class Art
         int step = f;
 
         c.Line(8, 11, 6 - step, 14, skin.Dark).Line(8, 11, 9 + step, 14, skin.Dark).Line(15, 11, 14 + step, 14, skin.Dark).Line(15, 11, 17 - step, 14, skin.Dark);
-        Part(c, l => l.Poly(skin.Mid, (7, 9), (0, 8 + f), (0, 11 + f), (3, 12), (8, 12)), 0.6f);
+        Part(c, l => l.Poly(skin.Mid, (8, 8), (4, 9), (2, 7 + f), (1, 6 + f), (1, 9 + f), (3, 11), (6, 12), (9, 12)).Ball(9, 10, 2.8f, 2.4f, skin), 0.6f);
         Part(c, l => l.Ball(13, 9.5f, 6.4f, 3, skin), 0.6f);
         Part(c, l => l.Ball(19.5f, 8.5f, 3.4f, 2.8f, skin).Rect(20, 10, 3, 1, skin.Light), 0.6f);
         c.Px(20, 7, "1c1018").Px(21, 7, "f8f0a0").Px(22, 10, "6c2418");
@@ -51578,7 +51585,9 @@ static partial class Art
             for (int x = 0; x < painted.W; x++)
             {
                 Rgba was = painted.Get(x, y);
-                copy.Px(x, y, was.A > 0 ? was.Mix(toward, strength) : was);
+                // The dark line about the figure is hardly tinted, or it would fade and leave a shapeless block.
+                bool line = ((was.R * 3) + (was.G * 6) + was.B) / 10 < 65;
+                copy.Px(x, y, was.A > 0 ? was.Mix(toward, line ? strength * 0.2f : strength) : was);
             }
         }
 
@@ -55418,6 +55427,9 @@ static partial class Art
         int mid = (leftmost + rightmost) / 2;
         int span = (rightmost - leftmost) / 4;
         int shoulder = skyline + ((lowest - skyline) / 3);
+        // What is worn sits on the head or back below it, not level with the tip of a raised ear or weapon off to one side.
+        int crown = Enumerable.Range(0, one.H).FirstOrDefault(y => Enumerable.Range(mid - 2, 5).Any(x => x >= 0 && x < one.W && placed.Solid(x, y)), skyline);
+        skyline = extra == "halo" ? skyline : crown;
 
         switch (extra)
         {

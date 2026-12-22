@@ -27,11 +27,25 @@ internal sealed class DuoTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A farmer playing alone in a valley with no neighbor yet has been beside nobody, so nothing is paid or counted.</summary>
+    [Test]
+    public void ALoneFarmerWithoutNeighborsIsPaidNothing()
+    {
+        TestGame game = new();
+        int money = game.World.Money;
+
+        game.Context.Deed(game.Player, "rocks");
+
+        game.World.Money.ShouldBe(money);
+        game.World.Total("duos").ShouldBe(0);
+    }
+
     /// <summary>A farmer playing alone is paid less for each deed, and only a couple of times a day.</summary>
     [Test]
     public void ALoneFarmerIsPaidALittle()
     {
         TestGame game = new();
+        game.Arrive("rowan");
         DuoInfo duo = game.Services.Catalog.Duos.First(known => known.Id == "net");
         int before = game.Player.Inventory.CountOf(duo.Item);
         long money = game.World.Money;

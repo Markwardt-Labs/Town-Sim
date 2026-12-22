@@ -385,9 +385,13 @@ internal sealed class PoseBook
             Lunge(1f, 2f, 2f, V(3f, -0.5f, -1f), 1.5f, -1.5f),
         ];
 
-    // In profile the hands drive straight ahead. Toward the viewer or away they have to travel further, and the spear shows long, or the thrust hardly reads.
+    // In profile the hands drive straight ahead. Toward the viewer or away they have to travel further, and the spear shows long, or the thrust hardly reads. Coming at the viewer it is held before the middle of the body, not down beside a leg.
     private Pose Lunge(float lean, float profile, float facing, Vec3 other, float lead, float trail)
-        => Swing(lean, 0f, V(facing, -0.5f, 2f), V(1f, 0.1f), other, footR: V(lead, 0f), footL: V(trail, 0f)) with { ProfileR = V(profile, -0.5f, 0.5f), Extend = 0.95f };
+    {
+        Pose lunge = Swing(lean, 0f, V(facing, -4f, -2f), V(1f, 0.1f), other with { U = -3.5f }, footR: V(lead, 0f), footL: V(trail, 0f)) with { ProfileR = V(profile, -0.5f, 0.5f), ProfileL = other, Extend = 0.95f };
+
+        return lunge with { FromBehind = lunge with { HandR = V(facing, -0.5f, 2f), HandL = other } };
+    }
 
     private Pose[] Bow()
         =>
@@ -752,18 +756,19 @@ internal sealed class PoseBook
     private Pose[] Wave()
     {
         Vec3[] arm = [V(0.5f, 10f, 0.5f), V(0.5f, 9.5f, 2f), V(0.5f, 9f, 3.5f), V(0.5f, 9.5f, 2f)];
-        Vec3[] profile = [V(5.5f, 9f), V(6.5f, 9f), V(7.5f, 9f), V(6.5f, 9f)];
+        // In profile the hand is waved out ahead of the chin: raised beside the head it reads as part of the face, and behind it, as nothing at all.
+        Vec3[] profile = [V(9f, 3f), V(9f, 5f), V(8f, 7f), V(9f, 5f)];
 
-        return [.. Enumerable.Range(0, 4).Select(i => new Pose { HandR = arm[i], ProfileR = profile[i], ArmOver = true, ArmBehindHead = true, Eyes = EyeState.Open, Mouth = MouthState.Smile, HeadU = i % 2 == 0 ? 0f : -0.5f, Lean = i == 2 ? 0.5f : 0f })];
+        return [.. Enumerable.Range(0, 4).Select(i => new Pose { HandR = arm[i], ProfileR = profile[i], ArmOver = true, Eyes = EyeState.Open, Mouth = MouthState.Smile, HeadU = i % 2 == 0 ? 0f : -0.5f, Lean = i == 2 ? 0.5f : 0f })];
     }
 
     private Pose[] Cheer()
         =>
         [
-            Cheering(V(0f, 6f, 2.5f), V(7f, 9f), 1f, MouthState.Open, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
-            Cheering(V(0f, 7.5f, 2.5f), V(6f, 10f), 0f, MouthState.Open, V(0.5f, 2f, 0.5f), V(-0.5f, 2f, 0.5f)),
-            Cheering(V(0f, 6f, 2.5f), V(7f, 9f), 1f, MouthState.Smile, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
-            Cheering(V(0f, 7.5f, 2.5f), V(6f, 10f), 0f, MouthState.Open, V(-0.5f, 2f, 0.5f), V(0.5f, 2f, 0.5f)),
+            Cheering(V(0f, 6f, 2.5f), V(9f, 4f), 1f, MouthState.Open, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
+            Cheering(V(0f, 7.5f, 2.5f), V(8f, 7f), 0f, MouthState.Open, V(0.5f, 2f, 0.5f), V(-0.5f, 2f, 0.5f)),
+            Cheering(V(0f, 6f, 2.5f), V(9f, 4f), 1f, MouthState.Smile, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
+            Cheering(V(0f, 7.5f, 2.5f), V(8f, 7f), 0f, MouthState.Open, V(-0.5f, 2f, 0.5f), V(0.5f, 2f, 0.5f)),
         ];
 
     // Lying on their back, which seen from above is a figure facing the viewer: the arms sweep from their sides to over the head and back while the legs open and close.
@@ -795,10 +800,9 @@ internal sealed class PoseBook
         {
             HandR = i % 2 == 0 ? high : low,
             HandL = i % 2 == 0 ? low : high,
-            ProfileR = i % 2 == 0 ? V(7.5f, 9f) : V(5.5f, 10f),
-            ProfileL = i % 2 == 0 ? V(5.5f, 10f) : V(7.5f, 9f),
+            ProfileR = i % 2 == 0 ? V(8f, 7f) : V(9f, 3f),
+            ProfileL = i % 2 == 0 ? V(9f, 3f) : V(8f, 7f),
             ArmOver = true,
-            ArmBehindHead = true,
             Eyes = EyeState.Open,
             Mouth = MouthState.Open,
             HeadU = i % 2 == 0 ? 0f : 0.5f,
@@ -806,5 +810,5 @@ internal sealed class PoseBook
     }
 
     private Pose Cheering(Vec3 hand, Vec3 profile, float crouch, MouthState mouth, Vec3 footR, Vec3 footL)
-        => new() { HandR = hand, HandL = hand, ProfileR = profile, ProfileL = profile, ArmOver = true, ArmBehindHead = true, Mouth = mouth, Eyes = EyeState.Happy, Crouch = crouch, FootR = footR, FootL = footL };
+        => new() { HandR = hand, HandL = hand, ProfileR = profile, ProfileL = profile, ArmOver = true, Mouth = mouth, Eyes = EyeState.Happy, Crouch = crouch, FootR = footR, FootL = footL };
 }

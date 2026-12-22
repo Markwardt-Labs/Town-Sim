@@ -361,12 +361,28 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Buttons("Build").ShouldNotBeEmpty();
         game.World.Sites.ShouldBeEmpty();
 
-        menu.Buttons("Build").First().EmitSignal(BaseButton.SignalName.Pressed);
+        menu.Buttons("Build").Last().EmitSignal(BaseButton.SignalName.Pressed);
         sent.Last().Kind.ShouldBe(CommandKind.Plan);
         sent.Last().Text.ShouldNotBeEmpty();
         menu.IsOpen.ShouldBeFalse();
         menu.Words().ShouldNotContain("Barn");
         menu.Words().ShouldNotContain("Manor");
+    }
+
+    /// <summary>A home has no place to choose, so building one puts its sign up straight away.</summary>
+    [Test]
+    public void BuildingAHomeStartsItWhereItStands()
+    {
+        game.World.Projects.UnionWith(screens.Catalog.Projects.Where(known => known.Site is not null).Select(known => known.Id));
+        menu.Open(MenuPage.Shop, "rowan");
+        Refresh();
+
+        menu.Buttons("Build").Single().EmitSignal(BaseButton.SignalName.Pressed);
+
+        (sent.Last().Kind, sent.Last().Text).ShouldBe((CommandKind.Begin, "home_1"));
+        player.Visiting = "rowan";
+        game.Simulation.Apply(player.Id, sent.Last());
+        game.World.Sites.ShouldContainKey("home_1");
     }
 
     /// <summary>The sign shows a card for each thing wanted with what is in and what is carried, drops what is carried into it, and shows nothing it cannot take.</summary>

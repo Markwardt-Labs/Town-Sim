@@ -2786,9 +2786,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         foreach (PlotInfo plot in plots.Where(plot => !plot.Started))
         {
             HBoxContainer row = Entry(page, services.Art.Get(PlotPicture(state, plot)), $"{plot.Name}: {plot.Description}\nNeeds: {Costs(plot.Remaining, plot.RemainingGold)}", 36);
+            // A home is improved where it stands, so there is no place to choose for it.
+            CommandKind kind = services.Settlement.AreaSize(reading, plot.Id) is null ? CommandKind.Begin : CommandKind.Plan;
             Button start = services.Ui.Button("Build", () =>
             {
-                send(new PlayerCommand { Kind = CommandKind.Plan, Text = plot.Id });
+                send(new PlayerCommand { Kind = kind, Text = plot.Id });
                 Close();
             });
             start.SizeFlagsVertical = SizeFlags.ShrinkCenter;
