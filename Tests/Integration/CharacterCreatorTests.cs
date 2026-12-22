@@ -739,7 +739,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
-    /// <summary>The preview turns round by itself, front, side, back and side, until that is turned off, and the buttons beside turn it by hand either way.</summary>
+    /// <summary>The preview keeps still until turning is turned on, then goes round front, side, back and side until it is turned off, and the buttons beside turn it by hand either way.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task ThePreviewTurnsRound()
@@ -747,8 +747,12 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         CharacterCreator creator = await Open();
         AppearanceEditor editor = creator.Editor;
         CharacterPreview preview = editor.Preview;
-        preview.Turning.ShouldBeTrue();
+        preview.Turning.ShouldBeFalse();
         preview.SetProcess(false);
+        preview._Process(5);
+        preview.Facing.ShouldBe(Direction.Down);
+        Press(editor, "Rotate_Auto");
+        preview.Turning.ShouldBeTrue();
         preview.Rotate(1);
         preview.Rotate(-1);
         List<Direction> faced = [preview.Facing];

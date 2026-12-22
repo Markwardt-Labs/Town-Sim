@@ -73,7 +73,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
     {
         IUiKit ui = services.Ui;
         AddThemeConstantOverride("separation", 8);
-        preview = new CharacterPreview(services) { Look = Look, Dye = Dye, Turning = true };
+        preview = new CharacterPreview(services) { Look = Look, Dye = Dye };
         AddChild(Sidebar());
 
         VBoxContainer choices = ui.Column(3);
