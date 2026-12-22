@@ -117,7 +117,7 @@ internal sealed class TradeScreensTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Chest, "", post);
         Refresh();
         await TestScene.Frames();
-        menu.Press("Add to stacks");
+        menu.Press("Add to Stacks");
         menu.Press("Sort");
 
         sent.ShouldContain(command => command.Kind == CommandKind.ChestStack && command.Cell == post);

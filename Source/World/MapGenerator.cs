@@ -944,10 +944,29 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         Oval(map, 19, 29, 2, 2, Ground.Chasm);
 
         // Channels of clean sand, which nothing grows or stands on, lead from the anchor line to every corner and the wreck.
-        Fill(map, 21, 1, 2, 31, Ground.Sand);
-        Fill(map, 4, 16, 36, 2, Ground.Sand);
-        Fill(map, 26, 17, 2, 11, Ground.Sand);
-        Fill(map, 28, 26, 12, 2, Ground.Sand);
+        // They bend as they go, a tile at a time, and run straight only by the anchor line.
+        int Bend(int along, float length, float reach) => (int)MathF.Round(MathF.Sin(along / length) * reach);
+
+        for (int row = 1; row < 32; row++)
+        {
+            Fill(map, 21 + (row < 6 ? 0 : Bend(row - 6, 3.5f, 1.5f)), row, 2, 1, Ground.Sand);
+        }
+
+        for (int column = 4; column < 40; column++)
+        {
+            Fill(map, column, 16 + Bend(column - 21, 4, 1.5f), 1, 2, Ground.Sand);
+        }
+
+        for (int row = 17; row < 28; row++)
+        {
+            Fill(map, 26 + Bend(row - 17, 2.5f, 1), row, 2, 1, Ground.Sand);
+        }
+
+        for (int column = 25; column < 40; column++)
+        {
+            Fill(map, column, 26 + Bend(column - 25, 3, 1), 1, 2, Ground.Sand);
+        }
+
         Border(map, "reef_rock");
         map.Buildings.Add(new BuildingState { Id = "wreck", Sprite = "wreck", X = 30, Y = 20, Width = 7, Height = 4 });
 
@@ -1150,7 +1169,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         Fill(map, 10, 17, 12, 5, Ground.Brine);
         Fill(map, 15, 12, 3, 5, Ground.Brine);
         Fill(map, 3, 6, 13, 8, Ground.Brine);
-        Fill(map, 17, 9, 3, 4, Ground.Brine);
+        Fill(map, 16, 9, 3, 4, Ground.Brine);
         Fill(map, 19, 3, 14, 10, Ground.Brine);
         Exit(map, [new(15, 22), new(16, 22)], "headland", new Cell(14, 21), [], null);
         map.SetGround(new Cell(15, 22), Ground.Brine);
@@ -1348,14 +1367,14 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
 
         // The way up from the pier to the middle is always open ground, with room by it for the outpost's camp, hut and hall and for the islanders.
         Fill(map, landing - 1, middleRow, 4, shoreRow - middleRow + 1, style.Land);
-        Fill(map, landing + 3, middleRow + 1, 5, 4, style.Land);
+        Fill(map, landing + 3, middleRow, 5, 5, style.Land);
         Fill(map, landing - 1, shoreRow - 1, 4, 2, island.Shore ?? style.Land);
         Fill(map, landing, shoreRow + 1, 2, 4, Ground.Bridge);
         map.TrimSmallRock();
         map.Warps.Add(Way(new Cell(landing, shoreRow + 4), "sea", island.Dock));
         map.Warps.Add(Way(new Cell(landing + 1, shoreRow + 4), "sea", new Cell(island.Dock.X + 1, island.Dock.Y)));
         map.Places["spawn"] = island.Spawn;
-        map.Places["hut"] = new Cell(landing + 4, middleRow + 1);
+        map.Places["hut"] = new Cell(landing + 4, middleRow);
         map.Places["hall"] = new Cell(landing + 4, middleRow + 3);
 
         for (int slot = 0; slot < 3; slot++)
@@ -1653,6 +1672,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         Fill(map, 14, 18, 3, 5, Ground.Cave);
         Fill(map, 15, 5, 1, 15, Ground.Cave);
         Fill(map, 15, 23, 2, 1, Ground.Cave);
+        Thicken(map);
         map.Warps.Add(Gate(new Cell(15, 23), "settlement", new Cell(31, 3)));
         map.Warps.Add(Gate(new Cell(16, 23), "settlement", new Cell(31, 3)));
 
@@ -1930,7 +1950,8 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
                     {
                         Cell cell = new(x, y);
                         bool within = x >= origin.X && y >= origin.Y && x < origin.X + width && y < origin.Y + height;
-                        room = map.GroundAt(cell) == on && !yards.Contains(cell) && (!within || (map.ObjectAt(cell) is null && allowed(cell))) && Math.Abs(x - spawn.X) + Math.Abs(y - spawn.Y) >= 6
+                        // A sarcophagus is taller than its tile, so no piece is laid right up against one.
+                        room = map.GroundAt(cell) == on && !yards.Contains(cell) && map.ObjectAt(cell) is not { Item: "sarcophagus" } && (!within || (map.ObjectAt(cell) is null && allowed(cell))) && Math.Abs(x - spawn.X) + Math.Abs(y - spawn.Y) >= 6
                             && !map.Warps.Any(warp => Math.Abs(warp.From.X - x) + Math.Abs(warp.From.Y - y) < 4);
                     }
                 }
@@ -1971,6 +1992,21 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
                 yards.UnionWith(from y in Enumerable.Range(origin.Y - 1, height + 2) from x in Enumerable.Range(origin.X - 1, width + 2) select new Cell(x, y));
                 map.Places[$"{set.Name}_0"] = new Cell(origin.X + (width / 2), origin.Y + (height / 2));
                 break;
+            }
+        }
+    }
+
+    // Rock one tile across, left where the corridor splits a mass of it, is no more than a sliver of wall, so it goes.
+    private void Thicken(MapState map)
+    {
+        for (int y = 2; y < map.Height - 1; y++)
+        {
+            for (int x = 1; x < map.Width - 1; x++)
+            {
+                if (map.GroundAt(new Cell(x, y)) == Ground.CaveWall && map.GroundAt(new Cell(x - 1, y)) == Ground.Cave && map.GroundAt(new Cell(x + 1, y)) == Ground.Cave)
+                {
+                    map.SetGround(new Cell(x, y), Ground.Cave);
+                }
             }
         }
     }

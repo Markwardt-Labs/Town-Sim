@@ -15,7 +15,7 @@ internal sealed partial class GameMenu
 
         if (lines.Count > 0)
         {
-            Note(page, "Town ledger", 8, services.Ui.Heading);
+            Note(page, "Town Ledger", 8, services.Ui.Heading);
 
             foreach (string line in lines)
             {
@@ -25,7 +25,7 @@ internal sealed partial class GameMenu
 
         if (self.Bests.Count > 0)
         {
-            Note(page, "Arena bests", 8, services.Ui.Heading);
+            Note(page, "Arena Bests", 8, services.Ui.Heading);
 
             foreach (ArenaFormat format in catalog.ArenaFormats.Where(format => self.Bests.ContainsKey(format.Id)))
             {
@@ -46,7 +46,7 @@ internal sealed partial class GameMenu
 
         if (world.Fish.Count > 0)
         {
-            Note(page, "Fishing journal", 8, services.Ui.Heading);
+            Note(page, "Fishing Journal", 8, services.Ui.Heading);
 
             foreach (FishInfo fish in catalog.Fish.Where(known => world.Fish.Contains(known.Id)))
             {
@@ -59,7 +59,7 @@ internal sealed partial class GameMenu
 
         if (found.Any(recipe => world.Taught.Contains(recipe.Output)))
         {
-            Note(page, "Recipes found", 8, services.Ui.Heading);
+            Note(page, "Recipes Found", 8, services.Ui.Heading);
             Note(page, $"- {found.Count(recipe => world.Taught.Contains(recipe.Output))}/{found.Count} found", 7);
 
             foreach (RecipeInfo recipe in found)

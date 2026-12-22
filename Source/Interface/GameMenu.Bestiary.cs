@@ -6,7 +6,7 @@ internal sealed partial class GameMenu
     {
         WorldFacts world = state.World;
         List<EnemyInfo> met = [.. services.Catalog.Enemies.Values.Where(enemy => world.Total("slain_" + enemy.Id) > 0)];
-        Note(page, $"Beasts met {met.Count}/{services.Catalog.Enemies.Count}", 8, services.Ui.Heading);
+        Note(page, $"Beasts Met {met.Count}/{services.Catalog.Enemies.Count}", 8, services.Ui.Heading);
 
         foreach (EnemyInfo enemy in met)
         {

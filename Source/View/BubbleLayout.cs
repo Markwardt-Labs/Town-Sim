@@ -28,13 +28,14 @@ internal interface IBubbleLayout
     /// <returns>The size.</returns>
     Vector2 Size(IReadOnlyList<string> rows, Func<string, float> measure, float tagWidth = 0);
 
-    /// <summary>Puts a balloon over a speaker's head, or under their feet when there is no room above, and in from the edges of the screen either way.</summary>
+    /// <summary>Puts a balloon over a speaker's head, or under their feet when there is no room above or it would hide somebody there, and in from the edges of the screen either way.</summary>
     /// <param name="size">The size of the balloon.</param>
     /// <param name="head">The point just over the speaker's head, where the tail points.</param>
     /// <param name="feet">The speaker's feet, which the balloon clears when it hangs below.</param>
     /// <param name="screen">The part of the screen it may use.</param>
+    /// <param name="listener">The figure of whoever is being spoken to, which is left in view where the screen allows; empty for nobody.</param>
     /// <returns>Where it goes.</returns>
-    BubblePlace Place(Vector2 size, Vector2 head, Vector2 feet, Rect2 screen);
+    BubblePlace Place(Vector2 size, Vector2 head, Vector2 feet, Rect2 screen, Rect2 listener = default);
 }
 
 /// <inheritdoc />
@@ -128,11 +129,11 @@ internal sealed class BubbleLayout : IBubbleLayout
         => new(MathF.Ceiling(MathF.Max(rows.Max(measure), tagWidth)) + (MarginX * 2), ((rows.Count + (tagWidth > 0 ? 1 : 0)) * LineHeight) + (MarginY * 2));
 
     /// <inheritdoc />
-    public BubblePlace Place(Vector2 size, Vector2 head, Vector2 feet, Rect2 screen)
+    public BubblePlace Place(Vector2 size, Vector2 head, Vector2 feet, Rect2 screen, Rect2 listener = default)
     {
         float left = Math.Clamp(MathF.Round(head.X - (size.X / 2)), screen.Position.X + edge, MathF.Max(screen.Position.X + edge, screen.End.X - size.X - edge));
         float above = head.Y - tail - size.Y;
-        bool below = above < screen.Position.Y + edge && feet.Y + tail + size.Y <= screen.End.Y - edge;
+        bool below = (above < screen.Position.Y + edge || new Rect2(left, above, size).Intersects(listener)) && feet.Y + tail + size.Y <= screen.End.Y - edge;
         float top = below ? feet.Y + tail : above;
         top = Math.Clamp(MathF.Round(top), screen.Position.Y + edge, MathF.Max(screen.Position.Y + edge, screen.End.Y - size.Y - edge));
         float pointer = Math.Clamp(head.X, left + 6, MathF.Max(left + 6, left + size.X - 6));

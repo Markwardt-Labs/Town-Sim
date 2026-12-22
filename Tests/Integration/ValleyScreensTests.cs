@@ -69,26 +69,26 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldContain("Offering of Seeds");
         menu.Words().ShouldContain("Parsnip 0/5");
         menu.Words().ShouldNotContain("you carry");
-        menu.Buttons("Offer what you carry").Count.ShouldBe(6);
-        menu.Buttons("Offer what you carry").ShouldAllBe(button => button.Disabled);
+        menu.Buttons("Offer What You Carry").Count.ShouldBe(6);
+        menu.Buttons("Offer What You Carry").ShouldAllBe(button => button.Disabled);
 
         player.Inventory[20] = new ItemStack { Item = "parsnip", Count = 3 };
         Refresh();
         menu.Words().ShouldContain("Parsnip 0/5 (you carry 3)");
-        menu.Buttons("Offer what you carry").Count(button => !button.Disabled).ShouldBe(1);
-        menu.Press("Offer what you carry");
+        menu.Buttons("Offer What You Carry").Count(button => !button.Disabled).ShouldBe(1);
+        menu.Press("Offer What You Carry");
         sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Offer, Text = "verdant" });
 
         game.World.Count("offer_verdant_parsnip", 5);
         Refresh();
         menu.Words().ShouldContain("Parsnip 5/5");
-        menu.Buttons("Offer what you carry").ShouldAllBe(button => button.Disabled, "what is full wants no more");
+        menu.Buttons("Offer What You Carry").ShouldAllBe(button => button.Disabled, "what is full wants no more");
 
         game.World.Boons.Add("verdant");
         Refresh();
         menu.Words().ShouldNotContain("Parsnip");
         menu.Words().ShouldContain("Crops sometimes grow two days in one.");
-        menu.Buttons("Offer what you carry").Count.ShouldBe(5);
+        menu.Buttons("Offer What You Carry").Count.ShouldBe(5);
     }
 
     /// <summary>The self page offers both perks of a skill at level five, and then names the one taken.</summary>

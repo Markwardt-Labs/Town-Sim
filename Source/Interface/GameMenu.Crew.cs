@@ -24,7 +24,7 @@ internal sealed partial class GameMenu
 
         if (self.Role.Length > 0)
         {
-            Button leave = services.Ui.Button("No role", () => send(new PlayerCommand { Kind = CommandKind.Crew, Text = "role:" }));
+            Button leave = services.Ui.Button("No Role", () => send(new PlayerCommand { Kind = CommandKind.Crew, Text = "role:" }));
             leave.Disabled = self.RoleDay == world.Day;
             page.AddChild(leave);
         }
@@ -135,7 +135,7 @@ internal sealed partial class GameMenu
         string[] waiting = [.. state.Players.Values.Where(other => other.Connected && other.Boarding == here.Id).Select(other => other.Name)];
         bool waits = self.Boarding == here.Id;
         HBoxContainer party = Entry(page, "ui_coin", waiting.Length == 0 ? "Nobody is waiting to go along." : $"Waiting: {string.Join(", ", waiting)}.");
-        Button wait = services.Ui.Button(waits ? "Stop waiting" : "Wait", () => send(new PlayerCommand { Kind = CommandKind.Wait, Number = waits ? 0 : 1 }));
+        Button wait = services.Ui.Button(waits ? "Stop Waiting" : "Wait", () => send(new PlayerCommand { Kind = CommandKind.Wait, Number = waits ? 0 : 1 }));
         wait.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         party.AddChild(wait);
 

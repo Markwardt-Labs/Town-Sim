@@ -52,7 +52,7 @@ internal sealed partial class Catalog
             new() { Name = "bone_litter", Layout = ["b.d", ".bb"], Legend = Parts(('b', ObjectKind.Scenery, "desert_bones", 1), ('d', ObjectKind.DigSpot, "dig_spot", 1)) },
             new() { Name = "robbers_dig", Layout = ["dd.", "rdb"], Legend = Parts(('d', ObjectKind.DigSpot, "dig_spot", 1), ('r', ObjectKind.Rock, "rock", 3), ('b', ObjectKind.Scenery, "desert_bones", 1)) },
             new() { Name = "urn_hoard", Layout = ["uuu", "u.u"], Legend = Parts(('u', ObjectKind.Urn, "urn", 1)) },
-            new() { Name = "burial_row", Layout = ["s.s.s", "b...b"], Legend = Parts(('s', ObjectKind.Scenery, "sarcophagus", 1), ('b', ObjectKind.Scenery, "brazier", 1)) },
+            new() { Name = "burial_row", Layout = ["s.s.s", ".....", "b...b"], Legend = Parts(('s', ObjectKind.Scenery, "sarcophagus", 1), ('b', ObjectKind.Scenery, "brazier", 1)) },
         ],
         ["vault"] =
         [

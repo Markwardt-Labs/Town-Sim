@@ -68,7 +68,7 @@ internal sealed class AlchemyScreensTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
 
         screen.All<Button>().Count(button => button.Text == "Add").ShouldBe(2);
-        screen.All<Button>().Single(button => button.Text == "Light the fire").Disabled.ShouldBeTrue();
+        screen.All<Button>().Single(button => button.Text == "Light the Fire").Disabled.ShouldBeTrue();
 
         for (int pick = 0; pick < 2; pick++)
         {
@@ -78,7 +78,7 @@ internal sealed class AlchemyScreensTests(Node testScene) : TestClass(testScene)
         }
 
         session.Sent.Clear();
-        screen.All<Button>().Single(button => button.Text == "Light the fire").EmitSignal(BaseButton.SignalName.Pressed);
+        screen.All<Button>().Single(button => button.Text == "Light the Fire").EmitSignal(BaseButton.SignalName.Pressed);
 
         session.Sent.ShouldContain(command => command.Kind == CommandKind.Brew && command.X == pot.X && command.Y == pot.Y && command.Text == "wild_mushroom,mint_herb");
         screen.Menu.IsOpen.ShouldBeFalse();
@@ -166,7 +166,7 @@ internal sealed class AlchemyScreensTests(Node testScene) : TestClass(testScene)
         screen._Process(0.05);
         await TestScene.Frames();
 
-        screen.Words().ShouldContain("Brew book 1/8");
+        screen.Words().ShouldContain("Brew Book 1/8");
         screen.Words().ShouldContain("Wild Mushroom + Wild Mint");
         screen.Words().ShouldContain("???: What holds a body up");
         screen.Words().ShouldContain("Odile says one part is Bone.");

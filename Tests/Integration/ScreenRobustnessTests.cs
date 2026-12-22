@@ -148,12 +148,12 @@ internal sealed class ScreenRobustnessTests(Node testScene) : TestClass(testScen
         game.World.Songs.Add(screens.Catalog.Songs[0].Id);
         screen.Menu.Open(MenuPage.Journal);
         Tick();
-        screen.Menu.Buttons("Play a song (N)").ShouldHaveSingleItem();
+        screen.Menu.Buttons("Play a Song (N)").ShouldHaveSingleItem();
 
         screen.Menu.Pad = true;
         Tick();
 
-        screen.Menu.Buttons("Play a song").ShouldHaveSingleItem();
+        screen.Menu.Buttons("Play a Song").ShouldHaveSingleItem();
     }
 
     /// <summary>Another thing landing in the slot of what was picked is not itself picked, so its card does not appear under the hand.</summary>
@@ -165,12 +165,12 @@ internal sealed class ScreenRobustnessTests(Node testScene) : TestClass(testScen
         Tick();
         screen.Menu.All<SlotButton>().ElementAt(14).EmitSignal(BaseButton.SignalName.Pressed);
         Tick();
-        screen.Menu.Buttons("Throw away").ShouldHaveSingleItem();
+        screen.Menu.Buttons("Throw Away").ShouldHaveSingleItem();
 
         player.Inventory[14] = new ItemStack { Item = "stone", Count = 2 };
         Tick();
 
-        screen.Menu.Buttons("Throw away").ShouldBeEmpty();
+        screen.Menu.Buttons("Throw Away").ShouldBeEmpty();
     }
 
     /// <summary>A recipe that can be made stays shown, though what is picked up meanwhile would make one earlier in the list.</summary>

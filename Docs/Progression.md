@@ -74,7 +74,7 @@ A step completes once its counter has reached its target, whatever order things 
 | Crafting panel | At a workbench, furnace or campfire |
 | Message board | At the board; its Crew tab, with roles and shared projects, appears with the first neighbor |
 
-Journal sections grow only once a record has an entry. Neighbors who have not moved in appear nowhere but on the board.
+Journal sections grow only once a record has an entry, and their tabs show once there is more than one. The Pack shows the purse once there is money or a neighbor, and the Self tab's Keep Better Meal switch once a meal with effects has been eaten. Neighbors who have not moved in appear nowhere but on the board.
 
 ## Settlement tier
 

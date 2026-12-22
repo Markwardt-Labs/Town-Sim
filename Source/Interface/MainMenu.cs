@@ -192,7 +192,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     {
         IUiKit ui = services.Ui;
         column.CustomMinimumSize = new Vector2(220, 0);
-        column.AddChild(ui.Text("Campaign name", 7));
+        column.AddChild(ui.Text("Campaign Name", 7));
         LineEdit field = Field(suggestion, 24);
         column.AddChild(field);
         Label refusal = ui.Text("", 7, ui.Bad);

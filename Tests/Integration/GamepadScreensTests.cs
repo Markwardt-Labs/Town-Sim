@@ -110,7 +110,7 @@ internal sealed class GamepadScreensTests(Node testScene) : TestClass(testScene)
         await Pad(JoyButton.A);
         await Pad(JoyButton.A);
         await Pad(JoyButton.DpadUp);
-        Focused().ShouldBeOfType<Button>().Text.ShouldBe("Light the fire");
+        Focused().ShouldBeOfType<Button>().Text.ShouldBe("Light the Fire");
         await Pad(JoyButton.A);
 
         session.Sent.ShouldContain(command => command.Kind == CommandKind.Brew);

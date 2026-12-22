@@ -85,8 +85,8 @@ internal sealed partial class TablePanel(ScreenServices services, Action<PlayerC
         HBoxContainer buttons = ui.Row(4);
         buttons.Alignment = BoxContainer.AlignmentMode.Center;
         stack.AddChild(buttons);
-        house = Press(ui, buttons, "Play the house", () => send(new PlayerCommand { Kind = CommandKind.Challenge, Text = "house" }));
-        again = Press(ui, buttons, "Play again", () => send(new PlayerCommand { Kind = CommandKind.Rematch }));
+        house = Press(ui, buttons, "Play the House", () => send(new PlayerCommand { Kind = CommandKind.Challenge, Text = "house" }));
+        again = Press(ui, buttons, "Play Again", () => send(new PlayerCommand { Kind = CommandKind.Rematch }));
         change = Press(ui, buttons, "Fences", () => send(new PlayerCommand { Kind = CommandKind.ChangeGame }));
         leave = Press(ui, buttons, "Leave", () => send(new PlayerCommand { Kind = CommandKind.LeaveTable }));
     }

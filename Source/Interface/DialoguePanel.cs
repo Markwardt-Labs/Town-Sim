@@ -292,7 +292,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 // Whoever teaches songs is a good one to play them beside.
                 if (services.Catalog.Songs.Any(song => song.Teacher == talk.Villager && state.World.Songs.Contains(song.Id)))
                 {
-                    Deed("Play a song", () => Songs?.Invoke());
+                    Deed("Play a Song", () => Songs?.Invoke());
                 }
 
                 // The tailor takes the dye the sewing circle is waiting for.

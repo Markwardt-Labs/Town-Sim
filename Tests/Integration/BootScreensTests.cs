@@ -71,7 +71,7 @@ internal sealed class BootScreensTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Self);
         Refresh();
         menu.Words().ShouldContain("On your feet, the wyrmscale boots: monsters and bombs hurt you a third less and you walk faster.");
-        menu.Press("Take off");
+        menu.Press("Take Off");
         sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Equip, Number = -4 });
 
         player.Boots = "springheel_boots";

@@ -84,7 +84,7 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
         Refresh();
         menu.Words().ShouldContain("Straw Hat");
         menu.Words().ShouldNotContain("sells for");
-        menu.Buttons("Throw away").ShouldBeEmpty();
+        menu.Buttons("Throw Away").ShouldBeEmpty();
         menu.Press("Wear");
         sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Equip, Number = 20 });
 
@@ -95,7 +95,7 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
         await TestScene.Frames(1);
         Refresh();
         menu.Words().ShouldContain("Wearing the straw hat.");
-        menu.Press("Take off");
+        menu.Press("Take Off");
         sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Equip, Number = -2 });
     }
 
@@ -128,7 +128,7 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
         menu.Open(MenuPage.Errand, "rowan");
         Refresh();
         menu.Words().ShouldContain("Nothing is asked of you.");
-        menu.Buttons("Hand it over").ShouldBeEmpty();
+        menu.Buttons("Hand It Over").ShouldBeEmpty();
 
         player.Relationship("rowan").Points = 1000;
 
@@ -139,19 +139,19 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
         menu.Words().ShouldContain("Wood 100/100");
         menu.Words().ShouldContain("Stone 0/50");
         menu.Words().ShouldContain("For it: the carpenter's cap, 300g and their friendship.");
-        menu.Buttons("Hand it over").Single().Disabled.ShouldBeTrue();
+        menu.Buttons("Hand It Over").Single().Disabled.ShouldBeTrue();
 
         player.Inventory[21] = new ItemStack { Item = "stone", Count = 50 };
         player.Inventory[22] = new ItemStack { Item = "copper_bar", Count = 2 };
         Refresh();
-        menu.Buttons("Hand it over").Single().Disabled.ShouldBeFalse();
-        menu.Press("Hand it over");
+        menu.Buttons("Hand It Over").Single().Disabled.ShouldBeFalse();
+        menu.Press("Hand It Over");
         sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Errand, Text = "rowan" });
 
         player.Errands.Add("rowan");
         Refresh();
         menu.Words().ShouldContain("Would you look at that joint.");
-        menu.Buttons("Hand it over").ShouldBeEmpty();
+        menu.Buttons("Hand It Over").ShouldBeEmpty();
     }
 
     /// <summary>A talk with a good friend offers their errand, which opens its page.</summary>

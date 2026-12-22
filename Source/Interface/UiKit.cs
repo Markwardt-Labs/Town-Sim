@@ -522,7 +522,7 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetTypeVariation("Today", "PanelContainer");
         built.SetStylebox("panel", "Today", Frame("ui_day_today", 3, 3));
         built.SetTypeVariation("Cork", "PanelContainer");
-        StyleBoxTexture cork = Frame("ui_cork", 5, 5);
+        StyleBoxTexture cork = Frame("ui_cork", 6, 5);
         cork.AxisStretchHorizontal = StyleBoxTexture.AxisStretchMode.TileFit;
         cork.AxisStretchVertical = StyleBoxTexture.AxisStretchMode.TileFit;
         built.SetStylebox("panel", "Cork", cork);
@@ -626,7 +626,7 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetIcon("checked_disabled", "CheckBox", art.Get("ui_checked"));
         built.SetIcon("unchecked_disabled", "CheckBox", art.Get("ui_check"));
         built.SetConstant("h_separation", "CheckBox", 4);
-        built.SetConstant("check_v_offset", "CheckBox", 2);
+        built.SetConstant("check_v_offset", "CheckBox", 3);
 
         foreach (string state in (string[])["normal", "hover", "pressed", "hover_pressed", "disabled"])
         {

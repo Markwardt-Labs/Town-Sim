@@ -69,9 +69,10 @@ internal sealed partial class SpeechBalloon : Control
     /// <param name="head">The point over the head.</param>
     /// <param name="feet">The point under the feet.</param>
     /// <param name="screen">The part of the screen it may use.</param>
-    public void Put(Vector2 head, Vector2 feet, Rect2 screen)
+    /// <param name="listener">The figure of whoever is spoken to, to be left in view; empty for nobody.</param>
+    public void Put(Vector2 head, Vector2 feet, Rect2 screen, Rect2 listener = default)
     {
-        place = layout.Place(Size, head, feet, screen);
+        place = layout.Place(Size, head, feet, screen, listener);
         Position = place.Box.Position;
         QueueRedraw();
     }

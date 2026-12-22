@@ -2266,6 +2266,39 @@ static partial class Art
         return c.Outline();
     }
 
+    // Stones awash in the sea, darker and wet and ringed with foam: a low shelf, a pair, a stack, one barely showing, a
+    // scatter and a round head, so that a line of them reads as a reef and not as a kerb.
+    private static Canvas SeaRock(int look)
+    {
+        Canvas c = New(16, 16);
+        Ramp wet = new("34344c", "5c607c", "989cb8");
+        Rgba foam = "d4f0ff", wash = Rgba.Hex("8cc8f0", 190);
+        (int X, int Y, int W, int H)[] stones = look switch
+        {
+            0 => [(2, 9, 12, 5)],
+            1 => [(1, 8, 7, 5), (9, 11, 6, 3)],
+            2 => [(5, 4, 7, 10)],
+            3 => [(4, 11, 8, 2)],
+            4 => [(2, 7, 5, 3), (9, 9, 4, 3), (4, 12, 4, 2)],
+            _ => [(3, 7, 10, 7)],
+        };
+
+        foreach ((int x, int y, int w, int h) in stones)
+        {
+            float mid = x + (w / 2f);
+            c.Ellipse(mid, y + h, (w / 2f) + 1.5f, 2.2f, wash);
+            Part(c, l =>
+            {
+                l.Poly(wet.Mid, (x, y + h), (x + 1, y + (h / 2)), (x + (w / 3), y), (x + w - (w / 4), y + 1), (x + w, y + h));
+                l.Poly(wet.Light, (x + 1, y + (h / 2) + 1), (x + (w / 3), y), (x + (w / 2) + 1, y + 1), (x + 3, y + h - 1));
+                l.Poly(wet.Dark, (x + (w / 2) + 1, y + (h / 2)), (x + w, y + h), (x + (w / 3), y + h));
+            });
+            c.Rect(x, y + h, w, 1, foam).Px(x - 1, y + h - 1, foam).Px(x + w, y + h - 1, foam).Px(x + 1, y + h + 1, wash).Px(x + w - 2, y + h + 1, wash);
+        }
+
+        return c;
+    }
+
     // The rock an ore shows in: the round boulder, a tall crag or a low ledge with a knob at one end, so that a seam of
     // ore is not one outline over and over. Each holds the places its look's veins are set.
     private static Canvas OreStone(string name, Ramp stone, int look)
@@ -2422,6 +2455,11 @@ static partial class Art
         {
             Ramp stone = new("48446a", "a09cb4", "eceaf6");
             Add(Look("rock", look), look < 4 ? Boulder("rock", stone, look) : OddStone(stone, look));
+        }
+
+        for (int look = 0; look <= 5; look++)
+        {
+            Add(Look("sea_rock", look), SeaRock(look));
         }
 
         Canvas sapling = New(16, 16);
@@ -16296,6 +16334,28 @@ static partial class Art
 // The marsh: its ground and scenery, what lives and grows there, and the goods that came with it.
 static partial class Art
 {
+    // Snow lying thin on the fen, with the dark of the mud showing through in places.
+    private static Canvas MudSnow(string name)
+    {
+        Random rng = Seeded(name);
+        Canvas c = New(16, 16).Rect(0, 0, 16, 16, "dce4ee");
+        Mottle(c, rng, "dce4ee", 0.05f, 4);
+        Speckle(c, rng, "c4cede", 30);
+        Speckle(c, rng, "eef2f8", 24);
+        Speckle(c, rng, "b4acac", 5);
+
+        for (int i = 0; i < 3; i++)
+        {
+            int x = rng.Next(16);
+            int y = rng.Next(16);
+            c.Wrap(x, y, "8a7a68");
+            c.Wrap(x + 1, y, "7c6c58");
+            c.Wrap(x + 1, y + 1, "a89c90");
+        }
+
+        return c;
+    }
+
     private static Canvas Mud(string name, bool tufts)
     {
         Random rng = Seeded(name);
@@ -17347,6 +17407,8 @@ static partial class Art
     {
         Add("mud0", Mud("mud0", false));
         Add("mud1", Mud("mud1", true));
+        Add("mud_snow0", MudSnow("mud_snow0"));
+        Add("mud_snow1", MudSnow("mud_snow1"));
         for (int look = 0; look <= TreeLooks; look++)
         {
             Add(Look("tree_willow", look), Willow("tree_willow", new Ramp("2e5c3a", "4e9448", "8ccc5c"), look));
@@ -26129,14 +26191,16 @@ static partial class Art
 {
     private static void Hollow()
     {
-        Add("tuff0", Tuff("tuff0", false));
-        Add("tuff1", Tuff("tuff1", true));
+        for (int cut = 0; cut < 4; cut++)
+        {
+            Add($"tuff{cut}", Tuff($"tuff{cut}", cut));
+            Add($"tuff_snow{cut}", TuffSnow($"tuff_snow{cut}", cut));
+        }
         Add("tuff_wet0", TuffWet("tuff_wet0"));
         Add("tuff_wet1", TuffWet("tuff_wet1"));
-        Add("tuff_snow0", TuffSnow("tuff_snow0"));
-        Add("tuff_snow1", TuffSnow("tuff_snow1"));
         Add("onsen0", OnsenWater(0));
         Add("onsen1", OnsenWater(1));
+        Add("onsen_calm", OnsenWater(0, false));
 
         Add("bluff", Bluff());
         for (int cut = 0; cut < Joints * Joints; cut++)
@@ -26144,6 +26208,7 @@ static partial class Art
             Add(Cut("bluff_face", cut), BluffFace(cut));
         }
         Add("bathhouse", Bathhouse());
+        Add("bathhouse_shut", ShutBathhouse());
         Add("bamboo", BambooClump());
         Shapes("ore_sulphur", SulphurOre);
         Shapes("ore_saltcrust", SaltCrustOre);
@@ -26154,7 +26219,8 @@ static partial class Art
         HollowGoods();
     }
 
-    private static Canvas Tuff(string name, bool moss)
+    // The first cut is plain: a fleck in every tile would show as rows of dots over a floor of them.
+    private static Canvas Tuff(string name, int cut)
     {
         Random rng = Seeded(name);
         Canvas c = New(16, 16).Rect(0, 0, 16, 16, "b8a28e");
@@ -26163,7 +26229,7 @@ static partial class Art
         Speckle(c, rng, "c9b6a2", 24);
         Speckle(c, rng, "d6aa80", 7);
 
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < cut; i++)
         {
             int x = rng.Next(16);
             int y = rng.Next(16);
@@ -26171,14 +26237,11 @@ static partial class Art
             c.Wrap(x + 1, y + 1, "d4c4b0");
         }
 
-        if (moss)
+        if (cut == 3)
         {
             c.Wrap(3, 4, "7c9c58");
             c.Wrap(4, 4, "98b872");
             c.Wrap(3, 5, "5c7c44");
-            c.Wrap(11, 11, "7c9c58");
-            c.Wrap(12, 11, "98b872");
-            c.Wrap(12, 12, "5c7c44");
         }
 
         return c;
@@ -26202,26 +26265,37 @@ static partial class Art
         return c;
     }
 
-    private static Canvas TuffSnow(string name)
+    private static Canvas TuffSnow(string name, int cut)
     {
         Random rng = Seeded(name);
         Canvas c = New(16, 16).Rect(0, 0, 16, 16, "eef2f8");
         Speckle(c, rng, "d6dfee", 30);
         Speckle(c, rng, "ffffff", 20);
         Speckle(c, rng, "b8c8de", 10);
-        c.Wrap(4, 10, "a89484");
-        c.Wrap(5, 10, "c4b4a4");
-        c.Wrap(12, 4, "a89484");
+
+        for (int i = 0; i < cut; i++)
+        {
+            int x = rng.Next(16);
+            int y = rng.Next(16);
+            c.Wrap(x, y, "a89484");
+            c.Wrap(x + 1, y, "c4b4a4");
+        }
+
         return c;
     }
 
-    private static Canvas OnsenWater(int frame)
+    private static Canvas OnsenWater(int frame, bool glints = true)
     {
         Random rng = Seeded("onsen");
         Canvas c = New(16, 16).Rect(0, 0, 16, 16, "62c4c0");
-        Speckle(c, rng, "56b8b8", 30);
-        Speckle(c, rng, "84dcd4", 22);
-        Speckle(c, rng, "b8ece0", 8);
+        // Kept close to the water's own color: anything bright in every tile lines up into rows across a pool.
+        Speckle(c, rng, "5cbebb", 22);
+        Speckle(c, rng, "68c8c4", 18);
+
+        if (!glints)
+        {
+            return c;
+        }
 
         foreach ((int x, int y) in frame == 0 ? new[] { (2, 3), (9, 10), (13, 5) } : [(6, 6), (12, 13), (3, 11)])
         {
@@ -26439,6 +26513,40 @@ static partial class Art
         Part(c, l => l.Rect(96, 96, 12, 7, Wood.Mid).Rect(96, 96, 12, 1, Wood.Light).Rect(96, 99, 12, 1, Iron.Mid), 0.6f);
         c.Rect(97, 96, 10, 2, "62c4c0");
         return Grounded(c);
+    }
+
+    // The bathhouse before its keeper comes: weathered, boarded at the door and windows, mossed and grown about.
+    private static Canvas ShutBathhouse()
+    {
+        Canvas c = Bathhouse();
+        for (int y = 0; y < c.H; y++)
+        {
+            for (int x = 0; x < c.W; x++)
+            {
+                if (c.Get(x, y) is { A: 255 } paint)
+                {
+                    c.Px(x, y, paint.Mix(Rgba.Hex("5c5448"), 0.4f));
+                }
+            }
+        }
+
+        foreach ((int x, int y, int w) in new[] { (45, 75, 26), (46, 88, 24), (16, 87, 14), (16, 95, 14), (86, 87, 14), (86, 95, 14), (14, 71, 18) })
+        {
+            Part(c, l => l.Rect(x, y, w, 4, "8c7458").Rect(x, y, w, 1, "ac9470"), 0.6f);
+            c.Px(x + 1, y + 1, "34281c").Px(x + w - 2, y + 2, "34281c");
+        }
+
+        foreach ((int x, int y, int rx) in new[] { (24, 26, 6), (44, 46, 4), (88, 32, 7), (76, 50, 4), (100, 54, 3), (14, 52, 5) })
+        {
+            c.Ellipse(x, y, rx, rx * 0.45f, "4c6c3c").Ellipse(x - 1, y - 1, rx * 0.6f, rx * 0.25f, "6c8c48");
+        }
+
+        foreach (int x in new[] { 8, 13, 27, 34, 74, 81, 93, 107 })
+        {
+            c.Line(x, 111, x - 3, 103, "4c7c3c").Line(x, 111, x, 101, "6c9c4c").Line(x, 111, x + 3, 104, "4c7c3c");
+        }
+
+        return c;
     }
 
     private static void HollowGoods()
@@ -27263,10 +27371,11 @@ static partial class Art
             }
         }
 
-        for (int fleck = 0; fleck < 70; fleck++)
+        // A plain ring stays around the tiled middle, or sampling past a tile's edge draws the frame's shading as lines across the board.
+        for (int fleck = 0; fleck < 50; fleck++)
         {
-            int x = 5 + rng.Next(16);
-            int y = 5 + rng.Next(16);
+            int x = 6 + rng.Next(13);
+            int y = 6 + rng.Next(14);
             Rgba tone = rng.Next(4) switch { 0 => "34496a", 1 => "1f2d44", 2 => "2e4260", _ => "3a5076" };
             c.Px(x, y, tone);
 
@@ -27278,7 +27387,7 @@ static partial class Art
 
         for (int hole = 0; hole < 6; hole++)
         {
-            c.Px(5 + rng.Next(16), 5 + rng.Next(16), "18243a");
+            c.Px(6 + rng.Next(14), 6 + rng.Next(14), "18243a");
         }
 
         foreach ((int x, int y) in new[] { (0, 0), (25, 0), (0, 25), (25, 25) })
@@ -28818,7 +28927,7 @@ static partial class Art
         Rgba body = "010101";
         Rgba rim = "020202";
 
-        foreach ((string kind, string source) in new[] { ("stone", "stone_floor"), ("basalt", "basalt0"), ("brine", "brine0"), ("dirt", "dirt"), ("snow_dirt", "snow_dirt"), ("mud", "mud0"), ("scree", "scree"), ("dune", "dune0"), ("ash", "ash0"), ("shingle", "shingle0"), ("seabed", "seabed0"), ("tuff", "tuff0"), ("heath", "heath0"), ("heath_snow", "heath_snow0"), ("tuff_snow", "tuff_snow0") })
+        foreach ((string kind, string source) in new[] { ("stone", "stone_floor"), ("basalt", "basalt0"), ("brine", "brine0"), ("dirt", "dirt"), ("snow_dirt", "snow_dirt"), ("mud", "mud0"), ("mud_snow", "mud_snow0"), ("scree", "scree"), ("dune", "dune0"), ("ash", "ash0"), ("shingle", "shingle0"), ("seabed", "seabed0"), ("tuff", "tuff0"), ("heath", "heath0"), ("heath_snow", "heath_snow0"), ("tuff_snow", "tuff_snow0") })
         {
             Canvas tile = Made(source);
 
@@ -28841,7 +28950,7 @@ static partial class Art
                 return mask;
             }
 
-            Rgba shade = kind is "tuff_snow" or "heath_snow" ? "3a4a78" : "3a2420";
+            Rgba shade = kind is "tuff_snow" or "heath_snow" or "mud_snow" ? "3a4a78" : "3a2420";
 
             for (int sides = 1; sides < 16; sides++)
             {
@@ -36500,7 +36609,10 @@ static partial class Art
 
             foreach ((int x, int y) in flies[f])
             {
-                c.Px(x, y, "2b1a2c").Px(x - 1, y - 1, "e8f8ff").Px(x + 1, y - 1, "e8f8ff");
+                // Two dark body pixels and a red-eyed head, with wings that beat from one picture to the next.
+                Rgba gauze = Rgba.Hex("e8f8ff", 210);
+                c.Rect(x - 1, y, 2, 2, "2b1a2c").Px(x + 1, y, "b0383c").Px(x - 1, y + 1, "5c4450");
+                c.Px(x - 1, y - 1 - (f % 2), gauze).Px(x - 2, y - 1 - (f % 2), gauze).Px(x + 1, y - 1 - (f % 2), gauze);
             }
 
             Smoke(c, f, 6, 7);
@@ -45896,7 +46008,7 @@ static partial class Art
             Building(painted, tent ? 0.5f : 1, floor: tent ? 9 : -1);
         }
 
-        foreach (string name in (string[])["tavern", "coop", "barn", "workshop", "stable", "bathhouse", "town_hall", "town_library", "market_hall", "school", "clinic", "bakery", "baths", "stage", "harbour", "watchtower"])
+        foreach (string name in (string[])["tavern", "coop", "barn", "workshop", "stable", "bathhouse", "bathhouse_shut", "town_hall", "town_library", "market_hall", "school", "clinic", "bakery", "baths", "stage", "harbour", "watchtower"])
         {
             Building(name);
         }
@@ -49160,6 +49272,8 @@ static partial class Art
             c.Poly(Wood.Mid, (6, 22), (41, 22), (43, 29), (42, 35), (35, 39), (27, 44), (24, 45), (21, 44), (13, 39), (6, 35), (4, 29));
             Planked(c, Wood.Mid, Wood.Dark, 4, true, 1);
             c.Line(4, 20, 43, 20, PaleWood.Light);
+            // The mast stands behind whoever steers, so that it does not run down their face.
+            ShipMast(c, 23, 2, 34);
             return c;
         }
 
@@ -49213,7 +49327,7 @@ static partial class Art
 
         if (!away)
         {
-            ShipMast(c, 23, 2, 34);
+            ShipMast(c, 23, 2, 8);
             Part(c, l => l.Poly("c8343c", (25, 0), (34, 1 + f), (25, 3)), 0.5f);
             c.Px(26, 1, "ee6a58");
         }
@@ -50445,20 +50559,16 @@ static partial class Art
         Ramp midge = new("3c4c5c", "a8c0d8", "e8f4fc");
         Kind("frost_midge", 0, (c, f) =>
         {
-            c.Ball(7.5f, 9, 3.0f, 0.9f, midge);
-            c.Ball(11, 9, 1.0f, 1.0f, new Ramp("2c3c4c", "7c98b0", "c0d8ec"));
-
-            if (f == 0)
-            {
-                c.Ellipse(8, 5.5f, 1.4f, 3, "f0f8fc").Px(8, 5, "ffffff");
-            }
-            else
-            {
-                c.Ellipse(8, 6, 2.6f, 2, "f0f8fc").Px(8, 6, "ffffff");
-            }
+            c.Ball(4.5f, 11.5f, 1.3f, 1.0f, midge).Ball(6.2f, 10.8f, 1.5f, 1.2f, midge).Ball(8, 10, 1.5f, 1.3f, midge);
+            c.Ball(10.3f, 9, 2.1f, 2.0f, midge);
+            c.Ball(12.8f, 9.6f, 1.3f, 1.3f, new Ramp("2c3c4c", "7c98b0", "c0d8ec"));
         }, (c, f) =>
         {
-            c.Line(8, 10, 7, 13, leg).Line(10, 10, 11, 13, leg);
+            c.Line(9, 10, 7, 12, leg).Line(7, 12, 5, 15, leg).Line(10, 11, 10, 13, leg).Line(10, 13, 9, 15, leg).Line(11, 10, 13, 12, leg).Line(13, 12, 13, 15, leg);
+            c.Px(5, 11, "5c7490").Px(7, 10, "5c7490").Px(13, 9, "14202c").Px(14, 11, leg);
+            c.Line(13, 8, 15, 4, "3c4c5c").Px(13, 6, "7c98b0").Px(15, 7, "7c98b0").Px(14, 4, "7c98b0");
+            (int X, int Y)[] wing = f == 0 ? [(10, 8), (7, 2), (3, 1), (4, 3), (8, 7)] : [(10, 8), (5, 5), (1, 6), (2, 8), (7, 9)];
+            Part(c, l => l.Poly(Rgba.Hex("e4f6fc", 215), wing).Line(wing[0].X - 1, wing[0].Y - 1, wing[2].X + 1, wing[2].Y + 1, "9cc4dc"), 0.4f);
         }, winged, "a8c0d8", "f0f8fc", "e8f4fc");
 
         Dictionary<char, Rgba> hawkmothPaint = With(('k', "3c2828"), ('b', "7c5450"), ('t', "c8a488"), ('l', "f0d8c0"), ('p', "d8788c"));
@@ -54270,10 +54380,14 @@ static partial class Art
         {
             Ramp ramp = Ramp.Of(tone);
 
-            // A turkey recoloured has no face or eyed train left to tell it by, so the peacock has a drawing of its own.
+            // A turkey recoloured has no face or eyed train left to tell it by, and a quail recoloured is no moth, so those two have drawings of their own.
             if (kind == "peacock")
             {
                 Peacocks(ramp);
+            }
+            else if (kind == "silk_moth")
+            {
+                SilkMoths(ramp);
             }
             else
             {
@@ -54315,6 +54429,12 @@ static partial class Art
         {
             Ramp ramp = Ramp.Of(tone);
 
+            if (kind == "silk_moth")
+            {
+                Silkworms(ramp);
+                continue;
+            }
+
             foreach (string pose in Poses)
             {
                 foreach (Canvas source in Sprites.Where(sprite => sprite.Name == $"young_{basis}{pose}").Select(sprite => sprite.Image).ToList())
@@ -54323,6 +54443,121 @@ static partial class Art
                 }
             }
         }
+    }
+}
+
+// The silk moth: a furry body, combed feelers and broad pale wings, folded back in profile and spread from before and behind.
+// Its young is the silkworm.
+static partial class Art
+{
+    private static readonly Rgba MothFeeler = "8c6844";
+    private static readonly Rgba MothLeg = "6c5444";
+
+    private static void MothFeelers(Canvas c, int left, int right, int y)
+    {
+        c.Line(left, y, left - 2, y - 3, MothFeeler).Px(left - 3, y - 2, MothFeeler).Px(left - 1, y - 3, MothFeeler);
+        c.Line(right, y, right + 2, y - 3, MothFeeler).Px(right + 3, y - 2, MothFeeler).Px(right + 1, y - 3, MothFeeler);
+    }
+
+    private static void MothSide(Canvas c, Ramp body, int f, int head, bool blink = false)
+    {
+        c.Line(5, 13, 4 - f, 14, MothLeg).Line(8, 13, 8 + f, 14, MothLeg).Line(11, 13, 12 - f, 14, MothLeg);
+        Part(c, l => l.Ball(6, 11.5f, 3.6f, 1.8f, body).Line(4, 11, 4, 12, body.Dark).Line(6, 11, 6, 12, body.Dark), 0.55f);
+        Part(c, l => l.Ball(11, 10.5f + head, 2.4f, 2.3f, body), 0.55f);
+        // The wing stands up from the back like a sail, rising as it flutters.
+        Part(c, l => l.Poly(body.Light, (10, 10), (2, 3 - f), (1, 6 - f), (3, 9), (8, 11)).Line(9, 9, 3, 4 - f, body.Mid).Line(8, 10, 2, 7 - f, body.Mid).Px(3, 6 - f, body.Dark).Px(4, 7, body.Dark), 0.55f);
+        c.Px(12, 10 + head, blink ? body.Dark : "1c101c").Px(12, 11 + head, blink ? body.Dark : "1c101c");
+        MothFeelers(c, 10, 11, 8 + head);
+        c.Outline();
+    }
+
+    private static void MothFacing(Canvas c, Ramp body, int f, bool back, bool blink = false)
+    {
+        c.Line(6, 13, 5, 14, MothLeg).Line(9, 13, 10, 14, MothLeg);
+        Part(c, l =>
+        {
+            l.Poly(body.Light, (7, 9), (1, 5 + f), (1, 9), (4, 10), (2, 11), (3, 13), (7, 12)).Line(6, 9, 2, 6 + f, body.Mid).Line(6, 11, 3, 12, body.Mid).Px(3, 8, body.Dark);
+            l.Poly(body.Light, (8, 9), (14, 5 + f), (14, 9), (11, 10), (13, 11), (12, 13), (8, 12)).Line(9, 9, 13, 6 + f, body.Mid).Line(9, 11, 12, 12, body.Mid).Px(12, 8, body.Dark);
+        }, 0.55f);
+        Part(c, l => l.Ball(8, 11.5f, 1.8f, 2.6f, body).Rect(7, 11, 2, 1, body.Dark).Rect(7, 13, 2, 1, body.Dark), 0.55f);
+        Part(c, l => l.Ball(8, 8.5f, 2.4f, 2.2f, body), 0.55f);
+
+        if (!back)
+        {
+            Rgba eye = blink ? body.Dark : "1c101c";
+            c.Rect(6, 8, 1, 2, eye).Rect(9, 8, 1, 2, eye);
+        }
+
+        MothFeelers(c, 6, 9, 6);
+        c.Outline();
+    }
+
+    private static void MothSleep(Canvas c, Ramp body, int f)
+    {
+        Part(c, l => l.Ball(11, 12, 2.4f, 2.2f, body), 0.55f);
+        Part(c, l => l.Poly(body.Light, (11, 11), (8, 8 + f), (5, 8 + f), (2, 11), (1, 14), (9, 14)).Line(10, 11, 3, 12, body.Mid).Line(9, 13, 3, 13, body.Dark), 0.55f);
+        c.Rect(12, 12, 2, 1, body.Dark);
+        c.Line(11, 10, 8, 7 + f, MothFeeler);
+        c.Outline();
+    }
+
+    private static void SilkMoths(Ramp body)
+    {
+        const string name = "animal_silk_moth";
+        Add(name, Frames(16, 16, (c, f) => MothSide(c, body, f, 0)));
+        Add(name + "_idle", Frames(16, 16, (c, f) => MothSide(c, body, f, 0, f == 1)));
+        Add(name + "_graze", Frames(16, 16, (c, f) => MothSide(c, body, 0, 2 + f)));
+        Add(name + "_sleep", Frames(16, 16, (c, f) => MothSleep(c, body, f)));
+        Add(name + "_down", Frames(16, 16, (c, f) => MothFacing(c, body, f, false)));
+        Add(name + "_down_idle", Frames(16, 16, (c, f) => MothFacing(c, body, 0, false, f == 1)));
+        Add(name + "_up", Frames(16, 16, (c, f) => MothFacing(c, body, f, true)));
+    }
+
+    // A silkworm in profile, inching along as its middle humps up.
+    private static void WormSide(Canvas c, Ramp body, int hump, int head, bool blink = false)
+    {
+        for (int ring = 0; ring < 4; ring++)
+        {
+            int x = 3 + (ring * 2);
+            int y = 9 - (ring is 1 or 2 ? hump : 0);
+            Part(c, l => l.Ball(x, y, 1.8f, 1.9f, body), 0.55f);
+        }
+
+        Part(c, l => l.Ball(10.5f, 8.5f + head, 2.3f, 2.3f, body), 0.55f);
+        c.Px(11, 8 + head, blink ? body.Dark : "1c101c").Px(2, 6, MothFeeler);
+        c.Outline();
+    }
+
+    private static void WormFacing(Canvas c, Ramp body, int f, bool back, bool blink = false)
+    {
+        Part(c, l => l.Ball(7, 6 + f, 2.4f, 2f, body), 0.55f);
+        Part(c, l => l.Ball(7, 8, 3f, 2.3f, body), 0.55f);
+
+        if (back)
+        {
+            Part(c, l => l.Ball(7, 10, 2.6f, 1.8f, body), 0.55f);
+            c.Px(7, 8, MothFeeler);
+        }
+        else
+        {
+            Part(c, l => l.Ball(7, 9.5f, 2.8f, 2.2f, body), 0.55f);
+            Rgba eye = blink ? body.Dark : "1c101c";
+            c.Px(5, 9, eye).Px(8, 9, eye);
+        }
+
+        c.Outline();
+    }
+
+    private static void Silkworms(Ramp body)
+    {
+        const string name = "young_silk_moth";
+        Add(name, Frames(14, 13, (c, f) => WormSide(c, body, f, 0)));
+        Add(name + "_idle", Frames(14, 13, (c, f) => WormSide(c, body, 0, 0, f == 1)));
+        Add(name + "_graze", Frames(14, 13, (c, f) => WormSide(c, body, 0, 1 + f)));
+        Add(name + "_sleep", Frames(14, 13, (c, f) => WormSide(c, body, f, 1, true)));
+        Add(name + "_down", Frames(14, 13, (c, f) => WormFacing(c, body, f, false)));
+        Add(name + "_down_idle", Frames(14, 13, (c, f) => WormFacing(c, body, 0, false, f == 1)));
+        Add(name + "_up", Frames(14, 13, (c, f) => WormFacing(c, body, f, true)));
     }
 }
 

@@ -92,14 +92,14 @@ internal sealed class SupperScreensTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Shop, "juniper");
         Refresh();
         menu.Words().ShouldContain("Counter");
-        menu.Press("Open the supper service");
+        menu.Press("Open the Supper Service");
         sent.ShouldHaveSingleItem().Kind.ShouldBe(CommandKind.Supper);
 
         game.State.Phase = DayPhase.Morning;
         menu.Open(MenuPage.Shop, "juniper");
         Refresh();
         menu.Words().ShouldContain("Supper is served in the evening.");
-        menu.Buttons("Open the supper service").ShouldHaveSingleItem().Disabled.ShouldBeTrue();
+        menu.Buttons("Open the Supper Service").ShouldHaveSingleItem().Disabled.ShouldBeTrue();
     }
 
     /// <summary>The room shows the orders, the clock line the night's count and the prompt what a diner wants.</summary>

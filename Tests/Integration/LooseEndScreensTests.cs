@@ -111,7 +111,7 @@ internal sealed class LooseEndScreensTests(Node testScene) : TestClass(testScene
         menu.Open(MenuPage.Post, "pell");
         Refresh();
 
-        menu.Words().ShouldContain($"with your iron bar x3 ({screens.Catalog.Freight}g)");
+        menu.Words().ShouldContain($"Goes with your iron bar x3 ({screens.Catalog.Freight}g)");
         menu.Buttons("Bo").ShouldHaveSingleItem().EmitSignal(BaseButton.SignalName.Pressed);
 
         sent.ShouldContain(command => command.Kind == CommandKind.SendCargo && command.Target == friend.Id);

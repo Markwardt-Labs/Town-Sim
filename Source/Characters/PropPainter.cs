@@ -265,7 +265,10 @@ internal sealed class PropPainter(ArmPainter arms)
         bool back = s.View == Facing.Back;
         int toward = back ? 1 : -1;
         int span = s.Rig.Child ? 5 : 7;
-        int middle = Math.Clamp(ix + (back ? -2 : 2), span, 15 - span);
+        int middle = back ? 8 : Math.Clamp(ix + 2, span, 15 - span);
+
+        // Seen from behind it lies wholly beyond the body, so it is drawn longer for its limbs to show past the arms.
+        span += back ? 3 : 0;
         int limb = Math.Min(30, iy + 1);
         int nocked = limb + (toward * (2 + (int)MathF.Round(draw / 2f)));
 

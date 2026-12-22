@@ -56,8 +56,8 @@ internal sealed class DecorScreensTests(Node testScene) : TestClass(testScene)
         game.Stand(player, new Cell(14, 34));
         menu.Open(MenuPage.Pack);
         Refresh();
-        menu.Buttons("Change floor").ShouldBeEmpty();
-        menu.Buttons("Change walls").ShouldBeEmpty();
+        menu.Buttons("Change Floor").ShouldBeEmpty();
+        menu.Buttons("Change Walls").ShouldBeEmpty();
 
         game.Stand(player, new Cell(5, 5), "home");
         Refresh();
@@ -66,15 +66,15 @@ internal sealed class DecorScreensTests(Node testScene) : TestClass(testScene)
         game.World.HomeTier = 1;
         Refresh();
         menu.Words().ShouldContain("Floor: oak boards (1 of 22).");
-        menu.Press("Change floor");
+        menu.Press("Change Floor");
 
         game.World.FloorStyle = 21;
         game.World.WallStyle = 2;
         Refresh();
         menu.Words().ShouldContain("Floor: gold sunburst tiles (22 of 22).");
         menu.Words().ShouldContain("Walls: blue stripes (3 of 22).");
-        menu.Press("Change floor");
-        menu.Press("Change walls");
+        menu.Press("Change Floor");
+        menu.Press("Change Walls");
 
         sent.ShouldBe(
         [

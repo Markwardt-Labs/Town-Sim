@@ -185,6 +185,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private Season foliage;
     private (int Floor, int Wall, int Paint) shownDecor;
     private (int Day, DayPhase Phase) shownTurn;
+    private bool shownUnkept;
     private int today;
     private float clock;
     private float mistSeconds;
@@ -823,9 +824,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
         bool rebuilt = false;
 
-        if (revision != shownRevision || state.World.Season != shownSeason || decor != shownDecor || turn != shownTurn)
+        // The bathhouse stands boarded up until its keeper has moved in, which no map revision tells of.
+        bool unkept = state.Villagers.GetValueOrDefault("yarrow") is { Arrived: false };
+
+        if (revision != shownRevision || state.World.Season != shownSeason || decor != shownDecor || turn != shownTurn || unkept != shownUnkept)
         {
             rebuilt = true;
+            shownUnkept = unkept;
             shownRevision = revision;
             shownSeason = state.World.Season;
             shownDecor = decor;
@@ -970,7 +975,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     continue;
                 }
 
-                string name = SpriteOf(thing, shownSeason) ?? thing.Item;
+                string name = SpriteOf(thing, Leafed(map, backdrop.AreaAt(cell), thing, shownSeason)) ?? thing.Item;
                 name = name == "cactus" ? Cactus(map, cell) : name;
                 name = map.Snowbound(shownSeason, backdrop.AreaAt(cell)) ? Snowed(name) : name;
 
@@ -1413,7 +1418,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 continue;
             }
 
-            string? name = SpriteOf(found, season);
+            string? name = SpriteOf(found, Leafed(map, map.AreaAt(cell), found, season));
 
             // Tall grass turns with the year where the year turns, and lies as straw under snow.
             if (name == "tall_grass")
@@ -1483,6 +1488,20 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                 }
 
                 Vector2 footing = new(middle, ((cell.Y + 1) * 16) + Sunk(map, cell, found, name));
+
+                if (found.Kind == ObjectKind.Scenery && !map.IsIndoors)
+                {
+                    bool wet = map.GroundAt(cell) == Ground.Water;
+
+                    // Stone in the sea is wet and awash, not the dry boulder of a field.
+                    name = wet && found.Item == "rock" ? "sea_rock" : name;
+
+                    // What walls a place in stands off the middle of its tile, so that a thicket or a reef shows no ruled rows.
+                    if (found.Item is "rock" or "bush" or "stump" or "reeds")
+                    {
+                        footing += new Vector2((Roll(cell, 8) % (wet ? 11 : 7)) - (wet ? 5 : 3), (Roll(cell, 9) % (wet ? 9 : 5)) - (wet ? 6 : 3));
+                    }
+                }
 
                 // A picture on a wall is its frame alone, hung up where it can be seen.
                 if (found.Kind == ObjectKind.Placed && map.HangsAt(cell) && art.Has(name + "_wall"))
@@ -1739,7 +1758,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             Vector2 foot = new((building.X + (building.Width / 2f)) * 16, (building.Y + building.Height) * 16);
             // The farmers' own home stands in the paint they chose for it.
             string painted = $"{building.Sprite}_paint{shownDecor.Paint}";
-            buildings[building.Id] = Standing(Capped(building.Id == "home" && art.Has(painted) ? painted : building.Sprite), foot);
+            string shown = building.Id == "bathhouse" && shownUnkept ? "bathhouse_shut" : building.Sprite;
+            buildings[building.Id] = Standing(Capped(building.Id == "home" && art.Has(painted) ? painted : shown), foot);
             buildings[building.Id].Modulate = buildings[building.Id].Modulate with { A = faded.GetValueOrDefault(building.Id, 1) };
 
             if (Stirring(building.Sprite, "") is { } turning)
@@ -2096,6 +2116,13 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             _ => tree,
         };
 
+    // Trees stay in leaf through the winter where no snow lies, and it is always spring above the clouds.
+    private Season Leafed(MapState map, string area, MapObject found, Season season)
+        => found.Kind is not (ObjectKind.Tree or ObjectKind.Scenery or ObjectKind.FruitTree) ? season
+            : map.Id == "skyholm" ? Season.Spring
+            : season == Season.Winter && !map.Snowbound(season, area) ? Season.Summer
+            : season;
+
     private string? SpriteOf(MapObject found, Season season)
         => found.Kind switch
         {
@@ -2122,16 +2149,25 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             _ => found.Item,
         };
 
-    // Cacti come in three shapes, picked by the tile. A short one stands in every other place down the sides, so that the tall ones do not run together into poles, and all along the top, where a tall one would be cut off.
     private string Kelp(Cell cell)
         => ((((cell.X * 73856093) ^ (cell.Y * 19349663)) & 0x7fffffff) / 7 % 6) is int shape and > 0 ? "kelp" + shape : "kelp";
 
+    // Cacti come in three shapes, picked by the tile. Where they crowd together, as in the wall of a desert, only the one that outranks every cactus round it stands tall, so that they do not run together into a solid mat or into poles, and all along the top a tall one would be cut off.
     private string Cactus(MapState map, Cell cell)
     {
-        bool side = cell.X == 0 || cell.X == map.Width - 1;
-        int hash = (((cell.X * 73856093) ^ (cell.Y * 19349663)) & 0x7fffffff) % 100;
-        bool low = cell.Y == 0 || (side ? cell.Y % 2 == 1 : hash < 35);
-        return low ? hash % 2 == 0 ? "cactus_barrel" : "cactus_pear" : "cactus";
+        bool tall = cell.Y > 0 && cell.X > 0 && cell.X < map.Width - 1;
+        int rank = Roll(cell, 7);
+
+        for (int y = -1; tall && y <= 1; y++)
+        {
+            for (int x = -1; tall && x <= 1; x++)
+            {
+                Cell near = new(cell.X + x, cell.Y + y);
+                tall = near == cell || Roll(near, 7) < rank || (map.ObjectAt(near) ?? (map.Contains(near) ? ground.Backdrop.ThingAt(near) : null)) is not { Item: "cactus" };
+            }
+        }
+
+        return tall ? "cactus" : Roll(cell, 10) % 2 == 0 ? "cactus_barrel" : "cactus_pear";
     }
 
     private string Snowed(string name)

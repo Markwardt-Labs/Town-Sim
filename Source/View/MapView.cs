@@ -4,8 +4,12 @@ namespace Markwardt.TownSim;
 internal sealed partial class MapView(GameState state, PlayerState first, ScreenServices services) : Control
 {
     private readonly string selfId = first.Id;
+    private Rect2 shown;
+    private (MapState? Map, int Open) framed;
     private readonly float outline = 3;
     private readonly float mark = 6;
+    // Room above the ground for the name of a way out that lies along the top edge.
+    private readonly float headroom = 9;
     private readonly Vector2 faceSize = new(12, 12);
     // Every step a face may be moved off its owner, nearest first.
     private readonly Vector2[] nudges = [.. Enumerable.Range(-30, 61).SelectMany(x => Enumerable.Range(-30, 61).Select(y => new Vector2(x * 2, y * 2))).OrderBy(nudge => nudge.LengthSquared())];
@@ -23,13 +27,33 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
             Math.Clamp(spot.X - (width / 2), outline, MathF.Max(outline, Size.X - width - outline)),
             Math.Clamp(spot.Y - 3, ascent + outline, MathF.Max(ascent + outline, Size.Y - descent - outline)));
 
+    /// <summary>Gets where on the view a point of the player's map is drawn.</summary>
+    /// <param name="x">The column, in tiles.</param>
+    /// <param name="y">The row, in tiles.</param>
+    /// <returns>The point of the view.</returns>
+    public Vector2 Locate(float x, float y)
+    {
+        if (state.Maps.TryGetValue(Self.Map, out MapState? map))
+        {
+            Frame(map);
+        }
+
+        return Point(x, y);
+    }
+
     /// <summary>Names whoever's face, or whichever passing sight's mark, is at a point of the view.</summary>
     /// <param name="atPosition">The point.</param>
     /// <returns>The name, or empty where there is neither.</returns>
     public override string _GetTooltip(Vector2 atPosition)
-        => state.Maps.TryGetValue(Self.Map, out MapState? map)
-            ? Faces(map).LastOrDefault(face => face.Frame.HasPoint(atPosition)).Name ?? Sights(map).FirstOrDefault(sight => sight.Area.HasPoint(atPosition)).Name ?? ""
-            : "";
+    {
+        if (!state.Maps.TryGetValue(Self.Map, out MapState? map))
+        {
+            return "";
+        }
+
+        Frame(map);
+        return Faces(map).LastOrDefault(face => face.Frame.HasPoint(atPosition)).Name ?? Sights(map).FirstOrDefault(sight => sight.Area.HasPoint(atPosition)).Name ?? "";
+    }
 
     /// <summary>Gets the areas of a map that show: those with no obstacle left in the way, and the one the player stands in.</summary>
     /// <param name="map">The map.</param>
@@ -55,8 +79,9 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
             return;
         }
 
-        float scale = Scaled(map);
-        Vector2 At(float x, float y) => Point(map, x, y);
+        Frame(map);
+        float scale = Zoom();
+        Vector2 At(float x, float y) => Point(x, y);
         HashSet<string> open = Opened(map);
 
         for (int index = 0; index < map.Tiles.Length; index++)
@@ -215,7 +240,7 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
             if (found.Kind is ObjectKind.RainbowEnd or ObjectKind.FairyRing && open.Contains(map.AreaAt(map.CellAt(index))))
             {
                 Cell cell = map.CellAt(index);
-                Vector2 spot = Point(map, cell.X + 0.5f, cell.Y + 0.5f).Clamp(new Vector2(mark + 1, mark + 1), (Size - new Vector2(mark + 1, mark + 1)).Max(new Vector2(mark + 1, mark + 1)));
+                Vector2 spot = Point(cell.X + 0.5f, cell.Y + 0.5f).Clamp(new Vector2(mark + 1, mark + 1), (Size - new Vector2(mark + 1, mark + 1)).Max(new Vector2(mark + 1, mark + 1)));
                 yield return (spot, found.Kind, found.Kind == ObjectKind.RainbowEnd ? "Rainbow's end" : "Fairy ring", new Rect2(spot - new Vector2(mark, mark), new Vector2(mark * 2, mark * 2)));
             }
         }
@@ -274,7 +299,7 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
                 continue;
             }
 
-            Vector2 spot = Point(map, from.X + 0.5f, from.Y + 0.5f);
+            Vector2 spot = Point(from.X + 0.5f, from.Y + 0.5f);
             float width = font.GetStringSize(name, HorizontalAlignment.Left, -1, size).X;
             float ascent = font.GetAscent(size);
             float descent = font.GetDescent(size);
@@ -283,11 +308,50 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
         }
     }
 
-    private float Scaled(MapState map)
-        => MathF.Min(Size.X / map.Width, Size.Y / map.Height);
+    // The tiles the view takes in: those of the areas that show, so that what is still shut does not shrink them into a corner. Taken once before a map is drawn or pointed at, as every point on the view is worked out from it.
+    private void Frame(MapState map)
+    {
+        HashSet<string> open = Opened(map);
 
-    private Vector2 Point(MapState map, float x, float y)
-        => new Vector2((Size.X - (map.Width * Scaled(map))) / 2, 0) + (new Vector2(x, y) * Scaled(map));
+        // The pointer asks on every move and a large map has a great many tiles.
+        if (framed == (map, open.Count))
+        {
+            return;
+        }
+
+        framed = (map, open.Count);
+        shown = new Rect2(0, 0, map.Width, map.Height);
+
+        if (map.Areas.Count < 2)
+        {
+            return;
+        }
+
+        Cell low = new(map.Width, map.Height);
+        Cell high = new(-1, -1);
+
+        for (int index = 0; index < map.Tiles.Length; index++)
+        {
+            Cell cell = map.CellAt(index);
+
+            if (map.GroundAt(cell) != Ground.Void && open.Contains(map.AreaAt(cell)))
+            {
+                low = new Cell(Math.Min(low.X, cell.X), Math.Min(low.Y, cell.Y));
+                high = new Cell(Math.Max(high.X, cell.X), Math.Max(high.Y, cell.Y));
+            }
+        }
+
+        if (high.X >= low.X)
+        {
+            shown = new Rect2(low.X, low.Y, high.X - low.X + 1, high.Y - low.Y + 1);
+        }
+    }
+
+    private float Zoom()
+        => MathF.Min(Size.X / shown.Size.X, (Size.Y - headroom) / shown.Size.Y);
+
+    private Vector2 Point(float x, float y)
+        => new Vector2((Size.X - (shown.Size.X * Zoom())) / 2, (Size.Y + headroom - (shown.Size.Y * Zoom())) / 2) + ((new Vector2(x, y) - shown.Position) * Zoom());
 
     // Each a face in a frame of the color that tells them apart, listed as drawn: villagers, then farmers, this screen's own on top. They are placed in the reverse order, so that the most important stay nearest to where they are and none hides another or a way's name.
     private List<(Rect2 Frame, Vector2 Spot, Texture2D Face, Color Ring, string Name)> Faces(MapState map)
@@ -296,9 +360,9 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
         List<(Vector2 Spot, Texture2D Face, Color Ring, string Name)> owners =
         [
             .. state.Villagers.Values.Where(villager => villager.Arrived && villager.Map == map.Id && open.Contains(map.AreaAt(villager.X, villager.Y)))
-                .Select(villager => (Point(map, villager.X, villager.Y), services.Characters.Face(state, services.Catalog.Villager(villager.Id)!), new Color(0.98f, 0.86f, 0.62f), services.Catalog.Villager(villager.Id)!.Name)),
+                .Select(villager => (Point(villager.X, villager.Y), services.Characters.Face(state, services.Catalog.Villager(villager.Id)!), new Color(0.98f, 0.86f, 0.62f), services.Catalog.Villager(villager.Id)!.Name)),
             .. state.Players.Values.Where(player => player.Connected && player.Map == map.Id && open.Contains(map.AreaAt(player.X, player.Y))).OrderBy(player => player.Id == selfId)
-                .Select(player => (Point(map, player.X, player.Y), services.Characters.Portrait(player.Appearance), player.Id == selfId ? Colors.White : new Color(0.4f, 0.85f, 1), player.Name)),
+                .Select(player => (Point(player.X, player.Y), services.Characters.Portrait(player.Appearance), player.Id == selfId ? Colors.White : new Color(0.4f, 0.85f, 1), player.Name)),
         ];
 
         List<Rect2> taken = [.. Labels(map).Select(label => label.Area), .. Sights(map).Select(sight => sight.Area)];

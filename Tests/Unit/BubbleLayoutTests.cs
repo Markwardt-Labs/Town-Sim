@@ -100,6 +100,19 @@ internal sealed class BubbleLayoutTests(Node testScene) : TestClass(testScene)
         cramped.Box.End.Y.ShouldBeLessThanOrEqualTo(screen.End.Y);
     }
 
+    /// <summary>A balloon that would hide whoever is spoken to from above the head hangs below the feet instead.</summary>
+    [Test]
+    public void ABalloonHangsBelowRatherThanHideTheListener()
+    {
+        Rect2 screen = new(0, 4, 480, 260);
+
+        BubblePlace hiding = layout.Place(new Vector2(80, 30), new Vector2(200, 100), new Vector2(200, 118), screen, new Rect2(194, 60, 12, 30));
+        BubblePlace clear = layout.Place(new Vector2(80, 30), new Vector2(200, 100), new Vector2(200, 118), screen, new Rect2(260, 100, 12, 30));
+
+        hiding.Below.ShouldBeTrue();
+        clear.Below.ShouldBeFalse();
+    }
+
     /// <summary>How long a line is read: a couple of seconds at the least, longer for longer lines, and not forever.</summary>
     [Test]
     public void ReadingTakesAsLongAsTheLine()

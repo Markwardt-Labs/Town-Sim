@@ -247,7 +247,7 @@ internal sealed class PoseBook
         => V(forward, 0f, spread);
 
     // As in Stardew Valley, every heavy tool goes the same way: up over the right shoulder with the other hand across the chest, then both hands together down to the waist with a hop. A tool differs only in how far the body leans into the blow in profile, and in which way its head points and whether it is behind the body.
-    private Pose[] Heavy(params (float Lean, Vec3 Tool, bool Behind)[] swing)
+    private Pose[] Heavy(bool flung, params (float Lean, Vec3 Tool, bool Behind)[] swing)
     {
         Vec3[] right = [V(-0.5f, 5f, 2f), V(1f, 1f, -2f), V(2f, -2f, -2f), V(2f, -10f, -1.5f), V(2f, -6f, -1.5f)];
         Vec3[] left = [V(0.5f, 0f, -3.5f), V(1f, 0f, -2f), V(2f, -2f, -2f), V(2f, -10f, -1.5f), V(2f, -6f, -1.5f)];
@@ -260,7 +260,7 @@ internal sealed class PoseBook
         // From behind one foot is drawn up through the wind-up, both leave the ground, and they land in a wide squat.
         (Vec3 drawn, Vec3 planted, Vec3 squat) = (V(0f, 2f, -1f), V(0f, 0f, 1f), V(0f, 0f, 2f));
         float[] raised = [3f, 3f, 1f, -3f, -3f];
-        float[] behind = [0f, 0f, -1f, 1f, 3f];
+        float[] behind = [0f, 0f, -1f, 0f, 1f];
         Vec3[] rightBehind = [drawn, drawn, V(0f, 3f, -1f), squat, squat];
         Vec3[] leftBehind = [planted, planted, V(0f, 2f, 1f), squat, squat];
 
@@ -279,7 +279,7 @@ internal sealed class PoseBook
                 };
                 Pose facing = Stepped(swung, steps[i].Front, steps[i].FrontUp, steps[i].Back, steps[i].BackUp);
 
-                return facing with { FromBehind = Overhead(facing, raised[i], behind[i], rightBehind[i], leftBehind[i]) };
+                return facing with { FromBehind = Overhead(facing, raised[i], behind[i], rightBehind[i], leftBehind[i], i < 3 || !flung ? null : Away(i == 3)) };
             }),
         ];
     }
@@ -294,10 +294,15 @@ internal sealed class PoseBook
             KneeR = V(-0.5f, -3.5f),
         };
 
+    // Seen from behind a blow lands away from the viewer, so what is held reaches up and out past the right shoulder rather than down beside the hip.
+    private static Vec3 Away(bool striking)
+        => striking ? V(1f, 0.5f, 0.8f) : V(1f, 0.1f, 0.8f);
+
     // A swing seen from behind has the arms up beside the shoulders, whatever the hands are doing in front.
-    private Pose Overhead(Pose pose, float hands, float crouch, Vec3 right, Vec3 left)
+    private Pose Overhead(Pose pose, float hands, float crouch, Vec3 right, Vec3 left, Vec3? tool = null)
         => pose with
         {
+            ToolDir = tool ?? pose.ToolDir,
             HandR = V(1f, hands, 0f),
             HandL = V(1f, hands, 0f),
             Crouch = crouch,
@@ -306,13 +311,13 @@ internal sealed class PoseBook
         };
 
     private Pose[] Hoe()
-        => Heavy((-1f, V(-0.3f, 1f), true), (0f, V(0.6f, 1f), false), (1.5f, V(0.9f, -0.5f), false), (2f, V(0.7f, -1f), false), (1f, V(0.6f, -1f), false));
+        => Heavy(false, (-1f, V(-0.3f, 1f), true), (0f, V(0.6f, 1f), false), (1.5f, V(0.9f, -0.5f), false), (2f, V(0.7f, -1f), false), (1f, V(0.6f, -1f), false));
 
     private Pose[] Axe()
-        => Heavy((-1f, V(-1f, 0.8f), true), (-1.5f, V(-0.7f, 0.9f), true), (1f, V(0.9f, 0.7f), false), (2f, V(0.8f, -1f), false), (1f, V(0.7f, -1f), false));
+        => Heavy(true, (-1f, V(-1f, 0.8f), true), (-1.5f, V(-0.7f, 0.9f), true), (1f, V(0.9f, 0.7f), false), (2f, V(0.8f, -1f), false), (1f, V(0.7f, -1f), false));
 
     private Pose[] Pickaxe()
-        => Heavy((0f, V(0.3f, 1f), false), (-1f, V(-0.8f, 1f), true), (1f, V(1f, 0.6f), false), (2f, V(0.8f, -1f), false), (1f, V(0.8f, -0.9f), false));
+        => Heavy(false, (0f, V(0.3f, 1f), false), (-1f, V(-0.8f, 1f), true), (1f, V(1f, 0.6f), false), (2f, V(0.8f, -1f), false), (1f, V(0.8f, -0.9f), false));
 
     // Crouched with the can, lifting it, and then a long pour, cut in two so that the water moves. As in Stardew Valley, both hands are on the can from the front.
     private Pose[] Water()
@@ -366,7 +371,7 @@ internal sealed class PoseBook
 
                 bool airborne = i is 2 or 3;
 
-                return pose with { FromBehind = Overhead(pose, raised[i], behind[i], V(0f, airborne ? 3f : 2f, -1f), V(0f, airborne ? 2f : 0f, 1f)) };
+                return pose with { FromBehind = Overhead(pose, raised[i], behind[i], V(0f, airborne ? 3f : 2f, -1f), V(0f, airborne ? 2f : 0f, 1f), i < 3 ? null : Away(i == 3)) };
             }),
         ];
     }
@@ -393,8 +398,10 @@ internal sealed class PoseBook
             Archer(0f, false, 0f, V(3.5f, -0.5f, 1.5f), V(2f, -3f, 0.5f)),
         ];
 
+    // From behind the arms reach out ahead of the body and are hidden by it, so that the bow's limbs show past either side.
     private Pose Archer(float draw, bool arrow, float lean, Vec3 bow, Vec3 cord)
-        => new()
+    {
+        Pose pose = new()
         {
             Lean = lean,
             HandR = bow,
@@ -408,12 +415,16 @@ internal sealed class PoseBook
             Eyes = draw > 2f ? EyeState.Closed : EyeState.Open,
         };
 
+        return pose with { FromBehind = pose with { HandR = bow with { S = -0.5f }, HandL = cord with { S = -1f } } };
+    }
+
     private Pose[] Net()
         =>
         [
             Swing(-0.5f, 0f, V(-1f, 3f, 1.5f), V(-0.5f, 1f, 0.5f), behind: true),
             Swing(1f, 0f, V(3f, 1.5f, 0f), V(1f, 0.8f, 0f)),
-            Swing(2f, 1f, V(4f, -2f, -1f), V(1f, -0.8f, -0.2f)),
+            // Swung down ahead, the net would be wholly behind the body to someone looking from behind, so there it sweeps out to the side.
+            Swing(2f, 1f, V(4f, -2f, -1f), V(1f, -0.8f, -0.2f)) with { FromBehind = Swing(2f, 1f, V(2f, -1f, 2f), V(0.3f, -0.4f, 1f)) },
             Swing(1f, 0f, V(2.5f, 0f, 0.5f), V(1f, 0.4f, 0.2f)),
         ];
 

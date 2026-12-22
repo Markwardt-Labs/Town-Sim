@@ -156,14 +156,14 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
         VBoxContainer page = ui.Column(3);
         Button size = ui.Button("", () => { });
         Button palette = ui.Button("", () => { });
-        CheckBox motion = Toggle("Reduced motion", chosen.ReducedMotion, on => chosen = chosen with { ReducedMotion = on });
+        CheckBox motion = Toggle("Reduced Motion", chosen.ReducedMotion, on => chosen = chosen with { ReducedMotion = on });
         page.AddChild(size);
         page.AddChild(palette);
         page.AddChild(motion);
 
         void Describe()
         {
-            size.Text = $"Text size: {chosen.TextScale}%";
+            size.Text = $"Text Size: {chosen.TextScale}%";
             palette.Text = $"Colors: {chosen.Palette}";
         }
 

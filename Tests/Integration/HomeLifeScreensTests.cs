@@ -93,7 +93,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         menu.Open(MenuPage.Journal);
         Refresh();
         menu.Words().ShouldNotContain("Family");
-        menu.Words().ShouldNotContain("Wardens' tallies");
+        menu.Words().ShouldNotContain("Wardens' Tallies");
 
         game.World.Count("slain_slime", 12);
         game.World.Children.Add(new ChildState { Id = 900, Name = "Fern", Player = player.Id, Villager = "rowan", Born = game.World.Day });
@@ -109,7 +109,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         Refresh();
         menu.Words().ShouldContain("20 days old");
         menu.Words().ShouldContain("done, slime cap");
-        menu.Words().ShouldContain($"Wardens' tallies 1/{game.Services.Catalog.Hunts.Count}");
+        menu.Words().ShouldContain($"Wardens' Tallies 1/{game.Services.Catalog.Hunts.Count}");
     }
 
     /// <summary>The wardrobe is offered away from home too, and opens the page for choosing how the farmer looks.</summary>
@@ -153,7 +153,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         menu.All<SlotButton>().ElementAt(20).EmitSignal(BaseButton.SignalName.Pressed);
         Refresh();
         menu.Words().ShouldContain("On the line, fish bite sooner.");
-        menu.Press("Fit to rod");
+        menu.Press("Fit to Rod");
         sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Equip, Number = 20 });
 
         sent.Clear();
@@ -161,7 +161,7 @@ internal sealed class HomeLifeScreensTests(Node testScene) : TestClass(testScene
         menu.Open(MenuPage.Self);
         Refresh();
         menu.Words().ShouldContain("On your line, the cork bobber: fish fight less.");
-        menu.Press("Take off");
+        menu.Press("Take Off");
         sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Equip, Number = -3 });
 
         player.Tackle = "treasure_hook";

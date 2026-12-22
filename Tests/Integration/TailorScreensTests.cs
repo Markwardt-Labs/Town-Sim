@@ -34,21 +34,21 @@ internal sealed class TailorScreensTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
         menu.Open(MenuPage.Self);
         menu.Refresh(game.State, game.Player, "A test status.");
-        menu.Buttons("Change outfit").ShouldBeEmpty();
+        menu.Buttons("Change Outfit").ShouldBeEmpty();
 
         game.World.Dyes.UnionWith(["red", "blue"]);
         menu.Refresh(game.State, game.Player, "A test status.");
         menu.Words().ShouldContain("Your clothes are as they came.");
-        menu.Press("Change outfit");
+        menu.Press("Change Outfit");
 
         game.Player.Outfit = "red";
         menu.Refresh(game.State, game.Player, "A test status.");
         menu.Words().ShouldContain("Your outfit is dyed poppy red.");
-        menu.Press("Change outfit");
+        menu.Press("Change Outfit");
 
         game.Player.Outfit = "blue";
         menu.Refresh(game.State, game.Player, "A test status.");
-        menu.Press("Change outfit");
+        menu.Press("Change Outfit");
 
         sent.ShouldBe(
         [
@@ -72,14 +72,14 @@ internal sealed class TailorScreensTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
         menu.Open(MenuPage.Journal);
         menu.Refresh(game.State, game.Player, "A test status.");
-        menu.Words().ShouldNotContain("Dye book");
+        menu.Words().ShouldNotContain("Dye Book");
 
         game.Arrive("teasel");
         game.World.Dyes.Add("red");
         game.World.Commission = new CommissionState { Dye = "indigo", Count = 4, Given = 1 };
         menu.Refresh(game.State, game.Player, "A test status.");
 
-        menu.Words().ShouldContain($"Dye book 1/{game.Services.Catalog.Dyes.Count}");
+        menu.Words().ShouldContain($"Dye Book 1/{game.Services.Catalog.Dyes.Count}");
         menu.Words().ShouldContain("Poppy Red: from poppy x2, cranberry x3, tomato x3, rosehip x3.");
         menu.Words().ShouldContain("???: Blue blooms and dark berries.");
         menu.Words().ShouldContain("The sewing circle wants 4 dusk indigo dye (1/4).");

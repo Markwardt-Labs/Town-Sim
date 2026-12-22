@@ -508,16 +508,14 @@ internal sealed class ArmPainter(TopPainter tops)
         }
         else if (toward > 0)
         {
-            Put(hand - 3, -1, cover(hand - 4));
-            Put(hand - 2, -1, cover(hand - 3));
-            Put(hand - 1, -1, cover(hand - 2));
-            Put(hand - 1, 0, cover(hand - 2));
-            Put(hand - 1, 1, cover(hand - 2));
+            // The wrist behind the fist is shaded, or wrist and fist run together into a pale blob.
+            Put(hand - 1, 0, cover(hand - 2), Tone.Dark);
+            Put(hand - 1, 1, cover(hand - 2), Tone.Dark);
             Put(hand, -1, skin);
             Put(hand, 0, skin);
-            Put(hand, 1, skin);
+            Put(hand, 1, skin, Tone.Dark);
+            Put(hand + 1, -1, skin, Tone.Dark);
             Put(hand + 1, 0, skin, Tone.Dark);
-            Put(hand + 1, 1, skin, Tone.Dark);
         }
         else if (toward < 0 && s.View == Facing.Back)
         {

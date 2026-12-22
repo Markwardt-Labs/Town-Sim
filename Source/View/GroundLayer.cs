@@ -514,7 +514,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Basalt => "basalt",
             Ground.Brine => "brine",
             Ground.Dirt => floor.Length > 0 ? null : Snowy(cell) ? "snow_dirt" : "dirt",
-            Ground.Mud => "mud",
+            Ground.Mud => Snowy(cell) ? "mud_snow" : "mud",
             Ground.Scree => "scree",
             Ground.Sand => "sand",
             Ground.Dune => "dune",
@@ -1209,7 +1209,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
     // Snow lies out of doors in winter, except on the oasis and the island.
     private bool Snowy(Cell cell)
-        => season == Season.Winter && !map!.IsIndoors && AreaAt(cell) is not ("dunes" or "isle");
+        => season == Season.Winter && map!.Snowbound(season, AreaAt(cell));
 
     // The ground tile of a cell, or nothing for the dark outside a room.
     private string TileAt(Cell cell)
@@ -1259,8 +1259,9 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             Ground.Cliff => Face("cliff_face", cell),
             Ground.Brine => "brine" + (hash < 20 ? 1 : 0),
             // Snow lies thick round the steaming hollow in winter.
-            Ground.Tuff => (season == Season.Winter ? "tuff_snow" : "tuff") + (hash % 2),
-            Ground.Onsen => "onsen" + water,
+            // Marked cuts are strewn thinly over the plain one, so that their flecks show no lattice, and glints likewise on the pools.
+            Ground.Tuff => (season == Season.Winter ? "tuff_snow" : "tuff") + (Scramble(x, y) % 9 < 3 ? (Scramble(x, y) % 9) + 1 : 0),
+            Ground.Onsen => Scramble(x, y) % 4 == 0 ? "onsen" + water : "onsen_calm",
             // The bluff seen from the floor below it shows its face.
             Ground.Bluff => Faces(cell, Ground.Bluff) ? Face("bluff_face", cell) : "bluff",
             Ground.Water => (Scramble(x, y) % 100 < 18 ? "water_crest" : "water") + water,
@@ -1275,7 +1276,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             // The second cut is in flower, which is kept rare and uneven so that the blooms show no lattice.
             Ground.Alpine => season == Season.Winter ? Snowfield(x, y, hash) : "alpine_grass" + (Scramble(x, y) % 9 == 0 ? 1 : 0),
             Ground.Scree => "scree",
-            Ground.Mud => "mud" + (hash % 2),
+            Ground.Mud => (Snowy(cell) ? "mud_snow" : "mud") + (hash % 2),
             Ground.Dune => "dune" + (Scramble(x, y) % 4),
             // Mostly sound flags, with a cracked, mossy, bone strewn or sunken one here and there.
             Ground.Sandstone => "barrow_floor" + (hash < 6 ? 2 : hash < 11 ? 3 : hash < 15 ? 4 : hash < 20 ? 5 : hash < 42 ? 1 : 0),

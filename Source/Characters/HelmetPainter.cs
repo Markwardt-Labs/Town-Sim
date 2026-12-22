@@ -135,7 +135,8 @@ internal sealed class HelmetPainter
 
         public void Great()
         {
-            bool raised = v.Face == HelmetFace.Raised;
+            // From behind the helm is closed whether or not its visor is up.
+            bool raised = v.Face == HelmetFace.Raised && !Back();
             int bottom = raised ? 4 : 9;
 
             if (side)
@@ -262,6 +263,7 @@ internal sealed class HelmetPainter
                 Span(6, 3, 12);
                 Span(7, 4, 11);
                 Span(8, 5, 10);
+                Plumage(0);
                 return;
             }
 
@@ -376,8 +378,9 @@ internal sealed class HelmetPainter
         {
             if (Back())
             {
-                l.Column(x0 + 7, y0 + 1, y0 + 9, gold, Tone.Mid);
-                l.Column(x0 + 8, y0 + 1, y0 + 9, gold, Tone.Dark);
+                // A plain seam: a bright band here would show on no other side.
+                l.Column(x0 + 7, y0 + 1, y0 + 9, metal, Tone.Light);
+                l.Column(x0 + 8, y0 + 1, y0 + 9, metal, Tone.Dark);
                 return;
             }
 

@@ -66,12 +66,12 @@ internal sealed class NewestScreensTests(Node testScene) : TestClass(testScene)
     {
         menu.Open(MenuPage.Journal);
         Refresh();
-        menu.Words().ShouldNotContain("Founders' journal");
+        menu.Words().ShouldNotContain("Founders' Journal");
 
         game.World.Pages = 2;
         Refresh();
 
-        menu.Words().ShouldContain($"Founders' journal 2/{screens.Catalog.Pages.Count}");
+        menu.Words().ShouldContain($"Founders' Journal 2/{screens.Catalog.Pages.Count}");
         menu.Words().ShouldContain(screens.Catalog.Pages[0]);
         menu.Words().ShouldContain(screens.Catalog.Pages[1]);
         menu.Words().ShouldNotContain(screens.Catalog.Pages[2]);

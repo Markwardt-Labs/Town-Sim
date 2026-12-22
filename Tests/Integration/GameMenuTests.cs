@@ -79,10 +79,10 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
             (MenuPage.Pack, "", "100,000"),
             (MenuPage.Craft, "", "Kitchen"),
             (MenuPage.Journal, "", "Nothing recorded yet."),
-            (MenuPage.Workshop, "", "Great works"),
+            (MenuPage.Workshop, "", "Great Works"),
             (MenuPage.Shop, "rowan", "Fence"),
             (MenuPage.Shop, "marigold", "Seeds"),
-            (MenuPage.Shop, "bram", "Tool upgrades"),
+            (MenuPage.Shop, "bram", "Tool Upgrades"),
             (MenuPage.Board, "", "Courier"),
             (MenuPage.Town, "", "Hospitality: None"),
             (MenuPage.Post, "pell", "A little something."),
@@ -136,7 +136,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Slot(21);
         Refresh();
         menu.Press("Eat");
-        menu.Press("Throw away");
+        menu.Press("Throw Away");
         Slot(30);
 
         sent.ShouldContain(command => command.Kind == CommandKind.Eat && command.Number == 21);
@@ -170,7 +170,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
     {
         menu.Open(MenuPage.Shop, "bram");
         Refresh();
-        menu.Words().ShouldContain("Tool upgrades");
+        menu.Words().ShouldContain("Tool Upgrades");
 
         for (int slot = 0; slot < player.Inventory.Count; slot++)
         {
@@ -182,7 +182,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         menu.Open(MenuPage.Shop, "bram");
         Refresh();
-        menu.Words().ShouldNotContain("Tool upgrades");
+        menu.Words().ShouldNotContain("Tool Upgrades");
     }
 
     /// <summary>A map label and its outline stay inside the picture, even beside an edge.</summary>
@@ -209,9 +209,9 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         (rowan.X, rowan.Y, player.X, player.Y) = (10, 10, 40, 30);
         MapView view = new(game.State, player, screens) { Size = new Vector2(game.Farm.Width * 3, game.Farm.Height * 3) };
 
-        view._GetTooltip(new Vector2(30, 30)).ShouldBe("Rowan");
-        view._GetTooltip(new Vector2(120, 90)).ShouldBe(player.Name);
-        view._GetTooltip(new Vector2(70, 120)).ShouldBeEmpty();
+        view._GetTooltip(view.Locate(10, 10)).ShouldBe("Rowan");
+        view._GetTooltip(view.Locate(40, 30)).ShouldBe(player.Name);
+        view._GetTooltip(view.Locate(23, 40)).ShouldBeEmpty();
         view.Free();
     }
 
@@ -226,8 +226,8 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         game.Farm.Objects[game.Farm.Index(ring)] = new MapObject { Kind = ObjectKind.FairyRing };
         MapView view = new(game.State, player, screens) { Size = new Vector2(game.Farm.Width * 3, game.Farm.Height * 3) };
 
-        view._GetTooltip(new Vector2((rainbow.X + 0.5f) * 3, (rainbow.Y + 0.5f) * 3)).ShouldBe("Rainbow's end");
-        view._GetTooltip(new Vector2((ring.X + 0.5f) * 3, (ring.Y + 0.5f) * 3)).ShouldBe("Fairy ring");
+        view._GetTooltip(view.Locate(rainbow.X + 0.5f, rainbow.Y + 0.5f)).ShouldBe("Rainbow's end");
+        view._GetTooltip(view.Locate(ring.X + 0.5f, ring.Y + 0.5f)).ShouldBe("Fairy ring");
         view.Free();
     }
 
@@ -244,13 +244,14 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         (player.X, player.Y) = (20, 20);
         MapView view = new(game.State, player, screens) { Size = new Vector2(game.Farm.Width * 3, game.Farm.Height * 3) };
-        List<Vector2> points = [.. Enumerable.Range(0, 80).SelectMany(x => Enumerable.Range(0, 80).Select(y => new Vector2(20 + x, 20 + y)))];
+        Vector2 spot = view.Locate(20, 20);
+        List<Vector2> points = [.. Enumerable.Range(-40, 80).SelectMany(x => Enumerable.Range(-40, 80).Select(y => spot + new Vector2(x, y)))];
 
         // A face not covered by any other answers over its whole 12 by 12.
         List<int> shown = [.. points.Select(view._GetTooltip).Where(name => name.Length > 0).CountBy(name => name).Select(face => face.Value)];
         shown.Count.ShouldBeGreaterThanOrEqualTo(4);
         shown.ShouldAllBe(area => area == 144);
-        view._GetTooltip(new Vector2(60, 60)).ShouldBe(player.Name);
+        view._GetTooltip(spot).ShouldBe(player.Name);
         view.Free();
     }
 
@@ -624,7 +625,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         menu.Buttons("AI storyteller: Claude").ShouldHaveSingleItem();
-        menu.All<CheckBox>().Select(box => box.Text).ShouldBe(["Music", "Sounds", "Ambience", "Reduced motion"]);
+        menu.All<CheckBox>().Select(box => box.Text).ShouldBe(["Music", "Sounds", "Ambience", "Reduced Motion"]);
         menu.All<CheckBox>().Single(box => box.Text == "Music").ButtonPressed = false;
         told.Last().Music.ShouldBeFalse();
 
@@ -662,22 +663,22 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.All<LineEdit>().Last().Text = "kettle";
         menu.All<LineEdit>().Last().EmitSignal(LineEdit.SignalName.TextChanged, "kettle");
         menu.All<LineEdit>().First().EmitSignal(LineEdit.SignalName.TextChanged, "1");
-        menu.Press("Let players join");
+        menu.Press("Let Players Join");
         Refresh();
         menu.Words().ShouldContain("Port 1 is in use.");
         menu.IsShared.ShouldBeFalse();
 
         menu.All<LineEdit>().First().EmitSignal(LineEdit.SignalName.TextChanged, "9000");
-        menu.Press("Let players join");
+        menu.Press("Let Players Join");
         shared.ShouldBe((9000, "kettle"));
         menu.IsShared.ShouldBeTrue();
         Refresh();
 
         menu.Words().ShouldContain("Bo");
-        menu.Press("Send away");
+        menu.Press("Send Away");
         kicked.ShouldBe([guest.Id]);
 
-        menu.Press("Stop letting players join");
+        menu.Press("Stop Letting Players Join");
         stopped.ShouldBeTrue();
         menu.IsShared.ShouldBeFalse();
     }

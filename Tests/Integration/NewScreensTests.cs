@@ -81,7 +81,7 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
         player.Inventory[20] = new ItemStack { Item = "ruby_ring", Count = 1 };
         menu.Open(MenuPage.Pack);
         Refresh();
-        menu.Buttons("Take off").ShouldBeEmpty();
+        menu.Buttons("Take Off").ShouldBeEmpty();
 
         menu.All<SlotButton>().ElementAt(20).EmitSignal(BaseButton.SignalName.Pressed);
         Refresh();
@@ -94,7 +94,7 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
         menu.Open(MenuPage.Self);
         Refresh();
         menu.Words().ShouldContain("Wearing the emerald ring: you walk faster.");
-        menu.Press("Take off");
+        menu.Press("Take Off");
         sent.ShouldContain(command => command.Kind == CommandKind.Equip && command.Number == -1);
     }
 

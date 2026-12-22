@@ -108,7 +108,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
         Block(build, "Skin", Colored(build, "Skin", AppearancePart.Skin, Wardrobe.SkinTones, look => look.Skin, (look, value) => look with { Skin = value }), _ => "Skin");
         Block(build, "Eyes", Colored(build, "Eyes", AppearancePart.Eyes, Wardrobe.EyeColors, look => look.Eyes, (look, value) => look with { Eyes = value }), _ => "Eyes");
         Shades hairColor = Colored(build, "Hair_color", AppearancePart.HairColor, Wardrobe.HairColors, look => look.HairColor, (look, value) => look with { HairColor = value }, Wardrobe.FeminineHairColors);
-        Block(build, "Hair_color", hairColor, _ => "Hair color");
+        Block(build, "Hair_color", hairColor, _ => "Hair Color");
         Choice(body, "Beard", "Hair", AppearancePart.Beard, Wardrobe.Beards, look => look.Beard, (value) => Update(Look with { Beard = value }), option => option == 0 || Shown(Look) != Presentation.Feminine);
 
         VBoxContainer hair = Page(choices, subTabs, "Hair");
@@ -480,13 +480,16 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
             // The label stands over the box, which needs the whole width for the longest name.
             VBoxContainer who = ui.Column(1);
             side.AddChild(who);
-            who.AddChild(ui.Text("Name", 7));
             HBoxContainer line = ui.Row(2);
             who.AddChild(line);
+            Label label = ui.Text("Name", 7);
+            label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            label.SizeFlagsVertical = SizeFlags.ShrinkEnd;
+            line.AddChild(label);
+            line.AddChild(random);
             name = new LineEdit { Name = "CharacterName", Text = called, MaxLength = 16, SizeFlagsHorizontal = SizeFlags.ExpandFill, SelectAllOnFocus = true }.ShutMenuOnBack();
             name.TextSubmitted += _ => name.ReleaseFocus();
-            line.AddChild(name);
-            line.AddChild(random);
+            who.AddChild(name);
         }
         else
         {
@@ -694,7 +697,7 @@ internal sealed partial class AppearanceEditor(ScreenServices services, Attires 
     // When the helmet is worn: put on when a fight starts, or whenever the combat attire is.
     private void Mode(VBoxContainer page)
     {
-        string[] names = ["In fights", "Always"];
+        string[] names = ["In Fights", "Always"];
         Picker picker = Stepper(Row(page, "Worn", null, "Helmet_Mode"), "Helmet_Mode", by => Update((HelmetMode)(((int)Attires.Mode + by + names.Length) % names.Length)));
         refreshers.Add(() => picker.Value.Text = Titled(names[(int)Attires.Mode]));
     }

@@ -126,7 +126,7 @@ internal sealed class HideAndSeekScreenTests(Node testScene) : TestClass(testSce
         menu.Open(MenuPage.Journal);
         menu.Refresh(game.State, game.Player, "A test status.");
         await TestScene.Frames();
-        menu.Words().ShouldContain("Hide and seek");
+        menu.Words().ShouldContain("Hide and Seek");
         menu.Words().ShouldContain("Neighbors found: 2.");
         menu.Words().ShouldContain("bush, tree");
 

@@ -4,7 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed class LegPainter
 {
     // Trousers and skirts by style: Trousers, Shorts, Skirt, Long skirt, Rolled up, Leggings, Wide trousers, Kilt, Capris, Cargo, Joggers, Bloomers, Culottes, Pleated skirt, Hem-trimmed skirt, Maxi skirt, Patched, Striped skirt.
-    private readonly float[] pantLengths = [99f, 2.01f, 0f, 0f, 3.49f, 99f, 99f, 0f, 5.49f, 99f, 99f, 4.49f, 5.49f, 0f, 0f, 0f, 99f, 0f];
+    private readonly float[] pantLengths = [99f, 2.01f, 0f, 0f, 3.49f, 99f, 99f, 0f, 5.49f, 99f, 99f, 4.49f, 4.49f, 0f, 0f, 0f, 99f, 0f];
     private readonly int[] skirtRows = [0, 0, 3, 4, 0, 0, 0, 3, 0, 0, 0, 0, 0, 3, 3, 5, 0, 3];
 
     /// <summary>Gets where a leg runs from and to on the canvas.</summary>
@@ -107,6 +107,12 @@ internal sealed class LegPainter
             };
         }
 
+        // Bloomers and culottes are broader than the leg only as far as their cloth goes: the bare shin below is as thin as any other.
+        bool cropped = bottomStyle is 11 or 12;
+        int shinWidth = cropped ? s.Rig.LegW : thickness;
+        int Cloth(float d)
+            => d < length + rise ? Cover(d) : 0;
+
         Vec3? knee = Running(s, right) ? (right ? s.Pose.KneeR : s.Pose.KneeL) : null;
         // The leg ends in the middle of the foot's two rows, so that a leg flung out level does not show below it.
         float ankle = fy - 0.5f;
@@ -138,13 +144,30 @@ internal sealed class LegPainter
             }
             else
             {
-                l.Line(hx, hy, kx, ky, thickness, d => thigh + shin - d < shaft ? boot : Cover(d));
-                l.Line(kx, ky, fx, ankle, thickness, d => shin - d < shaft ? boot : Cover(thigh + d));
+                l.Line(hx, hy, kx, ky, shinWidth, d => thigh + shin - d < shaft ? boot : Cover(d));
+                l.Line(kx, ky, fx, ankle, shinWidth, d => shin - d < shaft ? boot : Cover(thigh + d));
+
+                if (cropped)
+                {
+                    l.Line(hx, hy, kx, ky, thickness, d => thigh + shin - d < shaft ? 0 : Cloth(d));
+                    l.Line(kx, ky, fx, ankle, thickness, d => shin - d < shaft ? 0 : Cloth(thigh + d));
+                }
             }
+        }
+        else if (!feetOnly && s.View != Facing.Side && bottomStyle == 6)
+        {
+            // A wide leg is broader than its shoe, so only a shoe's breadth of it goes on down among the foot's rows.
+            l.Line(hx, hy, fx, ankle, s.Rig.LegW, Cover);
+            l.Line(hx, hy, fx, ankle - 2f, thickness, Cover);
         }
         else if (!feetOnly)
         {
-            l.Line(hx, hy, fx, ankle, thickness, Cover);
+            l.Line(hx, hy, fx, ankle, shinWidth, Cover);
+
+            if (cropped)
+            {
+                l.Line(hx, hy, fx, ankle - 2f, thickness, Cloth);
+            }
         }
 
         Vec3 stance = Stance(s, right);

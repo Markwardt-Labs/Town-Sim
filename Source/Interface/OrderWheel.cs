@@ -5,7 +5,7 @@ namespace Markwardt.TownSim;
 /// <param name="picked">What is told the number of the order picked.</param>
 internal sealed partial class OrderWheel(IUiKit ui, Action<int> picked) : Control
 {
-    private readonly List<string> orders = ["Follow", "Attack", "Hold fire", "Stay"];
+    private readonly List<string> orders = ["Follow", "Attack", "Hold Fire", "Stay"];
 
     /// <summary>Gets a value indicating whether the wheel is open.</summary>
     public bool IsOpen => Visible;

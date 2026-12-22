@@ -77,7 +77,7 @@ internal sealed partial class SpeechLayer(ScreenServices services) : Control
             balloons[who] = (balloon, alpha);
             balloon.Modulate = Colors.White with { A = Math.Min(1, alpha * 1.5f) };
             (Vector2 head, Vector2 feet) = Where(who, world, view);
-            balloon.Put(head, feet, screen);
+            balloon.Put(head, feet, screen, Figure(who == "you" ? self.Conversation?.Villager ?? "" : "you", world));
             balloon.ZIndex = who == now?.Who ? 2 : 1;
 
             if (who != now?.Who)
@@ -135,6 +135,9 @@ internal sealed partial class SpeechLayer(ScreenServices services) : Control
         // Somebody out of the picture is heard from the top of the screen.
         return (new Vector2(view.X / 2, 40), new Vector2(view.X / 2, 40));
     }
+
+    private Rect2 Figure(string who, WorldView world)
+        => world.Locate(who, out Vector2 head, out Vector2 feet) ? new Rect2(feet.X - 6, head.Y, 12, feet.Y - head.Y) : default;
 
     // A balloon that is on its way out is pushed up clear of the one being read, so that the two never lie over one another.
     private void Clear(string? current, Rect2 screen)

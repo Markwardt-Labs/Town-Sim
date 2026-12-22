@@ -754,7 +754,7 @@ internal sealed class Cinema(IMovement movement, IPathfinder pathfinder, ISkills
         bool Tree(int column)
             => Enumerable.Range(1, 4).Any(south => map.Contains(new Cell(cell.X + column, cell.Y + south)) && map.ObjectAt(new Cell(cell.X + column, cell.Y + south)) is { Kind: ObjectKind.Tree });
 
-        return (map.ObjectAt(cell) is null && map.SoilAt(cell) is null ? 0 : 0.8f)
+        return (map.ObjectAt(cell) is null && map.SoilAt(cell) is null ? 0 : 1.6f)
             + (Enumerable.Range(1, 3).Any(south => map.Contains(cell with { Y = cell.Y + south }) && map.BuildingAt(cell with { Y = cell.Y + south }) is not null) ? 2.5f : 0)
             + (Tree(0) ? 3f : Tree(-1) || Tree(1) ? 1.5f : 0);
     }

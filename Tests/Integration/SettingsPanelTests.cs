@@ -39,14 +39,14 @@ internal sealed class SettingsPanelTests(Node testScene) : TestClass(testScene)
             panel.Controls.IsVisibleInTree().ShouldBeTrue();
 
             panel.Open(1);
-            panel.Press("Text size: 100%");
+            panel.Press("Text Size: 100%");
             panel.Press("Colors: Standard");
-            panel.Press("Reduced motion");
+            panel.Press("Reduced Motion");
             Settings chosen = panel.Chosen();
             chosen.TextScale.ShouldBe(125);
             chosen.Palette.ShouldBe(ColorPalette.Deuteranopia);
             screens.Art.Access.TextScale.ShouldBe(125);
-            panel.All<CheckBox>().First(box => box.Text == "Reduced motion").ButtonPressed = true;
+            panel.All<CheckBox>().First(box => box.Text == "Reduced Motion").ButtonPressed = true;
             panel.Chosen().ReducedMotion.ShouldBeTrue();
             screens.Art.Access.ReducedMotion.ShouldBeTrue();
         }

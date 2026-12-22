@@ -63,7 +63,8 @@ internal sealed class Figure
 
         if (back)
         {
-            props.Behind(s)?.Commit(canvas, null, false, false);
+            // The palette shows only as a corner past the body, which without a line reads as a flat patch.
+            props.Behind(s)?.Commit(canvas, null, false, pose.Prop == Prop.Palette);
         }
 
         // A raised arm goes over the head, except one reaching to the face seen from behind, which the head hides, and a gesture seen in profile, which passes behind the head to leave the face clear. Arms that carry always do, or long hair would swallow them.
