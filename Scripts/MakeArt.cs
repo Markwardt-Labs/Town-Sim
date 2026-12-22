@@ -18345,7 +18345,7 @@ static partial class Art
         return c;
     }
 
-    // The stones heaped along a side of a path that has water beside it, so that a road across the shallows reads as a causeway.
+    // The stones heaped along the sides of a path with water to both sides of it, so that a road across the shallows reads as a causeway.
     private static Canvas Kerb(bool left)
     {
         Canvas c = New(16, 16);

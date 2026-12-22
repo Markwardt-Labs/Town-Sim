@@ -594,6 +594,53 @@ internal static class MapStateExtensions
             return given.Count;
         }
 
+        /// <summary>Turns into path the planks that cross nothing: a deck with water on no two opposite sides of it, which a road leaves where it only clips the edge of a pool.</summary>
+        /// <returns>How many tiles were changed.</returns>
+        public int PaveStrayDecks()
+        {
+            (int X, int Y)[] sides = [(0, -1), (1, 0), (0, 1), (-1, 0)];
+            HashSet<Cell> seen = [];
+            int paved = 0;
+
+            for (int index = 0; index < map.Tiles.Length; index++)
+            {
+                Cell first = map.CellAt(index);
+
+                if (map.GroundAt(first) != Ground.Bridge || !seen.Add(first))
+                {
+                    continue;
+                }
+
+                List<Cell> deck = [first];
+                int wet = 0;
+
+                for (int at = 0; at < deck.Count; at++)
+                {
+                    for (int side = 0; side < sides.Length; side++)
+                    {
+                        Cell beside = new(deck[at].X + sides[side].X, deck[at].Y + sides[side].Y);
+
+                        if (map.GroundAt(beside) is Ground.Water or Ground.Chasm)
+                        {
+                            wet |= 1 << side;
+                        }
+                        else if (map.GroundAt(beside) == Ground.Bridge && seen.Add(beside))
+                        {
+                            deck.Add(beside);
+                        }
+                    }
+                }
+
+                if ((wet & 0b0101) != 0b0101 && (wet & 0b1010) != 0b1010)
+                {
+                    deck.ForEach(cell => map.SetGround(cell, Ground.Path));
+                    paved += deck.Count;
+                }
+            }
+
+            return paved;
+        }
+
         /// <summary>Copies the map with only some of its areas filled in, which is how a joined player is given the parts near them; the rest is void.</summary>
         /// <param name="areas">The identifiers of the areas to keep.</param>
         /// <returns>The copy, whose held areas are the ones kept.</returns>

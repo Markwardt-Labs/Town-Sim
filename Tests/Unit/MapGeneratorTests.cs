@@ -366,6 +366,38 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
         house.Objects.Values.ShouldContain(found => found.Item == "bed");
     }
 
+    /// <summary>Planks that only clip the edge of a pool are paved over, and those that cross water, either way, are left.</summary>
+    [Test]
+    public void StrayDecksArePaved()
+    {
+        string[] rows =
+        [
+            "~~~......",
+            "~~BPP....",
+            ".........",
+            "..~......",
+            "PPBPP....",
+            "..~......",
+            "...P.....",
+            "..~B~....",
+            "...P.....",
+        ];
+        MapState map = new() { Id = "overworld", Width = rows[0].Length, Height = rows.Length, Tiles = new byte[rows[0].Length * rows.Length] };
+
+        for (int y = 0; y < rows.Length; y++)
+        {
+            for (int x = 0; x < rows[y].Length; x++)
+            {
+                map.SetGround(new Cell(x, y), rows[y][x] switch { 'B' => Ground.Bridge, 'P' => Ground.Path, '~' => Ground.Water, _ => Ground.Grass });
+            }
+        }
+
+        map.PaveStrayDecks().ShouldBe(1);
+        map.GroundAt(new Cell(2, 1)).ShouldBe(Ground.Path);
+        map.GroundAt(new Cell(2, 4)).ShouldBe(Ground.Bridge);
+        map.GroundAt(new Cell(3, 7)).ShouldBe(Ground.Bridge);
+    }
+
     private static HashSet<Cell> Reach(MapState map, Cell start)
     {
         HashSet<Cell> seen = [start];

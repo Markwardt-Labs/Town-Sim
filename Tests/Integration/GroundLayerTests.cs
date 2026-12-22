@@ -586,6 +586,22 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         Enumerable.Range(0, 5000).Count(roll => layer.GrassDecor(roll * 7919, 0.5f, 0.9f, 1, false)?.StartsWith("decor_posy1", StringComparison.Ordinal) == true).ShouldBeInRange(1500, 2100);
     }
 
+    /// <summary>A path with water on both its sides is kerbed along them, and one that only runs along a shore is not.</summary>
+    [Test]
+    public void OnlyCausewaysAreKerbed()
+    {
+        MapState map = Drawn(
+            "~~PP~~",
+            "~~PPPP",
+            "~~~~~~");
+        layer.Show(map, Season.Spring, (0, 0));
+
+        layer.Kerbed(new Cell(2, 0), -1).ShouldBeTrue();
+        layer.Kerbed(new Cell(3, 0), 1).ShouldBeTrue();
+        layer.Kerbed(new Cell(2, 0), 1).ShouldBeFalse();
+        layer.Kerbed(new Cell(2, 1), -1).ShouldBeFalse();
+    }
+
     /// <summary>A deck runs the way more of it carries on, with beams on its open sides but none where deck or a path leads onto it.</summary>
     [Test]
     public void DecksRunTheirLengthAndAreRailedWhereOpen()
@@ -1123,7 +1139,7 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         {
             for (int x = 0; x < rows[y].Length; x++)
             {
-                map.Tiles[(y * map.Width) + x] = (byte)(rows[y][x] switch { 'R' => Ground.Cliff, '~' => Ground.Water, _ => Ground.Grass });
+                map.Tiles[(y * map.Width) + x] = (byte)(rows[y][x] switch { 'R' => Ground.Cliff, '~' => Ground.Water, 'P' => Ground.Path, _ => Ground.Grass });
             }
         }
 

@@ -940,7 +940,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
 
                 Shade(cell);
                 Deck(cell, ground);
-                Causeway(cell, ground);
+                Causeway(cell);
 
                 foreach (Furnishing piece in furnished[cell].Where(piece => Hung(piece.Sprite) == 0))
                 {
@@ -1114,20 +1114,38 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             && !Cliff(-1, -1) && !Cliff(1, -1) && !Cliff(-1, 1) && !Cliff(1, 1);
     }
 
-    // A path with water to its side is a causeway, kerbed with stones.
-    private void Causeway(Cell cell, Ground ground)
+    /// <summary>Tells whether a side of a tile, on the map last shown, is kerbed: it is the edge of a causeway, a path no more than four tiles wide with water on both sides of it. A road that only runs along a shore is left to the bank.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <param name="side">The side: 1 for the east, -1 for the west.</param>
+    /// <returns>True when a kerb lies along that side.</returns>
+    internal bool Kerbed(Cell cell, int side)
     {
-        if (ground != Ground.Path)
+        if (GroundAt(cell) != Ground.Path || GroundAt(new Cell(cell.X + side, cell.Y)) != Ground.Water)
         {
-            return;
+            return false;
         }
 
-        if (GroundAt(new Cell(cell.X - 1, cell.Y)) == Ground.Water)
+        for (int far = 1; far <= 4; far++)
+        {
+            Ground across = GroundAt(new Cell(cell.X - (side * far), cell.Y));
+
+            if (across != Ground.Path)
+            {
+                return across == Ground.Water;
+            }
+        }
+
+        return false;
+    }
+
+    private void Causeway(Cell cell)
+    {
+        if (Kerbed(cell, -1))
         {
             Tile("kerb_w", cell, Colors.White);
         }
 
-        if (GroundAt(new Cell(cell.X + 1, cell.Y)) == Ground.Water)
+        if (Kerbed(cell, 1))
         {
             Tile("kerb_e", cell, Colors.White);
         }
