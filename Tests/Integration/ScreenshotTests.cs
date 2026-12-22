@@ -228,7 +228,7 @@ internal sealed class ScreenshotTests(Node testScene) : TestClass(testScene)
         Appearance look = Appearances.Plain;
         int outfit = Enumerable.Range(0, Wardrobe.Outfits.Count).MaxBy(index => Wardrobe.Outfits[index].Axes.Count);
         int hair = Enumerable.Range(0, Wardrobe.Hairs.Count).MaxBy(index => Wardrobe.Hairs[index].Axes.Count);
-        AppearanceEditor editor = new(screens, Attires.Dressed(look with { Outfit = outfit, Hair = hair }), "Done", () => { }, "Bo", AppearancePart.Body) { Known = [AttireKind.Warm, AttireKind.Cold, AttireKind.Combat] };
+        AppearanceEditor editor = new(screens, Attires.Dressed(look with { Outfit = outfit, Hair = hair }), "Done", () => { }, "Bo", AppearancePart.Body) { Known = [AttireKind.Warm, AttireKind.Cold, AttireKind.Combat], Theme = screens.Ui.Theme };
         TestScene.AddChild(editor);
         await TestScene.Frames(3);
 
@@ -268,6 +268,14 @@ internal sealed class ScreenshotTests(Node testScene) : TestClass(testScene)
         TestScene.AddChild(creator);
         await TestScene.Frames(3);
         TestScene.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(folder, "creator.png"));
+
+        foreach ((string block, int tab) in new (string, int)[] { ("Eyes", 0), ("Hair_color", 1), ("Outfit_Color_2", 2) })
+        {
+            creator.Editor.Go(tab);
+            ((Button)creator.FindChild(block + "_Open", true, false)!).EmitSignal(BaseButton.SignalName.Pressed);
+            await TestScene.Frames(3);
+            TestScene.GetViewport().GetTexture().GetImage().SavePng(Path.Combine(folder, $"creator_{block}.png"));
+        }
         creator.QueueFree();
         await TestScene.Frames();
     }

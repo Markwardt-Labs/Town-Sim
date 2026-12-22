@@ -498,6 +498,8 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetStylebox("panel", "Plank", Frame("ui_plank", 4, 6));
         built.SetTypeVariation("Well", "PanelContainer");
         built.SetStylebox("panel", "Well", Frame("ui_well", 2, 3));
+        built.SetTypeVariation("Entry", "PanelContainer");
+        built.SetStylebox("panel", "Entry", Frame("ui_well", 2, 2));
         built.SetStylebox("panel", "TooltipPanel", Frame("ui_tooltip", 2, 4));
         built.SetColor("font_color", "TooltipLabel", ink);
         built.SetFontSize("font_size", "TooltipLabel", art.TextSize);

@@ -33,7 +33,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         CharacterCreator creator = await Open();
 
-        foreach (string word in (string[])["Name", "Body type", "Skin", "Hairstyle", "Parting", "Accessory", "Hair color", "Eyes", "Facial hair", "Outfit", "Bottoms", "Shoes", "Neck", "Shirt", "Trousers", "Boots"])
+        foreach (string word in (string[])["Name", "Body type", "Hairstyle", "Parting", "Accessory", "Facial hair", "Outfit", "Bottoms", "Shoes", "Neck", "Trousers", "Boots"])
         {
             creator.Words().ShouldContain(word);
         }
@@ -152,7 +152,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         Press(editor, "Tab_Hair");
         Visible(editor, "Hair_Parting").ShouldBeTrue();
         Visible(editor, "Hair_Accessory").ShouldBeTrue();
-        Visible(editor, "Hair_Accent").ShouldBeFalse();
+        Visible(editor, "Hairstyle_Accent_Open").ShouldBeFalse();
 
         editor.Update(editor.Look with { Hair = 0, HairChoices = Choices.Usual });
         editor.FindChild("Hair_Parting", true, false).ShouldBeNull("a row with no axis is not named for one");
@@ -161,16 +161,19 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
 
         int ponytail = Wardrobe.Hairs.ToList().FindIndex(style => style.Name == "Ponytail");
         editor.Update(editor.Look with { Hair = ponytail, HairChoices = Choices.Usual });
-        Visible(editor, "Hair_Accent").ShouldBeTrue();
-        creator.Words().ShouldContain(editor.Look.Hairdo.Accent!);
+        Visible(editor, "Hairstyle_Accent_Open").ShouldBeTrue();
+        Press(editor, "Hairstyle_Accent_Open");
+        Visible(editor, "Hair_Accent_Choices").ShouldBeTrue();
+        Words(editor, "Hair_Accent_Named").ShouldBe(editor.Look.Hairdo.Accent);
 
         Press(editor, "Tab_Outfit");
         int summer = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Concepts.HasFlag(AttireConcepts.Warm) && outfit.Parts.Count == 2);
         editor.Update(editor.Look.Dressed(summer));
-        Visible(editor, "Outfit_Color_1").ShouldBeTrue();
-        Visible(editor, "Outfit_Color_2").ShouldBeTrue();
-        Visible(editor, "Outfit_Color_3").ShouldBeFalse();
-        creator.Words().ShouldContain(Wardrobe.Outfits[summer].Parts[1]);
+        Visible(editor, "Outfit_Color_1_Open").ShouldBeTrue();
+        Visible(editor, "Outfit_Color_2_Open").ShouldBeTrue();
+        Visible(editor, "Outfit_Color_3_Open").ShouldBeFalse();
+        Press(editor, "Outfit_Color_2_Open");
+        Words(editor, "Outfit_Color_2_Named").ShouldBe(Wardrobe.Outfits[summer].Parts[1]);
         await Close(creator);
     }
 
@@ -330,7 +333,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
 
         creator.Words().ShouldContain(Wardrobe.Hairs[4].Name);
         creator.Words().ShouldContain(second.Name);
-        creator.Words().ShouldContain(second.Parts[0]);
+        ((Button)editor.FindChild("Outfit_Color_1_Open", true, false)!).TooltipText.ShouldStartWith(second.Parts[0]);
         editor.Preview.Look.ShouldBe(editor.Look);
         await Close(creator);
     }
@@ -365,7 +368,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         Press(editor, "Helmet_Next");
         editor.Look.Helmet.ShouldNotBe(helmet);
         editor.Attires.Mode.ShouldBe(HelmetMode.Auto);
-        Press(editor, "Helmet_Mode_1");
+        Press(editor, "Helmet_Mode_Next");
         editor.Attires.Mode.ShouldBe(HelmetMode.Always);
         editor.Attires.Warm.Helmet.ShouldBe(0);
         editor.Attires.Cold.Helmet.ShouldBe(0);
@@ -692,7 +695,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
-    /// <summary>A color shows as the one chosen and opens to all of them when pressed, which closes the one that was open, and a color is chosen from an open one.</summary>
+    /// <summary>A color shows as a block beside a picker's entry and opens to all of them under that row when pressed, which closes the one that was open, and a color is chosen from an open one.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task ColorsOpenOneAtATime()
@@ -718,6 +721,45 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         Press(editor, "Eyes_Open");
         Visible(editor, "Eyes_Choices").ShouldBeFalse();
         await Close(creator);
+    }
+
+    /// <summary>Each row holds one picker, and the colors of what it shows are blocks inside it, so that no color has a row of its own.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ColorsSitInsideThePickerTheyColor()
+    {
+        AppearanceEditor editor = await OpenEditor();
+        Press(editor, "Attire_Combat");
+
+        foreach ((string row, string[] blocks) in (ReadOnlySpan<(string, string[])>)[("Body_type", ["Skin_Open", "Eyes_Open"]), ("Facial_hair", ["Beard_color_Open"]), ("Hairstyle", ["Hair_color_Open", "Hairstyle_Accent_Open"]), ("Outfit", ["Outfit_Color_1_Open", "Outfit_Color_2_Open", "Outfit_Color_3_Open"])])
+        {
+            Node entry = editor.FindChild(row, true, false)!.FindChild("Entry", true, false)!;
+            entry.GetChildren().OfType<Button>().Select(button => button.Name.ToString()).ShouldBe(blocks, row);
+        }
+
+        editor.All<HBoxContainer>().ShouldAllBe(row => row.GetChildren().OfType<PanelContainer>().Count() <= 1);
+        Visible(editor, "Beard_color_Open").ShouldBeFalse("no facial hair has no color");
+        editor.Update(editor.Look with { Beard = 1 });
+        Visible(editor, "Beard_color_Open").ShouldBeTrue();
+
+        Press(editor, "Beard_color_Open");
+        Visible(editor, "Hair_color_Choices").ShouldBeTrue();
+        Opened(editor, "Hair_color_Choices").ShouldBe(Below(editor, "Facial_hair"), "the colors open under the row pressed");
+        Press(editor, "Tab_Hair");
+        Press(editor, "Hair_color_Open");
+        Opened(editor, "Hair_color_Choices").ShouldBe(Below(editor, "Hairstyle"));
+
+        Press(editor, "Tab_Helmet");
+        editor.Update(editor.Look with { Helmet = 1 });
+        Visible(editor, "Helmet_Plume_Accent_Open").ShouldBeFalse();
+        Step(editor, "Helmet_Plume", 1);
+        Visible(editor, "Helmet_Plume_Accent_Open").ShouldBeTrue();
+        Press(editor, "Helmet_Plume_Accent_Open");
+        Words(editor, "Hair_Accent_Named").ShouldBe("Plume");
+        Opened(editor, "Hair_Accent_Choices").ShouldBe(Below(editor, "Helmet_Plume"));
+        Press(editor, "Helmet_Plume_Previous");
+        Visible(editor, "Hair_Accent_Choices").ShouldBeFalse("colors are put away with the block that opened them");
+        await Close(editor);
     }
 
     /// <summary>A gamepad or the keys take hold of the controls, and the mouse lets go of them.</summary>
@@ -940,7 +982,23 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     }
 
     private string Shown(Node root, string row)
-        => root.FindChild(row, true, false).ShouldBeAssignableTo<Control>().ShouldNotBeNull().GetChildren().OfType<Label>().Last().Text;
+        => root.FindChild(row, true, false).ShouldBeAssignableTo<Control>().ShouldNotBeNull().FindChild("Value", true, false).ShouldBeAssignableTo<Label>().ShouldNotBeNull().Text;
+
+    private string Words(Node root, string name)
+        => root.FindChild(name, true, false).ShouldBeAssignableTo<Label>().ShouldNotBeNull().Text;
+
+    // Where the colors opened stand among the rows of their page, and where they should, after the row whose block was pressed. Shut color rows that stand between are passed over.
+    private (Node Page, int Index) Opened(Node root, string name)
+        => Place(root.FindChild(name, true, false)!);
+
+    private (Node Page, int Index) Below(Node root, string row)
+    {
+        (Node page, int index) = Place(root.FindChild(row, true, false)!);
+        return (page, index + 1);
+    }
+
+    private (Node Page, int Index) Place(Node node)
+        => (node.GetParent(), node.GetParent().GetChildren().OfType<Control>().Where(child => child.Visible || child == node).ToList().IndexOf((Control)node));
 
     private void Press(Node root, string name)
     {
