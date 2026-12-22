@@ -1240,14 +1240,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
     }
 
-    /// <summary>Tells whether a tile of rock shows the face of its wall: it stands over open ground, and so do the tiles of the same rock on one side of it at least, since a face a single tile wide would be a stub jutting from a step, which is drawn as a plain ledge.</summary>
+    /// <summary>Tells whether a tile of rock shows the face of its wall: it stands over open ground, however few of the tiles beside it do too.</summary>
     /// <param name="cell">The tile of rock.</param>
     /// <param name="rock">The rock it is.</param>
     /// <returns>True when its face is shown.</returns>
     internal bool Faces(Cell cell, Ground rock)
-        => Standing(cell, rock) && (Standing(new Cell(cell.X - 1, cell.Y), rock) || Standing(new Cell(cell.X + 1, cell.Y), rock));
-
-    private bool Standing(Cell cell, Ground rock)
         => Seen(cell) == rock && Seen(new Cell(cell.X, cell.Y + 1)) != rock && Seen(new Cell(cell.X, cell.Y + 1)) != Ground.Void;
 
     // The upper floors of the Undervault are brass, the middle ones gone to copper and the deep ones cold steel.

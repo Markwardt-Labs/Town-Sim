@@ -840,40 +840,24 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>Rock cliff shows a face only where it is two tiles wide over open ground, so a step one tile wide is a plain ledge and not a stub of wall.</summary>
+    /// <summary>Every tile of rock that stands over open ground shows its face, a single one at a step too, and rock that carries on to the south shows none.</summary>
     [Test]
-    public void CliffFacesAreNeverStubs()
+    public void RockOverOpenGroundAlwaysShowsItsFace()
     {
         MapState map = Drawn(
             "..........",
-            ".RRRR.....",
-            ".RRRR.....",
+            ".RRRRRRR..",
+            ".RRRRRRR..",
             ".RRRRRR...",
-            ".RRRRRR...",
-            "....RRR...",
-            "....RRR...",
             "..........");
         layer.Show(map, Season.Spring, (0, 0));
 
-        layer.Faces(new Cell(1, 4), Ground.Cliff).ShouldBeTrue();
-        layer.Faces(new Cell(3, 4), Ground.Cliff).ShouldBeTrue();
-        layer.Faces(new Cell(1, 2), Ground.Cliff).ShouldBeFalse();
-        layer.Faces(new Cell(4, 6), Ground.Cliff).ShouldBeTrue();
-        layer.Faces(new Cell(6, 6), Ground.Cliff).ShouldBeTrue();
-        layer.Faces(new Cell(4, 3), Ground.Cliff).ShouldBeFalse();
-
-        MapState step = Drawn(
-            "..........",
-            ".RRR......",
-            ".RRR......",
-            ".RRRRRR...",
-            "..RRRRR...",
-            "..RRRRR...",
-            "..........");
-        layer.Show(step, Season.Spring, (0, 0));
-        layer.Faces(new Cell(1, 3), Ground.Cliff).ShouldBeFalse();
-        layer.Faces(new Cell(2, 3), Ground.Cliff).ShouldBeFalse();
-        layer.Faces(new Cell(2, 5), Ground.Cliff).ShouldBeTrue();
+        layer.Faces(new Cell(7, 2), Ground.Cliff).ShouldBeTrue();
+        layer.Faces(new Cell(1, 3), Ground.Cliff).ShouldBeTrue();
+        layer.Faces(new Cell(6, 3), Ground.Cliff).ShouldBeTrue();
+        layer.Faces(new Cell(6, 2), Ground.Cliff).ShouldBeFalse();
+        layer.Faces(new Cell(7, 1), Ground.Cliff).ShouldBeFalse();
+        layer.Returns(new Cell(6, 2), 1).ShouldBeTrue();
     }
 
     /// <summary>Where a face ends against rock that comes forward, that rock turns the corner for it, on whichever side the face is, and no other tile does.</summary>
@@ -957,7 +941,7 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         Shade((1 * 16) - 1, (2 * 16) + 8).ShouldBe(0);
     }
 
-    /// <summary>Only a wall that shows a face shades the ground: not a ledge a tile wide, not the flank of a block, and an inner corner is shaded below the face beside it alone.</summary>
+    /// <summary>Only a wall that shows a face shades the ground: not the flank of a block, and an inner corner is shaded below the face beside it alone.</summary>
     [Test]
     public void OnlyFacesCastShadows()
     {
@@ -979,21 +963,6 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         Shade((3 * 16) + 1, (5 * 16) + 1).ShouldBeGreaterThan(0);
         Shade((7 * 16) + 8, (1 * 16) + 8).ShouldBe(0);
         Shade((3 * 16) + 8, 16 + 8).ShouldBe(0);
-
-        MapState ledge = Drawn(
-            "..........",
-            ".R........",
-            ".R........",
-            "..........");
-        layer.Show(ledge, Season.Spring, (0, 0));
-
-        for (int y = 0; y < 4 * 16; y += 3)
-        {
-            for (int x = 0; x < 4 * 16; x += 3)
-            {
-                Shade(x, y).ShouldBe(0, $"at {x},{y}");
-            }
-        }
     }
 
     /// <summary>Water that meets rock cliff runs square up to it, its bank straight along the cliff, while the bank beside open ground keeps its natural curve.</summary>
