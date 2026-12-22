@@ -100,7 +100,7 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
     public void Arch(ISimContext context)
     {
         if (context.State.Maps.Values.Any(map => map.Objects.Values.Any(found => found.Kind == ObjectKind.RainbowEnd))
-            || Spot(context, (map, cell) => Bare(context, map, cell) && InView(map, cell)) is not (MapState found, Cell at))
+            || Spot(context, (map, cell) => ((Cell[])[cell, cell with { X = cell.X + 1 }]).All(part => Bare(context, map, part) && InView(map, part))) is not (MapState found, Cell at))
         {
             return;
         }
@@ -108,7 +108,7 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
         // Nothing but a pot of gold, or a lesser share of coins with something to keep: settled now, so that the picture shows it.
         string hoard = context.Random.Next(potChance) == 0 ? "" : context.Catalog.RainbowFinds[context.Random.Next(context.Catalog.RainbowFinds.Count)];
         Put(context, found, at, ObjectKind.RainbowEnd, hoard);
-        context.Effect("rainbow", found.Id, at.X + 0.5f, at.Y);
+        context.Effect("rainbow", found.Id, at.X + 1, at.Y);
         context.Sound("rainbow", found.Id, at.X, at.Y);
         context.Announce($"The rainbow comes down {found.Whereabouts(found.AreaAt(at))}. Something shimmers at its foot.");
     }
@@ -125,8 +125,7 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
             return;
         }
 
-        map.Objects.Remove(map.Index(target));
-        context.Touch(map, target);
+        context.Touch(map, map.Remove(target));
         string find = foot.Item;
         int gold = find.Length == 0 ? Coins(context, leastPot, mostPot) : Coins(context, leastGold, mostGold);
         context.State.World.Money += gold;

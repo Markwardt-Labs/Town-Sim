@@ -89,7 +89,7 @@ internal sealed class Sea(ICombat combat) : ISea
 
                 break;
             case "merchant":
-                sea.Objects[sea.Index(at)] = new MapObject { Kind = ObjectKind.Scenery, Item = "merchant_ship", Health = 1 };
+                sea.SetDown(at, new MapObject { Kind = ObjectKind.Scenery, Item = "merchant_ship", Health = 1 });
                 break;
             case "whirlpool":
                 sea.Places["whirlpool"] = at;

@@ -370,7 +370,7 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
             {
                 Cell cell = new(across, row);
 
-                if (map.Anchor(cell) != cover && map.ObjectAt(cell) is { } thing && (map.Tall(thing) || thing.IsWide || thing.Kind == ObjectKind.GiantCrop))
+                if (map.Anchor(cell) != cover && map.ObjectAt(cell) is { } thing && (map.Tall(thing) || thing.IsBush || thing.Kind == ObjectKind.GiantCrop))
                 {
                     return true;
                 }

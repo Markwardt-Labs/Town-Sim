@@ -439,17 +439,17 @@ internal sealed partial class Catalog
             },
             new() { Name = "banana_hammock", Count = 1, On = Ground.Sand, Layout = ["b.b", ".f."], Legend = Parts(('b', ObjectKind.Scenery, "banana_plant", 1), ('f', ObjectKind.Forage, "banana", 1)) },
             new() { Name = "pearl_pool", Count = 1, On = Ground.Sand, Layout = ["rpr", "s.s"], Legend = Parts(('r', ObjectKind.Rock, "rock", 3), ('p', ObjectKind.Forage, "pearl", 1), ('s', ObjectKind.Forage, "shell", 1)) },
-            new() { Name = "sunken_prow", Count = 1, On = Ground.Sand, Layout = ["wx", "d."], Legend = Parts(('w', ObjectKind.Scenery, "driftwood", 1), ('x', ObjectKind.Scenery, "ship_wreck", 1), ('d', ObjectKind.DigSpot, "dig_spot", 1)) },
+            new() { Name = "sunken_prow", Count = 1, On = Ground.Sand, Layout = ["wx..", "d..."], Legend = Parts(('w', ObjectKind.Scenery, "driftwood", 1), ('x', ObjectKind.Scenery, "ship_wreck", 1), ('d', ObjectKind.DigSpot, "dig_spot", 1)) },
         ],
         ["corsair"] =
         [
             new() { Name = "mutineers_camp", Count = 2, Layout = ["bpb", "wdw"], Legend = Parts(('b', ObjectKind.Scenery, "barrel", 1), ('p', ObjectKind.Scenery, "pirate_flag", 1), ('w', ObjectKind.Scenery, "driftwood", 1), ('d', ObjectKind.DigSpot, "dig_spot", 1)) },
-            new() { Name = "wrecked_longboat", Count = 2, Layout = ["xwx", "b.d"], Legend = Parts(('x', ObjectKind.Scenery, "ship_wreck", 1), ('w', ObjectKind.Scenery, "driftwood", 1), ('b', ObjectKind.Scenery, "barrel", 1), ('d', ObjectKind.DigSpot, "dig_spot", 1)) },
+            new() { Name = "wrecked_longboat", Count = 2, Layout = ["x..w", "b.d."], Legend = Parts(('x', ObjectKind.Scenery, "ship_wreck", 1), ('w', ObjectKind.Scenery, "driftwood", 1), ('b', ObjectKind.Scenery, "barrel", 1), ('d', ObjectKind.DigSpot, "dig_spot", 1)) },
             new() { Name = "rum_cache", Count = 2, Layout = ["bb.", "bd."], Legend = Parts(('b', ObjectKind.Scenery, "barrel", 1), ('d', ObjectKind.DigSpot, "dig_spot", 1)) },
         ],
         ["mangrove"] =
         [
-            new() { Name = "tangled_roots", Count = 3, Layout = ["a.a", ".l."], Legend = Parts(('a', ObjectKind.Scenery, "root_arch", 1), ('l', ObjectKind.Forage, "lotus", 1)) },
+            new() { Name = "tangled_roots", Count = 3, Layout = ["a..a.", "..l.."], Legend = Parts(('a', ObjectKind.Scenery, "root_arch", 1), ('l', ObjectKind.Forage, "lotus", 1)) },
             new() { Name = "rotted_pier", Count = 2, Layout = ["wwwww", "w...w"], Legend = Parts(('w', ObjectKind.Scenery, "driftwood", 1)) },
             new() { Name = "mudbank_blooms", Count = 3, Layout = ["lbl", "b.b"], Legend = Parts(('l', ObjectKind.Forage, "lotus", 1), ('b', ObjectKind.Forage, "bog_myrtle", 1)) },
         ],

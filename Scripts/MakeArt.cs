@@ -28103,9 +28103,13 @@ static partial class Art
         sconce.Px(8, 4, "fffbd0").Px(8, 3, "fde060").Px(7, 4, "f89a30").Px(9, 4, "f89a30").Px(8, 2, "e2542c");
         Add("decor_sconce", sconce);
 
-        Canvas hearth = New(16, 16);
-        hearth.Ellipse(8, 7, 8, 7, Rgba.Hex("ff9a30", 26)).Ellipse(8, 7, 6, 5, Rgba.Hex("ffb450", 30)).Ellipse(8, 6, 3.6f, 3, Rgba.Hex("ffd890", 34));
-        Add("decor_hearth", hearth);
+        // The glow lies before both tiles of the fireplace, a half on each.
+        foreach ((string half, int middle) in new[] { ("decor_hearth", 16), ("decor_hearth_east", 0) })
+        {
+            Canvas hearth = New(16, 16);
+            hearth.Ellipse(middle, 7, 15, 7, Rgba.Hex("ff9a30", 26)).Ellipse(middle, 7, 11, 5, Rgba.Hex("ffb450", 30)).Ellipse(middle, 6, 6.5f, 3, Rgba.Hex("ffd890", 34));
+            Add(half, hearth);
+        }
 
         Canvas mat = New(16, 16);
         mat.Rect(0, 5, 16, 7, "6c4e32").Rect(0, 6, 16, 5, "b49a6c").Rect(0, 8, 16, 1, "8a6a44").Rect(0, 6, 16, 1, "d0b884").Rect(0, 11, 16, 1, Rgba.Hex("180c20", 60));
@@ -51814,44 +51818,25 @@ static partial class Art
 static partial class Art
 {
     // The foot of every picture of something standing on a map, its bottom 16 rows, keeps to the columns of the tiles it takes up and to their bottom edge. What rises above the
-    // foot may spread as wide as it likes, as a tree's crown and a roof's eaves do. Painters draw to that; a picture whose foot is wider is squeezed or trimmed here, and the build fails for anything left over.
+    // foot may spread as wide as it likes, as a tree's crown and a roof's eaves do. Painters draw to that, a wide thing taking more tiles rather than being drawn narrower; only a
+    // building's eaves, which spread a few pixels past its walls, are trimmed here.
     private static void Footprints()
     {
-        foreach ((string pattern, int tiles, bool squeeze, int margin) in Fits())
+        List<string> over = [];
+
+        foreach ((string pattern, int tiles) in Fits())
         {
             Regex match = new(pattern);
             List<string> names = [.. Sprites.Select(sprite => sprite.Name).Where(name => match.IsMatch(name))];
+            bool Kept(string name) => Stands(Sprites.Single(sprite => sprite.Name == name).Image, tiles);
 
-            foreach (IGrouping<(int, int), string> size in names.GroupBy(name => (Sprites.Single(sprite => sprite.Name == name).Image.W, Sprites.Single(sprite => sprite.Name == name).Image.H)))
+            // Each building is trimmed by its own walls, along with whatever is laid over it, such as its snow.
+            foreach (IGrouping<((int, int), string), string> building in names.GroupBy(name => ((Sprites.Single(sprite => sprite.Name == name).Image.W, Sprites.Single(sprite => sprite.Name == name).Image.H), Regex.Match(name, @"^(house_[a-z]+_\d|[a-z]+)").Value)).Where(building => !building.All(Kept)).ToList())
             {
-                bool Kept(string name) => Stands(Sprites.Single(sprite => sprite.Name == name).Image, tiles, margin);
-
-                if (!squeeze)
-                {
-                    // Each building is trimmed by its own walls, along with whatever is laid over it, such as its snow.
-                    foreach (IGrouping<string, string> building in size.GroupBy(name => Regex.Match(name, @"^(house_[a-z]+_\d|[a-z]+)").Value).Where(building => !building.All(Kept)))
-                    {
-                        Trim([.. building], tiles);
-                    }
-                }
-                else if (!size.All(Kept))
-                {
-                    Squeeze([.. size], tiles, margin);
-                }
+                Trim([.. building], tiles);
             }
-        }
 
-        List<string> over = [];
-
-        foreach ((string pattern, int tiles, bool squeeze, int margin) in Fits())
-        {
-            Regex match = new(pattern);
-
-            foreach ((string name, Canvas image) in Sprites.Where(sprite => match.IsMatch(sprite.Name) && !Stands(sprite.Image, tiles, margin)))
-            {
-                (int left, int right, _) = Reach(image, image.H - 16);
-                over.Add($"{name} ({left}..{right} of {image.W}, footprint {tiles})");
-            }
+            over.AddRange(names.Where(name => !Kept(name)).Select(name => $"{name} (footprint {tiles})"));
         }
 
         if (over.Count > 0)
@@ -51860,41 +51845,32 @@ static partial class Art
         }
     }
 
-    // The pictures that are fitted: a name pattern, the tiles across the foot, whether to squeeze the picture (otherwise its eaves are trimmed) and how many pixels to keep clear at each side for a drift the view gives it.
-    private static IEnumerable<(string Pattern, int Tiles, bool Squeeze, int Margin)> Fits()
+    // The buildings that are trimmed: a name pattern and the tiles across the foot.
+    private static IEnumerable<(string Pattern, int Tiles)> Fits()
     {
-        yield return (@"^(bench|fireplace|quest_board|boat|boat_afloat|war_gong|hammock|garden_swing|ship_wreck|root_arch|merchant_ship)(_.*)?$", 1, true, 0);
-        yield return (@"^(obstacle_)(bramble|causeway|craterpath|hollowfall|log)(_.*)?$", 1, true, 0);
-        yield return (@"^(obstacle_)(boardwalk|dunegate|icefall|rockfall|rockslide|seastair|skiff|sloop|brigantine|galleon|icebreaker|shaft20|shaft30|shaft40)(_.*)?$", 2, true, 0);
-        yield return (@"^(bridge_broken|ship_(sloop|brigantine|galleon|icebreaker))$", 2, true, 0);
-        yield return (@"^rainbow_end(_.*)?$", 1, true, 0);
-        yield return (@"^tall_grass(_.*)?$", 1, true, 2);
-        yield return (@"^kelp\d*$", 1, true, 3);
-
         foreach ((int tier, int tiles) in ((int, int)[])[(0, 3), (1, 4), (2, 5), (3, 6)])
         {
-            yield return ($@"^house_[a-z]+_{tier}(_.*)?$", tiles, false, 0);
+            yield return ($@"^house_[a-z]+_{tier}(_.*)?$", tiles);
         }
 
         foreach ((string name, int tiles) in ((string, int)[])[("tavern", 7), ("barn", 5), ("coop", 4), ("stable", 4), ("bathhouse", 7), ("greenhouse", 5)])
         {
-            yield return ($"^{name}(_snowcap)?$", tiles, false, 0);
+            yield return ($"^{name}(_snowcap)?$", tiles);
         }
     }
 
     // Whether the foot of a picture, centred on its footprint, already keeps to it.
-    private static bool Stands(Canvas c, int tiles, int margin)
+    private static bool Stands(Canvas c, int tiles)
     {
-        (int left, int right, int bottom) = Reach(c, c.H - 16);
-        int from = ((c.W - (tiles * 16)) / 2) + margin;
-        return right < from + (tiles * 16) - (2 * margin) && left >= from && (margin == 0 || bottom < c.H - 1);
+        (int left, int right) = Reach(c, c.H - 16);
+        int from = (c.W - (tiles * 16)) / 2;
+        return right < from + (tiles * 16) && left >= from;
     }
 
-    private static (int Left, int Right, int Bottom) Reach(Canvas c, int fromRow = 0)
+    private static (int Left, int Right) Reach(Canvas c, int fromRow)
     {
         int left = c.W;
         int right = -1;
-        int bottom = -1;
 
         for (int y = Math.Max(0, fromRow); y < c.H; y++)
         {
@@ -51904,101 +51880,11 @@ static partial class Art
                 {
                     left = Math.Min(left, x);
                     right = Math.Max(right, x);
-                    bottom = y;
                 }
             }
         }
 
-        return (left, right, bottom);
-    }
-
-    // Takes columns out of pictures of one size, the same ones from each so that frames and layers still line up: those whose neighbours already look alike, none beside another where it can be helped.
-    private static void Squeeze(List<string> names, int tiles, int margin)
-    {
-        List<Canvas> frames = [.. names.Select(name => Sprites.Single(sprite => sprite.Name == name).Image)];
-        int wide = frames[0].W;
-        int high = frames[0].H;
-        int target = (tiles * 16) - (2 * margin);
-        (int left, int right) = (frames.Min(frame => Reach(frame).Left), frames.Max(frame => Reach(frame).Right));
-        List<int> columns = [.. Enumerable.Range(left, right - left + 1)];
-        int[] scars = new int[wide];
-
-        float Cost(int at)
-        {
-            float total = 0;
-
-            foreach (Canvas frame in frames)
-            {
-                for (int y = 0; y < high; y++)
-                {
-                    Rgba before = frame.Get(columns[at - 1], y);
-                    Rgba here = frame.Get(columns[at], y);
-                    Rgba after = frame.Get(columns[at + 1], y);
-                    total += Distance(before, after) + (Distance(before, here) * 0.25f) + (Distance(here, after) * 0.25f);
-                }
-            }
-
-            return total + (scars[columns[at]] * 400);
-        }
-
-        while (columns.Count > target && columns.Count > 3)
-        {
-            int best = 1;
-            float cheapest = float.MaxValue;
-
-            for (int at = 2; at < columns.Count - 2; at++)
-            {
-                float cost = Cost(at);
-
-                if (cost < cheapest)
-                {
-                    cheapest = cost;
-                    best = at;
-                }
-            }
-
-            scars[columns[best - 1]]++;
-            scars[columns[best + 1]]++;
-            columns.RemoveAt(best);
-        }
-
-        int placed = ((tiles * 16) - columns.Count) / 2;
-
-        foreach (string name in names)
-        {
-            int index = Sprites.FindIndex(sprite => sprite.Name == name);
-            Canvas source = Sprites[index].Image;
-            Canvas fitted = New(tiles * 16, high);
-
-            for (int at = 0; at < columns.Count; at++)
-            {
-                for (int y = 0; y < high; y++)
-                {
-                    fitted.Px(placed + at, y, source.Get(columns[at], y));
-                }
-            }
-
-            Sprites[index] = (name, margin > 0 ? Lifted(fitted) : fitted);
-        }
-    }
-
-    private static float Distance(Rgba a, Rgba b)
-        => (a.A < 128 && b.A < 128) ? 0 : (a.A < 128) != (b.A < 128) ? 255 : Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);
-
-    // A picture raised a pixel, so that its foot clears the bottom row.
-    private static Canvas Lifted(Canvas c)
-    {
-        Canvas raised = New(c.W, c.H);
-
-        for (int y = 1; y < c.H; y++)
-        {
-            for (int x = 0; x < c.W; x++)
-            {
-                raised.Px(x, y - 1, c.Get(x, y));
-            }
-        }
-
-        return raised;
+        return (left, right);
     }
 
     // Takes the same columns off both sides of pictures of one size, putting the dark edge back where a roof was cut through.

@@ -858,10 +858,9 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
                 }
 
                 MapObject made = new() { Kind = scatter.Kind, Item = scatter.Items[random.Next(scatter.Items.Count)], Health = scatter.Health };
-                Cell east = cell with { X = cell.X + 1 };
 
-                // A bush needs the same open ground for its right half.
-                if (made.Kind == ObjectKind.Bush && (!map.Fits(cell, made) || map.GroundAt(east) != on || growing.InCore(east) || growing.Roads.Contains(east) || growing.Kept.Contains(east) || growing.Yards.Contains(east) || homesteads.Contains(east)))
+                // Something wide needs the same open ground for all of its foot.
+                if (made.IsWide && (!map.Fits(cell, made) || Enumerable.Range(1, made.Width - 1).Select(step => cell with { X = cell.X + step }).Any(east => map.GroundAt(east) != on || growing.InCore(east) || growing.Roads.Contains(east) || growing.Kept.Contains(east) || growing.Yards.Contains(east) || homesteads.Contains(east))))
                 {
                     continue;
                 }

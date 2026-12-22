@@ -3,6 +3,8 @@ namespace Markwardt.TownSim;
 /// <summary>One map, a part of the world that is not joined to the others except by warps: its ground and everything on it, cut into areas where it is big enough.</summary>
 internal sealed class MapState
 {
+    private readonly int widest = 3;
+
     /// <summary>Gets or sets the identifier.</summary>
     public string Id { get; set; } = "";
 
@@ -169,7 +171,7 @@ internal sealed class MapState
         }
     }
 
-    /// <summary>Gets the object on a tile. A bush is two tiles wide: kept at its left tile, it stands on the one to the right as well.</summary>
+    /// <summary>Gets the object on a tile. One whose foot is wider than a tile, such as a bush or a bench, is kept at its left tile and stands on those to the right as well.</summary>
     /// <param name="cell">The tile.</param>
     /// <returns>The object, or null.</returns>
     public MapObject? ObjectAt(Cell cell)
@@ -177,9 +179,37 @@ internal sealed class MapState
 
     /// <summary>Gets the tile that what stands on a tile is kept at.</summary>
     /// <param name="cell">The tile.</param>
-    /// <returns>The tile to the west for the right half of a bush, and otherwise the tile itself.</returns>
+    /// <returns>The westmost tile of a wide thing that reaches over the tile, and otherwise the tile itself.</returns>
     public Cell Anchor(Cell cell)
-        => Contains(cell) && !Objects.ContainsKey(Index(cell)) && Covering(cell) is not null ? cell with { X = cell.X - 1 } : cell;
+    {
+        if (!Contains(cell) || Objects.ContainsKey(Index(cell)))
+        {
+            return cell;
+        }
+
+        for (int back = 1; back <= cell.X && back < widest; back++)
+        {
+            if (Objects.TryGetValue(Index(cell) - back, out MapObject? west))
+            {
+                return west.Width > back ? cell with { X = cell.X - back } : cell;
+            }
+        }
+
+        return cell;
+    }
+
+    /// <summary>Sets a thing down, taking away whatever stood on any tile its foot takes.</summary>
+    /// <param name="cell">The tile it is kept at, the westmost it takes.</param>
+    /// <param name="thing">The thing.</param>
+    public void SetDown(Cell cell, MapObject thing)
+    {
+        for (int step = 0; step < thing.Width; step++)
+        {
+            Remove(cell with { X = cell.X + step });
+        }
+
+        Objects[Index(cell)] = thing;
+    }
 
     /// <summary>Takes away whatever stands on a tile, if anything does.</summary>
     /// <param name="cell">The tile.</param>
@@ -433,7 +463,7 @@ internal sealed class MapState
     }
 
     private MapObject? Covering(Cell cell)
-        => cell.X > 0 && Objects.TryGetValue(Index(cell) - 1, out MapObject? west) && west.IsWide ? west : null;
+        => Anchor(cell) is { } anchor && anchor != cell ? Objects[Index(anchor)] : null;
 
     private bool Blocks(MapObject found)
         => found.Kind switch
@@ -1138,16 +1168,14 @@ internal static class MapStateExtensions
 
             bool Open(int x) => x > 0 && x < map.Width - 1 && map.GroundAt(new Cell(x, 0)) == Ground.Wall && map.GroundAt(new Cell(x, 1)) == Ground.Wall && !Covered(x) && map.ObjectAt(new Cell(x, 2)) is null;
 
-            // A fireplace is two tiles wide, so it reaches half way across the wall on each side of it.
             bool Hearth(int x) => map.ObjectAt(new Cell(x, 2)) is { Item: "fireplace" };
-            bool Bare(int x) => Open(x) && !Hearth(x - 1) && !Hearth(x + 1);
 
             // A neighbor hangs something of their trade on the first clear stretch of wall between the windows.
             int trade = 0;
 
             if (map.Id.StartsWith("house_", StringComparison.Ordinal))
             {
-                trade = ((int[])[4, 8, 12, 3, 5, 7, 9, 11]).FirstOrDefault(Bare);
+                trade = ((int[])[4, 8, 12, 3, 5, 7, 9, 11]).FirstOrDefault(Open);
 
                 if (trade > 0)
                 {
@@ -1159,10 +1187,10 @@ internal static class MapStateExtensions
             {
                 bool paned = x >= 2 && (x - 2) % 4 == 0;
 
-                // A window the fireplace would stand in front of moves a tile along, away from it.
-                int column = !paned || !Open(x) ? x : Hearth(x - 1) ? x + 1 : Hearth(x + 1) ? x - 1 : x;
+                // A window the fireplace would stand in front of moves a tile along, to whichever side of it is nearer.
+                int column = !paned || !Hearth(x) ? x : Hearth(x - 1) ? x + 1 : x - 1;
 
-                if (column == trade || !Bare(column))
+                if (column == trade || !Open(column))
                 {
                     continue;
                 }
@@ -1204,6 +1232,7 @@ internal static class MapStateExtensions
                 if (piece is { Kind: ObjectKind.Scenery, Item: "fireplace" } && map.GroundAt(new Cell(at.X, at.Y + 1)) is Ground.Floor or Ground.Dirt)
                 {
                     found.Add(new Furnishing { Cell = new Cell(at.X, at.Y + 1), Sprite = "decor_hearth" });
+                    found.Add(new Furnishing { Cell = new Cell(at.X + 1, at.Y + 1), Sprite = "decor_hearth_east" });
                 }
                 else if (piece is { Kind: ObjectKind.Scenery, Item: "tavern_table" or "game_table" })
                 {

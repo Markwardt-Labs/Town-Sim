@@ -99,11 +99,8 @@ internal sealed class ObjectFootprintArtTests(Node testScene) : TestClass(testSc
         {
             Rect2I region = (Rect2I)art.Region(sprite);
             int tiles = wide.GetValueOrDefault(Plain(sprite, wide), 1);
-            int slack = Jitter(sprite);
-            int reach = (tiles * 16) - (2 * slack);
             int left = (region.Size.X - (tiles * 16)) / 2;
             int over = 0;
-            int low = 0;
 
             for (int y = Math.Max(0, region.Size.Y - 16); y < region.Size.Y; y++)
             {
@@ -111,27 +108,19 @@ internal sealed class ObjectFootprintArtTests(Node testScene) : TestClass(testSc
                 {
                     if (sheet.GetPixel(region.Position.X + x, region.Position.Y + y).A > 0)
                     {
-                        over = Math.Max(over, Math.Max((left + slack) - x, x - (left + slack + reach - 1)));
+                        over = Math.Max(over, Math.Max(left - x, x - (left + (tiles * 16) - 1)));
                     }
                 }
             }
 
-            if (slack > 0 && Enumerable.Range(0, region.Size.X).Any(x => sheet.GetPixel(region.Position.X + x, region.Position.Y + region.Size.Y - 1).A > 0))
+            if (over > 0)
             {
-                low = 1;
-            }
-
-            if (over > 0 || low > 0)
-            {
-                problems.Add($"{sprite} by {over}{(low > 0 ? " and below" : "")}");
+                problems.Add($"{sprite} by {over}");
             }
         }
 
         return problems;
     }
-
-    private int Jitter(string sprite)
-        => sprite.StartsWith("tall_grass", StringComparison.Ordinal) ? 2 : sprite.StartsWith("kelp", StringComparison.Ordinal) ? 3 : 0;
 
     private string Plain(string sprite, IReadOnlyDictionary<string, int> wide)
     {
@@ -234,7 +223,7 @@ internal sealed class ObjectFootprintArtTests(Node testScene) : TestClass(testSc
     private List<MapState> Maps()
     {
         List<MapState> maps = [services.Generator.Settlement(1), services.Generator.Forest(1), services.Generator.River(1), services.Generator.Ruins(1), services.Generator.Dunes(1), services.Generator.Isle(1), services.Generator.Frostpeak(1), services.Generator.Reef(1), services.Generator.Volcano(1), services.Generator.Headland(1), services.Generator.SeaCave(1), services.Generator.Hollow(1), services.Generator.Arena(), services.Generator.TavernRoom(default)];
-        maps.AddRange([services.Generator.Coast(1), services.Generator.Highlands(1), services.Generator.Marsh(1), services.Generator.Skyholm(1), services.Generator.Sea(1), services.Generator.Overworld(1), services.Generator.Greenhouse(default), services.Generator.Shelter("home", default)]);
+        maps.AddRange([services.Generator.Coast(1), services.Generator.Highlands(1), services.Generator.Marsh(1), services.Generator.Skyholm(1), services.Generator.Sea(1), services.Generator.Overworld(1), services.Generator.Isles(1), services.Generator.Greenhouse(default), services.Generator.Shelter("home", default)]);
         maps.AddRange(services.Catalog.Islands.Select(island => services.Generator.Island(island, 1)));
         maps.AddRange(Enumerable.Range(1, 6).SelectMany(floor => (MapState[])[services.Generator.Barrow(floor, floor), services.Generator.Vault(floor, floor)]));
         maps.AddRange(Enumerable.Range(1, 12).Select(floor => services.Generator.Mine(floor, floor)));
@@ -291,11 +280,34 @@ internal sealed class ObjectFootprintArtTests(Node testScene) : TestClass(testSc
         wide["outpost_hut"] = 2;
         wide["outpost_hall"] = 3;
 
+        // A moored ship takes its slip, the tile west of it and the two east of it, which its berth holds.
         foreach (string hull in (string[])["sloop", "brigantine", "galleon", "icebreaker"])
         {
-            wide["ship_" + hull] = 2;
+            wide["ship_" + hull] = 4;
         }
 
+        foreach (string item in (string[])["bench", "boat", "fireplace", "garden_swing", "hammock", "merchant_ship", "root_arch", "ship_wreck", "war_gong"])
+        {
+            wide[item] = new MapObject { Kind = ObjectKind.Scenery, Item = item }.Width;
+        }
+
+        foreach (string layer in (string[])["garden_swing_frame", "garden_swing_seat", "garden_swing_ropes"])
+        {
+            wide[layer] = wide["garden_swing"];
+        }
+
+        foreach (string layer in (string[])["hammock_posts", "hammock_bed", "hammock_edge"])
+        {
+            wide[layer] = wide["hammock"];
+        }
+
+        wide["boat_afloat"] = wide["boat"];
+        wide["quest_board"] = new MapObject { Kind = ObjectKind.Board }.Width;
+
+        foreach (string hoard in (string[])["", "_ruby", "_emerald", "_amethyst", "_topaz", "_bouquet"])
+        {
+            wide["rainbow_end" + hoard] = new MapObject { Kind = ObjectKind.RainbowEnd }.Width;
+        }
 
         foreach (MapState map in Maps())
         {

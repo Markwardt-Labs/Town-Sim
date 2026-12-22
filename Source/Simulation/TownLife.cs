@@ -337,12 +337,15 @@ internal sealed class TownLife(ICombat combat, ISpots spots) : ITownLife
             double angle = (step * 2 * Math.PI / turns * count) + (placed * 0.37);
             Cell cell = new(centre.X + (int)Math.Round(Math.Cos(angle) * radius), centre.Y + (int)Math.Round(Math.Sin(angle) * radius));
 
-            if (!map.Contains(cell) || map.IsBlocked(cell) || map.ObjectAt(cell) is not null || map.GroundAt(cell) is not (Ground.Grass or Ground.Dirt or Ground.Mud or Ground.Alpine) || map.BuildingAt(cell) is not null)
+            MapObject made = new() { Kind = ObjectKind.Scenery, Item = item, Text = mark };
+
+            if (Enumerable.Range(0, made.Width).Select(across => cell with { X = cell.X + across })
+                .Any(part => !map.Contains(part) || map.IsBlocked(part) || map.ObjectAt(part) is not null || map.GroundAt(part) is not (Ground.Grass or Ground.Dirt or Ground.Mud or Ground.Alpine) || map.BuildingAt(part) is not null))
             {
                 continue;
             }
 
-            map.Objects[map.Index(cell)] = new MapObject { Kind = ObjectKind.Scenery, Item = item, Text = mark };
+            map.Objects[map.Index(cell)] = made;
             placed++;
         }
 

@@ -1638,6 +1638,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     // An old wreck gives up a little something once a week.
     private void Salvage(ISimContext context, PlayerState player, Cell target)
     {
+        target = context.State.Maps[player.Map].Anchor(target);
         string key = $"wreck_{target.X}_{target.Y}";
         int taken = context.State.World.Total(key);
 
@@ -2337,8 +2338,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        map.Objects.Remove(map.Index(target));
-        context.Touch(map, target);
+        context.Touch(map, map.Remove(target));
 
         foreach (ItemStack dish in found.Item == "picnic_blanket" ? found.Contents?.OfType<ItemStack>() ?? [] : [])
         {
@@ -2497,9 +2497,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        bool occupied = (!pot && !hung && map.IsBlocked(target)) || (pot && map.BuildingAt(target) is not null) || map.ObjectAt(target) is not null || map.SoilAt(target) is not null
-            || map.Warps.Any(warp => Math.Abs(warp.From.X - target.X) + Math.Abs(warp.From.Y - target.Y) < 2)
-            || (!item.IsWalkThrough && Taken(context, map, target));
+        MapObject placed = new() { Kind = ObjectKind.Placed, Item = item, Health = 1 };
+        Cell anchor = placed.Footing(target, player.X);
+        List<Cell> foot = [.. Enumerable.Range(0, placed.Width).Select(step => anchor with { X = anchor.X + step })];
+
+        bool Occupied(Cell cell)
+            => (!pot && !hung && map.IsBlocked(cell)) || (pot && map.BuildingAt(cell) is not null) || map.ObjectAt(cell) is not null || map.SoilAt(cell) is not null
+                || map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 2)
+                || (!item.IsWalkThrough && Taken(context, map, cell));
 
         if (map.Id.IsUnderground)
         {
@@ -2507,20 +2512,26 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
-        if (occupied)
+        if (foot.Any(Occupied))
         {
+            // Aiming at an open tile with something beside it would otherwise seem to do nothing.
+            if (placed.IsWide && !Occupied(target))
+            {
+                context.Toast(player.Id, $"That needs {(placed.Width == 2 ? "two" : "three")} open tiles.");
+            }
+
             return;
         }
 
-        if (!hung && !item.IsWalkThrough && (context.State.IsDoorway(map, target) || map.GroundAt(target) == Ground.Bridge))
+        if (!hung && !item.IsWalkThrough && foot.Any(cell => context.State.IsDoorway(map, cell) || map.GroundAt(cell) == Ground.Bridge))
         {
             context.Toast(player.Id, "That would block the way.");
             return;
         }
 
         player.Inventory.Remove(item);
-        map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.Placed, Item = item, Health = 1 };
-        context.Touch(map, target);
+        map.Objects[map.Index(anchor)] = placed;
+        context.Touch(map, anchor);
         context.Sound("build", map.Id, target.X, target.Y);
     }
 }

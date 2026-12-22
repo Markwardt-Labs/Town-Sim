@@ -160,7 +160,7 @@ internal sealed class RoomDecorTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>A fireplace is two tiles wide, so nothing hangs beside it either, and the window that would have moves along instead.</summary>
+    /// <summary>A fireplace is two tiles wide, so nothing hangs over either of them, and the window that would have moves along instead.</summary>
     [Test]
     public void WallPiecesKeepClearOfTheWideFireplace()
     {
@@ -171,7 +171,7 @@ internal sealed class RoomDecorTests(Node testScene) : TestClass(testScene)
 
             hearths.ShouldNotBeEmpty(room.Id);
             hung.ShouldContain(piece => piece.Sprite == "decor_window", room.Id);
-            hung.ShouldNotContain(piece => hearths.Any(hearth => Math.Abs(piece.Cell.X - hearth) <= 1), room.Id);
+            hung.ShouldNotContain(piece => hearths.Any(hearth => piece.Cell.X == hearth || piece.Cell.X == hearth + 1), room.Id);
         }
     }
 
@@ -192,6 +192,7 @@ internal sealed class RoomDecorTests(Node testScene) : TestClass(testScene)
         pieces.ShouldContain(new Furnishing { Cell = new Cell(3, 5), Sprite = "decor_rug_9" });
         pieces.ShouldContain(new Furnishing { Cell = new Cell(5, 6), Sprite = "decor_rug_6" });
         pieces.ShouldContain(new Furnishing { Cell = new Cell(2, 3), Sprite = "decor_hearth" });
+        pieces.ShouldContain(new Furnishing { Cell = new Cell(3, 3), Sprite = "decor_hearth_east" });
     }
 
     /// <summary>A mat lies at every way out of a room.</summary>

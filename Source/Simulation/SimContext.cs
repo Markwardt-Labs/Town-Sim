@@ -188,7 +188,11 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
 
     /// <inheritdoc />
     public void Touch(MapState map, Cell cell)
-        => ChangedCells.Add((map.Id, map.Index(cell)));
+    {
+        ChangedCells.Add((map.Id, map.Index(cell)));
+        // Something wide is kept at its first tile, which is the one that has to be sent.
+        ChangedCells.Add((map.Id, map.Index(map.Anchor(cell))));
+    }
 
     /// <inheritdoc />
     public void Touch(MapState map)

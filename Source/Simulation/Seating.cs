@@ -36,6 +36,9 @@ internal sealed class Seating(IDaydreams daydreams, IPicnics picnics) : ISeating
             return false;
         }
 
+        // A seat wider than a tile is one seat, kept by its first tile.
+        target = map.Anchor(target);
+
         if (context.Active.Any(other => other != player && other.Map == player.Map && other.Activity == PlayerActivity.Sitting && other.Seat == target))
         {
             context.Toast(player.Id, "Somebody is sitting there.");
@@ -58,7 +61,7 @@ internal sealed class Seating(IDaydreams daydreams, IPicnics picnics) : ISeating
     {
         // The seat may have been taken up from under them, or a charm may have carried them off it.
         if (player.Seat is not { } seat || !context.State.Maps.TryGetValue(player.Map, out MapState? map) || map.ObjectAt(seat) is not { Kind: ObjectKind.Placed } found || !found.Item.IsSeat
-            || MathF.Abs(seat.X + 0.5f - player.X) > 2.5f || MathF.Abs(seat.Y + 0.5f - player.Y) > 2.7f)
+            || MathF.Abs(seat.X + (found.Width / 2f) - player.X) > 2f + (found.Width / 2f) || MathF.Abs(seat.Y + 0.5f - player.Y) > 2.7f)
         {
             Rise(player);
             return;
@@ -90,7 +93,7 @@ internal sealed class Seating(IDaydreams daydreams, IPicnics picnics) : ISeating
         player.Health = Math.Min(player.MaxHealth, player.Health + health);
         player.Rested = part;
 
-        context.Effect("mend", player.Map, seat.X + 0.5f, seat.Y - 0.8f, player.Health - before);
+        context.Effect("mend", player.Map, seat.X + (found.Width / 2f), seat.Y - 0.8f, player.Health - before);
 
         context.Toast(player.Id, found.Item == "hammock" ? "A good doze. You feel a little rested." : "A good sit. You feel a little rested.");
     }

@@ -750,16 +750,21 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
         if (obstacle == "skiff")
         {
             MapState coast = context.State.MapOf("coast")!;
-            coast.Objects[coast.Index(coast.At("coast", 23, 28))] = new MapObject { Kind = ObjectKind.Scenery, Item = "boat", Health = 1 };
+            coast.SetDown(coast.At("coast", 23, 28), new MapObject { Kind = ObjectKind.Scenery, Item = "boat", Health = 1 });
             context.Touch(coast);
         }
 
-        // The finished ship is left riding at its slip, and takes both tiles of its berth.
+        // The finished ship is left riding at its slip, and takes every tile of its berth: the one west of the slip and the two east of it.
         if (context.Catalog.Islands.FirstOrDefault(island => island.Hull == obstacle) is { } island)
         {
             MapState coast = context.State.MapOf("coast")!;
             coast.Objects[coast.Index(coast.At("coast", island.Slip.X, island.Slip.Y))] = new MapObject { Kind = ObjectKind.Scenery, Item = "ship_" + obstacle, Health = 1 };
-            coast.Objects[coast.Index(coast.At("coast", island.Slip.X + 1, island.Slip.Y))] = new MapObject { Kind = ObjectKind.Scenery, Item = "ship_berth", Health = 1 };
+
+            foreach (int step in (int[])[-1, 1, 2])
+            {
+                coast.Objects[coast.Index(coast.At("coast", island.Slip.X + step, island.Slip.Y))] = new MapObject { Kind = ObjectKind.Scenery, Item = "ship_berth", Health = 1 };
+            }
+
             context.Touch(coast);
         }
 
@@ -1639,23 +1644,32 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
             Cell[] cells = [.. local.Select(cell => map.At("settlement", cell.X, cell.Y))];
 
             // A snowman is no reason to go without, though its hat is left where it stood.
-            foreach (Cell cell in cells.Where(cell => map.ObjectAt(cell) is null or { Kind: ObjectKind.Figure or ObjectKind.RainbowEnd or ObjectKind.FairyRing } && map.BuildingAt(cell) is null && map.SoilAt(cell) is null))
+            foreach (Cell cell in cells)
             {
-                if (map.ObjectAt(cell) is { Text: { } worn })
+                MapObject piece = new() { Kind = ObjectKind.Placed, Item = item, Health = 1 };
+                Cell[] foot = [.. Enumerable.Range(0, piece.Width).Select(step => cell with { X = cell.X + step })];
+
+                if (foot.Any(part => map.ObjectAt(part) is not (null or { Kind: ObjectKind.Figure or ObjectKind.RainbowEnd or ObjectKind.FairyRing }) || map.BuildingAt(part) is not null || map.SoilAt(part) is not null))
                 {
-                    context.Drop(worn, 1, map.Id, cell.X + 0.5f, cell.Y + 0.7f);
+                    continue;
                 }
 
-                MapObject piece = new() { Kind = ObjectKind.Placed, Item = item, Health = 1 };
+                foreach (Cell part in foot)
+                {
+                    if (map.ObjectAt(part) is { Text: { } worn })
+                    {
+                        context.Drop(worn, 1, map.Id, part.X + 0.5f, part.Y + 0.7f);
+                    }
+                }
 
                 // Whoever is standing on its spot is not walled in: it goes beside them instead.
-                if (context.Occupied(map, cell))
+                if (foot.Any(part => context.Occupied(map, part)))
                 {
                     Settle(context, map, cell, piece);
                 }
                 else
                 {
-                    map.Objects[map.Index(cell)] = piece;
+                    map.SetDown(cell, piece);
                 }
             }
         }

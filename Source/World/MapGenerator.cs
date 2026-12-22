@@ -272,7 +272,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
     {
         MapState map = stitcher.Stitch("overworld", [Settlement(seed), Forest(seed), River(seed), Ruins(seed), Coast(seed), Highlands(seed), Marsh(seed), Dunes(seed), Frostpeak(seed), Headland(seed), Hollow(seed)], seed);
         map.WindRoads(seed);
-        return Spaced(Raised(map, seed), seed);
+        return Broadened(Spaced(Raised(map, seed), seed));
     }
 
     /// <inheritdoc />
@@ -280,7 +280,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
     {
         MapState map = stitcher.Stitch("isles", [Isle(seed), Volcano(seed)], seed);
         map.WindRoads(seed);
-        return Spaced(map, seed);
+        return Broadened(Spaced(map, seed));
     }
 
     /// <inheritdoc />
@@ -751,9 +751,19 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         // A cottage holds five pieces and anything larger all of them.
         int space = room.Width < 15 ? 5 : spots.Count;
 
-        foreach ((Cell cell, string item) in spots.Take(space).Zip(pieces))
+        foreach (string item in pieces.Take(space))
         {
-            Put(room, cell, ObjectKind.Scenery, item);
+            // Each takes the first spot with room for it, a wide piece reaching from the spot to either side.
+            MapObject piece = new() { Kind = ObjectKind.Scenery, Item = item, Health = 1 };
+
+            foreach (Cell anchor in spots.SelectMany(spot => Enumerable.Range(0, piece.Width).Select(back => spot with { X = spot.X - back })))
+            {
+                if (Enumerable.Range(0, piece.Width).All(step => Open(anchor with { X = anchor.X + step })))
+                {
+                    room.SetDown(anchor, piece);
+                    break;
+                }
+            }
         }
 
         bool Open(Cell cell)
@@ -1375,9 +1385,8 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
                 }
 
                 MapObject made = new() { Kind = scatter.Kind, Item = scatter.Items[random.Next(scatter.Items.Count)], Health = scatter.Health };
-                Cell east = cell with { X = cell.X + 1 };
 
-                if (made.Kind == ObjectKind.Bush && (!map.Fits(cell, made) || map.GroundAt(east) != on || Kept(east) || yards.Contains(east)))
+                if (made.IsWide && (!map.Fits(cell, made) || Enumerable.Range(1, made.Width - 1).Select(step => cell with { X = cell.X + step }).Any(east => map.GroundAt(east) != on || Kept(east) || yards.Contains(east))))
                 {
                     continue;
                 }
@@ -2595,12 +2604,9 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         }
     }
 
-    // Set down over whatever was there, a bush reaching over from the west included.
+    // Set down over whatever was there.
     private void Put(MapState map, Cell cell, ObjectKind kind, string item)
-    {
-        map.Remove(cell);
-        map.Objects[map.Index(cell)] = new MapObject { Kind = kind, Item = item, Health = 1 };
-    }
+        => map.SetDown(cell, new MapObject { Kind = kind, Item = item, Health = 1 });
 
     // The one kind of tree that grows wild in an area, by its kind of country.
     private string Native(MapState map)
@@ -2649,6 +2655,40 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         }
     }
 
+    // What bars a way is pictured wider than the way, so it takes a column more on either side, which keeps the picture centred where it was.
+    private MapState Broadened(MapState map)
+    {
+        foreach (IGrouping<string, Cell> gate in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Obstacle).GroupBy(pair => pair.Value.Item, pair => map.CellAt(pair.Key)).ToList())
+        {
+            int left = gate.Min(cell => cell.X);
+            int right = gate.Max(cell => cell.X);
+
+            if (right - left >= 2)
+            {
+                continue;
+            }
+
+            foreach (Cell side in gate.Select(cell => cell.Y).Distinct().SelectMany(row => (Cell[])[new(left - 1, row), new(right + 1, row)]))
+            {
+                if (map.Contains(side) && map.GroundAt(side) != Ground.Void && map.BuildingAt(side) is null && !map.Warps.Any(warp => warp.From == side))
+                {
+                    MapObject? cut = map.ObjectAt(side) is { Kind: ObjectKind.Scenery, IsWide: true } wall ? wall : null;
+                    Cell anchor = map.Anchor(side);
+                    map.SetDown(side, new MapObject { Kind = ObjectKind.Obstacle, Item = gate.Key, Health = 0 });
+
+                    // A bush of the tree wall that reached in from beside the barrier leaves no gap in the wall.
+                    foreach (Cell bare in Enumerable.Range(0, cut?.Width ?? 0).Select(step => anchor with { X = anchor.X + step }).Where(cell => map.ObjectAt(cell) is null))
+                    {
+                        string low = (catalog.Biomes.GetValueOrDefault(map.AreaAt(bare))?.Underwood ?? underwood)[0];
+                        Put(map, bare, ObjectKind.Scenery, map.GroundAt(bare) == Ground.Water ? shallows[0] : low);
+                    }
+                }
+            }
+        }
+
+        return map;
+    }
+
     private void Scatter(MapState map, Random random, int count, Func<Cell, bool> reserved, Func<MapObject> make)
     {
         for (int attempt = 0; attempt < count * 20 && count > 0; attempt++)
@@ -2659,7 +2699,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
             {
                 MapObject made = make();
 
-                if (((made.IsTree || made.IsWide) && !map.Fits(cell, made)) || (made.IsWide && reserved(cell with { X = cell.X + 1 })))
+                if (((made.IsTree || made.IsWide) && !map.Fits(cell, made)) || Enumerable.Range(1, made.Width - 1).Any(step => reserved(cell with { X = cell.X + step })))
                 {
                     continue;
                 }

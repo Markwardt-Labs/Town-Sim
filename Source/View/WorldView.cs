@@ -245,15 +245,26 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         camera.MakeCurrent();
     }
 
-    /// <summary>Marks the tile an action would affect.</summary>
-    /// <param name="cell">The tile, or null for none.</param>
-    public void Highlight(Cell? cell)
+    /// <summary>Marks the tiles an action would affect.</summary>
+    /// <param name="cell">The first tile, or null for none.</param>
+    /// <param name="width">How many tiles from west to east.</param>
+    public void Highlight(Cell? cell, int width = 1)
     {
         cursor.Visible = cell is not null;
 
         if (cell is { } at)
         {
             cursor.Position = new Vector2(at.X * 16, at.Y * 16);
+        }
+
+        for (int step = cursor.GetChildCount(); step < width - 1; step++)
+        {
+            cursor.AddChild(new Sprite2D { Texture = cursor.Texture, Material = cursor.Material, Centered = cursor.Centered, Position = new Vector2((step + 1) * 16, 0) });
+        }
+
+        for (int step = 0; step < cursor.GetChildCount(); step++)
+        {
+            cursor.GetChild<Sprite2D>(step).Visible = step < width - 1;
         }
     }
 
@@ -969,7 +980,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     continue;
                 }
 
-                wanted[map.Index(cell)] = (name, new Vector2((cell.X * 16) + (thing.IsWide ? 16 : 8) + (Roll(cell, 5) % 9) - 4, ((cell.Y + 1) * 16) + (Roll(cell, 2) % 6) + Sunk(map, cell, thing, name)));
+                wanted[map.Index(cell)] = (name, new Vector2((cell.X * 16) + (thing.Width * 8) + (Roll(cell, 5) % 9) - 4, ((cell.Y + 1) * 16) + (Roll(cell, 2) % 6) + Sunk(map, cell, thing, name)));
             }
         }
 
@@ -1455,16 +1466,17 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     continue;
                 }
 
-                // A bush and a hull on its slip are two tiles wide, and are drawn about the line between them.
-                float middle = (cell.X * 16) + 8 + (found.IsWide || (found.Kind == ObjectKind.Scenery && found.Item.StartsWith("ship_", StringComparison.Ordinal) && catalog.Islands.Any(island => found.Item == "ship_" + island.Hull)) ? 8 : 0);
+                // A picture is drawn about the middle of the tiles its foot takes. A ship at its slip is moored about the line between the first tile and the next.
+                float middle = (cell.X * 16) + (found.Width * 8) + (found.Kind == ObjectKind.Scenery && found.Item.StartsWith("ship_", StringComparison.Ordinal) && catalog.Islands.Any(island => found.Item == "ship_" + island.Hull) ? 8 : 0);
 
-                // Kelp roots off the middle of its tile, so that its stands do not line up in rows.
+                // Kelp roots off the middle of its tile as far as its picture leaves room, so that its stands do not line up in rows.
                 if (name.StartsWith("kelp", StringComparison.Ordinal))
                 {
-                    middle += (((cell.X * 11) + (cell.Y * 5)) % 7) - 3;
+                    int slack = (16 - (int)art.Region(name).Size.X) / 2;
+                    middle += Math.Clamp((((cell.X * 11) + (cell.Y * 5)) % 7) - 3, -slack, slack);
                 }
 
-                // A piece wider than its tile, such as a bench against a side wall, is pushed in so that none of it pokes through.
+                // A piece whose picture spreads past its tile is pushed in so that none of it pokes through a side wall.
                 if (map.Id.IsRoom && art.Has(found.Item) && art.Region(found.Item).Size.X is > 16 and var wide)
                 {
                     middle = Math.Clamp(middle, 16 + (wide / 2), ((map.Width - 1) * 16) - (wide / 2));
@@ -1563,8 +1575,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     // Every other tuft is turned about, so that a meadow is not one tuft over and over.
                     Cell at = map.CellAt(index);
                     node.FlipH = ((at.X * 5) + (at.Y * 3)) % 2 == 1;
-                    // Nor do they stand in ruled rows.
-                    node.Position += new Vector2((((at.X * 7) + (at.Y * 13)) % 5) - 2, ((at.X * 11) + (at.Y * 5)) % 3 - 1);
+                    // Nor do they stand in ruled rows, though none reaches past its tile.
+                    node.Position -= new Vector2(0, ((at.X * 11) + (at.Y * 5)) % 2);
                     tufts.Add(index);
                 }
 
@@ -2401,7 +2413,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // A sitter is drawn on their seat, just in front of its back.
             if (player is { Activity: PlayerActivity.Sitting, Seat: { } on } && state.Maps[shownMap].ObjectAt(on) is { } seat)
             {
-                stands = new Vector2((on.X * 16) + 8, ((on.Y + 1) * 16) - 2);
+                stands = new Vector2((on.X * 16) + (seat.Width * 8), ((on.Y + 1) * 16) - 2);
                 lift = seat.Item switch { "bench" => 3, "armchair" or "rocking_chair" => 4, "deck_chair" => 3, "log_stool" => 4, "garden_swing" => 6, "hammock" => 1, _ => 0 };
                 float rock = seat.Item switch { "rocking_chair" => MathF.Sin(clock * 2.2f), "garden_swing" => MathF.Sin(clock * 2.4f), "hammock" => MathF.Sin(clock * 1.5f), _ => 0 };
                 // A rocking chair barely shifts whoever is in it, where a swing carries them out on its ropes.

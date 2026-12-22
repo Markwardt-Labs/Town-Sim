@@ -271,9 +271,16 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         Place(state, self, map, seconds);
 
         bool aiming = !busy && !self.Afloat && !self.Flying && self.Held is { } held && Aims(held);
-        world.Highlight(Marker && aiming
-            ? Aimed(self, map)
-            : null);
+        if (Marker && aiming)
+        {
+            // What is wide shows every tile it would take.
+            MapObject thing = new() { Kind = ObjectKind.Placed, Item = self.Held ?? "" };
+            world.Highlight(thing.Footing(Aimed(self, map), self.X), thing.Width);
+        }
+        else
+        {
+            world.Highlight(null);
+        }
         hud.Aiming = aiming && !menu.Pad;
         hud.Covered = menu.IsOpen || self.Conversation is not null || seated;
         hud.Paged = menu.IsOpen;
