@@ -66,6 +66,41 @@ internal sealed class HairPieceTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>Hair that hangs below the chin in one view reaches about as far from the front as from the side or behind, for every hairstyle at each length and way of tying it up.</summary>
+    [Test]
+    public void HairBelowTheChinShowsFromEveryView()
+    {
+        CharacterPainter painter = new();
+        List<string> problems = [];
+
+        for (int hair = 1; hair < Wardrobe.Hairs.Count; hair++)
+        {
+            HairInfo info = Wardrobe.Hairs[hair];
+            BodyType body = (info.Fit & Presentation.Feminine) != Presentation.None ? BodyType.Feminine : BodyType.Masculine;
+            IEnumerable<Choices> ways = info.Axes.SelectMany((axis, index) => axis.Name is "Length" or "Ties" ? Enumerable.Range(1, axis.Options.Count - 1).Select(option => Choices.Usual.With(index, option)) : []);
+            Appearance bald = new() { Body = body };
+            CharacterStrip without = painter.Paint(bald, "idle");
+            int chin = Rig.For(bald).HeadTop + 11;
+
+            foreach (Choices choices in ways.Prepend(Choices.Usual))
+            {
+                CharacterStrip strip = painter.Paint(bald with { Hair = hair, HairChoices = choices }, "idle");
+                int width = strip.Frames * CharacterStrip.CellWidth * 4;
+
+                // The lowest row of each view, front first, where the hair changes anything.
+                int[] lowest = [.. Enumerable.Range(0, 4).Select(view => Enumerable.Range(0, 32).LastOrDefault(row => !strip.Wide.AsSpan(((view * 32) + row) * width, CharacterStrip.CellWidth * 4).SequenceEqual(without.Wide.AsSpan(((view * 32) + row) * width, CharacterStrip.CellWidth * 4))))];
+                int others = lowest.Skip(1).Max();
+
+                if (Math.Max(lowest[0], others) > chin && Math.Abs(lowest[0] - others) > 2)
+                {
+                    problems.Add($"{info.Name} {choices}: front to row {lowest[0]}, others to row {others}");
+                }
+            }
+        }
+
+        problems.ShouldBeEmpty();
+    }
+
     /// <summary>A drawing for one side comes with its other side.</summary>
     [Test]
     public void LeftAndRightComeInPairs()
