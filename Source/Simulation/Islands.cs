@@ -105,6 +105,7 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
         if (!settlement.Pay(context, player, next.Materials, next.Gold))
         {
             context.Toast(player.Id, $"{names[level]} takes {settlement.Price(context, next.Materials, next.Gold)}.");
+            context.Show(player, new SimEvent { Kind = SimEventKind.OpenNeeds, Player = player.Id, Map = player.Map, Text = "camp:" + island.Id });
             return;
         }
 

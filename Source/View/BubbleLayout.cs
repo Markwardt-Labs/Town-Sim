@@ -121,6 +121,18 @@ internal sealed class BubbleLayout : IBubbleLayout
             rows.Add(row);
         }
 
+        // A word left alone on the last line takes the one before it down for company.
+        if (rows.Count > 1 && !rows[^1].Contains(' ') && rows[^2].LastIndexOf(' ') is int cut && cut > rows[^2].IndexOf(' '))
+        {
+            string pair = $"{rows[^2][(cut + 1)..]} {rows[^1]}";
+
+            if (measure(pair) <= room)
+            {
+                rows[^2] = rows[^2][..cut];
+                rows[^1] = pair;
+            }
+        }
+
         return rows;
     }
 

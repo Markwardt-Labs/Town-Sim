@@ -18,6 +18,15 @@ internal sealed class BubbleLayoutTests(Node testScene) : TestClass(testScene)
         string.Join(' ', rows).ShouldBe(string.Join(' ', Enumerable.Repeat("seeds today", 12)));
     }
 
+    /// <summary>A last word that would stand alone takes the one before it down.</summary>
+    [Test]
+    public void NoWordIsLeftAlone()
+    {
+        float room = layout.Widest - (layout.MarginX * 2);
+
+        layout.Wrap("one two three four", row => row.Length * room / 14).ShouldBe(["one two", "three four"]);
+    }
+
     /// <summary>A word wider than a row is cut, so that nothing runs out of the balloon.</summary>
     [Test]
     public void ALongWordIsCut()

@@ -835,8 +835,15 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
         foreach (GrowthScatter scatter in growing.Style.Scatter)
         {
             Ground on = scatter.On ?? growing.Style.Land;
+            int[] order = [.. Enumerable.Range(0, map.Tiles.Length)];
 
-            for (int index = 0; index < map.Tiles.Length; index++)
+            // Trees sown row by row would take the first tile each crown allows, and stand in a lattice.
+            if (scatter.Kind == ObjectKind.Tree)
+            {
+                random.Shuffle(order);
+            }
+
+            foreach (int index in order)
             {
                 Cell cell = map.CellAt(index);
 

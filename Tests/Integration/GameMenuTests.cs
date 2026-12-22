@@ -369,6 +369,29 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldNotContain("Manor");
     }
 
+    /// <summary>A way that stays shut opens a page with what it wants: the helper's kind first, then the materials and gold.</summary>
+    [Test]
+    public void ABlockedWaySaysWhatItWants()
+    {
+        game.Services.Settlement.Clear(game.Context, player, "hollowfall");
+        game.Context.Events.Last(happened => happened.Kind == SimEventKind.OpenNeeds).Text.ShouldBe("hollowfall");
+
+        menu.Open(MenuPage.Needs, "hollowfall");
+        Refresh();
+        menu.Words().ShouldContain("Needs: a stonemason");
+        menu.Words().ShouldNotContain("Gold");
+
+        game.Arrive("orrin");
+        game.World.Cleared.Add("rockfall");
+        Refresh();
+        menu.Words().ShouldContain("Gold");
+        menu.Buttons("All").ShouldBeEmpty();
+
+        game.World.Cleared.Add("hollowfall");
+        Refresh();
+        menu.IsOpen.ShouldBeFalse();
+    }
+
     /// <summary>A home has no place to choose, so building one puts its sign up straight away.</summary>
     [Test]
     public void BuildingAHomeStartsItWhereItStands()

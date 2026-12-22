@@ -78,6 +78,13 @@ internal sealed class FakeSession : IGameSession
     public void Send(PlayerCommand command)
         => Sent.Add(command);
 
+    /// <summary>Gets the storytellers chosen.</summary>
+    public List<AiSettings> Retold { get; } = [];
+
+    /// <inheritdoc />
+    public void Retell(AiSettings choice)
+        => Retold.Add(choice);
+
     /// <inheritdoc />
     public void Introduce(Newcomer character)
     {

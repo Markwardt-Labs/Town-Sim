@@ -117,4 +117,7 @@ internal enum MenuPage
 
     /// <summary>The recipes made at a crafting station, a panel of its own.</summary>
     Craft,
+
+    /// <summary>What a blocked way or an island's camp still wants, shown when a try at it falls short.</summary>
+    Needs,
 }

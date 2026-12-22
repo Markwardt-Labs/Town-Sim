@@ -47,6 +47,10 @@ internal interface IGameSession : IAsyncDisposable
     /// <param name="command">What.</param>
     void Send(PlayerCommand command);
 
+    /// <summary>Changes the storyteller of a game run here; a joined player has none to change.</summary>
+    /// <param name="choice">The host's choice of AI.</param>
+    void Retell(AiSettings choice);
+
     /// <summary>Gives the host the character asked for.</summary>
     /// <param name="character">The character.</param>
     void Introduce(Newcomer character);

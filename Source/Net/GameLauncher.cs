@@ -68,8 +68,8 @@ internal sealed class GameLauncher(ISimulation.IFactory simulations, IStoryDirec
             return (null, $"The save '{save}' could not be read.");
         }
 
-        IStoryDirector director = directors.Create(settings.Ai, Path.Combine(folder.Root, "ai", save));
-        return (new HostSession(simulation, director, null, wire, json, saves, save, character?.Name, settings.Key, character?.Look, transports), "");
+        IStoryDirector Storyteller(AiSettings choice) => directors.Create(choice, Path.Combine(folder.Root, "ai", save));
+        return (new HostSession(simulation, Storyteller(settings.Ai), null, wire, json, saves, save, character?.Name, settings.Key, character?.Look, transports, Storyteller), "");
     }
 
     /// <inheritdoc />

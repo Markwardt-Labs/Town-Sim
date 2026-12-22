@@ -394,7 +394,7 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         bout.Trained += gain;
         context.Sound("fanfare", "arena", standing[0].X, standing[0].Y);
         string won = gain > 0 ? $"+{gain}g, the pot holds {bout.Pot}g." : bout.Pot > 0 ? $"The pot is as full as Sable's purse allows: {bout.Pot}g." : "Sable's purse is spent for today.";
-        context.Toast(null, $"Wave {bout.Wave} won! {won} Strike the gong for the next wave when you are ready.");
+        context.Toast(null, $"Wave {bout.Wave} won! {won}");
 
         foreach (PlayerState player in standing)
         {

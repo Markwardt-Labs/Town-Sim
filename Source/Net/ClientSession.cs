@@ -62,6 +62,12 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
     }
 
     /// <inheritdoc />
+    public void Retell(AiSettings choice)
+    {
+        // The storyteller is the host's.
+    }
+
+    /// <inheritdoc />
     public void Introduce(Newcomer character)
     {
         if (NeedsCharacter)

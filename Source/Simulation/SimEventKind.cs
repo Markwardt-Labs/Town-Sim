@@ -104,4 +104,7 @@ internal enum SimEventKind
 
     /// <summary>Open the page of a ferry or caravan stop.</summary>
     OpenStop,
+
+    /// <summary>Open the page of what a blocked way or an island's camp still wants.</summary>
+    OpenNeeds,
 }

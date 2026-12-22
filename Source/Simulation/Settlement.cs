@@ -699,7 +699,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
 
             if (crossed is null)
             {
-                context.Toast(player.Id, $"{info.Name}. You will need {helper.Role.ToLowerInvariant().WithArticle} for this.");
+                Refuse(context, player, obstacle, $"{info.Name}. You will need {helper.Role.ToLowerInvariant().WithArticle} for this.");
                 return;
             }
         }
@@ -709,7 +709,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
 
             if (crossed is null)
             {
-                context.Toast(player.Id, $"{helper.Name} asks for \"{context.Catalog.Task(favor)!.Title.ToLowerInvariant()}\" first.");
+                Refuse(context, player, obstacle, $"{helper.Name} asks for \"{context.Catalog.Task(favor)!.Title.ToLowerInvariant()}\" first.");
                 return;
             }
         }
@@ -719,7 +719,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
 
             if (crossed is null)
             {
-                context.Toast(player.Id, $"{helper.Name} needs {Price(context, info.Materials, info.Gold)}.");
+                Refuse(context, player, obstacle, $"{helper.Name} needs {Price(context, info.Materials, info.Gold)}.");
                 return;
             }
         }
@@ -770,6 +770,13 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
 
         context.Sound("build", player.Map, player.X, player.Y);
         context.Announce(crossed is null ? $"{helper.Name} helped deal with the {info.Name.ToLowerInvariant()}. A new area is open!" : $"{player.Name} {crossed}. A new area is open!");
+    }
+
+    // The page states what is wanted, since a way that stays shut says nothing else.
+    private void Refuse(ISimContext context, PlayerState player, string obstacle, string words)
+    {
+        context.Toast(player.Id, words);
+        context.Show(player, new SimEvent { Kind = SimEventKind.OpenNeeds, Player = player.Id, Map = player.Map, Text = obstacle });
     }
 
     private string? Alternative(ISimContext context, PlayerState player, ObstacleInfo info)

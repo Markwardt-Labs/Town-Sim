@@ -43,7 +43,7 @@ internal sealed class ArmPainter(TopPainter tops)
     private readonly Dictionary<Facing, (int Above, int Before, string[] Rows)> carrying = new()
     {
         [Facing.Front] = (4, 4, ["hh...", "hh...", "55...", "4e...", "33...", ".2c..", ".1b..", "..0a."]),
-        [Facing.Side] = (7, 5, ["....hh.", "....jhh", "....5e.", "....4e.", "....4e.", "....33.", "....3c.", "....2c.", ".....2c", ".....1b", ".....1b", ".....0a"]),
+        [Facing.Side] = (7, 5, ["...hh.", "...jhh", "...5e.", "...4e.", "...4e.", "...33.", "...3c.", "...2c.", "....2c", ".....1b", ".....1b", ".....0a"]),
         [Facing.Back] = (7, 4, ["hh...", "hh...", ".5e..", ".4e..", ".4e..", ".3d..", ".33..", "..2c.", "..2c.", "..1b.", "...0a"]),
     };
 

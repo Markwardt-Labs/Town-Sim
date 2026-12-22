@@ -20968,9 +20968,10 @@ static partial class Art
         }
 
         c.Px(1, 11, skin.Mid).Px(2, 11, skin.Mid);
-        Part(c, l => l.Ball(12.5f, 9 - f, 2.6f, 2.3f, skin), 0.55f);
-        Part(c, l => l.Ball(7, 8.5f, 5.5f, 4, shell).Rect(1, 11, 13, 1, "d8b46c"), 0.65f);
-        c.Line(4, 7, 6, 5, shell.Dark).Line(6, 5, 9, 5, shell.Dark).Line(9, 5, 11, 7, shell.Dark).Line(4, 7, 6, 10, shell.Dark).Line(11, 7, 9, 10, shell.Dark).Line(4, 7, 11, 7, shell.Dark);
+        Part(c, l => l.Ball(6.5f, 8.5f, 5, 4, shell).Rect(1, 11, 11, 1, "d8b46c"), 0.65f);
+        c.Line(3, 7, 5, 5, shell.Dark).Line(5, 5, 8, 5, shell.Dark).Line(8, 5, 10, 7, shell.Dark).Line(3, 7, 5, 10, shell.Dark).Line(10, 7, 8, 10, shell.Dark).Line(3, 7, 10, 7, shell.Dark);
+        // The head goes over the shell's front rim, or all but its nose is lost behind it.
+        Part(c, l => l.Ball(12.6f, 8.8f - f, 2.7f, 2.5f, skin), 0.55f);
         c.Px(13, 8 - f, "2b1a2c");
         c.Outline();
     }
@@ -51598,7 +51599,33 @@ static partial class Art
     }
 
     private static void Armored(string name, string source, string tint)
-        => Variant(name, source, tint, 0.45f, (c, x, w, h) => c.Rect(x + (w / 2) - 3, (h / 2) - 1, 6, 2, "c8ccd8").Px(x + (w / 2) - 3, h / 2, "6c7488").Px(x + (w / 2) + 2, h / 2, "6c7488"));
+        => Variant(name, source, tint, 0.45f, (c, x, w, h) => Breastplate(c, x + (w / 2), h / 2));
+
+    // Laid only over the body inside its dark line, so that the plate takes the beast's own shape: lit along the top, shaded along the foot, a rivet at each side.
+    private static void Breastplate(Canvas c, int centre, int middle)
+    {
+        Rgba lit = "c8ccd8";
+        Rgba steel = "8c94a8";
+        Rgba shade = "2b1a2c";
+
+        for (int dy = -1; dy <= 2; dy++)
+        {
+            int half = dy is -1 or 2 ? 2 : 3;
+
+            for (int x = centre - half; x < centre + half; x++)
+            {
+                Rgba was = c.Get(x, middle + dy);
+
+                if (was.A == 0 || ((was.R * 3) + (was.G * 6) + was.B) / 10 < 65)
+                {
+                    continue;
+                }
+
+                bool rivet = dy == 0 && (x == centre - 2 || x == centre + 1);
+                c.Px(x, middle + dy, rivet ? lit : was.Mix(dy == -1 ? lit : dy == 2 ? shade : steel, dy == 2 ? 0.35f : 0.5f));
+            }
+        }
+    }
 
     private static void Swift(string name, string source, string tint)
         => Variant(name, source, tint, 0.4f, (c, x, w, h) => c.Line(x, h / 2, x + 3, h / 2, "e8f0ff").Line(x, (h / 2) + 2, x + 2, (h / 2) + 2, "c8d8f0"));

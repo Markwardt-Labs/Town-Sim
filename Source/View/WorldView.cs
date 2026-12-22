@@ -3143,8 +3143,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         {
             Rect2 area = start;
 
-            // Names side by side keep a space between them, or two would read as one word.
-            while (written.FirstOrDefault(other => other.Intersects(area.GrowIndividual(3, 0, 3, 0))) is { } over && over.HasArea())
+            // Names side by side keep well over a word space between them, or two would read as one.
+            while (written.FirstOrDefault(other => other.Intersects(area.GrowIndividual(9, 0, 9, 0))) is { } over && over.HasArea())
             {
                 float by = area.End.Y - over.Position.Y + 1;
                 raise(by);

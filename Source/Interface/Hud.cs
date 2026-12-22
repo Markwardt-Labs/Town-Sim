@@ -698,12 +698,12 @@ internal sealed partial class Hud(ScreenServices services, Action<PlayerCommand>
 
         if (!bout.Running)
         {
-            return state.World.Total("arena_best") is > 0 and int best ? $"Best wave {best}" : "Strike the gong to begin";
+            return state.World.Total("arena_best") is > 0 and int best ? $"Best wave {best}" : "No wave won yet";
         }
 
         if (!bout.Fighting)
         {
-            return bout.Countdown > 0 ? $"Wave {bout.Wave + 1} is coming   Pot {bout.Pot:N0}g" : $"Strike the gong for wave {bout.Wave + 1}   Pot {bout.Pot:N0}g";
+            return bout.Countdown > 0 ? $"Wave {bout.Wave + 1} is coming   Pot {bout.Pot:N0}g" : $"Wave {bout.Wave + 1} waits   Pot {bout.Pot:N0}g";
         }
 
         string great = state.Enemies.FirstOrDefault(enemy => enemy.Id == bout.Champion) is { } champion

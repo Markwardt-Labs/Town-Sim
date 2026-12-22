@@ -175,6 +175,23 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Vignette().Visible.ShouldBeFalse();
     }
 
+    /// <summary>A storyteller chosen in the pause menu takes over once the settings are left.</summary>
+    [Test]
+    public void AStorytellerChosenInPlayTakesOver()
+    {
+        screen.Menu.Open(MenuPage.Settings);
+        Tick();
+        screen.Menu.All<Button>().Single(button => button.Text.StartsWith("AI storyteller", StringComparison.Ordinal)).EmitSignal(BaseButton.SignalName.Pressed);
+        Tick();
+        session.Retold.ShouldBeEmpty();
+
+        screen.Menu.Close();
+        Tick();
+        Tick();
+
+        session.Retold.ShouldHaveSingleItem().Provider.ShouldNotBe(new AiSettings().Provider);
+    }
+
     /// <summary>A signpost's page writes what is picked, and is shut when its writer is carried elsewhere.</summary>
     [Test]
     public void ASignpostIsWrittenFromItsPage()

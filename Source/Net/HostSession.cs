@@ -4,7 +4,8 @@ namespace Markwardt.TownSim;
 internal sealed class HostSession : IGameSession
 {
     private readonly ISimulation simulation;
-    private readonly IStoryDirector director;
+    private IStoryDirector director;
+    private readonly Func<AiSettings, IStoryDirector>? storytellers;
     private readonly ITransport.IFactory? transports;
     private ITransport? transport;
     private string password = "";
@@ -42,8 +43,10 @@ internal sealed class HostSession : IGameSession
     /// <param name="key">The secret of the host's machine, which keeps their character theirs.</param>
     /// <param name="look">How the host's character looks if the save does not know them yet, or null to be given one.</param>
     /// <param name="transports">What opens a connection when the host lets others join, or null if that cannot be done.</param>
-    public HostSession(ISimulation simulation, IStoryDirector director, ITransport? transport, IWire wire, IGameJson json, ISaveStore saves, string save, string? player, string key, Attires? look = null, ITransport.IFactory? transports = null)
+    /// <param name="storytellers">What makes another storyteller when the host changes their choice, or null to keep the one it has.</param>
+    public HostSession(ISimulation simulation, IStoryDirector director, ITransport? transport, IWire wire, IGameJson json, ISaveStore saves, string save, string? player, string key, Attires? look = null, ITransport.IFactory? transports = null, Func<AiSettings, IStoryDirector>? storytellers = null)
     {
+        this.storytellers = storytellers;
         this.transports = transports;
         this.simulation = simulation;
         this.director = director;
@@ -63,7 +66,7 @@ internal sealed class HostSession : IGameSession
     public static int Port => 24680;
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/80";
+    public static string Version => "TownSim/81";
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -175,6 +178,20 @@ internal sealed class HostSession : IGameSession
         {
             Refuse(found.Key, "The host sent you away.");
         }
+    }
+
+    /// <inheritdoc />
+    public void Retell(AiSettings choice)
+    {
+        if (storytellers is null)
+        {
+            return;
+        }
+
+        IStoryDirector before = director;
+        director = storytellers(choice);
+        // Closing does not wait for the AI, so there is nothing to wait for here either.
+        _ = before.DisposeAsync().AsTask();
     }
 
     /// <inheritdoc />

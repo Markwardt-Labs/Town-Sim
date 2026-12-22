@@ -39,6 +39,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private Vector2 heading;
     private bool hurrying;
     private bool forgotten;
+    private AiSettings told = new();
     private string stood = "";
     private bool reportedMenu;
     private string? placing;
@@ -135,6 +136,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         menu.Quit = () => Leave("");
         services.Sounds.Muted = !Effects;
         services.Sounds.Ambience = Preferences.Ambience;
+        told = Preferences.Ai;
         menu.Exit = () => Exiting?.Invoke();
         menu.Preferences = Preferences with { Music = music, Sounds = Effects };
         menu.Configured = chosen =>
@@ -185,6 +187,14 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         float seconds = MathF.Min((float)delta, 0.1f);
+
+        // Taken up once the settings are left, not at every press on the way through the choices.
+        if (Preferences.Ai != told && !(menu.IsOpen && menu.Page == MenuPage.Settings))
+        {
+            told = Preferences.Ai;
+            session.Retell(told);
+        }
+
         pending.AddRange(session.Update(seconds));
 
         if (pending.Count > 200)
@@ -1629,6 +1639,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.OpenStop:
                 menu.Open(MenuPage.Stop, happened.Text);
+                break;
+            case SimEventKind.OpenNeeds:
+                menu.Open(MenuPage.Needs, happened.Text);
                 break;
             case SimEventKind.Place:
                 menu.Close();

@@ -505,10 +505,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         // The board is a cork board all over, with the flyers pinned to it.
         panel.ThemeTypeVariation = Page == MenuPage.Board ? "Cork" : "";
-        // The board's frame is thinner than the other panels', and the knob stays in the same corner of the screen.
-        float nudge = Page == MenuPage.Board ? 3 : 0;
-        (close.OffsetLeft, close.OffsetRight, close.OffsetTop, close.OffsetBottom) = (-4 - nudge, 7 - nudge, -7 + nudge, 4 + nudge);
         bool wide = Page == MenuPage.Wardrobe;
+        // At the largest text the character's page takes all but the edges of the screen.
+        bool broad = wide && services.Art.Access.TextScale > 150;
+        // The board's frame is thinner than the other panels', and the knob stays in the same corner of the screen.
+        float nudge = broad ? 5 : Page == MenuPage.Board ? 3 : 0;
+        (close.OffsetLeft, close.OffsetRight, close.OffsetTop, close.OffsetBottom) = (-4 - nudge, 7 - nudge, -7 + nudge, 4 + nudge);
         bool compact = Page is MenuPage.Pause or MenuPage.Leave or MenuPage.MoveOn or MenuPage.Agree or MenuPage.Bed;
         // The tabbed pages and the boards keep one size, so that their tabs stay put.
         bool fits = !compact && !wide && !Tabbed().Contains(Page) && Page != MenuPage.Board;
@@ -516,7 +518,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         // A page drawn anew keeps its height until the new one is measured, or it would jump.
         if (!fits || !fitted)
         {
-            (panel.OffsetLeft, panel.OffsetRight, panel.OffsetTop, panel.OffsetBottom) = wide ? (-232, 232, -130, 130) : (-160, 160, -132, 132);
+            float half = broad ? 238 : wide ? 232 : 160;
+            (panel.OffsetLeft, panel.OffsetRight) = (-half, half);
+            (panel.OffsetTop, panel.OffsetBottom) = wide ? (-130, 130) : (-132, 132);
         }
 
         fitted = fits;
@@ -553,6 +557,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
                 break;
             case MenuPage.Site:
                 Site(page, state, self);
+                break;
+            case MenuPage.Needs:
+                Needs(page, state, self);
                 break;
             case MenuPage.Map:
                 Map(page, state, self);
@@ -786,7 +793,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
         if (Page == MenuPage.Songs)
         {
-            now.Append('|').AppendJoin(',', state.World.Songs).Append('|').AppendJoin(',', self.Sung.Select(song => $"{song.Key}{song.Value}"));
+            now.Append('|').AppendJoin(',', state.World.Songs).Append(state.Villagers.Values.Count(other => other.Arrived)).Append('|').AppendJoin(',', self.Sung.Select(song => $"{song.Key}{song.Value}"));
         }
 
         if (Page == MenuPage.Cauldron)
@@ -828,7 +835,7 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
 
         // The wagons are loaded from everyone's packs, and Tamsin's wind-ups built from them, so what the others carry matters here.
-        if (Page is MenuPage.Expedition or MenuPage.Site or MenuPage.Task or MenuPage.Supplies or MenuPage.Workshop || (Page == MenuPage.Shop && villager is "tamsin" or "rowan"))
+        if (Page is MenuPage.Expedition or MenuPage.Site or MenuPage.Needs or MenuPage.Task or MenuPage.Supplies or MenuPage.Workshop || (Page == MenuPage.Shop && villager is "tamsin" or "rowan"))
         {
             now.Append('|').AppendJoin(',', state.Players.Values.Where(player => player.Connected).SelectMany(player => player.Inventory).Select(slot => slot is null ? "" : slot.Item + slot.Count));
         }
@@ -1097,6 +1104,25 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         label.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         row.AddChild(label);
         return row;
+    }
+
+    // What follows the words of a row goes on a row of its own at large text, or it would squeeze them into a sliver.
+    private HBoxContainer Aside(HBoxContainer row)
+    {
+        if (services.Art.Access.TextScale <= 100)
+        {
+            return row;
+        }
+
+        Node strip = row.GetParent();
+        VBoxContainer stack = services.Ui.Column(2);
+        strip.RemoveChild(row);
+        strip.AddChild(stack);
+        stack.AddChild(row);
+        HBoxContainer below = services.Ui.Row(5);
+        below.Alignment = BoxContainer.AlignmentMode.End;
+        stack.AddChild(below);
+        return below;
     }
 
     private HBoxContainer Offer(VBoxContainer page, string icon, string text, int price, bool affordable)
@@ -1980,8 +2006,15 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
 
     private void Songbook(VBoxContainer page, GameState state, PlayerState self)
     {
+        // A song still to learn is listed only once its teacher lives here, so that nobody unmet is named.
+        SongInfo[] songs = [.. services.Catalog.Songs.Where(song => state.World.Songs.Contains(song.Id) || state.Villagers.GetValueOrDefault(song.Teacher)?.Arrived is true)];
 
-        foreach (SongInfo song in services.Catalog.Songs)
+        if (songs.Length == 0)
+        {
+            Note(page, "No songs yet.", 8);
+        }
+
+        foreach (SongInfo song in songs)
         {
             if (!state.World.Songs.Contains(song.Id))
             {
@@ -2583,7 +2616,8 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             inside.AddChild(label);
 
-            foreach ((string icon, _) in events.Take(2))
+            // Seven days with two pictures each are wider than the page at the largest text.
+            foreach ((string icon, _) in events.Take(services.Art.Access.TextScale > 150 ? 1 : 2))
             {
                 inside.AddChild(services.Ui.Picture(services.Art.Get(icon), new Vector2(10, 10)));
             }
@@ -2699,8 +2733,85 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         }
     }
 
-    // One thing a construction wants: its picture, how much is in and of how much, and buttons to drop in some or all of what is carried.
-    private void Card(GridContainer cards, Func<int, PlayerCommand> give, string item, string name, Texture2D icon, int have, int needed, int carried, string carrying, int[] steps, string tip)
+    // What a blocked way or an island's camp still wants. It takes nothing: the way or the site is tried again once it is all in hand.
+    private void Needs(VBoxContainer page, GameState state, PlayerState self)
+    {
+        string name;
+        string? wanted = null;
+        IReadOnlyDictionary<string, int> materials = new Dictionary<string, int>();
+        int gold = 0;
+
+        if (services.Catalog.Islands.FirstOrDefault(known => "camp:" + known.Id == villager) is { } island)
+        {
+            int level = state.World.Total("outpost_" + island.Id);
+
+            if (level >= island.Outpost.Count)
+            {
+                Close();
+                return;
+            }
+
+            name = $"{island.Name}: {(level == 0 ? "Camp" : level == 1 ? "Hut" : "Hall")}";
+            materials = island.Outpost[level].Materials;
+            gold = island.Outpost[level].Gold;
+        }
+        else
+        {
+            if (services.Catalog.Obstacles.FirstOrDefault(known => known.Id == villager) is not { } obstacle || state.World.Cleared.Contains(obstacle.Id))
+            {
+                Close();
+                return;
+            }
+
+            name = obstacle.Name;
+            VillagerInfo helper = services.Catalog.Villager(obstacle.Helper)!;
+
+            if (!state.Villagers[obstacle.Helper].Arrived)
+            {
+                wanted = helper.Role.ToLowerInvariant().WithArticle;
+            }
+            else if (obstacle.Task is { } favor && !state.World.Tasks.Contains(favor))
+            {
+                wanted = $"{helper.Name}'s task, {services.Catalog.Task(favor)!.Title}";
+            }
+            else
+            {
+                materials = obstacle.Materials;
+                gold = obstacle.Gold;
+            }
+        }
+
+        Note(page, name, 9, services.Ui.Heading);
+
+        if (wanted is not null)
+        {
+            Note(page, $"Needs: {wanted}", 7, services.Ui.Bad);
+            return;
+        }
+
+        GridContainer cards = new() { Columns = 3 };
+        cards.AddThemeConstantOverride("h_separation", 3);
+        cards.AddThemeConstantOverride("v_separation", 3);
+        page.AddChild(cards);
+
+        // Everyone's pack is drawn on, so what everyone carries is what counts.
+        List<PlayerState> givers = [.. state.Players.Values.Where(player => player.Connected || player == self)];
+
+        foreach ((string item, int needed) in materials)
+        {
+            ItemInfo info = services.Catalog.Items[item];
+            int carried = givers.Sum(giver => giver.Inventory.CountOf(item));
+            Card(cards, null, item, info.Name, services.Art.Get("item_" + item), carried, needed, carried, givers.Count > 1 ? "Packs" : "Pack", [], services.Catalog.Describe(item));
+        }
+
+        if (gold > 0)
+        {
+            Card(cards, null, "gold", "Gold", services.Art.Get("ui_coin"), state.World.Money, gold, state.World.Money, "Purse", [], "");
+        }
+    }
+
+    // One thing a construction wants: its picture, how much is in and of how much, and buttons to drop in some or all of what is carried. Where nothing can be dropped in there are no buttons.
+    private void Card(GridContainer cards, Func<int, PlayerCommand>? give, string item, string name, Texture2D icon, int have, int needed, int carried, string carrying, int[] steps, string tip)
     {
         bool full = have >= needed;
         PanelContainer card = services.Ui.Strip();
@@ -2727,6 +2838,11 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
         Label pack = services.Ui.Text($"{carrying} {carried:N0}", 6);
         pack.HorizontalAlignment = HorizontalAlignment.Center;
         column.AddChild(pack);
+
+        if (give is null)
+        {
+            return;
+        }
 
         HBoxContainer drops = services.Ui.Row(2);
         drops.Alignment = BoxContainer.AlignmentMode.Center;
@@ -3632,11 +3748,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             bool lacking = route.Needs.Any(need => carried[need.Key] < need.Value);
             Label held = services.Ui.Text("Carried " + string.Join(", ", route.Needs.Select(need => $"{Math.Min(carried[need.Key], need.Value)}/{need.Value}")), 7, lacking ? services.Ui.Bad : services.Ui.Good);
             held.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            row.AddChild(held);
+            HBoxContainer foot = Aside(row);
+            foot.AddChild(held);
             Button load = services.Ui.Button("Send", () => send(new PlayerCommand { Kind = CommandKind.Expedition, Text = route.Id }));
             load.Disabled = lacking;
             load.SizeFlagsVertical = SizeFlags.ShrinkCenter;
-            row.AddChild(load);
+            foot.AddChild(load);
         }
     }
 
@@ -3828,7 +3945,9 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
             VBoxContainer body = services.Ui.Column(1);
             body.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             row.AddChild(body);
-            body.AddChild(services.Ui.Text($"From {letter.From}, {state.World.Date(letter.Day)}", 8, services.Ui.Heading));
+            Label from = services.Ui.Text($"From {letter.From}, {state.World.Date(letter.Day)}", 8, services.Ui.Heading);
+            from.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            body.AddChild(from);
             Label words = services.Ui.Text(letter.Text + (letter.Gift is null ? "" : $"  [Enclosed: {services.Catalog.Items[letter.Gift].Name}{(letter.Count > 1 ? $" x{letter.Count}" : "")}]"), 7);
             words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             body.AddChild(words);
@@ -4063,7 +4182,12 @@ internal sealed partial class GameMenu(ScreenServices services, Action<PlayerCom
     private void Hosting(VBoxContainer page, GameState state, PlayerState self, string status)
     {
         IUiKit ui = services.Ui;
-        Note(page, status, 8);
+
+        if (status.Length > 0)
+        {
+            Note(page, status, 8);
+        }
+
         LineEdit port = new LineEdit { Text = sharePort, MaxLength = 5, Editable = !IsShared, SizeFlagsHorizontal = SizeFlags.ExpandFill }.ShutMenuOnBack();
         LineEdit password = new LineEdit { Text = sharePassword, MaxLength = 32, Secret = true, SizeFlagsHorizontal = SizeFlags.ExpandFill }.ShutMenuOnBack();
         port.TextChanged += text => sharePort = text;

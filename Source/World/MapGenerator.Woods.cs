@@ -17,10 +17,10 @@ internal sealed partial class MapGenerator
             map.Objects.Remove(map.Index(cell));
         }
 
-        // Swept from one corner, which keeps nearly as many as there is room for, but raggedly, so that they do not stand in ruled rows.
+        // Taken in no order: a sweep from one side keeps more of them, but stands them in a lattice.
         SortedSet<int> bare = [];
 
-        foreach ((Cell cell, MapObject tree) in edge.OrderBy(found => found.Cell.X + found.Cell.Y + random.Next(5)).ToList())
+        foreach ((Cell cell, MapObject tree) in edge.OrderBy(_ => random.Next()).ToList())
         {
             // No tree grows out of the water.
             if (map.GroundAt(cell) != Ground.Water && map.Headroom(cell, tree))
@@ -118,7 +118,41 @@ internal sealed partial class MapGenerator
             }
         }
 
+        Notch(map);
         return map;
+    }
+
+    // A shore that steps evenly is drawn as one straight slanting line, so a tile is bitten out of it now and then.
+    private void Notch(MapState map)
+    {
+        foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(1, 1), (-1, 1), (1, -1), (-1, -1)])
+        {
+            bool Wet(int x, int y) => map.Contains(new Cell(x, y)) && map.GroundAt(new Cell(x, y)) == Ground.Water;
+            // The inner corner of a step of the shore: land with water to one side and above or below.
+            bool Step(Cell cell) => map.Contains(cell) && map.GroundAt(cell) is Ground.Grass or Ground.Sand && Wet(cell.X + dx, cell.Y) && Wet(cell.X, cell.Y + dy);
+            Cell[] onward = [new(dx, -dy), new(dx, -2 * dy), new(2 * dx, -dy), new(2 * dx, -2 * dy)];
+            Cell? Next(Cell from) => onward.Select(by => new Cell(from.X + by.X, from.Y + by.Y)).Where(Step).Select(cell => (Cell?)cell).FirstOrDefault();
+            List<Cell> steps = [.. Enumerable.Range(0, map.Tiles.Length).Select(map.CellAt).Where(Step)];
+            HashSet<Cell> followers = [.. steps.Select(Next).OfType<Cell>()];
+
+            foreach (Cell first in steps.Where(cell => !followers.Contains(cell)).ToList())
+            {
+                List<Cell> run = [first];
+
+                while (Next(run[^1]) is { } further)
+                {
+                    run.Add(further);
+                }
+
+                for (int index = 1; index < run.Count - 1; index += 2)
+                {
+                    if (Loose(map, run[index]) && Spares(map, run[index]))
+                    {
+                        map.SetGround(run[index], Ground.Water);
+                    }
+                }
+            }
+        }
     }
 
     // Whether flooding a tile cuts no land off: the dry tiles beside it stay joined round its corners.

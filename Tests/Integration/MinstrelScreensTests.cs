@@ -59,6 +59,7 @@ internal sealed class MinstrelScreensTests(Node testScene) : TestClass(testScene
         InputMap.EventIsAction(new InputEventKey { PhysicalKeycode = Key.N, Pressed = true }, "songs").ShouldBeTrue();
         game.World.Songs.Add("homeward");
         game.World.Songs.Add("strider");
+        game.Arrive("lark");
         player.Sung["strider"] = game.World.Day;
         screen._Process(0.05);
         screen._UnhandledInput(new InputEventAction { Action = "songs", Pressed = true });
@@ -68,6 +69,7 @@ internal sealed class MinstrelScreensTests(Node testScene) : TestClass(testScene
         screen.Menu.Page.ShouldBe(MenuPage.Songs);
         screen.Words().ShouldContain("Homeward Tune: Carries you home.");
         screen.Words().ShouldContain("???: Close friend with Lark");
+        screen.Words().ShouldNotContain("with Finn");
         screen.All<Button>().ShouldContain(button => button.Text == "Played" && button.Disabled);
         session.Sent.Clear();
 
