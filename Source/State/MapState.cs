@@ -201,21 +201,16 @@ internal sealed class MapState
     /// <param name="thing">The thing.</param>
     /// <returns>True when all the space it fills is free.</returns>
     public bool Fits(Cell cell, MapObject thing)
-    {
-        foreach (Voxel part in thing.Solid)
-        {
-            Cell at = new(cell.X + part.X, cell.Y + part.Y);
+        => thing.Solid.Where(part => part.Z == 0).Select(part => new Cell(cell.X + part.X, cell.Y + part.Y))
+            .All(at => Contains(at) && !Impassable(at) && ObjectAt(at) is null && !Soil.ContainsKey(Index(at)) && !Warps.Any(warp => warp.From == at))
+            && Headroom(cell, thing);
 
-            if (part.Z == 0
-                ? !Contains(at) || Impassable(at) || ObjectAt(at) is not null || Soil.ContainsKey(Index(at)) || Warps.Any(warp => warp.From == at)
-                : BuildingAt(at) is not null || Filled(at, part.Z))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    /// <summary>Tells whether whatever of a thing rises above its foot would run into no other thing and no building, if it were kept at a tile.</summary>
+    /// <param name="cell">The tile it would be kept at.</param>
+    /// <param name="thing">The thing.</param>
+    /// <returns>True when all the space it fills above the ground is free.</returns>
+    public bool Headroom(Cell cell, MapObject thing)
+        => thing.Solid.Where(part => part.Z > 0).All(part => BuildingAt(new Cell(cell.X + part.X, cell.Y + part.Y)) is null && !Filled(new Cell(cell.X + part.X, cell.Y + part.Y), part.Z));
 
     /// <summary>Takes away every wild tree and bush that has not the room it needs, as where later building laid something in its way, keeping them in the order of their tiles.</summary>
     public void Thin()

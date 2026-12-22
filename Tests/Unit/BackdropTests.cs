@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Tests of the natural country drawn in place of the dark beyond the land of a map out of doors.</summary>
 internal sealed class BackdropTests(Node testScene) : TestClass(testScene)
 {
-    /// <summary>Past a wood the dark is grass with trees of the same kind, and past the water, rock or a road it is the country round them.</summary>
+    /// <summary>Past a wood the dark is grass with trees of the same kind among lower growth, and past the water, rock or a road it is the country round them.</summary>
     [Test]
     public void TheDarkTakesTheKindOfTheNearestLand()
     {
@@ -20,8 +20,24 @@ internal sealed class BackdropTests(Node testScene) : TestClass(testScene)
         backdrop.GroundAt(new Cell(4, 18)).ShouldBe(Ground.Grass);
 
         List<MapObject?> wood = [.. Enumerable.Range(4, 6).SelectMany(x => Enumerable.Range(1, 5).Select(y => backdrop.ThingAt(new Cell(x, y))))];
-        wood.Count(thing => thing is { Item: "tree_oak" }).ShouldBeGreaterThan(wood.Count / 2);
+        wood.Where(thing => thing is not null).ShouldAllBe(thing => thing!.Item == "tree_oak" || thing.Item == "bush" || thing.Item == "rock");
+        wood.ShouldContain(thing => thing != null && thing.Item == "tree_oak");
+        wood.Sum(thing => thing is null ? 0 : thing.Item == "bush" ? 2 : 1).ShouldBeGreaterThan(wood.Count / 2);
         Enumerable.Range(4, 2).SelectMany(x => Enumerable.Range(10, 10).Select(y => backdrop.ThingAt(new Cell(x, y)))).ShouldAllBe(thing => thing == null);
+    }
+
+    /// <summary>The trees past the edge of the land stand as far apart as real ones, and clear of those on it.</summary>
+    [Test]
+    public void TheDarkSpacesItsTrees()
+    {
+        MapState map = Drawn("overworld", [.. Enumerable.Repeat("TTTT" + new string(' ', 36), 24)]);
+        IBackdrop backdrop = new Backdrop();
+        backdrop.Show(map, 1);
+        List<Cell> trees = [.. Enumerable.Range(0, map.Width * map.Height).Select(map.CellAt).Where(cell => backdrop.ThingAt(cell) is { Item: "tree_oak" })];
+
+        trees.Count.ShouldBeGreaterThan(20);
+        trees.ShouldAllBe(tree => tree.X > 5);
+        trees.ShouldAllBe(tree => !trees.Any(other => other != tree && Math.Abs(other.X - tree.X) < 3 && Math.Abs(other.Y - tree.Y) < 3));
     }
 
     /// <summary>Land is drawn as it is, and the same map is covered the same way every time, by every machine.</summary>

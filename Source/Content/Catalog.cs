@@ -3313,9 +3313,9 @@ internal sealed partial class Catalog : ICatalog
         ["forest"] = new() { Name = "Pinewood", Tree = "tree_pine" },
         ["ruins"] = new() { Name = "Pinewood", Tree = "tree_pine" },
         ["highlands"] = new() { Name = "Fir uplands", Tree = "tree_fir" },
-        ["frostpeak"] = new() { Name = "Snowfield", Tree = "tree_snow" },
-        ["marsh"] = new() { Name = "Willow fen", Tree = "tree_willow" },
-        ["coast"] = new() { Name = "Palm shore", Tree = "tree_palm" },
+        ["frostpeak"] = new() { Name = "Snowfield", Tree = "tree_snow", Underwood = ["rock"] },
+        ["marsh"] = new() { Name = "Willow fen", Tree = "tree_willow", Underwood = ["reeds", "reeds", "stump"] },
+        ["coast"] = new() { Name = "Palm shore", Tree = "tree_palm", Underwood = ["rock"] },
         ["isle"] = new() { Name = "Palm shore", Tree = "tree_palm" },
         ["dunes"] = new() { Name = "Desert", Tree = "tree_palm", Wall = "cactus" },
     };

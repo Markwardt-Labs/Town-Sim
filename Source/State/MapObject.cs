@@ -59,8 +59,8 @@ internal static class MapObjectExtensions
             || (found.Kind == ObjectKind.FruitTree && found.Item != "tea")
             || (found.Kind == ObjectKind.Scenery && found.Item.StartsWith("tree_", StringComparison.Ordinal));
 
-        /// <summary>Gets a value indicating whether its foot is two tiles wide, kept at the left one: a bush, wild or of tea.</summary>
-        public bool IsWide => found.Kind == ObjectKind.Bush || (found.Kind == ObjectKind.FruitTree && found.Item == "tea");
+        /// <summary>Gets a value indicating whether its foot is two tiles wide, kept at the left one: a bush, wild, of tea or of the woods' edge.</summary>
+        public bool IsWide => found.Kind == ObjectKind.Bush || (found.Kind == ObjectKind.FruitTree && found.Item == "tea") || (found.Kind == ObjectKind.Scenery && found.Item == "bush");
 
         /// <summary>Gets the blooms standing in a vase.</summary>
         public IReadOnlyList<string> Blooms => found.Contents is { } held ? [.. held.OfType<ItemStack>().Select(stack => stack.Item)] : [];

@@ -38,7 +38,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
 
     // The placed things and supply crates of the map, listed once for each time it is drawn anew, since several things look through them every frame and the rest of what is on a map is far more.
     private readonly List<(int Index, MapObject Found)> kept = [];
-    private byte[] crownMemo = [];
     private Rect2I objectWindow;
     private Wind shownWind;
 
@@ -947,7 +946,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         hinterlandStale = false;
         hinterlandRevision = backdrop.Revision;
         hinterlandWindow = needed.Grow(6);
-        Uncrown(map);
         Dictionary<int, (string Sprite, Vector2 Feet)> wanted = [];
 
         for (int y = hinterlandWindow.Position.Y; y < hinterlandWindow.End.Y; y++)
@@ -956,13 +954,14 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             {
                 Cell cell = new(x, y);
 
-                if (!map.Contains(cell) || backdrop.ThingAt(cell) is not { } thing || (map.Tall(thing) && !Crowned(map, cell)))
+                if (!map.Contains(cell) || backdrop.ThingAt(cell) is not { } thing)
                 {
                     continue;
                 }
 
                 string name = SpriteOf(thing, shownSeason) ?? thing.Item;
                 name = name == "cactus" ? Cactus(map, cell) : name;
+                name = map.Snowbound(shownSeason, backdrop.AreaAt(cell)) ? Snowed(name) : name;
 
                 if (Overhangs(map, cell, thing, name))
                 {
@@ -970,7 +969,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     continue;
                 }
 
-                wanted[map.Index(cell)] = (name, new Vector2((cell.X * 16) + 8 + (Roll(cell, 5) % 9) - 4, ((cell.Y + 1) * 16) + (Roll(cell, 2) % 6) + Sunk(map, cell, thing, name)));
+                wanted[map.Index(cell)] = (name, new Vector2((cell.X * 16) + (thing.IsWide ? 16 : 8) + (Roll(cell, 5) % 9) - 4, ((cell.Y + 1) * 16) + (Roll(cell, 2) % 6) + Sunk(map, cell, thing, name)));
             }
         }
 
@@ -1368,17 +1367,11 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         objectWindow = map.Width * map.Height > 4096 ? window.Grow(8).Intersection(new Rect2I(0, 0, map.Width, map.Height)) : window;
         window = objectWindow;
         Dictionary<int, (string Sprite, Vector2 Feet)> wanted = [];
-        Uncrown(map);
         Dictionary<string, (int Left, int Right, int Bottom)>? spans = null;
 
         foreach ((int index, MapObject found) in Candidates(map, window))
         {
             Cell cell = map.CellAt(index);
-
-            if (found.Kind == ObjectKind.Scenery && map.Tall(found) && !Crowned(map, cell))
-            {
-                continue;
-            }
 
             if (found.Kind == ObjectKind.Obstacle)
             {
@@ -1418,7 +1411,7 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
             // Snow lies on the low green things as it does on the trees.
             if (map.Snowbound(season, map.AreaAt(cell)))
             {
-                name = name switch { "weed" => "weed_snow", "reeds" => "reeds_snow", "bush" or "bush_berry" => "bush_snow", "sapling" or "fruit_sapling" => name + "_snow", _ => name };
+                name = name is null ? null : Snowed(name);
             }
 
             if (name is not null && found.Kind == ObjectKind.Placed && found.Item.IsJoined && art.Has($"{found.Item}_{map.Joined(cell)}"))
@@ -2026,40 +2019,6 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
     private string[] Turns(string name)
         => [name + "_work0", name + "_work1", name + "_work2"];
 
-    // A wall of woods has a tree in every row of a column, and a crown three rows tall drawn for each would run them together into one long smear. Working up each column from its foot, a tree of the woods' edge is drawn only where no drawn tree stands in the two rows below, whose crown covers it instead; one sunk below the southern edge covers only the row above it.
-    private bool Crowned(MapState map, Cell cell)
-    {
-        if (!map.Contains(cell))
-        {
-            return false;
-        }
-
-        int index = map.Index(cell);
-
-        if (crownMemo[index] != 0)
-        {
-            return crownMemo[index] == 2;
-        }
-
-        bool drawn = (map.ObjectAt(cell) ?? ground.Backdrop.ThingAt(cell)) is { Kind: not ObjectKind.Sapling } found && map.Tall(found)
-            && (found.Kind != ObjectKind.Scenery || !(Crowned(map, cell with { Y = cell.Y + 1 }) || (cell.Y + 2 < map.Height - 1 && Crowned(map, cell with { Y = cell.Y + 2 }))));
-        crownMemo[index] = (byte)(drawn ? 2 : 1);
-        return drawn;
-    }
-
-    // Starts the answers of Crowned afresh for a map.
-    private void Uncrown(MapState map)
-    {
-        if (crownMemo.Length != map.Width * map.Height)
-        {
-            crownMemo = new byte[map.Width * map.Height];
-        }
-        else
-        {
-            Array.Clear(crownMemo);
-        }
-    }
-
     // A tall tree on the southern edge stands below the map, so that only its crown shows: whole, it would hide the four rows above it, the animal yard among them. Each stands to its own depth, so that the crowns do not make a ruled hedge.
     private int Sunk(MapState map, Cell cell, MapObject found, string sprite)
         // A bed's picture reaches down over the tile below the one it is kept at.
@@ -2153,6 +2112,9 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
         bool low = cell.Y == 0 || (side ? cell.Y % 2 == 1 : hash < 35);
         return low ? hash % 2 == 0 ? "cactus_barrel" : "cactus_pear" : "cactus";
     }
+
+    private string Snowed(string name)
+        => name switch { "weed" => "weed_snow", "reeds" => "reeds_snow", "bush" or "bush_berry" => "bush_snow", "sapling" or "fruit_sapling" => name + "_snow", _ => name };
 
     // Snow lies on roofs and on whatever stands out of doors, where there is a picture of it lying.
     private string Capped(string picture)

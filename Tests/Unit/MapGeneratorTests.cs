@@ -107,6 +107,38 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>The trees that wall the land keep the room any other tree does, and lower growth stands between them, so that no way opens through the wall.</summary>
+    [Test]
+    public void TheWoodsEdgeSpacesItsTreesAndStaysClosed()
+    {
+        MapStitcher stitcher = new(catalog, new MapGrower(catalog));
+
+        foreach (int seed in seeds)
+        {
+            MapState map = generator.Overworld(seed);
+            MapState packed = stitcher.Stitch("overworld", [generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Frostpeak(seed), generator.Headland(seed), generator.Hollow(seed)], seed);
+            List<Rect2I> cleared = [.. catalog.TownGrounds.Select(ground => new Rect2I(catalog.Spot("settlement", ground.X, ground.Y).X - 1, catalog.Spot("settlement", ground.X, ground.Y).Y - 1, ground.Width + 2, ground.Height + 2))];
+
+            // All but what is cleared for the town, or its lanes.
+            foreach (Cell cell in packed.Objects.Where(pair => pair.Value.Kind == ObjectKind.Scenery && pair.Value.IsTree).Select(pair => packed.CellAt(pair.Key)).Where(cell => map.GroundAt(cell) != Ground.Path && !cleared.Any(ground => ground.HasPoint(new Vector2I(cell.X, cell.Y)))))
+            {
+                map.IsBlocked(cell).ShouldBeTrue($"{cell} with seed {seed}");
+            }
+
+            List<(int Index, MapObject Thing)> edge = [.. map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Scenery && pair.Value.IsTree).Select(pair => (pair.Key, pair.Value))];
+            edge.ShouldNotBeEmpty();
+
+            foreach ((int index, MapObject thing) in edge)
+            {
+                map.Objects.Remove(index);
+                map.Headroom(map.CellAt(index), thing).ShouldBeTrue($"{thing.Item} at {map.CellAt(index)} with seed {seed}");
+                map.Objects[index] = thing;
+            }
+
+            map.Objects.Values.Count(found => found.Kind == ObjectKind.Scenery && found.Item == "bush").ShouldBeGreaterThan(edge.Count / 2);
+        }
+    }
+
     /// <summary>Nothing grows on the ridge, no crown or bush hangs over its rock, and the rock comes right up to the road in the pass, so nothing stands beside the rockslide either.</summary>
     [Test]
     public void TheRidgeIsBareRock()

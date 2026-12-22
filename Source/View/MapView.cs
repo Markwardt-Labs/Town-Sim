@@ -111,7 +111,7 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
                 color = found.Kind switch
                 {
                     ObjectKind.Tree or ObjectKind.Bush or ObjectKind.FruitTree => new Color(0.17f, 0.34f, 0.19f),
-                    ObjectKind.Scenery when found.Item.StartsWith("tree", StringComparison.Ordinal) => new Color(0.17f, 0.34f, 0.19f),
+                    ObjectKind.Scenery when found.Item.StartsWith("tree", StringComparison.Ordinal) || found.Item is "bush" or "rock" or "stump" or "reeds" => new Color(0.17f, 0.34f, 0.19f),
                     ObjectKind.Rock => new Color(0.5f, 0.5f, 0.52f),
                     ObjectKind.Ore => new Color(0.85f, 0.65f, 0.4f),
                     ObjectKind.Obstacle => new Color(0.75f, 0.3f, 0.25f),

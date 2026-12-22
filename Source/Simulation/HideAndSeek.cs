@@ -331,6 +331,7 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
             ObjectKind.Tree or ObjectKind.FruitTree => "tree",
             ObjectKind.Scenery when thing.Item.StartsWith("tree_", StringComparison.Ordinal) => "tree",
             ObjectKind.Bush => "bush",
+            ObjectKind.Scenery when thing.Item == "bush" => "bush",
             ObjectKind.Rock or ObjectKind.Ore => "rock",
             ObjectKind.Stump => "stump",
             _ => null,
@@ -369,7 +370,7 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
             {
                 Cell cell = new(across, row);
 
-                if (map.Anchor(cell) != cover && map.ObjectAt(cell) is { } thing && (map.Tall(thing) || thing.Kind is ObjectKind.Bush or ObjectKind.GiantCrop))
+                if (map.Anchor(cell) != cover && map.ObjectAt(cell) is { } thing && (map.Tall(thing) || thing.IsWide || thing.Kind == ObjectKind.GiantCrop))
                 {
                     return true;
                 }

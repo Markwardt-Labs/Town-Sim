@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The natural country that stands in for the dark beyond the land of a map out of doors, so that nobody sees an edge there. Each tile of the dark takes the ground of the nearest land and, where trees or cacti stand thick about that land, a deterministic stand of them, so that the country simply goes on. It is only ever drawn: the tiles stay as they are on the map, blocked and empty.</summary>
+/// <summary>The natural country that stands in for the dark beyond the land of a map out of doors, so that nobody sees an edge there. Each tile of the dark takes the ground of the nearest land and, where trees or cacti stand thick about that land, a deterministic stand of them, the trees spaced as real ones are with lower growth between, so that the country simply goes on. It is only ever drawn: the tiles stay as they are on the map, blocked and empty.</summary>
 internal interface IBackdrop
 {
     /// <summary>Gets whether the map shown is out of doors and has dark tiles to cover.</summary>
@@ -24,7 +24,7 @@ internal interface IBackdrop
     /// <returns>The map's own area, except on a covered dark tile, where it is the area of the nearest land.</returns>
     string AreaAt(Cell cell);
 
-    /// <summary>Gets the tree or cactus that stands on a covered dark tile.</summary>
+    /// <summary>Gets the tree, cactus or lower growth that stands on a covered dark tile.</summary>
     /// <param name="cell">The tile.</param>
     /// <returns>A stand-in for the thing, or null where none stands or the tile is not covered.</returns>
     MapObject? ThingAt(Cell cell);
@@ -36,7 +36,6 @@ internal sealed class Backdrop : IBackdrop
     private readonly (int X, int Y)[] around = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
     private readonly Dictionary<int, Kind> kinds = [];
     private readonly Dictionary<string, MapObject> standins = [];
-    private readonly List<string> items = [];
     private MapState? map;
     private int[] sources = [];
     private int version;
@@ -65,7 +64,6 @@ internal sealed class Backdrop : IBackdrop
         sources = [];
         kinds.Clear();
         standins.Clear();
-        items.Clear();
 
         if (!indoors && shown.Width * shown.Height == shown.Tiles.Length && shown.Tiles.AsSpan().Contains((byte)Ground.Void))
         {
@@ -84,12 +82,62 @@ internal sealed class Backdrop : IBackdrop
     /// <inheritdoc />
     public MapObject? ThingAt(Cell cell)
     {
-        if (!Dark(cell, out int source) || KindOf(source) is not { Thing: > 0 } kind)
+        if (Stand(cell) is not { } kind)
         {
             return null;
         }
 
-        return Chance(cell) % 100 < Math.Min(kind.Thing >> 8, 72) ? standins[items[(kind.Thing & 255) - 1]] : null;
+        int chance = Chance(cell) % 100;
+
+        if (kind.Tree == "cactus")
+        {
+            return chance < Math.Min(kind.Density, 72) ? Standin(kind.Tree) : null;
+        }
+
+        if (Rooted(cell))
+        {
+            return chance < kind.Density && !BesideTree(cell) ? Standin(kind.Tree!) : null;
+        }
+
+        // Bushes are two tiles wide, so the tiles are paired off, each row out of step with the next.
+        Cell west = cell with { X = cell.X - ((cell.X + cell.Y) & 1) };
+
+        if (Plain(west) && Plain(west with { X = west.X + 1 }) && Chance(west) / 100 % 5 > 0 && Chance(west) % 100 < kind.Density)
+        {
+            return cell == west ? Standin("bush") : null;
+        }
+
+        return chance < kind.Density ? Standin(kind.Low) : null;
+    }
+
+    // What the country of a covered dark tile grows, where it grows anything.
+    private Kind? Stand(Cell cell)
+        => Dark(cell, out int source) && KindOf(source) is { Tree: not null } kind ? kind : null;
+
+    private bool Plain(Cell cell)
+        => Stand(cell) is { Tree: not "cactus" } && !Rooted(cell);
+
+    // One tile in each block of four by four may take a tree, a step or none from its corner either way, and each row of blocks is shifted along: no two trees are then nearer than their crowns allow, and no columns show.
+    private bool Rooted(Cell cell)
+    {
+        int row = cell.Y / 4;
+        int along = cell.X + (Chance(new Cell(-1, row)) % 4);
+        int roll = Chance(new Cell(along / 4, -2 - row));
+        return along % 4 == (roll & 1) && cell.Y % 4 == ((roll >> 1) & 1);
+    }
+
+    // Whether a tree on the map itself stands too near for another.
+    private bool BesideTree(Cell cell)
+        => Enumerable.Range(cell.Y - 2, 5).Any(y => Enumerable.Range(cell.X - 2, 5).Any(x => map!.ObjectAt(new Cell(x, y)) is { IsTree: true }));
+
+    private MapObject Standin(string item)
+    {
+        if (!standins.TryGetValue(item, out MapObject? standin))
+        {
+            standins[item] = standin = new MapObject { Kind = ObjectKind.Scenery, Item = item, Health = 1 };
+        }
+
+        return standin;
     }
 
     private bool Dark(Cell cell, out int source)
@@ -182,7 +230,8 @@ internal sealed class Backdrop : IBackdrop
         if (!kinds.TryGetValue(source, out Kind kind))
         {
             Ground ground = Natural(source);
-            kinds[source] = kind = new Kind(ground, ground.IsRockCliff || ground is Ground.Water or Ground.Chasm ? (ushort)0 : Wooded(source), map!.AreaAt(map.CellAt(source)));
+            string area = map!.AreaAt(map.CellAt(source));
+            kinds[source] = kind = ground.IsRockCliff || ground is Ground.Water or Ground.Chasm ? new Kind(ground, 0, null, "rock", area) : Wooded(source, ground, area);
         }
 
         return kind;
@@ -243,11 +292,13 @@ internal sealed class Backdrop : IBackdrop
             _ => null,
         };
 
-    // How thickly trees or cacti stand about a tile of land, and the commonest of them: the density in hundredths above eight bits that name the thing, or nothing where the land is open.
-    private ushort Wooded(int source)
+    // How thickly the woods or cacti stand about a tile of land, in hundredths, with the commonest tree or cactus there and the commonest low thing between the trees, or nothing where the land is open.
+    private Kind Wooded(int source, Ground ground, string area)
     {
         Cell at = map!.CellAt(source);
-        Dictionary<string, int> counts = [];
+        Dictionary<string, int> trees = [];
+        Dictionary<string, int> low = [];
+        int bushes = 0;
         int tiles = 0;
 
         for (int y = at.Y - 3; y <= at.Y + 3; y++)
@@ -263,32 +314,30 @@ internal sealed class Backdrop : IBackdrop
 
                 tiles++;
 
-                if (map.ObjectAt(near) is { Kind: ObjectKind.Scenery or ObjectKind.Tree } found && (found.Item.StartsWith("tree_", StringComparison.Ordinal) || found.Item == "cactus"))
+                if (map.ObjectAt(near) is not { Kind: ObjectKind.Scenery or ObjectKind.Tree, Item: string item })
                 {
-                    counts[found.Item] = counts.GetValueOrDefault(found.Item) + 1;
+                    continue;
+                }
+
+                if (item.StartsWith("tree_", StringComparison.Ordinal) || item == "cactus")
+                {
+                    trees[item] = trees.GetValueOrDefault(item) + 1;
+                }
+                else if (item == "bush")
+                {
+                    bushes++;
+                }
+                else if (item is "rock" or "stump" or "reeds")
+                {
+                    low[item] = low.GetValueOrDefault(item) + 1;
                 }
             }
         }
 
-        int stand = counts.Values.Sum();
-        int density = tiles == 0 ? 0 : stand * 100 / tiles;
+        int density = tiles == 0 || trees.Count == 0 ? 0 : (trees.Values.Sum() + low.Values.Sum() + bushes) * 100 / tiles;
 
-        if (density < 12)
-        {
-            return 0;
-        }
-
-        string item = counts.MaxBy(count => count.Value).Key;
-        int named = items.IndexOf(item);
-
-        if (named < 0)
-        {
-            items.Add(item);
-            named = items.Count - 1;
-            standins[item] = new MapObject { Kind = ObjectKind.Scenery, Item = item, Health = 1 };
-        }
-
-        return (ushort)(((density >= 75 ? 100 : density) << 8) | (named + 1));
+        return density < 12 ? new Kind(ground, 0, null, "rock", area)
+            : new Kind(ground, density >= 75 ? 100 : density, trees.MaxBy(count => count.Value).Key, low.Count == 0 ? "rock" : low.MaxBy(count => count.Value).Key, area);
     }
 
     private int Chance(Cell cell)
@@ -298,5 +347,5 @@ internal sealed class Backdrop : IBackdrop
         return (hash ^ (hash >>> 16)) & 0x7fffffff;
     }
 
-    private readonly record struct Kind(Ground Ground, ushort Thing, string Area);
+    private readonly record struct Kind(Ground Ground, int Density, string? Tree, string Low, string Area);
 }

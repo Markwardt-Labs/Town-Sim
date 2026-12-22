@@ -269,11 +269,11 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
 
     /// <inheritdoc />
     public MapState Overworld(int seed)
-        => Raised(stitcher.Stitch("overworld", [Settlement(seed), Forest(seed), River(seed), Ruins(seed), Coast(seed), Highlands(seed), Marsh(seed), Dunes(seed), Frostpeak(seed), Headland(seed), Hollow(seed)], seed));
+        => Spaced(Raised(stitcher.Stitch("overworld", [Settlement(seed), Forest(seed), River(seed), Ruins(seed), Coast(seed), Highlands(seed), Marsh(seed), Dunes(seed), Frostpeak(seed), Headland(seed), Hollow(seed)], seed)), seed);
 
     /// <inheritdoc />
     public MapState Isles(int seed)
-        => stitcher.Stitch("isles", [Isle(seed), Volcano(seed)], seed);
+        => Spaced(stitcher.Stitch("isles", [Isle(seed), Volcano(seed)], seed), seed);
 
     /// <inheritdoc />
     public MapState Settlement(int seed)

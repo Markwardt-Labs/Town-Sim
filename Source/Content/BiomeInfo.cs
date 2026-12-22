@@ -11,4 +11,7 @@ internal sealed record BiomeInfo
 
     /// <summary>Gets what walls the area in where that is not its tree, such as the cacti round a desert.</summary>
     public string? Wall { get; init; }
+
+    /// <summary>Gets the low things, besides bushes, that stand between the trees of the woods' edge where they are not mostly stones, with a stump here and there.</summary>
+    public IReadOnlyList<string>? Underwood { get; init; }
 }
