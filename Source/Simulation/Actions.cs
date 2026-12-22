@@ -2070,6 +2070,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     // A bush gives a few berries by hand once a day outside winter, and is left standing, unlike a swing of the axe.
     private void Pick(ISimContext context, PlayerState player, MapState map, Cell target, MapObject bush)
     {
+        target = map.Anchor(target);
         WorldFacts world = context.State.World;
         player.Do(PlayerAct.Using, 0.4f);
 
@@ -2084,7 +2085,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         context.Give(player, "blackberry", picked);
         world.Count("berries", picked);
         world.Count("forage");
-        context.Effect("leaf", map.Id, target.X + 0.5f, target.Y + 0.5f);
+        context.Effect("leaf", map.Id, target.X + 1, target.Y + 0.5f);
         context.Sound("pick", map.Id, target.X, target.Y);
     }
 
@@ -2130,12 +2131,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             return;
         }
 
+        // The right half of a bush is kept on the tile to its left, and it is that tile that changes.
+        target = map.Anchor(target);
         context.Sound("chop", map.Id, target.X, target.Y);
 
         // Leaves shake down from what has them, and splinters fly from what is wood.
         if (found.Kind != ObjectKind.Stump)
         {
-            context.Effect("leaf", map.Id, target.X + 0.5f, target.Y - 0.5f);
+            context.Effect("leaf", map.Id, target.X + (found.Kind == ObjectKind.Bush ? 1 : 0.5f), target.Y - 0.5f);
         }
 
         if (found.Kind is ObjectKind.Tree or ObjectKind.FruitTree or ObjectKind.Stump)
@@ -2195,7 +2198,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
                 break;
             case ObjectKind.Bush:
                 map.Objects.Remove(map.Index(target));
-                Cut(context, "fiber", map, x, y, 3);
+                Cut(context, "fiber", map, x + 0.5f, y, 3);
 
                 if (context.State.World.Season != Season.Winter)
                 {

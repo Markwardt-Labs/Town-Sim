@@ -392,7 +392,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
 
         foreach (Cell cell in from y in Enumerable.Range(15, 4) from x in Enumerable.Range(39, 5) select new Cell(x, y))
         {
-            map.Objects.Remove(map.Index(cell));
+            map.Remove(cell);
         }
 
         Fill(map, 40, 18, 3, 1, Ground.Path);
@@ -406,12 +406,12 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
     {
         foreach (Cell cell in from y in Enumerable.Range(3, 8) from x in Enumerable.Range(36, 9) select new Cell(x, y))
         {
-            map.Objects.Remove(map.Index(cell));
+            map.Remove(cell);
         }
 
         foreach (Cell cell in from y in Enumerable.Range(9, 2) from x in Enumerable.Range(26, 16) select new Cell(x, y))
         {
-            map.Objects.Remove(map.Index(cell));
+            map.Remove(cell);
         }
 
         Fill(map, 26, 9, 16, 2, Ground.Path);
@@ -707,7 +707,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
 
         foreach (Cell cell in from y in Enumerable.Range(19, 2) from x in Enumerable.Range(3, 5) select new Cell(x, y))
         {
-            map.Objects.Remove(map.Index(cell));
+            map.Remove(cell);
 
             if (cell.X <= 5)
             {
@@ -721,7 +721,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         // A causeway of old basalt runs east off the beach to the volcano. Laid after the scatter too.
         foreach (Cell cell in from y in Enumerable.Range(18, 2) from x in Enumerable.Range(39, 7) select new Cell(x, y))
         {
-            map.Objects.Remove(map.Index(cell));
+            map.Remove(cell);
             map.SetGround(cell, Ground.Basalt);
         }
 
@@ -998,7 +998,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
             {
                 if (Growth(step))
                 {
-                    map.Objects.Remove(map.Index(step));
+                    map.Remove(step);
                 }
             }
         }
@@ -1349,7 +1349,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
             {
                 Cell cell = map.CellAt(index);
 
-                if ((Ground)map.Tiles[index] != on || Kept(cell) || yards.Contains(cell) || map.Objects.ContainsKey(index) || (scatter.Near is { } near && !Beside(map, cell, near, 1)))
+                if ((Ground)map.Tiles[index] != on || Kept(cell) || yards.Contains(cell) || map.ObjectAt(cell) is not null || (scatter.Near is { } near && !Beside(map, cell, near, 1)))
                 {
                     continue;
                 }
@@ -1367,8 +1367,14 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
                 }
 
                 MapObject made = new() { Kind = scatter.Kind, Item = scatter.Items[random.Next(scatter.Items.Count)], Health = scatter.Health };
+                Cell east = cell with { X = cell.X + 1 };
 
-                if (made.Kind == ObjectKind.Tree && (map.Crowded(cell) || Shades(map, cell, Ground.Cliff) || Shades(map, cell, Ground.Water)))
+                if (made.Kind == ObjectKind.Bush && (!map.Fits(cell, made) || map.GroundAt(east) != on || Kept(east) || yards.Contains(east)))
+                {
+                    continue;
+                }
+
+                if (made.Kind == ObjectKind.Tree && (!map.Fits(cell, made) || Shades(map, cell, Ground.Cliff) || Shades(map, cell, Ground.Water)))
                 {
                     continue;
                 }
@@ -1452,7 +1458,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
 
                 if (sea.Contains(cell))
                 {
-                    sea.Objects.Remove(sea.Index(cell));
+                    sea.Remove(cell);
                 }
             }
         }
@@ -1501,7 +1507,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
                         for (int x = origin.X - 1; room && x <= origin.X + width; x++)
                         {
                             Cell cell = new(x, y);
-                            room = map.GroundAt(cell) == on && !kept(cell) && !map.Objects.ContainsKey(map.Index(cell)) && !map.Places.Values.Any(place => Math.Abs(place.X - x) + Math.Abs(place.Y - y) < 3);
+                            room = map.GroundAt(cell) == on && !kept(cell) && map.ObjectAt(cell) is null && !map.Places.Values.Any(place => Math.Abs(place.X - x) + Math.Abs(place.Y - y) < 3);
                         }
                     }
 
@@ -1923,11 +1929,11 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
 
                 HashSet<Cell> after = Reach(map, spawn, on);
 
-                if (!reached.All(cell => after.Contains(cell) || laid.Contains(cell)) || laid.Any(cell => map.ObjectAt(cell) is { Kind: ObjectKind.Forage or ObjectKind.DigSpot } && !after.Contains(cell)))
+                if (!reached.All(cell => after.Contains(cell) || laid.Contains(map.Anchor(cell))) || laid.Any(cell => map.ObjectAt(cell) is { Kind: ObjectKind.Forage or ObjectKind.DigSpot } && !after.Contains(cell)))
                 {
                     foreach (Cell cell in laid)
                     {
-                        map.Objects.Remove(map.Index(cell));
+                        map.Remove(cell);
                     }
 
                     continue;
@@ -2292,7 +2298,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
             }
             else
             {
-                map.Objects.Remove(map.Index(cell));
+                map.Remove(cell);
             }
         }
     }
@@ -2454,7 +2460,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         {
             if (Beside(cut).All(side => map.GroundAt(side) == Ground.Water))
             {
-                map.Objects.Remove(map.Index(cut));
+                map.Remove(cut);
                 map.SetGround(cut, Ground.Water);
             }
             else
@@ -2581,8 +2587,12 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         }
     }
 
+    // Set down over whatever was there, a bush reaching over from the west included.
     private void Put(MapState map, Cell cell, ObjectKind kind, string item)
-        => map.Objects[map.Index(cell)] = new MapObject { Kind = kind, Item = item, Health = 1 };
+    {
+        map.Remove(cell);
+        map.Objects[map.Index(cell)] = new MapObject { Kind = kind, Item = item, Health = 1 };
+    }
 
     // The one kind of tree that grows wild in an area, by its kind of country.
     private string Native(MapState map)
@@ -2620,7 +2630,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
     {
         for (int index = 0; index < exits.Length; index++)
         {
-            map.Objects.Remove(map.Index(exits[index]));
+            map.Remove(exits[index]);
             bool vertical = exits.Length > 1 && exits[0].Y == exits[1].Y;
             map.Warps.Add(Gate(exits[index], target, vertical ? new Cell(arrive.X + index, arrive.Y) : new Cell(arrive.X, arrive.Y + index)));
         }
@@ -2641,7 +2651,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
             {
                 MapObject made = make();
 
-                if (map.Tall(made) && map.Crowded(cell))
+                if (((made.IsTree || made.IsWide) && !map.Fits(cell, made)) || (made.IsWide && reserved(cell with { X = cell.X + 1 })))
                 {
                     continue;
                 }

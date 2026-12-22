@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests that every sprite drawn for an object on a map stays within the tiles its bottom takes up.</summary>
+/// <summary>Tests that the foot of every sprite drawn for an object on a map stays within the tiles it takes up.</summary>
 internal sealed class ObjectFootprintArtTests(Node testScene) : TestClass(testScene)
 {
     private readonly TestServices services = new();
@@ -27,7 +27,7 @@ internal sealed class ObjectFootprintArtTests(Node testScene) : TestClass(testSc
         GC.WaitForPendingFinalizers();
     }
 
-    /// <summary>No object picture reaches past the columns of its footprint or below its bottom edge, with every row of a tree's crown inside the columns of its trunk's tile.</summary>
+    /// <summary>The foot of an object picture, its bottom 16 rows, stays inside the columns of its footprint and above its bottom edge. What rises above the foot may spread wider.</summary>
     [Test]
     public void ObjectsStayWithinTheirFootprints()
     {
@@ -53,6 +53,43 @@ internal sealed class ObjectFootprintArtTests(Node testScene) : TestClass(testSc
             })
             .ShouldBeEmpty();
 
+    /// <summary>Bushes are pictures two tiles wide, matching the two tiles they stand on.</summary>
+    [Test]
+    public void BushesFillTwoTiles()
+    {
+        foreach (string bush in (string[])["bush", "bush_berry", "bush_snow", "bush_tea", "tree_tea"])
+        {
+            Rect2I region = (Rect2I)art.Region(bush);
+            int[] columns = [.. Enumerable.Range(0, region.Size.X).Where(x => Enumerable.Range(0, region.Size.Y).Any(y => sheet.GetPixel(region.Position.X + x, region.Position.Y + y).A > 0.9f))];
+            region.Size.X.ShouldBe(32, bush);
+            (columns[^1] - columns[0]).ShouldBeGreaterThan(24, bush);
+        }
+    }
+
+    /// <summary>The broad trees have crowns wider than the tile their trunk stands on.</summary>
+    [Test]
+    public void TreeCrownsAreFull()
+    {
+        foreach (string tree in (string[])["tree_oak", "tree_oak_fall", "tree_oak_winter", "tree_willow", "tree_pine", "tree_fir", "tree_fruit", "tree_apple", "tree_palm"])
+        {
+            Rect2I region = (Rect2I)art.Region(tree);
+            int[] columns = [.. Enumerable.Range(0, region.Size.X).Where(x => Enumerable.Range(0, region.Size.Y - 16).Any(y => sheet.GetPixel(region.Position.X + x, region.Position.Y + y).A > 0.9f))];
+            (columns[^1] - columns[0]).ShouldBeGreaterThan(30, tree);
+        }
+    }
+
+    /// <summary>No tree or bush is wide enough to be sliced off flat at a side of its picture.</summary>
+    [Test]
+    public void TreeSidesAreNotCutOff()
+        => AtlasNames()
+            .Where(name => name.StartsWith("tree_", StringComparison.Ordinal) || name.StartsWith("bush", StringComparison.Ordinal))
+            .Where(name =>
+            {
+                Rect2I region = (Rect2I)art.Region(name);
+                return ((int[])[0, region.Size.X - 1]).Any(x => string.Concat(Enumerable.Range(0, region.Size.Y).Select(y => sheet.GetPixel(region.Position.X + x, region.Position.Y + y).A > 0.9f ? '#' : '.')).Contains("######"));
+            })
+            .ShouldBeEmpty();
+
     private List<string> Violations()
     {
         List<string> problems = [];
@@ -65,17 +102,11 @@ internal sealed class ObjectFootprintArtTests(Node testScene) : TestClass(testSc
             int slack = Jitter(sprite);
             int reach = (tiles * 16) - (2 * slack);
             int left = (region.Size.X - (tiles * 16)) / 2;
-            bool crowned = sprite.StartsWith("lift_balloon", StringComparison.Ordinal);
             int over = 0;
             int low = 0;
 
-            for (int y = 0; y < region.Size.Y; y++)
+            for (int y = Math.Max(0, region.Size.Y - 16); y < region.Size.Y; y++)
             {
-                if (crowned && y < region.Size.Y - 16)
-                {
-                    continue;
-                }
-
                 for (int x = 0; x < region.Size.X; x++)
                 {
                     if (sheet.GetPixel(region.Position.X + x, region.Position.Y + y).A > 0)
@@ -251,6 +282,10 @@ internal sealed class ObjectFootprintArtTests(Node testScene) : TestClass(testSc
         }
 
         wide["fairy_ring"] = 3;
+        wide["bush"] = 2;
+        wide["bush_berry"] = 2;
+        wide["bush_tea"] = 2;
+        wide["tree_tea"] = 2;
         wide["shrine_lit"] = wide["shrine"];
         wide["lighthouse_lit"] = wide["lighthouse"];
         wide["outpost_hut"] = 2;

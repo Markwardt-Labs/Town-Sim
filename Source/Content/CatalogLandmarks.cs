@@ -22,7 +22,7 @@ internal sealed partial class Catalog
             {
                 Name = "berry_thicket",
                 Count = 3,
-                Layout = ["bfb", "b.b", "bbb"],
+                Layout = ["b.f.b.", "b...b.", "b.b.b."],
                 Legend = new Dictionary<char, LandmarkPart> { ['b'] = new() { Kind = ObjectKind.Bush, Item = "bush", Health = 4 }, ['f'] = new() { Kind = ObjectKind.Forage, Item = "blackberry" } },
             },
             new()
@@ -33,9 +33,9 @@ internal sealed partial class Catalog
                 Legend = new Dictionary<char, LandmarkPart> { ['d'] = new() { Kind = ObjectKind.Forage, Item = "daffodil" }, ['f'] = new() { Kind = ObjectKind.Forage, Item = "mint_herb" } },
             },
             new() { Name = "old_well", Count = 2, Layout = ["rrr", "rdr", "r.r"], Legend = Parts(('r', ObjectKind.Rock, "rock", 3), ('d', ObjectKind.DigSpot, "dig_spot", 1)) },
-            new() { Name = "fallen_giant", Count = 2, Layout = ["wwwb", "sm.m"], Legend = Parts(('w', ObjectKind.Scenery, "driftwood", 1), ('b', ObjectKind.Bush, "bush", 4), ('s', ObjectKind.Stump, "stump", 3), ('m', ObjectKind.Forage, "wild_mushroom", 1)) },
-            new() { Name = "hazel_grove", Count = 2, Layout = ["t...t", ".h.h.", "..t.."], Legend = Parts(('t', ObjectKind.Tree, "tree_oak", 6), ('h', ObjectKind.Forage, "hazelnut", 1)) },
-            new() { Name = "bramble_hideaway", Count = 2, Layout = ["bbb", "brb", "b.b"], Legend = Parts(('b', ObjectKind.Bush, "bush", 4), ('r', ObjectKind.Forage, "rosehip", 1)) },
+            new() { Name = "fallen_giant", Count = 2, Layout = ["wwwb.", "sm.m."], Legend = Parts(('w', ObjectKind.Scenery, "driftwood", 1), ('b', ObjectKind.Bush, "bush", 4), ('s', ObjectKind.Stump, "stump", 3), ('m', ObjectKind.Forage, "wild_mushroom", 1)) },
+            new() { Name = "hazel_grove", Count = 2, Layout = ["t.....t", ".h...h.", "...t..."], Legend = Parts(('t', ObjectKind.Tree, "tree_oak", 6), ('h', ObjectKind.Forage, "hazelnut", 1)) },
+            new() { Name = "bramble_hideaway", Count = 2, Layout = ["b.b.b.", "b.r.b.", "b...b."], Legend = Parts(('b', ObjectKind.Bush, "bush", 4), ('r', ObjectKind.Forage, "rosehip", 1)) },
         ],
         ["forest"] =
         [
@@ -62,13 +62,13 @@ internal sealed partial class Catalog
             {
                 Name = "moss_stones",
                 Count = 2,
-                Layout = ["rr.", "rbm"],
+                Layout = ["rr..", "rb.m"],
                 Legend = new Dictionary<char, LandmarkPart> { ['r'] = new() { Kind = ObjectKind.Rock, Item = "rock", Health = 3 }, ['b'] = new() { Kind = ObjectKind.Bush, Item = "bush", Health = 4 }, ['m'] = new() { Kind = ObjectKind.Forage, Item = "mint_herb" } },
             },
             new() { Name = "fallen_pine", Count = 2, Layout = ["wwwww", "mds.m"], Legend = Parts(('w', ObjectKind.Scenery, "driftwood", 1), ('m', ObjectKind.Forage, "wild_mushroom", 1), ('d', ObjectKind.DigSpot, "dig_spot", 1), ('s', ObjectKind.Stump, "stump", 3)) },
             new() { Name = "charcoal_pit", Count = 2, Layout = ["sr.", "rds", ".rs"], Legend = Parts(('s', ObjectKind.Stump, "stump", 3), ('r', ObjectKind.Rock, "rock", 3), ('d', ObjectKind.DigSpot, "dig_spot", 1)) },
             new() { Name = "spruce_nook", Count = 2, Layout = ["rrr", "rsr"], Legend = Parts(('r', ObjectKind.Rock, "rock", 3), ('s', ObjectKind.Forage, "spruce_tips", 1)) },
-            new() { Name = "pine_nut_grove", Count = 2, Layout = ["t...t", ".n.n.", "..t.."], Legend = Parts(('t', ObjectKind.Tree, "tree_pine", 6), ('n', ObjectKind.Forage, "pine_nut", 1)) },
+            new() { Name = "pine_nut_grove", Count = 2, Layout = ["t.....t", ".n...n.", "...t..."], Legend = Parts(('t', ObjectKind.Tree, "tree_pine", 6), ('n', ObjectKind.Forage, "pine_nut", 1)) },
         ],
         ["river"] =
         [
@@ -168,7 +168,7 @@ internal sealed partial class Catalog
                 Name = "palm_cove",
                 Count = 2,
                 On = Ground.Grass,
-                Layout = ["t.t", ".c."],
+                Layout = ["t..t", ".c.."],
                 Legend = new Dictionary<char, LandmarkPart> { ['t'] = new() { Kind = ObjectKind.Tree, Item = "tree_palm", Health = 6 }, ['c'] = new() { Kind = ObjectKind.Forage, Item = "coconut" } },
             },
             new() { Name = "whale_bones", Count = 1, Layout = ["x...x", ".x.x."], Legend = Parts(('x', ObjectKind.Scenery, "desert_bones", 1)) },
@@ -198,7 +198,7 @@ internal sealed partial class Catalog
                 Layout = ["rrr", "eme"],
                 Legend = new Dictionary<char, LandmarkPart> { ['r'] = new() { Kind = ObjectKind.Rock, Item = "rock", Health = 3 }, ['e'] = new() { Kind = ObjectKind.Forage, Item = "edelweiss" }, ['m'] = new() { Kind = ObjectKind.Forage, Item = "mint_herb" } },
             },
-            new() { Name = "fir_windbreak", Count = 1, Layout = ["t.t", ".e."], Legend = Parts(('t', ObjectKind.Tree, "tree_fir", 6), ('e', ObjectKind.Forage, "edelweiss", 1)) },
+            new() { Name = "fir_windbreak", Count = 1, Layout = ["t..t", ".e.."], Legend = Parts(('t', ObjectKind.Tree, "tree_fir", 6), ('e', ObjectKind.Forage, "edelweiss", 1)) },
             new() { Name = "prospector_claim", Count = 1, Layout = ["rib", ".dg"], Legend = Parts(('r', ObjectKind.Rock, "rock", 3), ('i', ObjectKind.Ore, "ore_iron", 4), ('b', ObjectKind.Scenery, "barrel", 1), ('d', ObjectKind.DigSpot, "dig_spot", 1), ('g', ObjectKind.Ore, "ore_gold", 5)) },
             new() { Name = "sheepfold", Count = 1, Layout = ["rrr", "r.r", "rmr"], Legend = Parts(('r', ObjectKind.Rock, "rock", 3), ('m', ObjectKind.Forage, "mint_herb", 1)) },
         ],
@@ -233,7 +233,7 @@ internal sealed partial class Catalog
             },
             new() { Name = "ice_gate", Count = 2, Layout = ["i...i", "r.f.r"], Legend = Parts(('i', ObjectKind.Scenery, "ice_spire", 1), ('r', ObjectKind.Rock, "rock", 3), ('f', ObjectKind.Ore, "ore_frost", 5)) },
             new() { Name = "lumber_ring", Count = 2, Layout = ["sns", "n.n", "sns"], Legend = Parts(('s', ObjectKind.Stump, "stump", 3), ('n', ObjectKind.Forage, "pine_nut", 1)) },
-            new() { Name = "frostberry_hedge", Count = 3, Layout = ["bbb", "fbf"], Legend = Parts(('b', ObjectKind.Bush, "bush", 4), ('f', ObjectKind.Forage, "frostberry", 1)) },
+            new() { Name = "frostberry_hedge", Count = 3, Layout = ["b.b.b.", "f.b.f."], Legend = Parts(('b', ObjectKind.Bush, "bush", 4), ('f', ObjectKind.Forage, "frostberry", 1)) },
             new() { Name = "frozen_falls", Count = 2, Layout = ["iii", "f.f"], Legend = Parts(('i', ObjectKind.Scenery, "ice_spire", 1), ('f', ObjectKind.Forage, "ice_bloom", 1)) },
         ],
         ["marsh"] =
@@ -299,7 +299,7 @@ internal sealed partial class Catalog
             {
                 Name = "oasis_pool",
                 Count = 2,
-                Layout = ["t.t", ".f."],
+                Layout = ["t..t", ".f.."],
                 Legend = new Dictionary<char, LandmarkPart> { ['t'] = new() { Kind = ObjectKind.Tree, Item = "tree_palm", Health = 6 }, ['f'] = new() { Kind = ObjectKind.Forage, Item = "cactus_fruit" } },
             },
             new() { Name = "giant_ribcage", Count = 2, Layout = ["x...x", ".x.x."], Legend = Parts(('x', ObjectKind.Scenery, "desert_bones", 1)) },

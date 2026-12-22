@@ -41,6 +41,7 @@ internal sealed class MapStitcher(ICatalog catalog, IMapGrower grower) : IMapSti
         Fill(map, pieces, regions, inside, seed);
         Cut(map, grown, regions, inside, seed);
         map.TrimThinRock();
+        map.Thin();
         return map;
     }
 
@@ -241,7 +242,7 @@ internal sealed class MapStitcher(ICatalog catalog, IMapGrower grower) : IMapSti
     private void Trod(MapState map, Cell cell)
     {
         map.SetGround(cell, Ground.Path);
-        map.Objects.Remove(map.Index(cell));
+        map.Remove(cell);
     }
 
     // Each place claims what lies nearest it, by a reckoning that the lie of the land bends, so that borders wander rather than run straight.

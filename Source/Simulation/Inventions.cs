@@ -230,6 +230,11 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
                     context.Drop(seed, 1, map.Id, cell.X + 0.5f, cell.Y + 0.5f);
                 }
 
+                if (map.ObjectAt(cell) is { Kind: ObjectKind.Bush })
+                {
+                    context.Touch(map, map.Remove(cell));
+                }
+
                 map.Objects[map.Index(cell)] = new MapObject { Kind = ObjectKind.Scenery, Item = "aether_lamp", Health = 1 };
                 context.Touch(map, cell);
             }

@@ -1460,7 +1460,8 @@ internal sealed partial class WorldView(IArt art, ICatalog catalog, ICharacterAr
                     continue;
                 }
 
-                float middle = (cell.X * 16) + 8 + (found.Kind == ObjectKind.Scenery && found.Item.StartsWith("ship_", StringComparison.Ordinal) && catalog.Islands.Any(island => found.Item == "ship_" + island.Hull) ? 8 : 0);
+                // A bush and a hull on its slip are two tiles wide, and are drawn about the line between them.
+                float middle = (cell.X * 16) + 8 + (found.IsWide || (found.Kind == ObjectKind.Scenery && found.Item.StartsWith("ship_", StringComparison.Ordinal) && catalog.Islands.Any(island => found.Item == "ship_" + island.Hull)) ? 8 : 0);
 
                 // Kelp roots off the middle of its tile, so that its stands do not line up in rows.
                 if (name.StartsWith("kelp", StringComparison.Ordinal))

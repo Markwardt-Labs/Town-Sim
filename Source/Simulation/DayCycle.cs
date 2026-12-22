@@ -709,7 +709,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             {
                 MapObject made = make();
 
-                if (map.Tall(made) && map.Crowded(cell))
+                if ((made.IsTree || made.IsWide) && !map.Fits(cell, made))
                 {
                     continue;
                 }

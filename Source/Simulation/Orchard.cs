@@ -49,20 +49,17 @@ internal sealed class Orchard(ISkills skills) : IOrchard
             return;
         }
 
-        for (int dy = -1; dy <= 1; dy++)
+        MapObject planted = new() { Kind = ObjectKind.FruitTree, Item = sapling[..^"_sapling".Length], Health = 6 };
+        Cell east = target with { X = target.X + 1 };
+
+        if (!map.Fits(target, planted) || (planted.IsWide && (map.GroundAt(east) is not (Ground.Grass or Ground.Dirt) || context.Occupied(map, east) || context.State.IsDoorway(map, east))))
         {
-            for (int dx = -1; dx <= 1; dx++)
-            {
-                if (map.ObjectAt(new Cell(target.X + dx, target.Y + dy)) is { Kind: ObjectKind.Tree or ObjectKind.FruitTree or ObjectKind.Sapling })
-                {
-                    context.Toast(player.Id, "A fruit tree needs room around it.");
-                    return;
-                }
-            }
+            context.Toast(player.Id, planted.IsWide ? "A tea bush needs two open tiles." : "A fruit tree needs room around it.");
+            return;
         }
 
         player.Inventory.Remove(sapling);
-        map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.FruitTree, Item = sapling[..^"_sapling".Length], Health = 6 };
+        map.Objects[map.Index(target)] = planted;
         context.Touch(map, target);
         context.Sound("dig", map.Id, target.X, target.Y);
     }
@@ -81,13 +78,21 @@ internal sealed class Orchard(ISkills skills) : IOrchard
             return;
         }
 
+        // What it will grow into is kept on the sapling until it does.
+        MapObject sown = new() { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = seed == "pinecone" ? 2 : 1 };
+
+        if (!map.Fits(target, sown))
+        {
+            context.Toast(player.Id, "A tree needs room around it.");
+            return;
+        }
+
         if (!player.Inventory.Remove(seed))
         {
             return;
         }
 
-        // What it will grow into is kept on the sapling until it does.
-        map.Objects[map.Index(target)] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = seed == "pinecone" ? 2 : 1 };
+        map.Objects[map.Index(target)] = sown;
         context.Touch(map, target);
         context.Sound("dig", map.Id, target.X, target.Y);
     }
@@ -95,6 +100,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
     /// <inheritdoc />
     public void Pick(ISimContext context, PlayerState player, MapState map, Cell target, MapObject tree)
     {
+        target = map.Anchor(target);
         FruitInfo info = context.Catalog.Fruits[tree.Item];
         ItemInfo fruit = context.Catalog.Items[tree.Item];
 

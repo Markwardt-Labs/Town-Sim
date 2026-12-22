@@ -134,7 +134,7 @@ internal sealed class HidingPeeks(IArt art, ICharacterArt characters) : IHidingP
         bool shy = turn > 2.8f && peek.Giggling <= 0;
         Vector2 size = thing.Texture.GetSize();
         Vector2 corner = thing.Position + thing.Offset - (thing.Centered ? size / 2 : Vector2.Zero);
-        float centre = (hider.Cover.X * 16) + 8;
+        float centre = (hider.Cover.X * 16) + (hider.Place == "bush" ? 16 : 8);
         float foot = (hider.Cover.Y + 1) * 16;
         Vector2 at;
 

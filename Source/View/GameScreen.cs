@@ -1004,7 +1004,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         // Only what is faced or stood on gives a hider away, never mere nearness.
         if (state.Seek.Count <= 0 && state.Seek.Hiders.FirstOrDefault(hider => !hider.Found && hider.Map == self.Map
             && MathF.Abs(hider.Spot.X + 0.5f - self.X) <= 2.4f && MathF.Abs(hider.Spot.Y + 0.6f - self.Y) <= 2.4f
-            && (Ahead(self) == hider.Spot || Ahead(self) == hider.Cover || map.Underfoot(self.X, self.Y) == hider.Spot)) is { } hidden)
+            && (Ahead(self) == hider.Spot || map.Anchor(Ahead(self)) == hider.Cover || map.Underfoot(self.X, self.Y) == hider.Spot)) is { } hidden)
         {
             return (hidden.Cover, "E: Found you!");
         }

@@ -1411,7 +1411,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
     {
         Cell free = Enumerable.Range(0, map.Width * map.Height)
             .Select(map.CellAt)
-            .Where(cell => (placed.Kind != ObjectKind.FruitTree || map.GroundAt(cell) is Ground.Grass or Ground.Dirt) && !map.IsBlocked(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null
+            .Where(cell => (placed.Kind != ObjectKind.FruitTree || map.GroundAt(cell) is Ground.Grass or Ground.Dirt) && !map.IsBlocked(cell) && map.ObjectAt(cell) is null && map.BuildingAt(cell) is null && map.SoilAt(cell) is null && (!(placed.IsTree || placed.IsWide) || map.Fits(cell, placed))
                 && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 2)
                 && !context.State.IsDoorway(map, cell) && !context.Occupied(map, cell))
             .MinBy(cell => ((cell.X - wanted.X) * (cell.X - wanted.X)) + ((cell.Y - wanted.Y) * (cell.Y - wanted.Y)));
@@ -1479,13 +1479,14 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
         RegionInfo? region = context.Catalog.Region(map.AreaAt(new Cell(building.X, building.Y)));
         (int left, int top, int across, int down) = region is null ? (0, 0, map.Width, map.Height) : (region.X, region.Y, region.Width, region.Height);
 
-        for (int row = building.Y; row <= building.Y + building.Height; row++)
+        // The row behind is looked over only for trees, whose crowns would reach over the roof.
+        for (int row = building.Y - 1; row <= building.Y + building.Height; row++)
         {
             for (int column = building.X - 1; column <= building.X + building.Width; column++)
             {
                 Cell cell = new(column, row);
 
-                if (within is { } kept && !kept.Contains(cell))
+                if ((row < building.Y && map.ObjectAt(cell) is not { IsTree: true }) || (within is { } kept && !kept.Contains(cell)))
                 {
                     continue;
                 }
@@ -1499,9 +1500,9 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
                 bool border = column <= left || row <= top || column >= left + across - 1 || row >= top + down - 1;
 
                 if (!border && map.ObjectAt(cell) is { Kind: not (ObjectKind.Board or ObjectKind.Obstacle or ObjectKind.Supplies) } found && found.Item is not "aether_lamp"
-                    && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Treasure) || building.Covers(cell) || (cell == front && map.IsBlocked(cell))))
+                    && (found.Kind is not (ObjectKind.Placed or ObjectKind.FruitTree or ObjectKind.Treasure) || found.IsTree || building.Covers(cell) || (cell == front && map.IsBlocked(cell))))
                 {
-                    map.Objects.Remove(map.Index(cell));
+                    map.Remove(cell);
 
                     Refund(context, map, found, front);
 
@@ -1518,8 +1519,11 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
                     }
                 }
 
-                Rescue(context, map, cell, saved);
-                map.Soil.Remove(map.Index(cell));
+                if (row >= building.Y)
+                {
+                    Rescue(context, map, cell, saved);
+                    map.Soil.Remove(map.Index(cell));
+                }
             }
         }
 

@@ -169,23 +169,75 @@ internal sealed class MapState
         }
     }
 
-    /// <summary>Gets the object on a tile.</summary>
+    /// <summary>Gets the object on a tile. A bush is two tiles wide: kept at its left tile, it stands on the one to the right as well.</summary>
     /// <param name="cell">The tile.</param>
     /// <returns>The object, or null.</returns>
     public MapObject? ObjectAt(Cell cell)
-        => Contains(cell) && Objects.TryGetValue(Index(cell), out MapObject? found) ? found : null;
+        => !Contains(cell) ? null : Objects.TryGetValue(Index(cell), out MapObject? found) ? found : Covering(cell);
 
-    /// <summary>Tells whether a tree on a tile would stand within two rows of another in its column, where their crowns, each three rows tall, would run together into one smear.</summary>
+    /// <summary>Gets the tile that what stands on a tile is kept at.</summary>
     /// <param name="cell">The tile.</param>
-    /// <returns>True when a tree, a fruit tree, a sapling or a tree of the woods' edge stands that close above or below.</returns>
-    public bool Crowded(Cell cell)
-        => Enumerable.Range(-2, 5).Any(dy => dy != 0 && ObjectAt(new Cell(cell.X, cell.Y + dy)) is { } other && Tall(other));
+    /// <returns>The tile to the west for the right half of a bush, and otherwise the tile itself.</returns>
+    public Cell Anchor(Cell cell)
+        => Contains(cell) && !Objects.ContainsKey(Index(cell)) && Covering(cell) is not null ? cell with { X = cell.X - 1 } : cell;
+
+    /// <summary>Takes away whatever stands on a tile, if anything does.</summary>
+    /// <param name="cell">The tile.</param>
+    /// <returns>The tile it was kept at, which is the one that changed.</returns>
+    public Cell Remove(Cell cell)
+    {
+        Cell anchor = Anchor(cell);
+
+        if (Contains(anchor))
+        {
+            Objects.Remove(Index(anchor));
+        }
+
+        return anchor;
+    }
+
+    /// <summary>Tells whether a thing could be set down on a tile: every tile its foot takes is open ground with nothing on it, and whatever rises above runs into no other thing and no building.</summary>
+    /// <param name="cell">The tile it would be kept at.</param>
+    /// <param name="thing">The thing.</param>
+    /// <returns>True when all the space it fills is free.</returns>
+    public bool Fits(Cell cell, MapObject thing)
+    {
+        foreach (Voxel part in thing.Solid)
+        {
+            Cell at = new(cell.X + part.X, cell.Y + part.Y);
+
+            if (part.Z == 0
+                ? !Contains(at) || Impassable(at) || ObjectAt(at) is not null || Soil.ContainsKey(Index(at)) || Warps.Any(warp => warp.From == at)
+                : BuildingAt(at) is not null || Filled(at, part.Z))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Takes away every wild tree and bush that has not the room it needs, as where later building laid something in its way, keeping them in the order of their tiles.</summary>
+    public void Thin()
+    {
+        List<(int Index, MapObject Thing)> wild = [.. Objects.Where(pair => pair.Value.Kind is ObjectKind.Tree or ObjectKind.Bush).OrderBy(pair => pair.Key).Select(pair => (pair.Key, pair.Value))];
+
+        foreach ((int index, MapObject _) in wild)
+        {
+            Objects.Remove(index);
+        }
+
+        foreach ((int index, MapObject thing) in wild.Where(found => Fits(CellAt(found.Index), found.Thing)))
+        {
+            Objects[index] = thing;
+        }
+    }
 
     /// <summary>Tells whether something on the map is, or will grow into, a tree.</summary>
     /// <param name="thing">The object.</param>
     /// <returns>True for a tree, a fruit tree, a sapling and a tree of the woods' edge.</returns>
     public bool Tall(MapObject thing)
-        => thing.Kind is ObjectKind.Tree or ObjectKind.FruitTree or ObjectKind.Sapling || (thing.Kind == ObjectKind.Scenery && thing.Item.StartsWith("tree_", StringComparison.Ordinal));
+        => thing.IsTree;
 
     /// <summary>Gets which neighbours of a fence, hedge or wall stand in the same run, so that a view can draw it running towards them.</summary>
     /// <param name="cell">The tile.</param>
@@ -368,6 +420,25 @@ internal sealed class MapState
         => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff or Ground.Bluff or Ground.Bulkhead
             || BuildingAt(cell) is not null
             || BedAt(cell) is not null;
+
+    private bool Filled(Cell at, int storey)
+    {
+        for (int y = at.Y - 1; y <= at.Y + 1; y++)
+        {
+            for (int x = at.X - 1; x <= at.X + 1; x++)
+            {
+                if (Contains(new Cell(x, y)) && Objects.TryGetValue(Index(new Cell(x, y)), out MapObject? other) && other.Solid.Contains(new Voxel(at.X - x, at.Y - y, storey)))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private MapObject? Covering(Cell cell)
+        => cell.X > 0 && Objects.TryGetValue(Index(cell) - 1, out MapObject? west) && west.IsWide ? west : null;
 
     private bool Blocks(MapObject found)
         => found.Kind switch

@@ -98,11 +98,15 @@ internal sealed partial class MapGenerator
 
         for (int index = 0; index < count; index++)
         {
-            Cell cell = new(middle.X + (index % 3) - 1, middle.Y + (index / 3) - 1);
+            // Bushes are two tiles wide, so they stand twice as far apart.
+            int apart = kind == ObjectKind.Bush ? 2 : 1;
+            Cell cell = new(middle.X + (((index % 3) - 1) * apart), middle.Y + (index / 3) - 1);
 
-            if (map.Contains(cell) && map.GroundAt(cell) is Ground.Grass or Ground.Mud or Ground.Sand or Ground.Snow or Ground.Alpine && map.ObjectAt(cell) is null && !(kind == ObjectKind.Tree && map.Crowded(cell)))
+            MapObject made = new() { Kind = kind, Item = item, Health = kind == ObjectKind.Tree ? 6 : kind == ObjectKind.Rock ? 2 : 1 };
+
+            if (map.Contains(cell) && map.GroundAt(cell) is Ground.Grass or Ground.Mud or Ground.Sand or Ground.Snow or Ground.Alpine && map.ObjectAt(cell) is null && (!(made.IsTree || made.IsWide) || map.Fits(cell, made)))
             {
-                map.Objects[map.Index(cell)] = new MapObject { Kind = kind, Item = item, Health = kind == ObjectKind.Tree ? 6 : kind == ObjectKind.Rock ? 2 : 1 };
+                map.Objects[map.Index(cell)] = made;
             }
         }
     }

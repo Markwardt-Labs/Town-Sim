@@ -108,8 +108,7 @@ internal sealed class Bombs(IQuarry quarry, ICombat combat, IPastimes pastimes) 
                         combat.Smash(context, owner, map, cell);
                         break;
                     case ObjectKind.Weed or ObjectKind.Bush:
-                        map.Objects.Remove(map.Index(cell));
-                        context.Touch(map, cell);
+                        context.Touch(map, map.Remove(cell));
                         (string item, int count) = found switch { { Item: "tall_grass" } => ("hay", 1), { Item: "kelp" } => ("kelp", 1), { Kind: ObjectKind.Bush } => ("fiber", 3), _ => ("fiber", 1) };
                         context.Drop(item, count, map.Id, column + 0.5f, row + 0.7f);
 

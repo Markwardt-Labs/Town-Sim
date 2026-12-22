@@ -72,6 +72,51 @@ internal sealed class GatheringTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("fiber").ShouldBe(4);
     }
 
+    /// <summary>A bush is two tiles wide: its right half blocks, and picking or chopping there works on the whole of it.</summary>
+    [Test]
+    public void ABushStandsOnTwoTiles()
+    {
+        Cell east = spot with { X = spot.X + 1 };
+        Put(ObjectKind.Bush, "bush", 1);
+        game.Stand(player, spot with { X = spot.X + 2 });
+
+        game.Farm.ObjectAt(east).ShouldBeSameAs(game.Farm.ObjectAt(spot));
+        game.Farm.Anchor(east).ShouldBe(spot);
+        game.Farm.IsBlocked(east).ShouldBeTrue();
+
+        game.Send(player, CommandKind.Interact, east);
+        player.Inventory.CountOf("blackberry").ShouldBeGreaterThan(0);
+        game.Farm.ObjectAt(spot)!.Yield.ShouldBe(game.World.Day);
+
+        game.Hold(player, "axe");
+        game.Use(player, east);
+
+        game.Farm.ObjectAt(spot).ShouldBeNull();
+        game.Farm.ObjectAt(east).ShouldBeNull();
+        game.Run(2);
+        player.Inventory.CountOf("fiber").ShouldBe(3);
+    }
+
+    /// <summary>A tea bush takes two open tiles to plant, and then stands on both.</summary>
+    [Test]
+    public void ATeaBushNeedsTwoTiles()
+    {
+        Cell east = spot with { X = spot.X + 1 };
+        game.Hold(player, "tea_sapling");
+        game.Farm.Objects[game.Farm.Index(east)] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 };
+
+        game.Use(player, spot);
+        game.Farm.ObjectAt(spot).ShouldBeNull();
+        game.Messages.ShouldContain("A tea bush needs two open tiles.");
+
+        game.Farm.Objects.Remove(game.Farm.Index(east));
+        game.Use(player, spot);
+
+        game.Farm.ObjectAt(spot)!.Item.ShouldBe("tea");
+        game.Farm.ObjectAt(east).ShouldBeSameAs(game.Farm.ObjectAt(spot));
+        player.Inventory.CountOf("tea_sapling").ShouldBe(0);
+    }
+
     /// <summary>Rocks give stone, ore rocks their ore as well, and an axe does nothing to them.</summary>
     [Test]
     public void RocksAreMined()

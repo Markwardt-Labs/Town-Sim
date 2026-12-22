@@ -130,7 +130,7 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
 
         Cell feet = map.Underfoot(player.X, player.Y);
 
-        if (seek.Hiders.FirstOrDefault(hider => !hider.Found && hider.Map == map.Id && (target == hider.Spot || target == hider.Cover || feet == hider.Spot)
+        if (seek.Hiders.FirstOrDefault(hider => !hider.Found && hider.Map == map.Id && (target == hider.Spot || map.Anchor(target) == hider.Cover || feet == hider.Spot)
             && MathF.Abs(hider.Spot.X + 0.5f - player.X) <= reach && MathF.Abs(hider.Spot.Y + 0.6f - player.Y) <= reach) is not { } found)
         {
             return false;
@@ -369,7 +369,7 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
             {
                 Cell cell = new(across, row);
 
-                if (cell != cover && map.ObjectAt(cell) is { } thing && (map.Tall(thing) || thing.Kind is ObjectKind.Bush or ObjectKind.GiantCrop))
+                if (map.Anchor(cell) != cover && map.ObjectAt(cell) is { } thing && (map.Tall(thing) || thing.Kind is ObjectKind.Bush or ObjectKind.GiantCrop))
                 {
                     return true;
                 }

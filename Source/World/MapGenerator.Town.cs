@@ -25,6 +25,7 @@ internal sealed partial class MapGenerator
         Lay(map, 41, 5, 8, 1, Ground.Path);
         Lay(map, 46, 5, 2, 7, Ground.Path);
         map.TrimThinRock();
+        map.Thin();
         return map;
     }
 
@@ -42,7 +43,7 @@ internal sealed partial class MapGenerator
                 }
 
                 map.SetGround(cell, ground);
-                map.Objects.Remove(map.Index(cell));
+                map.Remove(cell);
                 map.Soil.Remove(map.Index(cell));
             }
         }

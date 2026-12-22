@@ -280,12 +280,12 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
 
             foreach ((Cell was, _) in blocks)
             {
-                map.Objects.Remove(map.Index(was));
+                map.Remove(was);
             }
 
             for (int index = 0; index < ordered.Count; index++)
             {
-                map.Objects.Remove(map.Index(ordered[index].From));
+                map.Remove(ordered[index].From);
                 ordered[index].From = new Cell(outer.X + (lateralX * index), outer.Y + (lateralY * index));
             }
 
@@ -491,7 +491,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
 
         if (map.ObjectAt(cell) is not { Kind: ObjectKind.Obstacle })
         {
-            map.Objects.Remove(index);
+            map.Remove(cell);
         }
 
         map.SetGround(cell, map.GroundAt(cell) is Ground.Water or Ground.Chasm ? Ground.Bridge : Ground.Path);
@@ -519,7 +519,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
 
         if (map.ObjectAt(cell) is not { Kind: ObjectKind.Obstacle })
         {
-            map.Objects.Remove(map.Index(cell));
+            map.Remove(cell);
         }
 
         growing.Kept.Add(cell);
@@ -585,7 +585,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
 
                 if (found is { Kind: ObjectKind.Scenery } && (found.Item.StartsWith("tree_", StringComparison.Ordinal) || found.Item is "cactus" or "bamboo" or "basalt_columns"))
                 {
-                    map.Objects.Remove(map.Index(cell));
+                    map.Remove(cell);
                 }
 
                 if (map.GroundAt(cell) is Ground.Cliff or Ground.Bluff or Ground.Crag or Ground.SandWall && map.GroundAt(cell) != growing.Style.Land)
@@ -654,7 +654,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
 
             if (Walks(growing, cell))
             {
-                map.Objects.Remove(index);
+                map.Remove(cell);
                 map.SetGround(cell, fill);
             }
         }
@@ -705,7 +705,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
 
                     HashSet<Cell> after = Reach(growing);
 
-                    if (!reached.All(cell => after.Contains(cell) || laid.Contains(map.Index(cell))))
+                    if (!reached.All(cell => after.Contains(cell) || laid.Contains(map.Index(map.Anchor(cell)))))
                     {
                         foreach (int index in laid)
                         {
@@ -760,7 +760,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
 
             foreach (int index in plugs)
             {
-                map.Objects.Remove(index);
+                map.Remove(map.CellAt(index));
             }
         }
     }
@@ -779,7 +779,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
                 Cell cell = new(x, y);
 
                 if (!map.Contains(cell) || growing.InCore(cell) || !growing.Open[map.Index(cell)] || map.GroundAt(cell) != on || growing.Roads.Contains(cell) || growing.Kept.Contains(cell)
-                    || map.Objects.ContainsKey(map.Index(cell)) || map.BuildingAt(cell) is not null || map.Warps.Any(warp => Math.Abs(warp.From.X - x) + Math.Abs(warp.From.Y - y) < 5)
+                    || map.ObjectAt(cell) is not null || map.BuildingAt(cell) is not null || map.Warps.Any(warp => Math.Abs(warp.From.X - x) + Math.Abs(warp.From.Y - y) < 5)
                     || map.Places.Values.Any(place => Math.Abs(place.X - x) + Math.Abs(place.Y - y) < 3))
                 {
                     return false;
@@ -805,7 +805,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
             {
                 Cell cell = map.CellAt(index);
 
-                if (growing.InCore(cell) || !growing.Open[index] || (Ground)map.Tiles[index] != on || growing.Roads.Contains(cell) || growing.Kept.Contains(cell) || growing.Yards.Contains(cell) || homesteads.Contains(cell) || map.Objects.ContainsKey(index) || map.BuildingAt(cell) is not null)
+                if (growing.InCore(cell) || !growing.Open[index] || (Ground)map.Tiles[index] != on || growing.Roads.Contains(cell) || growing.Kept.Contains(cell) || growing.Yards.Contains(cell) || homesteads.Contains(cell) || map.ObjectAt(cell) is not null || map.BuildingAt(cell) is not null)
                 {
                     continue;
                 }
@@ -823,8 +823,15 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
                 }
 
                 MapObject made = new() { Kind = scatter.Kind, Item = scatter.Items[random.Next(scatter.Items.Count)], Health = scatter.Health };
+                Cell east = cell with { X = cell.X + 1 };
 
-                if (made.Kind == ObjectKind.Tree && (map.Crowded(cell) || Shaded(map, cell, Ground.Cliff) || Shaded(map, cell, Ground.Bluff) || Beside(map, cell, Ground.Water)))
+                // A bush needs the same open ground for its right half.
+                if (made.Kind == ObjectKind.Bush && (!map.Fits(cell, made) || map.GroundAt(east) != on || growing.InCore(east) || growing.Roads.Contains(east) || growing.Kept.Contains(east) || growing.Yards.Contains(east) || homesteads.Contains(east)))
+                {
+                    continue;
+                }
+
+                if (made.Kind == ObjectKind.Tree && (!map.Fits(cell, made) || Shaded(map, cell, Ground.Cliff) || Shaded(map, cell, Ground.Bluff) || Beside(map, cell, Ground.Water)))
                 {
                     continue;
                 }

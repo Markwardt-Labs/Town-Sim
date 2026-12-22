@@ -1659,37 +1659,6 @@ static partial class Art
         return c;
     }
 
-    // Trims a crown to a rounded shape within the 16 columns of its tile, before it is outlined: a dome that starts no higher than the top given, sides that pinch a pixel here and there so they never run straight, and a rounded underside.
-    private static Canvas Domed(Canvas c, int top)
-    {
-        List<int> rows = [.. Enumerable.Range(0, c.H).Where(y => Enumerable.Range(0, c.W).Any(x => c.Solid(x, y)))];
-        if (rows.Count == 0)
-        {
-            return c;
-        }
-
-        int crest = Math.Max(rows[0], top);
-        int foot = rows[^1];
-        for (int y = 0; y < c.H; y++)
-        {
-            float dome = (crest + 12 - y - 0.5f) / 12;
-            float under = (y + 0.5f - (foot - 7)) / 7;
-            float curve = Math.Clamp(MathF.Max(dome, under), 0, 1);
-            int half = y < crest || y > foot ? 0 : (int)MathF.Round(7 * MathF.Sqrt(1 - (curve * curve)));
-            int left = 24 - half + ((y % 9) is 0 or 1 ? 1 : 0);
-            int right = 24 + half - (((y + 4) % 9) is 0 or 1 ? 1 : 0);
-            for (int x = 0; x < c.W; x++)
-            {
-                if (x < left || x >= right)
-                {
-                    c.Clear(x, y);
-                }
-            }
-        }
-
-        return c;
-    }
-
     // A dense, rounded mass of leaf clumps lit from the top left, darkest along its underside.
     private static Canvas Crown(int width, int height, (float X, float Y, float Rx, float Ry)[] blobs, Ramp leaf, Random rng, float size)
     {
@@ -1796,8 +1765,8 @@ static partial class Art
         Random rng = Seeded(Look(name, look));
         Canvas c = New(48, 80);
         Trunk(c, 44);
-        (float X, float Y, float Rx, float Ry)[] blobs = Within(Shaped("tree_oak", look, [(24, 14, 6.5f, 12), (21.5f, 26, 5, 9), (26.5f, 26, 5, 9), (24, 33, 6.9f, 12), (21, 43, 5.5f, 8), (27, 43, 5.5f, 8), (24, 45, 6.5f, 9)]));
-        c.Blit(Domed(Crown(48, 80, blobs, leaf, rng, 3.4f), 3 + look).Outline(0.6f), 0, 0);
+        (float X, float Y, float Rx, float Ry)[] blobs = Gathered(Shaped("tree_oak", look, [(24, 19, 15, 14), (12, 31, 11, 11), (36, 31, 11, 11), (24, 35, 19, 15), (13, 45, 10, 9), (35, 45, 10, 9), (24, 47, 13, 10)]), 48, 0.86f);
+        c.Blit(Crown(48, 80, blobs, leaf, rng, 3.4f).Outline(0.6f), 0, 0);
         return Grounded(c, 0, 3, 70);
     }
 
@@ -1808,14 +1777,12 @@ static partial class Art
         Canvas c = New(48, 80);
         Trunk(c, 40);
         float sway = look == 0 ? 0 : (rng.NextSingle() - 0.5f) * 0.2f;
-        Canvas boughs = New(48, 80);
-        foreach ((float x, float y, float angle, float length) in new[] { (22f, 48f, 2.2f, 9f), (23f, 44f, 1.85f, 11f), (24f, 40f, 1.6f, 15f), (25f, 44f, 1.3f, 11f), (26f, 48f, 0.95f, 9f) })
+        foreach ((float x, float y, float angle, float length) in new[] { (21f, 48f, 2.75f, 7.5f), (22f, 44f, 2.2f, 9f), (24f, 42f, 1.6f, 10f), (26f, 44f, 0.95f, 9f), (27f, 48f, 0.4f, 7.5f) })
         {
-            Boughs(boughs, rng, x, y, angle + sway, length + ((rng.NextSingle() - 0.5f) * 1.5f), 3);
+            Boughs(c, rng, x, y, angle + sway, length + ((rng.NextSingle() - 0.5f) * 1.5f), 3);
         }
 
-        c.Blit(Domed(boughs, 4 + look), 0, 0);
-        return Grounded(Slim(Frosted(c.Outline(0.6f), 62), 16, 32, 0), 0, 3, 70);
+        return Grounded(Slim(Frosted(c.Outline(0.6f), 62), 16, 32, 64), 0, 3, 70);
     }
 
     // Moves and resizes each blob of a crown by a pixel or so for every look but the first, the same way for every season of
@@ -1831,13 +1798,9 @@ static partial class Art
         return [.. blobs.Select(blob => (blob.X + ((shape.NextSingle() - 0.5f) * 3), blob.Y + (shape.NextSingle() * 1.5f), blob.Rx - (shape.NextSingle() * 1.5f) + 0.5f, blob.Ry - (shape.NextSingle() * 1.5f) + 0.5f))];
     }
 
-    // Keeps every blob of a tree's crown inside the 16 columns (16 to 31) of the tile its trunk stands on, once the outline is drawn around it.
-    private static (float X, float Y, float Rx, float Ry)[] Within((float X, float Y, float Rx, float Ry)[] blobs)
-        => [.. blobs.Select(blob =>
-        {
-            float rx = MathF.Min(blob.Rx, 6.9f);
-            return (Math.Clamp(blob.X, 24 - 7 + rx, 24 + 7 - rx), blob.Y, rx, blob.Ry);
-        })];
+    // Draws the blobs of a crown in toward the middle of its picture, so that the leaf clumps round its rim are not sliced off flat at the sides.
+    private static (float X, float Y, float Rx, float Ry)[] Gathered((float X, float Y, float Rx, float Ry)[] blobs, int width, float share)
+        => [.. blobs.Select(blob => ((width / 2f) + ((blob.X - (width / 2f)) * share), blob.Y, blob.Rx * share, blob.Ry))];
 
     // How many looks besides its first each wild tree, bush, weed and reed comes in; each is the same thing, a little different.
     private static readonly int Looks = 3;
@@ -1946,12 +1909,12 @@ static partial class Art
         Canvas c = New(48, 80);
         Trunk(c, 58);
         Ramp needles = snowy ? new Ramp("24494c", "336466", "47807a") : new Ramp("143e2c", "23703a", "58b24a");
-        foreach ((int top, int bottom, int half) in Tiers("tree_pine", look, [(39, 62, 6), (30, 53, 6), (22, 43, 5), (15, 35, 5), (8, 27, 4), (0, 19, 3)]))
+        foreach ((int top, int bottom, int half) in Tiers("tree_pine", look, [(39, 62, 21), (30, 53, 18), (22, 43, 15), (15, 35, 12), (8, 27, 9), (2, 20, 6)]))
         {
-            Tier(c, needles, rng, top, bottom, Math.Min(half, 6), false, snowy);
+            Tier(c, needles, rng, top, bottom, half, false, snowy);
         }
 
-        return Grounded(Slim(c, 16, 32, 0), 0, 3, 70);
+        return Grounded(c, 0, 3, 70);
     }
 
     // Raises, lowers, widens or narrows each bough of a conifer by a pixel for every look but the first, the same way in every season.
@@ -2150,7 +2113,7 @@ static partial class Art
     private static Canvas WinterBush(int look = 0)
     {
         Canvas c = Recolored(Bush(false, look), "24404c", "3c6468", "749c94");
-        foreach ((int cx, int cy, int rx, int ry) in new[] { (8, 6, 4, 2), (4, 11, 3, 1), (12, 11, 3, 2), (8, 14, 3, 1) })
+        foreach ((int cx, int cy, int rx, int ry) in new[] { (16, 9, 8, 4), (8, 17, 5, 2), (24, 16, 5, 3), (15, 20, 4, 2) })
         {
             for (int y = cy - ry; y <= cy + ry; y++)
             {
@@ -2165,21 +2128,21 @@ static partial class Art
             }
         }
 
-        return Frosted(c, 15);
+        return Frosted(c, 26);
     }
 
     private static Canvas Bush(bool berries, int look = 0)
     {
         Random rng = Seeded(Look(berries ? "bush_berry" : "bush", look));
         Ramp leaf = new("164c36", "27883e", "62c64e");
-        Canvas c = New(16, 20);
-        Canvas mound = Crown(16, 20, Shaped("bush", look, [(8, 9, 5.5f, 5.5f), (4.5f, 13, 3.5f, 3.5f), (11.5f, 13, 3.5f, 3.5f), (8, 13, 6, 3.8f)]), leaf, rng, 1.8f);
+        Canvas c = New(32, 32);
+        Canvas mound = Crown(32, 32, Gathered(Shaped("bush", look, [(16, 14, 11, 10), (9, 21, 7.5f, 8), (23, 21, 7.5f, 8), (16, 21, 12.5f, 8)]), 32, 0.88f), leaf, rng, 2.4f);
         c.Blit(mound.Outline(0.6f), 0, 0);
         if (berries)
         {
-            foreach ((int x, int y) in Spots(mound, rng, 5, 4, 2))
+            foreach ((int x, int y) in Spots(mound, rng, 9, 6, 3))
             {
-                c.Rect(x - 1, y - 1, 2, 2, "c83450").Px(x - 1, y - 1, "f6808c").Px(x, y, "7c1c34");
+                c.Rect(x - 1, y - 1, 3, 3, "c83450").Px(x - 1, y - 1, "f6808c").Px(x + 1, y + 1, "7c1c34");
             }
         }
 
@@ -8335,11 +8298,11 @@ static partial class Art
         Ramp leaf = new("1c4c2a", "32902c", "8ad23c");
         Canvas c = New(48, 80);
         Trunk(c, 34);
-        Canvas crown = Domed(Crown(48, 80, Within(OrchardBlobs(look)), leaf, rng, 3f), 3 + look).Outline(0.6f);
-        c.Blit(crown, 0, 0);
+        Canvas crown = Crown(48, 80, Gathered(OrchardBlobs(look), 48, 0.92f), leaf, rng, 3f);
+        c.Blit(crown.Outline(0.6f), 0, 0);
         if (fruit is not null)
         {
-            foreach ((int x, int y) in Spots(crown, rng, count, Math.Min(gap, 7), 5))
+            foreach ((int x, int y) in Spots(crown, rng, count, gap, 5))
             {
                 fruit(c, x, y);
             }
@@ -8350,7 +8313,7 @@ static partial class Art
             Orchards.Add((c, fruit, count, gap));
         }
 
-        return Slim(c, 16, 32, 0);
+        return c;
     }
 
     private static Action<Canvas, int, int> RoundFruit(Ramp skin, bool stem)
@@ -8379,19 +8342,17 @@ static partial class Art
         Trunk(c, 34);
         (float X, float Angle, float Length)[] limbs = look switch
         {
-            0 => [(22, 1.95f, 11), (26, 1.2f, 11), (24, 1.57f, 13)],
-            1 => [(22, 1.8f, 11), (26, 1.35f, 11), (24, 1.57f, 13.5f)],
-            _ => [(22, 2.1f, 11), (26, 1.0f, 11), (24, 1.7f, 11)],
+            0 => [(21, 2.2f, 12), (27, 0.95f, 12), (24, 1.57f, 13)],
+            1 => [(21, 1.95f, 12), (27, 1.2f, 12), (24, 1.57f, 13.5f)],
+            _ => [(21, 2.55f, 11.5f), (27, 0.6f, 11.5f), (24, 1.7f, 11)],
         };
 
-        Canvas boughs = New(48, 80);
         foreach ((float x, float angle, float length) in limbs)
         {
-            Boughs(boughs, rng, x, 36, angle, length, 3);
+            Boughs(c, rng, x, 36, angle, length, 3);
         }
 
-        c.Blit(Domed(boughs, 4 + look), 0, 0);
-        return Slim(c, 16, 32, 0);
+        return c;
     }
 
     // A bough forking into two thinner, shorter ones, with a third carrying on from the thickest.
@@ -8803,25 +8764,25 @@ static partial class Art
             {
                 float t = (78 - y) / 54f;
                 int width = y > 70 ? 9 : y > 50 ? 8 : 7;
-                int x = 24 + (int)MathF.Round(MathF.Pow(t, 1.8f) * 1.4f) - (width / 2);
+                int x = 20 + (int)MathF.Round(MathF.Pow(t, 1.8f) * 12) - (width / 2) + 4;
                 int row = (78 - y) % 5;
                 l.Rect(x, y, width, 1, row == 0 ? trunk.Dark : row == 4 ? trunk.Light : trunk.Mid);
                 l.Px(x, y, row == 0 ? trunk.Mid : trunk.Light);
                 l.Px(x + width - 1, y, trunk.Dark).Px(x + width - 2, y, trunk.Dark);
             }
 
-            l.Rect(16, 77, 16, 2, trunk.Dark).Rect(18, 76, 4, 1, trunk.Mid);
+            l.Rect(15, 77, 18, 2, trunk.Dark).Rect(17, 76, 4, 1, trunk.Mid);
         });
         Ramp frond = new("24603c", "38924a", "74c850");
-        foreach ((int mx, int my, int ex, int ey) in new[] { (22, 10, 17, 16), (30, 9, 28, 17), (19, 20, 17, 34), (31, 21, 28, 35), (28, -3, 24, 4), (23, 18, 20, 28), (29, 16, 28, 26), (31, 4, 28, 8) }
-            .Select(frond => (Math.Clamp(frond.Item1 - 2 + Sweep(1), 17, 28), frond.Item2 + Sweep(2), Math.Clamp(frond.Item3 - 1 + Sweep(1), 17, 27), Math.Max(4, frond.Item4 + Sweep(2)))))
+        foreach ((int mx, int my, int ex, int ey) in new[] { (20, 8, 3, 13), (42, 8, 43, 15), (13, 20, 3, 42), (44, 22, 43, 44), (31, -2, 16, 5), (26, 20, 8, 36), (40, 18, 40, 36), (37, 5, 43, 3) }
+            .Select(frond => (frond.Item1 + Sweep(2), frond.Item2 + Sweep(2), Math.Clamp(frond.Item3 + Sweep(2), 1, 44), Math.Max(2, frond.Item4 + Sweep(2)))))
         {
             Part(c, l =>
             {
                 for (int s = 0; s <= 38; s++)
                 {
                     float t = s / 38f;
-                    int x = (int)(((1 - t) * (1 - t) * 24) + (2 * (1 - t) * t * mx) + (t * t * ex));
+                    int x = (int)(((1 - t) * (1 - t) * 33) + (2 * (1 - t) * t * mx) + (t * t * ex));
                     int y = (int)(((1 - t) * (1 - t) * 25) + (2 * (1 - t) * t * my) + (t * t * ey));
                     int blade = (int)(MathF.Sin(t * MathF.PI) * 5f) + 1;
                     l.Rect(x, y, 3, 1, frond.Light);
@@ -8832,9 +8793,9 @@ static partial class Art
 
         Ramp nut = new("4c2c20", "845030", "b87c48");
         int hang = Sweep(1);
-        Part(c, l => l.Ball(22.5f + hang, 27, 3.2f, 3.2f, nut));
-        Part(c, l => l.Ball(26.5f + hang, 27.5f, 3.2f, 3.2f, nut));
-        Part(c, l => l.Ball(24.5f + hang, 30.5f + Math.Max(0, Sweep(1)), 3.2f, 3.2f, nut));
+        Part(c, l => l.Ball(29 + hang, 27, 3.5f, 3.5f, nut));
+        Part(c, l => l.Ball(36 + hang, 27.5f, 3.5f, 3.5f, nut));
+        Part(c, l => l.Ball(32.5f + hang, 30.5f + Math.Max(0, Sweep(1)), 3.5f, 3.5f, nut));
         return c;
     }
 
@@ -9009,7 +8970,7 @@ static partial class Art
     {
         for (int look = 0; look <= Looks; look++)
         {
-            Add(Look("tree_palm", look), Slim(Palm(look), 16, 32, 0));
+            Add(Look("tree_palm", look), Slim(Palm(look), 16, 32, 64));
         }
         Add("driftwood", Driftwood());
         Add("boat", Boat());
@@ -12693,19 +12654,19 @@ static partial class Art
         Canvas c = New(48, 80);
         Trunk(c, 62);
         Ramp needles = new("1c3c4c", "2c5a60", "55928a");
-        foreach ((int top, int bottom, int half) in Tiers("tree_fir", look, [(45, 62, 6), (39, 55, 6), (32, 48, 6), (25, 41, 5), (17, 34, 5), (9, 26, 4), (0, 17, 3)]))
+        foreach ((int top, int bottom, int half) in Tiers("tree_fir", look, [(45, 62, 17), (39, 55, 16), (32, 48, 14), (25, 41, 13), (17, 34, 11), (9, 26, 9), (2, 18, 7)]))
         {
-            Tier(c, needles, rng, top, bottom, Math.Min(half, 6), true, false);
+            Tier(c, needles, rng, top, bottom, half, true, false);
         }
 
         // The cones hang where the look puts them.
         Random cones = Seeded($"tree_fir_cones{look}");
-        foreach ((int x, int y) in new[] { (19, 43), (27, 50), (18, 55), (26, 36), (22, 28) }.Select(cone => look == 0 ? cone : (cone.Item1 + cones.Next(5) - 2, cone.Item2 + cones.Next(5) - 2)))
+        foreach ((int x, int y) in new[] { (16, 43), (29, 50), (15, 55), (28, 36), (22, 28) }.Select(cone => look == 0 ? cone : (cone.Item1 + cones.Next(5) - 2, cone.Item2 + cones.Next(5) - 2)))
         {
             c.Rect(x, y + 1, 2, 2, "6c4c60").Px(x, y, "947080").Px(x, y + 1, "947080").Px(x + 1, y + 3, "44303c");
         }
 
-        return Slim(c, 16, 32, 0);
+        return c;
     }
 
     // A steaming pool ringed with rocks, with a low flat step at the front.
@@ -16172,7 +16133,7 @@ static partial class Art
             int lean = x < 24 ? -1 : 1;
             for (int y = top; y <= bottom; y++)
             {
-                int dx = lean * ((Math.Min(y, bottom - 5) - top) / 26);
+                int dx = lean * ((Math.Min(y, bottom - 5) - top) / 12);
                 l.Px(x + dx, y, tone);
                 if ((y + x) % 3 == 0 && y < bottom - 1)
                 {
@@ -16188,7 +16149,7 @@ static partial class Art
 
         Part(c, l =>
         {
-            foreach ((int x, int top, int hung) in new[] { (17, 26, 58), (18, 30, 52), (20, 30, 48), (25, 30, 49), (26, 30, 53), (27, 26, 59), (22, 32, 40), (23, 32, 41) })
+            foreach ((int x, int top, int hung) in new[] { (7, 26, 58), (10, 30, 52), (14, 30, 48), (32, 30, 49), (36, 30, 53), (39, 26, 59), (19, 32, 40), (28, 32, 41) })
             {
                 int bottom = Hang(hung);
                 Frond(l, x, top, bottom, leaf.Dark, leaf.Mid);
@@ -16197,11 +16158,11 @@ static partial class Art
             }
         }, 0.55f);
 
-        (float X, float Y, float Rx, float Ry)[] blobs = Within(Shaped("tree_willow", look, [(24, 14, 6.5f, 12), (21, 24, 5, 9), (27, 24, 5, 9), (24, 27, 6.9f, 10)]));
-        c.Blit(Domed(Crown(48, 80, blobs, leaf, rng, 3f), 3 + look).Outline(0.6f), 0, 0);
+        (float X, float Y, float Rx, float Ry)[] blobs = Gathered(Shaped("tree_willow", look, [(24, 18, 17, 13), (11, 27, 10, 10), (37, 27, 10, 10), (24, 29, 17, 10)]), 48, 0.82f);
+        c.Blit(Crown(48, 80, blobs, leaf, rng, 3f).Outline(0.6f), 0, 0);
 
         // Front fronds drape over the crown's lower edge.
-        foreach ((int x, int top, int bottom) in new[] { (16, 22, 52), (18, 30, 46), (20, 28, 55), (22, 34, 44), (24, 33, 46), (26, 28, 54), (27, 26, 48), (28, 22, 51) }.Select(frond => (frond.Item1, frond.Item2, Hang(frond.Item3))))
+        foreach ((int x, int top, int bottom) in new[] { (7, 22, 52), (10, 30, 46), (13, 28, 55), (17, 34, 44), (31, 33, 46), (34, 28, 54), (38, 26, 48), (41, 22, 51) }.Select(frond => (frond.Item1, frond.Item2, Hang(frond.Item3))))
         {
             Part(c, l =>
             {
@@ -16210,7 +16171,7 @@ static partial class Art
             }, 0.5f);
         }
 
-        return Slim(c, 16, 32, 0);
+        return c;
     }
 
     // The looks of a stand of reeds turn it about and raise or lower its heads a little.
@@ -19961,16 +19922,16 @@ static partial class Art
     private static Canvas TeaBush(bool tips, int look = 0)
     {
         Random rng = Seeded(Look("bush_tea", look));
-        Canvas c = New(16, 20);
+        Canvas c = New(32, 32);
         Ramp leaf = new("1f5430", "33743a", "5c9c48");
-        Part(c, l => l.Ellipse(8, 18.5f, 7, 1.5f, "8c5c3c").Ellipse(7.5f, 18.2f, 5, 0.9f, "a8744c"));
-        Canvas mound = Crown(16, 20, Shaped("bush_tea", look, [(8, 8, 5, 5), (4.5f, 12, 3.5f, 3.5f), (11.5f, 12, 3.5f, 3.5f), (8, 12.5f, 6, 3.5f)]), leaf, rng, 1.8f);
+        Part(c, l => l.Ellipse(16, 29.5f, 13, 2.5f, "8c5c3c").Ellipse(15, 29, 10, 1.4f, "a8744c"));
+        Canvas mound = Crown(32, 32, Gathered(Shaped("bush_tea", look, [(16, 13, 10, 9), (9, 19, 7.5f, 8), (23, 19, 7.5f, 8), (16, 20, 12, 8)]), 32, 0.82f), leaf, rng, 2.4f);
         c.Blit(mound.Outline(0.6f), 0, 0);
         if (tips)
         {
-            foreach ((int x, int y) in Spots(mound, rng, 5, 4, 2))
+            foreach ((int x, int y) in Spots(mound, rng, 9, 6, 3))
             {
-                c.Px(x, y, "e4fc8c").Px(x - 1, y - 1, "b4e45c").Px(x + 1, y - 1, "b4e45c").Px(x, y - 2, "f4ffc0");
+                c.Px(x, y, "e4fc8c").Px(x - 1, y - 1, "b4e45c").Px(x + 1, y - 1, "b4e45c").Px(x, y - 2, "f4ffc0").Px(x, y + 1, "b4e45c");
             }
         }
 
@@ -35668,9 +35629,9 @@ static partial class Art
     private static (float X, float Y, float Rx, float Ry)[] OrchardBlobs(int look)
         => look switch
         {
-            0 => [(24, 15, 6.5f, 11), (21, 26, 5, 8), (27, 26, 5, 8), (24, 31, 6.9f, 11), (21, 38, 5, 6.5f), (27, 38, 5, 6.5f)],
-            1 => [(24, 11, 5.5f, 10), (21.5f, 22, 5, 8), (26.5f, 22, 5, 8), (24, 30, 6.9f, 11), (22, 39, 5, 6.5f), (26, 39, 5, 6.5f)],
-            _ => [(22, 17, 5, 8), (26, 16, 5, 8), (21, 28, 5.5f, 8), (27, 28, 5.5f, 8), (24, 31, 6.9f, 11), (21.5f, 39, 5, 6.5f), (26.5f, 39, 5, 6.5f)],
+            0 => [(24, 19, 12, 12), (14, 30, 9.5f, 9.5f), (34, 30, 9.5f, 9.5f), (24, 33, 14, 12), (16, 40, 8.5f, 8), (32, 40, 8.5f, 8)],
+            1 => [(24, 15, 9.5f, 11), (18, 26, 10, 10), (30, 26, 10, 10), (24, 33, 12.5f, 12), (19, 41, 8, 7.5f), (29, 41, 8, 7.5f)],
+            _ => [(17, 24, 9, 9), (31, 23, 9, 9), (11, 33, 9, 8.5f), (37, 33, 9, 8.5f), (24, 33, 15, 12), (15, 40, 8, 7), (33, 40, 8, 7)],
         };
 
     private static void CrownShapes()
@@ -43032,7 +42993,7 @@ static partial class Art
         for (int look = 0; look <= 2; look++)
         {
             Add(Look("aurel_pillar", look), AurelPillar(look));
-            Add(Look("sky_tree", look), Slim(SkyTree(look), 8, 24, 0));
+            Add(Look("sky_tree", look), Slim(SkyTree(look), 8, 24, 30));
         }
 
         Add("lift_balloon", Slim(LiftBalloon(), 8, 24, 30));
@@ -43120,18 +43081,18 @@ static partial class Art
         Canvas c = New(32, 46);
         Ramp bark = new("4c3448", "7c5c5c", "a88478");
         Ramp leaf = new("24606c", "3c9c8c", "98dcb4");
-        int lean = look == 1 ? 1 : 0;
+        int lean = look == 1 ? 3 : 0;
         int rise = look == 2 ? -3 : 0;
 
         Part(c, l =>
         {
-            l.Poly(bark.Mid, (8, 44), (10, 40), (11, 33), (13, 26), (17 + lean, 19 + rise), (20 + lean, 20 + rise), (16, 28), (14, 35), (15, 41), (19, 44));
-            l.Line(12, 30, 9, 24, bark.Mid).Line(12, 29, 9, 23, bark.Mid);
-            l.Line(17 + lean, 20 + rise, 21 + lean, 16 + rise, bark.Mid).Line(17 + lean, 19 + rise, 21 + lean, 15 + rise, bark.Mid);
+            l.Poly(bark.Mid, (7, 44), (10, 40), (11, 33), (13, 26), (17 + lean, 19 + rise), (20 + lean, 20 + rise), (16, 28), (14, 35), (15, 41), (19, 44));
+            l.Line(12, 30, 7, 24, bark.Mid).Line(12, 29, 7, 23, bark.Mid);
+            l.Line(17 + lean, 20 + rise, 24 + lean, 16 + rise, bark.Mid).Line(17 + lean, 19 + rise, 24 + lean, 15 + rise, bark.Mid);
             l.Line(16 + lean, 20 + rise, 14 + lean, 11 + rise, bark.Mid).Line(17 + lean, 20 + rise, 15 + lean, 11 + rise, bark.Mid);
         }, 0.7f);
         c.Line(11, 39, 12, 32, bark.Light).Line(12, 31, 17 + lean, 21 + rise, bark.Light).Line(14, 40, 13, 35, bark.Dark).Line(14, 34, 16, 28, bark.Dark);
-        c.Line(10, 44, 8, 45, bark.Dark).Line(16, 44, 22, 45, bark.Dark);
+        c.Line(10, 44, 4, 45, bark.Dark).Line(16, 44, 22, 45, bark.Dark);
 
         // Flat pads of leaves, each drawn out to leeward in a point.
         void Pad(float x, float y, float rx, float ry)
@@ -43148,21 +43109,21 @@ static partial class Art
 
         if (look == 2)
         {
-            Pad(12, 23, 4, 3.2f);
-            Pad(14, 18, 4.5f, 3.6f);
-            Pad(13, 12, 5, 4.2f);
-            Pad(14, 6, 4.5f, 3.4f);
+            Pad(7, 23, 5.5f, 3.4f);
+            Pad(22, 18, 7.5f, 4);
+            Pad(14, 12, 8, 4.6f);
+            Pad(20, 6, 7, 3.6f);
         }
         else
         {
-            Pad(12, 23, 4, 3.4f);
-            Pad(15 + lean, 17 + rise, 4.5f, 3.8f);
-            Pad(13 + lean, 11 + rise, 5, 4.4f);
-            Pad(14 + lean, 6 + rise, 4.5f, 3.4f);
+            Pad(7, 23, 6, 3.8f);
+            Pad(23 + lean, 17 + rise, 6.5f, 4.2f);
+            Pad(14 + lean, 11 + rise, 8.5f, 5);
+            Pad(21 + lean, 6 + rise, 6, 3.6f);
         }
 
         // Loose leaves carried away.
-        c.Px(21, 26, leaf.Mid).Px(22, 25, leaf.Light).Px(19, 30 + rise, leaf.Light).Px(20, 30 + rise, leaf.Mid);
+        c.Px(29, 26, leaf.Mid).Px(30, 25, leaf.Light).Px(26, 30 + rise, leaf.Light).Px(27, 30 + rise, leaf.Mid);
 
         return Grounded(c, 3, 2, 70);
     }
@@ -51659,8 +51620,8 @@ static partial class Art
 
 static partial class Art
 {
-    // Every picture of something standing on a map keeps to the columns of the tiles its foot takes up and to their bottom edge: it may rise above them (a tree's crown does,
-    // from one tile above the ground) but never reaches sideways past them. Painters draw to that; what is still wider is squeezed or trimmed here, and the build fails for anything left over.
+    // The foot of every picture of something standing on a map, its bottom 16 rows, keeps to the columns of the tiles it takes up and to their bottom edge. What rises above the
+    // foot may spread as wide as it likes, as a tree's crown and a roof's eaves do. Painters draw to that; a picture whose foot is wider is squeezed or trimmed here, and the build fails for anything left over.
     private static void Footprints()
     {
         foreach ((string pattern, int tiles, bool squeeze, int margin) in Fits())
@@ -51670,13 +51631,19 @@ static partial class Art
 
             foreach (IGrouping<(int, int), string> size in names.GroupBy(name => (Sprites.Single(sprite => sprite.Name == name).Image.W, Sprites.Single(sprite => sprite.Name == name).Image.H)))
             {
-                if (squeeze)
+                bool Kept(string name) => Stands(Sprites.Single(sprite => sprite.Name == name).Image, tiles, margin);
+
+                if (!squeeze)
+                {
+                    // Each building is trimmed by its own walls, along with whatever is laid over it, such as its snow.
+                    foreach (IGrouping<string, string> building in size.GroupBy(name => Regex.Match(name, @"^(house_[a-z]+_\d|[a-z]+)").Value).Where(building => !building.All(Kept)))
+                    {
+                        Trim([.. building], tiles);
+                    }
+                }
+                else if (!size.All(Kept))
                 {
                     Squeeze([.. size], tiles, margin);
-                }
-                else
-                {
-                    Trim([.. size], tiles);
                 }
             }
         }
@@ -51687,15 +51654,10 @@ static partial class Art
         {
             Regex match = new(pattern);
 
-            foreach ((string name, Canvas image) in Sprites.Where(sprite => match.IsMatch(sprite.Name)))
+            foreach ((string name, Canvas image) in Sprites.Where(sprite => match.IsMatch(sprite.Name) && !Stands(sprite.Image, tiles, margin)))
             {
-                (int left, int right, int bottom) = Reach(image);
-                int from = ((image.W - (tiles * 16)) / 2) + margin;
-
-                if (right >= from + (tiles * 16) - (2 * margin) || left < from || (margin > 0 && bottom >= image.H - 1))
-                {
-                    over.Add($"{name} ({left}..{right} of {image.W}, footprint {tiles})");
-                }
+                (int left, int right, _) = Reach(image, image.H - 16);
+                over.Add($"{name} ({left}..{right} of {image.W}, footprint {tiles})");
             }
         }
 
@@ -51727,13 +51689,21 @@ static partial class Art
         }
     }
 
-    private static (int Left, int Right, int Bottom) Reach(Canvas c)
+    // Whether the foot of a picture, centred on its footprint, already keeps to it.
+    private static bool Stands(Canvas c, int tiles, int margin)
+    {
+        (int left, int right, int bottom) = Reach(c, c.H - 16);
+        int from = ((c.W - (tiles * 16)) / 2) + margin;
+        return right < from + (tiles * 16) - (2 * margin) && left >= from && (margin == 0 || bottom < c.H - 1);
+    }
+
+    private static (int Left, int Right, int Bottom) Reach(Canvas c, int fromRow = 0)
     {
         int left = c.W;
         int right = -1;
         int bottom = -1;
 
-        for (int y = 0; y < c.H; y++)
+        for (int y = Math.Max(0, fromRow); y < c.H; y++)
         {
             for (int x = 0; x < c.W; x++)
             {

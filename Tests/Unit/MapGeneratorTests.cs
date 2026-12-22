@@ -62,19 +62,48 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>No tree comes up within two rows of another in its column, where their crowns would run together, on any wild map.</summary>
+    /// <summary>A tree's crown is three tiles across, so two keep three tiles apart, while something low may stand right by a trunk.</summary>
     [Test]
-    public void TreesStandClearOfOneAnotherInAColumn()
+    public void CrownsKeepTreesApartButNotWhatIsLow()
+    {
+        MapState map = new() { Id = "test", Width = 12, Height = 12, Tiles = [.. Enumerable.Repeat((byte)Ground.Grass, 144)] };
+        MapObject oak = new() { Kind = ObjectKind.Tree, Item = "tree_oak" };
+        map.Objects[map.Index(new Cell(4, 4))] = oak;
+
+        map.Fits(new Cell(6, 4), oak).ShouldBeFalse();
+        map.Fits(new Cell(6, 6), oak).ShouldBeFalse();
+        map.Fits(new Cell(7, 4), oak).ShouldBeTrue();
+        map.Fits(new Cell(4, 7), oak).ShouldBeTrue();
+        map.Fits(new Cell(5, 4), new MapObject { Kind = ObjectKind.Rock }).ShouldBeTrue();
+        map.Fits(new Cell(5, 4), new MapObject { Kind = ObjectKind.Bush }).ShouldBeTrue();
+        map.Fits(new Cell(2, 5), new MapObject { Kind = ObjectKind.Bush }).ShouldBeTrue();
+        map.Fits(new Cell(3, 4), new MapObject { Kind = ObjectKind.Bush }).ShouldBeFalse();
+
+        map.Buildings.Add(new BuildingState { Id = "shed", Sprite = "shed", X = 9, Y = 8, Width = 2, Height = 2 });
+        map.Fits(new Cell(8, 8), oak).ShouldBeFalse();
+        map.Fits(new Cell(7, 8), oak).ShouldBeTrue();
+        map.Fits(new Cell(8, 8), new MapObject { Kind = ObjectKind.Rock }).ShouldBeTrue();
+    }
+
+    /// <summary>No wild tree or bush of a world fills space another thing or a building does.</summary>
+    [Test]
+    public void NothingWildFillsAnothersSpace()
     {
         foreach (int seed in seeds)
         {
-            foreach (MapState map in (MapState[])[generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Isle(seed), generator.Frostpeak(seed)])
+            foreach (MapState map in (MapState[])[generator.Overworld(seed), generator.Isles(seed), .. catalog.Islands.Select(island => generator.Island(island, seed))])
             {
-                foreach ((int index, MapObject tree) in map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Tree))
+                foreach ((int index, MapObject thing) in map.Objects.Where(pair => pair.Value.Kind is ObjectKind.Tree or ObjectKind.Bush).ToList())
                 {
-                    map.Crowded(map.CellAt(index)).ShouldBeFalse($"{map.Id} {map.CellAt(index)} with seed {seed}");
+                    map.Objects.Remove(index);
+                    map.Fits(map.CellAt(index), thing).ShouldBeTrue($"{map.Id} {thing.Item} at {map.CellAt(index)} with seed {seed}");
+                    map.Objects[index] = thing;
                 }
             }
+
+            MapState overworld = generator.Overworld(seed);
+            overworld.Objects.Values.Count(found => found.Kind == ObjectKind.Bush).ShouldBeGreaterThan(50);
+            overworld.Objects.Values.Count(found => found.Kind == ObjectKind.Tree).ShouldBeGreaterThan(200);
         }
     }
 
