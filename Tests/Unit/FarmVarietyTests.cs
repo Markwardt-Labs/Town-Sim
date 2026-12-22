@@ -16,7 +16,7 @@ internal sealed class FarmVarietyTests(Node testScene) : TestClass(testScene)
         game.Clear(game.Farm, spot);
         game.Stand(player, new Cell(spot.X - 1, spot.Y));
 
-        foreach ((int row, string ward) in (IEnumerable<(int, string)>)[(1, "scarecrow"), (2, "compost_bin"), (3, "lamp_post")])
+        foreach ((int row, string ward) in (IEnumerable<(int, string)>)[(1, "scarecrow"), (2, "compost_bin"), (3, "lamp_post"), (4, "owl_box"), (5, "bird_house")])
         {
             game.Farm.Objects[game.Farm.Index(new Cell(spot.X, spot.Y + row))] = new MapObject { Kind = ObjectKind.Placed, Item = ward, Health = 1 };
         }

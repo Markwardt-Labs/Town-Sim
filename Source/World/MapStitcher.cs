@@ -40,7 +40,7 @@ internal sealed class MapStitcher(ICatalog catalog, IMapGrower grower) : IMapSti
 
         Fill(map, pieces, regions, inside, seed);
         Cut(map, grown, regions, inside, seed);
-        map.TrimThinRock();
+        map.TrimSmallRock();
         map.PaveStrayDecks();
         map.Thin();
         return map;

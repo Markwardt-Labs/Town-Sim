@@ -33,7 +33,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
         Lead(growing);
         Wear(growing);
         Clean(growing);
-        growing.Map.TrimThinRock();
+        growing.Map.TrimSmallRock();
         Stand(growing);
         Sow(growing);
         Unplug(growing);
@@ -155,6 +155,31 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
         }
 
         Feature(growing);
+
+        if (growing.Style.Massif)
+        {
+            Back(growing);
+        }
+    }
+
+    // Where the place as authored has rock along its edge, the country beyond rises into a mountain behind it, so that it is the face of something large rather than a strip of stone.
+    private void Back(Growing growing)
+    {
+        RegionInfo region = growing.Region;
+        MapState map = growing.Map;
+        HashSet<Cell> homesteads = Homesteads(map);
+
+        for (int index = 0; index < map.Tiles.Length; index++)
+        {
+            Cell cell = map.CellAt(index);
+            Cell near = new(Math.Clamp(cell.X, region.Left, region.Left + region.Width - 1), Math.Clamp(cell.Y, region.Top, region.Top + region.Height - 1));
+
+            if (growing.Open[index] && !growing.InCore(cell) && !homesteads.Contains(cell) && map.GroundAt(near).IsRockCliff
+                && Math.Max(Math.Abs(cell.X - near.X), Math.Abs(cell.Y - near.Y)) <= 7 + (int)(9 * Wave(growing, cell.X, cell.Y, 9, 15)))
+            {
+                map.SetGround(cell, map.GroundAt(near));
+            }
+        }
     }
 
     // Knolls, pools and patches are the high and low points of two noises, thinned of scraps so that each is a body rather than speckle.
@@ -164,6 +189,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
         MapState map = growing.Map;
         GrowthInfo style = growing.Style;
         byte[] kind = new byte[map.Tiles.Length];
+        HashSet<Cell> homesteads = Homesteads(map);
 
         for (int index = 0; index < kind.Length; index++)
         {
@@ -174,7 +200,8 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
                 continue;
             }
 
-            if (style.Hills is not null && Wave(growing, cell.X, cell.Y, 7, 11) > (style.Sea ? 0.76 : 0.68))
+            // Mountains come of a broad noise, so that they are few and large, with a finer one to ruffle their outlines.
+            if (style.Hills is not null && !homesteads.Contains(cell) && (0.8 * Wave(growing, cell.X, cell.Y, 24, 11)) + (0.2 * Wave(growing, cell.X, cell.Y, 6, 14)) > (style.Sea ? 0.72 : 0.62))
             {
                 kind[index] = 1;
             }
@@ -588,7 +615,10 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
                     map.Remove(cell);
                 }
 
-                if (map.GroundAt(cell) is Ground.Cliff or Ground.Bluff or Ground.Crag or Ground.SandWall && map.GroundAt(cell) != growing.Style.Land)
+                // A wall with a mountain behind it is that mountain's face, and stands, right up to a road cut through it.
+                bool backed = Enumerable.Range(-2, 5).Any(along => map.Contains(Beyond(cell, side, outX, outY, reach + 1, along)) && map.GroundAt(Beyond(cell, side, outX, outY, reach + 1, along)).IsRockCliff);
+
+                if (!backed && map.GroundAt(cell) is Ground.Cliff or Ground.Bluff or Ground.Crag or Ground.SandWall && map.GroundAt(cell) != growing.Style.Land)
                 {
                     map.SetGround(cell, growing.Style.Land);
                 }
@@ -670,6 +700,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
         MapState map = growing.Map;
         Random random = new(unchecked(growing.Salt * 7 + 3));
         HashSet<Cell> reached = Reach(growing);
+        List<Cell> wild = [.. Enumerable.Range(0, map.Tiles.Length).Where(index => growing.Open[index]).Select(map.CellAt).Where(cell => !growing.InCore(cell))];
 
         for (int round = 0; round < landmarks.Max(landmark => landmark.Count); round++)
         {
@@ -681,7 +712,7 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
 
                 for (int attempt = 0; attempt < 4000; attempt++)
                 {
-                    Cell origin = new(random.Next(map.Width - width), random.Next(map.Height - height));
+                    Cell origin = wild[random.Next(wild.Count)];
 
                     if (!Roomy(growing, origin, width, height, on) || !Linked(reached, origin, width, height))
                     {
@@ -790,12 +821,16 @@ internal sealed class MapGrower(ICatalog catalog) : IMapGrower
         return true;
     }
 
+    // The ground about each door and workplace, which is kept for a home to be pitched on.
+    private HashSet<Cell> Homesteads(MapState map)
+        => [.. map.Places.Where(place => place.Key.StartsWith("door_", StringComparison.Ordinal) || place.Key.StartsWith("work_", StringComparison.Ordinal))
+            .SelectMany(place => Enumerable.Range(place.Value.X - 5, 11).SelectMany(x => Enumerable.Range(place.Value.Y - 5, 7).Select(y => new Cell(x, y))))];
+
     private void Sow(Growing growing)
     {
         MapState map = growing.Map;
         Random random = new(growing.Salt);
-        HashSet<Cell> homesteads = [.. map.Places.Where(place => place.Key.StartsWith("door_", StringComparison.Ordinal) || place.Key.StartsWith("work_", StringComparison.Ordinal))
-            .SelectMany(place => Enumerable.Range(place.Value.X - 5, 11).SelectMany(x => Enumerable.Range(place.Value.Y - 5, 7).Select(y => new Cell(x, y))))];
+        HashSet<Cell> homesteads = Homesteads(map);
 
         foreach (GrowthScatter scatter in growing.Style.Scatter)
         {

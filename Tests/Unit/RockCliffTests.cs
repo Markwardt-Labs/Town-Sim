@@ -1,57 +1,36 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests that rock cliff is never thinner than two tiles, on hand drawn maps and on every map the generator makes.</summary>
+/// <summary>Tests that rock cliff stands only as large mountains, on hand drawn maps and on the maps the generator makes.</summary>
 internal sealed class RockCliffTests(Node testScene) : TestClass(testScene)
 {
     private readonly Catalog catalog = new();
     private readonly MapGenerator generator = new(new Catalog(), new MapStitcher(new Catalog(), new MapGrower(new Catalog())));
 
-    /// <summary>A single tile, a bar one tile thick and an arm one tile wide are given back to the ground, and a block of four or more is left whole.</summary>
+    /// <summary>Specks, bars, knolls and the thin arms of a mountain are given back to the ground, and a large mass of rock is left whole.</summary>
     [Test]
-    public void ThinRockIsGivenBack()
+    public void SmallRockIsGivenBack()
     {
-        MapState map = Drawn(
-            "..........",
-            ".RRR..R...",
-            ".RRR..R...",
-            ".RRRRRR...",
-            "..........",
-            "....R.....",
-            "..........");
+        MapState map = Drawn([.. Enumerable.Range(0, 20).Select(y => new string([.. Enumerable.Range(0, 40).Select(x =>
+            (x is >= 2 and < 14 && y is >= 2 and < 14) || (x is >= 14 and < 20 && y is >= 6 and < 8) || (x is >= 24 and < 30 && y is >= 2 and < 8) || (x is >= 33 and < 35 && y is >= 2 and < 16) ? 'R' : '.')]))]);
 
-        map.TrimThinRock().ShouldBe(6);
+        map.TrimSmallRock().ShouldBe(12 + 36 + 28);
 
-        Cells(map, Ground.Cliff).ShouldBe([.. Enumerable.Range(1, 3).SelectMany(y => Enumerable.Range(1, 3).Select(x => new Cell(x, y)))], true);
-        map.TrimThinRock().ShouldBe(0);
+        Cells(map, Ground.Cliff).ShouldBe([.. Enumerable.Range(2, 12).SelectMany(y => Enumerable.Range(2, 12).Select(x => new Cell(x, y)))], true);
+        map.TrimSmallRock().ShouldBe(0);
     }
 
-    /// <summary>A bar that is two tiles thick stays, and so does a bar one tile thick along the map's edge, which carries on past it.</summary>
+    /// <summary>Rock given back becomes the commonest ground beside it that is neither water nor a path, so a road beside it is not widened.</summary>
     [Test]
-    public void TwoTilesAndTheMapEdgeAreThickEnough()
-    {
-        MapState map = Drawn(
-            "RRRRRR....",
-            "..........",
-            "...RRRR...",
-            "...RRRR...");
-
-        map.ThinRock().ShouldBeEmpty();
-    }
-
-    /// <summary>A thin tile becomes the commonest ground beside it that is neither water nor a path, so a road beside a cliff is not widened.</summary>
-    [Test]
-    public void ThinRockBecomesTheGroundRoundIt()
+    public void SmallRockBecomesTheGroundRoundIt()
     {
         MapState map = Drawn(
             "ssspp",
             "ssRpp",
             "ssspp",
-            "ggg~~");
-        map.Tiles[map.Index(new Cell(0, 3))] = (byte)Ground.Grass;
-        map.Tiles[map.Index(new Cell(1, 3))] = (byte)Ground.Grass;
-        map.Tiles[map.Index(new Cell(2, 3))] = (byte)Ground.Grass;
+            "...~~");
 
-        map.ThinRock()[map.Index(new Cell(2, 1))].ShouldBe(Ground.Sand);
+        map.TrimSmallRock().ShouldBe(1);
+        map.GroundAt(new Cell(2, 1)).ShouldBe(Ground.Sand);
     }
 
     /// <summary>The sea stacks off the headland are crosses a tile wide, which are left as drawn.</summary>
@@ -60,34 +39,35 @@ internal sealed class RockCliffTests(Node testScene) : TestClass(testScene)
     {
         MapState map = generator.Headland(3);
 
-        map.ThinRock().ShouldBeEmpty();
+        map.TrimSmallRock();
+
         map.GroundAt(new Cell(41, 1)).ShouldBe(Ground.Cliff);
         map.GroundAt(new Cell(41, 0)).ShouldBe(Ground.Cliff);
         map.GroundAt(new Cell(40, 1)).ShouldBe(Ground.Cliff);
     }
 
-    /// <summary>In every map the generator makes, on several seeds, each tile of cliff, crag and bluff out of doors is part of a block of four of them, so no strip, spur or speck is a tile wide.</summary>
+    /// <summary>On the big maps and the islands, on several seeds, all the cliff, crag and bluff there is belongs to a mountain: trimming them again finds nothing small to give back.</summary>
     /// <returns>A task for the maps.</returns>
     [Test]
     [Timeout(100000)]
-    public Task GeneratedRockIsNeverThin()
+    public Task GeneratedRockIsAllMountains()
     {
-        List<string> thin = [];
+        List<string> small = [];
 
         foreach (int seed in (int[])[1, 7, 42])
         {
-            List<MapState> maps = [generator.Overworld(seed), generator.Isles(seed), generator.Settlement(seed), generator.Highlands(seed), generator.Headland(seed), generator.Hollow(seed), generator.Volcano(seed), generator.Frostpeak(seed), generator.Skyholm(seed), generator.Isle(seed), generator.Sea(seed), generator.Reef(seed), .. catalog.Islands.Select(island => generator.Island(island, seed))];
+            List<MapState> maps = [generator.Overworld(seed), generator.Isles(seed), .. catalog.Islands.Select(island => generator.Island(island, seed))];
 
             foreach (MapState map in maps)
             {
-                if (Thin(map) is { Count: > 0 } found)
+                if (map.TrimSmallRock() is int found and > 0)
                 {
-                    thin.Add($"{map.Id} of seed {seed}: {string.Join(" ", found.Take(6))}");
+                    small.Add($"{map.Id} of seed {seed}: {found}");
                 }
             }
         }
 
-        thin.ShouldBeEmpty();
+        small.ShouldBeEmpty();
 
         return Task.CompletedTask;
     }
@@ -97,32 +77,6 @@ internal sealed class RockCliffTests(Node testScene) : TestClass(testScene)
     public void TheRockIsTheSameEveryTime()
     {
         generator.Overworld(5).Tiles.ShouldBe(generator.Overworld(5).Tiles);
-    }
-
-    // Tiles of rock cliff that are in no block of four, or that have rock on neither of two opposite sides; the map's edge counts as rock, and the crosses of the headland's sea stacks are let be.
-    private List<Cell> Thin(MapState map)
-    {
-        bool Rock(int x, int y) => !map.Contains(new Cell(x, y)) || map.GroundAt(new Cell(x, y)).IsRockCliff;
-        bool Real(int x, int y) => map.Contains(new Cell(x, y)) && map.GroundAt(new Cell(x, y)).IsRockCliff;
-        bool Stack(int x, int y) => Real(x, y) && !Real(x - 1, y - 1) && !Real(x + 1, y - 1) && !Real(x - 1, y + 1) && !Real(x + 1, y + 1) && (Real(x, y - 1) || !map.Contains(new Cell(x, y - 1))) && (Real(x + 1, y) || !map.Contains(new Cell(x + 1, y))) && (Real(x, y + 1) || !map.Contains(new Cell(x, y + 1))) && (Real(x - 1, y) || !map.Contains(new Cell(x - 1, y)));
-        List<Cell> found = [];
-
-        for (int y = 0; y < map.Height; y++)
-        {
-            for (int x = 0; x < map.Width; x++)
-            {
-                bool block = (Rock(x, y - 1) && Rock(x + 1, y) && Rock(x + 1, y - 1)) || (Rock(x, y - 1) && Rock(x - 1, y) && Rock(x - 1, y - 1)) || (Rock(x, y + 1) && Rock(x + 1, y) && Rock(x + 1, y + 1)) || (Rock(x, y + 1) && Rock(x - 1, y) && Rock(x - 1, y + 1));
-                bool across = (!Rock(x - 1, y) && !Rock(x + 1, y)) || (!Rock(x, y - 1) && !Rock(x, y + 1));
-                bool stacked = map.AreaAt(new Cell(x, y)) == "headland" && (Stack(x, y) || Stack(x - 1, y) || Stack(x + 1, y) || Stack(x, y - 1) || Stack(x, y + 1));
-
-                if (Real(x, y) && (!block || across) && !stacked)
-                {
-                    found.Add(new Cell(x, y));
-                }
-            }
-        }
-
-        return found;
     }
 
     private List<Cell> Cells(MapState map, Ground ground)

@@ -69,6 +69,10 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private int stacked;
     private readonly IShoreline shoreline = new Shoreline();
     private readonly IBackdrop backdrop = new Backdrop();
+    private readonly ITerraces terraces = new Terraces();
+
+    // How high each tile of rock of the map as it is stands, kept as long as the banks are.
+    private int[]? heights;
 
     // The painted water and banks of the tiles at a shore, one for each frame, kept until the ground or the season changes.
     private readonly Dictionary<(int Index, int Frame), (Ground Liquid, ImageTexture Picture)?> shores = [];
@@ -163,6 +167,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             soundings.Clear();
             sheets.Clear();
             sounded = null;
+            heights = null;
             stacks.Clear();
             stacks.AddRange(shown.Id == "overworld" ? Enumerable.Range(0, shown.Width * shown.Height).Select(shown.CellAt).Where(cell => shown.AreaAt(cell) == "headland" && Stacked(shown, cell)) : []);
         }
@@ -882,7 +887,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 }
                 else if (tile.Length > 0)
                 {
-                    Tile(tile, cell, ground == Ground.Grass && season != Season.Winter && AreaAt(cell) is not ("dunes" or "isle") ? grass : Colors.White);
+                    Tile(tile, cell, ground == Ground.Grass && season != Season.Winter && AreaAt(cell) is not ("dunes" or "isle") ? grass : Shine(cell));
                 }
 
                 // Water, lava and the deep have curving banks of their own; walls, the tops of cliffs and rugs have rounded ones.
@@ -1258,12 +1263,26 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         };
     }
 
-    /// <summary>Tells whether a tile of rock shows the face of its wall: it stands over open ground, however few of the tiles beside it do too.</summary>
+    /// <summary>Tells whether a tile of rock shows the face of its wall: it stands over open ground or over a lower terrace, however few of the tiles beside it do too.</summary>
     /// <param name="cell">The tile of rock.</param>
     /// <param name="rock">The rock it is.</param>
     /// <returns>True when its face is shown.</returns>
     internal bool Faces(Cell cell, Ground rock)
-        => Seen(cell) == rock && Seen(new Cell(cell.X, cell.Y + 1)) != rock && Seen(new Cell(cell.X, cell.Y + 1)) != Ground.Void;
+    {
+        Cell below = new(cell.X, cell.Y + 1);
+        return Seen(cell) == rock && Seen(below) != Ground.Void && (Seen(below) != rock || Height(below) < Height(cell));
+    }
+
+    /// <summary>Gets how high a tile stands on the map last shown: 1 for rock at the foot of a mountain, more on each terrace up it, and 0 where there is no rock. The rock walls of rooms have no terraces.</summary>
+    /// <param name="cell">The tile; one past the edge of the map stands as high as the nearest on it.</param>
+    /// <returns>The height.</returns>
+    internal int Height(Cell cell)
+    {
+        heights ??= map!.IsIndoors
+            ? [.. Enumerable.Range(0, map.Width * map.Height).Select(index => Seen(map.CellAt(index)).IsRockCliff ? 1 : 0)]
+            : terraces.Raise(map.Width, map.Height, (x, y) => Seen(new Cell(x, y)).IsRockCliff, map.Id.Aggregate(17, (sum, letter) => unchecked((sum * 31) + letter)));
+        return heights[(Math.Clamp(cell.Y, 0, map!.Height - 1) * map.Width) + Math.Clamp(cell.X, 0, map.Width - 1)];
+    }
 
     // The upper floors of the Undervault are brass, the middle ones gone to copper and the deep ones cold steel.
     private string Plates(MapState shown)
@@ -1690,14 +1709,15 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private bool Thawed(Cell cell)
         => GroundAt(cell) == Ground.Onsen || (GroundAt(cell) == Ground.Tuff && map!.BesidePool(cell));
 
-    /// <summary>Finds which of the eight tiles round a tile of rug, wall or cliff on the map last shown carry its ground on, so that no rim is drawn towards them. The edge of the map and the void carry on a wall or cliff, and so does any other wall or cliff; rock cliff has its rim against liquid as against any other ground, while another wall stays square where it drops into liquid.</summary>
+    /// <summary>Finds which of the eight tiles round a tile of rug, wall or cliff on the map last shown carry its ground on, so that no rim is drawn towards them. The edge of the map and the void carry on a wall or cliff, and so does any other wall or cliff, except that rock has its rim against a lower terrace; rock cliff has its rim against liquid as against any other ground, while another wall stays square where it drops into liquid.</summary>
     /// <param name="cell">The tile.</param>
     /// <param name="ground">The ground it is.</param>
     /// <param name="footed">Whether the tile is a face standing on a path, which keeps a straight foot.</param>
     /// <returns>A bit for each neighbour that carries it on, as <see cref="Joined"/> gives them.</returns>
     internal int Continuing(Cell cell, Ground ground, bool footed = false)
-        => Joined(cell, beside => !map!.Contains(beside) || Seen(beside) == ground || (footed && beside.Y == cell.Y + 1 && Surface(beside) == "path")
-            || (Casts(ground) ? Casts(Seen(beside)) || GroundAt(beside) == Ground.Void || (!ground.IsRockCliff && Liquid(GroundAt(beside))) : GroundAt(beside) == Ground.Bridge));
+        => Joined(cell, beside => !(ground.IsRockCliff && Seen(beside).IsRockCliff && Height(beside) < Height(cell))
+            && (!map!.Contains(beside) || Seen(beside) == ground || (footed && beside.Y == cell.Y + 1 && Surface(beside) == "path")
+                || (Casts(ground) ? Casts(Seen(beside)) || GroundAt(beside) == Ground.Void || (!ground.IsRockCliff && Liquid(GroundAt(beside))) : GroundAt(beside) == Ground.Bridge)));
 
     // Draws the quarters of a tile of rug, wall or cliff that lie at its rim: the neighbour's ground first, then the tile's own surface cut to shape with its bank. A wall stays square where it drops into water or the deep, while rock cliff keeps its rim against liquid as against any other ground.
     private void Banks(string tile, Cell cell, Ground ground, Color grass)
@@ -1737,7 +1757,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     internal bool Returns(Cell cell, int side)
     {
         Cell beside = new(cell.X + side, cell.Y);
-        return Seen(cell).IsRockCliff && Seen(beside).IsRockCliff && Seen(new Cell(cell.X, cell.Y + 1)).IsRockCliff && !Seen(new Cell(beside.X, cell.Y + 1)).IsRockCliff && Faces(beside, Seen(beside));
+        int high = Height(cell);
+        return Seen(cell).IsRockCliff && Seen(beside).IsRockCliff && Height(beside) == high && Height(new Cell(cell.X, cell.Y + 1)) >= high && Height(new Cell(beside.X, cell.Y + 1)) < high && Faces(beside, Seen(beside));
     }
 
     // The face beside carries on into the strip of this tile that its side edge leaves bare, and that edge runs up to meet the lip of the face.
@@ -1752,9 +1773,11 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         int upper = side > 0 ? 1 : 0;
         Vector2 origin = new(cell.X * 16, cell.Y * 16);
 
+        Color light = Shine(cell);
+
         // Part of a picture that covers the tile from one point of it on.
         void Lay(string sprite, Vector2 from, Rect2 part)
-            => Paint(art.Sheet, new Rect2(origin + part.Position, part.Size), new Rect2(art.Region(sprite).Position + part.Position - from, part.Size), Colors.White);
+            => Paint(art.Sheet, new Rect2(origin + part.Position, part.Size), new Rect2(art.Region(sprite).Position + part.Position - from, part.Size), light);
 
         if (!footed)
         {
@@ -1799,7 +1822,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         else
         {
             Rect2 region = art.Region(tile);
-            Paint(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + part.Position, part.Size), new Rect2(region.Position + part.Position, part.Size), ground == Ground.Grass && season != Season.Winter && AreaAt(cell) is not ("dunes" or "isle") ? grass : Colors.White);
+            Paint(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + part.Position, part.Size), new Rect2(region.Position + part.Position, part.Size), ground == Ground.Grass && season != Season.Winter && AreaAt(cell) is not ("dunes" or "isle") ? grass : Shine(beside));
         }
     }
 
@@ -1821,7 +1844,14 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     }
 
     private void Quarter(string name, Cell cell, int quarter)
-        => Paint(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), art.Region(name));
+        => Paint(art.Sheet, new Rect2(new Vector2(cell.X * 16, cell.Y * 16) + quarters[quarter], 8, 8), art.Region(name), Shine(cell));
+
+    // Rock is a little lighter on each terrace up a mountain, so that the levels tell apart.
+    private Color Shine(Cell cell)
+    {
+        float light = Seen(cell).IsRockCliff ? 1 + (0.09f * (Height(cell) - 1)) : 1;
+        return new Color(light, light, light);
+    }
 
     // The grass of a meadow is lighter and darker in broad soft patches; the tint changes at every corner of a tile, so it blends smoothly across tile edges with no seam.
     private bool Varies(Cell cell)
@@ -1901,11 +1931,13 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     internal float Shadow(Cell cell, int x, int y)
         => Casters(cell) is int mask and > 0 ? Shadow(mask, x, y) : 0;
 
-    // Which of the faces to the north, north east and north west of a tile shade it.
+    // Which of the faces to the north, north east and north west of a tile shade it. On rock only the faces of a higher terrace do.
     private int Casters(Cell cell)
-        => Shadable(Seen(cell)) ? Joined(cell, Throws) & 0b1000_0011 : 0;
+        => Shadable(Seen(cell)) ? Joined(cell, Throws) & 0b1000_0011
+            : Seen(cell).IsRockCliff ? Joined(cell, beside => Height(beside) > Height(cell) && Throws(beside)) & 0b1000_0011
+            : 0;
 
-    // Walls and cliffs, liquid, vents, the void and decks take no shade.
+    // Walls and cliffs, liquid, vents, the void and decks take no shade from the faces round them, save for rock below a terrace.
     private bool Shadable(Ground ground)
         => !Casts(ground) && ground is not (Ground.Water or Ground.Spring or Ground.Onsen or Ground.Lava or Ground.Chasm or Ground.Vent or Ground.Void or Ground.Bridge);
 

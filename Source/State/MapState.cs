@@ -496,104 +496,6 @@ internal static class MapStateExtensions
         public bool IsWhole => map.Width > 0 && map.Height > 0 && map.Tiles.LongLength == (long)map.Width * map.Height
             && map.Objects.Keys.Concat(map.Soil.Keys).All(map.Holds);
 
-        /// <summary>Finds the rock cliff that is thinner than two tiles in either direction: every tile of cliff, crag or bluff belongs to a block of four, the map's edge counting as rock, and the tiles that fall short are given back, one round after another until none do, to the ground round them. The sea stacks off the headland are crosses a tile wide and are left as they are.</summary>
-        /// <returns>The tiles to change, by index, with the ground each is given back to.</returns>
-        public Dictionary<int, Ground> ThinRock()
-        {
-            Dictionary<int, Ground> given = [];
-            byte[] tiles = [.. map.Tiles];
-            HashSet<int> stacks = [];
-
-            bool Rock(int x, int y)
-                => x < 0 || y < 0 || x >= map.Width || y >= map.Height || ((Ground)tiles[(y * map.Width) + x]).IsRockCliff;
-
-            bool Real(int x, int y)
-                => x >= 0 && y >= 0 && x < map.Width && y < map.Height && ((Ground)tiles[(y * map.Width) + x]).IsRockCliff;
-
-            bool Edge(int x, int y)
-                => x < 0 || y < 0 || x >= map.Width || y >= map.Height;
-
-            for (int index = 0; index < tiles.Length; index++)
-            {
-                int x = index % map.Width;
-                int y = index / map.Width;
-
-                if (Real(x, y) && map.AreaAt(new Cell(x, y)) == "headland" && (Real(x, y - 1) || Edge(x, y - 1)) && (Real(x + 1, y) || Edge(x + 1, y)) && (Real(x, y + 1) || Edge(x, y + 1)) && (Real(x - 1, y) || Edge(x - 1, y))
-                    && !Real(x - 1, y - 1) && !Real(x + 1, y - 1) && !Real(x - 1, y + 1) && !Real(x + 1, y + 1))
-                {
-                    stacks.Add(index);
-
-                    foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(0, -1), (1, 0), (0, 1), (-1, 0)])
-                    {
-                        if (!Edge(x + dx, y + dy))
-                        {
-                            stacks.Add(((y + dy) * map.Width) + x + dx);
-                        }
-                    }
-                }
-            }
-
-            bool Rooted(int x, int y)
-                => (Rock(x, y - 1) && Rock(x + 1, y) && Rock(x + 1, y - 1)) || (Rock(x, y - 1) && Rock(x - 1, y) && Rock(x - 1, y - 1))
-                    || (Rock(x, y + 1) && Rock(x + 1, y) && Rock(x + 1, y + 1)) || (Rock(x, y + 1) && Rock(x - 1, y) && Rock(x - 1, y + 1));
-
-            while (true)
-            {
-                List<(int Index, Ground Ground)> round = [];
-
-                for (int index = 0; index < tiles.Length; index++)
-                {
-                    int x = index % map.Width;
-                    int y = index / map.Width;
-
-                    if (((Ground)tiles[index]).IsRockCliff && !stacks.Contains(index) && !Rooted(x, y))
-                    {
-                        List<Ground> around = [];
-
-                        for (int dy = -1; dy <= 1; dy++)
-                        {
-                            for (int dx = -1; dx <= 1; dx++)
-                            {
-                                if ((dx != 0 || dy != 0) && x + dx >= 0 && y + dy >= 0 && x + dx < map.Width && y + dy < map.Height && !((Ground)tiles[((y + dy) * map.Width) + x + dx]).IsRockCliff)
-                                {
-                                    around.Add((Ground)tiles[((y + dy) * map.Width) + x + dx]);
-                                }
-                            }
-                        }
-
-                        Ground[][] choices = [[.. around.Where(ground => !ground.IsHard && ground is not (Ground.Path or Ground.Bridge))], [.. around.Where(ground => !ground.IsHard)], [.. around]];
-                        Ground[] chosen = choices.First(choice => choice.Length > 0);
-                        round.Add((index, chosen.GroupBy(ground => ground).OrderByDescending(group => group.Count()).ThenBy(group => group.Key).First().Key));
-                    }
-                }
-
-                if (round.Count == 0)
-                {
-                    return given;
-                }
-
-                foreach ((int index, Ground ground) in round)
-                {
-                    tiles[index] = (byte)ground;
-                    given[index] = ground;
-                }
-            }
-        }
-
-        /// <summary>Gives the rock cliff that is thinner than two tiles back to the ground round it.</summary>
-        /// <returns>How many tiles were changed.</returns>
-        public int TrimThinRock()
-        {
-            Dictionary<int, Ground> given = map.ThinRock();
-
-            foreach ((int index, Ground ground) in given)
-            {
-                map.Tiles[index] = (byte)ground;
-            }
-
-            return given.Count;
-        }
-
         /// <summary>Turns into path the planks that cross nothing: a deck with water on no two opposite sides of it, which a road leaves where it only clips the edge of a pool.</summary>
         /// <returns>How many tiles were changed.</returns>
         public int PaveStrayDecks()
@@ -639,6 +541,167 @@ internal static class MapStateExtensions
             }
 
             return paved;
+        }
+
+        /// <summary>Gives back to the ground round it the rock cliff that makes no mountain: every part of it narrower than three tiles, and every body of it left with fewer than 120 tiles or no block of five tiles by five. The map's edge and the dark count as rock. The sea stacks off the headland, and rock that a way is cut into, are left as they are.</summary>
+        /// <returns>How many tiles were changed.</returns>
+        public int TrimSmallRock()
+        {
+            HashSet<int> stacks = map.StackedRock();
+
+            bool Rock(int x, int y)
+                => x < 0 || y < 0 || x >= map.Width || y >= map.Height || map.GroundAt(new Cell(x, y)) is Ground.Void or Ground.Cliff or Ground.Crag or Ground.Bluff;
+
+            bool Block(int x, int y, int size)
+                => Enumerable.Range(0, size * size).All(at => Rock(x + (at % size), y + (at / size)));
+
+            bool[] broad = new bool[map.Tiles.Length];
+
+            for (int y = -2; y < map.Height; y++)
+            {
+                for (int x = -2; x < map.Width; x++)
+                {
+                    if (!Block(x, y, 3))
+                    {
+                        continue;
+                    }
+
+                    for (int at = 0; at < 9; at++)
+                    {
+                        Cell cell = new(x + (at % 3), y + (at / 3));
+
+                        if (map.Contains(cell) && map.GroundAt(cell).IsRockCliff)
+                        {
+                            broad[map.Index(cell)] = true;
+                        }
+                    }
+                }
+            }
+
+            bool[] kept = new bool[map.Tiles.Length];
+            bool[] seen = new bool[map.Tiles.Length];
+
+            for (int first = 0; first < broad.Length; first++)
+            {
+                if (!broad[first] || seen[first])
+                {
+                    continue;
+                }
+
+                List<Cell> body = [map.CellAt(first)];
+                seen[first] = true;
+
+                for (int at = 0; at < body.Count; at++)
+                {
+                    foreach (Cell next in (Cell[])[new(body[at].X + 1, body[at].Y), new(body[at].X - 1, body[at].Y), new(body[at].X, body[at].Y + 1), new(body[at].X, body[at].Y - 1)])
+                    {
+                        if (map.Contains(next) && broad[map.Index(next)] && !seen[map.Index(next)])
+                        {
+                            seen[map.Index(next)] = true;
+                            body.Add(next);
+                        }
+                    }
+                }
+
+                bool mountain = body.Count >= 120 && body.Any(cell => Block(cell.X - 2, cell.Y - 2, 5));
+
+                if (mountain || map.Warps.Any(warp => body.Any(cell => Math.Abs(cell.X - warp.From.X) <= 2 && Math.Abs(cell.Y - warp.From.Y) <= 2)))
+                {
+                    body.ForEach(cell => kept[map.Index(cell)] = true);
+                }
+            }
+
+            List<int> loose = [.. Enumerable.Range(0, map.Tiles.Length).Where(index => ((Ground)map.Tiles[index]).IsRockCliff && !kept[index] && !stacks.Contains(index))];
+            int changed = 0;
+
+            while (loose.Count > 0)
+            {
+                List<(int Index, Ground Ground)> round = [];
+
+                foreach (int index in loose)
+                {
+                    if (map.GivenBack(map.Tiles, index) is { } ground)
+                    {
+                        round.Add((index, ground));
+                    }
+                }
+
+                if (round.Count == 0)
+                {
+                    break;
+                }
+
+                foreach ((int index, Ground ground) in round)
+                {
+                    map.Tiles[index] = (byte)ground;
+                }
+
+                changed += round.Count;
+                loose.RemoveAll(index => !((Ground)map.Tiles[index]).IsRockCliff);
+            }
+
+            return changed;
+        }
+
+        // The crosses of cliff that stand off the headland as sea stacks, by index.
+        private HashSet<int> StackedRock()
+        {
+            HashSet<int> stacks = [];
+
+            bool Real(int x, int y)
+                => x >= 0 && y >= 0 && x < map.Width && y < map.Height && map.GroundAt(new Cell(x, y)).IsRockCliff;
+
+            bool Edge(int x, int y)
+                => x < 0 || y < 0 || x >= map.Width || y >= map.Height;
+
+            for (int index = 0; index < map.Tiles.Length; index++)
+            {
+                int x = index % map.Width;
+                int y = index / map.Width;
+
+                if (Real(x, y) && map.AreaAt(new Cell(x, y)) == "headland" && (Real(x, y - 1) || Edge(x, y - 1)) && (Real(x + 1, y) || Edge(x + 1, y)) && (Real(x, y + 1) || Edge(x, y + 1)) && (Real(x - 1, y) || Edge(x - 1, y))
+                    && !Real(x - 1, y - 1) && !Real(x + 1, y - 1) && !Real(x - 1, y + 1) && !Real(x + 1, y + 1))
+                {
+                    stacks.Add(index);
+
+                    foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(0, -1), (1, 0), (0, 1), (-1, 0)])
+                    {
+                        if (!Edge(x + dx, y + dy))
+                        {
+                            stacks.Add(((y + dy) * map.Width) + x + dx);
+                        }
+                    }
+                }
+            }
+
+            return stacks;
+        }
+
+        // The ground a tile of rock is given back to: the commonest round it that is neither hard going nor a path, or failing that whatever else there is; none while there is only rock round it.
+        private Ground? GivenBack(byte[] tiles, int index)
+        {
+            int x = index % map.Width;
+            int y = index / map.Width;
+            List<Ground> around = [];
+
+            for (int dy = -1; dy <= 1; dy++)
+            {
+                for (int dx = -1; dx <= 1; dx++)
+                {
+                    if ((dx != 0 || dy != 0) && x + dx >= 0 && y + dy >= 0 && x + dx < map.Width && y + dy < map.Height && !((Ground)tiles[((y + dy) * map.Width) + x + dx]).IsRockCliff)
+                    {
+                        around.Add((Ground)tiles[((y + dy) * map.Width) + x + dx]);
+                    }
+                }
+            }
+
+            if (around.Count == 0)
+            {
+                return null;
+            }
+
+            Ground[][] choices = [[.. around.Where(ground => !ground.IsHard && ground is not (Ground.Path or Ground.Bridge))], [.. around.Where(ground => !ground.IsHard)], [.. around]];
+            return choices.First(choice => choice.Length > 0).GroupBy(ground => ground).OrderByDescending(group => group.Count()).ThenBy(group => group.Key).First().Key;
         }
 
         /// <summary>Copies the map with only some of its areas filled in, which is how a joined player is given the parts near them; the rest is void.</summary>

@@ -10,6 +10,7 @@ internal sealed partial class Catalog
         {
             Land = Ground.Grass,
             Hills = Ground.Cliff,
+            Massif = true,
             Pond = Ground.Water,
             Patch = Ground.Dirt,
             Scatter =

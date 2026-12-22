@@ -15,6 +15,9 @@ internal sealed record GrowthInfo
     /// <summary>Gets the ground of the patches that lie among the rest, or null where it is all one.</summary>
     public Ground? Patch { get; init; }
 
+    /// <summary>Gets a value indicating whether the rock along the edge of the place as authored is the face of a mountain, which rises behind it into the country round.</summary>
+    public bool Massif { get; init; }
+
     /// <summary>Gets a value indicating whether the country round is open sea with islets in it, which is crossed by bridges.</summary>
     public bool Sea { get; init; }
 

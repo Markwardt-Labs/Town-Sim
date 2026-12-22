@@ -876,6 +876,27 @@ internal sealed class GroundLayerTests(Node testScene) : TestClass(testScene)
         layer.Returns(new Cell(6, 2), 1).ShouldBeTrue();
     }
 
+    /// <summary>A large mountain rises in terraces, each with its own wall over the ledge below, its own rim and its shade, while a small rise has one level only.</summary>
+    [Test]
+    public void LargeMountainsRiseInTerraces()
+    {
+        string[] rows = [.. Enumerable.Range(0, 26).Select(y => new string([.. Enumerable.Range(0, 40).Select(x => (x is >= 2 and < 22 && y is >= 2 and < 22) || (x is >= 28 and < 34 && y is >= 2 and < 8) ? 'R' : '.')]))];
+        layer.Show(Drawn(rows), Season.Spring, (0, 0));
+
+        layer.Height(new Cell(0, 0)).ShouldBe(0);
+        layer.Height(new Cell(2, 12)).ShouldBe(1);
+        layer.Height(new Cell(12, 12)).ShouldBeGreaterThanOrEqualTo(3);
+        layer.Height(new Cell(31, 5)).ShouldBe(1);
+
+        Cell brink = Enumerable.Range(12, 10).Select(y => new Cell(12, y)).First(cell => layer.Height(new Cell(cell.X, cell.Y + 1)) < layer.Height(cell));
+        Cell below = new(brink.X, brink.Y + 1);
+        layer.Faces(brink, Ground.Cliff).ShouldBeTrue();
+        layer.Faces(below, Ground.Cliff).ShouldBeFalse();
+        (layer.Continuing(brink, Ground.Cliff) & (1 << 4)).ShouldBe(0);
+        layer.Shadow(below, 8, 0).ShouldBeGreaterThan(0);
+        layer.Shadow(brink, 8, 8).ShouldBe(0);
+    }
+
     /// <summary>Where a face ends against rock that comes forward, that rock turns the corner for it, on whichever side the face is, and no other tile does.</summary>
     [Test]
     public void RockThatComesForwardTurnsTheCornerOfAFace()

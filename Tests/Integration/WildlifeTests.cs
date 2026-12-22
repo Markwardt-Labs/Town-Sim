@@ -58,7 +58,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         wildlife.Step(layer, game.State, map, waters, view, 0.1f, area);
         birds.ShouldAllBe(bird => !bird.IsQueuedForDeletion() && bird.ZIndex == 4, "the whole map is in sight, so they fly off rather than vanish");
 
-        for (int step = 0; step < 200; step++)
+        for (int step = 0; step < 600; step++)
         {
             wildlife.Step(layer, game.State, map, waters, view, 0.1f, area);
             Shown().ShouldAllBe(node => node.Modulate.A == 1);
