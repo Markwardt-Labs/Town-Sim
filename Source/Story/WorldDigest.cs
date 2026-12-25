@@ -221,7 +221,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands, IWar
 
         if (player.Meal.Length > 0 && context.Catalog.Items.TryGetValue(player.Meal, out ItemInfo? meal))
         {
-            notes.Add($"day's meal is {meal.Name.ToLowerInvariant()} (a meal replaces the day's effects)");
+            notes.Add($"day's meal is {meal.Name.InSentence} (a meal replaces the day's effects)");
         }
 
         if (wards.Needs(player.Map) is { Count: > 0 } needs)
@@ -231,7 +231,7 @@ internal sealed class WorldDigest(ISettlement settlement, IErrands errands, IWar
 
         if (player.Ring is "ember_ring" or "frost_ring" or "abyss_ring")
         {
-            notes.Add($"wearing the {context.Catalog.Items[player.Ring].Name.ToLowerInvariant()}");
+            notes.Add($"wearing the {context.Catalog.Items[player.Ring].Name.InSentence}");
         }
 
         return notes.Count == 0 ? null : string.Join(", ", notes);

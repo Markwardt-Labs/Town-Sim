@@ -6,7 +6,7 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
     private readonly List<Patch> patches = [];
     private readonly StyleBoxTexture block = new();
     private readonly HashSet<string> poles = ["lamp_post", "lantern_post", "torch", "tiki_torch", "wisp_lantern", "starfish_mobile", "signpost", "scarecrow", "scarecrow_bare", "harbor_lamp", "star_lamp", "lightning_rod", "windcatcher", "weathervane", "whale_vane", "pinwheel", "race_post", "champion_standard", "aether_lamp", "gear_lamp", "aurel_pillar"];
-    private readonly HashSet<string> lumps = ["rock", "stump", "barrel", "chest", "crate", "furnace", "sawmill", "workbench", "bench", "keg", "cask", "drying_rack", "drying_rack_full", "well", "loom", "cheese_press", "mayo_maker", "preserves_jar", "seed_maker", "bee_house", "bug_hotel", "kiln", "fish_smoker", "oil_press", "mill", "cauldron", "cauldron_brewing", "compost_bin", "recycling_machine", "worm_bin", "hay_bale", "mushroom_log", "stone_lantern", "bird_bath", "fountain", "sundial", "gnome", "topiary", "farm_stand", "founder_statue", "slime_statue", "coral_lamp", "firefly_jar", "harvest_golem", "potters_wheel", "dye_vat", "garden_urn", "clay_pot", "ice_sculpture", "obsidian_obelisk", "snowman_1", "snowman_2", "snowman_3", "milk_churn", "feed_sack", "water_trough", "gem_nursery", "cairn"];
+    private readonly HashSet<string> lumps = ["rock", "stump", "barrel", "chest", "crate", "furnace", "sawmill", "workbench", "bench", "keg", "cask", "drying_rack", "drying_rack_full", "well", "loom", "cheese_press", "mayo_maker", "preserves_jar", "seed_maker", "bee_house", "bug_hotel", "kiln", "fish_smoker", "oil_press", "mill", "cauldron", "cauldron_brewing", "compost_bin", "recycling_machine", "worm_bin", "hay_bale", "mushroom_log", "stone_lantern", "bird_bath", "fountain", "sundial", "gnome", "topiary", "farm_stand", "founder_statue", "slime_statue", "coral_lamp", "firefly_jar", "harvest_golem", "potters_wheel", "dye_vat", "garden_urn", "clay_pot", "ice_sculpture", "obsidian_obelisk", "snowman_1", "snowman_2", "snowman_3", "milk_churn", "feed_sack", "water_trough", "gem_nursery", "cairn", "smokehouse", "smoke_shed", "water_mill", "hay_loft", "stable_stall", "orchard_shed", "well_house", "cistern", "flower_press", "aether_condenser", "salvage_sorter", "stove", "oven", "dog_house", "cat_tree", "tiered_fountain", "lion_fountain", "hare_statue", "heron_statue", "knight_statue", "angel_statue", "farmer_statue", "dragon_statue", "iron_lamp", "paper_lamp", "crystal_lamp", "mushroom_lamp", "bamboo_lamp", "copper_lamp", "flower_arch"];
     private Rect2 covered;
     private bool primed;
 
@@ -114,7 +114,7 @@ internal sealed partial class ShadowLayer(IArt art) : Node2D
             Vector2 size = (art.Region(name).Size * wide / (tree ? 48 : wide > 16 ? 32 : 22)).Round();
             patches.Add(new Patch(name, feet, size));
         }
-        else if (sprite.StartsWith("fence", StringComparison.Ordinal) || sprite.StartsWith("iron_fence", StringComparison.Ordinal))
+        else if (sprite.StartsWith("fence", StringComparison.Ordinal) || sprite.Contains("_fence", StringComparison.Ordinal))
         {
             // Nearly a tile wide and low, so that the shadows of a run read as one strip.
             patches.Add(new Patch("shadow_rock", feet, new Vector2(15, 6)));

@@ -12,12 +12,12 @@ internal sealed partial class Catalog
     private IReadOnlyList<RoleInfo> BuildRoles()
         =>
     [
-        new() { Id = "angler", Name = "Angler", Skill = SkillKind.Fishing, Gain = "5% more luck fishing.", Lends = "Each catch gives bait to the players nearby." },
+        new() { Id = "angler", Name = "Angler", Skill = SkillKind.Fishing, Gain = "5% more luck fishing.", Lends = "Each catch gives bait to farmers nearby." },
         new() { Id = "miner", Name = "Miner", Skill = SkillKind.Mining, Gain = "5% more luck mining.", Lends = "Opens the ore seams of shared projects." },
-        new() { Id = "cook", Name = "Cook", Skill = SkillKind.Cooking, Gain = "5% more luck cooking.", Lends = "Lays a dish out as a spread for the players nearby." },
+        new() { Id = "cook", Name = "Cook", Skill = SkillKind.Cooking, Gain = "5% more luck cooking.", Lends = "Lays a dish out as a spread for farmers nearby." },
         new() { Id = "farmer", Name = "Farmer", Skill = SkillKind.Farming, Gain = "5% more luck farming.", Lends = "Brings the harvest to shared projects." },
         new() { Id = "forager", Name = "Forager", Skill = SkillKind.Foraging, Gain = "5% more luck foraging.", Lends = "Brings wood, fiber and wild finds to shared projects." },
-        new() { Id = "guardian", Name = "Guardian", Skill = SkillKind.Combat, Gain = "5% more luck fighting.", Lends = "Lends the ward of the day's meal to the players nearby, and lifts a fallen player higher." },
+        new() { Id = "guardian", Name = "Guardian", Skill = SkillKind.Combat, Gain = "5% more luck fighting.", Lends = "Lends the ward of the day's meal to farmers nearby, and lifts a fallen farmer higher." },
         new() { Id = "builder", Name = "Builder", Gain = "A quarter more progress for what is brought to shared projects.", Lends = "Raises the frames of shared projects." },
         new() { Id = "brewer", Name = "Brewer", Gain = "A brew drunk lasts the rest of the day.", Lends = "Brings drinks and oil to shared projects." },
     ];

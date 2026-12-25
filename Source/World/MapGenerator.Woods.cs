@@ -62,6 +62,64 @@ internal sealed partial class MapGenerator
         return map;
     }
 
+    // Trees sown by chance stand about evenly. In the wild woods those in the thin patches of a noise walk over to stand by one in a thick patch, which leaves glades behind them and thickets ahead. None comes to a path, a place or a way out, and each lands with open ground all round it, so that no way is shut.
+    private MapState Clumped(MapState map, int seed)
+    {
+        HashSet<string> woods = ["forest", "highlands", "ruins", "frostpeak"];
+        List<Cell> marks = [.. map.Warps.Select(warp => warp.From), .. map.Places.Values];
+        bool Thin(Cell cell) => Grain(seed, cell, 7, 31) < 0.47f;
+
+        bool Takes(Cell to, MapObject tree)
+            => map.ObjectAt(to) is null && map.BuildingAt(to) is null && map.Headroom(to, tree)
+                && Around(to, 1).All(side => map.Contains(side) && map.GroundAt(side) is Ground.Grass or Ground.Alpine or Ground.Snow or Ground.Heath)
+                && !Around(to).Any(map.IsBlocked)
+                && !marks.Any(mark => Math.Max(Math.Abs(mark.X - to.X), Math.Abs(mark.Y - to.Y)) <= 3);
+
+        List<(Cell Cell, MapObject Tree)> strays = [.. map.Objects.Where(pair => pair.Value.Kind == ObjectKind.Tree).OrderBy(pair => pair.Key).Select(pair => (map.CellAt(pair.Key), pair.Value)).Where(found => Thin(found.Item1) && woods.Contains(map.AreaAt(found.Item1)))];
+
+        foreach ((Cell cell, MapObject tree) in strays)
+        {
+            map.Remove(cell);
+            List<Cell> beside = [.. Around(cell, 6).Where(to => map.Contains(to) && !Thin(to) && map.AreaAt(to) == map.AreaAt(cell) && map.GroundAt(to) == map.GroundAt(cell)
+                && Around(to, 4).Any(side => map.Contains(side) && map.ObjectAt(side) is { Kind: ObjectKind.Tree }) && Takes(to, tree))];
+
+            // With nowhere better to go it stays.
+            map.Objects[map.Index(beside.Count > 0 ? beside[Mix(seed, map.Index(cell), 32) % beside.Count] : cell)] = tree;
+        }
+
+        return map;
+    }
+
+    // A track two tiles wide laid out by hand, drifting a tile to either side along the stretch between two of its rows or columns. It is found where it lies, so that a bend already in it stays whole.
+    private void Waver(MapState map, bool down, int across, int from, int to, Ground verge, int seed)
+    {
+        float phase = (seed % 100) * 0.53f;
+        Cell At(int along, int aside) => down ? new Cell(aside, along) : new Cell(along, aside);
+        bool Paved(int along, int aside) => map.Contains(At(along, aside)) && map.GroundAt(At(along, aside)) == Ground.Path;
+
+        for (int along = from; along <= to; along++)
+        {
+            int shift = along == from || along == to ? 0 : (int)MathF.Round(0.9f * MathF.Sin((along * 0.4f) + phase));
+            List<int> lies = [.. Enumerable.Range(across - 2, 6).Where(aside => Paved(along, aside))];
+            int target = across + shift;
+
+            // Only a plain stretch of it is moved, and never by more than the tile that keeps it joined to what is before and after.
+            if (lies.Count != 2 || lies[1] != lies[0] + 1 || Math.Abs(target - lies[0]) != 1)
+            {
+                continue;
+            }
+
+            Cell gained = At(along, target < lies[0] ? target : target + 1);
+            Cell lost = At(along, target < lies[0] ? lies[1] : lies[0]);
+
+            if (map.GroundAt(gained) == verge && map.ObjectAt(gained) is null && map.BuildingAt(gained) is null)
+            {
+                map.SetGround(gained, Ground.Path);
+                map.SetGround(lost, verge);
+            }
+        }
+    }
+
     // Places are authored in rectangles, so along any long straight edge water eats unevenly into the land and sand into the grass. Nothing that stands, is built or is walked on is moved.
     private MapState Ragged(MapState map, int seed)
     {

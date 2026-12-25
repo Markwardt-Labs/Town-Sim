@@ -1,7 +1,7 @@
 namespace Markwardt.TownSim;
 
 /// <summary>Where things attach to the character in one frame, in pixels of the 16 by 32 cell.</summary>
-/// <param name="HeadX">The column of the top centre of the head, where a hat sits.</param>
+/// <param name="HeadX">The line between columns at the top centre of the head, where a hat sits.</param>
 /// <param name="HeadY">The row of the top of the skull, which hair may rise above.</param>
 /// <param name="HandX">The column of the hand that holds the tool.</param>
 /// <param name="HandY">The row of the hand that holds the tool.</param>

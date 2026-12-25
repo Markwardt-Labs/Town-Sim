@@ -52,7 +52,7 @@ internal sealed class Farmhands : IFarmhands
             return;
         }
 
-        context.State.World.Count("harvest");
+        context.Harvested(crop);
         soil.Days = 0;
 
         if (info.Regrow > 0)

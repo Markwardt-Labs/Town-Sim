@@ -227,24 +227,24 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Simulation.Apply(player.Id, new PlayerCommand { Kind = CommandKind.Begin, Text = "tent_pell" });
         settlement.Plots(game.Context).Single(plot => plot.Id == "tent_pell").Started.ShouldBeFalse("a tent is only started from the message board");
         player.Visiting = "site";
-        game.Simulation.Apply(player.Id, new PlayerCommand { Kind = CommandKind.Build, Text = "tent_pell" });
+        game.Simulation.Apply(player.Id, new PlayerCommand { Kind = CommandKind.Deposit, Text = "tent_pell", Target = "wood" });
         player.Inventory.CountOf("wood").ShouldBe(4, "nothing is brought to a sign that is not up");
 
         game.Send(player, CommandKind.Begin, text: "tent_pell");
         settlement.Plots(game.Context).Single(plot => plot.Id == "tent_pell").Started.ShouldBeTrue();
-        game.Send(player, CommandKind.Build, text: "tent_pell");
+        game.Build(player, "tent_pell");
         game.Messages.ShouldContain("Tent for Pell still needs wood x6, fiber x5, blackberry x4.");
         game.Farm.Buildings.ShouldNotContain(building => building.Id == "house_pell");
 
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 6);
         player.Inventory.Add(game.Services.Catalog.Items["fiber"], 5);
         player.Inventory.Remove("blackberry", player.Inventory.CountOf("blackberry"));
-        game.Send(player, CommandKind.Build, text: "tent_pell");
+        game.Build(player, "tent_pell");
         game.Messages.ShouldContain("Tent for Pell still needs blackberry x4.");
         game.Farm.Buildings.ShouldNotContain(building => building.Id == "house_pell");
 
         player.Inventory.Add(game.Services.Catalog.Items["blackberry"], 4);
-        game.Send(player, CommandKind.Build, text: "tent_pell");
+        game.Build(player, "tent_pell");
         game.Farm.Buildings.ShouldContain(building => building.Id == "house_pell");
         player.Visiting = null;
         game.World.Total("tents").ShouldBe(1);
@@ -386,7 +386,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
 
         game.Arrive("rowan");
         game.Upgrade("rowan");
-        game.Send(player, CommandKind.Build, text: "upgrade_rowan");
+        game.Build(player, "upgrade_rowan");
         game.World.Total("upgrades").ShouldBe(1);
         game.Services.Settlement.Advance(game.Context);
         game.World.Mission.ShouldBe(better + 1);
@@ -403,7 +403,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         player.Inventory.Add(game.Services.Catalog.Items["carrot"], 1);
         int points = player.Relationship("rowan").Points;
         game.Send(player, CommandKind.Feed, text: "rowan");
-        player.Relationship("rowan").Points.ShouldBe(points, "a meal that is not a favourite only feeds");
+        player.Relationship("rowan").Points.ShouldBe(points, "a meal that is not a favorite only feeds");
         game.State.Villagers["rowan"].Mood.ShouldBe("content");
 
         game.State.Villagers["rowan"].FedDay = 0;
@@ -640,27 +640,27 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.World.Tasks.UnionWith(["rowan_well", "rowan_tavern", "rowan_market"]);
         Supply();
         game.World.Money = 10;
-        game.Send(player, CommandKind.Build, text: "well");
+        game.Build(player, "well");
         game.World.Projects.ShouldNotContain("well");
         game.Messages.ShouldContain("Village Well still needs 590g.");
         player.Inventory.CountOf("stone").ShouldBe(140);
         game.World.Money.ShouldBe(0);
 
         game.World.Money = 100000;
-        game.Send(player, CommandKind.Build, text: "tavern");
+        game.Build(player, "tavern");
         game.World.Projects.ShouldNotContain("tavern");
         game.Services.Settlement.Plots(game.Context).ShouldNotContain(plot => plot.Id == "tavern");
 
         foreach (string project in (string[])["well", "tavern", "market", "home_1", "home_2", "home_3"])
         {
             Supply();
-            game.Send(player, CommandKind.Build, text: project);
+            game.Build(player, project);
             game.World.Projects.ShouldContain(project);
         }
 
         int money = game.World.Money;
-        game.Send(player, CommandKind.Build, text: "well");
-        game.Send(player, CommandKind.Build, text: "castle");
+        game.Build(player, "well");
+        game.Build(player, "castle");
         game.World.Money.ShouldBe(money);
         game.World.HomeTier.ShouldBe(3);
         Village.Select(building => building.Id).ShouldBe(["home", "well", "tavern", "market_a", "market_b"], true);
@@ -744,7 +744,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Stand(player, new Cell(2, 4), "home");
         Supply();
 
-        game.Send(player, CommandKind.Build, text: "home_1");
+        game.Build(player, "home_1");
 
         MapState fresh = game.State.Maps["home"];
         fresh.Width.ShouldBe(12);
@@ -765,7 +765,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         {
             Supply();
             game.World.Money = 100000;
-            game.Send(player, CommandKind.Build, text: project);
+            game.Build(player, project);
             game.State.Maps["home"].Objects.Values.Count(found => found.Item == "chest").ShouldBe(1, project);
             game.Farm.Objects.Values.ShouldContain(found => found.Item == "workbench", $"the bench by the tent stays when {project} goes up");
         }
@@ -823,6 +823,33 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         game.Farm.IsBlocked(new Cell((int)drop.X, (int)drop.Y)).ShouldBeFalse();
     }
 
+    /// <summary>Nothing is built on the ground a home's largest form takes.</summary>
+    [Test]
+    public void GroundIsKeptForAHomeToGrow()
+    {
+        BuildingState home = game.Farm.Buildings.First(building => building.Id == "home");
+        Cell beside = new(home.Door.X - 3, home.Door.Y - 2);
+        home.Covers(beside).ShouldBeFalse();
+
+        PlacementInfo layout = game.Services.Settlement.Layout(game.Context, "well", beside).ShouldNotBeNull();
+
+        layout.Blocked.ShouldContain(beside);
+    }
+
+    /// <summary>A great work whose spot has been built on goes up beside it rather than through it.</summary>
+    [Test]
+    public void AGreatWorkDoesNotStandThroughABuilding()
+    {
+        Cell spot = TestAt.Of("settlement", 34, 3);
+        game.Farm.Buildings.Add(new BuildingState { Id = "well", Sprite = "well", X = spot.X, Y = spot.Y, Width = 2, Height = 2 });
+
+        game.Services.Settlement.Erect(game.Context, game.Farm, new BuildingState { Id = "work_drill", Sprite = "steam_drill", X = spot.X, Y = spot.Y, Width = 3, Height = 2 });
+
+        BuildingState drill = game.Farm.Buildings.First(building => building.Id == "work_drill");
+        BuildingState well = game.Farm.Buildings.First(building => building.Id == "well");
+        Enumerable.Range(drill.Y, drill.Height).SelectMany(y => Enumerable.Range(drill.X, drill.Width).Select(x => new Cell(x, y))).ShouldNotContain(cell => well.Covers(cell));
+    }
+
     private void Eligible(string villager, bool expected)
         => game.Services.Settlement.IsEligible(game.Context, villager).ShouldBe(expected, villager);
 
@@ -848,7 +875,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         farm.Objects[farm.Index(sapling)] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling", Health = 1, Yield = 2 };
         game.State.Drops.Clear();
 
-        game.Send(game.Player, CommandKind.Build, text: "coop");
+        game.Build(game.Player, "coop");
 
         game.World.Projects.ShouldContain("coop");
         farm.ObjectAt(sapling)!.Kind.ShouldBe(ObjectKind.Sapling);
@@ -872,7 +899,7 @@ internal sealed class SettlementTests(Node testScene) : TestClass(testScene)
         foreach (string project in (string[])["home_1", "home_2", "home_3", "well", "tavern", "market", "coop", "barn"])
         {
             Supply();
-            game.Send(player, CommandKind.Build, text: project);
+            game.Build(player, project);
         }
 
         foreach (VillagerState villager in game.State.Villagers.Values.Where(villager => game.Services.Catalog.Villagers.First(info => info.Id == villager.Id).Island is null))

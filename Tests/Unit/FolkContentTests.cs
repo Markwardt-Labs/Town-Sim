@@ -206,6 +206,14 @@ internal sealed class FolkContentTests(Node testScene) : TestClass(testScene)
         catalog.Visitors.Any(visitor => visitor.Phases.Count < 3).ShouldBeTrue();
     }
 
+    /// <summary>A place with no words of its own is spoken of by its plain name, without the ids it is known by.</summary>
+    [Test]
+    public void UnnamedPlacesReadAsWords()
+    {
+        catalog.Folk.Place("building:market_hall").ShouldBe("the market hall");
+        catalog.Folk.Place("fallen_giant_1").ShouldBe("the fallen giant");
+    }
+
     /// <summary>The words of every authored line hold no long dash.</summary>
     [Test]
     public void NoLongDashesInTheWords()

@@ -59,7 +59,7 @@ internal sealed partial class SpeechBalloon : Control
         }
 
         (Words, Speaker, size) = (words, name, art.TextSize);
-        rows = [.. layout.Wrap(words, Measure)];
+        rows = [.. layout.Wrap(words, Measure, size / 8f)];
         Vector2 across = layout.Size(rows, Measure, name.Length > 0 ? bold.GetStringSize(name, HorizontalAlignment.Left, -1, size).X : 0);
         Size = new Vector2(across.X, ((rows.Count + (name.Length > 0 ? 1 : 0)) * LineHeight) + (layout.MarginY * 2));
         QueueRedraw();

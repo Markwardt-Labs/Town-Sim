@@ -119,7 +119,7 @@ internal sealed partial class Combat(ILibrary library, IMovement movement, ISkil
     {
         int placed = 0;
         int attempts = count * 40;
-        List<Cell> within = area is null ? [] : [.. map.CellsOf(area).Where(cell => map.GroundAt(cell) != Ground.Void)];
+        List<Cell> within = area is null ? [] : map.LandOf(area);
 
         if (area is not null && within.Count == 0)
         {
@@ -182,6 +182,7 @@ internal sealed partial class Combat(ILibrary library, IMovement movement, ISkil
                 continue;
             }
 
+            Rouse(enemy);
             enemy.Health -= 60;
             enemy.Hurt = 0.25f;
             context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 0.4f);
@@ -209,12 +210,10 @@ internal sealed partial class Combat(ILibrary library, IMovement movement, ISkil
     public void Wound(ISimContext context, PlayerState owner, EnemyState enemy, int power)
     {
         power = Soak(enemy, Plated(context, enemy, power));
-        enemy.Dozing = enemy.Dozing >= EnemyState.Guarding - 1 && !enemy.Disguised ? 0 : enemy.Dozing;
+        Rouse(enemy);
         enemy.Health -= power;
         enemy.Hurt = 0.25f;
-        context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 0.4f);
-        context.Effect("damage", enemy.Map, enemy.X, enemy.Y - 1, power);
-        context.Sound("hit", enemy.Map, enemy.X, enemy.Y);
+        Mark(context, enemy, power);
 
         if (enemy.Health <= 0)
         {
@@ -390,7 +389,7 @@ internal sealed partial class Combat(ILibrary library, IMovement movement, ISkil
             if (enemy.Dozing >= EnemyState.Guarding - 1 && players.Any(player => player.Map == enemy.Map && player.Activity != PlayerActivity.Downed && Distance(enemy, player) < 2.2f))
             {
                 enemy.Dozing = 0;
-                context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 1f);
+                context.Effect("alarm", enemy.Map, enemy.X, enemy.Y - 1f);
             }
 
             if (enemy.Dozing > 0)
@@ -435,9 +434,9 @@ internal sealed partial class Combat(ILibrary library, IMovement movement, ISkil
                 float length = MathF.Max(0.01f, MathF.Sqrt((dx * dx) + (dy * dy)));
                 Step(map, enemy, dx / length * info.Speed * seconds * Tempo(enemy), dy / length * info.Speed * seconds * Tempo(enemy));
 
-                if (length < 0.75f && target.Invulnerable <= 0)
+                // A bite that was slipped, turned or soaked leaves nothing behind.
+                if (length < 0.75f && target.Invulnerable <= 0 && Hurt(context, target, info.Damage * (100 + enemy.Fierce) / 100 * (100 - Weakness(enemy)) / 100, Learned(context), info.Element ?? ""))
                 {
-                    Hurt(context, target, info.Damage * (100 + enemy.Fierce) / 100 * (100 - Weakness(enemy)) / 100, Learned(context), info.Element ?? "");
                     Infect(context, target, enemy);
                 }
 
@@ -455,6 +454,8 @@ internal sealed partial class Combat(ILibrary library, IMovement movement, ISkil
 
             Step(map, enemy, enemy.DriftX * seconds, enemy.DriftY * seconds);
         }
+
+        moves.Part(context, seconds, Step);
 
         foreach ((EnemyState enemy, float x, float y) in outside)
         {
@@ -475,7 +476,7 @@ internal sealed partial class Combat(ILibrary library, IMovement movement, ISkil
             Spawn(context, kind, map, cell);
         }
 
-        moves.Fly(context, seconds, (player, damage, element) => Hurt(context, player, damage, Learned(context), element));
+        moves.Fly(context, seconds, strike);
 
         foreach (PlayerState player in players.Where(player => player.Map.IsBarrow || player.Map.IsVault))
         {
@@ -568,6 +569,25 @@ internal sealed partial class Combat(ILibrary library, IMovement movement, ISkil
         enemy.Dozing = left;
     }
 
+    // A blow wakes a guard; one hummed to sleep sleeps on, and a mimic springs by its own rule.
+    private void Rouse(EnemyState enemy)
+        => enemy.Dozing = enemy.Dozing >= EnemyState.Guarding - 1 && !enemy.Disguised ? 0 : enemy.Dozing;
+
+    // A blow that a foe's shield swallows whole looks and sounds turned aside, as one on a farmer's does.
+    private void Mark(ISimContext context, EnemyState enemy, int dealt)
+    {
+        if (dealt <= 0)
+        {
+            context.Effect("block", enemy.Map, enemy.X, enemy.Y - 0.4f);
+            context.Sound("knock", enemy.Map, enemy.X, enemy.Y);
+            return;
+        }
+
+        context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 0.4f);
+        context.Effect("damage", enemy.Map, enemy.X, enemy.Y - 1, dealt);
+        context.Sound("hit", enemy.Map, enemy.X, enemy.Y);
+    }
+
     private void Step(MapState map, EnemyState enemy, float dx, float dy)
     {
         // Flying things cross water and rocks.
@@ -654,12 +674,12 @@ internal sealed partial class Combat(ILibrary library, IMovement movement, ISkil
     private float Distance(EnemyState enemy, PlayerState player)
         => MathF.Sqrt(((enemy.X - player.X) * (enemy.X - player.X)) + ((enemy.Y - player.Y) * (enemy.Y - player.Y)));
 
-    private void Hurt(ISimContext context, PlayerState player, int damage, int learned = 0, string? foe = null)
+    private bool Hurt(ISimContext context, PlayerState player, int damage, int learned = 0, string? foe = null)
     {
         // Nothing on the ground reaches a gyrocopter, and a strider's plate takes half of what gets through.
         if (player.Flying || Evaded(context, player))
         {
-            return;
+            return false;
         }
 
         int dulled = player.Ring == "topaz_ring" ? damage * 7 / 10 : damage;
@@ -686,7 +706,7 @@ internal sealed partial class Combat(ILibrary library, IMovement movement, ISkil
 
         if (taken <= 0)
         {
-            return;
+            return false;
         }
 
         player.Health = Math.Max(0, player.Health - taken);
@@ -722,6 +742,8 @@ internal sealed partial class Combat(ILibrary library, IMovement movement, ISkil
             bool reachable = context.Active.Any(other => other.Id != player.Id && other.Activity != PlayerActivity.Downed);
             context.Toast(null, reachable ? $"{player.Name} is down! Reach them to help them up." : $"{player.Name} is down!");
         }
+
+        return true;
     }
 
     /// <inheritdoc />
@@ -797,6 +819,13 @@ internal sealed partial class Combat(ILibrary library, IMovement movement, ISkil
     {
         context.State.Enemies.Remove(enemy);
         context.Effect("defeat", enemy.Map, enemy.X, enemy.Y - 0.4f);
+        context.Sound("felled", enemy.Map, enemy.X, enemy.Y);
+
+        // What a great beast had marked on the ground goes with it, so that nothing breaks under whoever has just won.
+        if (context.Catalog.ScriptOf(enemy.Kind) is not null)
+        {
+            context.State.Zones.RemoveAll(zone => zone.Map == enemy.Map);
+        }
 
         // Sable's beasts leave nothing behind and count toward no tally, so a bout can never be farmed.
         if (enemy.Map == "arena")

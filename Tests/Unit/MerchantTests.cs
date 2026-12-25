@@ -181,7 +181,7 @@ internal sealed class MerchantTests(Node testScene) : TestClass(testScene)
         ShopItem ware = game.World.Wares[0];
         game.World.Money = ware.Price - 1;
         Buy(ware.Item);
-        game.Messages.ShouldContain("Not enough money.");
+        game.Messages.ShouldContain("Not enough gold.");
 
         game.World.Money = ware.Price;
         player.Inventory = [.. Enumerable.Range(0, 36).Select(_ => (ItemStack?)new ItemStack { Item = "hoe", Count = 1 })];

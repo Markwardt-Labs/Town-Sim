@@ -118,10 +118,33 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         VBoxContainer stack = ui.Column(2);
         content = stack;
         center.AddChild(stack);
-        Logo(stack);
+        // The name stays where the first page puts it: a shorter page is given that page's room below it, a taller one as much above the name.
+        float home = Page == TitlePage.Home ? 0 : Room();
+        VBoxContainer head = ui.Column(0);
+        stack.AddChild(head);
+        Control lift = new();
+        head.AddChild(lift);
+        Control logo = Logo(head);
+        VBoxContainer room = ui.Column(0);
+        room.CustomMinimumSize = new Vector2(0, home);
+        stack.AddChild(room);
         PanelContainer panel = ui.Panel();
         panel.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
-        stack.AddChild(panel);
+        room.AddChild(panel);
+        stack.Resized += () =>
+        {
+            float needed = stack.Size.Y - lift.Size.Y;
+
+            // Larger text can make a page taller than the screen with the name over it, and then the name gives way rather than the buttons.
+            if (Size.Y > 0 && needed > Size.Y)
+            {
+                logo.Visible = false;
+                home = 0;
+                room.CustomMinimumSize = Vector2.Zero;
+            }
+
+            lift.CustomMinimumSize = new Vector2(0, home > 0 ? Math.Clamp(panel.Size.Y - home, 0, MathF.Max(0, Size.Y - needed)) : 0);
+        };
         VBoxContainer column = ui.Column(3);
         panel.AddChild(column);
         LineEdit? field = null;
@@ -171,6 +194,20 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         }
     }
 
+    private float Room()
+    {
+        IUiKit ui = services.Ui;
+        PanelContainer probe = ui.Panel();
+        VBoxContainer column = ui.Column(3);
+        probe.AddChild(column);
+        Home(column);
+        center.AddChild(probe);
+        float height = probe.GetCombinedMinimumSize().Y;
+        center.RemoveChild(probe);
+        probe.Free();
+        return height;
+    }
+
     private void Home(VBoxContainer column)
     {
         column.CustomMinimumSize = new Vector2(120, 0);
@@ -191,7 +228,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     private LineEdit Start(VBoxContainer column)
     {
         IUiKit ui = services.Ui;
-        column.CustomMinimumSize = new Vector2(220, 0);
+        column.CustomMinimumSize = new Vector2(Broad(), 0);
         column.AddChild(ui.Text("Campaign Name", 7));
         LineEdit field = Field(suggestion, 24);
         column.AddChild(field);
@@ -221,7 +258,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     private void Load(VBoxContainer column)
     {
         IUiKit ui = services.Ui;
-        column.CustomMinimumSize = new Vector2(220, 0);
+        column.CustomMinimumSize = new Vector2(Broad(), 0);
 
         if (saves.Count == 0)
         {
@@ -241,9 +278,11 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
                 resume.TooltipText = save;
             }
 
-            ScrollContainer older = new() { CustomMinimumSize = new Vector2(0, Math.Min(saves.Count, 5) * 19), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
+            ScrollContainer older = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
             older.AddChild(list);
             column.AddChild(older);
+            // Five campaigns show before the list scrolls, however tall the text makes each.
+            older.CustomMinimumSize = new Vector2(0, Math.Min(saves.Count, 5) * (list.GetChild<Control>(0).GetCombinedMinimumSize().Y + 2));
         }
 
         Entry(column, "Back", () => Open(TitlePage.Home));
@@ -252,7 +291,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
     private LineEdit Join(VBoxContainer column)
     {
         IUiKit ui = services.Ui;
-        column.CustomMinimumSize = new Vector2(220, 0);
+        column.CustomMinimumSize = new Vector2(Broad(), 0);
         column.AddChild(ui.Text("Address", 7));
         LineEdit field = Field(current.Address, 64);
         column.AddChild(field);
@@ -269,7 +308,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
 
     private void Preferences(VBoxContainer column)
     {
-        SettingsPanel panel = new(services, current) { Height = 90 };
+        SettingsPanel panel = new(services, current) { Height = 90, Tallest = 158 };
         column.AddChild(panel);
         harvest = () => current = panel.Chosen();
         Entry(column, "Back", () => Open(TitlePage.Home));
@@ -339,7 +378,7 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         GetViewport().SetInputAsHandled();
     }
 
-    private void Logo(VBoxContainer stack)
+    private HBoxContainer Logo(VBoxContainer stack)
     {
         IUiKit ui = services.Ui;
         HBoxContainer title = ui.Row(6);
@@ -359,7 +398,12 @@ internal sealed partial class MainMenu(ScreenServices services, IReadOnlyList<st
         right.FlipH = true;
         right.SizeFlagsVertical = SizeFlags.ShrinkCenter;
         title.AddChild(right);
+        return title;
     }
+
+    // The pages with a name to type or to read are wider for larger text, as far as the longest campaign name needs.
+    private float Broad()
+        => MathF.Min(220f * services.Art.Access.TextScale / 100, 300);
 
     private LineEdit Field(string text, int length)
         => new LineEdit { Text = text, MaxLength = length, SizeFlagsHorizontal = SizeFlags.ExpandFill }.ShutMenuOnBack();

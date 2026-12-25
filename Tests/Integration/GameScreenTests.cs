@@ -95,6 +95,21 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldNotContain("Flag 1 of 1");
     }
 
+    /// <summary>A day's contest keeps its score on the line over the hotbar until it closes.</summary>
+    [Test]
+    public void AContestKeepsItsScoreInSight()
+    {
+        game.World.Day = 42;
+        game.World.Festival = "Fishing Derby";
+        game.World.Derby[player.Id] = 3;
+        Tick();
+        screen.Words().ShouldContain("Derby catch 3");
+
+        game.World.FestivalClosed = true;
+        Tick();
+        screen.Words().ShouldNotContain("Derby catch 3");
+    }
+
     /// <summary>On a large map only the standing things about the view are drawn, and those about a place the farmer reaches are drawn on arriving.</summary>
     [Test]
     public void OnlyWhatIsAboutTheViewStands()
@@ -181,7 +196,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
     {
         screen.Menu.Open(MenuPage.Settings);
         Tick();
-        screen.Menu.All<Button>().Single(button => button.Text.StartsWith("AI storyteller", StringComparison.Ordinal)).EmitSignal(BaseButton.SignalName.Pressed);
+        screen.Menu.All<Button>().Single(button => button.Text.StartsWith("AI Storyteller", StringComparison.Ordinal)).EmitSignal(BaseButton.SignalName.Pressed);
         Tick();
         session.Retold.ShouldBeEmpty();
 
@@ -569,17 +584,15 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>Shift, and either trigger of a gamepad, are bound to sprinting.</summary>
+    /// <summary>Shift and the left trigger of a gamepad are bound to sprinting, and the right trigger to the dodge roll.</summary>
     [Test]
-    public void SprintIsBoundToShiftAndTheTriggers()
+    public void SprintIsBoundToShiftAndTheLeftTrigger()
     {
         InputMap.EventIsAction(new InputEventKey { PhysicalKeycode = Key.Shift, Pressed = true }, "sprint").ShouldBeTrue();
         InputMap.EventIsAction(new InputEventKey { PhysicalKeycode = Key.W, ShiftPressed = true, Pressed = true }, "move_up").ShouldBeTrue("walking keys still count with Shift held");
-
-        foreach (JoyAxis axis in (JoyAxis[])[JoyAxis.TriggerLeft, JoyAxis.TriggerRight])
-        {
-            InputMap.EventIsAction(new InputEventJoypadMotion { Axis = axis, AxisValue = 1 }, "sprint").ShouldBeTrue(axis.ToString());
-        }
+        InputMap.EventIsAction(new InputEventJoypadMotion { Axis = JoyAxis.TriggerLeft, AxisValue = 1 }, "sprint").ShouldBeTrue();
+        InputMap.EventIsAction(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 1 }, "sprint").ShouldBeFalse();
+        InputMap.EventIsAction(new InputEventJoypadMotion { Axis = JoyAxis.TriggerRight, AxisValue = 1 }, "dodge").ShouldBeTrue();
     }
 
     /// <summary>The host forgets headings overnight, so a walk key still held is sent again after a new day.</summary>
@@ -752,6 +765,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Happen(new SimEvent { Kind = SimEventKind.Toast, Text = "A toast." });
         Happen(new SimEvent { Kind = SimEventKind.Chat, Text = "Bo: hi" });
         Happen(new SimEvent { Kind = SimEventKind.Announce, Text = "Big news!" });
+        Happen(new SimEvent { Kind = SimEventKind.Trouble, Text = "The game could not be saved." });
 
         foreach (string effect in (string[])["slash", "hit", "leaf", "chip", "heart", "splash"])
         {
@@ -761,6 +775,7 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         screen.Words().ShouldNotContain("A toast.");
         screen.Words().ShouldContain("Bo: hi");
         screen.Words().ShouldNotContain("Big news!");
+        screen.Words().ShouldContain("The game could not be saved.");
 
         game.Arrive("marigold");
         Happen(new SimEvent { Kind = SimEventKind.OpenShop, Text = "marigold" });
@@ -779,6 +794,34 @@ internal sealed class GameScreenTests(Node testScene) : TestClass(testScene)
         Happen(new SimEvent { Kind = SimEventKind.DayStarted, Text = "Day 2" });
         screen.Menu.IsOpen.ShouldBeFalse();
         await TestScene.Frames(3);
+    }
+
+    /// <summary>Why what was just tried was refused is shown, once however often it is refused and for as long as it is, while what is gained shows nothing.</summary>
+    [Test]
+    public void ARefusalIsShownOnce()
+    {
+        Hud hud = screen.All<Hud>().Single();
+        string words = "Your pack is full.";
+        int Shown(string line)
+            => screen.All<Label>().Count(label => label.Text == line);
+
+        Happen(new SimEvent { Kind = SimEventKind.Toast, Player = player.Id, Text = "A basket of eggs." });
+        Happen(new SimEvent { Kind = SimEventKind.Refused, Player = player.Id, Text = words });
+        Shown("A basket of eggs.").ShouldBe(0);
+        Shown(words).ShouldBe(1);
+
+        hud._Process(4);
+        Happen(new SimEvent { Kind = SimEventKind.Refused, Player = player.Id, Text = words });
+        Happen(new SimEvent { Kind = SimEventKind.Refused, Player = player.Id, Text = "It is not empty." });
+        Shown(words).ShouldBe(1, "a second refusal for the same reason is the same line");
+        Shown("It is not empty.").ShouldBe(1);
+
+        hud._Process(4);
+        Shown(words).ShouldBe(1, "and is kept up from when it was last refused");
+
+        hud._Process(3);
+        Shown(words).ShouldBe(0);
+        Shown("It is not empty.").ShouldBe(0);
     }
 
     /// <summary>A bite opens the reeling contest, whose outcome is sent, and which is dropped when the line is.</summary>

@@ -75,7 +75,7 @@ internal sealed class PaintingTests(Node testScene) : TestClass(testScene)
         game.Send(game.Player, CommandKind.Interact, easel);
 
         game.Player.Act.ShouldBe(PlayerAct.None);
-        game.Messages.ShouldContain("Your eye is tired. Paint again tomorrow.");
+        game.Messages.ShouldContain("Your eye is tired.");
         game.Player.Inventory.CountOf("canvas").ShouldBe(1);
 
         game.World.Day++;
@@ -93,7 +93,7 @@ internal sealed class PaintingTests(Node testScene) : TestClass(testScene)
         game.Send(game.Player, CommandKind.Interact, easel);
 
         game.Player.Act.ShouldBe(PlayerAct.None);
-        game.Messages.ShouldContain(message => message.StartsWith("You need a blank canvas", StringComparison.Ordinal));
+        game.Messages.ShouldContain("You carry no blank canvas.");
     }
 
     /// <summary>Only one farmer paints at an easel at a time.</summary>
@@ -110,7 +110,7 @@ internal sealed class PaintingTests(Node testScene) : TestClass(testScene)
         game.Send(bo, CommandKind.Interact, easel);
 
         bo.Act.ShouldBe(PlayerAct.None);
-        game.Messages.ShouldContain("Someone is already painting at this easel.");
+        game.Messages.ShouldContain("Someone is painting here.");
     }
 
     /// <summary>Rain, evening, a rainbow and an aurora each give a picture of their own.</summary>
@@ -219,7 +219,7 @@ internal sealed class PaintingTests(Node testScene) : TestClass(testScene)
         game.Send(game.Player, CommandKind.Interact, stood);
 
         game.Player.Act.ShouldBe(PlayerAct.None);
-        game.Messages.ShouldContain("There is nothing here that wants painting.");
+        game.Messages.ShouldContain("Nothing here wants painting.");
     }
 
     /// <summary>The fifth view and the last one each bring a letter and an achievement.</summary>
@@ -262,7 +262,7 @@ internal sealed class PaintingTests(Node testScene) : TestClass(testScene)
         game.Hold(game.Player, "painting_forest_fall");
         game.Use(game.Player, TestAt.Of("settlement", 29, 30));
 
-        game.Messages.ShouldContain("A painting would not last out of doors. Hang it indoors.");
+        game.Messages.ShouldContain("A painting hangs indoors.");
         game.Player.Held.ShouldBe("painting_forest_fall");
 
         MapState home = game.Cottage();
@@ -305,7 +305,7 @@ internal sealed class PaintingTests(Node testScene) : TestClass(testScene)
             game.Player.Inventory[slot++] = new ItemStack { Item = item, Count = count };
         }
 
-        game.Send(game.Player, CommandKind.Build, text: "home_2");
+        game.Build(game.Player, "home_2");
 
         MapState fresh = game.State.Maps["home"];
         (int index, _) = fresh.Objects.Single(pair => pair.Value.Item == "painting_coast_summer");

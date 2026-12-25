@@ -197,6 +197,33 @@ internal sealed class SpeechScreenTests(Node testScene) : TestClass(testScene)
         scroll.ScrollVertical.ShouldBe(0);
     }
 
+    /// <summary>At the largest text the panel takes the room under the line being spoken, so that three answers show and the line stays clear.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ThreeAnswersShowAtLargeText()
+    {
+        screens.Art.Access.Apply(new Settings { TextScale = 200 });
+        player.Conversation = new Conversation { Villager = "marigold", Line = "The beans are up and the frost is gone. What brings you by this morning?", Choices = ["I only stopped by to say hello to you.", "How are the beans coming along this year?", "Is there anything I can lend a hand with?", "Goodbye."], Ticket = 2 };
+
+        for (int frame = 0; frame < 6; frame++)
+        {
+            Tick();
+            await TestScene.Frames(2);
+        }
+
+        DialoguePanel panel = screen.All<DialoguePanel>().Single();
+        ScrollContainer scroll = panel.All<ScrollContainer>().Single();
+        int seen = panel.All<Button>().Count(button => button.IsVisibleInTree() && button.Text.Length > 0 && scroll.GetGlobalRect().Grow(1).Encloses(button.GetGlobalRect()));
+        SpeechBalloon balloon = screen.All<SpeechLayer>().Single().Balloons["marigold"].Balloon;
+        Rect2 line = balloon.GetGlobalRect();
+        float top = panel.Size.Y - panel.Covering;
+        screens.Art.Access.Apply(new Settings());
+
+        seen.ShouldBeGreaterThanOrEqualTo(3);
+        line.Position.Y.ShouldBeGreaterThanOrEqualTo(0);
+        line.End.Y.ShouldBeLessThanOrEqualTo(top + 1);
+    }
+
     /// <summary>A panel with a single answer is only as tall as it needs.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

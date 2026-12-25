@@ -114,7 +114,7 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         wildlife.Clear();
     }
 
-    /// <summary>A bird flies off when walked up to and comes down again somewhere out of sight, never vanishing.</summary>
+    /// <summary>A bird flies off when walked up to, its wings going up, level and down, and comes down again somewhere out of sight, never vanishing.</summary>
     [Test]
     public void BirdsLandOutOfSight()
     {
@@ -138,11 +138,21 @@ internal sealed class WildlifeTests(Node testScene) : TestClass(testScene)
         wildlife.Step(layer, game.State, map, waters, view, 0.1f, area);
         bird.ZIndex.ShouldBe(4);
 
+        float left = Enumerable.Range(0, 4).Select(id => art.Region(art.Coat("wild_bird", id))).First(region => region.Encloses(bird.RegionRect)).Position.X;
+        HashSet<int> wings = [];
+
         for (int step = 0; step < 100 && bird.ZIndex == 4; step++)
         {
             view.Grow(48).HasPoint(bird.Position).ShouldBeTrue("it lands only once out of sight");
             wildlife.Step(layer, game.State, map, waters, view, 0.1f, area);
+
+            if (bird.ZIndex == 4)
+            {
+                wings.Add((int)(bird.RegionRect.Position.X - left) / 16);
+            }
         }
+
+        wings.SetEquals([1, 3, 4]).ShouldBeTrue("it flies on its wing pictures, never the standing one with its legs down");
 
         bird.IsQueuedForDeletion().ShouldBeFalse();
         bird.ZIndex.ShouldBe(0);

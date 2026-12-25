@@ -117,7 +117,7 @@ internal sealed class LooseEndTests(Node testScene) : TestClass(testScene)
 
         game.Send(player, CommandKind.PlaySong, text: "strider");
 
-        game.Messages.ShouldContain("Stand up first to play.");
+        game.Messages.ShouldContain("Not while seated.");
         player.StrideUntil.ShouldBe(0);
     }
 

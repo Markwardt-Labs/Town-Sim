@@ -119,10 +119,10 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
         context.State.World.Money += request.Reward;
         context.State.World.Count("dish_requests");
         social.Befriend(player, villager, 60 + (20 * request.Potency));
-        neighbor.Remember($"Day {context.State.World.Day}: {player.Name} brought me {dish.Name.ToLowerInvariant()}, as I had asked.");
+        neighbor.Remember($"Day {context.State.World.Day}: {player.Name} brought me {dish.Name.InSentence}, as I had asked.");
         neighbor.Say(request.Thanks);
         context.Sound("gift", player.Map, player.X, player.Y);
-        context.Toast(player.Id, $"{info.Name} took the {dish.Name.ToLowerInvariant()}: {request.Reward}g.");
+        context.Toast(player.Id, $"{info.Name} took the {dish.Name.InSentence}: {request.Reward}g.");
         return true;
     }
 
@@ -168,7 +168,7 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
         {
             bond.Task = task;
             string asked = Wording(context.Catalog, villager, bond.Level + 1, context.State.World.Day);
-            talk.Line = asked.Replace("{count}", task.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal).Replace("{item}", item.Name.ToLowerInvariant().Counted(task.Count), StringComparison.Ordinal);
+            talk.Line = asked.Replace("{count}", task.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal).Replace("{item}", item.Name.InSentence.Counted(task.Count), StringComparison.Ordinal);
             talk.Choices = [];
             talk.Ticket = context.State.World.NextId++;
             return;
@@ -176,21 +176,22 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
 
         if (context.State.Scene is not null)
         {
-            context.Toast(player.Id, $"{info.Name} is busy.");
+            context.Refuse(player, $"{info.Name} is busy.");
             return;
         }
 
         if (!player.Inventory.Remove(task.Item, task.Count))
         {
-            context.Toast(player.Id, $"You need {task.Count} {item.Name.ToLowerInvariant().Counted(task.Count)}.");
+            context.Refuse(player, $"You need {task.Count} {item.Name.InSentence.Counted(task.Count)}.");
             return;
         }
 
+        context.Sound("gift", player.Map, player.X, player.Y);
         bond.Task = null;
         bond.Level++;
         bond.Points = Math.Max(bond.Points, context.Catalog.Bonds[bond.Level].Regard);
         context.State.World.Count("bonds");
-        neighbor.Remember($"Day {context.State.World.Day}: {player.Name} brought me {task.Count} {item.Name.ToLowerInvariant().Counted(task.Count)}, and I know them as a {context.Catalog.Bonds[bond.Level].Name.ToLowerInvariant()} now.");
+        neighbor.Remember($"Day {context.State.World.Day}: {player.Name} brought me {task.Count} {item.Name.InSentence.Counted(task.Count)}, and I know them as a {context.Catalog.Bonds[bond.Level].Name.ToLowerInvariant()} now.");
         List<string> songs = [];
 
         foreach (SongInfo song in context.Catalog.Songs.Where(song => song.Teacher == villager && song.Hearts <= bond.Hearts && !context.State.World.Songs.Contains(song.Id)))
@@ -241,7 +242,7 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
 
         if (context.State.Scene is not null)
         {
-            context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} is busy.");
+            context.Refuse(player, $"{context.Catalog.Villager(villager)!.Name} is busy.");
             return;
         }
 
@@ -263,7 +264,7 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
 
         if (!player.Inventory.Covers(errand.Needs))
         {
-            context.Toast(player.Id, "You do not have all of it yet.");
+            context.Refuse(player, "You do not have all of it yet.");
             return;
         }
 
@@ -280,7 +281,7 @@ internal sealed class Errands(ISocial social, ICinema cinema) : IErrands
         neighbor.Remember($"Day {context.State.World.Day}: {player.Name} ran my errand, {errand.Title.ToLowerInvariant()}.");
         context.Give(player, errand.Hat);
         context.Sound("gift", player.Map, player.X, player.Y);
-        context.Announce($"{player.Name} finished {name}'s errand and was given the {context.Catalog.Items[errand.Hat].Name.ToLowerInvariant()}.");
+        context.Announce($"{player.Name} finished {name}'s errand and was given the {context.Catalog.Items[errand.Hat].Name.InSentence}.");
 
         // Everyone has trusted them with something now. One crowned before a newcomer moved in keeps the one they have.
         if (player.Errands.Count == context.Catalog.Errands.Count && !player.Crowned && player.Hat != "crown" && player.Inventory.CountOf("crown") == 0)

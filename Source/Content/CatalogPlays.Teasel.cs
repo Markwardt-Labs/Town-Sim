@@ -99,7 +99,7 @@ internal sealed partial class Catalog
             Play(
                 "teasel_cottage",
                 "teasel",
-                Say("teasel", "Wool, five good armfuls, carded by hand, and I apologized to every one. The sheep were present and took it graciously. It goes in the walls of a cottage. You would be astonished how a draught can be persuaded by wool."),
+                Say("teasel", "Wool, five good armfuls, carded by hand, and I apologized to every one. The sheep were present and took it graciously. It goes in the walls of a cottage. You would be astonished how a draft can be persuaded by wool."),
                 Say("teasel", "At the House I slept under the cutting table in the attic, among pins, beneath a roof that dripped on the hem of whatever I was working on. I have never in my life owned a door."),
                 Walk("teasel", 2, 0),
                 Say("teasel", "Observe. A window to the north, the good steady light a tailor wants. A peg by the door for the tape. A shelf for the tin of buttons, which I have sorted by temperament."),

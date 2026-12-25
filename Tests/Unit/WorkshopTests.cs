@@ -147,7 +147,7 @@ internal sealed class WorkshopTests(Node testScene) : TestClass(testScene)
     {
         game.Hold(player, "crab_pot");
         game.Use(player, spot);
-        game.Messages.ShouldContain("A crab pot goes in the water beside the bank.");
+        game.Messages.ShouldContain("A pot goes in water by the bank.");
         game.Farm.ObjectAt(spot).ShouldBeNull();
 
         Flood(1);
@@ -243,7 +243,7 @@ internal sealed class WorkshopTests(Node testScene) : TestClass(testScene)
             game.Use(player, spot);
 
             game.Farm.ObjectAt(spot).ShouldBeSameAs(machine);
-            game.Messages.ShouldContain("Take what it has made first.");
+            game.Messages.ShouldContain("It is not empty.");
 
             machine.Age = 2;
             game.Hold(player, "axe");

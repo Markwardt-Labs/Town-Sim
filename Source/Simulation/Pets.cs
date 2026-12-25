@@ -78,13 +78,13 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
 
         if (context.State.Pets.Any(pet => pet.Kind == kind))
         {
-            context.Toast(player.Id, $"You already have a {wanted.Species}.");
+            context.Refuse(player, $"You already have a {wanted.Species}.");
             return;
         }
 
         if (!settlement.Pay(context, player, wanted.Materials ?? new Dictionary<string, int>(), wanted.Price))
         {
-            context.Toast(player.Id, wanted.Materials is null ? "Not enough money." : "Not enough money or materials.");
+            context.Refuse(player, wanted.Materials is null ? "Not enough gold." : "Not enough gold or materials.");
             return;
         }
 
@@ -187,7 +187,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
 
         if (dog is null)
         {
-            context.Toast(player.Id, "There is no dog about to fetch it.");
+            context.Refuse(player, "There is no dog about.");
             return;
         }
 
@@ -202,7 +202,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
 
         if (reach == 0)
         {
-            context.Toast(player.Id, "There is no room to throw it that way.");
+            context.Refuse(player, "There is no room to throw it.");
             return;
         }
 
@@ -398,7 +398,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
                 MapState outdoors = context.State.MapOf("settlement")!;
                 Cell door = outdoors.PlaceOf("settlement", "home");
                 context.Drop(find, 1, outdoors.Id, door.X + info.PorchX, door.Y + 0.7f);
-                context.Toast(null, $"{pet.Name} left something on the doorstep: {context.Catalog.Items[find].Name.ToLowerInvariant()}.");
+                context.Toast(null, $"{pet.Name} left something on the doorstep: {context.Catalog.Items[find].Name.InSentence}.");
             }
         }
     }
@@ -522,7 +522,7 @@ internal sealed class Pets(IMovement movement, ICombat combat, IMapGenerator gen
         string find = finds[context.Random.Next(finds.Length)];
         context.Drop(find, 1, pet.Map, pet.X, pet.Y);
         context.Effect("heart", pet.Map, pet.X, pet.Y - 1);
-        context.Toast(leader.Id, $"{pet.Name} nosed out {context.Catalog.Items[find].Name.ToLowerInvariant()}.");
+        context.Toast(leader.Id, $"{pet.Name} nosed out {context.Catalog.Items[find].Name.InSentence}.");
     }
 
     // A fond parrot says hello to each neighbor once a day, for whoever it rides with.

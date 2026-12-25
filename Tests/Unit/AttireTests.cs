@@ -30,7 +30,7 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
     {
         Wardrobe.Outfits.Single(outfit => outfit.Name == "Winter parka").Concepts.ShouldBe(AttireConcepts.Cold);
         Wardrobe.Outfits.Single(outfit => outfit.Name == "Sundress").Concepts.ShouldBe(AttireConcepts.Warm);
-        Wardrobe.Outfits.Single(outfit => outfit.Name == "Plate armour").Concepts.ShouldBe(AttireConcepts.Combat);
+        Wardrobe.Outfits.Single(outfit => outfit.Name == "Plate armor").Concepts.ShouldBe(AttireConcepts.Combat);
 
         OutfitInfo sundress = Wardrobe.Outfits.Single(outfit => outfit.Name == "Sundress");
         int shoes = sundress.AxisOf("Shoes");
@@ -49,6 +49,22 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
             made.Combat.Helmet.ShouldBeGreaterThan(0);
             new[] { made.Warm.Outfit, made.Cold.Outfit, made.Combat.Outfit }.Distinct().Count().ShouldBe(3);
         }
+    }
+
+    /// <summary>The usual way of wearing an outfit is offered, on every axis, in an attire the outfit suits, so that none is left without the piece that makes it: a lab coat has its coat in the warm attire, its only one, and slippers go with pajamas in the cold one too.</summary>
+    [Test]
+    public void AnOutfitsUsualWayIsOfferedInOneOfItsAttires()
+    {
+        foreach (OutfitInfo outfit in Wardrobe.Outfits)
+        {
+            outfit.Axes.ShouldAllBe(axis => (axis.Options[0].Concepts & outfit.Concepts) != AttireConcepts.None, outfit.Name);
+        }
+
+        OutfitInfo coat = Wardrobe.Outfits.Single(outfit => outfit.Name == "Lab coat");
+        OutfitInfo pajamas = Wardrobe.Outfits.Single(outfit => outfit.Name == "Pajamas");
+
+        coat.Picked(coat.AxisOf("Layer"), coat.Fitted(Choices.Usual, Presentation.Both, AttireConcepts.Warm)).Name.ShouldBe("Coat");
+        pajamas.Picked(pajamas.AxisOf("Shoes"), pajamas.Fitted(Choices.Usual, Presentation.Both, AttireConcepts.Cold)).Name.ShouldBe("Slippers");
     }
 
     /// <summary>Attires are read back from their code, whatever they hold, and share everything but outfit, hair and helmet.</summary>
@@ -210,7 +226,7 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
 
         game.Send(player, CommandKind.Arm);
         player.Armed.ShouldBeFalse("refused in a fight");
-        game.Messages.ShouldContain("In a fight");
+        game.Messages.ShouldContain("Not in a fight.");
         player.Worn.ShouldBe(AttireKind.Combat);
 
         game.State.Enemies.Remove(enemy);
@@ -256,7 +272,7 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
         TestGame game = new();
         PlayerState player = game.Player;
         Attires asked = Attires.Dressed(Appearances.Plain);
-        int armour = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Plate armour");
+        int armour = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Plate armor");
         asked = asked with { Warm = asked.Warm with { Outfit = armour, OutfitChoices = Choices.Usual, Helmet = 3, HelmetChoices = Choices.Usual }, Cold = asked.Cold with { Hair = 2, Helmet = 2 } };
 
         player.ColdKnown = true;
@@ -274,7 +290,7 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
     {
         TestGame game = new(7, "Ada");
         Attires dressed = Attires.Dressed(Appearances.Plain);
-        Attires broken = dressed with { Warm = dressed.Warm with { Outfit = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Plate armour"), OutfitChoices = Choices.Usual, Helmet = 4, HelmetChoices = Choices.Usual }, Combat = dressed.Combat with { Child = true } };
+        Attires broken = dressed with { Warm = dressed.Warm with { Outfit = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Plate armor"), OutfitChoices = Choices.Usual, Helmet = 4, HelmetChoices = Choices.Usual }, Combat = dressed.Combat with { Child = true } };
 
         PlayerState joined = game.Simulation.Join("Bo", "bo-key", broken);
 
@@ -318,9 +334,9 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
         player.Known.ShouldBe([AttireKind.Warm, AttireKind.Combat]);
     }
 
-    /// <summary>An attire is first worn with the hair as the warm one has it by then, any hairstyle there is, and keeps what is chosen for it from then on.</summary>
+    /// <summary>An attire is first worn with the hair, any hairstyle there is, and the first colour of the outfit as the warm one has them by then, and keeps what is chosen for it from then on.</summary>
     [Test]
-    public void AnAttireStartsWithTheHairOfTheWarmOne()
+    public void AnAttireStartsWithTheHairAndColorOfTheWarmOne()
     {
         TestGame game = new();
         PlayerState player = game.Player;
@@ -328,7 +344,7 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
         game.Stand(player, here);
         game.State.World.Day = 1;
         int hair = Wardrobe.Hairs.ToList().FindIndex(style => style.Name == "Long wavy");
-        player.Attires = player.Attires.With(AttireKind.Warm, player.Attires.Warm with { Hair = hair, HairChoices = Choices.Usual, HairAccent = 7 });
+        player.Attires = player.Attires.With(AttireKind.Warm, player.Attires.Warm with { Hair = hair, HairChoices = Choices.Usual, HairAccent = 7, OutfitColor = 9 });
 
         foreach ((AttireKind kind, int day) in new[] { (AttireKind.Cold, 85), (AttireKind.Combat, 1) })
         {
@@ -343,6 +359,7 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
             game.Run(0.2f);
             Appearance worn = player.Attires.Of(kind);
             (worn.Hair, worn.HairChoices, worn.HairAccent).ShouldBe((hair, player.Attires.Warm.HairChoices, 7), kind.ToString());
+            worn.OutfitColor.ShouldBe(9, kind.ToString());
         }
 
         player.Attires = player.Attires.With(AttireKind.Cold, player.Attires.Cold with { Hair = 1 });
@@ -351,6 +368,29 @@ internal sealed class AttireTests(Node testScene) : TestClass(testScene)
         game.Run(10);
         player.Worn.ShouldBe(AttireKind.Cold);
         player.Attires.Cold.Hair.ShouldBe(1);
+    }
+
+    /// <summary>The default cold and combat attires take the first colour of the warm one, so that a new character is the same person in all three, unless that colour is one the default outfit already has for its other parts.</summary>
+    [Test]
+    public void TheDefaultAttiresKeepTheColorOfTheWarmOne()
+    {
+        foreach (BodyType body in Enum.GetValues<BodyType>())
+        {
+            Attires made = Attires.Dressed(Appearances.Starting with { Body = body });
+
+            made.Warm.Outfitting.Name.ShouldBe("Farmhand");
+            made.Cold.Outfitting.Name.ShouldBe("Winter parka");
+            made.Combat.Outfitting.Name.ShouldBe("Chain mail");
+            (made.Cold.OutfitColor, made.Combat.OutfitColor).ShouldBe((made.Warm.OutfitColor, made.Warm.OutfitColor));
+            (made.Cold.OutfitChoices, made.Combat.OutfitChoices).ShouldBe((made.Cold.Outfitting.Repaired(Choices.Usual, AttireConcepts.Cold), made.Combat.Outfitting.Repaired(Choices.Usual, AttireConcepts.Combat)), "plainly worn");
+            (made.Cold.Hair, made.Combat.Hair).ShouldBe((made.Warm.Hair, made.Warm.Hair));
+        }
+
+        OutfitInfo parka = Wardrobe.Outfits.Single(outfit => outfit.Name == "Winter parka");
+        Attires furred = Attires.Dressed(Appearances.Starting with { OutfitColor = parka.Colors[1] });
+
+        furred.Cold.OutfitColor.ShouldBe(parka.Colors[0], "a parka of the colour of its own fur would lose it");
+        (furred.Cold.OutfitColor2, furred.Cold.OutfitColor3).ShouldBe((parka.Colors[1], parka.Colors[2]));
     }
 
     /// <summary>A joiner's cold and combat attires are the defaults whatever they send, since they have not been worn.</summary>

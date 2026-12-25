@@ -120,7 +120,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         RoomStyle? theirs = shown.Id.StartsWith("house_", StringComparison.Ordinal) ? catalog.Villager(shown.Id["house_".Length..])?.Room : null;
         floor = shown.Tent ? "tent_floor" : home && decor.Floor > 0 && decor.Floor < catalog.Floors.Count ? catalog.Floors[decor.Floor].Id : theirs?.Floor ?? "";
         wall = shown.Tent ? "tent_wall" : home && decor.Wall > 0 && decor.Wall < catalog.Walls.Count ? catalog.Walls[decor.Wall].Id : theirs?.Wall ?? "";
-        rug = shown.Tent ? "" : theirs?.Rug ?? "";
+        // A colour there is no rug of is the plain red one, never a picture that is missing.
+        rug = !shown.Tent && theirs?.Rug is { } colour && art.Has("rug_" + colour) ? colour : "";
         int now = Sign(shown, time);
         bool same = ReferenceEquals(map, shown) && now == signature;
         bool another = !ReferenceEquals(map, shown) || (shown.Width, shown.Height) != extent;
@@ -180,7 +181,18 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
             (heights, sounded) = surveys.TryGetValue(shown.Id, out (int Ground, int[]? Heights, int[]? Sounded) kept) && kept.Ground == fresh ? (kept.Heights, kept.Sounded) : (null, null);
             stackSea.Clear();
             stacks.Clear();
-            stacks.AddRange(shown.Id == "overworld" ? Enumerable.Range(0, shown.Width * shown.Height).Select(shown.CellAt).Where(cell => Stacked(shown, cell) && shown.AreaAt(cell) == "headland") : []);
+            int tiles = shown.Id == "overworld" ? shown.Width * shown.Height : 0;
+
+            // Only a cliff tile can be a stack, which is cheap to ask and leaves very few to look round.
+            for (int index = 0; index < tiles; index++)
+            {
+                Cell cell = shown.CellAt(index);
+
+                if (shown.GroundAt(cell) == Ground.Cliff && Stacked(shown, cell) && shown.AreaAt(cell) == "headland")
+                {
+                    stacks.Add(cell);
+                }
+            }
 
             foreach (Cell stack in stacks)
             {
@@ -854,7 +866,8 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private void Build(Chunk chunk, int frame)
     {
         Builds++;
-        pen = Canvas(ref chunk.Items[frame], frame, -100);
+        // What stands up from a tile reaches over the chunk above, so each row of chunks is drawn over the one behind it.
+        pen = Canvas(ref chunk.Items[frame], frame, -1000 + chunk.Y);
         chunk.Globals[frame] = globalVersion;
         chunk.Signs[frame] = chunkSigns[(chunk.Y * chunksAcross) + chunk.X];
         water = frame;
@@ -949,6 +962,7 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
                 if (ground.IsRockCliff)
                 {
                     Crest(cell);
+                    Rise(cell);
                 }
 
                 MapObject? flat = map.ObjectAt(cell) is { } found && Flat(found) ? found : null;
@@ -2540,19 +2554,80 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
     private void Tile(string name, Cell cell, Color tint)
         => Paint(art.Sheet, new Rect2(cell.X * 16, cell.Y * 16, 16, 16), art.Region(name), tint);
 
-    // A mountain's top carries drifts of scrub and fallen stone, or it lies as one flat slab. Only tiles well in from every drop take any.
+    /// <summary>Gets how far above its tile the face of the rock stands at one column of the map's pixels, so that the brink of a mountain is broken and no two stretches of it stand as tall.</summary>
+    /// <param name="column">The column, in pixels from the left of the map.</param>
+    /// <param name="row">The row of tiles the face is on.</param>
+    /// <returns>The height in pixels, from none to nine.</returns>
+    internal int Crag(int column, int row)
+    {
+        // The brink goes in steps three pixels wide, as broken stone does.
+        int step = column / 3;
+        return Math.Clamp((int)((Noise(13, step * 3, row * 37, 19) - 0.28f) * 17) + (Scramble(step, row) % 3) - 1, 0, 9);
+    }
+
+    // A face stands taller than its one tile, up over the tile of the same terrace behind it. The picture of the face is laid again higher up, its lit brink with it.
+    private void Rise(Cell cell)
+    {
+        Ground rock = Seen(cell);
+
+        bool Tall(Cell at)
+            => Seen(at) == rock && Faces(at, rock) && Seen(new Cell(at.X, at.Y - 1)) == rock && Height(new Cell(at.X, at.Y - 1)) == Height(at);
+
+        if (map!.IsIndoors || !Tall(cell))
+        {
+            return;
+        }
+
+        string face = Face(rock switch { Ground.Crag => "crag_face", Ground.Bluff => "bluff_face", _ => "cliff_face" }, cell);
+        bool first = !Tall(new Cell(cell.X - 1, cell.Y));
+        bool last = !Tall(new Cell(cell.X + 1, cell.Y));
+
+        // Toward the end of a run it comes down again, clear of the rounded corner there.
+        int High(int x)
+            => Math.Max(0, Math.Min(Crag((cell.X * 16) + x, cell.Y), Math.Min(first ? x - 2 : 9, last ? 13 - x : 9)));
+
+        for (int from = 0, to = 1; from < 16; from = to++)
+        {
+            int high = High(from);
+
+            while (to < 16 && High(to) == high)
+            {
+                to++;
+            }
+
+            if (high > 0)
+            {
+                Shaded(face, cell, (x, y) => Stony(cell, x, y), new Rect2(from, 3 - high, to - from, high + 3), new Vector2(0, -high));
+            }
+        }
+    }
+
+    // A mountain's top is broken into slabs, split by cracks and strewn with pebbles and lichen, and carries drifts of scrub and fallen stone, or it lies as one flat sheet. Only tiles well in from every drop take any.
     private void Crest(Cell cell)
     {
-        if (map!.IsIndoors || Snowy(cell) || Noise(11, cell.X, cell.Y, 4) < 0.52f)
+        if (map!.IsIndoors)
+        {
+            return;
+        }
+
+        int high = Height(cell);
+        bool Level(int x, int y) => Seen(new Cell(cell.X + x, cell.Y + y)).IsRockCliff && Height(new Cell(cell.X + x, cell.Y + y)) == high;
+
+        if (!(Level(-1, 0) && Level(1, 0) && Level(0, -1) && Level(0, 1)))
+        {
+            return;
+        }
+
+        Weather(cell);
+
+        if (Snowy(cell) || Noise(11, cell.X, cell.Y, 4) < 0.52f)
         {
             return;
         }
 
         int chance = Scramble(cell.X + 53, cell.Y + 29);
-        int high = Height(cell);
-        bool Level(int x, int y) => Seen(new Cell(cell.X + x, cell.Y + y)).IsRockCliff && Height(new Cell(cell.X + x, cell.Y + y)) == high;
 
-        if (chance % 8 >= 3 || !(Level(-1, -1) && Level(0, -1) && Level(1, -1) && Level(-1, 0) && Level(1, 0) && Level(-1, 1) && Level(0, 1) && Level(1, 1)))
+        if (chance % 8 >= 3 || !(Level(-1, -1) && Level(1, -1) && Level(-1, 1) && Level(1, 1)))
         {
             return;
         }
@@ -2563,6 +2638,30 @@ internal sealed partial class GroundLayer(IArt art, ICatalog catalog) : Node2D
         Rect2 region = art.Region(art.Has(look) ? look : thing);
         Vector2 at = new((cell.X * 16) + ((chance >> 7) % 7) - 3, (cell.Y * 16) + 16 - region.Size.Y + ((chance >> 11) % 7) - 3);
         Paint(art.Sheet, new Rect2(at, region.Size), region, Shine(cell));
+    }
+
+    // The marks of the weather on a mountain's top, picked by the tile and set off from it, so that they fall in no lattice. Snow hides all but the lie of the slabs.
+    private void Weather(Cell cell)
+    {
+        int chance = Scramble(cell.X + 211, cell.Y + 97);
+        bool green = !Snowy(cell) && AreaAt(cell) is not ("frostpeak" or "volcano" or "dunes");
+        string mark = (chance % 16) switch
+        {
+            < 5 => "crag_slab" + ((chance >> 4) % 6),
+            5 or 6 => "crag_crack" + ((chance >> 4) % 3),
+            7 when !Snowy(cell) => "crag_pebbles" + ((chance >> 4) % 2),
+            8 when green => "crag_lichen" + ((chance >> 4) % 2),
+            _ => "",
+        };
+
+        if (mark.Length == 0)
+        {
+            return;
+        }
+
+        Rect2 region = art.Region(mark);
+        Vector2 at = new((cell.X * 16) + 8 - (int)(region.Size.X / 2) + ((chance >> 7) % 7) - 3, (cell.Y * 16) + 8 - (int)(region.Size.Y / 2) + ((chance >> 11) % 7) - 3);
+        Paint(art.Sheet, new Rect2(at, region.Size), region);
     }
 
     private void Paint(Texture2D picture, Rect2 area, Rect2 source, Color? tint = null)

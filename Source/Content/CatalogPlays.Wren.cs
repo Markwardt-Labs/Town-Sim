@@ -40,7 +40,7 @@ internal sealed partial class Catalog
             Play(
                 "wren_bond2",
                 "wren",
-                Say("wren", "The grey one by the fence with the long nose. That is Dispatch. Watch his ears. I am going to say one word."),
+                Say("wren", "The gray one by the fence with the long nose. That is Dispatch. Watch his ears. I am going to say one word."),
                 Emote("wren", "lookout"),
                 Say("wren", "Letter. There. Ears up, weight forward, tail like a flag. That is a messenger dog thinking about a letter. It is the most honest joy I know."),
                 Say("wren", "I loved the route more than the dogs did. Not the pay. The moment a door opens, somebody reads what you carried, and their face changes. The dog only wants the biscuit and never knows it was a miracle."),
@@ -102,7 +102,7 @@ internal sealed partial class Catalog
                 Say("wren", "From now the dogs carry again. Whatever this valley wants taken from one door to another goes by dog, and by me. Dispatch has a job, and so, it turns out, do I."),
                 Say("wren", "And a biscuit. Not for the dogs. It goes in your pocket. Pack rule: nobody walks about with an empty one."),
                 Emote("wren", "heart"),
-                Say("wren", "I opened all the post on the sill this week. Nothing in it was a form. Mostly seed catalogues."),
+                Say("wren", "I opened all the post on the sill this week. Nothing in it was a form. Mostly seed catalogs."),
                 Say("wren", "My laugh is quieter now, did you notice? When I mean it. The loud one still shows up when I am scared. But you can tell the difference, and so can I.")),
             Play(
                 "wren_cottage",

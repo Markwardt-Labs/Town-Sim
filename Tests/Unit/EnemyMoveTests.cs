@@ -33,6 +33,27 @@ internal sealed class EnemyMoveTests(Node testScene) : TestClass(testScene)
         player.Health.ShouldBe(player.MaxHealth);
     }
 
+    /// <summary>Two on one spot ease apart rather than hide each other, and neither is pushed into a wall.</summary>
+    [Test]
+    public void TwoOnOneSpotEaseApart()
+    {
+        game.Stand(player, new Cell(lair.X - 30, lair.Y));
+        Put("slime", lair);
+        Put("slime", lair);
+        EnemyState first = game.State.Enemies[^2];
+        EnemyState second = game.State.Enemies[^1];
+        game.Farm.Objects[game.Farm.Index(new Cell(lair.X - 1, lair.Y))] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 };
+
+        for (int step = 0; step < 20; step++)
+        {
+            new EnemyMoves(game.Services.Movement).Part(game.Context, 0.1f, (map, enemy, x, y) => (enemy.X, enemy.Y) = game.Services.Movement.Move(map, enemy.X, enemy.Y, x, y));
+        }
+
+        MathF.Abs(second.X - first.X).ShouldBeInRange(0.3f, 0.6f);
+        game.Farm.IsBlocked(new Cell((int)first.X, (int)first.Y)).ShouldBeFalse();
+        game.Farm.IsBlocked(new Cell((int)second.X, (int)second.Y)).ShouldBeFalse();
+    }
+
     /// <summary>Its charge runs down whoever stands in its way, far sooner than it could walk there.</summary>
     [Test]
     public void ItsChargeRunsDownWhoeverStays()

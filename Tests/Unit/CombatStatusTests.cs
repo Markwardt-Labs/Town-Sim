@@ -62,6 +62,31 @@ internal sealed class CombatStatusTests(Node testScene) : TestClass(testScene)
         MathF.Abs(cold.X - coldStart).ShouldBeLessThan(MathF.Abs(normal.X - normalStart));
     }
 
+    /// <summary>A stunned farmer can neither swing, raise a shield nor roll until it wears off.</summary>
+    [Test]
+    public void AStunnedFarmerCannotAct()
+    {
+        game.Context.Give(player, "buckler");
+        player.Selected = player.Inventory.FindIndex(stack => stack?.Item == "sword");
+        player.Stowed = false;
+        game.Services.Combat.Afflict(game.Context, player, "shock", 100);
+        float x = player.X;
+
+        game.Send(player, CommandKind.Use, new Cell(here.X + 1, here.Y));
+        game.Send(player, CommandKind.Roll, new Cell(1, 0));
+        player.Swings.ShouldBe(0);
+        player.X.ShouldBe(x);
+
+        player.Selected = player.Inventory.FindIndex(stack => stack?.Item == "buckler");
+        game.Send(player, CommandKind.Charge, number: 1);
+        player.Guarding.ShouldBeFalse();
+        game.Messages.ShouldBeEmpty();
+
+        game.Run(1);
+        game.Send(player, CommandKind.Charge, number: 1);
+        player.Guarding.ShouldBeTrue();
+    }
+
     /// <summary>A farmer's meal against an element shortens it, a warm meal turns chill away and a shield soaks what is dealt.</summary>
     [Test]
     public void MealsAndShieldsTurnStatusesAside()

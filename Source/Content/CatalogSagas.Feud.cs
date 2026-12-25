@@ -20,7 +20,7 @@ internal sealed partial class Catalog
                         Pick("+heart", "fact:boundary_cow;points:50", "Blame the cow? A cow may well be the culprit. Look for hoof prints, and a patch of rubbed bark. I will fetch my glass."),
                         Pick("wave", "fact:boundary_frost;item:granite", "It was the frost? A stone heaves, in a bad winter. It is the oldest culprit of all. Granite, for the new marker.")),
                     "Whatever it was, it moved. Now it must be set."),
-                Telling("boundary", 3, "marigold", "Two neighbours, one stone", 6, "dusk", "fact:boundary_measure",
+                Telling("boundary", 3, "marigold", "Two neighbors, one stone", 6, "dusk", "fact:boundary_measure",
                     ["We set it back. Orrin on the rope, Hazel on the shovel, me on the hole. It took an afternoon and nobody was speaking.", "Then Hazel dropped the stone on her foot. And I laughed. And she laughed. And we could not stop.", "I have planted a row of marigolds along the line. A fence nobody can climb, because it is too pretty to step on."],
                     Ask(
                         Pick("+heart", "fact:boundary_end_flowers;points:100", "Bring a flower of your own? There is a gap in the row, just here. It will mark the day it was settled, and the day we got our voices back."),
@@ -45,7 +45,7 @@ internal sealed partial class Catalog
                     Ask(
                         Pick("+heart", "fact:highroad_end_tea;points:100", "A cup, when you are home? The tea I made is the one for fear. It has a drop of mint, and a drop of honey, and a very small, very good lie."),
                         Pick("laugh", "fact:highroad_end_tea;item:mint_tea:2", "Two, one for you, one for whoever needs it next. It is the best way to keep a tea.")),
-                    "A mountain is only a very tall neighbour who does not know how to ask for help.")),
+                    "A mountain is only a very tall neighbor who does not know how to ask for help.")),
             Saga("will", "The Will of Aunt Maren", ["samira", "bram", "yarrow"],
                 Telling("will", 1, "samira", "A letter from the south", 4, "midday", "tier:2",
                     ["A lawyer's letter. My aunt Maren has died, at ninety, in a town I have never visited. She has left me a clock.", "@bram A clock. Is it a good one? It is not a good one. I can tell from the way you hold the letter.", "@yarrow It is not the clock. It is what is inside it. She was a woman of riddles."],
@@ -57,8 +57,8 @@ internal sealed partial class Catalog
                 Telling("will", 2, "bram", "Behind the dial", 4, "afternoon", "",
                     ["I took the back off. A hollow, packed in wool. Inside: a key, a coin, and a slip of paper. In a very small hand.", "?fact:will_open|You were steady with the screwdriver. A good pair of hands. The paper says: The brown door at the end of the lane. Knock three times.", "?fact:will_ask|The lawyer was no help, but the clock was. The paper says: The brown door at the end of the lane. Knock three times.", "@samira There is no brown door at the end of our lane. There is a green one. Someone has painted it. I will find out who."],
                     Ask(
-                        Pick("+heart", "fact:will_door;points:50", "Knock on the green door? Three times? A colour is only a thing that can be scraped. A key is more honest."),
-                        Pick("wave", "fact:will_scrape;item:iron_bar", "Scrape the paint off? Yes. See what colour it was? An iron bar, for the scraper. It is a very good tool for a very old paint.")),
+                        Pick("+heart", "fact:will_door;points:50", "Knock on the green door? Three times? A color is only a thing that can be scraped. A key is more honest."),
+                        Pick("wave", "fact:will_scrape;item:iron_bar", "Scrape the paint off? Yes. See what color it was? An iron bar, for the scraper. It is a very good tool for a very old paint.")),
                     "A clue is only a door that has been looked at the right way."),
                 Telling("will", 3, "yarrow", "What was behind the door", 6, "dusk", "",
                     ["It was brown, under the green. The key turned. A small room, a table, a chair, a pot of tea on a trivet, still warm.", "?fact:will_door|We knocked three times, as the paper said. A woman answered. Old, tidy, kind. A cousin. She had been keeping the room for Maren.", "?fact:will_scrape|We scraped it brown and let ourselves in. A woman was there already, sitting. A cousin. She had been keeping the room for Maren.", "@samira She left it to me. A room. A table. A place to sit and be a family."],

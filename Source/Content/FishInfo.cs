@@ -64,7 +64,7 @@ internal static class FishInfoExtensions
 
             if (fish.Bait is { } bait)
             {
-                parts.Add("on " + catalog.Items[bait].Name.ToLowerInvariant());
+                parts.Add("on " + catalog.Items[bait].Name.InSentence);
             }
 
             return string.Join(", ", parts);

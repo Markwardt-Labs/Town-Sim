@@ -213,7 +213,6 @@ internal sealed class HelmetPainter
                 }
 
                 Mail(4, 8, 10);
-                Mail(5, 8, 9);
             }
             else
             {
@@ -468,7 +467,7 @@ internal sealed class HelmetPainter
                 return;
             }
 
-            l.Row(y0 + 4, x0 + (side ? 3 : 3), x0 + (side ? 7 : 12), gold, Tone.Mid);
+            l.Row(y0 + 4, x0 + 3, x0 + (side ? 10 : 12), gold, Tone.Mid);
         }
 
         private void Plumage(int top)

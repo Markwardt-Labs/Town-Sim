@@ -23,4 +23,7 @@ internal enum Trimming
 
     /// <summary>A contrasting piping along the hem and the front.</summary>
     Piping,
+
+    /// <summary>A mark of rank on each shoulder.</summary>
+    Epaulettes,
 }

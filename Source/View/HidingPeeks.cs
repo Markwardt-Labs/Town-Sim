@@ -192,7 +192,7 @@ internal sealed class HidingPeeks(IArt art, ICharacterArt characters) : IHidingP
     {
         if (!figures.TryGetValue((look, hat), out (ImageTexture Picture, int Head) made))
         {
-            characters.Strip(look, "idle", out CharacterStrip idle);
+            characters.Strip(look with { HeadCover = Hats.Cover(hat) }, "idle", out CharacterStrip idle);
             Image sheet = Image.CreateFromData(idle.Frames * 16, 4 * 32, false, Image.Format.Rgba8, idle.Pixels);
             Image picture = Image.CreateEmpty(16, headroom + 32, false, Image.Format.Rgba8);
             picture.BlitRect(sheet, new Rect2I(0, (int)Direction.Down * 32, 16, 32), new Vector2I(0, headroom));

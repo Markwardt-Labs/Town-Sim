@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>A character standing, facing the viewer unless turned, blinking now and then, at the size they have in the game (one art pixel to one world pixel, over grass), for a screen where someone chooses how they look.</summary>
+/// <summary>A character standing over grass, facing the viewer unless turned, blinking now and then, at the size they have in the game (one art pixel to one world pixel) or a whole number of times as large, for a screen that shows how someone looks or where they choose it.</summary>
 internal sealed partial class CharacterPreview(ScreenServices services) : Control
 {
     private readonly float turnSeconds = 1.5f;
@@ -27,10 +27,16 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
     /// <summary>Gets the part of the idle sheet being drawn: the whole cell of the frame, with the margin either side of the figure that an arm or a pose may reach into.</summary>
     public Rect2 Cell { get; private set; }
 
+    /// <summary>Gets how many times as large as in the game the character and the grass are drawn, a whole number so that every art pixel stays a square: 1 beside a page of facts, 2 where a look is chosen, so that a wrist piece, a print or a shoe can be judged.</summary>
+    public int Zoom { get; init; } = 1;
+
+    /// <summary>Gets where in the preview the cell is drawn: <see cref="Zoom" /> times its size, on whole pixels.</summary>
+    public Rect2 Figure { get; private set; }
+
     /// <inheritdoc />
     public override void _Ready()
     {
-        CustomMinimumSize = new Vector2(80, 48);
+        CustomMinimumSize = new Vector2(80, (32 * Zoom) + 16);
         TextureFilter = TextureFilterEnum.Nearest;
         MouseFilter = MouseFilterEnum.Ignore;
         ClipContents = true;
@@ -70,12 +76,13 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
         Frame = (int)(time * data.Info.Fps) % data.Frames;
         Cell = new Rect2(Frame * CharacterStrip.CellWidth, (int)Facing * 32, CharacterStrip.CellWidth, 32);
 
-        Vector2 origin = new(MathF.Floor((Size.X - 16) / 2), MathF.Floor((Size.Y - 32) / 2));
+        Vector2 origin = new(MathF.Floor((Size.X - (16 * Zoom)) / 2), MathF.Floor((Size.Y - (32 * Zoom)) / 2));
+        Figure = new Rect2(origin - new Vector2(CharacterStrip.Margin * Zoom, 0), new Vector2(CharacterStrip.CellWidth, 32) * Zoom);
         Ground();
-        DrawSetTransform(origin + new Vector2(8, 30.5f), 0, new Vector2(1, 0.3f));
+        DrawSetTransform(origin + (new Vector2(8, 30.5f) * Zoom), 0, new Vector2(1, 0.3f) * Zoom);
         DrawCircle(Vector2.Zero, 6.5f, new Color(0, 0, 0, 0.28f));
         DrawSetTransform(Vector2.Zero, 0, Vector2.One);
-        DrawTextureRectRegion(strip, new Rect2(origin - new Vector2(CharacterStrip.Margin, 0), new Vector2(CharacterStrip.CellWidth, 32)), Cell);
+        DrawTextureRectRegion(strip, Figure, Cell);
     }
 
     private void Ground()
@@ -86,12 +93,13 @@ internal sealed partial class CharacterPreview(ScreenServices services) : Contro
         }
 
         Texture2D tile = services.Art.Get("grass0");
+        int side = 16 * Zoom;
 
-        for (int y = 0; y < Size.Y; y += 16)
+        for (int y = 0; y < Size.Y; y += side)
         {
-            for (int x = 0; x < Size.X; x += 16)
+            for (int x = 0; x < Size.X; x += side)
             {
-                DrawTexture(tile, new Vector2(x, y));
+                DrawTextureRect(tile, new Rect2(x, y, side, side), false);
             }
         }
     }

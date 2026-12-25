@@ -42,6 +42,12 @@ internal interface ICharacterArt
     /// <param name="appearance">How the character looks.</param>
     /// <returns>A square of 48 pixels.</returns>
     Texture2D Portrait(Appearance appearance);
+
+    /// <summary>Gets a character standing still as seen from the front, at the size they have in the game, for a screen that shows many looks side by side. One costs a small part of a strip to paint, and only the latest are kept.</summary>
+    /// <param name="appearance">How the character looks.</param>
+    /// <param name="dye">A hex colour that replaces the outfit's first colour, or null.</param>
+    /// <returns>A picture 16 wide and 32 high.</returns>
+    Texture2D Standing(Appearance appearance, string? dye = null);
 }
 
 /// <inheritdoc />
@@ -50,6 +56,9 @@ internal sealed class CharacterArt(ICharacterPainter painter) : ICharacterArt
     // Keyed by the appearance itself, which compares by value, so that asking for a picture already made builds no text.
     private readonly Dictionary<(Appearance Look, string Animation, string? Dye), (ImageTexture Texture, CharacterStrip Data)> strips = [];
     private readonly Dictionary<string, ImageTexture> portraits = [];
+    private readonly int standingKept = 512;
+    private readonly Dictionary<(Appearance Look, string? Dye), ImageTexture> standing = [];
+    private readonly Queue<(Appearance Look, string? Dye)> standingOrder = new();
     private readonly Dictionary<(Appearance Look, string Animation, string? Dye, string Item), ImageTexture?> tools = [];
     private readonly Dictionary<(Appearance Look, string Animation, string? Dye, string Item), (float X, float Y)[]?> tips = [];
 
@@ -114,22 +123,19 @@ internal sealed class CharacterArt(ICharacterPainter painter) : ICharacterArt
     {
         if (!portraits.TryGetValue(appearance.Code, out ImageTexture? portrait))
         {
-            Strip(appearance, "idle", out CharacterStrip idle);
+            byte[] standing = painter.Front(appearance);
             byte[] bust = new byte[16 * 16 * 4];
 
-            int stride = idle.Frames * 16 * 4;
+            int stride = 16 * 4;
             int top = 0;
 
-            // A child stands lower in the frame, so the bust starts where the first frame's head does.
-            while (appearance.Child && top < (idle.Pixels.Length / stride) - 16 && Enumerable.Range(0, 16).All(x => idle.Pixels[(top * stride) + (x * 4) + 3] == 0))
+            // A child stands lower in the frame, so the bust starts where their head does.
+            while (appearance.Child && top < (standing.Length / stride) - 16 && Enumerable.Range(0, 16).All(x => standing[(top * stride) + (x * 4) + 3] == 0))
             {
                 top++;
             }
 
-            for (int row = 0; row < 16; row++)
-            {
-                Array.Copy(idle.Pixels, (top + row) * stride, bust, row * 16 * 4, 16 * 4);
-            }
+            Array.Copy(standing, top * stride, bust, 0, bust.Length);
 
             Image image = Image.CreateFromData(16, 16, false, Image.Format.Rgba8, bust);
             image.Resize(48, 48, Image.Interpolation.Nearest);
@@ -137,6 +143,24 @@ internal sealed class CharacterArt(ICharacterPainter painter) : ICharacterArt
         }
 
         return portrait;
+    }
+
+    /// <inheritdoc />
+    public Texture2D Standing(Appearance appearance, string? dye = null)
+    {
+        if (!standing.TryGetValue((appearance, dye), out ImageTexture? made))
+        {
+            // A screen of choices asks for every look it offers each time a colour changes, so the oldest make way.
+            while (standingOrder.Count >= standingKept)
+            {
+                standing.Remove(standingOrder.Dequeue());
+            }
+
+            standing[(appearance, dye)] = made = ImageTexture.CreateFromImage(Image.CreateFromData(16, 32, false, Image.Format.Rgba8, painter.Front(appearance, dye)));
+            standingOrder.Enqueue((appearance, dye));
+        }
+
+        return made;
     }
 }
 

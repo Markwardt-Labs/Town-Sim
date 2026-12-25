@@ -51,19 +51,19 @@ internal static class Homestead
 
             if (room.Level != world.Rooms.GetValueOrDefault(room.Room) + 1)
             {
-                context.Toast(player.Id, room.Level == 1 ? "Build the first level first." : "Already built.");
+                context.Refuse(player, room.Level == 1 ? "Build the first level first." : "Already built.");
                 return;
             }
 
             if (world.HomeTier < room.Tier)
             {
-                context.Toast(player.Id, "The house is too small.");
+                context.Refuse(player, "The house is too small.");
                 return;
             }
 
             if (world.Money < room.Gold || !player.Inventory.Covers(room.Materials))
             {
-                context.Toast(player.Id, "Not enough to build it.");
+                context.Refuse(player, "Not enough to build it.");
                 return;
             }
 
@@ -111,13 +111,13 @@ internal static class Homestead
 
                     if (yield <= 0)
                     {
-                        context.Toast(player.Id, "Nothing has grown yet.");
+                        context.Refuse(player, "Nothing has grown yet.");
                         break;
                     }
 
                     found.Age = world.Day;
                     context.Give(player, "mint_herb", yield);
-                    context.Toast(player.Id, $"Gathered {yield} herbs.");
+                    context.Toast(player.Id, $"Gathered {yield} {(yield == 1 ? "herb" : "herbs")}.");
                     break;
                 default:
                     context.Toast(player.Id, context.Catalog.Rooms.First(known => known.Room == room && known.Level == level).Telling);
@@ -151,7 +151,7 @@ internal static class Homestead
 
             if (!context.State.World.Taught.Add(recipe))
             {
-                context.Toast(player.Id, "You know it already.");
+                context.Refuse(player, "You know it already.");
                 return;
             }
 
@@ -172,12 +172,12 @@ internal static class Homestead
 
             if (bed?.Crop is not { } crop)
             {
-                context.Toast(player.Id, "Nothing is planted beside it.");
+                context.Refuse(player, "Nothing is planted beside it.");
                 return;
             }
 
             CropInfo info = context.Catalog.Crops[crop];
-            context.Toast(player.Id, bed.Ripe(info) ? $"{info.Name}: ripe." : $"{info.Name}: day {bed.Days} of {info.Days}{(bed.Watered ? "" : ", dry")}.");
+            context.Read(player, context.Catalog.Items["crop_sign"].Name, bed.Ripe(info) ? $"{info.Name}: ripe." : $"{info.Name}: day {bed.Days} of {info.Days}{(bed.Watered ? "" : ", dry")}.");
         }
 
         /// <summary>Gets how many places a fixture's store has at a level.</summary>
@@ -199,7 +199,7 @@ internal static class Homestead
 
             chest.Text = player.Held is { } held && context.Catalog.Items[held].Kind != ItemKind.Tool ? held : null;
             context.Touch(context.State.Maps[player.Map], cell);
-            context.Toast(player.Id, chest.Text is { } label ? $"Marked for {context.Catalog.Items[label].Name.ToLowerInvariant()}." : "The mark is wiped off.");
+            context.Toast(player.Id, chest.Text is { } label ? $"Marked for {context.Catalog.Items[label].Name.InSentence}." : "The mark is wiped off.");
         }
 
         /// <summary>Has a vault draw in what suits it from the chests close by, as far as it has room.</summary>
@@ -216,7 +216,7 @@ internal static class Homestead
 
             int moved = 0;
 
-            foreach (MapObject near in map.Objects.Where(pair => pair.Value != vault && pair.Value.Kind == ObjectKind.Placed && pair.Value.Contents is not null && !pair.Value.Item.IsTank && pair.Value.Item != "picnic_blanket" && Math.Abs(map.CellAt(pair.Key).X - cell.X) <= 5 && Math.Abs(map.CellAt(pair.Key).Y - cell.Y) <= 5).Select(pair => pair.Value))
+            foreach (MapObject near in map.Objects.Where(pair => pair.Value != vault && pair.Value.Kind == ObjectKind.Placed && pair.Value.Contents is not null && !pair.Value.Item.IsTank && pair.Value.Item is not ("picnic_blanket" or "farm_stand" or "harvest_golem") && !context.Catalog.Vases.ContainsKey(pair.Value.Item) && Math.Abs(map.CellAt(pair.Key).X - cell.X) <= 5 && Math.Abs(map.CellAt(pair.Key).Y - cell.Y) <= 5).Select(pair => pair.Value))
             {
                 for (int slot = 0; slot < near.Contents!.Count; slot++)
                 {
@@ -229,7 +229,15 @@ internal static class Homestead
             }
 
             context.Touch(map);
-            context.Toast(player.Id, moved > 0 ? $"Drew in {moved}." : "Nothing to draw in.");
+
+            if (moved > 0)
+            {
+                context.Toast(player.Id, $"Drew in {moved}.");
+            }
+            else
+            {
+                context.Refuse(player, "Nothing to draw in.");
+            }
         }
     }
 

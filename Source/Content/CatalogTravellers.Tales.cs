@@ -32,9 +32,9 @@ internal sealed partial class Catalog
         ],
         ["ysolt"] =
         [
-            "elderflower,4|dye_crimson,1|I am chasing a colour. It begins in elderflower.|Purple, almost. A grey in it, like rain on a plum.",
-            "rosehip,6|cloth,3|The colour wants warmth. Rosehips, six of them.|Warmer. A hint of dawn. I can almost name it.",
-            "blackberry,8|angora_cloth,1|One more stain to ground it: blackberries, a basketful.|There. A colour nobody has seen. I will call it after the valley. Take the first cloth.",
+            "elderflower,4|dye_crimson,1|I am chasing a color. It begins in elderflower.|Purple, almost. A gray in it, like rain on a plum.",
+            "rosehip,6|cloth,3|The color wants warmth. Rosehips, six of them.|Warmer. A hint of dawn. I can almost name it.",
+            "blackberry,8|angora_cloth,1|One more stain to ground it: blackberries, a basketful.|There. A color nobody has seen. I will call it after the valley. Take the first cloth.",
         ],
         ["bartholomew"] =
         [
@@ -56,9 +56,9 @@ internal sealed partial class Catalog
         ],
         ["kestrel"] =
         [
-            "boar_hide,1|hide_cap,1|Judgement needs a new glove. The old one has her name worn through it.|A glove that fits. She approves, which for her is a sneer.",
-            "quail_egg,2|arrow,20|She is moulting, and moody. Two quail eggs for her supper.|She ate them like a lord. The mood is better, I think.",
-            "trout,3|trapper_hat,1|One last favour: trout. She has her heart set on it.|She flew a circle round the plaza. That is thanks. Here is mine.",
+            "boar_hide,1|hide_cap,1|Judgment needs a new glove. The old one has her name worn through it.|A glove that fits. She approves, which for her is a sneer.",
+            "quail_egg,2|arrow,20|She is molting, and moody. Two quail eggs for her supper.|She ate them like a lord. The mood is better, I think.",
+            "trout,3|trapper_hat,1|One last favor: trout. She has her heart set on it.|She flew a circle round the plaza. That is thanks. Here is mine.",
         ],
         ["marlowe"] =
         [
@@ -84,32 +84,32 @@ internal sealed partial class Catalog
     private IReadOnlyDictionary<string, string[]> TravellerNews { get; } = new Dictionary<string, string[]>
     {
         ["orla"] = ["total:bosses:1|They say something huge fell in the deep, and the whole valley is walking taller.", "total:festivals:2|Two festivals, I hear, and not a seed packet left unsold in the valley."],
-        ["wick"] = ["total:festivals:1|Candles sold out in every village this week. Yours was the lit one, they say.", "total:kindnesses:5|A rumour says you leave soup on doorsteps. I did not believe it. I do now."],
+        ["wick"] = ["total:festivals:1|Candles sold out in every village this week. Yours was the lit one, they say.", "total:kindnesses:5|A rumor says you leave soup on doorsteps. I did not believe it. I do now."],
         ["dagny"] = ["total:bosses:1|I heard the big one finally fell. The bomb-makers are very put out.", "tier:2|Your forge smoke reaches the pass these days. I smelled it from two ridges away."],
         ["fenwick"] = ["total:voyages:1|They say you have been on the water in a proper boat. About time. I have tales to trade.", "total:champions:1|A champion of the angling cup! I told the whole bank. They told me to stop."],
         ["quill"] = ["total:lessons:1|The valley schooling is the talk of three roads. Some say it was your doing.", "total:arcs_told:3|A good many hearts mended in the valley, I hear. I hold the gossip, and it is lovely."],
         ["moss"] = ["total:festivals:1|Mum says the flower festival was the best one yet. She wants to know who did the daffodils.", "home:1|You have a bigger house now! Can I see the pantry? Only the pantry."],
-        ["aldric"] = ["total:voyages:2|Two voyages! The harbour crowd are all saying your name, and it is not the rude one.", "total:docks:1|A dock of your own! I will have to buy you a drink there. A very small one."],
+        ["aldric"] = ["total:voyages:2|Two voyages! The harbor crowd are all saying your name, and it is not the rude one.", "total:docks:1|A dock of your own! I will have to buy you a drink there. A very small one."],
         ["juno"] = ["total:outposts:1|They say you have planted a lantern out past the hedges. I walked by. It is cheerful.", "total:great_works:1|A great work, in the valley! I stopped to look. I am still looking."],
-        ["bellamy"] = ["total:expeditions:1|Your expedition is in my charts now, in the margin. In ink. It is an honour.", "total:islands:1|An island of your own on the chart. I drew it twice, for luck."],
+        ["bellamy"] = ["total:expeditions:1|Your expedition is in my charts now, in the margin. In ink. It is an honor.", "total:islands:1|An island of your own on the chart. I drew it twice, for luck."],
         ["tallow"] = ["total:festivals:2|My girls tell me the harvest feast was grand. They want to know who carved the pumpkin.", "total:supper_served:10|They say the tavern is the best in three counties. I lay off my wool for the supper table."],
         ["pimm"] = ["total:festivals:1|The festival drew every bee in the valley. I counted. I had no choice.", "fact:trav_pimm|The hive you saved has a name now. I will not tell it to you. It is private.", "total:recruited:2|New faces in the valley, I hear. The bees like a crowd. I do not."],
         ["sorrel"] = ["total:festivals:1|The festival hats were all the talk. A few of them were mine, I hear.", "fact:trav_sorrel|They say a plume of yours is in the mayor's own hat. I cried in a draper's.", "total:kindnesses:3|Three kindnesses I heard of, and not one by accident. I like a town like that."],
         ["caspian"] = ["total:lanterns:1|You lit a lantern walk! I heard it from three villages. The old road is brighter for it.", "fact:trav_caspian|The old lamp burns bright. I walk past it every year. It never fails to say hello."],
         ["netta"] = ["total:kites:1|A kite in the valley sky! I felt it from the road. The string hummed.", "total:festivals:2|Two festivals, and a balloon in each. I will take the credit. Not all of it."],
         ["hob"] = ["total:panned:5|Word is you have been panning the river. Good. Leave me a little. Only a little.", "fact:trav_hob|The little box is under my bed. I do not open it. I like knowing."],
-        ["ysolt"] = ["fact:trav_ysolt|The colour I made with your berries sold out in a day. It has a name, and the name is the valley.", "total:dyes_found:3|Dyes found, I hear, and in a good number. I am envious in a friendly way."],
+        ["ysolt"] = ["fact:trav_ysolt|The color I made with your berries sold out in a day. It has a name, and the name is the valley.", "total:dyes_found:3|Dyes found, I hear, and in a good number. I am envious in a friendly way."],
         ["bartholomew"] = ["fact:trav_bartholomew|The couple sent me a card. It said the loaf lasted till the first snow. In a way.", "total:supper_served:5|The tavern is busy, I hear. I may sell them the dough, and the secret."],
         ["linnet"] = ["total:bird_kinds:5|Five kinds of bird on your feeder! The sparrows are insufferable about it.", "total:festivals:1|A festival in the valley, and the finches never stopped singing. A good sign."],
         ["greta"] = ["total:sets:1|They say you keep a museum. A real one. With a roof. I may weep.", "total:great_works:1|A great work has gone up, and I did not see it built. I am furious, and delighted."],
         ["tobit"] = ["total:bottles:3|A few bottles opened, and a few answered. I like to think I started something.", "total:voyages:1|They say you sailed. I told the sea, and it did not seem surprised."],
         ["perrin"] = ["fact:trav_perrin|The mound burned well. I still smell it in my coat, and I do not mind.", "total:bosses:1|There was a smoke like a mountain over the hills. They say it was your doing. I was impressed."],
         ["ilsabet"] = ["fact:trav_ilsabet|The gale came, as I said. You were ready. I like a farmer who reads a bell.", "total:festivals:1|Fair weather for the festival, they say. I would like that on my card."],
-        ["kestrel"] = ["fact:trav_kestrel|Judgement has a nest again. She sends her disapproval and her love.", "total:bosses:1|A great beast fell, I hear. She circled the town for an hour and came back smug."],
-        ["marlowe"] = ["fact:trav_marlowe|The pier is quiet of a morning. The cats are fat. I count it as a victory.", "total:voyages:1|You have your own ship! I told the whole harbour. They said I was lying."],
+        ["kestrel"] = ["fact:trav_kestrel|Judgment has a nest again. She sends her disapproval and her love.", "total:bosses:1|A great beast fell, I hear. She circled the town for an hour and came back smug."],
+        ["marlowe"] = ["fact:trav_marlowe|The pier is quiet of a morning. The cats are fat. I count it as a victory.", "total:voyages:1|You have your own ship! I told the whole harbor. They said I was lying."],
         ["thessaly"] = ["total:fruit:5|An orchard in the valley, I hear. I will be back in the season with a very big basket.", "total:festivals:2|Two festivals, and a fruit stall at each. I am in the wrong business."],
         ["bodkin"] = ["total:great_works:1|A great work, and not a single nail of mine in it. I am quite hurt.", "total:upgrades:3|Your house has been mended three times over. I am out of a job. I am delighted."],
-        ["ferrol"] = ["total:festivals:1|The festival coats were all the rage, I hear. A good few of them had my stitching.", "total:recruited:2|New neighbours, and new coats to sew. I see a pattern."],
+        ["ferrol"] = ["total:festivals:1|The festival coats were all the rage, I hear. A good few of them had my stitching.", "total:recruited:2|New neighbors, and new coats to sew. I see a pattern."],
         ["odalys"] = ["fact:trav_odalys|The old man is walking to market, they tell me. He still coughs. Just to remind us.", "total:kindnesses:3|Three kindnesses, and no fuss about any. That is the best medicine there is."],
         ["rook"] = ["fact:trav_rook|I play the third verse at every inn. They sing the chorus. They get your name right.", "total:songs:3|Three songs sung in your hall, I hear. I would have liked to hear the second one."],
         ["yrsa"] = ["total:expeditions:1|An expedition to the heights! I felt the pass shake. Or perhaps it was my knees.", "total:festivals:1|A winter festival, and not a frostberry left in the valley. I take the credit. Mostly."],

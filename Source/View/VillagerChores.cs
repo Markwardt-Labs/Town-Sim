@@ -27,19 +27,48 @@ internal interface IVillagerChores
 internal sealed class VillagerChores : IVillagerChores
 {
     private readonly Dictionary<string, Chore?> found = [];
+
+    // What the weather puts in front of a plan, which says nothing of what is done.
+    private readonly string[] weathered = ["watching the snow fall, ", "sheltering from the storm, ", "waiting out the rain, "];
+
+    private readonly string[] idle = ["watching", "lying", "tracing", "dreaming", "greeting", "listening", "waiting", "reading"];
+
+    // Phrases whose words would mislead one by one, looked for before anything else.
+    private readonly (string Phrase, string Like)[] phrases =
+    [
+        ("talking over", ""),
+        ("gathering round", ""),
+        ("sweeping the horizon", ""),
+        ("comparing lines", "fishing"),
+        ("picking out", "humming"),
+        ("picking at", "eating"),
+        ("splitting a loaf", "eating"),
+        ("playing for", "humming"),
+        ("playing requests", "humming"),
+        ("playing together", "humming"),
+        ("tending a", "tidy"),
+        ("tending the animals", "feed"),
+        ("working the cider", "tidy"),
+        ("new recipe", "tidy"),
+        ("running the supper", "tidy"),
+        ("pulling the blanket", ""),
+        ("tapping the stone", "mining"),
+        ("tapping stone", "mining"),
+    ];
+
     private readonly List<(string[] Words, Chore Chore)> rules =
     [
         (["fish", "angling", "angler", "cast", "rod", "luck"], new Chore { Activity = PlayerActivity.Casting, Held = "rod", Steady = true, Reels = true }),
-        (["play", "busk", "lute", "music", "song", "sing", "tune", "humming", "scale", "compos", "strum", "harp", "fiddle"], new Chore { Act = PlayerAct.Playing }),
+        (["busk", "lute", "music", "song", "sing", "tune", "humming", "scale", "composing", "strum", "harp", "fiddle"], new Chore { Act = PlayerAct.Playing }),
         (["weed", "hoe", "hoeing", "till", "dig", "digging", "furrow", "plough", "plow"], new Chore { Activity = PlayerActivity.Swinging, Held = "hoe", Stroke = 1f }),
-        (["crop", "plant", "seedling", "garden", "sprout", "tend"], new Chore { Activity = PlayerActivity.Swinging, Held = "watering_can", Stroke = 1.2f }),
+        (["crop", "plant", "seedling", "garden", "sprout", "tend", "watering"], new Chore { Activity = PlayerActivity.Swinging, Held = "watering_can", Stroke = 1.2f }),
         (["chop", "felling", "lumber", "woodcutting", "firewood", "axe", "split"], new Chore { Activity = PlayerActivity.Swinging, Held = "axe", Stroke = 1f }),
-        (["mine", "mining", "quarry", "pickaxe", "ore", "prospect"], new Chore { Activity = PlayerActivity.Swinging, Held = "pickaxe", Stroke = 1f }),
-        (["hammer", "forge", "smith", "anvil", "iron", "stone", "chisel", "mason", "nail"], new Chore { Activity = PlayerActivity.Swinging, Held = "war_hammer", Stroke = 1f }),
+        (["mining", "quarry", "pickaxe", "ore", "prospect"], new Chore { Activity = PlayerActivity.Swinging, Held = "pickaxe", Stroke = 1f }),
+        (["hammer", "forge", "smith", "anvil", "iron", "chisel", "mason", "nail", "dressing"], new Chore { Activity = PlayerActivity.Swinging, Held = "war_hammer", Stroke = 1f }),
         (["gather", "forage", "herb", "collect", "feed", "pick", "harvest", "mushroom", "berries"], new Chore { Act = PlayerAct.Gathering, Stroke = 0.9f }),
-        (["sweep", "tidy", "dust", "fold", "brush", "scrub", "wash", "clean", "polish", "mend", "sew", "stir", "boil", "brew", "cook", "grind", "whittling", "sawing", "sanding", "trim", "oil", "oiling", "tinker", "cut", "cutting", "sort", "hanging", "label", "copy", "copying", "scribble", "sketch", "write", "writing", "account", "milk", "milking", "muck", "mucking", "pump", "airing", "apart", "scrape", "scraping"], new Chore { Activity = PlayerActivity.Swinging, Stroke = 0.9f }),
+        (["sweep", "tidy", "dust", "fold", "brush", "scrub", "wash", "clean", "polish", "mend", "sew", "stir", "boil", "brew", "cook", "grind", "whittling", "sawing", "sanding", "trim", "oil", "oiling", "tinker", "cut", "cutting", "sort", "hanging", "label", "copy", "copying", "scribble", "sketch", "write", "writing", "account", "milk", "milking", "muck", "mucking", "pump", "airing", "apart", "scrape", "scraping", "stacking", "carrying", "chalking", "setting", "finishing", "checking", "laying", "baking", "frying", "pulling", "weighing", "clearing", "dividing", "simmering"], new Chore { Activity = PlayerActivity.Swinging, Stroke = 0.9f }),
         (["drink", "ale", "cider", "sip", "sipping"], new Chore { Act = PlayerAct.Eating, Held = "ale", Drinking = true, Stroke = 1.8f }),
-        (["eat", "eating", "meal", "bread", "lunch", "breakfast", "dinner", "snack", "feast"], new Chore { Act = PlayerAct.Eating, Held = "bread", Stroke = 1.8f }),
+        (["eat", "eating", "meal", "bread", "lunch", "breakfast", "dinner", "supper", "snack", "feast"], new Chore { Act = PlayerAct.Eating, Held = "bread", Stroke = 1.8f }),
     ];
 
     /// <inheritdoc />
@@ -47,11 +76,39 @@ internal sealed class VillagerChores : IVillagerChores
     {
         if (!found.TryGetValue(activity, out Chore? chore))
         {
-            string[] tokens = [.. activity.ToLowerInvariant().Split(' ', ',', '.', ';', '-', '\'', '"').Where(token => token.Length > 0)];
-            found[activity] = chore = rules.FirstOrDefault(rule => tokens.Any(token => rule.Words.Contains(token) || (!token.StartsWith("forget", StringComparison.Ordinal) && rule.Words.Any(word => word.Length >= 4 && token.StartsWith(word, StringComparison.Ordinal))))).Chore;
+            found[activity] = chore = Read(activity.ToLowerInvariant());
         }
 
         return chore;
+    }
+
+    // A plan leads with what is done and goes on to say where and what for, so the first word that means anything decides.
+    private Chore? Read(string text)
+    {
+        if (weathered.FirstOrDefault(prefix => text.StartsWith(prefix, StringComparison.Ordinal)) is { } weather)
+        {
+            text = text[weather.Length..];
+        }
+
+        if (phrases.FirstOrDefault(known => text.Contains(known.Phrase, StringComparison.Ordinal)) is { Like: { } like })
+        {
+            text = like;
+        }
+
+        foreach (string token in text.Split([' ', ',', '.', ';', '-', '\'', '"'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (idle.Contains(token))
+            {
+                return null;
+            }
+
+            if (rules.FirstOrDefault(rule => rule.Words.Contains(token) || (!token.StartsWith("forget", StringComparison.Ordinal) && rule.Words.Any(word => word.Length >= 4 && token.StartsWith(word, StringComparison.Ordinal)))).Chore is { } chore)
+            {
+                return chore;
+            }
+        }
+
+        return null;
     }
 
     /// <inheritdoc />

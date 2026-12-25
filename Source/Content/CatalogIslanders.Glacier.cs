@@ -10,6 +10,7 @@ internal sealed partial class Catalog
             {
                 Id = "brisa", Name = "Brisa Frostwhistle", Role = "Trapper",
                 Look = new() { Body = BodyType.Feminine, Skin = 0, Hair = 11, HairColor = 12, Eyes = 3, Outfit = 7, OutfitColor = 3, OutfitColor2 = 13, OutfitColor3 = 18 },
+                WinterHat = "trapper_hat",
                 Cunning = 80,
                 Personality = "Dry, weathered and patient, speaks in short practical sentences, names her traps and addresses them, grades a pelt by how offended the animal looked, cannot stand a fire left to die and is unexpectedly tender about anyone who comes out in the cold for her.",
                 Backstory = "Worked the Glacier Floes for forty winters on a line she learned from an old trapper who walked out in a white-out and never came back. When an outpost with a fire that does not go out was raised beside her line, she stood in its doorway an hour pretending to read the weather.",
@@ -61,9 +62,10 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "ivar", Name = "Ivar Longshanks", Role = "Ice Fisher",
-                Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 6, HairColor = 1, Eyes = 7, Outfit = 3, OutfitChoices = new("21"), OutfitColor = 16, OutfitColor2 = 13, OutfitColor3 = 3 },
+                Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 6, HairColor = 20, Eyes = 7, Outfit = 3, OutfitChoices = new("21"), OutfitColor = 16, OutfitColor2 = 13, OutfitColor3 = 3 },
+                WinterHat = "fisher_beanie",
                 Cunning = 30,
-                Personality = "Slow, deadpan and deliberate, answers a question a day late and is always right, talks to the ice as to a neighbour, hoards his silences, terrified of being mistaken for a man who does not care and lonelier than he lets on.",
+                Personality = "Slow, deadpan and deliberate, answers a question a day late and is always right, talks to the ice as to a neighbor, hoards his silences, terrified of being mistaken for a man who does not care and lonelier than he lets on.",
                 Backstory = "Fished the same hole on the Glacier Floes for thirty winters. His wife left on the spring boat while he was still composing what to say to her, and they have written each other once a year since, about fish and hens. He came to the valley when the outpost's stove made the sulking third hole behave.",
                 Story = "I fished one hole for thirty winters. My wife asked me to say a single thing and I was still composing it when the boat left. I have been getting quicker ever since.",
                 Offers = "Ice fishing tackle and smoked fish, whatever the ice gives back, and the knowledge of how to cut a hole that stays open.",
@@ -113,7 +115,7 @@ internal sealed partial class Catalog
             {
                 Id = "hilde", Name = "Hilde Snowdrift", Role = "Snow Healer",
                 Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 17, HairColor = 9, Eyes = 3, Outfit = 17, OutfitColor = 13, OutfitColor2 = 0, OutfitColor3 = 17 },
-                Umbrella = "9cc4d8",
+                Umbrella = "9cc4d8", WinterHat = "snow_circlet",
                 Cunning = 60,
                 Personality = "Calm, brisk and bossy in the kindest way, counts everyone's layers of wool as a greeting, scolds in the same breath as she pours the broth, cannot sit down while anyone is unwell and quietly craves being cared for in return.",
                 Backstory = "Mended people across the Glacier Floes for twenty winters. Once snowed in at a camp with thirty-one people and one stove, she chose who slept nearest it and nobody argued, which she has never forgiven. A wall a foot thick at the outpost was the first honest one she had met in years.",
@@ -134,7 +136,7 @@ internal sealed partial class Catalog
                     new(Season.Spring, "Spring. Everyone sheds a layer too early, and I see them again by Thursday."),
                     new(Season.Summer, "Summer sun. Drink water. No, not that. Water."),
                     new(Season.Fall, "Fall is for broth. Anything can be improved with it, and most things can be replaced by it."),
-                    new(Season.Winter, "Winter. My season, and I will not apologise for liking it. Hot drink, thick socks, be kind."),
+                    new(Season.Winter, "Winter. My season, and I will not apologize for liking it. Hot drink, thick socks, be kind."),
                     new(Season.Spring, "Spring, and I keep the broth on for a week after the last snow. Cold is a liar."),
                     new(Season.Fall, "Fall, and the first frost on the glass. I take the thick blankets out of the chest and air them, like old friends."),
                     new(Season.Summer, "Summer. I am overwhelmed. Everyone is so warm. I keep looking for the catch."),
@@ -194,7 +196,7 @@ internal sealed partial class Catalog
         [
             new() { Villager = "brisa", Title = "Snares That Hold", Hat = "trapper_hat", Ask = "My snare line wants new cord, a few iron pegs to hold it down and frostite to weight the loops. Rope, iron and ore. Would you gather them? I will make the knots.", Thanks = "Pegged, weighted, true. Gerda herself could not slip it. Here, my spare hat. It has kept the snow off four hundred mornings and never once complained.", Needs = Cost(("rope", 15), ("iron_bar", 3), ("frost_ore", 4)) },
             new() { Villager = "ivar", Title = "A Hole That Stays Open", Hat = "fisher_beanie", Ask = "A new chisel handle wants hardwood, the blade wants iron, and the stove by the hole wants coal, or the water skins over before the fish arrive. Would you bring them? There is no rush.", Thanks = "It cut clean. Eleven minutes and not one chip. I have been working out what to say and the best I have is: well done. Take my spare beanie. It is warm in the places that matter.", Needs = Cost(("iron_bar", 3), ("hardwood", 10), ("coal", 8)) },
-            new() { Villager = "hilde", Title = "A Long Warm Room", Hat = "snow_circlet", Ask = "A sickroom wants a good deal of kindness: soft cloth for the bedding, honey for the throats and spruce tips for the steam. Could you gather them? Wrap up before you go, and eat something.", Thanks = "Soft, sweet and smelling of a forest. The first patient will think they have died and gone somewhere sensible. Take my spare circlet. It has sat on a great many foreheads, all of them better afterwards.", Needs = Cost(("cloth", 3), ("honey", 4), ("spruce_tips", 8)) },
+            new() { Villager = "hilde", Title = "A Long Warm Room", Hat = "snow_circlet", Ask = "A sickroom wants a good deal of kindness: soft cloth for the bedding, honey for the throats and spruce tips for the steam. Could you gather them? Wrap up before you go, and eat something.", Thanks = "Soft, sweet and smelling of a forest. The first patient will think they have died and gone somewhere sensible. Take my spare circlet. It has sat on a great many foreheads, all of them better afterward.", Needs = Cost(("cloth", 3), ("honey", 4), ("spruce_tips", 8)) },
         ];
 
     private List<CompanionInfo> GlacierCompanions()
@@ -226,7 +228,7 @@ internal sealed partial class Catalog
         [
             new() { Villager = "brisa", Title = "A trapper's lesson", Words = "Weight on the back foot, eyes on the hare, and when you move, move once. Everything on the ice learns it or goes hungry. There. You hit like a spring with a grudge.", Kind = KindnessKind.Drill },
             new() { Villager = "ivar", Title = "What was under the third hole", Words = "Three lumps. They were lying under the third hole this morning. I asked it if it minded, and it said nothing, which is consent.", Kind = KindnessKind.Gift, Item = "frost_ore", Count = 3 },
-            new() { Villager = "hilde", Title = "A bowl of broth", Words = "Do not speak. Do not argue. Hold it with both hands, and let it travel the long way down. There. That is the colour coming back.", Kind = KindnessKind.Heal },
+            new() { Villager = "hilde", Title = "A bowl of broth", Words = "Do not speak. Do not argue. Hold it with both hands, and let it travel the long way down. There. That is the color coming back.", Kind = KindnessKind.Heal },
         ];
 
     private List<ChatInfo> GlacierChats()
@@ -262,7 +264,7 @@ internal sealed partial class Catalog
                 Ask(
                     Answer("laugh", true, Say("brisa", "You laughed in the right place. Most do not laugh, and a few do it in the wrong place. Sit by the stove. You have the knack."), Spark("brisa", "heart")),
                     Answer("lookout", false, Say("brisa", "You looked past me at the door. Fair. Always know the way out. I taught that to nobody, and you came to it on your own."))),
-                Say("brisa", "I will say thank you once and badly, and you will not mention it afterwards. Thank you. There. It is out, and the roof is still on."),
+                Say("brisa", "I will say thank you once and badly, and you will not mention it afterward. Thank you. There. It is out, and the roof is still on."),
                 Emote("brisa", "heart")),
             Play(
                 "brisa_bond2",
@@ -337,7 +339,7 @@ internal sealed partial class Catalog
             Play(
                 "brisa_villa",
                 "brisa",
-                Say("brisa", "Three yeti furs, the long white sort that only the old and the foolish go after. I hung one across the new window. The room went the colour of a drift at dawn."),
+                Say("brisa", "Three yeti furs, the long white sort that only the old and the foolish go after. I hung one across the new window. The room went the color of a drift at dawn."),
                 Result(),
                 Say("brisa", "A villa. Slab floors, and a ceiling you could hold a feast under. I walked the length of it twice and I swear it is further than the outpost."),
                 Emote("brisa", "laugh"),
@@ -363,7 +365,7 @@ internal sealed partial class Catalog
                 Say("ivar", "Held. It is a good weight. I will put it on the shelf by the lamp and look at it all week, and then tell you what I think."),
                 Say("ivar", "People hand me things and wait. I know the waiting. It is the face of someone who wants to hear thank you today. I will say it today, as a courtesy. Thank you. I will mean it properly on Thursday."),
                 Ask(
-                    Answer("laugh", true, Say("ivar", "You laughed. Good. That is the correct response to a man who thanks you in instalments."), Spark("ivar", "heart")),
+                    Answer("laugh", true, Say("ivar", "You laughed. Good. That is the correct response to a man who thanks you in installments."), Spark("ivar", "heart")),
                     Answer("lookout", false, Say("ivar", "You looked at the window. Aye. Sun on the snow. I was going to mention it. It is a wonderful thing to share without a word."))),
                 Say("ivar", "That is all I have. A man with one long sentence and a great many short silences, and you seem to enjoy both.")),
             Play(
@@ -441,7 +443,7 @@ internal sealed partial class Catalog
             Play(
                 "hilde_intro",
                 "hilde",
-                Say("hilde", "Sit. No, nearer the stove. You came in wearing two layers of wool and a posture that says four. Hilde Snowdrift. Drink this. Argue afterwards."),
+                Say("hilde", "Sit. No, nearer the stove. You came in wearing two layers of wool and a posture that says four. Hilde Snowdrift. Drink this. Argue afterward."),
                 Emote("hilde", "wave"),
                 Say("hilde", "I have mended people across the floes for twenty winters. The cold is no villain. It is only slow. It takes everything at its own pace and gives it back the same way. The cure is to match it: patience, broth and a bad temper."),
                 Say("hilde", "Then you raised the outpost, with walls a foot thick, and I walked the length of it with my hand flat on the stone like a woman greeting a horse. Honest walls. I had not met one in years."),
@@ -548,8 +550,8 @@ internal sealed partial class Catalog
             Play("ivar_ask5", "ivar", Say("ivar", "I counted the holes I have fished and the people I have asked for help. The second number grows. Could you bring {count} {item}? I have been thinking thank you for days.")),
             Play("hilde_ask1", "hilde", Say("hilde", "Sit, then listen. I am short of {count} {item} and the pot is empty. Could you fetch them? Drink something first. I will wait. I am extremely good at waiting.")),
             Play("hilde_ask2", "hilde", Say("hilde", "A cold snap is coming, I can feel it in the knuckles. I need {count} {item} before it lands. Wear your thick socks when you go, and do not argue.")),
-            Play("hilde_ask3", "hilde", Say("hilde", "I am a poor receiver of favours, so I will ask plainly. {count} {item}, if you can. And eat something before you bring them. Please. I mean that kindly.")),
-            Play("hilde_ask4", "hilde", Say("hilde", "I have looked after a great many people and asked for nothing, and it made me a tiresome friend. So: {count} {item}, if you would. See, I am practising.")),
+            Play("hilde_ask3", "hilde", Say("hilde", "I am a poor receiver of favors, so I will ask plainly. {count} {item}, if you can. And eat something before you bring them. Please. I mean that kindly.")),
+            Play("hilde_ask4", "hilde", Say("hilde", "I have looked after a great many people and asked for nothing, and it made me a tiresome friend. So: {count} {item}, if you would. See, I am practicing.")),
             Play("hilde_ask5", "hilde", Say("hilde", "The kettle is on, the chair is warm, and I need {count} {item}. Bring them and stay for the broth. That is not a request. Well. It is a very polite order.")),
         ];
 }

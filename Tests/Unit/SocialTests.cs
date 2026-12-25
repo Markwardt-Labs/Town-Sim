@@ -112,6 +112,19 @@ internal sealed class SocialTests(Node testScene) : TestClass(testScene)
         player.Conversation.Choices.ShouldHaveSingleItem().Length.ShouldBe(80);
     }
 
+    /// <summary>A present that is turned down is not counted as a load handed over.</summary>
+    [Test]
+    public void ARefusedGiftIsNoDeed()
+    {
+        game.Hold(player, "bouquet");
+
+        game.Services.Social.Give(game.Context, player, "rowan");
+
+        game.World.Total("duo_handoff").ShouldBe(0);
+        game.State.Deeds.ShouldBeEmpty();
+        player.Held.ShouldBe("bouquet");
+    }
+
     /// <summary>A gift counts once a day and twice a week, by how much it is liked.</summary>
     [Test]
     public void GiftsAreLimited()
@@ -171,7 +184,7 @@ internal sealed class SocialTests(Node testScene) : TestClass(testScene)
     {
         Gift("bouquet");
         player.Relationship("rowan").Status.ShouldBe(RelationshipStatus.None);
-        game.Messages.ShouldContain("Rowan is not ready for that yet (close friend).");
+        game.Messages.ShouldContain("Rowan is not ready for that yet.");
 
         player.Relationship("rowan").Points = 2000;
 

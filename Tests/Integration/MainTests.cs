@@ -91,7 +91,7 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
 
         for (int turn = 0; turn < 4; turn++)
         {
-            Button storyteller = menu.All<Button>().Single(button => button.Text.StartsWith("AI storyteller", StringComparison.Ordinal));
+            Button storyteller = menu.All<Button>().Single(button => button.Text.StartsWith("AI Storyteller", StringComparison.Ordinal));
             storyteller.EmitSignal(BaseButton.SignalName.Pressed);
             seen.Add(menu.Chosen().Ai.Provider);
         }
@@ -336,6 +336,7 @@ internal sealed class MainTests(Node testScene) : TestClass(testScene)
             Economy = screens.Economy,
             Settlement = screens.Settlement,
             Ranch = screens.Ranch,
+            Fleet = screens.Fleet,
             Pets = screens.Pets,
             Merchant = screens.Merchant,
             Alchemy = screens.Alchemy,

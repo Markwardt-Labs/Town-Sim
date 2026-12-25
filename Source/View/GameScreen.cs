@@ -33,7 +33,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private FishingPanel fishing = null!;
     private TablePanel table = null!;
     private EmoteWheel wheel = null!;
-    private readonly DayTally tally = new();
+    private readonly DayTally tally = new(services.Catalog.FarmTroubles);
     private readonly ColorRect curtain = new() { Color = Colors.Black, MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
     private float lifting = 3;
     private Vector2 heading;
@@ -62,6 +62,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private (DayPhase, Season, Weather, Wind, string, string, bool) sounding;
     private AmbienceScene? scene;
     private int stop;
+    private readonly IFlicks flicks = new Flicks();
+    // The stick or trigger movement that began a push, which alone of its movements presses anything.
+    private InputEvent? flicked;
     private readonly string[] slotActions = [.. Enumerable.Range(1, 12).Select(number => $"slot_{number}")];
     private readonly string[] gestureActions = [.. Enumerable.Range(1, 6).Select(number => $"gesture_{number}")];
     private readonly (string Action, MenuPage Page)[] keyed = [("inventory", MenuPage.Pack), ("character", MenuPage.Self), ("journal", MenuPage.Journal), ("calendar", MenuPage.Calendar), ("map", MenuPage.Map), ("songs", MenuPage.Songs)];
@@ -103,7 +106,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     /// <inheritdoc />
     public override void _Ready()
     {
-        world = new WorldView(services.Art, services.Catalog, services.Characters) { Sounded = services.Sounds.Play, Plotter = state => services.Settlement.Plots(new SimContext(state, services.Catalog, Random.Shared)) };
+        world = new WorldView(services.Art, services.Catalog, services.Characters) { Bubbles = services.Bubbles, Sounded = services.Sounds.Play, Plotter = state => services.Settlement.Plots(new SimContext(state, services.Catalog, Random.Shared)) };
         world.Stepped = services.Sounds.Footstep;
         AddChild(world);
         AddChild(layer);
@@ -254,6 +257,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
 
         world.Covered = dialogue.Shift;
+        world.Kept = hud.Mission;
         hud.Under = dialogue.Covering;
         world.Refresh(state, session.PlayerId, session.MapRevision, stop > 0 && !services.Art.Access.ReducedMotion ? 0 : seconds);
         stop = Math.Max(0, stop - 1);
@@ -294,7 +298,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         {
             world.Highlight(null);
         }
-        hud.Aiming = aiming && !menu.Pad;
+        hud.Pad = menu.Pad;
+        hud.Aiming = aiming;
         hud.Covered = menu.IsOpen || self.Conversation is not null || seated;
         hud.Paged = menu.IsOpen;
         hud.Talking = !menu.IsOpen && self.Conversation is not null;
@@ -312,6 +317,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         // A page can shut itself as it is drawn, which the talk under it has to know of.
         menu.IsShared = session.IsShared;
         menu.Refresh(state, self, session.Status);
+        dialogue.Spoken = speech.Tallness;
         dialogue.Beneath = menu.IsOpen;
         dialogue.Refresh(state, self);
         speech.Floor = dialogue.Covering;
@@ -353,6 +359,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             pointer = mouse.Position;
         }
 
+        if (@event is InputEventJoypadMotion motion)
+        {
+            flicked = flicks.Read(motion) ? motion : null;
+        }
+
         if (@event is InputEventJoypadButton or InputEventJoypadMotion { AxisValue: > 0.5f or < -0.5f })
         {
             menu.Pad = dialogue.Pad = table.Pad = wheel.Pad = orders.Pad = true;
@@ -385,8 +396,19 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return;
         }
 
+        // A table takes the sticks a step at a time by itself; everything else answers one push of a stick or trigger once.
+        if (@event is InputEventJoypadMotion && @event != flicked && !(Seated(state, self) && !menu.IsOpen))
+        {
+            return;
+        }
+
         if (orders.IsOpen)
         {
+            if (@event is InputEventJoypadButton)
+            {
+                services.Ui.Navigate(orders, true);
+            }
+
             if (@event.IsActionPressed("menu_close") || @event.IsActionPressed("orders"))
             {
                 orders.Close();
@@ -410,6 +432,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (wheel.IsOpen)
         {
+            if (@event is InputEventJoypadButton)
+            {
+                services.Ui.Navigate(wheel, true);
+            }
+
             if (@event.IsActionPressed("menu_close") || @event.IsActionPressed("emote"))
             {
                 wheel.Close();
@@ -440,7 +467,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             }
             else if (menu.IsOpen)
             {
-                menu.Close();
+                menu.Back();
             }
             else if (self.Conversation is not null)
             {
@@ -671,12 +698,20 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             return sound;
         }
 
+        if (services.Catalog.WeaponOf(held) is { } weapon)
+        {
+            return services.Catalog.ClassOf(weapon).Shape switch
+            {
+                WeaponShape.Arc or WeaponShape.Thrust or WeaponShape.Flurry or WeaponShape.Spin => "hit_blade",
+                WeaponShape.Bolt => "hit_bow",
+                _ => "hit_blunt",
+            };
+        }
+
         return held.Split('_')[0] switch
         {
-            "sword" or "spear" or "dagger" => "hit_blade",
             "axe" => "hit_axe",
             "pickaxe" => "hit_pick",
-            "bow" => "hit_bow",
             "hoe" or "scythe" or "net" => "hit_crop",
             _ => "hit_blunt",
         };
@@ -733,7 +768,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         }
         else if (menu.IsOpen)
         {
-            menu.Close();
+            menu.Back();
         }
         else if (self.Conversation is not null)
         {
@@ -918,7 +953,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (!layout.Valid)
         {
-            Warn("That ground is not free.");
+            Refuse("That ground is not free.");
             return;
         }
 
@@ -1017,8 +1052,8 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             : prompt.StartsWith("E: ", StringComparison.Ordinal) ? "A: " + prompt[3..]
             : prompt.StartsWith("Space: ", StringComparison.Ordinal) ? "X: " + prompt[7..]
             : prompt.StartsWith("H: ", StringComparison.Ordinal) ? "Left stick: " + prompt[3..]
-            // A gamepad has no key for a gesture: they are on the pause screen.
-            : prompt.StartsWith("F5: ", StringComparison.Ordinal) ? "Pause menu: " + prompt[4..]
+            // A gamepad has no button for one gesture: they are on the wheel.
+            : prompt.StartsWith("F5: ", StringComparison.Ordinal) ? "Select: " + prompt[4..]
             : prompt;
 
     private (Cell Cell, string Prompt) Pick(GameState state, PlayerState self, MapState map)
@@ -1203,7 +1238,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         => self.Held is { } handful && services.Catalog.Items[handful].Stacks
             && state.Players.Values.FirstOrDefault(other => other != self && other.Connected && other.Map == self.Map && other.Activity != PlayerActivity.Downed
                 && session.State?.Maps.GetValueOrDefault(other.Map)?.Underfoot(other.X, other.Y) == cell) is { } friend
-            ? $"E: Give {services.Catalog.Items[handful].Name.ToLowerInvariant()} to {friend.Name}"
+            ? $"E: Give {services.Catalog.Items[handful].Name.InSentence} to {friend.Name}"
             : null;
 
     // Whoever is on a seat or a rug is reached before it: a friend who can be handed what is held, then a villager tagging along, then a pet.
@@ -1254,7 +1289,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         // Filling is offered only when the feeder will take it: the same food as is in it, and room for more.
         if (self.Held is { } held && services.Catalog.Birds.Any(known => known.Diet.Contains(held)) && (state.Maps[self.Map].ObjectAt(cell) is { } feeder && (feeder.Yield == 0 || (feeder.Text == held && feeder.Yield < 10))))
         {
-            return $"Fill the feeder with {services.Catalog.Items[held].Name.ToLowerInvariant()}";
+            return $"Fill the feeder with {services.Catalog.Items[held].Name.InSentence}";
         }
 
         return bird is null ? "Check the feeder" : bird.Watched ? "" : $"Watch the {services.Catalog.Birds.First(known => known.Id == bird.Kind).Name.ToLowerInvariant()}";
@@ -1373,11 +1408,11 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
     private string Vase(PlayerState self, MapObject vase)
     {
         IReadOnlyList<string> blooms = vase.Blooms;
-        string name = services.Catalog.Items[vase.Item].Name.ToLowerInvariant();
+        string name = services.Catalog.Items[vase.Item].Name.InSentence;
 
         if (self.Held is { } held && services.Catalog.Blooms.ContainsKey(held))
         {
-            string flower = services.Catalog.Items[held].Name.ToLowerInvariant();
+            string flower = services.Catalog.Items[held].Name.InSentence;
             return vase.IsDried ? $"Start afresh with the {flower}" : blooms.Count < services.Catalog.Vases[vase.Item] ? $"Stand the {flower} in the {name}" : "The vase is full";
         }
 
@@ -1398,7 +1433,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
         if (self.Held is { } held && services.Catalog.Items[held].Kind == ItemKind.Food && laid < (blanket.Contents?.Count ?? int.MaxValue))
         {
-            return $"Set out the {services.Catalog.Items[held].Name.ToLowerInvariant()}";
+            return $"Set out the {services.Catalog.Items[held].Name.InSentence}";
         }
 
         return laid > 0 ? "Sit down to eat" : "Sit down";
@@ -1406,20 +1441,20 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
 
     private string Tank(PlayerState self, MapObject tank)
     {
-        string name = services.Catalog.Items[tank.Item].Name.ToLowerInvariant();
+        string name = services.Catalog.Items[tank.Item].Name.InSentence;
         int kept = tank.Contents?.Count(slot => slot is not null) ?? 0;
 
         if (self.Held is { } held && services.Displays.Houses(services.Catalog, tank.Item, held))
         {
-            return kept < (tank.Contents?.Count ?? int.MaxValue) ? $"Add the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : $"The {name} is full";
+            return kept < (tank.Contents?.Count ?? int.MaxValue) ? $"Add the {services.Catalog.Items[held].Name.InSentence}" : $"The {name} is full";
         }
 
-        return tank.Contents?.LastOrDefault(slot => slot is not null) is { } last ? $"Take out the {services.Catalog.Items[last.Item].Name.ToLowerInvariant()}" : $"Look at the {name}";
+        return tank.Contents?.LastOrDefault(slot => slot is not null) is { } last ? $"Take out the {services.Catalog.Items[last.Item].Name.InSentence}" : $"Look at the {name}";
     }
 
     private string Machine(MapObject machine)
     {
-        string name = services.Catalog.Items[machine.Item].Name.ToLowerInvariant();
+        string name = services.Catalog.Items[machine.Item].Name.InSentence;
         bool takes = services.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item && recipe.Input is not null);
         return machine.Making is null ? $"{(takes ? "Load" : "Check")} the {name}" : machine.Age <= 0 ? $"Collect from the {name}" : $"Check the {name}";
     }
@@ -1475,9 +1510,9 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Bed } => "Sleep",
             { Kind: ObjectKind.Board } => "Read the board",
             { Kind: ObjectKind.Supplies } => "Look in the supply box",
-            { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3, Text: { } worn } => $"Take back the {services.Catalog.Items[worn].Name.ToLowerInvariant()}",
+            { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3, Text: { } worn } => $"Take back the {services.Catalog.Items[worn].Name.InSentence}",
             { Kind: ObjectKind.Figure, Item: "snow_figure", Health: >= 3 } => self.Held is { } hat && services.Catalog.Items[hat].Kind == ItemKind.Hat ? "Give it the hat" : "",
-            { Kind: ObjectKind.Placed, Item: "scarecrow", Text: { } lent } => $"Take back the {services.Catalog.Items[lent].Name.ToLowerInvariant()}",
+            { Kind: ObjectKind.Placed, Item: "scarecrow", Text: { } lent } => $"Take back the {services.Catalog.Items[lent].Name.InSentence}",
             { Kind: ObjectKind.Placed, Item: "scarecrow" } => self.Held is { } spare && services.Catalog.Items[spare].Kind == ItemKind.Hat ? "Give it the hat" : "Change its look",
             { Kind: ObjectKind.Scenery } old when old.Item.StartsWith("relic_", StringComparison.Ordinal) => state.World.Studies.Contains(old.Item["relic_".Length..]) ? "Already sketched" : "Sketch the old machine",
             { Item: "game_table" } => state.Matches.FirstOrDefault(match => match.Map == map.Id && match.Table == cell) switch
@@ -1487,7 +1522,7 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 _ => "Table in use",
             },
             { Kind: ObjectKind.Placed, Item: "chest" } => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? "Open chest (use to dye it)" : "Open chest",
-            { Kind: ObjectKind.Placed } sorter when sorter.Item.IsChest => $"Open the {services.Catalog.Items[sorter.Item].Name.ToLowerInvariant()}",
+            { Kind: ObjectKind.Placed } sorter when sorter.Item.IsChest => $"Open the {services.Catalog.Items[sorter.Item].Name.InSentence}",
             { Kind: ObjectKind.Placed, Item: "harvest_golem" } => "See what it gathered",
             { Kind: ObjectKind.Placed, Item: "farm_stand" } => "Stock the stand",
             { Kind: ObjectKind.Placed, Item: "bird_feeder" } => Feeder(state, self, cell),
@@ -1506,10 +1541,10 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
             { Kind: ObjectKind.Placed, Item: "race_post" } => self.Dash is null ? "Run the course" : "Give up the run",
             { Kind: ObjectKind.Placed, Item: "signpost" } => "Write on the sign",
             { Kind: ObjectKind.Placed } vessel when services.Catalog.Vases.ContainsKey(vessel.Item) && !(services.Catalog.Dyeable.Contains(vessel.Item) && services.Catalog.Dyes.Any(dye => dye.Item == self.Held)) => Vase(self, vessel),
-            { Kind: ObjectKind.Placed, Text: { } shown } stand when stand.Item.IsPedestal => $"Take the {services.Catalog.Items[shown].Name.ToLowerInvariant()}",
-            { Kind: ObjectKind.Placed } stand when stand.Item.IsPedestal => self.Held is { } held and not ("snowball" or "wet_sand") && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.ToLowerInvariant()}" : self.Held is null ? "Change its look" : "",
+            { Kind: ObjectKind.Placed, Text: { } shown } stand when stand.Item.IsPedestal => $"Take the {services.Catalog.Items[shown].Name.InSentence}",
+            { Kind: ObjectKind.Placed } stand when stand.Item.IsPedestal => self.Held is { } held and not ("snowball" or "wet_sand") && services.Catalog.Items[held].Kind != ItemKind.Tool ? $"Show the {services.Catalog.Items[held].Name.InSentence}" : self.Held is null ? "Change its look" : "",
             { Kind: ObjectKind.Placed } ornament when services.Catalog.Looks.ContainsKey(ornament.Item) => "Change its look",
-            { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) && !woven.Item.IsSeat => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}" : $"Look at the {services.Catalog.Items[woven.Item].Name.ToLowerInvariant()}",
+            { Kind: ObjectKind.Placed } woven when services.Catalog.Dyeable.Contains(woven.Item) && !woven.Item.IsSeat => services.Catalog.Dyes.Any(dye => dye.Item == self.Held) ? $"Dye the {services.Catalog.Items[woven.Item].Name.InSentence}" : $"Look at the {services.Catalog.Items[woven.Item].Name.InSentence}",
             { Kind: ObjectKind.Placed, Item: "picnic_blanket" } blanket => Picnic(self, blanket),
             { Kind: ObjectKind.Placed } seat when seat.Item.IsSeat => seat.Item == "hammock" ? "Lie in the hammock" : "Sit down",
             { Kind: ObjectKind.Scenery, Item: "hay_rack" } => self.Held == "hay" ? "Store the hay" : "Look at the hay rack",
@@ -1519,17 +1554,17 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 "wind_chime" => "Ring the wind chime",
                 "music_stand" => "Sing from the music stand",
                 "lute" => "Play the lute",
-                _ => $"Play the {services.Catalog.Items[made.Item].Name.ToLowerInvariant()}",
+                _ => $"Play the {services.Catalog.Items[made.Item].Name.InSentence}",
             },
             { Kind: ObjectKind.Placed } tank when tank.Item.IsTank => Tank(self, tank),
             { Kind: ObjectKind.FruitTree, Fruit: > 0 } => "Pick fruit",
             { Kind: ObjectKind.FruitTree, Item: "tea" } => "Check the bush",
             { Kind: ObjectKind.FruitTree } => "Check the tree",
             { Kind: ObjectKind.Placed, Item: "cauldron", Making: null } => "Fill the cauldron",
-            { Kind: ObjectKind.Placed, Item: "cauldron", Age: <= 0, Making: { } brewed } => $"Bottle the {services.Catalog.Items[brewed].Name.ToLowerInvariant()}",
+            { Kind: ObjectKind.Placed, Item: "cauldron", Age: <= 0, Making: { } brewed } => $"Bottle the {services.Catalog.Items[brewed].Name.InSentence}",
             { Kind: ObjectKind.Placed, Item: "cauldron" } => "Watch it bubble",
             { Kind: ObjectKind.Placed } machine when services.Catalog.Machines.Any(recipe => recipe.Machine == machine.Item) => Machine(machine),
-            { Kind: ObjectKind.Placed, Item: "campfire" } or { Kind: ObjectKind.Scenery, Item: "fireplace" } when self.Held is { } raw && services.Catalog.Roasts.ContainsKey(raw) => $"Toast the {services.Catalog.Items[raw].Name.ToLowerInvariant()}",
+            { Kind: ObjectKind.Placed, Item: "campfire" } or { Kind: ObjectKind.Scenery, Item: "fireplace" } when self.Held is { } raw && services.Catalog.Roasts.ContainsKey(raw) => $"Toast the {services.Catalog.Items[raw].Name.InSentence}",
             { Kind: ObjectKind.Placed, Item: "workbench" or "joiner_bench" or "furnace" or "campfire" or "stove" or "oven" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "fireplace" } => "Craft",
             { Kind: ObjectKind.Scenery, Item: "tavern_counter" } => "Visit the counter",
@@ -1559,6 +1594,15 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
         curtain.Visible = curtain.Color.A > 0;
     }
 
+    // Why what was just tried did nothing, with a soft sound when the words go up, not each time a held key is refused again.
+    private void Refuse(string words)
+    {
+        if (hud.Toast(words))
+        {
+            services.Sounds.Play("refuse");
+        }
+    }
+
     private void Handle(SimEvent happened, PlayerState self)
     {
         bool here = happened.Map.Length == 0 || happened.Map == self.Map;
@@ -1571,6 +1615,12 @@ internal sealed partial class GameScreen(ScreenServices services, IGameSession s
                 break;
             case SimEventKind.Chat:
                 hud.Toast(happened.Text, true);
+                break;
+            case SimEventKind.Refused:
+                Refuse(happened.Text);
+                break;
+            case SimEventKind.Trouble:
+                Warn(happened.Text);
                 break;
             case SimEventKind.Learned:
                 hud.Notice(happened.Text);

@@ -89,7 +89,7 @@ internal sealed class MinstrelScreensTests(Node testScene) : TestClass(testScene
         screen.Menu.Open(MenuPage.Journal);
         screen._Process(0.05);
         await TestScene.Frames();
-        screen.All<Button>().First(button => button.Text == "Play a Song (N)").EmitSignal(BaseButton.SignalName.Pressed);
+        screen.All<Button>().First(button => button.Text == "Play a Song").EmitSignal(BaseButton.SignalName.Pressed);
         screen.Menu.Page.ShouldBe(MenuPage.Songs);
         screen.Menu.Close();
 
@@ -99,7 +99,7 @@ internal sealed class MinstrelScreensTests(Node testScene) : TestClass(testScene
         await TestScene.Frames();
         session.Sent.Clear();
 
-        screen.All<Button>().First(button => button.Text == "Play a Song").EmitSignal(BaseButton.SignalName.Pressed);
+        screen.All<Button>().First(button => button.Text == "Play a song").EmitSignal(BaseButton.SignalName.Pressed);
 
         session.Sent.ShouldContain(command => command.Kind == CommandKind.EndTalk);
         screen.Menu.Page.ShouldBe(MenuPage.Songs);

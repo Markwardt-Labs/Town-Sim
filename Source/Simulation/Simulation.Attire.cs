@@ -27,16 +27,16 @@ internal sealed partial class Simulation
 
             AttireKind wanted = player.Fighting || player.Armed ? AttireKind.Combat : context.State.Climate(player);
 
-            // An attire starts, the first time it is worn, with the hair as it is now worn in the warm one.
+            // An attire starts, the first time it is worn, from the warm one as it is by now: with its hair and in the first colour of its outfit.
             if (wanted == AttireKind.Cold && !player.ColdKnown)
             {
                 player.ColdKnown = true;
-                player.Attires = player.Attires.Coiffed(wanted);
+                player.Attires = player.Attires.WithDefaults(wanted);
             }
             else if (wanted == AttireKind.Combat && !player.CombatKnown)
             {
                 player.CombatKnown = true;
-                player.Attires = player.Attires.Coiffed(wanted);
+                player.Attires = player.Attires.WithDefaults(wanted);
             }
 
             if (player.Worn != wanted)
@@ -56,7 +56,7 @@ internal sealed partial class Simulation
 
         if (actor.Fighting)
         {
-            context.Toast(actor.Id, "In a fight");
+            context.Refuse(actor, "Not in a fight.");
             return;
         }
 

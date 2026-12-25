@@ -59,7 +59,7 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
 
         if (bout.Running && bout.Fighting)
         {
-            context.Toast(player.Id, "See off what is on the sand first.");
+            context.Refuse(player, "Foes are still standing.");
             return;
         }
 
@@ -80,7 +80,6 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         bout.Countdown = readying;
         context.Sound("gong", player.Map, player.X, player.Y);
         context.Toast(null, $"{player.Name} struck the gong. Wave 1 in {readying:0} seconds!");
-        context.Toast(null, "Each wave won fills the pot: take it at the strongbox between waves, and strike the gong when you are ready for the next. If nobody is left standing mid-wave, it is lost.");
 
         if (Room(context) == 0)
         {
@@ -97,13 +96,13 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         {
             ArenaFormat next = Cycle(context);
             bout.Format = next.Id;
-            context.Toast(player.Id, $"Sable's strongbox. {Room(context)}g left in today's purse. Format: {next.Name}{(next.Waves > 0 ? $", {next.Waves} waves" : "")}.");
+            context.Read(player, "Sable's Strongbox", $"{Room(context)}g left in today's purse.", $"Format: {next.Name}{(next.Waves > 0 ? $", {next.Waves} waves" : "")}.");
             return;
         }
 
         if (bout.Fighting)
         {
-            context.Toast(player.Id, "The strongbox stays shut while foes are standing.");
+            context.Refuse(player, "Foes are still standing.");
             return;
         }
 
@@ -232,6 +231,8 @@ internal sealed class Arena(ICombat combat, ISkills skills) : IArena
         player.Activity = PlayerActivity.Idle;
         player.Health = player.MaxHealth / 2;
         player.Invulnerable = 3;
+        player.Ailments.Clear();
+        player.Stunned = 0;
     }
 
     private void Pay(ISimContext context)

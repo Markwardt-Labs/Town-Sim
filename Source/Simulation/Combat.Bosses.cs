@@ -58,6 +58,12 @@ internal sealed partial class Combat
                 context.Effect("zone_" + zone.Kind, zone.Map, zone.X, zone.Y);
                 context.Sound("blast", zone.Map, zone.X, zone.Y);
 
+                // Rolling through the break is slipping a blow, and shows as one.
+                foreach (PlayerState player in context.Active.Where(player => player.Map == zone.Map && player.Activity != PlayerActivity.Downed && player.Rolling > 0 && Covers(zone, player)).ToList())
+                {
+                    Evaded(context, player);
+                }
+
                 foreach (PlayerState player in Within(context, zone))
                 {
                     if (player.Invulnerable <= 0)
@@ -101,7 +107,10 @@ internal sealed partial class Combat
     }
 
     private IEnumerable<PlayerState> Within(ISimContext context, ZoneState zone)
-        => context.Active.Where(player => player.Map == zone.Map && player.Activity != PlayerActivity.Downed && player.Rolling <= 0 && MathF.Sqrt(((player.X - zone.X) * (player.X - zone.X)) + ((player.Y - zone.Y) * (player.Y - zone.Y))) <= zone.Radius).ToList();
+        => context.Active.Where(player => player.Map == zone.Map && player.Activity != PlayerActivity.Downed && player.Rolling <= 0 && Covers(zone, player)).ToList();
+
+    private bool Covers(ZoneState zone, PlayerState player)
+        => MathF.Sqrt(((player.X - zone.X) * (player.X - zone.X)) + ((player.Y - zone.Y) * (player.Y - zone.Y))) <= zone.Radius;
 
     // What the ground of each kind leaves on a farmer standing in it.
     private void Foul(ISimContext context, PlayerState player, ZoneState zone)
@@ -127,11 +136,6 @@ internal sealed partial class Combat
     private void Vanquished(ISimContext context, EnemyState enemy, string kind)
     {
         context.State.World.Count("fact_boss_" + kind, context.State.World.Total("fact_boss_" + kind) == 0 ? 1 : 0);
-
-        foreach (ZoneState zone in context.State.Zones.Where(zone => zone.Map == enemy.Map).ToList())
-        {
-            context.State.Zones.Remove(zone);
-        }
 
         if (context.Catalog.BossReactions.Any(reaction => reaction.Kind == kind))
         {

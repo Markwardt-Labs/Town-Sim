@@ -32,4 +32,7 @@ internal enum Wristwear
 
     /// <summary>Gloves over the hand and the wrist.</summary>
     Gloves,
+
+    /// <summary>Guards laced round the forearm above the hand.</summary>
+    Bracers,
 }

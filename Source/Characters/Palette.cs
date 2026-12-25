@@ -14,6 +14,7 @@ internal sealed class Palette
         Lip = Ramp.From(Rgba.Mix(skin, Rgba.Parse("9c3c4c"), 0.55f));
         Hair = Ramp.From(Wardrobe.HairColors[a.HairColor]);
         HairHighlight = Rgba.Mix(Hair.Light, Rgba.Parse("fff8e6"), 0.5f);
+        HairRim = skin.Luma < 80f && MathF.Abs(Hair.Mid.Luma - skin.Luma) < 35f ? Hair.Light : null;
         Streak = Ramp.From(Streaked(Wardrobe.HairColors[a.HairColor]));
         Eye = Ramp.From(Wardrobe.EyeColors[a.Eyes]);
         Brow = Rgba.Mix(Rgba.Parse(Wardrobe.HairColors[a.HairColor]), Rgba.Parse("0e0c0e"), 0.88f);
@@ -32,6 +33,7 @@ internal sealed class Palette
                 ClothSource.Leather => Rgba.Parse("7a4a2a"),
                 ClothSource.Cream => Rgba.Parse("f4efe0"),
                 ClothSource.Steel => Rgba.Parse("8e98aa"),
+                ClothSource.Stitch => Rgba.Mix(first, Rgba.Parse(first.Luma < 70f ? "f4efe0" : "241e2e"), 0.3f),
                 _ => Rgba.Parse("3a3440"),
             };
 
@@ -71,6 +73,9 @@ internal sealed class Palette
 
     /// <summary>Gets the fourth, brightest tone of the hair, the hair's own lit tone lifted toward warm cream, used sparingly for strands on the crown and beside the face.</summary>
     public Rgba HairHighlight { get; }
+
+    /// <summary>Gets the lighter edge the hair takes where it meets skin as dark as itself, so that the hairline shows, or null where the two stand apart by themselves.</summary>
+    public Rgba? HairRim { get; }
 
     /// <summary>Gets the colour of what is worn in the hair: ties, ribbons, bands, clips and flowers.</summary>
     public Ramp Accent { get; }

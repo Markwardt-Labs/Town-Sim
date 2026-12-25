@@ -58,7 +58,7 @@ A step completes once its counter has reached its target, whatever order things 
 | 40 | Complete a museum set | 1 museum set completed | |
 | 41 | Raise the town hall | 1 town hall raised | |
 | 42 | Open the town library | 1 town library raised | |
-| 43 | Raise the harbour office | 1 harbour office raised | |
+| 43 | Raise the harbor office | 1 harbor office raised | |
 | 44 | Man the watchtower | 1 watchtower raised | |
 | 45 | Weather a town happening | 1 town happening weathered | |
 | 46 | A home for everyone | Every mainland neighbor living here | |
@@ -121,7 +121,7 @@ Until Marigold lives here nothing needs a crop: the first neighbors' supplies ar
 | Thessaly | 3 | Elowen | The school built and hospitality reached Open Door | Lessons, parchment and lemonade |
 | Mercy | 3 | Odile | The clinic built and safety reached Watched Roads | Salves, tonics and poultices |
 | Garrick | 3 | Samira | The town hall built and prosperity reached Busy Stalls | Ink, seals and the town's ledger |
-| Nerys | 3 | Dace | The harbour office built and renown reached Heard Of | Sea charts, sailcloth and compasses |
+| Nerys | 3 | Dace | The harbor office built and renown reached Heard Of | Sea charts, sailcloth and compasses |
 | Osric | 3 | Sable | The watchtower built and safety reached Safe Lanes | Lamp oil, spyglasses and the watch |
 | Wynn | 3 | Juniper | The bakery built and hospitality reached Open Door | Bread, muffins and sweet bakes |
 | Calla | 3 | Lark | The stage built and culture reached Festival Town | Pennants, rugs and music stands |
@@ -134,10 +134,10 @@ Until Marigold lives here nothing needs a crop: the first neighbors' supplies ar
 
 ### What a villager asks, and what they teach
 
-- **Favors.** Each resident has favors, also called tasks, shown as compact flyers on the board's Tasks tab (the tab comes once somebody lives here): some things brought to the task's page from the pack, in as many goes as needed. A favor is shown once the favors before it are done and, for the later ones, once their home has reached a level. Bringing everything changes nothing by itself: the players talk to the villager and pick the favor in the talk, which starts its event, a scene that needs every player who is not resting in bed to be near the villager, and only then is the favor done and what it opens open. Favors are the main way the campaign opens up: they list new villagers on the board, let obstacles be cleared, offer shared buildings and offer each better home. The full list is below.
+- **Tasks.** Each resident has tasks, shown as compact flyers on the board's Tasks tab (the tab comes once somebody lives here): some things brought to the task's page from the pack, in as many goes as needed. A favor is shown once the favors before it are done and, for the later ones, once their home has reached a level. Bringing everything changes nothing by itself: the players talk to the villager and pick the favor in the talk, which starts its event, a scene that needs every player who is not resting in bed to be near the villager, and only then is the favor done and what it opens open. Favors are the main way the campaign opens up: they list new villagers on the board, let obstacles be cleared, offer shared buildings and offer each better home. The full list is below.
 - **Dish requests.** From two hearts on (more for the stronger wards), a neighbor asks once for a dish by the effect it gives: Warmth, Coolness, Sight, Hearty and others, at a strength the dish must reach. It comes up under "Do you need anything?" once any errand they have is done, and holding the dish out to them pays a sum into the purse and warms them. They gate nothing; the stronger ones ask for the dear ward dishes.
 - **Home levels.** A tent is raised to a cottage, then a house, then a villa. Each level is offered once the villager's favor for it is done and told of (a "Fixings" favor, different at every level), then costs materials and gold. Each raises the meal they expect, widens their stock and unlocks their finer recipes.
-- **Learning.** A villager's first talk after moving in is a scene for everyone present: they introduce themselves and show what they teach. After each home upgrade that gives more to teach, the next talk is another such scene. Until it is over those recipes cannot be crafted, by anyone, and afterwards every player knows them. Songs are taught in the scene of a level reached, by Lark, Finn, Bram, Elowen and Marigold. The board marks a villager with a scene waiting. The end of each favor is a scene too.
+- **Learning.** A villager's first talk after moving in is a scene for everyone present: they introduce themselves and show what they teach. After each home upgrade that gives more to teach, the next talk is another such scene. Until it is over those recipes cannot be crafted, by anyone, and afterward every player knows them. Songs are taught in the scene of a level reached, by Lark, Finn, Bram, Elowen and Marigold. The board marks a villager with a scene waiting. The end of each favor is a scene too.
 - **Shop hours.** A villager's shop, services and lessons are open only while they are at their post in the part of the day they keep it; a keeper who is hungry and unhappy is shut as well. Fresh bread, lunch and the evening dishes are sold only in their own part of the day, and the visiting merchants keep to a part of the day.
 - **Occasions.** Market stalls (once the market square is built), the tavern rehearsal and tavern tales (once the tavern is built), campfire tales, the dawn derby, the lamp lighting, the night round, stargazing and each villager's birthday party are only on at their place and part of the day, on their days of the week. Some quarrels, rumors and scenes between neighbors wait on the villagers, projects and places they involve.
 - **Unhappy villagers.** Three days without a meal closes a villager's shop, lessons, errands and services until they are fed.
@@ -173,7 +173,7 @@ What each tier holds, in the order it is worked through:
 | 5 Rare | Skyholm; the Cinder Isles by galleon; the Ember Depths below the mine's floor 20 | | | Clockwork tower, the Skylark; gyrocopter |
 | 6 Deep | The Glacier Floes by icebreaker; the Rime Deeps from floor 30 and the Abyss from floor 40 | | | Deep lift, harbor office |
 
-Within a tier the gates are chained so each is a step up: the causeway before the rockfall, the rockfall before the dunes road, the dunes road before the steaming rockfall, the sea stair before the sailboat and the icefall, the sailboat before the crater path, and the sailboat before the sloop, the sloop before the brigantine, the brigantine before the galleon, the galleon before the icebreaker. The icefall comes before the first deep shaft, and each shaft before the next. A favor that opens an area or a villager asks for the same tier's materials, and a villager's tent asks for the tier they belong to. Brass, obsidian, sulfur, skystone and the Aurel's parts stay the stuff of great works and vehicles.
+Within a tier the gates are chained so each is a step up: the causeway before the rockfall, the rockfall before the sea stair and the dunes road, the dunes road before the steaming rockfall, the sea stair before the sailboat and the icefall, the sailboat before the crater path, and the sailboat before the sloop, the sloop before the brigantine, the brigantine before the galleon, the galleon before the icebreaker. The icefall comes before the first deep shaft, and each shaft before the next. A favor that opens an area or a villager asks for the same tier's materials, and a villager's tent asks for the tier they belong to. Brass, obsidian, sulfur, skystone and the Aurel's parts stay the stuff of great works and vehicles.
 
 ## Buildings
 
@@ -201,7 +201,7 @@ Built where the player places them, from Rowan's shop (a villager's home is star
 | Clinic | Town Hall | 4 | A place to be mended |
 | Public Baths | Tavern | 4 | A place to soak |
 | Open-Air Stage | Market Square | 4 | A turn on the boards |
-| Harbour Office | Market Square | 4 | The crossings counted |
+| Harbor Office | Market Square | 4 | The crossings counted |
 | Watchtower | Town Hall | 4 | The weather a day ahead |
 
 ## Areas and obstacles
@@ -267,7 +267,7 @@ Other places have their own gate:
 
 - **The mine.** Floors go down as rocks uncover ladders; copper everywhere, iron from floor 4, gold from floor 8, crystal from floor 10. Floors below 3 wait for the steam drill, below 6 for the steam pump. Special floors and champions appear from floor 3.
 - **The deep strata.** The ladder from floor 19 asks for the Collapsed Deep Shaft to be cleared, floor 29 for the Frozen Pressure Hatch, floor 39 for the Sealed Abyssal Door. The Ember Depths pool lava and are lived in by embers, magma slimes, cinder bats and shades; the Rime Deeps by frost wolves, shades, ghosts and magma slimes; the Abyss by shades, ghosts, salamanders and wisps. Mythril seams grow more common with each stratum, and the chests below floor 20 hold mythril ore.
-- **The open sea.** Once any ship is built it sets sail to a sea of reefs, sandbars and wrecks, crossed in a rowboat, where sea serpents and raiders roam and flotsam drifts. Each island has a dock on the sea; reaching it from the sea opens fast passage there from the coast, and a trade run from the harbor office. Sandbar chests and wrecks are laid again a week after they are opened. Each morning two meetings lie on the sea (a kraken once the ships have had a refit, a ghost ship, a rival fleet, a merchant ship or a whirlpool); the kraken and the ghost ship leave what the last of four ship refits needs.
+- **The open sea.** Once any ship is built it sets sail to a sea of reefs, sandbars and wrecks, crossed aboard the ship, where sea serpents and raiders roam and flotsam drifts. Each island has a dock on the sea; reaching it from the sea opens fast passage there from the coast, and a trade run from the harbor office. Sandbar chests and wrecks are laid again a week after they are opened. Each morning two meetings lie on the sea (a kraken once the ships have had a refit, a ghost ship, a rival fleet, a merchant ship, wreckage, a serpent pod or a whirlpool); the kraken and the ghost ship leave what the last of four ship refits needs.
 - **Bosses.** Each far island has a boss at the farthest end of it, and the mine has one on floors 25, 35 and 50. Hoarfang holds Frostpeak and the Caldera Drake the volcano's summit, and the Leviathan surfaces on the open sea now and then once the ships are refitted three times. Each falls once a week and leaves a trophy that is given once to everyone who stood against it: six of the trophies are the one thing besides mythril a tool needs to become mythril, the Rime Sentinel's eye goes into the abyss ring that turns the dark away, as the ember and frost rings turn away heat and cold, and the other three go into the drakescale plate, the hoarfang boots and the leviathan ring, which Bram makes once his home is fully upgraded.
 - **The great beasts of the open country.** Each wild area has an optional boss in its own lair, run by a script of stages, adds and an arena hazard, and none appears before its gate is met: the Thorn Matron of the forest once the ancient fallen log is cleared and day 8 is reached, the Mire Mother of the marsh once the boardwalk is cleared and day 10, the Bridge Troll of the river once the bridge is cleared and day 12, the Pale Chancellor of the ruins once the bramble is cleared and day 14, the Crab Regent of the coast once the causeway is cleared and day 15, the Thunder Roc of the highlands once the rockfall is cleared and day 20, the Scarab Queen of the dunes once the dune gate is cleared and day 24, the Drowned Admiral of the headland once the sea stair is cleared and day 30 and the Kettle King of the Steaming Hollow once the hollow fall is cleared and day 34. Each leaves a trophy that feeds a gear chain of weapons (the Matron's heartwood into the thorn lash, the Chancellor's signet into the shade knives, the troll's tooth into the troll maul, the Regent's claw into the claw cleaver, the Roc's plume into the storm longbow, the mire core into the mire staff, the Queen's carapace into the carapace shield, the Admiral's compass into the admiral's cutlass and the kettle core into the geyser pike), and its fall is a world fact that a villager answers in a scene.
 - **Weapon classes.** The swords, spear and hammer the farm already had belong to classes, and each class has weapons of five tiers at the homes of the villagers who teach them (Bram, Sable, Isolde, Brisa, Fenna, Elowen, Pyra, Ivar, Tamsin, Odile and Cassius), each recipe needing the teacher's home at a level and the region's materials; the first weapon of each class asks for no home upgrade. Coatings and elemental bombs are made from the same regions' goods, and mastery perks of each class open with blows struck.
@@ -286,7 +286,7 @@ Other places have their own gate:
 - **Outposts and islanders.** Once a ship is built, each island's camp site raises its outpost in three levels of materials and money: a waystone and a campfire, then a hut, then a hall. Twelve islanders (Corsair Cove's Mags Pennywhistle, Tobias Vane and Isolde Marrow, Mangrove Reach's Brindle Ashgrove, Fenna Reed and Ottoline Cray, the Cinder Isles' Soot, Varga Kilnwright and Pyra Ashmantle, and the Glacier Floes' Brisa Frostwhistle, Ivar Longshanks and Hilde Snowdrift) are full neighbors who wait at their outpost: the first stands there from the start, the next appear with the camp and the hut, and each can be asked to come once the outpost reaches their level. An islander asked to come is on the message board with a tent and supplies, and moves in once the tent stands, with no other condition.
 - **The far islands.** Each built ship takes a farmer from the coast to an island that is laid out once and then kept: the pirate-haunted Corsair Cove, the crocodile-ridden Mangrove Reach, the volcanic Cinder Isles and the frozen Glacier Floes. Each has its own beasts set out afresh every morning, a champion among them, hardwood and granite to quarry, and chests that are laid again a week after they are opened. Everyone is sent home at nightfall as ever.
 - **Dungeon rooms.** From floor 2 a mine, barrow or Undervault floor has a room about two days in five, drawn from the world seed and the day: ore clusters, fungal gardens, chests with sleeping guards, trap gauntlets, lantern alcoves, a hermit's pack, a cursed shrine, a ghostly miner, a barrow scribe, an Undervault archivist, carved steles, and toughened beasts. Rooms are weighted by depth, and the Ember Depths, Rime Deeps and dark floors have rooms of their own. Nothing in them is needed to go deeper.
-- **Toughened beasts and lesser masters.** The rooms bring armored, swift, volatile and mending kinds that drop crafting materials (plate scrap, razor wings, powder gel, lichen silk, slag plate, rime flakes, gloam pearls, tomb gilt, bloat shells, canopic clay, vault plate and fuses). Eight lesser masters lair on mine floors 12, 22, 33 and 44, barrow floors 6 and 8 and Undervault floors 5 and 8, rest three days and leave a trophy. Twenty-two further kinds live in the floors, rooms and deep strata, and some rooms hold a puzzle (braziers to light in order, dials to turn) whose chest opens once it is solved.
+- **Toughened beasts and lesser masters.** The rooms bring armored, swift, volatile and mending kinds that drop crafting materials (plate scrap, razor wings, powder gel, lichen silk, slag plate, rime flakes, gloam pearls, tomb gilt, bloat shells, canopic clay, vault plate and fuses). Eight lesser masters lair on mine floors 12, 22, 33 and 44, barrow floors 6 and 8 and Undervault floors 5 and 8, rest three days and leave a trophy. Seventeen further kinds live in the floors, rooms and deep strata, and some rooms hold a puzzle (braziers to light in order, dials to turn) whose chest opens once it is solved.
 - **The Sunken Barrow.** Ten floors, laid out afresh each day. The Barrow King drops the seal for the khopesh.
 - **The Undervault.** Ten floors, one old machine to sketch on each of floors 1 to 9, and the Brass Colossus at the bottom. Its salvage and sketches feed the great works.
 
@@ -313,7 +313,7 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Progression | How |
 | --- | --- |
 | Attires | Warm from the start; Cold once the weather first calls for it; Combat, with its switch key, after the first fight |
-| Skills | Six skills, levels 0 to 10, raised by doing; a choice of two perks at levels 5 and 10, and honors at 10 |
+| Skills | Six skills, levels 0 to 10, raised by doing; a choice of perks at levels 3, 5, 8 and 10, one taken per level, and honors at 10 |
 | Tools | Copper, then iron, then gold, at the blacksmith (5 bars and money each), then mythril (5 bars, money and the trophy of a boss) |
 | Relationship | Stranger to Confidant with each villager, per player; each level is a personal task asked in a talk, once talks, gifts, meals and festivals have built up enough regard, and it brings a personal event |
 | Presents | Friend, Good friend and Confidant |
@@ -328,8 +328,8 @@ Four steam vehicles follow once their great works stand: the velocipede, tractor
 | Brews | Odile, by relationship level; discovered by trying ingredients in a cauldron |
 | Achievements | 390 for the settlement, the later ones asking for thousands of harvests, catches and sales, a hundred mine floors, years lived, every skill mastered, every great beast felled, every song learned, every neighbor moved in, and the meals and wards: dishes against heat, cold and dark eaten, minutes held in them under a third-strength ward, travelers fed and dishes made to order, and the hours of the day: neighbors talked to at dawn, midday, dusk and night, early and late bedtimes, mornings and evenings spent with groups, fish caught at dawn or at night, and the hour-bound sights seen (mists, lamplightings, shooting stars, night markets), and the long goals that send a keepsake, a hat or a piece of furniture by post rather than money: neighbors' stories heard to their end up to every one (Hearth of the Valley), pages of lore and carvings read in the deep floors, lanterns rested by, shrines that blessed, lesser masters felled, the Ward Walker ladder (heat, cold and dark each walked under a first, second and third strength ward) and the Almanac (ten of a kind of work in each of the four seasons, for harvests, catches, foraging, beasts felled and sales); the harvest crops and the farm troubles turned away, the four legendary fish and bites on special baits, the seasonal wild finds, the museum sets, the hidden places by kind, the visitors' requests, the paired deeds and the extra seasonal gatherings |
 | Stories | Each villager has a story of three scenes, begun from the talk once the hearts and the hour allow (two hearts, then six, then eight; some at night in their own house). It never gates a feature: its rewards are small things (a keepsake, a skill nudge, friendship, a page of lore), a ware the villager then sells and, for thirteen of them, a recipe taught early that the teacher otherwise shows at a home level |
-| Honors | At skill level 10, beside the pair of perks: twenty-nine, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted, forty kinds of crop, the caldera drake felled, every armor worn, every ward dish cooked, a dry stomach filled again, fish caught at dawn, an evening with every neighbor, going home before dark, five minutes in the dark under Sight III, ten turned-away farm troubles, the four legendary fish, every seasonal wild find, a thousand sheaves, every secret kept, a deep descent, the deep pots, a hunter of monsters and a library of recipes) |
-| Secrets | 24 hidden places across the wild country, never needed for anything else: each opens for a season, an hour of the day, a kind of weather, a ward meal or a held item, and pays a little with a journal page |
+| Honors | At skill level 10, beside the level's perk: twenty-nine, each earned by a long-game achievement (a granary full, a cellar mastered, furnaces tended, a thousand monsters, bounties claimed, suppers hosted, forty kinds of crop, the caldera drake felled, every armor worn, every ward dish cooked, a dry stomach filled again, fish caught at dawn, an evening with every neighbor, going home before dark, five minutes in the dark under Sight III, ten turned-away farm troubles, the four legendary fish, every seasonal wild find, a thousand sheaves, every secret kept, a deep descent, the deep pots, a hunter of monsters and a library of recipes) |
+| Secrets | 53 hidden places across the wild country, never needed for anything else: each opens for a season, an hour of the day, a kind of weather, a ward meal or a held item, and pays a little with a journal page |
 | Museum sets | Nine sets of relics and gems, each paid once when its last piece is given to Cassius |
 | Wild finds | 24 seasonal finds by area, picked by whoever walks there; none gates anything beyond a few dishes |
 | Lost books and founders' pages | Found through the valley's work; shared by everyone |
@@ -348,7 +348,7 @@ Cooking practice comes from making dishes, finer ones giving more, so a cook who
 
 ## Town growth and standing
 
-The town's own buildings are raised like any project, from Rowan's shop, once the building before them stands and the town's standing in the matter has reached the level below (a plot is not listed before). The neighbor named is the one who must already live here. A building is open only in its hours; at other times it turns visitors away. Raising one adds to the standing it is for, once, and leaves a line in the town's chronicle.
+The town's own buildings are raised like any project, from Rowan's shop, once the building before them stands and the town's standing in the matter has reached the level below (a plot is not listed before). The neighbor named is the one who must already live here. A building is open only in its hours; at other times it turns visitors away. Raising one adds to the standing it is for, once.
 
 | Building | Needs first | Neighbor | Standing for the plot | Hours | What it does |
 | --- | --- | --- | --- | --- | --- |
@@ -360,14 +360,14 @@ The town's own buildings are raised like any project, from Rowan's shop, once th
 | Clinic | Town Hall | Odile | Safety level 1 | 7:00 to 20:00 | Mends the hurt |
 | Public Baths | Tavern | Yarrow | Prosperity level 1 | 10:00 to 21:00 | Mends the hurt, and the first soak of a day adds to hospitality |
 | Open-Air Stage | Market Square | Lark | Culture level 2 | 10:00 to 21:00 | A turn on the boards each day |
-| Harbour Office | Market Square | Finn | Renown level 1 | 7:00 to 18:00 | Counts the crossings and the fares |
+| Harbor Office | Market Square | Finn | Renown level 1 | 7:00 to 18:00 | Counts the crossings and the fares |
 | Watchtower | Town Hall | Sable | Safety level 2 | 6:00 to 23:00 | Tells tomorrow's weather |
 
 The Market Hall and the Bakery are shops whose shelves grow a tier with each level of the standing they are for. The Town Hall opens the town page: each standing with its level, the points to the next, and what has been unlocked and what the next level brings. The Town Library lends one volume a day (two from Hall of Letters) from six shelves of the valley's almanacs.
 
 ### Standing
 
-Five standings are kept for the whole town, each earned from deeds already counted elsewhere, with the points each deed adds, and from what the town's buildings and happenings add. A level is reached at each threshold, announced once as a small notice, and written in the chronicle. Standing is the town's, not a neighbor's: each neighbor's own friendship is separate.
+Five standings are kept for the whole town, each earned from deeds already counted elsewhere, with the points each deed adds, and from what the town's buildings and happenings add. A level is reached at each threshold, announced once as a small notice. Standing is the town's, not a neighbor's: each neighbor's own friendship is separate.
 
 **Hospitality** (levels at 15, 45, 100, 180, 300 points): Fair Welcome, Open Door, Warm Hearth, Famed Table, House of the Valley. Earned from meals hosted, strangers fed, supper renown, kindnesses, mediations, neighbors, visitor gifts, rep hospitality.
 
@@ -382,14 +382,14 @@ Five standings are kept for the whole town, each earned from deeds already count
 | Unlock | Standing | Level | Gives |
 | --- | --- | --- | --- |
 | Bakery plot | Hospitality | Fair Welcome | The bakery can be raised. |
-| Harvest sharing | Hospitality | Fair Welcome | The harvest blight can reach the valley, and a decision to share stores. |
+| Harvest sharing | Hospitality | Fair Welcome | The harvest blight can reach the valley, with a choice to share stores. |
 | School plot | Hospitality | Open Door | The school can be raised, and a teacher will come. |
 | A baker's welcome | Hospitality | Open Door | A baker will move in once the bakery stands. |
 | Bakery's second shelf | Hospitality | Warm Hearth | The bakery sells richer bakes. |
 | A royal visit | Hospitality | Famed Table | The crown may send word of a visit. |
 | Hearth of the valley | Hospitality | House of the Valley | The monument of the valley is raised on the green. |
 | Clinic plot | Safety | Watched Roads | The clinic can be raised, and a physician will come. |
-| Road watch | Safety | Watched Roads | The bandit toll can reach the road, and a decision on how to meet it. |
+| Road watch | Safety | Watched Roads | The bandit toll can reach the road, with a choice of how to meet it. |
 | Watchtower plot | Safety | Safe Lanes | The watchtower can be raised, and a watchman will come. |
 | A watchman's welcome | Safety | Safe Lanes | A watchman will move in once the tower stands. |
 | Lamplit lanes | Safety | Quiet Nights | Festival dressing includes lamps along the lanes. |
@@ -408,12 +408,12 @@ Five standings are kept for the whole town, each earned from deeds already count
 | Festival bunting | Culture | Festival Town | Festival days are dressed in bunting. |
 | Stage plot | Culture | Festival Town | The open-air stage can be raised. |
 | A player's welcome | Culture | Festival Town | A player will move in once the stage stands. |
-| The travelling fair | Culture | Festival Town | The travelling fair can pitch on the green. |
+| The traveling fair | Culture | Festival Town | The traveling fair can pitch on the green. |
 | Festival banners | Culture | Town of Songs | Festival days fly banners over the plaza. |
 | Library's second lending | Culture | Hall of Letters | The library lends two volumes a day. |
 | Festival of lights | Culture | Heart of the Valley | Festival days end in a line of paper lights. |
-| Harbour office plot | Renown | Heard Of | The harbour office can be raised, and a harbourmaster will come. |
-| A harbourmaster's welcome | Renown | Heard Of | A harbourmaster will move in once the office stands. |
+| Harbor office plot | Renown | Heard Of | The harbor office can be raised, and a harbormaster will come. |
+| A harbormaster's welcome | Renown | Heard Of | A harbormaster will move in once the office stands. |
 | Fares a little lower | Renown | Known on the Coast | Ferry and caravan fares are a tenth lower. |
 | Town banner | Renown | Known on the Coast | The town's banner flies on the green. |
 | River wardens | Renown | Named Abroad | The spring flood brings help from downstream. |
@@ -433,14 +433,14 @@ Each moves in from a tent put up at the board, after the neighbor named, once th
 | Thessaly the teacher | Elowen | The school stands and hospitality has reached Open Door |
 | Mercy the physician | Odile | The clinic stands and safety has reached Watched Roads |
 | Garrick the reeve | Samira | The town hall stands and prosperity has reached Busy Stalls |
-| Nerys the harbourmaster | Dace | The harbour office stands and renown has reached Heard Of |
+| Nerys the harbormaster | Dace | The harbor office stands and renown has reached Heard Of |
 | Osric the watchman | Sable | The watchtower stands and safety has reached Safe Lanes |
 | Wynn the baker | Juniper | The bakery stands and hospitality has reached Open Door |
 | Calla the player | Lark | The stage stands and culture has reached Festival Town |
 
 ### Town happenings
 
-One town happening at a time runs for a few days in its season, starting on a day chosen from its window by the year, with a gap of two days after each. None comes before its herald lives in the settlement. Each is staged over its days: a herald's notice on the first morning, an afternoon meeting on the plaza at which the town decides what to do, then the outcome by what was decided (and for some by who helped), then the days after. Which of several openings is told, and what the outcome is, changes from year to year. Outcomes change tiles and objects on the green and the lanes, the traveling merchant's wares, a few coins and the town's standing, and are remembered as facts that neighbors speak of afterwards. What an event sets is forgotten when it comes round again. The shared project Sandbag the Bank is offered once the flood is met by a wall.
+One town happening at a time runs for a few days in its season, starting on a day chosen from its window by the year, with a gap of two days after each. None comes before its herald lives in the settlement. Each is staged over its days: a herald's notice on the first morning, an afternoon meeting on the plaza at which the town decides what to do, then the outcome by what was decided (and for some by who helped), then the days after. Which of several openings is told, and what the outcome is, changes from year to year. Outcomes change tiles and objects on the green and the lanes, the traveling merchant's wares, a few coins and the town's standing, and are remembered as facts that neighbors speak of afterward. What an event sets is forgotten when it comes round again. The shared project Sandbag the Bank is offered once the flood is met by a wall.
 
 | Event | Season and days | Opens when | Herald | Remembered as |
 | --- | --- | --- | --- | --- |
@@ -448,7 +448,7 @@ One town happening at a time runs for a few days in its season, starting on a da
 | Founders' Day | Spring 1 to 3 | Second year onward | Rowan | Founders' Day was kept, and the first bench was sat on again. |
 | Crow Parade | Spring 18 to 25 | Always | Marigold | The crows came and were turned from the seedlings. |
 | Harvest Blight | Summer 10 to 18 | Harvest sharing | Marigold | A blight crossed the fields, and the town chose how to meet it. |
-| Travelling Fair | Summer 4 to 10 | The travelling fair | Samira | A travelling fair pitched on the green, and the town was talked of. |
+| Traveling Fair | Summer 4 to 10 | The traveling fair | Samira | A traveling fair pitched on the green, and the town was talked of. |
 | Dry Summer | Summer 14 to 22 | Drought relief | Hazel | A dry summer parched the valley, and the town found water. |
 | Grass Fire | Summer 21 to 27 | Always | Sable | A grass fire ran toward the town, and a firebreak was cut. |
 | Rat Plague | Fall 3 to 10 | Ratcatchers | Wren | Rats took the granaries, and the town set about them. |
@@ -468,7 +468,7 @@ One town happening at a time runs for a few days in its season, starting on a da
 | Festivals | Once anyone lives here: days 14 and 24 of every season, Lantern Night (summer 19) and a small gathering each season (spring 9, summer 3, fall 10, winter 8) |
 | Extra gatherings | Seedling Market (spring 4), Kite Day (spring 17), Ribbon Parade (summer 10), Melon Fair (summer 27), Scarecrow Contest (fall 3), Mushroom Fair (fall 20), Lamp Market (winter 3) and Snow Games (winter 18), with neighbors setting up on the plaza the day or two before |
 | Festival-day activities | Blossom Walk (spring 6), Egg Rolling (spring 12), Bee Walk (spring 21), Sandcastle Day (summer 6), Catch Supper (summer 16), Star Watch (summer 22), Harvest Boughs (fall 6), Apple Press Day (fall 16), Owl Night (fall 27), Wreath Day (winter 5), Soup Night (winter 12) and Starlit Skate (winter 22), each with its own errand the day or two before |
-| Wayfarers | From day 2, each morning about half the open areas have a traveler, pedlar, stray, camp or old stone laid in them (a pool of seven or eight for each area), chosen by season, weather and hour and not repeated soon; some are won by a fight or a riddle |
+| Wayfarers | From day 2, each morning about half the open areas have a traveler, peddler, stray, camp or old stone laid in them (a pool of seven or eight for each area), chosen by season, weather and hour and not repeated soon; some are won by a fight or a riddle |
 | Multi-day events | From day 3, one in five mornings an event of two or three stages begins (the Spring Thaw, the Blossom Storm, the Wandering Menagerie, the Dry Spell, the Corsair Scare, the Heat Wave, the Great Hunt, the Harvest Moon, the Fog Banks, the Long Frost, Snowed In, the Ice Fair), one at a time, a stage each morning |
 | Town happenings | One at a time in each season, from the day its window gives, once its standing is reached; see Town growth and standing |
 | Wild puzzles | Braziers, dials and statues in the open areas (sequence or setting puzzles), each laid once its area is open and paying out once |
@@ -514,7 +514,7 @@ Roles need nothing but the first neighbor: any player takes one at the board, on
 | Raise the Windmill | Orrin lives here | Open-ended | 900g, buckwheat flour, artisan goods sell for more |
 | Lantern Walk | Lark lives here | 3 days, repeats after 14 | 300g, lamp oil, wild finds double more often |
 | Kitchen Garden | Juniper lives here | Open-ended | 400g, lovage salt, cooking sometimes costs nothing |
-| Shaft Props | Mine floor 8 reached | Open-ended | 800g, crystal, ore veins give one more more often |
+| Shaft Props | Mine floor 8 reached | Open-ended | 800g, crystal, ore veins give an extra one more often |
 | Bounty Lodge | Sable lives here | Open-ended | 700g, bombs, beasts leave their wares more often |
 
 Everyone who brought anything is rewarded when a project is finished, wherever they are by then. A limited project that runs out of days is lost with what was brought.
@@ -566,7 +566,7 @@ Reed Delta Landing (Mara the reed-cutter, four cattails for coin and a lotus) an
 - **Legendary pieces.** Each legendary ring, boots, spool and vestment also waits on the favor of the neighbor named in its telling, however far the teacher's home has been raised.
 - **Rods.** The Silkwood rod is Finn's at a raised home; the Tidecaller and Stormline rods also wait on his favors.
 - **Reforging.** Bram takes the setting out of an enchanted tool and sets a different one in for gold and steel bars, once the first has been set.
-- **Farm buildings.** The water mill, smoke shed, apiary and orchard shed are machines crafted from the neighbors' lessons; the crop sign, labelled chest, sorting chest and sorting vault come from Marigold's and the lessons that follow, and the misting pipe, cistern and well house are sprinklers of their own.
+- **Farm buildings.** The water mill, smoke shed, apiary and orchard shed are machines crafted from the neighbors' lessons; the crop sign, labeled chest, sorting chest and sorting vault come from Marigold's and the lessons that follow, and the misting pipe, cistern and well house are sprinklers of their own.
 
 ## Keeping this up to date
 

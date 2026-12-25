@@ -11,6 +11,8 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     private VBoxContainer talked = null!;
     private readonly List<string> offered = [];
     private readonly float width = 400;
+    // What lies under the panel, and above and below a balloon at the top of the screen.
+    private readonly float clearance = 18;
     private string shown = "";
     private Button close = null!;
     private bool thinking;
@@ -28,6 +30,9 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
 
     /// <summary>Gets or sets a value indicating whether a menu page lies over the talk, which has the focus and the keys.</summary>
     public bool Beneath { get; set; }
+
+    /// <summary>Gets or sets how tall the balloon of the line being spoken is, which the panel stays clear of at large text.</summary>
+    public float Spoken { get; set; }
 
     /// <summary>Gets how far the view is held up while anyone talks, the height of the tallest panel the talk has had so far, so that the view does not move between lines.</summary>
     public float Shift => talking ? reserve : 0;
@@ -121,7 +126,17 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
     public override void _Process(double delta)
     {
         // As tall as what is in it, up to two fifths of the screen, past which it scrolls; wrapped text settles a frame late.
-        float room = MathF.Max(32, MathF.Floor(Size.Y * 0.4f) - (holder.GetCombinedMinimumSize().Y - inside.CustomMinimumSize.Y));
+        float chrome = holder.GetCombinedMinimumSize().Y - inside.CustomMinimumSize.Y;
+        float room = MathF.Floor(Size.Y * 0.4f) - chrome;
+
+        // Large text fits too few answers in that share, so there it grows until three show, as far as the balloon over the speaker leaves.
+        if (services.Art.Access.TextScale > 100)
+        {
+            float three = choices.GetChildren().OfType<Control>().Take(3).Sum(choice => choice.GetCombinedMinimumSize().Y + 1);
+            room = MathF.Max(room, MathF.Min(three, Size.Y - Spoken - clearance - chrome));
+        }
+
+        room = MathF.Max(32, room);
         Vector2 fit = new(width - 40, MathF.Min(talked.GetCombinedMinimumSize().Y, room));
         scroll.CustomMinimumSize = inside.CustomMinimumSize = fit;
         reserve = Visible ? MathF.Max(reserve, Covering) : reserve;
@@ -234,7 +249,7 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 if (services.Errands.Personal(services.Catalog, self, talk.Villager) is { } task)
                 {
                     ItemInfo needed = services.Catalog.Items[task.Item];
-                    string words = self.Relationships.GetValueOrDefault(talk.Villager)?.Task is null ? $"Personal task: bring {task.Count} {needed.Name.ToLowerInvariant().Counted(task.Count)}" : $"Bring {task.Count} {needed.Name.ToLowerInvariant().Counted(task.Count)}: {Math.Min(self.Inventory.CountOf(task.Item), task.Count)}/{task.Count}";
+                    string words = self.Relationships.GetValueOrDefault(talk.Villager)?.Task is null ? $"Personal task: bring {task.Count} {needed.Name.InSentence.Counted(task.Count)}" : $"Bring {task.Count} {needed.Name.InSentence.Counted(task.Count)}: {Math.Min(self.Inventory.CountOf(task.Item), task.Count)}/{task.Count}";
                     Deed(words, () => send(new PlayerCommand { Kind = CommandKind.Personal, Text = talk.Villager }));
                 }
 
@@ -289,13 +304,13 @@ internal sealed partial class DialoguePanel(ScreenServices services, Action<Play
                 // Whoever teaches songs is a good one to play them beside.
                 if (services.Catalog.Songs.Any(song => song.Teacher == talk.Villager && state.World.Songs.Contains(song.Id)))
                 {
-                    Deed("Play a Song", () => Songs?.Invoke());
+                    Deed("Play a song", () => Songs?.Invoke());
                 }
 
                 // The tailor takes the dye the sewing circle is waiting for.
                 if (talk.Villager == "teasel" && state.World.Commission is { } circle && services.Catalog.Dyes.FirstOrDefault(dye => dye.Id == circle.Dye) is { } wanted)
                 {
-                    Deed($"Sewing circle: {circle.Given}/{circle.Count} {wanted.Name.ToLowerInvariant()} dye", () => send(new PlayerCommand { Kind = CommandKind.Sew }));
+                    Deed($"Sewing circle: {circle.Given}/{circle.Count} {wanted.Name.InSentence} dye", () => send(new PlayerCommand { Kind = CommandKind.Sew }));
                 }
 
                 // Any neighbor will sit down to a game, one farmer at a time.

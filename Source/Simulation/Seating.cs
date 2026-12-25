@@ -41,7 +41,7 @@ internal sealed class Seating(IDaydreams daydreams, IPicnics picnics) : ISeating
 
         if (context.Active.Any(other => other != player && other.Map == player.Map && other.Activity == PlayerActivity.Sitting && other.Seat == target))
         {
-            context.Toast(player.Id, "Somebody is sitting there.");
+            context.Refuse(player, "Somebody is sitting there.");
             return true;
         }
 

@@ -220,6 +220,8 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
         if (!landed)
         {
             context.Toast(player.Id, "It got away.");
+            context.Sound("splash", player.Map, player.Bobber.X, player.Bobber.Y);
+            context.Effect("splash", player.Map, player.Bobber.X + 0.5f, player.Bobber.Y + 0.5f);
             return;
         }
 
@@ -320,7 +322,7 @@ internal sealed class Fishing(ISkills skills, IFestivals festivals, IPages pages
 
         if (set)
         {
-            context.Toast(null, $"{player.Name} set a new valley record: {context.Catalog.Items[fish].Name.ToLowerInvariant()}, {length} cm!");
+            context.Toast(null, $"{player.Name} set a new valley record: {context.Catalog.Items[fish].Name.InSentence}, {length} cm!");
         }
     }
 

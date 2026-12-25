@@ -26,4 +26,7 @@ internal enum ClothSource
 
     /// <summary>Polished steel, for armour.</summary>
     Steel,
+
+    /// <summary>The first colour a step darker, or a step lighter where it is too dark to darken, for seams and quilting in the same cloth.</summary>
+    Stitch,
 }

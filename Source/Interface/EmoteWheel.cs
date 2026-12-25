@@ -38,6 +38,8 @@ internal sealed partial class EmoteWheel(IUiKit ui, Action<int> picked) : Contro
             button.OffsetRight = centre.X + (size.X / 2);
             button.OffsetTop = centre.Y - (size.Y / 2);
             button.OffsetBottom = centre.Y + (size.Y / 2);
+            // Larger text widens a button about its own place on the ring, not away from it to one side.
+            button.GrowHorizontal = button.GrowVertical = GrowDirection.Both;
             AddChild(button);
             buttons.Add(button);
         }

@@ -12,6 +12,9 @@ internal partial interface ICatalog
     /// <summary>Gets how many stones can be balanced on a cairn's base.</summary>
     int CairnHeight { get; }
 
+    /// <summary>Gets how many fireworks lit on Lantern Night bring on the show.</summary>
+    int ShowRockets { get; }
+
     /// <summary>Gets how many minutes of the day pass in a second of the world running: 0.8, so that morning gives way to evening in fifteen minutes.</summary>
     float ClockPace { get; }
 
@@ -2795,7 +2798,7 @@ internal sealed partial class Catalog : ICatalog
             Goal("salamander", "Fire Tamer", "Fell 10 lava salamanders", "slain_salamander", 10, 2000),
             Goal("barrow_king", "Kingbreaker", "Lay the Barrow King to rest", "slain_barrow_king", 1, 2000),
             Goal("undervault", "Heart of the Works", "Still the Brass Colossus at the heart of the Undervault", "slain_brass_colossus", 1, 2500),
-            Goal("studies", "Draughtsman", "Sketch all nine machines of the Aurel", "studies", 9, 1500),
+            Goal("studies", "Draftsman", "Sketch all nine machines of the Aurel", "studies", 9, 1500),
             Goal("flights", "Skyfarer", "See the airship home eight times", "flights", 8, 3000),
             Goal("updrafts", "Windborne", "Ride forty updrafts on Skyholm", "updrafts", 40, 1200),
             Goal("great_works", "City of Brass", "Build all nine great works", "great_works", 9, 5000),
@@ -2829,7 +2832,7 @@ internal sealed partial class Catalog : ICatalog
             Goal("hosting", "Open Table", "Feed your neighbors 100 meals from the message board", "fed", 100, 2500),
             Goal("meals", "A Full Table", "Cook 100 servings between you", "meals", 100, 2500),
             Goal("stall", "Open for Business", "Sell 100 goods from a farm stand", "stand_sales", 100, 1500),
-            Goal("panned", "Gold in the Shallows", "Wash twenty-five pans at glinting spots in the water", "panned", 25, 1000),
+            Goal("panned", "Gold in the Shallows", "Wash 25 pans at glinting spots in the water", "panned", 25, 1000),
             Goal("skips", "Ripple Maker", "Skip a stone seven times across the water", "best_skips", 7, 500),
             Goal("dash", "Fleet of Foot", "Win 10 gold medals at starting posts between you", "golds", 10, 1500),
             Goal("slimes", "Jelly Keeper", "Raise 4 colors of slime", "slime_kinds", 4, 800),
@@ -2984,6 +2987,9 @@ internal sealed partial class Catalog : ICatalog
     public int CairnHeight { get; } = 8;
 
     /// <inheritdoc />
+    public int ShowRockets { get; } = 4;
+
+    /// <inheritdoc />
     public IReadOnlySet<string> Drinks { get; }
 
     /// <inheritdoc />
@@ -3098,7 +3104,7 @@ internal sealed partial class Catalog : ICatalog
     /// <inheritdoc />
     public IReadOnlyList<SupperGuestInfo> SupperGuests { get; } =
     [
-        new() { Name = "A pedlar", Sprite = "char_pedlar", Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 8, HairColor = 5, Eyes = 1, Beard = 1, Outfit = 4, OutfitChoices = new("11"), OutfitColor = 18, OutfitColor2 = 0, OutfitColor3 = 21 } },
+        new() { Name = "A peddler", Sprite = "char_pedlar", Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 8, HairColor = 5, Eyes = 1, Beard = 1, Outfit = 4, OutfitChoices = new("11"), OutfitColor = 18, OutfitColor2 = 0, OutfitColor3 = 21 } },
         new() { Name = "A pilgrim", Sprite = "char_pilgrim", Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 14, HairColor = 1, Eyes = 4, Outfit = 7, OutfitColor = 2, OutfitColor2 = 0, OutfitColor3 = 3 } },
         new() { Name = "A bargee", Sprite = "char_bargee", Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 1, HairColor = 1, Eyes = 3, Outfit = 0, OutfitChoices = new("1"), OutfitColor = 12, OutfitColor2 = 3, OutfitColor3 = 3 } },
         new() { Name = "A courier", Sprite = "char_courier", Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 3, HairColor = 9, Eyes = 1, Outfit = 10, OutfitColor = 5, OutfitColor2 = 0, OutfitColor3 = 21 } },
@@ -3823,7 +3829,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "rowan", Name = "Rowan", Role = "Carpenter",
                 Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 2, HairColor = 3, Eyes = 1, Beard = 3, Outfit = 0, OutfitChoices = new("1"), OutfitColor = 5, OutfitColor2 = 13, OutfitColor3 = 20 },
-                Umbrella = "4f8f4a",
+                Umbrella = "4f8f4a", WinterHat = "carpenters_cap",
                 Personality = "Warm, practical, slow-spoken, loves a bad pun, proud of honest joinery. Shy about feelings and fiddles with a pencil when nervous.",
                 Backstory = "Left a big city workshop after it started stamping out furniture by steam press. Wants to build one town properly before getting old.",
                 Story = "I used to work at a big city workshop, until the steam presses came. I want to build one town properly before I get old.",
@@ -3872,7 +3878,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "marigold", Name = "Marigold", Role = "Seed Merchant",
                 Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 12, HairChoices = new("1"), HairColor = 9, HairAccent = 16, Eyes = 3, Outfit = 11, OutfitColor = 7, OutfitColor2 = 9, OutfitColor3 = 18 },
-                Umbrella = "e6b23a", WinterHat = "knit_cap", SummerHat = "sun_hat",
+                Umbrella = "e6b23a", WinterHat = "knit_cap", SummerHat = "straw_hat",
                 Cunning = 60,
                 Personality = "Bright, chatty, fiercely optimistic, talks to plants and expects an answer, competitive about vegetables.",
                 Backstory = "Youngest of nine from an orchard family, traveling with a cart of seeds to find soil of her own.",
@@ -3922,6 +3928,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "bram", Name = "Bram", Role = "Blacksmith",
                 Look = new() { Body = BodyType.Masculine, Skin = 7, Hair = 0, HairColor = 0, Eyes = 0, Beard = 4, Outfit = 9, OutfitColor = 20, OutfitColor2 = 0, OutfitColor3 = 3 },
+                WinterHat = "flat_cap",
                 Personality = "Gruff, blunt, secretly tender, writes poetry he hides, respects hard work more than charm.",
                 Backstory = "Forged weapons for a war he stopped believing in. Now he only makes tools, and means to keep it that way.",
                 Story = "I forged weapons once, for a war I stopped believing in. Tools are all I make now, and I mean to keep it that way.",
@@ -3970,7 +3977,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "sable", Name = "Sable", Role = "Warden",
                 Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 10, HairChoices = new("3"), HairColor = 1, Eyes = 3, Outfit = 5, OutfitColor = 21, OutfitColor2 = 3, OutfitColor3 = 4 },
-                Umbrella = "6a5a8c",
+                Umbrella = "6a5a8c", WinterHat = "warden_hood",
                 Cunning = 85,
                 Personality = "Dry, watchful, fearless, loyal once trusted, terrible at small talk, soft spot for animals.",
                 Backstory = "A former caravan guard who lost a caravan and has not forgiven herself.",
@@ -4021,7 +4028,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "finn", Name = "Finn", Role = "Fisher",
                 Look = new() { Body = BodyType.Masculine, Skin = 2, Hair = 4, HairColor = 4, Eyes = 4, Outfit = 2, OutfitChoices = new("3"), OutfitColor = 7, OutfitColor2 = 12, OutfitColor3 = 13 },
-                SummerHat = "bamboo_hat",
+                WinterHat = "sou_wester", SummerHat = "fishing_hat",
                 Cunning = 55,
                 Personality = "Easygoing, daydreaming, tells enormous fish stories, kind, hates conflict, hums constantly.",
                 Backstory = "Chasing the Moonfin, the fish his grandmother swore she saw in the ruins' black pool.",
@@ -4072,7 +4079,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "elowen", Name = "Elowen", Role = "Herbalist",
                 Look = new() { Body = BodyType.Feminine, Skin = 0, Hair = 11, HairColor = 11, Eyes = 3, Outfit = 7, OutfitColor = 0, OutfitColor2 = 13, OutfitColor3 = 18 },
-                Umbrella = "3c9c8c", WinterHat = "knit_cap", SummerHat = "sun_hat",
+                Umbrella = "3c9c8c", WinterHat = "holly_wreath",
                 Personality = "Serene, mischievous, precise about plants, vague about herself, listens more than she speaks.",
                 Backstory = "Raised by a hermit healer, she is searching for the glowcap grove her teacher spoke of while dying.",
                 Story = "A hermit healer raised me. The last thing my teacher spoke of was a grove of glowcaps, and I am still looking for it.",
@@ -4122,7 +4129,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "juniper", Name = "Juniper", Role = "Innkeeper",
                 Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 17, HairColor = 8, Eyes = 3, Outfit = 17, OutfitColor = 10, OutfitColor2 = 0, OutfitColor3 = 17 },
-                Umbrella = "d8584c", WinterHat = "knit_cap",
+                Umbrella = "d8584c",
                 Cunning = 75,
                 Personality = "Boisterous, generous, nosy, remembers everyone's order and everyone's gossip, cries at festivals.",
                 Backstory = "Ran a roadside inn until the road moved. She has been looking for a crowd ever since.",
@@ -4173,7 +4180,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "cassius", Name = "Cassius", Role = "Scholar",
                 Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 6, HairColor = 0, Eyes = 7, Outfit = 3, OutfitChoices = new("21"), OutfitColor = 13, OutfitColor2 = 13, OutfitColor3 = 3 },
-                Umbrella = "3f5fa8", WinterHat = "beret",
+                Umbrella = "3f5fa8", WinterHat = "beret", SummerHat = "scholar_hat",
                 Cunning = 95,
                 Personality = "Eloquent, absent-minded, vain about his handwriting, genuinely awed by small wonders, lonely.",
                 Backstory = "Expelled from an academy for insisting the valley's ruins are still awake.",
@@ -4218,13 +4225,13 @@ internal sealed partial class Catalog : ICatalog
                 BirthSeason = Season.Winter,
                 BirthDay = 24,
                 Presents = [new("amethyst", 2), new("topaz_ring", 1), new("diamond", 1)],
-                PostThanks = "a parcel, and what a marvel within! I have catalogued it, admired it, and written this reply twice to get the capital letters right.",
+                PostThanks = "a parcel, and what a marvel within! I have cataloged it, admired it, and written this reply twice to get the capital letters right.",
             },
             new()
             {
                 Id = "hazel", Name = "Hazel", Role = "Rancher",
                 Look = new() { Body = BodyType.Feminine, Skin = 4, Hair = 16, HairColor = 3, Eyes = 1, Outfit = 1, OutfitColor = 12, OutfitColor2 = 0, OutfitColor3 = 18 },
-                Umbrella = "b86a3a", SummerHat = "sun_hat", WinterHat = "earmuffs",
+                Umbrella = "b86a3a", WinterHat = "earmuffs", SummerHat = "rancher_hat",
                 Personality = "Sunny, stubborn, early riser, names every animal, plain-spoken, laughs with a snort and is embarrassed by it.",
                 Backstory = "Sold the family dairy to pay a brother's debts and kept only the milking stool. Means to start again.",
                 Story = "I sold the family dairy to pay my brother's debts and kept only the milking stool. I mean to start again.",
@@ -4273,7 +4280,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "tamsin", Name = "Tamsin", Role = "Tinker",
                 Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 5, HairChoices = new("1"), HairColor = 14, HairAccent = 7, Eyes = 7, Outfit = 12, OutfitColor = 7, OutfitColor2 = 3, OutfitColor3 = 3 },
-                Umbrella = "e8883c",
+                Umbrella = "e8883c", WinterHat = "aviator_cap", SummerHat = "propeller_cap",
                 Cunning = 85,
                 Personality = "Quick, curious, talks with both hands, forgets to eat, cheerful about explosions, fiercely protective of inventions.",
                 Backstory = "Thrown out of three steam guilds for improving things that were not broken. The valley has no guild, and something old and brass underneath it.",
@@ -4323,7 +4330,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "wren", Name = "Wren", Role = "Kennel Keeper",
                 Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 13, HairColor = 2, Eyes = 3, Outfit = 10, OutfitColor = 21, OutfitColor2 = 0, OutfitColor3 = 20 },
-                WinterHat = "knit_cap",
+                WinterHat = "ear_band",
                 Cunning = 60,
                 Personality = "Calm, frank, better with animals than people, keeps treats in every pocket, laughs suddenly and loudly.",
                 Backstory = "Trained messenger dogs for the post until the post stopped using them, and brought the last litter along.",
@@ -4374,6 +4381,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "orrin", Name = "Orrin", Role = "Stonemason",
                 Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 1, HairColor = 10, Eyes = 3, Beard = 2, Outfit = 14, OutfitChoices = new("1"), OutfitColor = 18, OutfitColor2 = 0, OutfitColor3 = 3 },
+                WinterHat = "knit_cap", SummerHat = "lamp_helmet",
                 Personality = "Old, wry, unhurried, taps every stone he passes, full of mountain sayings he may be inventing.",
                 Backstory = "Built the pass road over the highlands forty years ago, and watched the rockfall close it. He wants to walk it once more.",
                 Story = "I built the pass road over the highlands forty years ago, and watched the rockfall close it. I would like to walk it once more.",
@@ -4423,7 +4431,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "samira", Name = "Samira", Role = "Caravan Master",
                 Look = new() { Body = BodyType.Feminine, Skin = 6, Hair = 15, HairColor = 0, Eyes = 1, Outfit = 16, OutfitColor = 10, OutfitColor2 = 17, OutfitColor3 = 18 },
-                Umbrella = "a83c6a",
+                Umbrella = "a83c6a", SummerHat = "silk_turban",
                 Personality = "Sharp, warm, well traveled, teases the people she likes, keeps exact accounts, haggles for sport and misses the open road.",
                 Backstory = "Led caravans across the dunes for twenty years until the sand buried the road. With it open again she has halted here, and is not sure for how long.",
                 Story = "I led caravans across the dunes for twenty years, until the sand buried the road. Now I have halted here. For how long, I could not say.",
@@ -4473,7 +4481,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "ione", Name = "Ione", Role = "Astronomer",
                 Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 9, HairChoices = new("2"), HairColor = 12, HairAccent = 0, Eyes = 4, Outfit = 15, OutfitChoices = new("1"), OutfitColor = 13, OutfitColor2 = 0, OutfitColor3 = 3 },
-                Umbrella = "5a4aa8",
+                Umbrella = "5a4aa8", WinterHat = "stargazer_hat",
                 Cunning = 92,
                 Personality = "Quiet, exact, wakes at noon, dryly funny, speaks of stars as neighbors with habits, forgets which day it is but never which phase the moon is in.",
                 Backstory = "Read the sky for a city court until its lamps drowned the stars, and left a sister, Calla, behind there. A letter from Cassius said the valley's nights are still dark, and that was enough.",
@@ -4524,7 +4532,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "lark", Name = "Lark", Role = "Minstrel",
                 Look = new() { Body = BodyType.Masculine, Skin = 8, Hair = 17, HairColor = 0, Eyes = 3, Outfit = 4, OutfitColor = 15, OutfitColor2 = 0, OutfitColor3 = 13 },
-                WinterHat = "knit_cap",
+                WinterHat = "minstrel_cap",
                 Cunning = 55,
                 Personality = "Bright and theatrical, quick to rhyme and quicker to apologize for it, remembers every tune and no names, goes quiet and plain when a song is really meant.",
                 Backstory = "Played inns and weddings down every road for nine years and never stayed past the last verse. Heard that this valley still sings at its festivals, and came to see whether a song can have a home.",
@@ -4575,7 +4583,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "odile", Name = "Odile", Role = "Alchemist",
                 Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 13, HairColor = 15, Eyes = 3, Outfit = 6, OutfitColor = 9, OutfitColor2 = 3, OutfitColor3 = 3 },
-                Umbrella = "7a3e8e",
+                Umbrella = "7a3e8e", WinterHat = "singed_cap",
                 Cunning = 90,
                 Personality = "Eager, exact and cheerfully reckless, eyebrows forever singed, counts everything in drops and heartbeats, calls no result a failure, only a result, and cannot abide waiting for a pot to boil.",
                 Backstory = "Studied at a great apothecary's until a third small fire ended it, then wrote to Elowen for years about the valley's odd growths. Came to find out what happens when they are boiled together.",
@@ -4626,7 +4634,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "teasel", Name = "Teasel", Role = "Tailor",
                 Look = new() { Body = BodyType.Masculine, Skin = 1, Hair = 7, HairColor = 13, Eyes = 1, Outfit = 8, OutfitChoices = new("1"), OutfitColor = 14, OutfitColor2 = 3, OutfitColor3 = 3 },
-                Umbrella = "e87ca4", WinterHat = "knit_cap",
+                Umbrella = "e87ca4", WinterHat = "tailor_cap",
                 Personality = "Fussy, soft-spoken and secretly very kind, a tape round his neck and pins in his sleeve, measures everyone with a glance, apologizes to cloth before he cuts it, hums while he threads a needle and cannot let anyone walk past in gray by accident.",
                 Backstory = "Cut and sewed for a grand city house until it began buying everything ready-made from a mill. Heard from Tamsin that a valley had looms and not a single tailor, and came to see who was wearing all that cloth.",
                 Story = "I sewed for a grand city house until it took to buying everything ready-made. Tamsin said there were looms here and not one tailor.",
@@ -4676,7 +4684,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "halvard", Name = "Halvard", Role = "Lighthouse Keeper",
                 Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 2, HairColor = 12, Eyes = 4, Beard = 4, Outfit = 13, OutfitColor = 13, OutfitColor2 = 5, OutfitColor3 = 21 },
-                Umbrella = "e8c83c",
+                Umbrella = "e8c83c", WinterHat = "keeper_cap",
                 Personality = "Gruff, weathered and unhurried, speaks in short sentences with the sea in them, keeps time by the tides, trims every wick himself, is quietly proud of ships he has never met and a good deal gentler with strangers than he lets on.",
                 Backstory = "Kept a northern light for thirty years until it was made to run itself and nobody needed him to stay up. Heard that a cliff above the valley's coast still had a tower and a dead lamp, and came to see it burn again.",
                 Story = "I kept a northern light for thirty years, until they made it run itself. Then I heard of your tower and its dead lamp.",
@@ -4726,7 +4734,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "yarrow", Name = "Yarrow", Role = "Bathhouse Keeper",
                 Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 8, HairColor = 6, Eyes = 3, Outfit = 12, OutfitChoices = new("01"), OutfitColor = 11, OutfitColor2 = 10, OutfitColor3 = 19 },
-                Umbrella = "6ab4d8", SummerHat = "bamboo_hat",
+                Umbrella = "6ab4d8", SummerHat = "bath_towel",
                 Personality = "Soft-spoken, unhurried and warm as the water, always in the middle of folding a towel, believes most troubles dissolve in a hot soak and a sit-down, quietly stubborn about people resting, and a little shy about being thanked.",
                 Backstory = "Kept a grand city bathhouse until every home had its own tub and the doors stayed shut. Heard of a hollow in the highlands where the ground steams and the water runs hot and for free, and came to keep it for anyone who wants an hour of quiet.",
                 Story = "I kept a grand city bathhouse until every home had its own tub. Up in the hollow the water runs hot for free, so anyone can have an hour of quiet.",
@@ -4776,7 +4784,7 @@ internal sealed partial class Catalog : ICatalog
             {
                 Id = "pell", Name = "Pell", Role = "Courier",
                 Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 6, HairColor = 3, Eyes = 5, Outfit = 4, OutfitColor = 12, OutfitColor2 = 0, OutfitColor3 = 3 },
-                WinterHat = "knit_cap",
+                WinterHat = "courier_cap", SummerHat = "courier_cap",
                 Cunning = 50,
                 Personality = "Brisk, cheerful and always a little out of breath, remembers every address and nobody's birthday but their own, talks in tidy postscripts, privately reads the postcards and pretends not to.",
                 Backstory = "Carried the post between three cities until the pneumatic tubes were laid and the couriers were let go. Heard that a valley with no tubes and no road still needs someone to carry what matters, and walked in with a satchel on the first morning.",

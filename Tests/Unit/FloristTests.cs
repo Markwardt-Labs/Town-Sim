@@ -49,7 +49,7 @@ internal sealed class FloristTests(Node testScene) : TestClass(testScene)
 
         vase.Blooms.ShouldBeEmpty();
         player.Inventory.CountOf("carp").ShouldBe(1);
-        game.Messages.ShouldContain("Hold a flower to stand it here.");
+        game.Messages.ShouldContain("The vase is empty.");
     }
 
     /// <summary>Each named arrangement is paid once, however often its flowers come out and go back.</summary>
@@ -197,7 +197,7 @@ internal sealed class FloristTests(Node testScene) : TestClass(testScene)
         game.Use(player, spot);
 
         game.Farm.ObjectAt(spot).ShouldNotBeNull();
-        game.Messages.ShouldContain("Take the flowers out first.");
+        game.Messages.ShouldContain("It is not empty.");
 
         vase.Age = 7;
         player.Activity = PlayerActivity.Idle;

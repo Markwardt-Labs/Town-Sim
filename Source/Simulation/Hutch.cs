@@ -69,7 +69,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
         {
             if (!CatchWild(context, player, target) && !TakeUp(context, player, target))
             {
-                context.Toast(player.Id, "There is no slime there to jar.");
+                context.Refuse(player, "There is no slime there.");
             }
 
             return;
@@ -83,7 +83,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
         if (context.State.AreaOf(player) != "settlement" || !context.State.World.Projects.Contains("hutch")
             || (!InPen(context, target) && context.State.MapOf("settlement")!.BuildingAt(target)?.Id != "hutch"))
         {
-            context.Toast(player.Id, context.State.World.Projects.Contains("hutch") ? "Let it go in the pen by the slime hutch." : "A slime needs a hutch to live in.");
+            context.Refuse(player, context.State.World.Projects.Contains("hutch") ? "A slime goes in the hutch pen." : "A slime needs a hutch.");
             return;
         }
 
@@ -107,7 +107,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
 
             if (!player.Inventory.HasRoom(product))
             {
-                context.Toast(player.Id, "Your pack is full.");
+                context.Refuse(player, "Your pack is full.");
                 return true;
             }
 
@@ -120,7 +120,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
         }
         else if (!slime.Fed)
         {
-            context.Toast(player.Id, $"The {info.Name.ToLowerInvariant()} is waiting for fiber. Put some in the hutch.");
+            context.Refuse(player, $"The {info.Name.ToLowerInvariant()} is waiting for fiber.");
         }
         else
         {
@@ -145,14 +145,27 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
             return;
         }
 
+        bool stored = false;
+
         if (player.Held == "fiber" && player.Inventory[player.Selected] is { } stack)
         {
             context.State.World.Count(feed, stack.Count);
             player.Inventory[player.Selected] = null;
             context.Sound("pick", player.Map, player.X, player.Y);
+            stored = true;
         }
 
-        context.Toast(player.Id, $"The hutch has {context.State.Slimes.Count} of {Room} slimes and {context.State.World.Total(feed)} fiber in the trough.");
+        string held = $"The hutch has {context.State.Slimes.Count} of {Room} slimes and {context.State.World.Total(feed)} fiber in the trough.";
+
+        // Fiber going in is seen to go; a look at the hutch would otherwise show nothing.
+        if (stored)
+        {
+            context.Toast(player.Id, held);
+        }
+        else
+        {
+            context.Read(player, "Slime Hutch", held);
+        }
     }
 
     /// <inheritdoc />
@@ -249,13 +262,13 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
 
         if (player.Map == "arena")
         {
-            context.Toast(player.Id, "Sable's beasts are not for jarring.");
+            context.Refuse(player, "Sable's beasts are not for jarring.");
             return true;
         }
 
         if (wild.Health * 2 > (wild.Vigor > 0 ? wild.Vigor : foe.Health) && wild.Dozing <= 0)
         {
-            context.Toast(player.Id, $"The {foe.Name.ToLowerInvariant()} is too lively. Weaken it first.");
+            context.Refuse(player, $"The {foe.Name.InSentence} is too lively.");
             return true;
         }
 
@@ -283,7 +296,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
         // Whatever it had ready would be lost in the jar.
         if (slime.Ready)
         {
-            context.Toast(player.Id, "Collect what it has for you first.");
+            context.Refuse(player, "It has something ready.");
             return true;
         }
 
@@ -305,7 +318,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
 
         if (context.State.Slimes.Count >= Room)
         {
-            context.Toast(player.Id, "The hutch is full.");
+            context.Refuse(player, "The hutch is full.");
             return;
         }
 
@@ -331,7 +344,7 @@ internal sealed class Hutch(IMovement movement, ISkills skills, ICombat combat) 
 
         if (held.Count > 1 && !player.Inventory.HasRoom(made))
         {
-            context.Toast(player.Id, "Your pack is full.");
+            context.Refuse(player, "Your pack is full.");
             return false;
         }
 

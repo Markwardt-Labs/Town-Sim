@@ -57,7 +57,7 @@ internal sealed class Boating(IMovement movement) : IBoating
             }
         }
 
-        context.Toast(player.Id, "There is no water here to launch a boat on.");
+        context.Refuse(player, "There is no water here.");
     }
 
     /// <inheritdoc />
@@ -106,7 +106,7 @@ internal sealed class Boating(IMovement movement) : IBoating
             }
         }
 
-        context.Toast(player.Id, "Row closer to the bank to step ashore.");
+        context.Refuse(player, "The bank is too far.");
     }
 
     // The tile pointed at if it is near, then straight ahead, then all round, nearest first.

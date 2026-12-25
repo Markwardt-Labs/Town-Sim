@@ -13,6 +13,9 @@ internal sealed partial class SpeechLayer(ScreenServices services) : Control
     /// <summary>Gets or sets how far down the screen a balloon may reach, which the panel of answers leaves clear.</summary>
     public float Floor { get; set; }
 
+    /// <summary>Gets how tall the balloon of the line now being said is, or 0 while there is none.</summary>
+    public float Tallness => balloons.Values.Where(known => known.Alpha >= 1).Select(known => known.Balloon.Size.Y).DefaultIfEmpty().Max();
+
     /// <summary>Gets the balloons now up, by whom they are for ("you" for the player), with how clearly each shows.</summary>
     public IReadOnlyDictionary<string, (SpeechBalloon Balloon, float Alpha)> Balloons => balloons;
 

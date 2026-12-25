@@ -19,12 +19,20 @@ internal interface ISpots
 }
 
 /// <inheritdoc />
-internal sealed class Spots : ISpots
+internal sealed class Spots(IVillagerChores chores) : ISpots
 {
+    private readonly int shore = 8;
+
     /// <inheritdoc />
     public Cell Find(ISimContext context, MapState outside, VillagerState villager, ScheduleEntry entry)
     {
         string place = entry.Place == "tavern" && !context.State.World.Projects.Contains("tavern") ? "plaza" : entry.Place;
+
+        // Whoever is to fish stands where a line can be cast.
+        if (Angles(entry) && !Exact(place) && Waterside(context, outside, villager.Id, place) is { } bank)
+        {
+            return bank;
+        }
 
         if (entry.Companions.Count > 0)
         {
@@ -106,6 +114,27 @@ internal sealed class Spots : ISpots
                 orderby Math.Abs(x - centre.X) + Math.Abs(y - centre.Y), Math.Abs(y - centre.Y), x
                 select cell).Skip(rank - 1).DefaultIfEmpty(centre).First();
     }
+
+    private bool Angles(ScheduleEntry entry)
+        => chores.Find(entry.Activity) is { Activity: PlayerActivity.Casting };
+
+    // The nearest tile on the bank that nobody has, with a tile to spare between two lines where there is room for that.
+    private Cell? Waterside(ISimContext context, MapState outside, string villager, string place)
+    {
+        Cell spot = Anchor(outside, place);
+        HashSet<Cell> taken = [.. context.State.Villagers.Values.Where(other => other.Id != villager && other.Arrived && other.Aimed is not null).Select(other => other.Spot)];
+        List<Cell> banks = [.. from y in Enumerable.Range(spot.Y - shore, (shore * 2) + 1)
+                               from x in Enumerable.Range(spot.X - shore, (shore * 2) + 1)
+                               let cell = new Cell(x, y)
+                               where !Unfit(outside, cell) && !taken.Contains(cell) && Wet(outside, cell)
+                               orderby Math.Abs(x - spot.X) + Math.Abs(y - spot.Y), y, x
+                               select cell];
+
+        return banks.Count == 0 ? null : banks.OrderBy(cell => taken.Any(other => Math.Max(Math.Abs(other.X - cell.X), Math.Abs(other.Y - cell.Y)) <= 1)).First();
+    }
+
+    private bool Wet(MapState outside, Cell cell)
+        => ((Cell[])[new(cell.X, cell.Y + 1), new(cell.X - 1, cell.Y), new(cell.X + 1, cell.Y), new(cell.X, cell.Y - 1)]).Any(next => outside.GroundAt(next) == Ground.Water && outside.BuildingAt(next) is null);
 
     private string Resolved(ISimContext context, string place)
         => place == "tavern" && !context.State.World.Projects.Contains("tavern") ? "plaza" : place;

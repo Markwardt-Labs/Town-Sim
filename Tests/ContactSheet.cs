@@ -50,6 +50,70 @@ internal sealed class ContactSheet
         }
     }
 
+    /// <summary>Writes one whole animation of a character: its frames across and a row for each view, with a held tool where the game draws it.</summary>
+    /// <param name="path">The file, without its extension.</param>
+    /// <param name="look">Who.</param>
+    /// <param name="animation">The animation.</param>
+    /// <param name="tool">The tool or weapon held, or null.</param>
+    /// <param name="scale">How many times each pixel is drawn.</param>
+    public void SaveStrip(string path, Appearance look, string animation, string? tool = null, int scale = 4)
+    {
+        CharacterStrip strip = painter.Paint(look, animation, null, tool);
+        int cellWidth = strip.Tools is null ? CharacterStrip.CellWidth : strip.ToolWidth;
+        int cellHeight = strip.Tools is null ? 32 : strip.ToolHeight;
+        int left = (cellWidth - CharacterStrip.CellWidth) / 2;
+        int top = strip.Tools is null ? 0 : cellHeight - 32 - 8;
+        Pixmap sheet = new(strip.Frames * cellWidth * scale, 4 * cellHeight * scale);
+
+        for (int y = 0; y < sheet.Height; y++)
+        {
+            for (int x = 0; x < sheet.Width; x++)
+            {
+                sheet.Set(x, y, ((x / (cellWidth * scale)) + (y / (cellHeight * scale))) % 2 == 0 ? new Rgba(86, 104, 92) : new Rgba(98, 116, 104));
+            }
+        }
+
+        for (int view = 0; view < 4; view++)
+        {
+            for (int frame = 0; frame < strip.Frames; frame++)
+            {
+                FrameAnchors anchors = strip.Anchors[(view * strip.Frames) + frame];
+                bool shown = strip.Tools is not null && anchors.ToolVisible;
+
+                if (shown && anchors.ToolBehind)
+                {
+                    Stamp(sheet, strip.Tools!, strip.Frames * cellWidth, frame * cellWidth, view * cellHeight, cellWidth, cellHeight, frame * cellWidth, view * cellHeight, scale);
+                }
+
+                Stamp(sheet, strip.Wide, strip.Frames * CharacterStrip.CellWidth, frame * CharacterStrip.CellWidth, view * 32, CharacterStrip.CellWidth, 32, (frame * cellWidth) + left, (view * cellHeight) + top, scale);
+
+                if (shown && !anchors.ToolBehind)
+                {
+                    Stamp(sheet, strip.Tools!, strip.Frames * cellWidth, frame * cellWidth, view * cellHeight, cellWidth, cellHeight, frame * cellWidth, view * cellHeight, scale);
+                }
+            }
+        }
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        Image.CreateFromData(sheet.Width, sheet.Height, false, Image.Format.Rgba8, sheet.Pixels).SavePng(path + ".png");
+    }
+
+    private void Stamp(Pixmap sheet, byte[] source, int sourceWidth, int fromX, int fromY, int width, int height, int toX, int toY, int scale)
+    {
+        for (int y = 0; y < height * scale; y++)
+        {
+            for (int x = 0; x < width * scale; x++)
+            {
+                int at = (((fromY + (y / scale)) * sourceWidth) + fromX + (x / scale)) * 4;
+
+                if (source[at + 3] > 0)
+                {
+                    sheet.Set((toX * scale) + x, (toY * scale) + y, new Rgba(source[at], source[at + 1], source[at + 2], source[at + 3]));
+                }
+            }
+        }
+    }
+
     private void Write(string path, int columns, int scale, int from, int count)
     {
         List<Pixmap> shown = cells.GetRange(from, count);

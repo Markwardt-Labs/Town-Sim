@@ -49,7 +49,7 @@ internal sealed class Machines(ILibrary library) : IMachines
     /// <inheritdoc />
     public void Tend(ISimContext context, PlayerState player, MapState map, Cell target, MapObject machine)
     {
-        string name = context.Catalog.Items[machine.Item].Name.ToLowerInvariant();
+        string name = context.Catalog.Items[machine.Item].Name.InSentence;
         Unhitch(map, target, machine);
 
         if (machine.Making is { } making)
@@ -61,15 +61,15 @@ internal sealed class Machines(ILibrary library) : IMachines
                     return;
                 }
 
-                string next = machine.Item == "gem_nursery" ? $" for the next {context.Catalog.Items[making].Name.ToLowerInvariant()}" : "";
+                string next = machine.Item == "gem_nursery" ? $" for the next {context.Catalog.Items[making].Name.InSentence}" : "";
                 string fair = machine.Item == "drying_rack" ? "dry " : machine.Item == "windcatcher" ? "windy " : "";
-                context.Toast(player.Id, $"The {name} needs {machine.Age} more {fair}{(machine.Age == 1 ? "day" : "days")}{next}.");
+                context.Refuse(player, $"The {name} needs {machine.Age} more {fair}{(machine.Age == 1 ? "day" : "days")}{next}.");
                 return;
             }
 
             if (!player.Inventory.HasRoom(context.Catalog.Items[making]))
             {
-                context.Toast(player.Id, "Your pack is full.");
+                context.Refuse(player, "Your pack is full.");
                 return;
             }
 
@@ -145,7 +145,7 @@ internal sealed class Machines(ILibrary library) : IMachines
         {
             Restart(context, map, target, machine, false);
             context.Touch(map, target);
-            List<string> takes = [.. context.Catalog.Machines.Where(known => known.Machine == machine.Item && known.Input is not null).Select(known => context.Catalog.Items[known.Input!].Name.ToLowerInvariant()).Distinct()];
+            List<string> takes = [.. context.Catalog.Machines.Where(known => known.Machine == machine.Item && known.Input is not null).Select(known => context.Catalog.Items[known.Input!].Name.InSentence).Distinct()];
             string idle = (machine.Item, machine.Making) switch
             {
                 ("tapper", _) => "The tapper needs a tree beside it.",
@@ -196,9 +196,9 @@ internal sealed class Machines(ILibrary library) : IMachines
 
         if (!player.Inventory.Remove(recipe.Input!, recipe.InputCount))
         {
-            string input = context.Catalog.Items[recipe.Input!].Name.ToLowerInvariant();
-            context.Toast(player.Id, $"Not enough {input} for the {name}: it takes {recipe.InputCount} at a time.");
-            Explain(context, player, machine, $"Takes {recipe.InputCount} {input} at a time.");
+            string input = context.Catalog.Items[recipe.Input!].Name.InSentence;
+            context.Toast(player.Id, $"Not enough {input.Counted(2)} for the {name}: it takes {recipe.InputCount} at a time.");
+            Explain(context, player, machine, $"Takes {recipe.InputCount} {input.Counted(recipe.InputCount)} at a time.");
             return;
         }
 
@@ -230,13 +230,13 @@ internal sealed class Machines(ILibrary library) : IMachines
 
         if (machine.Queue.Count >= 2)
         {
-            context.Toast(player.Id, "Three batches are lined up.");
+            context.Refuse(player, "Three batches are lined up.");
             return true;
         }
 
         if (!player.Inventory.Remove(next.Input!, next.InputCount))
         {
-            context.Toast(player.Id, $"Not enough {context.Catalog.Items[next.Input!].Name.ToLowerInvariant()}: it takes {next.InputCount} at a time.");
+            context.Refuse(player, $"Takes {next.InputCount} {context.Catalog.Items[next.Input!].Name.InSentence.Counted(next.InputCount)} at a time.");
             return true;
         }
 
@@ -244,7 +244,7 @@ internal sealed class Machines(ILibrary library) : IMachines
         context.State.World.Count("queued");
         context.Touch(map, target);
         context.Sound("craft", map.Id, target.X, target.Y);
-        context.Toast(player.Id, $"{machine.Queue.Count + 1} batches in the {context.Catalog.Items[machine.Item].Name.ToLowerInvariant()}.");
+        context.Toast(player.Id, $"{machine.Queue.Count + 1} batches in the {context.Catalog.Items[machine.Item].Name.InSentence}.");
         return true;
     }
 

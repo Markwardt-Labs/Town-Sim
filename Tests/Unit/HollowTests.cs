@@ -208,7 +208,7 @@ internal sealed class HollowTests(Node testScene) : TestClass(testScene)
         game.Services.Bathhouse.Update(game.Context, player, 0.1f);
 
         player.Activity.ShouldBe(PlayerActivity.Idle);
-        game.Messages.ShouldContain("Something is lurking about. You climb out.");
+        game.Messages.ShouldContain("Something is lurking about.");
     }
 
     /// <summary>A pool too far away asks nothing of the farmer, and takes nothing.</summary>

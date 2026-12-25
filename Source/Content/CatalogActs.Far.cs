@@ -12,11 +12,11 @@ internal sealed partial class Catalog
                     ["Vent Four is hot. Too hot. The ash goes up in a column, and the air tastes of metal.", "I know the signs. A vent that sings in the low register is about to say something loud.", "I have not told Pyra. She would fuss. She would bring soup. I cannot decide which is worse."],
                     Ask(
                         Pick("+heart", "fact:soot_tell;points:60", "Tell her? Yes. A vent is a village matter. She will fuss. I will eat the soup. It is the price of being cared for."),
-                        Pick("laugh", "fact:soot_alone;skill:mining:50", "Handle it alone? I can. I have, forty times. It is only a very loud neighbour."),
+                        Pick("laugh", "fact:soot_alone;skill:mining:50", "Handle it alone? I can. I have, forty times. It is only a very loud neighbor."),
                         Pick("lookout", "fact:soot_tell", "A long look at the vent, and a nod? Good. We will watch together. It dislikes an audience.")),
                     "A vent is only a very old argument with the ground."),
                 Later("soot", "5", "The vent speaks", 8, "dusk", "season:summer",
-                    ["Four went off at dusk. A roar, a plume, a rain of grey. Nobody was hurt.", "?fact:soot_tell|Pyra was ready with buckets and a blanket. We had it capped in ten minutes. She did not say I told you so, which is how I knew she was proud.", "?fact:soot_alone|I capped it alone. My arms are burnt and my eyebrows are a rumour. I will not tell Pyra. She will know.", "After the ash, there was a seam. New rock, bright orange, sealed. A little door, in the ground, that was not there before."],
+                    ["Four went off at dusk. A roar, a plume, a rain of gray. Nobody was hurt.", "?fact:soot_tell|Pyra was ready with buckets and a blanket. We had it capped in ten minutes. She did not say I told you so, which is how I knew she was proud.", "?fact:soot_alone|I capped it alone. My arms are burnt and my eyebrows are a rumor. I will not tell Pyra. She will know.", "After the ash, there was a seam. New rock, bright orange, sealed. A little door, in the ground, that was not there before."],
                     Ask(
                         Pick("+heart", "fact:soot_open;points:70", "Open the little door? With care, and a lantern? Yes. A vent that speaks leaves a message. We should read it."),
                         Pick("wave", "fact:soot_close;item:cinder_core", "Leave it sealed? Wise. A door that was not there is a door that wants to be a secret. A cinder core, from my forge.")),
@@ -32,7 +32,7 @@ internal sealed partial class Catalog
                     Ask(
                         Pick("+heart", "fact:soot_end_cap;points:100", "Say good morning with me. It will not answer. It will glow, a little, as a courtesy."),
                         Pick("wave", "fact:soot_end_cap;item:cinder_core", "A cinder core, for your own fire. It does not go out. It is a very stubborn thing.")),
-                    "A vent is a neighbour. A loud one. A good one.")
+                    "A vent is a neighbor. A loud one. A good one.")
             ]),
             ("varga",
             [
@@ -103,7 +103,7 @@ internal sealed partial class Catalog
                     ["The wolf came closer. Ten feet, then five. It lay down in the snow and put its chin on its paws.", "?fact:brisa_wait|We sat, the three of us, you, me and the wolf. It sighed. A very long, very old sigh.", "?fact:brisa_trap|The twelfth trap sat empty. The wolf walked round it, and then, with great dignity, sat on it. It did not spring.", "Its ear is gone, and a hind leg stiff. It is old. It has not come for the bait. It has come to be near someone."],
                     Ask(
                         Pick("+heart", "fact:brisa_feed;item:smoked_trout", "Feed it? Yes. A trout, from my own smoker. An old wolf, an old trapper. We are the same sort of stubborn."),
-                        Pick("wave", "fact:brisa_leave;points:60", "Leave it alone? Respect it? A wolf is not a pet. It is a neighbour. A good fence is a good friendship.")),
+                        Pick("wave", "fact:brisa_leave;points:60", "Leave it alone? Respect it? A wolf is not a pet. It is a neighbor. A good fence is a good friendship.")),
                     "A wolf at your side does not make you a wolf. It makes you less alone."),
                 Later("brisa", "6", "The wolf's winter", 10, "dawn", "fact:brisa_wait fact:brisa_feed", 1,
                     ["The wolf lived out the winter at my door. It never came in. It never went far. It slept on the step like a very proud mat.", "In spring it was gone. I found its place, in the snow, melted into a hollow. No body. Just a hollow.", "I took down the twelve traps. I have not set one since. I fish, now, and sell the pelts I trade for."],
@@ -123,7 +123,7 @@ internal sealed partial class Catalog
                 Later("ivar", "4", "A reply, early", 8, "midday", "tier:2",
                     ["...You asked me a thing. I answered it before you finished. I do not know how. It just came out.", "...It was only: yes. But it came out first, and quick. I stood on the ice and my mouth was open.", "...I have been slow for a very long time. I did not know I could be otherwise."],
                     Ask(
-                        Pick("+heart", "fact:ivar_quick;points:60", "Say it again, quick? Yes. Practise. A word that comes first is only a word that has been waiting."),
+                        Pick("+heart", "fact:ivar_quick;points:60", "Say it again, quick? Yes. Practice. A word that comes first is only a word that has been waiting."),
                         Pick("laugh", "fact:ivar_slow;skill:fishing:40", "Go back to slow? It is mine. It is a good pace. A pike does not rush, and neither do I."),
                         Pick("lookout", "fact:ivar_slow", "...A long look at the ice. It is not in a hurry. I like it for that.")),
                     "...A word is a very small stone. It lands wherever it falls."),

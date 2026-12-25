@@ -155,7 +155,7 @@ internal sealed class HideAndSeekTests(Node testScene) : TestClass(testScene)
 
         Seek.Hiders.ShouldBeEmpty();
         Seek.Day.ShouldBe(0);
-        game.Messages.ShouldContain("Finn is busy just now.");
+        game.Messages.ShouldContain("Finn is busy.");
 
         // Somebody who does not play is not asked.
         game.State.Villagers["finn"].Following = null;

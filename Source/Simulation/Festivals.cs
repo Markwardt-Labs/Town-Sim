@@ -155,7 +155,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             // The score is what each cook put in, which sets how warmly the table takes to them.
             world.Derby[player.Id] = held.Price;
             state.Say($"{held.Name}! Into the pot it goes.");
-            context.Announce($"{player.Name} brought {held.Name.ToLowerInvariant()} to the potluck.");
+            context.Announce($"{player.Name} brought {held.Name.InSentence} to the potluck.");
         }
         else if (holiday == "Gift Exchange" && held is { IsGift: true, Id: not ("bouquet" or "lantern_pendant") })
         {
@@ -165,7 +165,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             string present = returns[context.Random.Next(returns.Length)];
             context.Give(player, present);
             state.Say("For me? And this is for you!");
-            context.Announce($"{player.Name} traded presents with {context.Catalog.Villager(villager)!.Name} and got {context.Catalog.Items[present].Name.ToLowerInvariant()}.");
+            context.Announce($"{player.Name} traded presents with {context.Catalog.Villager(villager)!.Name} and got {context.Catalog.Items[present].Name.InSentence}.");
         }
         else if (holiday == "Lantern Night" && held is { Id: "paper_lantern" })
         {
@@ -176,8 +176,8 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
             int prize = held.Price * 2;
             world.Money += prize;
             social.Befriend(player, villager, 60);
-            state.Say($"What a fine {held.Name.ToLowerInvariant()}!");
-            context.Announce($"{player.Name} won {prize}g at the Harvest Fair with {held.Name.ToLowerInvariant()}.");
+            state.Say($"What a fine {held.Name.InSentence}!");
+            context.Announce($"{player.Name} won {prize}g at the Harvest Fair with {held.Name.InSentence}.");
         }
         else if (context.Catalog.Gathering(holiday) is { } gathering && held is not null && gathering.Accepts(held) && !world.FestivalClosed)
         {
@@ -442,7 +442,7 @@ internal sealed class Festivals(ISocial social, ICombat combat, IAnglersCup cup,
         }
 
         world.Count("festivals", scores.Count);
-        context.Announce($"{winner.Name} wins {name.AsOccasion} with {best} {(best == 1 ? things[..^1] : things)}: {(owns ? "500g" : context.Catalog.Items[hat].Name.ToLowerInvariant())}!");
+        context.Announce($"{winner.Name} wins {name.AsOccasion} with {best} {(best == 1 ? things[..^1] : things)}: {(owns ? "500g" : context.Catalog.Items[hat].Name.InSentence)}!");
     }
 
     // Each who took part goes home with the day's token, and the day is told in a line.

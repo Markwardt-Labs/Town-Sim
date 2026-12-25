@@ -68,7 +68,7 @@ internal sealed class Puzzles(ILanding landing) : IPuzzles
 
         if (fixture.Age > 0)
         {
-            context.Toast(player.Id, $"{puzzle.Name} is solved.");
+            context.Refuse(player, $"{puzzle.Name} is solved.");
             return;
         }
 
@@ -134,7 +134,7 @@ internal sealed class Puzzles(ILanding landing) : IPuzzles
 
         if (fixture.Health == 0)
         {
-            context.Toast(player.Id, "The brazier is lit.");
+            context.Refuse(player, "The brazier is lit.");
             return;
         }
 
@@ -143,6 +143,7 @@ internal sealed class Puzzles(ILanding landing) : IPuzzles
             fixture.Health = 0;
             fixture.Item = $"puzzle_{puzzle.Parts[index]}_lit";
             context.Toast(player.Id, $"The brazier of the {puzzle.Parts[index]} burns.");
+            context.Sound("sizzle", map.Id, player.X, player.Y);
             context.Touch(map);
             return;
         }
@@ -153,7 +154,9 @@ internal sealed class Puzzles(ILanding landing) : IPuzzles
             piece.Item = "puzzle_" + puzzle.Parts[int.Parse(piece.Text!.Split('|')[1], System.Globalization.CultureInfo.InvariantCulture)];
         }
 
-        player.Health = Math.Max(10, player.Health - 8);
+        // The flare stings, never below 10 health, and never mends whoever is already under that.
+        player.Health = Math.Min(player.Health, Math.Max(10, player.Health - 8));
+        context.Sound("gust", map.Id, player.X, player.Y);
         context.Toast(player.Id, "The braziers go out.");
         context.Touch(map);
     }
@@ -183,6 +186,7 @@ internal sealed class Puzzles(ILanding landing) : IPuzzles
         }
 
         context.Effect("glitter", map.Id, target.X + 0.5f, target.Y - 0.5f);
+        context.Sound("fanfare", map.Id, target.X, target.Y);
         context.Events.Add(new SimEvent { Kind = SimEventKind.Learned, Player = player.Id, Text = "Puzzle Solved" });
         context.Announce($"{player.Name} solved {puzzle.Name}.");
         context.Touch(map);

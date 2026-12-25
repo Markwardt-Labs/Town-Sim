@@ -464,7 +464,7 @@ internal sealed class ScheduleTests(Node testScene) : TestClass(testScene)
                 // Forty minutes into a stretch, which is 50 seconds of the clock, they are where it puts them.
                 if (minutes - entry.Start >= 40 && minutes - entry.Start < 40.5f && !(entry.Place == "home" ? villager.Map == "house_" + villager.Id : entry.Place == "player_home" ? villager.Map == "home" || villager.Map == "house_" + villager.Id : new Cell((int)villager.X, (int)villager.Y) == villager.Spot))
                 {
-                    problems.Add($"{villager.Id} is not at {entry.Place} by {DayPhase.Format(minutes)} ({villager.Map} {villager.X:0.0},{villager.Y:0.0} spot {villager.Spot} path {villager.Path.Count} journey {villager.Journey:0} start {entry.Start})");
+                    problems.Add($"{villager.Id} is not at {entry.Place} by {DayPhase.Format(minutes)} ({villager.Map} {villager.X:0.0},{villager.Y:0.0} spot {villager.Spot} path {villager.Path.Count} start {entry.Start})");
                 }
             }
         }

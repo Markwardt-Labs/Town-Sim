@@ -32,6 +32,7 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
     [Cleanup]
     public async Task Cleanup()
     {
+        screens.Art.Access.Apply(new Settings());
         window?.QueueFree();
         window = null;
         await TestScene.Frames();
@@ -217,6 +218,31 @@ internal sealed class InterfaceTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames(3);
 
         screen.All<Label>().First(label => label.Text.StartsWith("The day has", StringComparison.Ordinal)).GetLineCount().ShouldBeLessThanOrEqualTo(3);
+    }
+
+    /// <summary>What is said and typed stands over the health and hunger shown above the hotbar, not on them.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task MessagesAndChatKeepOffTheVitals()
+    {
+        screens.Art.Access.Apply(new Settings { TextScale = 200 });
+        GameScreen screen = await Show(new Vector2I(480, 270));
+        Hud hud = screen.All<Hud>().Single();
+        player.Health = 1;
+        player.Fullness = 0;
+        hud.OpenChat();
+        hud.Toast("Ada: could somebody bring the watering can down to the pumpkins by the river before evening?", true);
+        await TestScene.Frames(3);
+        screen._Process(0.1);
+        hud._Process(0.1);
+        await TestScene.Frames(3);
+
+        Control vitals = hud.All<Control>().Single(control => control.Name == "Vitals");
+        vitals.IsVisibleInTree().ShouldBeTrue();
+        hud.All<LineEdit>().Single().GetGlobalRect().Intersects(vitals.GetGlobalRect()).ShouldBeFalse();
+        Rect2 said = screen.All<Label>().First(label => label.Text.StartsWith("Ada:", StringComparison.Ordinal)).GetGlobalRect();
+        said.Intersects(vitals.GetGlobalRect()).ShouldBeFalse();
+        said.Intersects(hud.All<LineEdit>().Single().GetGlobalRect()).ShouldBeFalse();
     }
 
     /// <summary>A neighbor's entry in the journal reads as a sentence, with or without a tie to the farmer.</summary>

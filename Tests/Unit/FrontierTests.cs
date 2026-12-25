@@ -85,17 +85,17 @@ internal sealed class FrontierTests(Node testScene) : TestClass(testScene)
         game.Stock(player, "coop");
         game.Stock(player, "barn");
 
-        game.Send(player, CommandKind.Build, text: "coop");
+        game.Build(player, "coop");
         game.World.Projects.ShouldNotContain("coop");
 
         game.Arrive("hazel");
-        game.Send(player, CommandKind.Build, text: "barn");
+        game.Build(player, "barn");
         game.World.Projects.ShouldNotContain("barn");
 
         game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 52, 43))] = new MapObject { Kind = ObjectKind.Rock, Item = "rock" };
         game.Farm.Objects[game.Farm.Index(TestAt.Of("settlement", 60, 44))] = new MapObject { Kind = ObjectKind.Placed, Item = "chest" };
-        game.Send(player, CommandKind.Build, text: "coop");
-        game.Send(player, CommandKind.Build, text: "barn");
+        game.Build(player, "coop");
+        game.Build(player, "barn");
 
         game.Farm.Buildings.ShouldContain(building => building.Id == "coop");
         game.Farm.Buildings.ShouldContain(building => building.Id == "barn");

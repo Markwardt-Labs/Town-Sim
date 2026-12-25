@@ -34,17 +34,17 @@ internal sealed class Weaving : IWeaving
     /// <inheritdoc />
     public void Colour(ISimContext context, PlayerState player, MapState map, Cell target, MapObject found)
     {
-        string name = context.Catalog.Items[found.Item].Name.ToLowerInvariant();
+        string name = context.Catalog.Items[found.Item].Name.InSentence;
 
         if (DyeOf(context.Catalog, player.Held) is not { } dye)
         {
-            context.Toast(player.Id, found.Dye is { } current ? $"The {name} is dyed {Called(context, current)}. Hold a dye to change it." : $"Hold a dye to color the {name}.");
+            context.Refuse(player, $"The {name} takes a dye.");
             return;
         }
 
         if (found.Dye == dye.Id)
         {
-            context.Toast(player.Id, $"The {name} is {dye.Name.ToLowerInvariant()} already.");
+            context.Refuse(player, $"The {name} is {dye.Name.ToLowerInvariant()} already.");
             return;
         }
 

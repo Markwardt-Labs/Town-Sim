@@ -52,7 +52,7 @@ internal sealed class GiantCrops(ISkills skills) : IGiantCrops
             }
 
             context.Touch(map);
-            context.Announce($"A giant {context.Catalog.Items[crop].Name.ToLowerInvariant()} has grown {(map.Id == "greenhouse" ? "in the greenhouse" : "on the farm")}! Fell it with an axe.");
+            context.Announce($"A giant {context.Catalog.Items[crop].Name.InSentence} has grown {(map.Id == "greenhouse" ? "in the greenhouse" : "on the farm")}! Fell it with an axe.");
         }
     }
 
@@ -89,7 +89,7 @@ internal sealed class GiantCrops(ISkills skills) : IGiantCrops
             context.Drop(part.Item, Math.Min(3, count - dropped), map.Id, anchor.X + (dropped % 9 / 3) - 0.5f, anchor.Y - 1 + (dropped / 9) + 0.5f);
         }
 
-        context.State.World.Count("harvest", count);
+        context.Harvested(part.Item, count);
         context.State.World.Count("giant");
         skills.Practice(context, player, SkillKind.Farming, 40);
     }

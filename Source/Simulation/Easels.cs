@@ -46,23 +46,23 @@ internal sealed class Easels(ISocial social) : IEasels
 
         if (!context.Catalog.Views.Any(view => view.Id == map.AreaAt(target)))
         {
-            context.Toast(player.Id, "There is nothing here that wants painting.");
+            context.Refuse(player, "Nothing here wants painting.");
         }
         else if (context.Active.Any(other => other != player && other.Map == map.Id && other.Act == PlayerAct.Painting && other.Easel == target))
         {
-            context.Toast(player.Id, "Someone is already painting at this easel.");
+            context.Refuse(player, "Someone is painting here.");
         }
         else if (player.PaintingDay == context.State.World.Day && player.Paintings >= Daily)
         {
-            context.Toast(player.Id, "Your eye is tired. Paint again tomorrow.");
+            context.Refuse(player, "Your eye is tired.");
         }
         else if (player.Inventory.CountOf("canvas") == 0)
         {
-            context.Toast(player.Id, "You need a blank canvas: Juniper sells them, or make one at a workbench.");
+            context.Refuse(player, "You carry no blank canvas.");
         }
         else if (!Room(player))
         {
-            context.Toast(player.Id, "Your pack is full.");
+            context.Refuse(player, "Your pack is full.");
         }
         else
         {
@@ -96,7 +96,7 @@ internal sealed class Easels(ISocial social) : IEasels
         if (!player.Inventory.Add(context.Catalog.Items[painting.Id]))
         {
             player.Inventory.Add(context.Catalog.Items["canvas"]);
-            context.Toast(player.Id, "Your pack is full.");
+            context.Refuse(player, "Your pack is full.");
             return;
         }
 

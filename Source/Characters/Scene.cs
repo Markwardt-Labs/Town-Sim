@@ -19,8 +19,9 @@ internal sealed class Scene
         Appearance = appearance;
         OutfitVariant clothes = appearance.Clothes;
         Clothes = appearance.Wrapped && clothes.Neck == Neckwear.None ? clothes with { Neck = Neckwear.Muffler } : clothes;
-        Hairdo = appearance.Hairdo;
+        Hairdo = appearance.HairShown;
         Helmet = appearance.Helmeted;
+        HeadCover = Helmeted ? HeadCover.None : appearance.HeadCover;
         Rig = rig;
         Palette = palette;
         pose = view == Facing.Back ? pose.FromBehind ?? pose : pose;
@@ -48,7 +49,7 @@ internal sealed class Scene
     /// <summary>Gets what is worn below the neck, with a muffler added for a villager wrapped up against the snow.</summary>
     public OutfitVariant Clothes { get; }
 
-    /// <summary>Gets the way the hair is worn.</summary>
+    /// <summary>Gets the way the hair is drawn: as it is worn, without what the rules say is hidden.</summary>
     public HairVariant Hairdo { get; }
 
     /// <summary>Gets the helmet worn and how.</summary>
@@ -56,6 +57,21 @@ internal sealed class Scene
 
     /// <summary>Gets a value indicating whether a helmet is worn, which hides the hair and what is worn in it.</summary>
     public bool Helmeted => Helmet.Style != HelmetStyle.None;
+
+    /// <summary>Gets how much of the head a hat covers, which the hair gives way to; nothing under a helmet, which takes the place of both.</summary>
+    public HeadCover HeadCover { get; }
+
+    /// <summary>Gets the last row, counted from <see cref="HeadY" />, down to which a hat lies on the head, so that no hair shows there but what lies on the skull: the top row of the skull under a hat on the crown, two rows lower under one pulled down to the brow, and every row under what takes all of the hair in. It lies above the whole picture when no hat covers the head.</summary>
+    public int CoveredTo => HeadCover switch
+    {
+        HeadCover.Crown => Head.Top,
+        HeadCover.Brow => Head.Top + 2,
+        HeadCover.Whole => 32,
+        _ => -64,
+    };
+
+    /// <summary>Gets the last row, counted from <see cref="HeadY" />, down to which a hat presses the hair in to the head: the brow under any hat, since what stands out beside the head higher than that would stand out beside the hat. It lies above the whole picture when no hat covers the head.</summary>
+    public int PressedTo => HeadCover == HeadCover.None ? -64 : Math.Max(CoveredTo, Head.Top + 2);
 
     /// <summary>Gets a value indicating whether the helmet closes over the whole face, which hides the face, the facial hair and the eyes.</summary>
     public bool FaceCovered => Helmeted && Appearance.Helm.CoversFace && Helmet.Face != HelmetFace.Raised;
@@ -74,6 +90,9 @@ internal sealed class Scene
 
     /// <summary>Gets the view.</summary>
     public Facing View { get; }
+
+    /// <summary>Gets the direction the held tool's business end is shown pointing in this view.</summary>
+    public Vec3 ToolDir => View == Facing.Front ? Pose.FrontTool ?? Pose.ToolDir : Pose.ToolDir;
 
     /// <summary>Gets a value indicating whether this is the profile facing left, which shows the character's left side and is painted facing right before it is turned around.</summary>
     public bool Turned { get; }

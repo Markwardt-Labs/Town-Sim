@@ -86,7 +86,7 @@ internal sealed class FishPondTests(Node testScene) : TestClass(testScene)
 
         Chop();
         game.Farm.ObjectAt(spot).ShouldBeSameAs(pond);
-        game.Messages.ShouldContain("Take what it has made first.");
+        game.Messages.ShouldContain("It is not empty.");
 
         game.Hold(player, null);
         Interact();

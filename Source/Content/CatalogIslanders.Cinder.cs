@@ -36,7 +36,7 @@ internal sealed partial class Catalog
             Play(
                 "soot_house",
                 "soot",
-                Say("soot", "Sulfur and good brick. The sulfur is for the dish by the bed. When the valley smells too clean I lift the lid, and for a breath I am at the outpost, annoyed at a draught."),
+                Say("soot", "Sulfur and good brick. The sulfur is for the dish by the bed. When the valley smells too clean I lift the lid, and for a breath I am at the outpost, annoyed at a draft."),
                 Say("soot", "A house, then. It has a cellar, did you notice? A cellar is a floor with a floor under it. Stone, bare and cool, right at the bottom. I could weep."),
                 Result(),
                 Say("orrin", "Dig down far enough and there is always a mountain. Mine says good morning every time I breathe in."),
@@ -80,12 +80,12 @@ internal sealed partial class Catalog
             Play(
                 "pyra_cottage",
                 "pyra",
-                Say("pyra", "Thirty lumps of coal, black as a good coat. And a cottage. A hearth, small and square, with a flue I swept myself before the cart had left. Any soot in that chimney is a rumour, and I do not like rumours."),
+                Say("pyra", "Thirty lumps of coal, black as a good coat. And a cottage. A hearth, small and square, with a flue I swept myself before the cart had left. Any soot in that chimney is a rumor, and I do not like rumors."),
                 Say("pyra", "I laid the first fire. Three sticks, a twist of bark, a pinch of ash from the old hearth to remember it by. It caught on the second breath. I held my hands to it and said nothing. That is a prayer."),
                 Result(),
                 Say("pyra", "A chair by the flames, a hook for the poker, a niche for the clay pot I carried over the sea. It all fits. It looks as if it was always going to."),
                 Emote("pyra", "heart"),
-                Say("pyra", "There. The room is warm. Come in, and shut the door against the draught, and leave the rest of the world on the step.")),
+                Say("pyra", "There. The room is warm. Come in, and shut the door against the draft, and leave the rest of the world on the step.")),
             Play(
                 "pyra_house",
                 "pyra",
@@ -113,7 +113,7 @@ internal sealed partial class Catalog
             {
                 Id = "soot", Name = "Soot", Role = "Vent Warden",
                 Look = new() { Body = BodyType.Masculine, Skin = 8, Hair = 17, HairColor = 1, Eyes = 3, Outfit = 4, OutfitColor = 18, OutfitColor2 = 0, OutfitColor3 = 13 },
-                Umbrella = "5a5652",
+                Umbrella = "5a5652", SummerHat = "vent_mask",
                 Cunning = 45,
                 Personality = "Spare, watchful and softly spoken, treats the ground as a moody relative, sleeps on the floor to hear it, checks every pulse and every vent twice, names vents after the in-laws he would have disliked, dry in a way that sneaks up, uneasy with silence that has nobody behind it.",
                 Backstory = "Read the vents of the Cinder Isles for eleven years and warned the outpost of the ground's moods, after a long quiet once lulled a camp into staying. Came to the valley when asked, and keeps checking the well for a pulse.",
@@ -167,7 +167,7 @@ internal sealed partial class Catalog
                 [
                     new(DayPhase.Morning, "Morning. Ground is calm. I checked it twice and then once more to be rude."),
                     new(DayPhase.Afternoon, "Afternoon. Warm stone, light wind. A day for a warden to be bored in."),
-                    new(DayPhase.Evening, "Evening. Everything is quiet. That is fine. I am practising being fine with it."),
+                    new(DayPhase.Evening, "Evening. Everything is quiet. That is fine. I am practicing being fine with it."),
                     new(DayPhase.Morning, "Morning. The ground slept well, and so did I, mostly because it let me."),
                     new(DayPhase.Afternoon, "Afternoon. Everything is steady. I am trying not to be suspicious of it."),
                     new(DayPhase.Evening, "Evening. No tremors, no smoke. I will go to bed with one ear open anyway."),
@@ -180,10 +180,10 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "varga", Name = "Varga Kilnwright", Role = "Kiln Master",
-                Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 1, HairColor = 11, Eyes = 3, Beard = 2, Outfit = 14, OutfitChoices = new("1"), OutfitColor = 21, OutfitColor2 = 0, OutfitColor3 = 3 },
-                Umbrella = "7a3b2a",
+                Look = new() { Body = BodyType.Masculine, Skin = 5, Hair = 1, HairColor = 11, Eyes = 3, Beard = 7, Outfit = 14, OutfitChoices = new("1"), OutfitColor = 21, OutfitColor2 = 0, OutfitColor3 = 3 },
+                Umbrella = "7a3b2a", SummerHat = "kiln_cap",
                 Cunning = 80,
-                Personality = "Broad, slow-moving and exacting, speaks in short sayings about patience, cools everything slowly, tempers, glass and grudges alike, is quietly generous with what comes out of the fire, and has a dry humour that arrives a beat after the silence.",
+                Personality = "Broad, slow-moving and exacting, speaks in short sayings about patience, cools everything slowly, tempers, glass and grudges alike, is quietly generous with what comes out of the fire, and has a dry humor that arrives a beat after the silence.",
                 Backstory = "Fired glass on the Cinder Isles for thirty-four years from the black sand the vents leave. Once cracked a whole firing by opening the door in anger, and has counted to a hundred at every door since. Came to the valley when asked, to cool a few things properly.",
                 Story = "I fired glass on the Cinder Isles for thirty-four years. I opened a door too soon once and lost the lot, and I have been learning to wait ever since.",
                 Offers = "Glass and fired things from the kiln, obsidian pieces, and the teaching of patience at a hot door.",
@@ -247,8 +247,8 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "pyra", Name = "Pyra Ashmantle", Role = "Fire Tender",
-                Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 10, HairChoices = new("3"), HairColor = 2, Eyes = 3, Outfit = 5, OutfitColor = 0, OutfitColor2 = 3, OutfitColor3 = 4 },
-                Umbrella = "b8402a",
+                Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 10, HairChoices = new("3"), HairColor = 17, Eyes = 3, Outfit = 5, OutfitColor = 0, OutfitColor2 = 3, OutfitColor3 = 4 },
+                Umbrella = "b8402a", WinterHat = "ash_veil",
                 Cunning = 60,
                 Personality = "Warm, brisk and motherly in a way that scolds first, puts warmth before advice, speaks of fire as a patient to be nursed, careful with her hands and gentle about everyone else's, and fiercely unwilling to let a fire, or a person, go out.",
                 Backstory = "Kept the first hearth of the Cinder Isles alight for forty years, carrying its coals in a clay pot whenever it moved. Once lost her temper over a fire that went out and learned that a relit flame is still the same flame. Came to the valley with the pot under her arm.",
@@ -301,7 +301,7 @@ internal sealed partial class Catalog
                 Greetings =
                 [
                     new(DayPhase.Morning, "Morning. Come in out of that air. The kettle is on and the coals are friendly."),
-                    new(DayPhase.Afternoon, "Afternoon. You have the look of a draught. Sit. Be warm. Then be useful."),
+                    new(DayPhase.Afternoon, "Afternoon. You have the look of a draft. Sit. Be warm. Then be useful."),
                     new(DayPhase.Evening, "Evening. The fire is low and happy. That is the best a fire can be, and so can you."),
                     new(DayPhase.Morning, "Morning. The embers lasted. I am pleased with them and slightly smug."),
                     new(DayPhase.Afternoon, "Afternoon. A fire is a small pet that never tires of you. I highly recommend one."),
@@ -379,7 +379,7 @@ internal sealed partial class Catalog
             Play(
                 "soot_intro",
                 "soot",
-                Say("soot", "Softly. Please. The ground is asleep and I should like it to stay that way until I have apologised for my boots."),
+                Say("soot", "Softly. Please. The ground is asleep and I should like it to stay that way until I have apologized for my boots."),
                 Emote("soot", "lookout"),
                 Say("soot", "Soot. Vent warden, Cinder Isles, eleven years at the outpost. The ground coughed twice the week your boat came in. You did not run. I wrote it in my log, with a small star."),
                 Say("soot", "You asked me to come, and I came. And now the quiet is the strangest thing. No hiss. No tick under the stone. I keep feeling my own pulse to see whether I have gone deaf."),
@@ -406,10 +406,10 @@ internal sealed partial class Catalog
                 Say("soot", "There. Hear the tick? That is the valley's old stone settling. Slow, like a sleeper's pulse. Fifty a minute. Very healthy. Almost insulting."),
                 Say("soot", "I name my vents after the in-laws I should have disliked. The loud one was Uncle Orsk. The sulker, who goes off in the dead of night, was Aunt Marl. I never had in-laws. I have been thorough all the same."),
                 Emote("you", "laugh"),
-                Say("soot", "You laugh. Good. Nobody laughs at the outpost. They say a vent can hear it and take offence."),
+                Say("soot", "You laugh. Good. Nobody laughs at the outpost. They say a vent can hear it and take offense."),
                 Ask(
                     Answer("heart", true, Say("soot", "Thank you for lying down in the dirt for a stranger's hobby. It is a very large kindness and I am bad at those."), Spark("soot", "heart")),
-                    Answer("laugh", false, Say("soot", "Yes, the valley's stone has a sense of humour. I have decided. It ticks when I say something clever."))),
+                    Answer("laugh", false, Say("soot", "Yes, the valley's stone has a sense of humor. I have decided. It ticks when I say something clever."))),
                 Say("soot", "Next time I will show you the one thing a warden never shows. How to tell a vent is lying. Do not tell Aunt Marl.")),
             Play(
                 "soot_bond3",
@@ -518,7 +518,7 @@ internal sealed partial class Catalog
                 "varga_bond4",
                 "varga",
                 Say("varga", "You watched the door for me, so I will tell you what I tell no one. My master had a kiln the size of a barn. Forty years of work, and a single firing left, in a mild spring. I was thirty. I was clever."),
-                Say("varga", "I opened the door a quarter hour early to show off that I could judge it by the eye. A crack ran through every vessel, a hundred and twelve of them, like a rumour through a village."),
+                Say("varga", "I opened the door a quarter hour early to show off that I could judge it by the eye. A crack ran through every vessel, a hundred and twelve of them, like a rumor through a village."),
                 Ask(
                     Answer("heart", true, Say("varga", "He stood there, my master, and looked at the ruin, and said, everything is better cooled slowly. Then he went to bed. That was the whole of his reproach."), Spark("varga", "heart")),
                     Answer("lookout", false, Say("varga", "You look away. So did I, for a year. It was kinder than looking at his face."))),
@@ -562,7 +562,7 @@ internal sealed partial class Catalog
             Play(
                 "pyra_intro",
                 "pyra",
-                Say("pyra", "Door shut, please. Draughts are a rude kind of guest. There. Now you may come in and be warm. Warmth first, advice after. That is the rule of my house and also of me."),
+                Say("pyra", "Door shut, please. Drafts are a rude kind of guest. There. Now you may come in and be warm. Warmth first, advice after. That is the rule of my house and also of me."),
                 Emote("pyra", "wave"),
                 Say("pyra", "Pyra. Fire tender, Cinder Isles. Forty years I kept the first hearth alight, the one the whole island lit its own from. I carried the coals over the sea in a clay pot, under my arm, like a sleeping child."),
                 Say("pyra", "You asked me to come, and I said yes before I had finished asking myself. A fire does not travel by being told it can. It travels because someone is willing to carry it, and walk slowly."),

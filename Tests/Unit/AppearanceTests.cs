@@ -219,7 +219,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         List<Appearance> made = [.. Enumerable.Range(0, 800).Select(_ => Appearances.Reroll(random, first, AppearancePart.Body))];
 
         made.ShouldAllBe(look => look.Body == BodyType.Masculine && Appearances.Valid(look));
-        made.Where(look => !(look.Hairstyle.Fit.HasFlag(Presentation.Masculine) && look.Hairdo.Fit.HasFlag(Presentation.Masculine) && look.Hairdo.Accessory is HairAccessory.None or HairAccessory.Bandana or HairAccessory.Goggles or HairAccessory.Headphones or HairAccessory.CatEars && look.Hairdo.Ornament is HairAccessory.None or HairAccessory.Leaf or HairAccessory.Feather or HairAccessory.HairStick)).Select(look => look.Code).ShouldBeEmpty();
+        made.Where(look => !(look.Hairstyle.Fit.HasFlag(Presentation.Masculine) && look.Hairdo.Fit.HasFlag(Presentation.Masculine) && look.Hairdo.Accessory is HairAccessory.None or HairAccessory.Bandana or HairAccessory.Goggles or HairAccessory.Headphones or HairAccessory.CatEars or HairAccessory.Glasses && look.Hairdo.Ornament is HairAccessory.None or HairAccessory.Leaf or HairAccessory.Feather or HairAccessory.HairStick)).Select(look => look.Code).ShouldBeEmpty();
         made.All(look => look.Outfitting.Fit.HasFlag(Presentation.Masculine) && look.Clothes.Fit.HasFlag(Presentation.Masculine) && look.Clothes.Bottom is not (2 or 3 or 7)).ShouldBeTrue();
         made.ShouldAllBe(look => !Wardrobe.FeminineHairColors.Contains(look.HairColor));
         made.ShouldAllBe(look => !Wardrobe.FeminineClothColors.Contains(look.HairAccent) && !Wardrobe.FeminineClothColors.Contains(look.OutfitColor) && !Wardrobe.FeminineClothColors.Contains(look.OutfitColor2) && !Wardrobe.FeminineClothColors.Contains(look.OutfitColor3));
@@ -261,7 +261,7 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
             }
             else
             {
-                look.Hairdo.Accessory.ShouldBeOneOf([HairAccessory.None, HairAccessory.Bandana, HairAccessory.Goggles, HairAccessory.Headphones, HairAccessory.CatEars], text);
+                look.Hairdo.Accessory.ShouldBeOneOf([HairAccessory.None, HairAccessory.Bandana, HairAccessory.Goggles, HairAccessory.Headphones, HairAccessory.CatEars, HairAccessory.Glasses], text);
                 look.Hairdo.Ornament.ShouldBeOneOf([HairAccessory.None, HairAccessory.Leaf, HairAccessory.Feather, HairAccessory.HairStick], text);
                 Wardrobe.FeminineHairColors.ShouldNotContain(look.HairColor, text);
                 Wardrobe.FeminineClothColors.ShouldNotContain(look.OutfitColor, text);
@@ -330,9 +330,12 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         made.Select(look => look.Outfit).Distinct().Count().ShouldBe(Wardrobe.Outfits.Count);
         made.Select(look => look.Hair).Distinct().Count().ShouldBe(Wardrobe.Hairs.Count);
         made.Select(look => (look.Outfit, look.OutfitChoices)).Distinct().Count().ShouldBeGreaterThan(3500);
-        // An option that goes with only one or two options of other axes (gladiators and bloomers) may take longer than a draw of this size.
-        List<string> unseen = [.. Enumerable.Range(0, Wardrobe.Outfits.Count).SelectMany(outfit => Enumerable.Range(0, Wardrobe.Outfits[outfit].Axes.Count).SelectMany(axis => Enumerable.Range(0, Wardrobe.Outfits[outfit].Axes[axis].Options.Count).Where(option => !made.Any(look => look.Outfit == outfit && look.OutfitChoices[axis] == option)).Select(option => $"{Wardrobe.Outfits[outfit].Name} {Wardrobe.Outfits[outfit].Axes[axis].Name} {Wardrobe.Outfits[outfit].Axes[axis].Options[option].Name}")))];
-        unseen.Count.ShouldBeLessThanOrEqualTo(2, string.Join(", ", unseen));
+        // An option that goes with only one or two options of other axes (gladiators and bloomers) is rare in a draw of this size, so what the looks lack is drawn for on its own outfit.
+        bool Reached(int outfit, int axis, int option)
+            => new[] { Presentation.Feminine, Presentation.Masculine }.Any(shown => Wardrobe.Outfits[outfit].Matches(shown) && Enumerable.Range(0, 400).Any(_ => Wardrobe.Outfits[outfit].Drawn(random, shown, 0)[axis] == option));
+
+        List<string> unseen = [.. Enumerable.Range(0, Wardrobe.Outfits.Count).SelectMany(outfit => Enumerable.Range(0, Wardrobe.Outfits[outfit].Axes.Count).SelectMany(axis => Enumerable.Range(0, Wardrobe.Outfits[outfit].Axes[axis].Options.Count).Where(option => !made.Any(look => look.Outfit == outfit && look.OutfitChoices[axis] == option) && !Reached(outfit, axis, option)).Select(option => $"{Wardrobe.Outfits[outfit].Name} {Wardrobe.Outfits[outfit].Axes[axis].Name} {Wardrobe.Outfits[outfit].Axes[axis].Options[option].Name}")))];
+        unseen.ShouldBeEmpty(string.Join(", ", unseen));
         made.Select(look => look.Beard).Distinct().Count().ShouldBe(Wardrobe.Beards.Count);
         made.Select(look => look.OutfitColor3).Distinct().Count().ShouldBe(Wardrobe.ClothColors.Count);
         made.Select(look => look.HairAccent).Distinct().Count().ShouldBe(Wardrobe.ClothColors.Count);
@@ -372,6 +375,100 @@ internal sealed class AppearanceTests(Node testScene) : TestClass(testScene)
         Appearances.Child(false, new Appearance { Body = BodyType.Feminine }, null, 3).Body.ShouldBe(BodyType.Masculine);
         Appearances.Child(false, mother, null, 3).Skin.ShouldBeInRange(6, 7);
         Enumerable.Range(0, 24).Select(id => Appearances.Child(false, mother, father, id).Code).Distinct().Count().ShouldBeGreaterThan(6);
+    }
+
+    /// <summary>A child wears one of the outfits and hairstyles drawn for children, the way they were drawn: a warm outfit in options the warm attire offers and none of them hidden, twelve outfits and seven hairstyles for a boy and for a girl, so that eighty-four children in a row all differ. Neither of an outfit's first two colours is a brown, the maroon or the dusty pink: a child has the skin of their parents, and trousers of its colour look like none.</summary>
+    [Test]
+    public void AChildIsDressedAsAChild()
+    {
+        Appearance parent = Appearances.Starting;
+        int[] flesh = [17, 18, 19, 20, 22];
+
+        foreach (bool girl in (bool[])[false, true])
+        {
+            List<Appearance> made = [.. Enumerable.Range(0, 84).Select(id => Appearances.Child(girl, parent, null, id))];
+
+            foreach (Appearance child in made)
+            {
+                OutfitInfo outfit = child.Outfitting;
+                HairInfo hair = child.Hairstyle;
+                string text = child.Code;
+
+                outfit.Concepts.HasFlag(AttireConcepts.Warm).ShouldBeTrue(text);
+                outfit.Valid(child.OutfitChoices, AttireConcepts.Warm).ShouldBeTrue(text);
+                hair.Valid(child.HairChoices, AttireConcepts.Warm).ShouldBeTrue(text);
+                outfit.Seen(child.OutfitChoices).Text.ShouldBe(child.OutfitChoices.Text, text);
+                hair.Seen(child.HairChoices).Text.ShouldBe(child.HairChoices.Text, text);
+                child.OutfitColor2.ShouldNotBe(child.OutfitColor, text);
+                flesh.ShouldNotContain(child.OutfitColor, text);
+                flesh.ShouldNotContain(child.OutfitColor2, text);
+            }
+
+            made.Select(child => (child.Outfit, child.OutfitChoices.Text)).Distinct().Count().ShouldBe(12);
+            made.Select(child => (child.Hair, child.HairChoices.Text)).Distinct().Count().ShouldBe(7);
+            made.Select(child => (child.Outfit, child.OutfitChoices.Text, child.Hair)).Distinct().Count().ShouldBe(84);
+        }
+    }
+
+    /// <summary>A random person's clothes go together and show: no two of an outfit's colours are alike, one of them at most is a loud one, none of them is the skin's (a brown or a dusty pink keeps further from it than other colours do), what is worn in the hair is not the hair's colour, and most of an outfit is worn the usual way rather than with every option changed at once.</summary>
+    [Test]
+    public void ARandomPersonIsDressedToGoTogether()
+    {
+        static bool Near(string first, string second, int within)
+        {
+            Rgba one = Rgba.Parse(first);
+            Rgba two = Rgba.Parse(second);
+
+            return ((one.R - two.R) * (one.R - two.R)) + ((one.G - two.G) * (one.G - two.G)) + ((one.B - two.B) * (one.B - two.B)) < within * within;
+        }
+
+        int[] loud = [5, 6, 7, 8, 9, 11, 12, 14, 15, 16];
+        int[] flesh = [17, 18, 19, 20, 22];
+        Random random = new(17);
+        List<Appearance> made = [.. Enumerable.Range(0, 1500).Select(_ => Appearances.Reroll(random, Appearances.Starting))];
+
+        foreach (Appearance look in made)
+        {
+            int[] colors = [look.OutfitColor, look.OutfitColor2, look.OutfitColor3];
+            string text = look.Code;
+
+            Near(Wardrobe.ClothColors[colors[0]], Wardrobe.ClothColors[colors[1]], 66).ShouldBeFalse(text);
+            Near(Wardrobe.ClothColors[colors[0]], Wardrobe.ClothColors[colors[2]], 66).ShouldBeFalse(text);
+            Near(Wardrobe.ClothColors[colors[1]], Wardrobe.ClothColors[colors[2]], 66).ShouldBeFalse(text);
+            colors.Count(color => loud.Contains(color)).ShouldBeLessThanOrEqualTo(1, text);
+            colors.Any(color => Near(Wardrobe.ClothColors[color], Wardrobe.SkinTones[look.Skin], flesh.Contains(color) ? 70 : 45)).ShouldBeFalse(text);
+            Near(Wardrobe.ClothColors[look.HairAccent], Wardrobe.HairColors[look.HairColor], 60).ShouldBeFalse(text);
+        }
+
+        made.Average(look => Enumerable.Range(0, look.Outfitting.Axes.Count).Count(axis => look.OutfitChoices[axis] != 0)).ShouldBeLessThan(3);
+        made.Count(look => look.OutfitChoices != Choices.Usual).ShouldBeGreaterThan(made.Count * 3 / 4, "most still wear something their own way");
+    }
+
+    /// <summary>A random person is the same person in all three attires: the hairstyle, what is worn in it and the first colour of the outfit go through them, while each attire has an outfit of its own; a part that is locked stays as each attire had it.</summary>
+    [Test]
+    public void ARandomPersonIsKnownInEveryAttire()
+    {
+        Random random = new(19);
+        Attires first = Attires.Dressed(Appearances.Starting);
+        List<Attires> made = [.. Enumerable.Range(0, 200).Select(_ => Appearances.Reroll(random, first))];
+
+        foreach (Attires attires in made)
+        {
+            foreach (Appearance look in (Appearance[])[attires.Cold, attires.Combat])
+            {
+                (look.Hair, look.HairChoices, look.HairAccent, look.OutfitColor).ShouldBe((attires.Warm.Hair, attires.Warm.HairChoices, attires.Warm.HairAccent, attires.Warm.OutfitColor), attires.Code);
+            }
+
+            Appearances.Valid(attires).ShouldBeTrue(attires.Code);
+        }
+
+        made.Select(attires => attires.Warm.Hair).Distinct().Count().ShouldBeGreaterThan(20);
+        made.Count(attires => attires.Cold.OutfitColor2 != attires.Warm.OutfitColor2).ShouldBeGreaterThan(made.Count / 2, "the rest of each outfit is its own");
+
+        Attires own = first with { Cold = first.Cold with { Hair = 9, OutfitColor = 7 }, Combat = first.Combat with { Hair = 3, OutfitColor = 9 } };
+        Attires kept = Appearances.Reroll(random, own, AppearancePart.Hair | AppearancePart.OutfitColor);
+        (kept.Warm.Hair, kept.Cold.Hair, kept.Combat.Hair).ShouldBe((own.Warm.Hair, 9, 3));
+        (kept.Warm.OutfitColor, kept.Cold.OutfitColor, kept.Combat.OutfitColor).ShouldBe((own.Warm.OutfitColor, 7, 9));
     }
 
     /// <summary>Two travellers of a kind are not dressed alike, and the same one always is.</summary>

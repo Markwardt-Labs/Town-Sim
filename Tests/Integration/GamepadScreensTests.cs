@@ -152,6 +152,89 @@ internal sealed class GamepadScreensTests(Node testScene) : TestClass(testScene)
         Focused().ShouldBeOfType<Button>().Text.ShouldBe("2. No");
     }
 
+    /// <summary>A pull of the right trigger rolls once, and a flick of the right stick folds the mission panel once, but not over a page, which the stick scrolls; the key caps then name the pad's buttons.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ATriggerAndAFlickPressOnce()
+    {
+        await Show();
+        Hud hud = screen!.All<Hud>().Single();
+        Control key = hud.GetChildren().OfType<Control>().Single(child => child.Name == "MissionKey");
+
+        await Push(JoyAxis.TriggerRight, 0.7f, 1, 0.8f, 1, 0);
+        session.Sent.Count(command => command.Kind == CommandKind.Roll).ShouldBe(1);
+
+        await Push(JoyAxis.RightY, 0.7f, 1, 0.8f, 1, 0);
+        hud.MissionShut.ShouldBeTrue();
+        key.All<Label>().Single().Text.ShouldBe("R↓");
+
+        await Pad(JoyButton.Y);
+        await Push(JoyAxis.RightY, 0.7f, 1, 0);
+        screen!.Menu.IsOpen.ShouldBeTrue();
+        hud.MissionShut.ShouldBeTrue();
+    }
+
+    /// <summary>The gesture wheel is opened with Select, walked with the D-pad, picked from with A and put away with B.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheGestureWheelIsUsedWithThePad()
+    {
+        await Show();
+        EmoteWheel wheel = screen!.All<EmoteWheel>().Single();
+
+        await Pad(JoyButton.Back);
+        wheel.IsOpen.ShouldBeTrue();
+        await Pad(JoyButton.DpadRight);
+        await Pad(JoyButton.A);
+        wheel.IsOpen.ShouldBeFalse();
+        session.Sent.Single(command => command.Kind == CommandKind.Emote).Number.ShouldBe(1);
+
+        await Pad(JoyButton.Back);
+        await Pad(JoyButton.B);
+        wheel.IsOpen.ShouldBeFalse();
+        screen!.Menu.IsOpen.ShouldBeFalse();
+    }
+
+    /// <summary>A page reached with the pad opens with its own tab picked out, so that pressing A does not turn to another.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task APageOpensOnItsOwnTab()
+    {
+        await Show();
+
+        await Pad(JoyButton.Start);
+
+        screen!.Menu.Page.ShouldBe(MenuPage.Journal);
+        Focused().ShouldBeOfType<Button>().Text.ShouldBe("Journal");
+    }
+
+    /// <summary>A gamepad that picked a keyboard's slot in the controls gets out of it with any button.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task APadButtonLeavesAKeyboardSlot()
+    {
+        ControlsPanel list = new(screens, new Settings());
+        TestScene.AddChild(list);
+        await TestScene.Frames();
+        list.Listen("chat", 0);
+
+        list.Take(new InputEventJoypadButton { ButtonIndex = JoyButton.B, Pressed = true }).ShouldBeTrue();
+
+        list.Listening.ShouldBeNull();
+        list.Chosen().Bindings.ShouldBeEmpty();
+        list.QueueFree();
+        await TestScene.Frames();
+    }
+
+    private async Task Push(JoyAxis axis, params float[] tilts)
+    {
+        foreach (float tilt in tilts)
+        {
+            Input.ParseInputEvent(new InputEventJoypadMotion { Axis = axis, AxisValue = tilt });
+            await TestScene.Frames();
+        }
+    }
+
     private async Task Show()
     {
         game = new TestGame();

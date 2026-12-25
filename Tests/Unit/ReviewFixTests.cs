@@ -79,9 +79,11 @@ internal sealed class ReviewFixTests(Node testScene) : TestClass(testScene)
             game.World.Letters.Add(new Letter { Id = letter });
         }
 
+        List<Letter> old = [.. game.World.Letters];
         game.Sleep();
 
-        game.World.Letters.Count.ShouldBe(20);
+        // A letter may come in the morning, after the old mail has been thrown out.
+        game.World.Letters.Count(old.Contains).ShouldBe(20);
         game.World.Letters[0].Id.ShouldBe(1);
     }
 

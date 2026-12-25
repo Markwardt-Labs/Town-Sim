@@ -78,12 +78,8 @@ internal sealed class ToolPainter
         (string family, int tier) = Family(item);
         float length = MathF.Sqrt((direction.X * direction.X) + (direction.Y * direction.Y));
         (float ax, float ay) = length < 0.01f ? (0.7071f, -0.7071f) : (direction.X / length, direction.Y / length);
+        // A head is fixed on its shaft, so the side it stands out to turns with the shaft: the side that leads a stroke swung over and down ahead. A blade, the bit of a hoe and the foot of a watering can therefore come down toward the ground, and never change sides between two frames of one stroke.
         (float nx, float ny) = (-ay, ax);
-
-        if (nx < -0.25f || (MathF.Abs(nx) <= 0.25f && ny < 0f))
-        {
-            (nx, ny) = (-nx, -ny);
-        }
 
         (float X, float Y)? facing = across;
 
@@ -350,7 +346,7 @@ internal sealed class ToolPainter
             wood.Stroke(cx - 1.5f, top, cx + 1.5f, top, 1, (d, e) => w);
             wood.Stroke(cx + 1.5f, top, cx + 1.5f, foot, 1, (d, e) => w);
 
-            // The water leaves what is seen of the can: the end of the spout from the front, and from behind, where the can hides the spout, its outer side.
+            // The water leaves what is seen of the can: the end of the spout from the front, and from behind, where the can hides the spout, its outer side. There it is poured away from the viewer, so it falls close beside the can and does not arc out to the side.
             if (end.Y > 0f)
             {
                 Drops(fine, s, (cx, cy + MathF.Max(4.5f * end.Y, 0.9f)), 0f);
@@ -358,7 +354,7 @@ internal sealed class ToolPainter
             else
             {
                 float outward = ax < 0f ? -1f : 1f;
-                Drops(fine, s, (cx + (2.5f * outward), cy), outward);
+                Drops(fine, s, (cx + (2.5f * outward), cy), outward * 0.3f);
             }
 
             return;

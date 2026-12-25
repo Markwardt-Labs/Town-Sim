@@ -29,19 +29,19 @@ internal sealed class Songs(IActions actions) : ISongs
 
         if (player.Activity != PlayerActivity.Idle)
         {
-            context.Toast(player.Id, player.Activity is PlayerActivity.Sitting or PlayerActivity.Soaking ? "Stand up first to play." : "Your hands are full just now.");
+            context.Refuse(player, player.Activity is PlayerActivity.Sitting or PlayerActivity.Soaking ? "Not while seated." : "Your hands are full.");
             return;
         }
 
         if (player.Map == "reef")
         {
-            context.Toast(player.Id, "No tune carries under the sea.");
+            context.Refuse(player, "No tune carries under the sea.");
             return;
         }
 
         if (player.Sung.GetValueOrDefault(info.Id) == context.State.World.Day)
         {
-            context.Toast(player.Id, $"You have played the {info.Name} today. It will keep until tomorrow.");
+            context.Refuse(player, "Played already today.");
             return;
         }
 
@@ -51,7 +51,7 @@ internal sealed class Songs(IActions actions) : ISongs
         // A song with nothing to work on is kept for later.
         if (Perform(context, player, info) is { } refusal)
         {
-            context.Toast(player.Id, refusal);
+            context.Refuse(player, refusal);
             return;
         }
 
@@ -130,7 +130,7 @@ internal sealed class Songs(IActions actions) : ISongs
             context.Effect("splash", map.Id, cell.X + 0.5f, cell.Y + 0.5f);
         }
 
-        return dry.Count > 0 ? null : "No thirsty crop is near enough to hear it.";
+        return dry.Count > 0 ? null : "No thirsty crop is near.";
     }
 
     private string? Lull(ISimContext context, PlayerState player, int seconds)
@@ -174,7 +174,7 @@ internal sealed class Songs(IActions actions) : ISongs
             heard = true;
         }
 
-        return heard ? null : "Every animal here has had its fuss for today.";
+        return heard ? null : "Every animal here has been fussed over.";
     }
 
     private string? Rain(ISimContext context)

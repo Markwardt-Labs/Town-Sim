@@ -191,11 +191,11 @@ internal sealed class MotorsTests(Node testScene) : TestClass(testScene)
         Blasted().ShouldBe(0);
         game.Send(player, CommandKind.Mount);
         player.Flying.ShouldBeTrue();
-        game.Messages.ShouldContain("Set down over open ground.");
+        game.Messages.ShouldContain("No open ground below.");
 
         game.Hold(player, "hoe");
         game.Use(player, new Cell(field.X, row + 1));
-        game.Messages.ShouldContain("Land first.");
+        game.Messages.ShouldContain("Not while flying.");
         player.Flying.ShouldBeTrue();
 
         player.Y = field.Y + 0.6f;
@@ -215,7 +215,7 @@ internal sealed class MotorsTests(Node testScene) : TestClass(testScene)
         game.Run(1.5f);
 
         player.Flying.ShouldBeTrue();
-        game.Messages.ShouldContain(message => message.Contains("glide"));
+        game.Messages.ShouldContain("The gyrocopter is out of coal.");
 
         player.Y = field.Y + 0.6f;
         game.Run(0.2f);

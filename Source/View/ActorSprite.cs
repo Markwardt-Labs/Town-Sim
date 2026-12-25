@@ -34,6 +34,7 @@ internal sealed partial class ActorSprite : Node2D
     private float crownY;
     private string? hatWorn;
     private Rect2 hatArea;
+    private Appearance? hatted;
     private Color? shelter;
 
     // What the labels hold, since reading a label's text back makes a new string of it.
@@ -64,6 +65,7 @@ internal sealed partial class ActorSprite : Node2D
     private Texture2D? strip;
     private readonly float widest = 120;
     private float width = 10;
+    private int lettered;
     private CharacterStrip? data;
     private float elapsed;
     private float duration;
@@ -129,10 +131,12 @@ internal sealed partial class ActorSprite : Node2D
         bubble.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         bubble.VerticalAlignment = VerticalAlignment.Bottom;
         bubble.GrowVertical = Control.GrowDirection.Begin;
+        // What is said lies over names and signs, its own neighbors' among them.
+        bubble.ZIndex = 22;
         AddChild(label);
         AddChild(badge);
         AddChild(bubble);
-        tail = new Sprite2D { Texture = art.Get("ui_bubble_tail"), Centered = false, Material = unshaded, ZIndex = 20, Visible = false };
+        tail = new Sprite2D { Texture = art.Get("ui_bubble_tail"), Centered = false, Material = unshaded, ZIndex = 22, Visible = false };
         AddChild(tail);
         ripple = new Sprite2D { Texture = art.Get("soak_ripple"), Position = new Vector2(0, -3), ZIndex = 1, Visible = false };
         AddChild(ripple);
@@ -190,8 +194,22 @@ internal sealed partial class ActorSprite : Node2D
         badge.Position -= new Vector2(0, by);
     }
 
+    /// <summary>Gets where the speech bubble is in the world, or an empty area when nothing is said.</summary>
+    public Rect2 SpeechArea => Visible && bubble.Visible ? new Rect2(Position + bubble.Position, bubble.Size) : default;
+
+    /// <summary>Moves the speech bubble for this frame, clear of somebody else's. The tail stays on the speaker, and is left off a bubble moved up, down or away from them.</summary>
+    /// <param name="by">How far, in pixels.</param>
+    public void MoveSpeech(Vector2 by)
+    {
+        bubble.Position += by;
+        tail.Visible = bubble.Visible && by.Y == 0 && tail.Position.X >= bubble.Position.X && tail.Position.X + tail.Texture.GetWidth() <= bubble.Position.X + bubble.Size.X;
+    }
+
     /// <summary>Gets where the business end of a painted tool is, from the feet, or null when none is shown.</summary>
     public Vector2? Tip { get; private set; }
+
+    /// <summary>Gets a value indicating whether they are still getting over a blow that took health, which is all that flickers red.</summary>
+    public bool Smarting { get; private set; }
 
     /// <summary>Plays an animation now, whatever the character is doing, until something else is asked for.</summary>
     /// <param name="animation">The animation.</param>
@@ -222,12 +240,14 @@ internal sealed partial class ActorSprite : Node2D
             label.Text = named = name;
         }
 
-        if (said != saying)
+        // What is said is lettered at the player's text size, which may be changed while it shows.
+        if (said != saying || lettered != art.TextSize)
         {
+            bubble.LabelSettings.FontSize = lettered = art.TextSize;
             bubble.Text = said = saying;
             bubble.Visible = tail.Visible = saying.Length > 0;
             // As wide as the words, up to a width past which they wrap.
-            width = Math.Min(widest, MathF.Ceiling(bubble.LabelSettings.Font.GetStringSize(saying, HorizontalAlignment.Left, -1, bubble.LabelSettings.FontSize).X) + 10);
+            width = Math.Min(widest * lettered / art.LetteringSize, MathF.Ceiling(bubble.LabelSettings.Font.GetStringSize(saying, HorizontalAlignment.Left, -1, bubble.LabelSettings.FontSize).X) + 10);
         }
     }
 
@@ -250,6 +270,11 @@ internal sealed partial class ActorSprite : Node2D
 
         hatWorn = worn;
         hatArea = worn is null ? default : art.Region("hat_" + worn);
+
+        // A helmet takes the place of hair and hat alike, so under one the hat changes nothing.
+        HeadCover cover = look.Helmet != 0 ? HeadCover.None : Hats.Cover(worn);
+        hatted = cover == HeadCover.None ? null : look with { HeadCover = cover };
+        strip = null;
     }
 
     /// <summary>Gets a value indicating whether an open umbrella is over them.</summary>
@@ -279,10 +304,14 @@ internal sealed partial class ActorSprite : Node2D
     /// <param name="delta">The time passed.</param>
     public void Animate(ActorStatus status, float invulnerable, float delta)
     {
+        // Only a blow that took health grants a whole second; a parry or a block grants less, and getting up grants more.
         if (invulnerable > lastInvulnerable + 0.5f && invulnerable <= 1.05f)
         {
             hurtLeft = 0.3f;
+            Smarting = true;
         }
+
+        Smarting &= invulnerable > 0;
 
         Fidget(status, delta);
         lastInvulnerable = invulnerable;
@@ -366,7 +395,8 @@ internal sealed partial class ActorSprite : Node2D
     {
         if (strip is null || stripped != animation || stripDye != dye)
         {
-            strip = characters.Strip(look, animation, out CharacterStrip painted, dye);
+            // The hair gives way to a hat only while the hat is on, and lying down it is off.
+            strip = characters.Strip(hatted is not null && animation is not ("down" or "sleep") ? hatted : look, animation, out CharacterStrip painted, dye);
             data = painted;
             stripped = animation;
             stripDye = dye;
@@ -398,7 +428,7 @@ internal sealed partial class ActorSprite : Node2D
             strides += moved.Length() > 0.01f ? moved.Length() / (80f * cycle) : status.Moving ? delta * 0.5f / cycle : 0;
             phase = data.Info.FrameAt(strides % 1f);
         }
-        else if (current is "walk" or "sprint" or "swim")
+        else if (current is "walk" or "sprint" or "swim" || current.EndsWith("_walk", StringComparison.Ordinal))
         {
             // A step lasts as far as the feet carry it, so a slow walk does not skate.
             phase += moved.Length() > 0.01f ? moved.Length() / 8f : status.Moving ? delta * data.Info.Fps * 0.5f : 0;
@@ -419,7 +449,7 @@ internal sealed partial class ActorSprite : Node2D
     // A foot comes down twice in a cycle, as it passes its first frame and again as it passes its middle one.
     private void Tread(ActorStatus status)
     {
-        if (data is null || current is not ("walk" or "run" or "sprint") || (!status.Moving && moved.Length() <= 0.01f) || status.Afloat)
+        if (data is null || !(current is "walk" or "run" or "sprint" || current.EndsWith("_walk", StringComparison.Ordinal)) || (!status.Moving && moved.Length() <= 0.01f) || status.Afloat)
         {
             stepHalf = -1;
             return;
@@ -439,7 +469,8 @@ internal sealed partial class ActorSprite : Node2D
         bool carrying = status.Carries && status.Held is { } thing && current is "idle" or "walk" or "run" or "sprint" && art.Has("item_" + thing);
         Fetch(carrying ? "carry_" + current : current);
         CharacterStrip painted = data!;
-        int frame = (int)phase % painted.Frames;
+        // With nothing to show for it, what is picked up only comes to the chest, since empty hands raised overhead read as a cheer.
+        int frame = current == "pickup" && status.Prize is null ? Math.Min((int)phase % painted.Frames, 1) : (int)phase % painted.Frames;
         bool lying = current is "down" or "sleep";
         Direction turned = fidgetLeft > 0 ? fidgetFacing : facing;
         // As in Stardew Valley, eating, drinking, waving, laughing, playing and collapsing all face the viewer, whichever way they were turned.
@@ -523,7 +554,7 @@ internal sealed partial class ActorSprite : Node2D
         // Both hands are on the levers of an engine.
         held = vehicle is null ? held : null;
         bool open = vehicle is null && shelter is not null && current is "idle" or "walk" or "run" or "sprint" or "wave" or "sit" or "ride";
-        PlaceTool(open && held == "umbrella" ? null : held, anchors, rise, frame, view, painted);
+        PlaceTool(open && held == "umbrella" ? null : held, anchors, rise, frame, view, painted, status.Style is not null);
         PlacePrize(status.Prize, anchors, rise, frame);
         PlaceLoad(carrying ? status.Held : null, anchors, rise);
         PlaceHat(anchors, rise, view);
@@ -574,8 +605,10 @@ internal sealed partial class ActorSprite : Node2D
 
         if (prize.Visible)
         {
+            // What was picked rests between the raised hands, its foot on the hair, and higher over a hat. A catch hangs above the head instead, since the hands are on the rod.
+            float above = current == "pickup" ? 6 + (hatWorn is null ? 0 : 4) : 12 + (frame == 1 ? 0 : 1);
             prize.Texture = art.Get("item_" + item);
-            prize.Position = new Vector2(anchors.HeadX - 8, anchors.HeadY - 31 - rise - 12 - (frame == 1 ? 0 : 1));
+            prize.Position = new Vector2(anchors.HeadX - 8, anchors.HeadY - 31 - rise - above);
         }
     }
 
@@ -594,7 +627,8 @@ internal sealed partial class ActorSprite : Node2D
 
     private void Jolt()
     {
-        if (hurtLeft <= 0.05f || current is "hurt" or "down" or "sleep")
+        // Where less is to move, nobody is shaken.
+        if (art.Access.ReducedMotion || hurtLeft <= 0.05f || current is "hurt" or "down" or "sleep")
         {
             return;
         }
@@ -618,7 +652,7 @@ internal sealed partial class ActorSprite : Node2D
         prize.Position += by;
     }
 
-    private void PlaceTool(string? held, FrameAnchors anchors, float rise, int frame, Direction view, CharacterStrip painted)
+    private void PlaceTool(string? held, FrameAnchors anchors, float rise, int frame, Direction view, CharacterStrip painted, bool armed)
     {
         toolBehind.Visible = false;
         toolInFront.Visible = false;
@@ -644,6 +678,7 @@ internal sealed partial class ActorSprite : Node2D
             tool.Position = Vector2.Zero;
             tool.Scale = Vector2.One;
             tool.RotationDegrees = 0;
+            tool.FlipV = false;
             tool.Modulate = tint;
 
             if (characters.Tips(look, current, held, dye) is { } tips)
@@ -660,15 +695,24 @@ internal sealed partial class ActorSprite : Node2D
             return;
         }
 
-        // Food, produce and gifts are held at half size, upright by their middle, as a figure carries something it is about to eat or give.
+        // A weapon with no prop of its own is its picture at full size, held by its grip and turned the way the stroke points. Food, produce and gifts are held at half size, upright by their middle, as a figure carries something it is about to eat or give.
         ToolPlacement placement = characters.Place(anchors, held);
+        ToolGrip grip = characters.Grip(held);
+        bool wielded = armed && grip.Wielded;
+        bool turns = wielded && !grip.Upright;
+        float degrees = turns ? Mathf.Wrap(placement.Degrees, -180f, 180f) : 0f;
+        Vector2 middle = wielded ? new Vector2(0.5f, 0.5f) : Vector2.Zero;
         tool.Visible = true;
         tool.Texture = art.Get("item_" + held);
         tool.RegionEnabled = false;
-        tool.Offset = placement.Offset;
-        tool.Position = placement.Hand + new Vector2(-8, -31 - rise);
-        tool.Scale = new Vector2(0.5f, 0.5f);
-        tool.RotationDegrees = 0;
+        tool.Offset = placement.Offset - middle;
+        tool.Position = placement.Hand + new Vector2(-8, -31 - rise) + middle;
+        // A crossbow pointed at the viewer or away is foreshortened along its length.
+        bool aimed = turns && grip.BaseAngle == 90f && MathF.Abs(MathF.Abs(degrees) - 90f) < 1f;
+        tool.Scale = !wielded ? new Vector2(0.5f, 0.5f) : aimed ? new Vector2(0.75f, 1f) : Vector2.One;
+        tool.RotationDegrees = degrees;
+        // A crossbow turned over to point left keeps its trigger underneath.
+        tool.FlipV = turns && grip.BaseAngle == 90f && MathF.Abs(degrees) > 135f;
         tool.Modulate = tint;
     }
 
@@ -725,6 +769,7 @@ internal sealed partial class ActorSprite : Node2D
         float foot = named.Length > 0 ? y - 4 : y + 4;
         bubble.Position = new Vector2(-MathF.Floor(width / 2), foot - bubble.Size.Y);
         tail.Position = new Vector2(-2, foot - 2);
+        tail.Visible = bubble.Visible;
         ripple.Position = new Vector2(0, -3);
     }
 

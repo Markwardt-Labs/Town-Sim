@@ -21,7 +21,7 @@ internal sealed class Wire(IGameJson json) : IWire
     /// <inheritdoc />
     public byte[] Pack(NetMessage message)
     {
-        byte[] text = Encoding.UTF8.GetBytes(json.Write(message));
+        byte[] text = json.Bytes(message);
 
         if (text.Length < 1000)
         {
@@ -49,8 +49,8 @@ internal sealed class Wire(IGameJson json) : IWire
 
         try
         {
-            byte[] text = packet[0] == 0 ? packet[1..] : Inflate(packet, limit);
-            return json.Read<NetMessage>(Encoding.UTF8.GetString(text));
+            string text = packet[0] == 0 ? Encoding.UTF8.GetString(packet.AsSpan(1)) : Inflate(packet, limit);
+            return json.Read<NetMessage>(text);
         }
         catch (Exception failure) when (failure is JsonException or InvalidDataException or NotSupportedException)
         {
@@ -58,10 +58,11 @@ internal sealed class Wire(IGameJson json) : IWire
         }
     }
 
-    private byte[] Inflate(byte[] packet, int limit)
+    private string Inflate(byte[] packet, int limit)
     {
         using DeflateStream deflate = new(new MemoryStream(packet, 1, packet.Length - 1), CompressionMode.Decompress);
-        using MemoryStream plain = new();
+        // Room for what a packet of this size usually unpacks to, but never much more on the word of a stranger.
+        using MemoryStream plain = new(Math.Min(packet.Length * 10, 262_144));
         byte[] buffer = new byte[8192];
         int read;
 
@@ -75,6 +76,6 @@ internal sealed class Wire(IGameJson json) : IWire
             plain.Write(buffer, 0, read);
         }
 
-        return plain.ToArray();
+        return Encoding.UTF8.GetString(plain.GetBuffer().AsSpan(0, (int)plain.Length));
     }
 }

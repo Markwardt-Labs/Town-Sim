@@ -83,9 +83,14 @@ internal sealed class Birds(ISkills skills) : IBirds
             return;
         }
 
-        context.Toast(player.Id, feeder.Yield > 0 && feeder.Text is { } food
-            ? $"The feeder holds {feeder.Yield} of {context.Catalog.Items[food].Name.ToLowerInvariant()}."
-            : "The feeder is empty. Birdseed, grain, berries and nuts all draw birds.");
+        if (feeder.Yield > 0 && feeder.Text is { } food)
+        {
+            context.Read(player, context.Catalog.Items[feeder.Item].Name, $"It holds {feeder.Yield} of {context.Catalog.Items[food].Name.InSentence}.");
+        }
+        else
+        {
+            context.Read(player, context.Catalog.Items[feeder.Item].Name, "It is empty.", "Birdseed, grain, berries and nuts all draw birds.");
+        }
     }
 
     /// <inheritdoc />
@@ -96,13 +101,13 @@ internal sealed class Birds(ISkills skills) : IBirds
     {
         if (!context.Catalog.Birds.Any(bird => bird.Maps.Contains(map.AreaAt(target))))
         {
-            context.Toast(player.Id, "No birds come here.");
+            context.Refuse(player, "No birds come here.");
             return;
         }
 
         if (feeder.Yield > 0 && feeder.Text != item)
         {
-            context.Toast(player.Id, $"It still holds {context.Catalog.Items[feeder.Text ?? item].Name.ToLowerInvariant()}.");
+            context.Refuse(player, $"It still holds {context.Catalog.Items[feeder.Text ?? item].Name.InSentence}.");
             return;
         }
 
@@ -111,7 +116,7 @@ internal sealed class Birds(ISkills skills) : IBirds
 
         if (put <= 0)
         {
-            context.Toast(player.Id, "The feeder is full.");
+            context.Refuse(player, "The feeder is full.");
             return;
         }
 
@@ -162,7 +167,7 @@ internal sealed class Birds(ISkills skills) : IBirds
 
         if (bird.Watched)
         {
-            context.Toast(player.Id, $"The {info.Name.ToLowerInvariant()} has been watched already.");
+            context.Refuse(player, $"The {info.Name.ToLowerInvariant()} has been watched already.");
             return;
         }
 
@@ -171,12 +176,13 @@ internal sealed class Birds(ISkills skills) : IBirds
         skills.Practice(context, player, SkillKind.Foraging, 6);
         context.Give(player, "feather", info.Weight <= 6 ? 3 : 1);
         context.Toast(player.Id, $"You watch the {info.Name.ToLowerInvariant()} for a while.");
+        context.Sound("pickup", bird.Map, bird.X, bird.Y);
 
         if (info.Trinkets.Count > 0 && context.Random.Next(3) == 0)
         {
             string trinket = info.Trinkets[context.Random.Next(info.Trinkets.Count)];
             context.Give(player, trinket);
-            context.Toast(player.Id, $"The {info.Name.ToLowerInvariant()} leaves something shiny behind: {context.Catalog.Items[trinket].Name.ToLowerInvariant()}.");
+            context.Toast(player.Id, $"The {info.Name.ToLowerInvariant()} leaves something shiny behind: {context.Catalog.Items[trinket].Name.InSentence}.");
         }
 
         if (context.State.World.Birds.Add(info.Id))

@@ -68,13 +68,13 @@ internal sealed class ValleyScreensTests(Node testScene) : TestClass(testScene)
 
         menu.Words().ShouldContain("Offering of Seeds");
         menu.Words().ShouldContain("Parsnip 0/5");
-        menu.Words().ShouldNotContain("you carry");
+        menu.Words().ShouldNotContain("Pack ");
         menu.Buttons("Offer What You Carry").Count.ShouldBe(6);
         menu.Buttons("Offer What You Carry").ShouldAllBe(button => button.Disabled);
 
         player.Inventory[20] = new ItemStack { Item = "parsnip", Count = 3 };
         Refresh();
-        menu.Words().ShouldContain("Parsnip 0/5 (you carry 3)");
+        menu.Words().ShouldContain("Parsnip 0/5, Pack 3");
         menu.Buttons("Offer What You Carry").Count(button => !button.Disabled).ShouldBe(1);
         menu.Press("Offer What You Carry");
         sent.ShouldHaveSingleItem().ShouldBe(new PlayerCommand { Kind = CommandKind.Offer, Text = "verdant" });

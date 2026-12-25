@@ -25,6 +25,22 @@ internal sealed class PoseBook
             ["thrust"] = Thrust,
             ["hammer"] = Chop,
             ["bow"] = Bow,
+            ["staff"] = Staff,
+            ["crossbow"] = Crossbow,
+            ["bash"] = Bash,
+            ["dodge"] = Dodge,
+            ["guard"] = () => [Guarding()],
+            ["guard_walk"] = () => Walking(Guarding()),
+            ["charge"] = () => [WoundUp()],
+            ["charge_walk"] = () => Walking(WoundUp()),
+            ["charge_thrust"] = () => [DrawnBack()],
+            ["charge_thrust_walk"] = () => Walking(DrawnBack()),
+            ["charge_bow"] = () => [FullDraw()],
+            ["charge_bow_walk"] = () => Walking(FullDraw()),
+            ["charge_staff"] = () => [Channelling()],
+            ["charge_staff_walk"] = () => Walking(Channelling()),
+            ["charge_crossbow"] = () => [Levelled(0f, 0f)],
+            ["charge_crossbow_walk"] = () => Walking(Levelled(0f, 0f)),
             ["net"] = Net,
             ["cast"] = Cast,
             ["wait"] = Wait,
@@ -135,6 +151,7 @@ internal sealed class PoseBook
             PumpR = right ? pump : otherPump,
             PumpL = right ? otherPump : pump,
             ProfileCrouch = crouch,
+            Evened = true,
             FromBehind = pose.FromBehind ?? pose,
         };
 
@@ -219,8 +236,23 @@ internal sealed class PoseBook
             },
         ];
 
-        return [.. lead, .. lead.Select(Opposite)];
+        // Hair that streams back in profile cannot do so from behind, where back is toward the viewer: there it swings from side to side with the legs, as it does at a walk and a run.
+        return [.. lead.Select((pose, at) => Swung(Even(pose), at - 1f)), .. lead.Select((pose, at) => Swung(Even(Opposite(pose)), 1f - at))];
     }
+
+    // As in a walk and a run, the far hip stands two pixels ahead of the near one in profile, so each leg is moved half of that back toward the middle. Without it the stride led by the far leg is four pixels longer than the other.
+    private Pose Even(Pose pose)
+        => pose with
+        {
+            ProfileFootR = pose.ProfileFootR is { } footR ? Centered(footR, 1f) : null,
+            ProfileFootL = pose.ProfileFootL is { } footL ? Centered(footL, -1f) : null,
+            KneeR = pose.KneeR is { } kneeR ? Centered(kneeR, 1f) : null,
+            KneeL = pose.KneeL is { } kneeL ? Centered(kneeL, -1f) : null,
+            Evened = true,
+        };
+
+    private Pose Swung(Pose pose, float sway)
+        => pose with { FromBehind = (pose.FromBehind ?? pose) with { Sway = sway } };
 
     private Pose Opposite(Pose pose)
         => pose with
@@ -246,29 +278,32 @@ internal sealed class PoseBook
     private static Vec3 Planted(float forward, float spread)
         => V(forward, 0f, spread);
 
-    // As in Stardew Valley, every heavy tool goes the same way: up over the right shoulder with the other hand across the chest, then both hands together down to the waist with a hop. A tool differs only in how far the body leans into the blow in profile, and in which way its head points and whether it is behind the body.
-    private Pose[] Heavy(bool flung, params (float Lean, Vec3 Tool, bool Behind)[] swing)
+    // Every heavy tool goes the same way: up over the right shoulder with the other hand across the chest, then both hands together on the haft down before the body, which drops into the blow on bent knees with the feet set wide and stays down. A tool differs only in how far the body leans in profile, and in which way its head points and whether it is behind the body. Seen from the front the tool never crosses the face: at the top of the swing the arm is straight up beside the head, and on the way down the head of the tool points at the viewer from before the chest. Seen from behind the blow lands beyond the body, so the arms come down out of sight before it and the head of the tool stands up past the shoulder, on the ground ahead.
+    private Pose[] Heavy(params (float Lean, Vec3 Tool, bool Behind)[] swing)
     {
-        Vec3[] right = [V(-0.5f, 5f, 2f), V(1f, 1f, -2f), V(2f, -2f, -2f), V(2f, -10f, -1.5f), V(2f, -6f, -1.5f)];
-        Vec3[] left = [V(0.5f, 0f, -3.5f), V(1f, 0f, -2f), V(2f, -2f, -2f), V(2f, -10f, -1.5f), V(2f, -6f, -1.5f)];
-        float[] crouch = [1f, 0f, -1f, -2f, 0f];
-        float[] spread = [0f, 0f, 1f, 2f, 1f];
-        float[] hop = [0f, 0f, 1f, 2f, 0f];
-        float[] side = [0f, -1f, -1f, -2f, -1f];
-        Vec3[] reach = [V(-4.5f, 4.5f), V(-0.5f, 6f), V(5f, 3.5f), V(6f, 1f), V(6f, -1.5f)];
-        (float Front, float FrontUp, float Back, float BackUp)[] steps = [(2.5f, 0f, -2f, 0f), (1f, 0f, -3f, 0f), (1.5f, 1f, -3f, 1.5f), (1f, 3.5f, -3f, 4f), (3f, 1f, -3f, 1.5f)];
-        // From behind one foot is drawn up through the wind-up, both leave the ground, and they land in a wide squat.
-        (Vec3 drawn, Vec3 planted, Vec3 squat) = (V(0f, 2f, -1f), V(0f, 0f, 1f), V(0f, 0f, 2f));
-        float[] raised = [3f, 3f, 1f, -3f, -3f];
-        float[] behind = [0f, 0f, -1f, 0f, 1f];
-        Vec3[] rightBehind = [drawn, drawn, V(0f, 3f, -1f), squat, squat];
-        Vec3[] leftBehind = [planted, planted, V(0f, 2f, 1f), squat, squat];
+        Vec3[] right = [V(-0.5f, 5f, 2f), V(0.5f, 9.5f, 1f), V(2f, -3.5f, -4f), V(2f, -6f, -4f), V(2f, -5.5f, -4f)];
+        Vec3[] left = [V(0.5f, -2.5f, -4.5f), V(1f, -2f, -4f), V(2f, -4.5f, -5.5f), V(2f, -6.5f, -5f), V(2f, -6f, -5f)];
+        float[] crouch = [1f, -1f, 0f, 2f, 1f];
+        float[] spread = [0f, 0f, 0.5f, 2f, 2f];
+        float[] side = [0f, -1f, 0f, 2f, 1f];
+        Vec3[] reach = [V(-4.5f, 4.5f), V(-1f, 6.5f), V(5f, 0f), V(5f, -4f), V(5f, -3.5f)];
+        (Vec3 Front, Vec3 FrontKnee, Vec3 Back, Vec3 BackKnee)[] steps =
+        [
+            (V(2.5f, 0f), V(1.5f, -4f), V(-2f, 0f), V(-0.5f, -4f)),
+            (V(1.5f, 0f), V(1f, -4.5f), V(-2.5f, 0f), V(-1f, -4.5f)),
+            (V(2.5f, 0.5f), V(2f, -4f), V(-3f, 0f), V(-1f, -4f)),
+            (V(4f, 0f), V(2.5f, -3.5f), V(-3.5f, 0.5f), V(-1.75f, -3f)),
+            (V(4f, 0f), V(2.5f, -3.5f), V(-3.5f, 0.5f), V(-1.75f, -3.5f)),
+        ];
+        Vec3[] rightBehind = [V(0f, 4.5f, 1f), V(0f, 9.5f, 0.5f), V(3f, 3f, -2f), V(2f, -2f, -1.5f), V(2f, -1.5f, -1.5f)];
+        Vec3[] leftBehind = [V(2f, 0f, -3f), V(0f, 6f, 0.5f), V(3f, 3f, -2f), V(2f, -5.5f, -3.5f), V(2f, -5f, -3.5f)];
+        Vec3?[] away = [null, null, V(1f, 1f, 0.2f), Landed(), Landed()];
 
         return
         [
             .. swing.Select((tool, i) =>
             {
-                Pose swung = Swing(0f, crouch[i], right[i], tool.Tool, left[i], tool.Behind, V(1f, hop[i], spread[i]), V(-1f, hop[i], spread[i])) with
+                Pose swung = Swing(0f, crouch[i], right[i], tool.Tool, left[i], tool.Behind, Planted(1f, spread[i]), Planted(-1f, spread[i]), over: i == 1) with
                 {
                     ProfileR = reach[i],
                     // Through the wind-up the far hand is still out in front of the chest.
@@ -276,55 +311,50 @@ internal sealed class PoseBook
                     ProfileCrouch = side[i],
                     ProfileLean = tool.Lean,
                     HeadF = tool.Lean * 0.3f,
+                    ArmBehindHead = i == 1,
+                    FrontTool = i == 2 && tool.Tool.U > 0f ? V(1f, 0f) : null,
                 };
-                Pose facing = Stepped(swung, steps[i].Front, steps[i].FrontUp, steps[i].Back, steps[i].BackUp);
+                Pose facing = Braced(swung, steps[i].Front, steps[i].FrontKnee, steps[i].Back, steps[i].BackKnee);
 
-                return facing with { FromBehind = Overhead(facing, raised[i], behind[i], rightBehind[i], leftBehind[i], i < 3 || !flung ? null : Away(i == 3)) };
+                return facing with
+                {
+                    FromBehind = facing with
+                    {
+                        HandR = rightBehind[i],
+                        HandL = leftBehind[i],
+                        ToolDir = away[i] ?? facing.ToolDir,
+                        ToolBehind = i >= 2,
+                        Extend = i >= 3 ? 0.9f : null,
+                        ArmOver = false,
+                    },
+                };
             }),
         ];
     }
 
-    // The footwork of a swing seen from the side: the left foot, the far one, out in front and the right one behind.
-    private Pose Stepped(Pose pose, float front, float frontUp, float back, float backUp)
-        => pose with
-        {
-            ProfileFootL = V(front, frontUp),
-            KneeL = V((front * 0.5f) + 0.5f, -3.5f),
-            ProfileFootR = V(back, backUp),
-            KneeR = V(-0.5f, -3.5f),
-        };
+    // The legs of a stroke seen from the side: the left foot, the far one, set out in front and the right one behind, each with its knee.
+    private Pose Braced(Pose pose, Vec3 front, Vec3 frontKnee, Vec3 back, Vec3 backKnee)
+        => pose with { ProfileFootL = front, KneeL = frontKnee, ProfileFootR = back, KneeR = backKnee };
 
-    // Seen from behind a blow lands away from the viewer, so what is held reaches up and out past the right shoulder rather than down beside the hip.
-    private static Vec3 Away(bool striking)
-        => striking ? V(1f, 0.5f, 0.8f) : V(1f, 0.1f, 0.8f);
-
-    // A swing seen from behind has the arms up beside the shoulders, whatever the hands are doing in front.
-    private Pose Overhead(Pose pose, float hands, float crouch, Vec3 right, Vec3 left, Vec3? tool = null)
-        => pose with
-        {
-            ToolDir = tool ?? pose.ToolDir,
-            HandR = V(1f, hands, 0f),
-            HandL = V(1f, hands, 0f),
-            Crouch = crouch,
-            FootR = right,
-            FootL = left,
-        };
+    // Seen from behind a blow lands beyond the body, which on the screen is above the hands: what is held stands up from before the chest, past the shoulder.
+    private static Vec3 Landed()
+        => V(1f, 0.6f, 0.3f);
 
     private Pose[] Hoe()
-        => Heavy(false, (-1f, V(-0.3f, 1f), true), (0f, V(0.6f, 1f), false), (1.5f, V(0.9f, -0.5f), false), (2f, V(0.7f, -1f), false), (1f, V(0.6f, -1f), false));
+        => Heavy((-1f, V(-0.3f, 1f), true), (0f, V(0.6f, 1f), false), (1.5f, V(0.9f, -0.5f), false), (2f, V(0.7f, -1f), false), (1f, V(0.6f, -1f), false));
 
     private Pose[] Axe()
-        => Heavy(true, (-1f, V(-1f, 0.8f), true), (-1.5f, V(-0.7f, 0.9f), true), (1f, V(0.9f, 0.7f), false), (2f, V(0.8f, -1f), false), (1f, V(0.7f, -1f), false));
+        => Heavy((-1f, V(-1f, 0.8f), true), (-1.5f, V(-0.7f, 0.9f), true), (1f, V(0.9f, 0.7f), false), (2f, V(0.8f, -1f), false), (1f, V(0.7f, -1f), false));
 
     private Pose[] Pickaxe()
-        => Heavy(false, (0f, V(0.3f, 1f), false), (-1f, V(-0.8f, 1f), true), (1f, V(1f, 0.6f), false), (2f, V(0.8f, -1f), false), (1f, V(0.8f, -0.9f), false));
+        => Heavy((0f, V(0.3f, 1f), true), (-1f, V(-0.8f, 1f), true), (1f, V(1f, 0.6f), false), (2f, V(0.8f, -1f), false), (1f, V(0.8f, -0.9f), false));
 
-    // Crouched with the can, lifting it, and then a long pour, cut in two so that the water moves. As in Stardew Valley, both hands are on the can from the front.
+    // Crouched with the can, lifting it, and then a long pour, cut in two so that the water moves. As in Stardew Valley, both hands are on the can from the front, where it is held low before the belly, so that neither elbow sticks out and the chest stays clear.
     private Pose[] Water()
     {
         Pose Pouring(Pose profile, float height, float crouch, float headUp = 0f)
         {
-            Pose facing = Facing(profile, V(2f, height, -2f), V(2f, height, -2f)) with { Crouch = crouch, ProfileCrouch = profile.Crouch, Lean = 0f, ProfileLean = profile.Lean, HeadU = headUp };
+            Pose facing = Facing(profile, V(2f, height, -3f), V(2f, height - 0.5f, -3f)) with { Crouch = crouch, ProfileCrouch = profile.Crouch, Lean = 0f, ProfileLean = profile.Lean, HeadU = headUp };
 
             // The can is held out past the hip from behind, where the body would otherwise hide all of it.
             return facing with { FromBehind = facing with { HandR = V(2f, -4f, 1f), HandL = V(2f, -5f, -2f), ToolDir = V(0.8f, -1f, 1.5f) } };
@@ -333,100 +363,248 @@ internal sealed class PoseBook
         return
         [
             Pouring(Swing(0.5f, 2f, V(4.5f, -3.5f), V(1f, 0.2f), V(4f, -3.5f, -1f)), -5f, 4f),
-            Pouring(Swing(1f, 1f, V(5f, -2f), V(1f, -0.6f), V(4.5f, -2f, -1f)) with { Pour = 0.5f }, -1f, 3f),
-            Pouring(Swing(1f, 0f, V(5.5f, 1f), V(0.8f, -1.4f), V(5f, 1f, -1f)) with { Pour = 1f }, 0.5f, 0f, 1f),
-            Pouring(Swing(1f, 0f, V(5.5f, 1f), V(0.8f, -1.4f), V(5f, 1f, -1f)) with { Pour = 0.7f }, 0.5f, 0f, 1f),
+            Pouring(Swing(1f, 1f, V(5f, -2f), V(1f, -0.6f), V(4.5f, -2f, -1f)) with { Pour = 0.5f }, -4f, 3f),
+            Pouring(Swing(1f, 0f, V(5.5f, 1f), V(0.8f, -1.4f), V(5f, 1f, -1f)) with { Pour = 1f }, -3f, 0f, 1f),
+            Pouring(Swing(1f, 0f, V(5.5f, 1f), V(0.8f, -1.4f), V(5f, 1f, -1f)) with { Pour = 0.7f }, -3f, 0f, 1f),
         ];
     }
 
-    // The two handed chop of a Stardew Valley sword or club: up to the brow, down past the chest and into a wide crouch. From the front both hands are together before the body; in profile the arms come over from behind the head.
+    // The two handed cut of a sword or a club: wound up over the right shoulder, the other hand across the chest, then both hands bring it down and across the body into a wide crouch that is held. Toward the viewer the blade sweeps round the right side and ends low across the legs on the left, so that its whole length shows and it never crosses the face; in profile the arms come over from behind the head into a lunge. From behind the cut lands beyond the body, so the arms come down out of sight before it and the blade goes out to the right and ends past the left side.
     private Pose[] Chop()
     {
-        Vec3[] front = [V(1f, 4f, -2f), V(1.5f, 1.5f, -2f), V(2f, -1f, -2f), V(2f, -4f, -2f), V(2f, -3f, -2f), V(2f, -3f, -2f)];
-        Vec3[] profile = [V(-3.5f, 8f), V(-0.5f, 8f), V(3.5f, 4f), V(4.5f, 0f), V(4.5f, -2f), V(3.5f, -3.5f)];
-        Vec3[] blade = [V(-0.7f, 1f), V(0f, 1f), V(0.9f, 0.6f), V(1f, 0f), V(1f, -0.6f), V(0.8f, -1f)];
-        float[] crouch = [0f, 0f, 1f, 1f, 3f, 3f];
-        float[] side = [0f, 0f, 0f, 1f, 0f, 0f];
-        float[] spread = [0f, 0f, 0f, 1f, 2f, 2f];
-        // From behind one foot stays drawn up, and the other joins it off the ground at the top of the blow.
-        float[] raised = [3f, 3f, 1f, -2f, -3f, -3f];
-        float[] behind = [0f, 0f, -1f, -1f, 0f, 0f];
+        Vec3[] right = [V(-0.5f, 5f, 2f), V(0.5f, 9.5f, 1f), V(1f, 2f, 2.5f), V(2f, -2f, -1f), V(2f, -4.5f, -4f), V(2f, -5f, -5f)];
+        Vec3[] left = [V(0.5f, -2.5f, -4.5f), V(1f, -2f, -4f), V(1.5f, 0f, -3f), V(2f, -2.5f, -3.5f), V(2f, -5f, -4.5f), V(2f, -5.5f, -4f)];
+        Vec3?[] sweep = [null, null, V(0.3f, 0.3f, 1f), V(0.6f, -0.8f, 0.6f), V(0.5f, -0.7f, -0.6f), V(0.3f, -0.5f, -1f)];
+        Vec3[] profile = [V(-3.5f, 8f), V(-0.5f, 8f), V(6.5f, 0.5f), V(5.5f, 0.5f), V(5f, -1f), V(4.5f, -2.5f)];
+        Vec3[] blade = [V(-0.7f, 1f), V(0f, 1f), V(0.9f, 0.6f), V(1f, 0.2f), V(1f, -0.3f), V(1f, -0.5f)];
+        float[] lean = [-0.5f, -0.5f, 1f, 1.5f, 2f, 2f];
+        float[] crouch = [1f, -1f, 0f, 1f, 2f, 2f];
+        float[] side = [0f, -1f, 0f, 0f, 1f, 2f];
+        float[] spread = [0f, 0f, 0.5f, 1f, 2f, 2f];
+        (Vec3 Front, Vec3 FrontKnee, Vec3 Back, Vec3 BackKnee)[] steps =
+        [
+            (V(2.5f, 0f), V(1.5f, -4f), V(-2f, 0f), V(-0.5f, -4f)),
+            (V(1.5f, 0f), V(1f, -4.5f), V(-2.5f, 0f), V(-1f, -4.5f)),
+            (V(2.5f, 0.5f), V(2f, -4f), V(-3f, 0f), V(-1f, -4f)),
+            (V(3f, 0.5f), V(2.5f, -4f), V(-3f, 0f), V(-1f, -4f)),
+            (V(4f, 0f), V(2.5f, -3.5f), V(-3.5f, 0.5f), V(-1.75f, -3.5f)),
+            (V(4f, 0f), V(2.5f, -3.5f), V(-3.5f, 0.5f), V(-1.75f, -3f)),
+        ];
+        Vec3[] rightBehind = [V(0f, 4.5f, 1.5f), V(0f, 9.5f, 0.5f), V(1f, 2f, 2.5f), V(3f, -1f, 2f), V(3f, -2f, -4f), V(3f, -4f, -6f)];
+        Vec3[] leftBehind = [V(2f, 0f, -3f), V(0f, 6f, 0.5f), V(2f, -1f, -3f), V(3f, -2f, -3f), V(3f, -3f, -2f), V(3f, -4.5f, -2f)];
+        Vec3[] away = [V(0f, 1f, 0.4f), V(0f, 1f), V(0.3f, 0.6f, 1f), V(0.8f, -0.2f, 1f), V(0.6f, 0.4f, -1f), V(0.5f, -0.6f, -1f)];
 
         return
         [
             .. Enumerable.Range(0, 6).Select(i =>
             {
-                Pose swung = Swing(i < 2 ? -0.5f : 1f, crouch[i], front[i], blade[i], front[i], i == 0, Planted(1f, spread[i]), Planted(-1f, spread[i]), over: i < 3) with
+                Pose swung = Swing(0f, crouch[i], right[i], blade[i], left[i], i == 0, Planted(1f, spread[i]), Planted(-1f, spread[i]), mouth: i >= 4 ? MouthState.Open : MouthState.Closed, over: i == 1) with
                 {
+                    FrontTool = sweep[i],
+                    // With the arms right over the head they pass behind it in profile, which leaves the face clear.
+                    ArmBehindHead = i == 1,
                     ProfileR = profile[i],
                     ProfileL = profile[i] with { F = profile[i].F - 0.5f },
                     // Through the wind-up the far hand is not on the hilt yet, but out in front of the chest.
-                    PumpL = i < 3 ? ArmPump.JogForward : null,
+                    PumpL = i < 2 ? ArmPump.JogForward : null,
                     ProfileCrouch = side[i],
-                    Eyes = i is > 0 and < 5 ? EyeState.Closed : EyeState.Open,
+                    ProfileLean = lean[i],
+                    HeadF = lean[i] * 0.3f,
                 };
+                Pose facing = Braced(swung, steps[i].Front, steps[i].FrontKnee, steps[i].Back, steps[i].BackKnee);
 
-                // The first and last frames stand; between them the blow is a lunge.
-                Pose pose = i is 0 or 5 ? swung : Stepped(swung, 1f, 0f, -3f, 1.5f);
-
-                bool airborne = i is 2 or 3;
-
-                return pose with { FromBehind = Overhead(pose, raised[i], behind[i], V(0f, airborne ? 3f : 2f, -1f), V(0f, airborne ? 2f : 0f, 1f), i < 3 ? null : Away(i == 3)) };
+                return facing with { FromBehind = facing with { HandR = rightBehind[i], HandL = leftBehind[i], ToolDir = away[i], ToolBehind = i >= 3, Extend = i >= 4 ? 1f : null, ArmOver = false } };
             }),
         ];
     }
 
+    // A point is drawn back to the hip with the weight on the back foot, driven out on a long step, and held at full reach, low over a bent knee.
     private Pose[] Thrust()
         =>
         [
-            Lunge(-1f, -1.5f, -0.5f, V(1.5f, -0.5f, -1f), 1.5f, -2f),
-            Lunge(1f, 2f, 2f, V(3f, -0.5f, -1f), 2f, -2f),
-            Lunge(2.5f, 4.5f, 8f, V(4.5f, -0.5f, -1f), 2.5f, -2.5f),
-            Lunge(1f, 2f, 2f, V(3f, -0.5f, -1f), 1.5f, -1.5f),
+            Lunge(-1f, -2.5f, -1.5f, V(2f, -1f, -1f), 1f, 0f, (V(1.5f, 0f), V(1f, -4f), V(-2.5f, 0f), V(-1.5f, -3.5f))),
+            Lunge(1.5f, 2f, 2f, V(4f, -1f, -1f), 0f, 0f, (V(3f, 0.5f), V(2.5f, -4f), V(-3f, 0f), V(-1f, -4f))),
+            Lunge(3f, 5.5f, 8f, V(5f, -1.5f, -1f), 1f, 2f, (V(4.5f, 0f), V(3f, -3.5f), V(-3.5f, 0.5f), V(-1.75f, -3f))) with { Mouth = MouthState.Open },
+            Lunge(2.5f, 5f, 7f, V(4.5f, -1.5f, -1f), 1f, 1f, (V(4.5f, 0f), V(3f, -3.5f), V(-3.5f, 0.5f), V(-1.75f, -3.5f))),
         ];
 
     // In profile the hands drive straight ahead. Toward the viewer or away they have to travel further, and the spear shows long, or the thrust hardly reads. Coming at the viewer it is held before the middle of the body, not down beside a leg.
-    private Pose Lunge(float lean, float profile, float facing, Vec3 other, float lead, float trail)
+    private Pose Lunge(float lean, float profile, float facing, Vec3 other, float crouch, float side, (Vec3 Front, Vec3 FrontKnee, Vec3 Back, Vec3 BackKnee) step)
     {
-        Pose lunge = Swing(lean, 0f, V(facing, -4f, -2f), V(1f, 0.1f), other with { U = -3.5f }, footR: V(lead, 0f), footL: V(trail, 0f)) with { ProfileR = V(profile, -0.5f, 0.5f), ProfileL = other, Extend = 0.95f };
+        Pose lunge = Swing(lean, crouch, V(facing, -4f, -2f), V(1f, 0.1f), other with { U = -3.5f }, footR: V(1.5f + (crouch * 0.5f), 0f, crouch), footL: V(-2f, 0f, crouch)) with
+        {
+            ProfileR = V(profile, -1f, 0.5f),
+            ProfileL = other,
+            ProfileCrouch = side,
+            Extend = 0.95f,
+        };
+        Pose braced = Braced(lunge, step.Front, step.FrontKnee, step.Back, step.BackKnee);
 
-        return lunge with { FromBehind = lunge with { HandR = V(facing, -0.5f, 2f), HandL = other } };
+        return braced with { FromBehind = braced with { HandR = V(facing, -0.5f, 2f), HandL = other } };
     }
 
+    // An arrow is set to the string, drawn back to the cheek, let fly with the string hand flung out behind it, and the bow lowered.
     private Pose[] Bow()
         =>
         [
-            Archer(1f, true, 0f, V(5f, 0f, 2.2f), V(4.5f, 0f, 0.5f)),
-            Archer(4f, true, 0.5f, V(5f, 0f, 2.2f), V(1.5f, 0.5f, 0.5f)),
-            Archer(0f, false, -0.5f, V(5f, 0.3f, 2.2f), V(0.5f, 1f, 2f)),
-            Archer(0f, false, 0f, V(3.5f, -0.5f, 1.5f), V(2f, -3f, 0.5f)),
+            Archer(1f, true, 0f, V(6f, 0f), V(4.5f, 0f, 0.5f), V(2f, -1.5f, -4.5f), V(3f, 0f, -1f)),
+            Archer(4f, true, -0.5f, V(6f, 0f), V(1.5f, 0.5f, 0.5f), V(2f, 0.5f, -4.5f), V(1f, 1f, 2.5f)),
+            Archer(0f, false, 0.5f, V(6f, 0.3f), V(0.5f, 1f, 2f), V(1f, 1f, 1.5f), V(0f, 1.5f, 3f)),
+            Archer(0f, false, 0f, V(4f, -1.5f), V(2f, -3f, 0.5f), V(1f, -4.5f, 0.5f), V(2f, -3f, 0.5f), true),
         ];
 
-    // From behind the arms reach out ahead of the body and are hidden by it, so that the bow's limbs show past either side.
-    private Pose Archer(float draw, bool arrow, float lean, Vec3 bow, Vec3 cord)
+    // In profile the bow stands upright in the right hand held out ahead, and the left draws the string back to the cheek. Aimed at the viewer it lies low before the belly with both hands at its middle, so that no forearm crosses the chest. Aimed away it stands past the right shoulder, and the drawing elbow shows out to the left.
+    private Pose Archer(float draw, bool arrow, float lean, Vec3 bow, Vec3 cord, Vec3 facing, Vec3 away, bool lowered = false)
     {
-        Pose pose = new()
+        Pose pose = Braced(
+            new()
+            {
+                ProfileLean = lean,
+                HandR = lowered ? V(3f, -5f, -3f) : V(4f, -3.5f, -3.5f),
+                HandL = facing,
+                ProfileR = bow,
+                ProfileL = cord,
+                Prop = Prop.Bow,
+                Draw = draw,
+                Arrow = arrow,
+                FootR = V(1f, 0f, 0.5f),
+                FootL = V(-1f, 0f, 0.5f),
+                HeadF = lean * 0.3f,
+            },
+            V(2.5f, 0f),
+            V(1.5f, -4f),
+            V(-2f, 0f),
+            V(-0.5f, -4f));
+
+        return pose with { FromBehind = pose with { HandR = lowered ? V(4f, -2.5f, 2f) : V(5f, 0f, 2.5f), HandL = away } };
+    }
+
+    // The staff is raised upright, drawn back over the shoulder, thrust out to loose the bolt and settled again. Seen from the front it stays upright beside the head, since one pointed at the viewer would read as pointed at the ground.
+    private Pose[] Staff()
+        =>
+        [
+            Casting(V(2f, -1f, 2f), V(2f, -2f, 0f), V(0.15f, 1f), 0f, 0f) with { ProfileR = V(6f, -2f) },
+            Casting(V(0f, 3f, 3f), V(3f, -1f, -1f), V(0.2f, 1f), -1f, 0f) with { ProfileR = V(6f, 1.5f), FrontTool = V(-0.3f, 1f, 0.3f), Eyes = EyeState.Closed },
+            Casting(V(6f, -0.5f, 0.5f), V(5f, -2f, -1f), V(1f, 0.45f), 2f, 1f) with { Mouth = MouthState.Open, FrontTool = V(0f, 1f) },
+            Casting(V(3.5f, -2f, 1.5f), V(2f, -4f, 0f), V(0.5f, 1f), 0.5f, 0f) with { ProfileR = V(6f, -3f) },
+        ];
+
+    private Pose Casting(Vec3 hand, Vec3 other, Vec3 staff, float lean, float crouch)
+        => Swing(lean, crouch, hand, staff, other, footR: V(-1f, 0f, 0.5f), footL: V(1.5f, 0f, 0.5f), ahead: true);
+
+    private Pose Channelling()
+        => Casting(V(3f, -1f, 2f), V(3f, -2.5f, -2f), V(0.25f, 1f), 0.5f, 1f) with { ProfileR = V(6f, -2f), ProfileL = V(5f, -2.5f), Eyes = EyeState.Closed };
+
+    // Levelled at the shoulder in both hands, the string let go with a jolt and the bow lowered. No arm is drawn back along a string.
+    private Pose[] Crossbow()
+        => [Levelled(0f, 0f), Levelled(0.5f, 0f), Levelled(-1f, 0.3f) with { Mouth = MouthState.Open }, Levelled(0f, -0.35f) with { HandR = V(2.5f, -3.5f, -1f), HandL = V(4f, -3.5f, -1.5f), ProfileR = null, ProfileL = null }];
+
+    private Pose Levelled(float lean, float tip)
+    {
+        Pose pose = Swing(lean, 0f, V(2f, -1.5f, -2f), V(1f, tip), V(3f, -2f, -2.5f), footR: V(-1f, 0f, 0.5f), footL: V(1.5f, 0f, 0.5f), ahead: true) with { ProfileR = V(4f + lean, -3f), ProfileL = V(6f + lean, -3f) };
+
+        return pose with { FromBehind = pose with { HandR = V(2f, 0f, -1f), HandL = V(3f, -0.5f, -2f) } };
+    }
+
+    // The shield comes in close, is shoved out behind the whole body and is brought back.
+    private Pose[] Bash()
+        =>
+        [
+            Shielded(-1f, 1f, V(2f, -4.5f, -1f), 1f, -1f),
+            Shielded(0.5f, 0f, V(5f, -4.5f, -2.5f), 2f, -2f),
+            Shielded(2f, 2f, V(8f, -4f, -3f), 3f, -3f) with { Mouth = MouthState.Open },
+            Shielded(1f, 1f, V(6f, -4.5f, -2.5f), 2f, -2f),
+        ];
+
+    private Pose Guarding()
+        => Shielded(1f, 1f, V(5f, -4.5f, -3f), 2f, -2f);
+
+    // The shield is held before the body, the far foot ahead. From behind it shows past the right side, or the body would hide it whole.
+    private Pose Shielded(float lean, float crouch, Vec3 hand, float ahead, float behind)
+    {
+        Pose pose = Swing(lean, crouch, hand, V(0f, 1f), V(3f, -3.5f, -2f), footR: V(behind, 0f, 0.5f), footL: V(ahead, 0f, 0.5f), ahead: true) with { ProfileL = V(hand.F - 1f, -3.5f) };
+
+        return pose with { FromBehind = pose with { HandR = V(hand.F * 0.5f, -3f, 1.5f), HandL = V(1f, -4f, -1f) } };
+    }
+
+    // Held up and back over the right shoulder, ready to come down, the other hand across the chest.
+    private Pose WoundUp()
+    {
+        Pose pose = Swing(-0.5f, 1f, V(-0.5f, 2f, 3f), V(-0.8f, 1f), V(3f, -2f, -2f), footR: V(-1.5f, 0f, 1f), footL: V(1.5f, 0f, 1f)) with { ProfileR = V(-4f, 3f), ProfileL = V(3f, -2f), ArmBehindHead = true };
+
+        return pose with { FromBehind = pose with { HandR = V(0f, 2f, 2.5f), HandL = V(2f, -3f, -2f), ToolDir = V(0f, 1f, 0.5f) } };
+    }
+
+    // A point drawn back to the hip, ready to be driven in.
+    private Pose DrawnBack()
+        => Lunge(-1f, -2.5f, -1.5f, V(2f, -1f, -1f), 1f, 0f, (V(1.5f, 0f), V(1f, -4f), V(-2.5f, 0f), V(-1.5f, -3.5f)));
+
+    private Pose FullDraw()
+        => Archer(4f, true, 0f, V(6f, 0f), V(1.5f, 0.5f, 0.5f), V(2f, 0.5f, -4.5f), V(1f, 1f, 2.5f));
+
+    // A stance that can be walked in: the walk's legs under the arms and whatever they hold.
+    private Pose[] Walking(Pose stance)
+    {
+        Pose Held(Pose step, Pose arms)
+            => step with
+            {
+                HandR = arms.HandR,
+                HandL = arms.HandL,
+                ProfileR = arms.ProfileR,
+                ProfileL = arms.ProfileL,
+                ToolDir = arms.ToolDir,
+                FrontTool = arms.FrontTool,
+                Extend = arms.Extend,
+                ToolVisible = arms.ToolVisible,
+                ToolBehind = arms.ToolBehind,
+                Ahead = arms.Ahead,
+                ArmBehindHead = arms.ArmBehindHead,
+                Prop = arms.Prop,
+                Draw = arms.Draw,
+                Arrow = arms.Arrow,
+                Eyes = arms.Eyes,
+                Stroll = false,
+            };
+
+        return [.. Walk().Select(step => Held(step, stance) with { FromBehind = Held(step.FromBehind ?? step, stance.FromBehind ?? stance) })];
+    }
+
+    // A dive the way they are going: down and forward, tucked up off the ground, and caught on bent knees. Nothing is in hand, as on a run.
+    private Pose[] Dodge()
+    {
+        Pose[] dive =
+        [
+            Tumbling(2f, 2f, V(-3f, -3.5f, 1.5f), V(2f, 0f), V(-3f, 1.5f), EyeState.Open),
+            Tumbling(3f, 3f, V(3f, -3.5f, 1f), V(2f, 2f), V(-3f, 2f), EyeState.Closed) with { HeadU = -1f },
+            Tumbling(1f, 3f, V(1f, -4.5f, 3f), V(2.5f, 0f, 1.5f), V(-2.5f, 0f, 1.5f), EyeState.Open),
+        ];
+
+        // The hair is thrown forward, which from behind is away from the viewer and to neither side.
+        return [.. dive.Select(pose => Swung(pose, 0f))];
+    }
+
+    private Pose Tumbling(float lean, float crouch, Vec3 hands, Vec3 footR, Vec3 footL, EyeState eyes)
+        => new()
         {
             Lean = lean,
-            HandR = bow,
-            HandL = cord,
-            Prop = Prop.Bow,
-            Draw = draw,
-            Arrow = arrow,
-            FootR = V(1f, 0f),
-            FootL = V(-1f, 0f),
-            HeadF = lean * 0.3f,
-            Eyes = draw > 2f ? EyeState.Closed : EyeState.Open,
+            Crouch = crouch,
+            HandR = hands,
+            HandL = hands,
+            FootR = footR,
+            FootL = footL,
+            KneeR = V((footR.F * 0.5f) + 1.5f, (footR.U * 0.5f) - 3f),
+            KneeL = V((footL.F * 0.5f) + 1.5f, (footL.U * 0.5f) - 3f),
+            Sway = 1f,
+            HeadF = lean * 0.5f,
+            Eyes = eyes,
         };
-
-        return pose with { FromBehind = pose with { HandR = bow with { S = -0.5f }, HandL = cord with { S = -1f } } };
-    }
 
     private Pose[] Net()
         =>
         [
             Swing(-0.5f, 0f, V(-1f, 3f, 1.5f), V(-0.5f, 1f, 0.5f), behind: true),
-            Swing(1f, 0f, V(3f, 1.5f, 0f), V(1f, 0.8f, 0f)),
+            // Coming over toward the viewer the hoop is up beside the head, not before the face.
+            Swing(1f, 0f, V(3f, 1.5f, 0f), V(1f, 0.8f, 0f)) with { FrontTool = V(0.3f, 1f, 0.8f) },
             // Swung down ahead, the net would be wholly behind the body to someone looking from behind, so there it sweeps out to the side.
             Swing(2f, 1f, V(4f, -2f, -1f), V(1f, -0.8f, -0.2f)) with { FromBehind = Swing(2f, 1f, V(2f, -1f, 2f), V(0.3f, -0.4f, 1f)) },
             Swing(1f, 0f, V(2.5f, 0f, 0.5f), V(1f, 0.4f, 0.2f)),
@@ -436,32 +614,68 @@ internal sealed class PoseBook
     private Pose Facing(Pose profile, Vec3 right, Vec3 left)
         => profile with { HandR = right, HandL = left, ProfileR = profile.HandR, ProfileL = profile.HandL };
 
-    // The rod goes the way a heavy tool does in Stardew Valley: over the shoulder and down, the arms coming from over the head in profile and staying up beside the shoulders from behind until the body drops at the end.
+    // The rod is wound up back over the right shoulder, comes over the head and is flicked out ahead, the body stepping into the throw and settling on a bent knee. Facing the viewer or away the rod would point straight at them and all but vanish, so there it is held out past the right side at a slant, at most of its length: down toward the water in front of them from the front, and up toward the water beyond them from behind.
     private Pose[] Cast()
     {
-        Pose Thrown(Pose profile, (float Front, float FrontUp, float Back, float BackUp) step, Vec3 right, Vec3 left, float hands, float crouch, Vec3 drawn, Vec3 planted)
-        {
-            Pose facing = Stepped(Facing(profile, right, left), step.Front, step.FrontUp, step.Back, step.BackUp);
-
-            return facing with { FromBehind = Overhead(facing, hands, crouch, drawn, planted) };
-        }
-
-        (Vec3 up, Vec3 down, Vec3 squat) = (V(0f, 2f, -1f), V(0f, 0f, 1f), V(0f, 0f, 2f));
+        Vec3[] right = [V(-0.5f, 5f, 2f), V(0.5f, 7f, 1.5f), V(2f, -1f, -0.5f), V(2f, -4.5f, -1f)];
+        Vec3[] left = [V(0.5f, -2.5f, -4.5f), V(1f, -2f, -4f), V(2f, -2.5f, -2.5f), V(2f, -5f, -2.5f)];
+        Vec3?[] shown = [null, V(0.4f, 1f, 0.9f), V(1f, 0.5f, 1.2f), Offered()];
+        Vec3[] rightBehind = [V(0f, 4.5f, 1.5f), V(0f, 7f, 1f), V(2f, 0f, 1.5f), V(2f, -3f, 1f)];
+        Vec3[] leftBehind = [V(2f, 0f, -3f), V(2f, -1f, -3f), V(2f, -3f, -1f), V(2f, -4f, -1f)];
+        float[] crouch = [0f, -1f, 0f, 1f];
+        (Vec3 Front, Vec3 FrontKnee, Vec3 Back, Vec3 BackKnee)[] steps =
+        [
+            (V(2.5f, 0f), V(1.5f, -4f), V(-2f, 0f), V(-0.5f, -4f)),
+            (V(1.5f, 0f), V(1f, -4.5f), V(-2.5f, 0f), V(-1f, -4.5f)),
+            (V(2.5f, 0.5f), V(2f, -4f), V(-3f, 0f), V(-1f, -4f)),
+            (V(3.5f, 0f), V(2.5f, -3.5f), V(-3f, 0.5f), V(-1.5f, -3.5f)),
+        ];
+        Pose[] thrown =
+        [
+            Swing(-1f, 0f, V(-4.5f, 4.5f), V(-0.8f, 1f, 1.3f), V(4.5f, 1f, 0.5f), true),
+            Swing(0f, 0f, V(-0.5f, 6f), V(0.9f, 0.8f, 1.2f), V(4.5f, 1f, 0.5f)) with { Line = 0.5f },
+            Swing(1.5f, 0f, V(5f, 3.5f), V(1f, 0.7f, 0.9f), V(4.5f, 3.5f, 0.5f)) with { Line = 0.8f },
+            Swing(1f, 0f, V(6f, -1.5f), V(1f, 0.8f, 0.9f), V(5.5f, -1.5f, 0.5f)) with { Line = 1f },
+        ];
 
         return
         [
-            Thrown(Swing(-1f, 0f, V(-4.5f, 4.5f), V(-0.8f, 1f, 1.3f), V(4.5f, 1f, 0.5f), true), (2.5f, 0f, -2f, 0f), V(-0.5f, 5f, 2f), V(0.5f, 0f, -3.5f), 3f, 0f, up, down),
-            Thrown(Swing(0f, 0f, V(-0.5f, 6f), V(0.9f, 0.8f, 1.2f), V(4.5f, 1f, 0.5f)) with { Line = 0.5f }, (1f, 0f, -3f, 0f), V(1f, 1f, -2f), V(1f, 0f, -2f), 3f, 0f, up, down),
-            Thrown(Swing(1.5f, 0f, V(5f, 3.5f), V(1f, 0.7f, 0.9f), V(4.5f, 3.5f, 0.5f)) with { Line = 0.8f }, (1.5f, 1f, -3f, 1.5f), V(2f, -2f, -2f), V(2f, -2f, -2f), 1f, -1f, V(0f, 3f, -1f), V(0f, 2f, 1f)),
-            Thrown(Swing(1f, 0f, V(6f, -1.5f), V(1f, 0.8f, 0.9f), V(5.5f, -1.5f, 0.5f)) with { Line = 1f }, (3f, 1f, -3f, 1.5f), V(2f, -4f, -2f), V(2f, -4f, -2f), -3f, 3f, squat, squat),
+            .. thrown.Select((profile, i) =>
+            {
+                Pose facing = Braced(Facing(profile, right[i], left[i]), steps[i].Front, steps[i].FrontKnee, steps[i].Back, steps[i].BackKnee) with
+                {
+                    Crouch = crouch[i],
+                    ProfileCrouch = crouch[i],
+                    Lean = 0f,
+                    ProfileLean = profile.Lean,
+                    FrontTool = shown[i],
+                    Extend = i >= 2 ? 0.8f : null,
+                    ArmOver = i == 1,
+                    ArmBehindHead = i == 1,
+                };
+
+                return facing with { FromBehind = facing with { HandR = rightBehind[i], HandL = leftBehind[i], ArmOver = false } };
+            }),
         ];
+    }
+
+    // Where a rod held out over water points seen from the front: out past the right side and down toward the viewer.
+    private static Vec3 Offered()
+        => V(1f, 0f, 1.2f);
+
+    // A rod in the hands from the front and from behind: held before the belly to one side from the front, and out past the right hip from behind, where the body would hide hands before the belly and all but the end of the rod.
+    private Pose Angling(Pose profile, float lift = 0f, float across = 0f)
+    {
+        Pose facing = Facing(profile, V(2f, -4.5f + lift, -1f + across), V(2f, -5f, -2.5f)) with { FrontTool = Offered() with { U = lift * 0.4f }, Extend = 0.8f };
+
+        return facing with { FromBehind = facing with { HandR = V(2f, -3f + lift, 1f + across), HandL = V(2f, -4f, -1f) } };
     }
 
     private Pose[] Wait()
         =>
         [
-            Facing(Swing(0.5f, 0f, V(5.5f, -1f), V(1f, 0.9f, 0.9f), V(5f, -1.5f, 0.5f)) with { Line = 1f }, V(1f, -5.5f, -1.8f), V(1f, -5.5f, -1.8f)),
-            Facing(Swing(0.5f, 0f, V(5.5f, 0f), V(1f, 1.2f, 0.9f), V(5f, -0.5f, 0.5f), eyes: EyeState.Closed) with { Line = 1f }, V(1f, -4.5f, -1.8f), V(1f, -4.5f, -1.8f)),
+            Angling(Swing(0.5f, 0f, V(5.5f, -1f), V(1f, 0.9f, 0.9f), V(5f, -1.5f, 0.5f)) with { Line = 1f }),
+            Angling(Swing(0.5f, 0f, V(5.5f, 0f), V(1f, 1.2f, 0.9f), V(5f, -0.5f, 0.5f), eyes: EyeState.Closed) with { Line = 1f }, 1f),
         ];
 
     private Pose[] Reel()
@@ -469,40 +683,51 @@ internal sealed class PoseBook
         Vec3[] crank = [V(4.5f, -0.5f), V(5.5f, -1.5f), V(4.5f, -2.5f), V(3.5f, -1.5f)];
         Vec3[] rod = [V(1f, 0.9f, 0.9f), V(1f, 0.7f, 0.9f), V(1f, 0.8f, 0.9f), V(1f, 1f, 0.9f)];
         float[] line = [0.9f, 0.8f, 0.7f, 0.8f];
+        (float Lift, float Across)[] winding = [(0.5f, 0f), (0f, 0.5f), (-0.5f, 0f), (0f, -0.5f)];
 
-        Vec3[] winding = [V(1f, -4.5f, -1.8f), V(1f, -5f, -1.4f), V(1f, -5.5f, -1.8f), V(1f, -5f, -2.2f)];
-
-        return [.. Enumerable.Range(0, 4).Select(i => Facing(Swing(1f, 0f, crank[i], rod[i], V(3.5f, 0.5f, 0.5f)) with { Line = line[i] }, winding[i], V(1f, -5f, -1.8f)))];
+        return [.. Enumerable.Range(0, 4).Select(i => Angling(Swing(1f, 0f, crank[i], rod[i], V(3.5f, 0.5f, 0.5f)) with { Line = line[i] }, winding[i].Lift, winding[i].Across))];
     }
 
     private Pose[] Catch()
         =>
         [
-            Facing(Swing(0.5f, 0f, V(2f, 1.5f), V(0.15f, 1f), V(2f, 1f, 0.5f), mouth: MouthState.Open), V(2f, -2f, -2f), V(2f, -2f, -2f)),
-            Swing(0f, 0f, V(1f, 5f, 3.5f), V(0.15f, 1f), V(1f, 5f, 3.5f), eyes: EyeState.Happy, mouth: MouthState.Smile),
-            Swing(0f, 0f, V(1.5f, 4.5f, 3.5f), V(0.15f, 1f), V(1.5f, 4.5f, 3.5f), eyes: EyeState.Happy, mouth: MouthState.Smile),
+            // Yanked up before the chest, the rod leans out past the shoulder rather than standing across the face.
+            Facing(Swing(0.5f, 0f, V(2f, 1.5f), V(0.15f, 1f), V(2f, 1f, 0.5f), mouth: MouthState.Open), V(2f, -2f, -2f), V(2f, -2f, -2f)) with { FrontTool = V(0.15f, 1f, 0.9f) },
+            // In profile the rod is held out ahead of the chin, or it would stand across the face.
+            Swing(0f, 0f, V(1f, 5f, 3.5f), V(0.15f, 1f), V(1f, 5f, 3.5f), eyes: EyeState.Happy, mouth: MouthState.Smile) with { ProfileR = V(8f, 2f) },
+            Swing(0f, 0f, V(1.5f, 4.5f, 3.5f), V(0.15f, 1f), V(1.5f, 4.5f, 3.5f), eyes: EyeState.Happy, mouth: MouthState.Smile) with { ProfileR = V(8f, 1.5f) },
         ];
 
-    // As in Stardew Valley: the food is held up beside the head, and once it is gone the belly is rubbed with eyes shut.
+    // The food is shown beside the chest, brought to the mouth for a bite, chewed and bitten again, and once it is gone the belly is rubbed with eyes shut, as in Stardew Valley. At the mouth it is drawn behind the head, so that the cheek hides the end bitten into and nothing lies over the face.
     private Pose[] Eat()
     {
         Vec3 side = V(0f, -5f, 0.5f);
-        Pose Held(float height) => Swing(0f, 0f, V(0.5f, height, 2.5f), V(0.15f, 1f), side);
+        Vec3 upright = V(0.15f, 1f);
+        Pose shown = Swing(0f, 0f, V(1.5f, -0.5f, 2.5f), upright, side, mouth: MouthState.Smile);
+        Pose bite = Swing(0f, 0f, V(1f, 2.5f, -0.5f), upright, side, behind: true, mouth: MouthState.Open);
+        Pose chew = Swing(0f, 0f, V(1.5f, 0.5f, 0.5f), upright, side, behind: true, eyes: EyeState.Happy);
         // The chin comes up, contented.
-        Pose Rub(float up, float across, MouthState mouth) => Swing(0f, 0f, V(2f, up, across), V(0.15f, 1f), side, eyes: EyeState.Happy, mouth: mouth, visible: false) with { HeadU = 1f };
-        Pose first = Rub(-2f, -3.5f, MouthState.Closed);
-        Pose second = Rub(-3f, -2.5f, MouthState.Smile);
+        Pose Rub(float up, float across, MouthState mouth) => Swing(0f, 0f, V(2f, up, across), upright, side, eyes: EyeState.Happy, mouth: mouth, visible: false) with { HeadU = 1f };
 
-        return [Held(4.5f), Held(5.5f), Rub(-2.5f, -3f, MouthState.Open), first, second, first, second];
+        return [shown, bite, chew, bite, Rub(-2.5f, -3f, MouthState.Closed) with { HeadU = 0f }, Rub(-2f, -3.5f, MouthState.Closed), Rub(-3f, -2.5f, MouthState.Smile)];
     }
 
+    // Taken at the hip, then put out and down ahead as the body bows after it. The hand stays low throughout: what it holds is drawn at the hand, and any higher it would lie over the face.
     private Pose[] Use()
         =>
         [
-            Swing(0.5f, 0f, V(1.5f, -5.8f, 1f), V(0.15f, 1f), ahead: true),
-            Swing(1f, 0f, V(2.5f, -5.6f, 1.5f), V(0.15f, 1f), ahead: true),
-            Swing(0.5f, 0f, V(2f, -5.8f, 1f), V(0.15f, 1f), ahead: true),
+            Swing(0f, 0f, V(1f, -4.8f, 1f), V(0.15f, 1f), ahead: true) with { ProfileR = V(0.5f, -4.5f) },
+            Reached(1.5f, V(4.5f, -3.5f, 1f), V(5.5f, -3.5f)),
+            Reached(1f, V(3.5f, -4.5f, 1f), V(4.5f, -4.5f)),
         ];
+
+    // Seen from behind the hand that reaches out is before the body, which hides it.
+    private Pose Reached(float lean, Vec3 hand, Vec3 profile)
+    {
+        Pose pose = Swing(lean, 1f, hand, V(0.15f, 1f), footR: V(2f, 0f), ahead: true) with { ProfileR = profile };
+
+        return pose with { FromBehind = pose with { HandR = hand with { S = -1.5f } } };
+    }
 
     // As in Stardew Valley: down to take it, up to the chest, a hop as it goes overhead and there it is held.
     private Pose[] Pickup()
@@ -510,8 +735,9 @@ internal sealed class PoseBook
         [
             Lift(V(2f, -4.5f, -2.5f), 4f, EyeState.Open, MouthState.Closed) with { Lean = 1f, ProfileCrouch = 2f },
             Lift(V(2.5f, -1.5f, -3f), 3f, EyeState.Happy, MouthState.Smile) with { ProfileCrouch = 1f, ProfileR = V(4f, -1.5f), ProfileL = V(4f, -1.5f) },
-            Lift(V(0.5f, 10f, 3f), 0f, EyeState.Open, MouthState.Smile) with { ArmOver = true, FootR = V(0f, 1.5f), FootL = V(0f, 1.5f), HeadU = 1f, ProfileR = V(-1f, 10f), ProfileL = V(4.5f, 9f) },
-            Lift(V(0.5f, 10f, 3f), 0f, EyeState.Open, MouthState.Smile) with { ArmOver = true, HeadU = 1f, ProfileR = V(-1f, 10f), ProfileL = V(4.5f, 9f) },
+            // Held up as anything carried is, which in profile keeps the arm behind the face.
+            Lift(V(0.5f, 10f, 3f), 0f, EyeState.Open, MouthState.Smile) with { Carry = true, FootR = V(0f, 1.5f), FootL = V(0f, 1.5f), HeadU = 1f },
+            Lift(V(0.5f, 10f, 3f), 0f, EyeState.Open, MouthState.Smile) with { Carry = true, HeadU = 1f },
         ];
 
     private Pose Lift(Vec3 hands, float crouch, EyeState eyes, MouthState mouth)
@@ -595,23 +821,25 @@ internal sealed class PoseBook
     private Pose[] Gift()
         =>
         [
-            Swing(0f, 0f, V(1.5f, -5.8f, -1.5f), V(0.15f, 1f), V(1.5f, -5.8f, -1.5f), mouth: MouthState.Smile, ahead: true),
-            Swing(1f, 0f, V(2.8f, -5.2f, -1.2f), V(0.15f, 1f), V(2.8f, -5.2f, -1.2f), mouth: MouthState.Smile, ahead: true) with { HeadF = 0.8f },
-            Swing(1.5f, 1f, V(3.2f, -4.9f, -1.2f), V(0.15f, 1f), V(3.2f, -4.9f, -1.2f), eyes: EyeState.Happy, mouth: MouthState.Smile, ahead: true) with { HeadF = 1.2f },
+            Swing(0f, 0f, V(1.5f, -5.8f, -1.5f), V(0.15f, 1f), V(1.5f, -5.8f, -1.5f), mouth: MouthState.Smile, ahead: true) with { ProfileR = V(2.5f, -4.2f), ProfileL = V(2f, -4.2f) },
+            Swing(1f, 0f, V(2.8f, -5.2f, -1.2f), V(0.15f, 1f), V(2.8f, -5.2f, -1.2f), mouth: MouthState.Smile, ahead: true) with { HeadF = 0.8f, ProfileR = V(4.5f, -3.8f), ProfileL = V(4f, -3.8f) },
+            Swing(1.5f, 1f, V(3.2f, -4.9f, -1.2f), V(0.15f, 1f), V(3.2f, -4.9f, -1.2f), eyes: EyeState.Happy, mouth: MouthState.Smile, ahead: true) with { HeadF = 1.2f, ProfileR = V(5.5f, -3f), ProfileL = V(5f, -3f) },
         ];
 
+    // Knocked back with the head thrown back and the arms flung wide. In profile they are thrown out ahead of the body, where both show, rather than back behind it.
     private Pose[] Hurt()
         =>
         [
-            new Pose { Lean = -2f, Crouch = 1f, HeadF = -1.5f, HeadU = -1f, HandR = V(-0.5f, -3.5f, 2.5f), HandL = V(-0.5f, -3.5f, 2.5f), FootR = V(-1.5f, 1f), FootL = V(1f, 0f), Eyes = EyeState.Closed, Mouth = MouthState.Open },
-            new Pose { Lean = -1f, HeadF = -0.5f, HandR = V(0f, -4f, 1.5f), HandL = V(0f, -4f, 1.5f), FootR = V(-1f, 0f), FootL = V(0.5f, 0f), Eyes = EyeState.Closed, Mouth = MouthState.Open },
+            new Pose { Lean = -2f, Crouch = 1f, HeadF = -1.5f, HeadU = -1f, HandR = V(-0.5f, -3.5f, 2.5f), HandL = V(-0.5f, -3.5f, 2.5f), ProfileR = V(3f, -1.5f), ProfileL = V(3.5f, -2.5f), FootR = V(-1.5f, 1f), FootL = V(1f, 0f), Eyes = EyeState.Closed, Mouth = MouthState.Open },
+            new Pose { Lean = -1f, HeadF = -0.5f, HandR = V(0f, -4f, 1.5f), HandL = V(0f, -4f, 1.5f), ProfileR = V(2f, -3.5f), ProfileL = V(2.5f, -4f), FootR = V(-1f, 0f), FootL = V(0.5f, 0f), Eyes = EyeState.Closed, Mouth = MouthState.Open },
         ];
 
+    // Laid out flat, which the game turns on its side: the arms lie straight and a little away from the body, with no elbow sticking out.
     private Pose[] Down()
         =>
         [
-            new Pose { Crouch = 1f, HeadU = -1f, Eyes = EyeState.Dazed, Mouth = MouthState.Open, HandR = V(-0.5f, -5f, 1f), HandL = V(-0.5f, -5f, 1f), FootR = V(0f, 0f, 0.5f), FootL = V(0f, 0f, 0.5f) },
-            new Pose { Crouch = 1f, HeadU = -2f, Eyes = EyeState.Dazed, Mouth = MouthState.Closed, HandR = V(-0.5f, -5f, 1.4f), HandL = V(-0.5f, -5f, 1.4f), FootR = V(0f, 0f, 0.5f), FootL = V(0f, 0f, 0.5f) },
+            new Pose { Crouch = 1f, HeadU = -1f, Eyes = EyeState.Dazed, Mouth = MouthState.Open, HandR = V(0f, -5.2f, 2.5f), HandL = V(0f, -5.2f, 2.5f), FootR = V(0f, 0f, 0.5f), FootL = V(0f, 0f, 0.5f) },
+            new Pose { Crouch = 1f, HeadU = -2f, Eyes = EyeState.Dazed, Mouth = MouthState.Closed, HandR = V(0f, -5f, 3f), HandL = V(0f, -5f, 3f), FootR = V(0f, 0f, 0.5f), FootL = V(0f, 0f, 0.5f) },
         ];
 
     // As the farmer passes out in Stardew Valley: the head drops, the knees give with the hands on them, and they slump.
@@ -635,28 +863,34 @@ internal sealed class PoseBook
 
         return
         [
-            .. Enumerable.Range(0, 4).Select(i => new Pose
+            .. Enumerable.Range(0, 4).Select(i =>
             {
-                Prop = Prop.Pan,
-                Phase = i,
-                HandR = hand,
-                HandL = hand,
-                ProfileR = V(2.5f, -4.5f),
-                ProfileL = V(2f, -4.5f),
-                Crouch = i % 2 == 0 ? 1f : 0f,
-                HeadU = -0.5f,
-                Lean = 1f,
+                Pose pose = new()
+                {
+                    Prop = Prop.Pan,
+                    Phase = i,
+                    HandR = hand,
+                    HandL = hand,
+                    ProfileR = V(2.5f, -4.5f),
+                    ProfileL = V(2f, -4.5f),
+                    Crouch = i % 2 == 0 ? 1f : 0f,
+                    HeadU = -0.5f,
+                    Lean = 1f,
+                };
+
+                // From behind the hands come in to the near rim of the pan, which is out past the right hip.
+                return pose with { FromBehind = pose with { HandR = V(2f, -4.5f, -0.5f), HandL = V(2f, -4.5f, -2.5f) } };
             }),
         ];
     }
 
-    // As in Stardew Valley: the mug comes up from the waist to the chest, is tipped back and sipped from three times over, and comes down again.
+    // The tankard comes up in the right hand from the waist to the chest, is tipped back at the mouth and drained in three pulls, the head going back with each, and comes down again. Tipped up it covers the mouth and chin and leaves the eyes, which close over it.
     private Pose[] Drink()
     {
-        Pose low = new() { Prop = Prop.Mug, HandR = V(1.5f, -5f, 1.6f), HandL = V(1.5f, -5f, 1.6f), Crouch = 1f, HeadU = -0.5f };
-        Pose chest = low with { HandR = V(1.5f, -1.5f, 1.8f), HandL = V(1.5f, -1.5f, 1.8f), Crouch = 0f, HeadU = 0f };
-        Pose tip = chest with { HandR = V(1f, 7f, 0.8f), HandL = V(1f, 7f, 0.8f), ArmOver = true, Eyes = EyeState.Closed, Phase = 1f };
-        Pose drain = tip with { HandR = V(1f, 8f, 0.8f), HandL = V(1f, 8f, 0.8f), HeadU = 0.5f, Phase = 2f };
+        Pose low = new() { Prop = Prop.Mug, HandR = V(2f, -3.5f, -2.5f), HandL = V(0f, -5f, 0.5f), ProfileR = V(3f, -3.5f) };
+        Pose chest = low with { HandR = V(2f, -0.5f, -2.5f), ProfileR = V(3.5f, -0.5f), Mouth = MouthState.Smile };
+        Pose tip = low with { HandR = V(1f, 2.5f, -4f), ProfileR = V(3.5f, 2f), Eyes = EyeState.Closed, Phase = 1f };
+        Pose drain = tip with { HandR = V(1f, 3.5f, -4f), ProfileR = V(3.5f, 3f), HeadU = 1f, Phase = 2f };
 
         return [low, chest, tip, drain, tip, drain, tip, drain, chest, low];
     }
@@ -669,6 +903,8 @@ internal sealed class PoseBook
             {
                 HandR = V(1.5f, -4f, -2.5f),
                 HandL = V(0f, -4f, 1.8f),
+                ProfileR = V(2.5f, -3.5f),
+                ProfileL = V(1.5f, -4f),
                 Crouch = i == 0 ? 1f : 0f,
                 HeadU = i == 0 ? 0f : 0.5f,
                 Eyes = EyeState.Happy,
@@ -714,7 +950,8 @@ internal sealed class PoseBook
             ProfileL = reach with { F = reach.F - 0.5f },
         };
 
-        return facing with { FromBehind = facing with { FootR = facing.FootR with { U = 4f }, FootL = facing.FootL with { U = 4f }, HandR = V(0f, -5f, 1f), HandL = V(0f, -5f, 1f) } };
+        // From behind the arms hang straight beside the body: hands set out from it would bend the elbows out past the hips.
+        return facing with { FromBehind = facing with { FootR = facing.FootR with { U = 4f }, FootL = facing.FootL with { U = 4f }, HandR = V(0f, -5f, 0.5f), HandL = V(0f, -5f, 0.5f) } };
     }
 
     private Pose[] Ride()
@@ -742,39 +979,44 @@ internal sealed class PoseBook
         // Both hands are up at the table rather than in the lap, from every side.
         Pose table = Sit()[0] with { HandL = V(2.5f, -3.5f, 0.5f), ProfileR = null, ProfileL = null, FromBehind = null, ToolVisible = true, Ahead = true };
 
-        return
+        Pose[] facing =
         [
             table with { HandR = rest },
             table with { HandR = V(2.2f, 0f, -1.5f), Mouth = MouthState.Open },
-            table with { HandR = V(1f, 3.8f, -3.5f), Mouth = MouthState.Open, ToolVisible = false, ArmOver = true },
+            table with { HandR = V(1f, 2.5f, -3.5f), Mouth = MouthState.Open, ToolVisible = false, ArmOver = true },
             table with { HandR = V(2.5f, -2f, -0.5f), Eyes = EyeState.Happy },
             table with { HandR = rest, Eyes = EyeState.Happy, Mouth = MouthState.Smile, HeadU = -0.5f },
             table with { HandR = rest },
         ];
+
+        // Seen from behind the forearms lie on the table before the body, which hides them: only the upper arms show, down to the elbows, rather than hands held out to either side.
+        return [.. facing.Select(pose => pose with { FromBehind = pose with { HandR = pose.HandR with { S = MathF.Min(pose.HandR.S, -2f) }, HandL = pose.HandL with { S = -2f }, ArmOver = false } })];
     }
 
+    // A big friendly wave: the whole arm swings from out beside the head to up over it and back, the head tipping after it, and the eyes crease as the hand comes over.
     private Pose[] Wave()
     {
-        Vec3[] arm = [V(0.5f, 10f, 0.5f), V(0.5f, 9.5f, 2f), V(0.5f, 9f, 3.5f), V(0.5f, 9.5f, 2f)];
+        Vec3[] arm = [V(0.5f, 5.5f, 5.5f), V(0.5f, 7.5f, 3.5f), V(0.5f, 8.5f, 2f), V(0.5f, 7.5f, 3.5f)];
         // In profile the hand is waved out ahead of the chin: raised beside the head it reads as part of the face, and behind it, as nothing at all.
         Vec3[] profile = [V(9f, 3f), V(9f, 5f), V(8f, 7f), V(9f, 5f)];
 
-        return [.. Enumerable.Range(0, 4).Select(i => new Pose { HandR = arm[i], ProfileR = profile[i], ArmOver = true, Eyes = EyeState.Open, Mouth = MouthState.Smile, HeadU = i % 2 == 0 ? 0f : -0.5f, Lean = i == 2 ? 0.5f : 0f })];
+        return [.. Enumerable.Range(0, 4).Select(i => new Pose { HandR = arm[i], ProfileR = profile[i], ArmOver = true, Eyes = i == 2 ? EyeState.Happy : EyeState.Open, Mouth = i == 0 ? MouthState.Open : MouthState.Smile, HeadU = i == 2 ? 0.6f : 0f, Lean = i == 2 ? 0.5f : 0f })];
     }
 
+    // Fists drawn in beside the shoulders on bent knees, then a hop with both arms thrown up wide, twice over. In profile the arms go up behind the head, which leaves the face clear.
     private Pose[] Cheer()
         =>
         [
-            Cheering(V(0f, 6f, 2.5f), V(9f, 4f), 1f, MouthState.Open, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
-            Cheering(V(0f, 7.5f, 2.5f), V(8f, 7f), 0f, MouthState.Open, V(0.5f, 2f, 0.5f), V(-0.5f, 2f, 0.5f)),
-            Cheering(V(0f, 6f, 2.5f), V(9f, 4f), 1f, MouthState.Smile, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
-            Cheering(V(0f, 7.5f, 2.5f), V(8f, 7f), 0f, MouthState.Open, V(-0.5f, 2f, 0.5f), V(0.5f, 2f, 0.5f)),
+            Cheering(V(0.5f, 3.5f, 4.5f), V(3.5f, 3f), 1f, MouthState.Smile, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
+            Cheering(V(0f, 8f, 4.5f), V(0.5f, 10f), 0f, MouthState.Open, V(0.5f, 2f, 0.5f), V(-0.5f, 2f, 0.5f)),
+            Cheering(V(0.5f, 3.5f, 4.5f), V(3.5f, 3f), 1f, MouthState.Smile, V(0f, 0f, 0.5f), V(0f, 0f, 0.5f)),
+            Cheering(V(0f, 8f, 4.5f), V(0.5f, 10f), 0f, MouthState.Open, V(-0.5f, 2f, 0.5f), V(0.5f, 2f, 0.5f)),
         ];
 
     // Lying on their back, which seen from above is a figure facing the viewer: the arms sweep from their sides to over the head and back while the legs open and close.
     private Pose[] Angel()
     {
-        Vec3[] arm = [V(0f, -3.5f, 3f), V(0f, 0f, 5.5f), V(0f, 5f, 4.5f), V(0f, 0f, 5.5f)];
+        Vec3[] arm = [V(0f, -5.2f, 3f), V(0f, 0f, 5.5f), V(0f, 5f, 4.5f), V(0f, 0f, 5.5f)];
         float[] spread = [0f, 1.5f, 3f, 1.5f];
 
         return [.. Enumerable.Range(0, 4).Select(i => new Pose
@@ -790,7 +1032,7 @@ internal sealed class PoseBook
         })];
     }
 
-    // A warning shouted to the others: both arms flung up and waved over the head by turns, eyes wide and mouth open.
+    // A warning shouted to the others: both arms flung up and waved over the head by turns, eyes wide and mouth open. In profile they flail up and down ahead of the chest instead, the near one never above the chin, where it would lie over the mouth.
     private Pose[] Alarm()
     {
         Vec3 high = V(0.5f, 11f, 1.5f);
@@ -800,8 +1042,8 @@ internal sealed class PoseBook
         {
             HandR = i % 2 == 0 ? high : low,
             HandL = i % 2 == 0 ? low : high,
-            ProfileR = i % 2 == 0 ? V(8f, 7f) : V(9f, 3f),
-            ProfileL = i % 2 == 0 ? V(9f, 3f) : V(8f, 7f),
+            ProfileR = i % 2 == 0 ? V(9.5f, 4f) : V(9.5f, 1f),
+            ProfileL = i % 2 == 0 ? V(9.5f, 1.5f) : V(8f, 7f),
             ArmOver = true,
             Eyes = EyeState.Open,
             Mouth = MouthState.Open,
@@ -810,5 +1052,5 @@ internal sealed class PoseBook
     }
 
     private Pose Cheering(Vec3 hand, Vec3 profile, float crouch, MouthState mouth, Vec3 footR, Vec3 footL)
-        => new() { HandR = hand, HandL = hand, ProfileR = profile, ProfileL = profile, ArmOver = true, Mouth = mouth, Eyes = EyeState.Happy, Crouch = crouch, FootR = footR, FootL = footL };
+        => new() { HandR = hand, HandL = hand, ProfileR = profile, ProfileL = profile, ArmOver = true, ArmBehindHead = profile.U > 8f, Mouth = mouth, Eyes = EyeState.Happy, Crouch = crouch, FootR = footR, FootL = footL };
 }

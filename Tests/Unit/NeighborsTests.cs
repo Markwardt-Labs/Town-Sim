@@ -70,7 +70,7 @@ internal sealed class NeighborsTests(Node testScene) : TestClass(testScene)
         Talk("marigold", 2500);
         Ask("marigold");
         player.Kindnesses.ShouldBeEmpty();
-        game.Messages.ShouldContain("Marigold finds nothing that wants doing today.");
+        game.Messages.ShouldContain("Marigold finds nothing to do today.");
 
         SoilState soil = new();
         game.Farm.Soil[game.Farm.Index(TestAt.Of("settlement", 14, 34))] = soil;
@@ -138,6 +138,16 @@ internal sealed class NeighborsTests(Node testScene) : TestClass(testScene)
         hen.Petted.ShouldBeTrue();
         hen.Affection.ShouldBe(10);
         dog.Affection.ShouldBe(10);
+    }
+
+    /// <summary>What a neighbor says on doing a favor is said in the talk, where it can be read.</summary>
+    [Test]
+    public void TheirWordsAreSaidInTheTalk()
+    {
+        Talk("rowan", 1500);
+        KindnessInfo favor = game.Services.Catalog.Kindnesses.First(known => known.Villager == "rowan");
+        Ask("rowan");
+        player.Conversation!.Line.ShouldBe(favor.Words);
     }
 
     private void Talk(string villager, int points)

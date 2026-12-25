@@ -137,6 +137,9 @@ internal interface ISimulation
                 player.Conversation = null;
                 player.Hooked = null;
                 player.InMenu = false;
+                player.Charge = 0;
+                player.Guarding = false;
+                player.Boarding = "";
                 player.Dash = null;
                 player.Act = PlayerAct.None;
                 player.ActSeconds = 0;
@@ -193,7 +196,10 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
     private float askedFor;
     private readonly float patience = 30;
     private readonly HashSet<string> hushed = [];
+    // Who stands on something their full pack cannot take, and has been told so.
+    private readonly HashSet<string> laden = [];
     private readonly int burst = 5;
+    private readonly float reach = 0.8f;
     // Far more than ever play together, but a machine that joined under name after name must not swell the game without end.
     private readonly int characters = 64;
 
@@ -303,6 +309,11 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
             leaving.Connected = false;
             leaving.Conversation = null;
             leaving.Visiting = null;
+            leaving.Placing = null;
+            // The button and the place in the queue are let go of with the connection, or they would come back to them still held.
+            leaving.Charge = 0;
+            leaving.Guarding = false;
+            leaving.Boarding = "";
             leaving.InMenu = false;
             leaving.Moving = false;
             Dismount(leaving);
@@ -339,7 +350,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
         // A talk is a visit too: the screens it offers are opened after it has ended.
         if (actor.Conversation is { Encounter.Length: 0 } talk)
         {
-            actor.Visiting = talk.Villager;
+            context.Visit(actor, talk.Villager);
         }
 
         if (command.Kind == CommandKind.Menu)
@@ -479,8 +490,15 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
                 }
 
                 break;
-            case CommandKind.Swap when Slot(command.Number) && Slot(command.Other):
+            // What is in hand stays there through a fight with a fish, as it does when another slot is picked.
+            case CommandKind.Swap when Slot(command.Number) && Slot(command.Other) && !(actor.Activity == PlayerActivity.Reeling && Handles(actor, command)):
                 (actor.Inventory[command.Number], actor.Inventory[command.Other]) = (actor.Inventory[command.Other], actor.Inventory[command.Number]);
+
+                if (actor.Activity == PlayerActivity.Casting && Handles(actor, command))
+                {
+                    actor.Activity = PlayerActivity.Idle;
+                }
+
                 break;
             case CommandKind.Trash when Slot(command.Number) && actor.Inventory[command.Number] is { } waste && context.Catalog.Items[waste.Item].Stacks:
                 actor.Inventory[command.Number] = null;
@@ -648,7 +666,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
             case CommandKind.Begin:
                 if (!Near(actor, command) || !settlement.Begin(context, command.Text, command.Other == 1 ? command.Cell : null))
                 {
-                    context.Toast(actor.Id, "That ground is not free.");
+                    context.Refuse(actor, "That ground is not free.");
                     break;
                 }
 
@@ -657,7 +675,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
             case CommandKind.Relocate:
                 if (!Near(actor, command) || !settlement.Relocate(context, command.Text, command.Cell))
                 {
-                    context.Toast(actor.Id, "That ground is not free.");
+                    context.Refuse(actor, "That ground is not free.");
                     break;
                 }
 
@@ -665,9 +683,6 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
                 break;
             case CommandKind.Deposit:
                 settlement.Deposit(context, actor, command.Text, command.Target, command.Number);
-                break;
-            case CommandKind.Build:
-                settlement.Contribute(context, actor, command.Text);
                 break;
             case CommandKind.Feed:
                 settlement.Feed(context, actor, command.Text, command.Target);
@@ -1039,7 +1054,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
         }
     }
 
-    // A command comes off the network, so what belongs to a screen is heeded only from whoever the host showed it to. It is not asked how near they are now, as keepers walk off while the screen is up.
+    // A command comes off the network, so what belongs to a screen is heeded only from whoever the host showed it to, and only from where they were shown it. It is the farmer's own place that is asked after, as keepers walk off while the screen is up.
     private bool Admitted(PlayerState actor, PlayerCommand command)
         => !(actor.Visiting is { } shop && context.State.Villagers.TryGetValue(shop, out VillagerState? away) && away.Closed && command.Kind is CommandKind.Buy or CommandKind.Sell or CommandKind.Upgrade or CommandKind.Enchant or CommandKind.Reforge or CommandKind.BuyAnimal or CommandKind.AdoptPet or CommandKind.Christen or CommandKind.Donate or CommandKind.Supper or CommandKind.Expedition or CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo or CommandKind.Commission)
         && !(actor.Visiting is { } host && context.State.Villagers.TryGetValue(host, out VillagerState? keeper) && keeper.Unhappy && command.Kind is CommandKind.Buy or CommandKind.Sell or CommandKind.Upgrade or CommandKind.Enchant or CommandKind.Reforge or CommandKind.BuyAnimal or CommandKind.AdoptPet or CommandKind.Christen or CommandKind.Donate or CommandKind.Supper or CommandKind.Expedition or CommandKind.Errand or CommandKind.Personal or CommandKind.Arc or CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo or CommandKind.Commission)
@@ -1060,27 +1075,35 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
             CommandKind.Crew or CommandKind.Notice => actor.Visiting == "board",
             CommandKind.Ride or CommandKind.Wait or CommandKind.Deliver => context.Catalog.Stops.Any(stop => stop.Id == actor.Visiting),
             CommandKind.Errand or CommandKind.Personal or CommandKind.Arc => actor.Visiting == command.Text,
-            CommandKind.Build => actor.Visiting == "site",
             CommandKind.Deposit => actor.Visiting == "site",
             CommandKind.Plan => command.Text.Length == 0 || (actor.Visiting == "site" && command.Text.StartsWith("move:", StringComparison.Ordinal)) || (command.Text.StartsWith("tent_", StringComparison.Ordinal) ? actor.Visiting == "board" : actor.Visiting == "rowan"),
             CommandKind.Relocate => actor.Placing == "move:" + command.Text,
             CommandKind.Begin => command.Other == 1 ? actor.Placing == command.Text
                 : command.Text.StartsWith("tent_", StringComparison.Ordinal) || command.Text.StartsWith("upgrade_", StringComparison.Ordinal) ? actor.Visiting == "board" : actor.Visiting == "rowan",
-            CommandKind.Feed => actor.Visiting == "supplies",
+            CommandKind.Feed => actor.Visiting == "supplies" && context.Stands(actor),
             CommandKind.Tell => context.Catalog.Task(command.Text) is { } told && actor.Conversation?.Villager == told.Villager,
-            CommandKind.Sleep => actor.Visiting == "bed",
+            CommandKind.Sleep => actor.Visiting == "bed" && context.Stands(actor),
             CommandKind.Provide => actor.Visiting == "board",
             CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo => actor.Visiting == post.Courier,
             CommandKind.Steer or CommandKind.Ascend => actor.Visiting == "airship",
             CommandKind.Sail or CommandKind.Refit or CommandKind.Dispatch or CommandKind.Claim => actor.Visiting == "chart",
-            CommandKind.Lower => actor.Visiting == "lift",
+            CommandKind.Lower => actor.Visiting == "lift" && context.Stands(actor),
             CommandKind.Recruit => actor.Visiting == command.Text,
+            CommandKind.Commission => actor.Visiting == "workshop",
             _ => true,
-        };
+        }
+        && (!OfScreen(command) || context.Stands(actor));
 
-    // A construction is only put down near the one choosing where.
+    // Whether a command is one a screen sends. Choosing ground is not among them, as it is done on the move and has a reach of its own, and a stop checks its own.
+    private bool OfScreen(PlayerCommand command)
+        => command.Kind is CommandKind.Buy or CommandKind.Sell or CommandKind.Upgrade or CommandKind.Enchant or CommandKind.Reforge or CommandKind.BuyAnimal or CommandKind.AdoptPet or CommandKind.Christen or CommandKind.Donate or CommandKind.Supper or CommandKind.Expedition or CommandKind.Crew or CommandKind.Notice or CommandKind.Errand or CommandKind.Personal or CommandKind.Arc or CommandKind.Deposit or CommandKind.Provide or CommandKind.ReadMail or CommandKind.SendParcel or CommandKind.SendCargo or CommandKind.Steer or CommandKind.Ascend or CommandKind.Sail or CommandKind.Refit or CommandKind.Dispatch or CommandKind.Claim or CommandKind.Recruit or CommandKind.Commission
+            || (command.Kind == CommandKind.Plan && command.Text.Length > 0)
+            || (command.Kind == CommandKind.Begin && command.Other != 1);
+
+    // A construction is only put down near the one choosing where, who stands on the map it goes on.
     private bool Near(PlayerState actor, PlayerCommand command)
-        => command.Other != 1 && command.Kind == CommandKind.Begin || (MathF.Abs(command.X - actor.X) < 16 && MathF.Abs(command.Y - actor.Y) < 16);
+        => (command.Other != 1 && command.Kind == CommandKind.Begin)
+            || (actor.Map == context.State.MapOf("settlement")?.Id && MathF.Abs(command.X - actor.X) < 16 && MathF.Abs(command.Y - actor.Y) < 16);
 
     private string Clean(string name)
         => Clip(name, 16) is { Length: > 0 } clipped ? clipped : "Farmer";
@@ -1107,7 +1130,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
             // Told once for each flurry, or a flood would be answered with a flood.
             if (hushed.Add(actor.Id))
             {
-                context.Toast(actor.Id, "You are talking too fast. That message was not sent: it is waiting in your chat box.");
+                context.Refuse(actor, "You are talking too fast.");
             }
 
             // Every refused line goes back, not only the one the sender is told about.
@@ -1211,7 +1234,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
     {
         if (restyled.ContainsKey(actor.Id))
         {
-            context.Toast(actor.Id, "Give it a moment before changing again.");
+            context.Refuse(actor, "Give it a moment before changing again.");
             return;
         }
 
@@ -1260,7 +1283,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
 
             if (!actor.Inventory.Add(context.Catalog.Items[taken]))
             {
-                context.Toast(actor.Id, "Your pack is full.");
+                context.Refuse(actor, "Your pack is full.");
                 return;
             }
 
@@ -1287,7 +1310,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
         }
         else
         {
-            context.Toast(actor.Id, "Your pack is full.");
+            context.Refuse(actor, "Your pack is full.");
             return;
         }
 
@@ -1353,6 +1376,9 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
 
     private bool Slot(int slot)
         => slot is >= 0 and < 36;
+
+    private bool Handles(PlayerState actor, PlayerCommand command)
+        => command.Number != command.Other && (command.Number == actor.Selected || command.Other == actor.Selected);
 
     // A meal's vigor knits wounds a point at a time while the farmer is on their feet.
     private void Mend(IReadOnlyList<PlayerState> players, float seconds)
@@ -1471,8 +1497,10 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
 
                 if (player.ActivitySeconds <= 0 || allDowned)
                 {
-                    // One coming round, like one waking or arriving, has nothing out in their hands.
+                    // One coming round, like one waking or arriving, has nothing out in their hands, and nothing still ails them.
                     player.Stowed = true;
+                    player.Ailments.Clear();
+                    player.Stunned = 0;
 
                     // The arena's own lads carry a fallen farmer out to the gate rather than home.
                     if (player.Map == "arena")
@@ -1554,6 +1582,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
             return;
         }
 
+        Cell before = new((int)MathF.Floor(player.X), (int)MathF.Floor(player.Y));
         player.X = x;
         player.Y = y;
         Cell here = new((int)MathF.Floor(x), (int)MathF.Floor(y));
@@ -1577,15 +1606,17 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
             }
             else if (knocked.Add(player.Id))
             {
-                context.Toast(player.Id, "The way there is still closed.");
+                context.Refuse(player, "The way there is still closed.");
             }
         }
         else if (!player.Flying && map.ObjectAt(here)?.Kind == ObjectKind.LadderDown)
         {
-            // Told once for each time they step on it, as at a barred road.
-            bool barred = map.Id.IsVault && ((map.Id.FloorNumber == 3 && !context.State.World.Works.Contains("drill")) || (map.Id.FloorNumber == 6 && !context.State.World.Works.Contains("pump")));
+            // A shaft takes materials, so it is only opened on purpose; a vault's choked stair costs nothing and says so as it is stepped onto.
+            bool barred = map.Id.IsVault
+                ? (map.Id.FloorNumber == 3 && !context.State.World.Works.Contains("drill")) || (map.Id.FloorNumber == 6 && !context.State.World.Works.Contains("pump"))
+                : context.Catalog.Obstacles.Any(shaft => shaft.Area == $"{(map.Id.IsBarrow ? "barrow" : "mine")}{map.Id.FloorNumber + 1}" && !context.State.World.Cleared.Contains(shaft.Id));
 
-            if (!barred || knocked.Add(player.Id))
+            if (!barred || (map.Id.IsVault && before != here))
             {
                 actions.Descend(context, player, map.Id);
             }
@@ -1594,6 +1625,8 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
 
     private void Collect(List<PlayerState> players, float seconds)
     {
+        HashSet<string> stuck = [];
+
         foreach (DropState drop in context.State.Drops.ToList())
         {
             if (!players.Any(player => player.Map == drop.Map))
@@ -1602,6 +1635,18 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
             }
 
             ItemInfo info = context.Catalog.Items[drop.Item];
+
+            // Told once for each time they come to it, not at every step they stand there.
+            foreach (PlayerState full in players.Where(player => player.Map == drop.Map && player.Activity != PlayerActivity.Downed && Apart(player, drop) < reach && !player.Inventory.HasRoom(info)))
+            {
+                stuck.Add(full.Id);
+
+                if (laden.Add(full.Id))
+                {
+                    context.Refuse(full, "Your pack is full.");
+                }
+            }
+
             drop.Reserve = MathF.Max(0, drop.Reserve - seconds);
             PlayerState? taker = players
                 .Where(player => player.Map == drop.Map && player.Activity != PlayerActivity.Downed && player.Inventory.HasRoom(info) && (drop.Reserve <= 0 || drop.Owner.Length == 0 || player.Id == drop.Owner || !players.Any(other => other.Id == drop.Owner && other.Map == drop.Map)))
@@ -1615,9 +1660,9 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
 
             float dx = taker.X - drop.X;
             float dy = taker.Y - drop.Y;
-            float distance = MathF.Sqrt((dx * dx) + (dy * dy));
+            float distance = Apart(taker, drop);
 
-            if (distance < 0.8f)
+            if (distance < reach)
             {
                 taker.Inventory.Add(info, drop.Count);
 
@@ -1636,7 +1681,12 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
                 drop.Y += dy / distance * step;
             }
         }
+
+        laden.IntersectWith(stuck);
     }
+
+    private float Apart(PlayerState player, DropState drop)
+        => MathF.Sqrt(((player.X - drop.X) * (player.X - drop.X)) + ((player.Y - drop.Y) * (player.Y - drop.Y)));
 
     private void Decorate(string part, int style)
     {
@@ -1686,7 +1736,7 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
 
     private void Chest(PlayerState actor, PlayerCommand command)
     {
-        if (ChestWithinReach(actor, command.Cell) is not { } contents || !Slot(command.Number))
+        if (ChestWithinReach(actor, command.Cell) is not { } contents)
         {
             return;
         }
@@ -1694,21 +1744,21 @@ internal sealed partial class Simulation(ISimContext context, IMovement movement
         List<ItemStack?> source = command.Kind == CommandKind.ChestTake ? contents : actor.Inventory;
         List<ItemStack?> destination = command.Kind == CommandKind.ChestTake ? actor.Inventory : contents;
 
-        // A golem's basket has fewer slots than a pack.
-        if (command.Number >= source.Count || source[command.Number] is not { } stack)
+        // A golem's basket has fewer slots than a pack, and a sorting chest, a vault or the cellar more.
+        if (command.Number < 0 || command.Number >= source.Count || source[command.Number] is not { } stack)
         {
             return;
         }
 
         if (command.Kind != CommandKind.ChestTake && context.State.Maps[actor.Map].ObjectAt(command.Cell) is { } marked && !marked.Admits(context.Catalog, stack.Item))
         {
-            context.Toast(actor.Id, "It does not take that.");
+            context.Refuse(actor, "It does not take that.");
             return;
         }
 
         if (!destination.Add(context.Catalog.Items[stack.Item], stack.Count))
         {
-            context.Toast(actor.Id, command.Kind == CommandKind.ChestTake ? "Your pack is full." : "There is no room in there.");
+            context.Refuse(actor, command.Kind == CommandKind.ChestTake ? "Your pack is full." : "There is no room in there.");
             return;
         }
 

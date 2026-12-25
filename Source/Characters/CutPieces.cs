@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The cuts that make one hairstyle out of another: a pompadour or a quiff on slicked back hair, layers, locks and ringlets on long hair, a twist, a bouffant and dreadlocks.</summary>
+/// <summary>The cuts that make one hairstyle out of another: a pompadour or a quiff on slicked back hair, a crest on spiky hair, layers, locks and ringlets on long hair, a twist, a bouffant and dreadlocks.</summary>
 internal sealed class CutPieces
 {
     /// <summary>Gets the drawings by name.</summary>
@@ -11,23 +11,26 @@ internal sealed class CutPieces
             Front =
             [
                 ".....LLLLLL.....",
-                "....LLhhhLLm....",
-                "...LhhLLLLmmd...",
-                "...LLmmmmmmmmd..",
+                "....LLhhhhLm....",
+                "...LLmmmmmmmd...",
+                ".....xxxxxx.....",
+                "................",
             ],
             Side =
             [
-                ".....LLLLLL.....",
-                "....LhhhLLmmm...",
-                "...LhhLLLmmmmm..",
-                "...LLmmmmmmmmd..",
+                "......LLLLLm....",
+                "....LLhhhLLmm...",
+                "...LhLLmmmmmd...",
+                ".........xxx....",
+                ".........xxx....",
             ],
             Back =
             [
                 ".....LLLLLL.....",
                 "....LLhhhLLm....",
                 "...LhhLLLLmmd...",
-                "...LLmmmmmmmmd..",
+                "................",
+                "................",
             ],
         },
         ["Cut quiff"] = new()
@@ -47,6 +50,24 @@ internal sealed class CutPieces
             [
                 "......LLLmm.....",
                 ".....hhhLLmm....",
+            ],
+        },
+        ["Cut fauxhawk"] = new()
+        {
+            Front =
+            [
+                ".....xLLmmx.....",
+                "....xLLLmmdx....",
+            ],
+            Side =
+            [
+                "......xLLmm.....",
+                "...xxLLLmmmm....",
+            ],
+            Back =
+            [
+                ".....xLLmmx.....",
+                "....xLLLmmdx....",
             ],
         },
         ["Cut layers"] = new()
@@ -274,10 +295,10 @@ internal sealed class CutPieces
             Side =
             [
                 ".....LLLLL......",
-                "....LLhhLLmm....",
-                "...LhhLLLmmmm...",
-                "..LLmmmmmmmmmd..",
-                "..Lmmmmmmmmmd...",
+                "....LLhhLLm.....",
+                "...LhhLLLmmm....",
+                "..LLmmmmmmmm....",
+                "..Lmmmmmmmmd....",
                 "..Lm............",
             ],
             Back =

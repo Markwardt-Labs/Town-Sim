@@ -82,7 +82,7 @@ internal sealed class TidePools(IPathfinder pathfinder, ISkills skills) : ITideP
         if (context.State.World.TideFinds.Add(kind))
         {
             context.State.World.Count("tide_kinds");
-            context.Announce($"{player.Name} found {creature.Name.ToLowerInvariant().WithArticle} in a tide pool!");
+            context.Announce($"{player.Name} found {creature.Name.InSentence.WithArticle} in a tide pool!");
         }
     }
 
@@ -107,7 +107,7 @@ internal sealed class TidePools(IPathfinder pathfinder, ISkills skills) : ITideP
 
         context.Effect("heart", map.Id, target.X + 0.5f, target.Y);
         context.Sound("pick", map.Id, target.X, target.Y);
-        context.Toast(player.Id, $"The hermit crab looks the shell over, backs out of the old one and in it goes. Under the old one lay {context.Catalog.Items[left].Name.ToLowerInvariant().WithArticle}.");
+        context.Toast(player.Id, $"The hermit crab looks the shell over, backs out of the old one and in it goes. Under the old one lay {context.Catalog.Items[left].Name.InSentence.WithArticle}.");
     }
 
     // Pools lie on open sand or shingle close to the water and off the ways across it, where they can be walked to, each with a different creature.
@@ -161,11 +161,27 @@ internal sealed class TidePools(IPathfinder pathfinder, ISkills skills) : ITideP
             _ => ([Ground.Sand, Ground.Shingle], Ground.Water),
         };
 
+    // The cheap questions come first: the ways through are only asked of what would otherwise do.
     private bool Strand(ISimContext context, MapState map, Cell cell, Ground[] floors, Ground wet)
-        => floors.Contains(map.GroundAt(cell)) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null && !map.IsBlocked(cell) && !context.State.IsWayThrough(map, cell)
-            && Around(map, cell, reach).Any(near => map.GroundAt(near) == wet)
-            && Around(map, cell, 1).All(near => map.GroundAt(near) is not (Ground.Path or Ground.Bridge));
+        => floors.Contains(map.GroundAt(cell)) && map.ObjectAt(cell) is null && map.SoilAt(cell) is null
+            && Beside(map, cell, reach, wet) && !Beside(map, cell, 1, Ground.Path) && !Beside(map, cell, 1, Ground.Bridge)
+            && !map.IsBlocked(cell) && !context.State.IsWayThrough(map, cell);
 
-    private IEnumerable<Cell> Around(MapState map, Cell middle, int far)
-        => from y in Enumerable.Range(-far, (far * 2) + 1) from x in Enumerable.Range(-far, (far * 2) + 1) let near = new Cell(middle.X + x, middle.Y + y) where map.Contains(near) select near;
+    private bool Beside(MapState map, Cell middle, int far, Ground ground)
+    {
+        for (int y = middle.Y - far; y <= middle.Y + far; y++)
+        {
+            for (int x = middle.X - far; x <= middle.X + far; x++)
+            {
+                Cell near = new(x, y);
+
+                if (map.Contains(near) && map.GroundAt(near) == ground)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 }

@@ -44,18 +44,15 @@ internal sealed class VolumePieces
         {
             Front =
             [
-                "......L....m....",
-                ".....LL..mmL....",
+                ".....LL.Lmm.....",
             ],
             Side =
             [
-                ".....L....m.....",
-                "....LL..mmL.....",
+                ".....LL.Lm......",
             ],
             Back =
             [
-                "......L....m....",
-                ".....LL..mmL....",
+                ".....LL.Lmm.....",
             ],
         },
     };

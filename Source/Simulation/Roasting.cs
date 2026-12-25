@@ -37,7 +37,7 @@ internal sealed class Roasting(ISocial social, ISkills skills) : IRoasting
 
         if (player.Inventory[player.Selected]!.Count > 1 && !player.Inventory.HasRoom(context.Catalog.Items[done]))
         {
-            context.Toast(player.Id, "Your pack is full.");
+            context.Refuse(player, "Your pack is full.");
             return true;
         }
 
@@ -76,7 +76,7 @@ internal sealed class Roasting(ISocial social, ISkills skills) : IRoasting
             {
                 // The pack filled up while it cooked: the treat stays raw.
                 player.Inventory[player.Selected] = new ItemStack { Item = held, Count = stack.Count + 1 };
-                context.Toast(player.Id, "Your pack is full.");
+                context.Refuse(player, "Your pack is full.");
                 return;
             }
         }

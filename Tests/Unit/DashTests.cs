@@ -69,6 +69,10 @@ internal sealed class DashTests(Node testScene) : TestClass(testScene)
         CourseState course = game.World.Courses.Values.Single();
         course.Leader.ShouldBe("Ada");
         course.Best.ShouldBeGreaterThan(0);
+        SimEvent page = game.Context.Events.Last(happened => happened.Kind == SimEventKind.OpenReading);
+        page.Player.ShouldBe(player.Id);
+        page.Text.ShouldStartWith("Run Finished\n");
+        page.Text.ShouldContain("The purse gains 150g.");
 
         Finish(player);
         game.World.Money.ShouldBe(money + 150);
@@ -139,6 +143,7 @@ internal sealed class DashTests(Node testScene) : TestClass(testScene)
         game.Run(0.2f);
         player.Dash.ShouldBeNull();
         player.Mounted = false;
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Refused && happened.Text == "Changing between horse and foot ends the run.");
 
         Touch(player);
         game.Services.Actions.Travel(game.Context, player, game.Farm.Id, new Cell(post.X - 1, post.Y));
@@ -172,7 +177,7 @@ internal sealed class DashTests(Node testScene) : TestClass(testScene)
 
         Touch(player);
         player.Dash.ShouldBeNull();
-        game.Messages.ShouldContain("There is no room to lay a course from here.");
+        game.Messages.ShouldContain("There is no room for a course.");
 
         game.Stand(player, new Cell(2, 3), "home");
         game.Services.Dash.Start(game.Context, player, game.State.Maps["home"], new Cell(3, 3));

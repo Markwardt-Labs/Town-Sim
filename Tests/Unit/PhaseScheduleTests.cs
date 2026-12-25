@@ -240,9 +240,9 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
         game.State.AreaOf(rowan).ShouldBe("settlement");
     }
 
-    /// <summary>A villager walled in is left to wait only a little while before being set down at the spot.</summary>
+    /// <summary>A villager walled in waits where they are, however long, and walks once a way opens.</summary>
     [Test]
-    public void ABlockedVillagerIsSetDownAfterAWhile()
+    public void ABlockedVillagerWaitsForAWay()
     {
         VillagerState rowan = game.State.Villagers["rowan"];
         Cell here = new((int)rowan.X, (int)rowan.Y);
@@ -254,10 +254,11 @@ internal sealed class PhaseScheduleTests(Node testScene) : TestClass(testScene)
 
         rowan.Schedule = [new() { Phase = DayPhase.Morning, Place = "plaza" }];
 
-        Update(5);
-        MathF.Abs(rowan.Y - game.Farm.PlaceOf("settlement", "plaza").Y).ShouldBeGreaterThan(3);
+        Update(90);
+        new Cell((int)rowan.X, (int)rowan.Y).ShouldBe(here);
 
-        Update(6);
+        game.Farm.Objects.Remove(game.Farm.Index(new Cell(here.X, here.Y + 1)));
+        Update(120);
 
         MathF.Abs(rowan.Y - game.Farm.PlaceOf("settlement", "plaza").Y).ShouldBeLessThan(5);
         game.State.AreaOf(rowan).ShouldBe("settlement");

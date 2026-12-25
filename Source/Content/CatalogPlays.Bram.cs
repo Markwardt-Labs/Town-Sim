@@ -104,7 +104,7 @@ internal sealed partial class Catalog
                 Pause(1.0f),
                 Say("bram", "Here is what I have decided. At the next festival, I will read one. A short one. In front of the town."),
                 Say("bram", "You will stand where I can see you. That is the whole bargain. If I stumble, you are the one I look at."),
-                Say("bram", "No swords. Not ever. But I will forge whatever this valley asks for to keep it standing. A plough. A hinge. That is my vow."),
+                Say("bram", "No swords. Not ever. But I will forge whatever this valley asks for to keep it standing. A plow. A hinge. That is my vow."),
                 Say("bram", "You may tell people I smiled, now. Only that. Not the poppy, not the page. Go on. The forge is cooling, and I have gone soft enough for one day.")),
             Play(
                 "bram_rockslide",

@@ -117,7 +117,7 @@ internal sealed class EncounterTests(Node testScene) : TestClass(testScene)
         ((long)game.World.Money).ShouldBe(money - 90);
         ((long)game.Player.Inventory.CountOf("rope")).ShouldBe(1);
         game.Player.Conversation!.Closing.ShouldBeTrue();
-        game.Farm.ObjectAt(cell).ShouldNotBeNull("a purchase leaves the pedlar");
+        game.Farm.ObjectAt(cell).ShouldNotBeNull("a purchase leaves the peddler");
 
         game.Services.Encounters.Answer(game.Context, game.Player, game.Player.Conversation.Choices[0]);
         game.Player.Conversation.ShouldBeNull();

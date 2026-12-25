@@ -31,7 +31,7 @@ internal sealed class Waystones(IActions actions) : IWaystones
 
         if (arrive is null)
         {
-            context.Toast(player.Id, "Something is crowding that stone.");
+            context.Refuse(player, "Something is crowding that stone.");
             return;
         }
 

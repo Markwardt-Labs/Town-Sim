@@ -49,10 +49,34 @@ internal sealed class SoundScape(ISoundSets sets, ISoundSynth synth) : ISoundSca
     private int nextCall;
 
     /// <inheritdoc />
-    public bool Muted { get; set; }
+    public bool Muted
+    {
+        get;
+        set
+        {
+            field = value;
+
+            if (value)
+            {
+                Hush(walkers.Concat(callers).Concat(beds.Values));
+            }
+        }
+    }
 
     /// <inheritdoc />
-    public bool Ambience { get; set; } = true;
+    public bool Ambience
+    {
+        get;
+        set
+        {
+            field = value;
+
+            if (!value)
+            {
+                Hush(callers.Concat(beds.Values));
+            }
+        }
+    } = true;
 
     /// <inheritdoc />
     public int Voices => walkers.Count(player => player.Playing) + callers.Count(player => player.Playing) + beds.Values.Count(player => player.Playing);
@@ -161,7 +185,8 @@ internal sealed class SoundScape(ISoundSets sets, ISoundSynth synth) : ISoundSca
         {
             string layer = active[index];
             float target = on ? Gain(layer) : 0;
-            float level = Mathf.MoveToward(levels.GetValueOrDefault(layer), target, step);
+            // Switched off is silent at once; only the place, the hour and the weather fade.
+            float level = on ? Mathf.MoveToward(levels.GetValueOrDefault(layer), target, step) : 0;
             levels[layer] = level;
 
             if (layer is "birds" or "owls")
@@ -198,6 +223,14 @@ internal sealed class SoundScape(ISoundSets sets, ISoundSynth synth) : ISoundSca
             {
                 bed.Play(luck.NextSingle() * 3);
             }
+        }
+    }
+
+    private void Hush(IEnumerable<AudioStreamPlayer> silenced)
+    {
+        foreach (AudioStreamPlayer player in silenced.Where(GodotObject.IsInstanceValid))
+        {
+            player.Stop();
         }
     }
 

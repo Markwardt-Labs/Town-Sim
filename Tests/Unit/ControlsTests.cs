@@ -43,6 +43,51 @@ internal sealed class ControlsTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>Everything play needs has a button, stick or trigger of its own to start with, no two actions share one, and each has letters for a key cap.</summary>
+    [Test]
+    public void TheGamepadReachesEverythingPlayNeeds()
+    {
+        List<string> used = [];
+
+        foreach (string action in (string[])["move_up", "move_down", "move_left", "move_right", "sprint", "use_tool", "interact", "next_item", "previous_item", "inventory", "journal", "map", "menu_close", "mount", "dodge", "orders", "emote", "move_on", "mission", "combat_attire"])
+        {
+            string[] pad = controls.Defaults(action)[controls.Slots - 1].Split('|', StringSplitOptions.RemoveEmptyEntries);
+            pad.ShouldNotBeEmpty(action);
+            used.AddRange(pad);
+        }
+
+        used.ShouldBeUnique();
+        controls.Defaults("dodge")[2].ShouldBe("axis:5:1");
+        controls.Defaults("sprint")[2].ShouldBe("axis:4:1");
+        controls.Apply(new Settings());
+        controls.Cap("mission", false).ShouldBe("Q");
+        controls.Cap("mission", true).ShouldBe("R↓");
+        controls.Cap("combat_attire", true).ShouldBe("R→");
+        controls.Cap("dodge", true).ShouldBe("RT");
+        controls.Cap("tile_marker", true).ShouldBeEmpty();
+    }
+
+    /// <summary>A stick or trigger pushed out presses once until it comes back, and a slanting push only the way it leans furthest.</summary>
+    [Test]
+    public void AStickPressesOnceAPush()
+    {
+        Flicks flicks = new();
+        bool Tilt(JoyAxis axis, float value)
+            => flicks.Read(new InputEventJoypadMotion { Axis = axis, AxisValue = value });
+
+        Tilt(JoyAxis.RightY, 0.5f).ShouldBeFalse("not far enough");
+        Tilt(JoyAxis.RightY, 0.7f).ShouldBeTrue();
+        Tilt(JoyAxis.RightY, 1).ShouldBeFalse();
+        Tilt(JoyAxis.RightY, 0.5f).ShouldBeFalse();
+        Tilt(JoyAxis.RightY, 0.9f).ShouldBeFalse("a waver is the same push");
+        Tilt(JoyAxis.RightX, 0.7f).ShouldBeFalse("the stick leans down more than across");
+        Tilt(JoyAxis.RightY, -0.9f).ShouldBeTrue("thrown to the other side");
+        Tilt(JoyAxis.RightY, 0).ShouldBeFalse();
+        Tilt(JoyAxis.RightY, -0.9f).ShouldBeTrue();
+        Tilt(JoyAxis.TriggerRight, 0.8f).ShouldBeTrue();
+        Tilt(JoyAxis.TriggerRight, 1).ShouldBeFalse();
+    }
+
     /// <summary>A key is set to one slot, a key already in use is refused by naming its owner, and a slot can be emptied.</summary>
     [Test]
     public void ABindingIsSetAndConflictsAreFound()

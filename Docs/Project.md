@@ -18,7 +18,7 @@ The game is a single project, `TownSim.csproj`, at the root beside its solution 
 - `Scripts/Reimport.cs` - clears Godot's imported assets and shader caches and imports again.
 - `Scripts/Balance.cs` - prints what each obstacle, refit and boss costs or pays, read from the catalog sources, to compare a retune against the intended curve.
 - Pictures of places are taken by `ScreenshotTests`: `SHOT_DIR=<folder> xvfb-run -a godot --path . --run-tests=ScreenshotTests --quit-on-finish` writes a PNG of each far place (the sea, every island's landing, camp and boss lair, the mine's deep floors and the harbor and lift) and does nothing without `SHOT_DIR`.
-- `Scripts/MakeArt.cs` - regenerates the art in `Assets/` (atlas, title backdrop, icon and pixel fonts); the same code always gives the same bytes. Import the assets again afterwards.
+- `Scripts/MakeArt.cs` - regenerates the art in `Assets/` (atlas, title backdrop, icon and pixel fonts); the same code always gives the same bytes. Import the assets again afterward.
 - `Scripts/Publish.cs` - cuts a release (see Publishing below). A manual, human-only action; needs the `gh` command line tool.
 
 ## Publishing

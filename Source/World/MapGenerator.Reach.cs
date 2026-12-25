@@ -93,6 +93,10 @@ internal sealed partial class MapGenerator
         Scatter(map, random, 3, Reserved, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
         Put(map, new Cell(14, 16), ObjectKind.Treasure, "chest");
         Unwall(map);
+        // Laid after all else, which the drift of the trodden tracks moves nothing of.
+        Waver(map, false, 13, 13, 27, Ground.Snow, seed);
+        Waver(map, false, 13, 32, 45, Ground.Snow, seed);
+        Waver(map, true, 29, 15, 24, Ground.Snow, seed);
         return map;
     }
 

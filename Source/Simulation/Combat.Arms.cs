@@ -99,6 +99,7 @@ internal sealed partial class Combat
     private readonly float rollReach = 2.4f;
     private readonly float rollSeconds = 0.35f;
     private readonly Dictionary<int, (string Owner, float Time)> struck = [];
+    private readonly HashSet<string> dodged = [];
 
     /// <inheritdoc />
     public int Strength(ISimContext context, PlayerState player)
@@ -126,7 +127,11 @@ internal sealed partial class Combat
         float swing = kind.Swing * (100 - Mastered(context, player, kind.Id, "speed")) / 100 * (player.Hunger == Hunger.Starving ? 1.5f : 1f);
         player.Activity = PlayerActivity.Swinging;
         player.ActivitySeconds = MathF.Max(swing, windup + 0.1f);
-        context.Effect("swing_" + kind.Trail, player.Map, player.X, player.Y - 0.5f, (int)player.Facing);
+        // A slow weapon's trail is shown when its blow comes down, not while it is still raised.
+        if (windup <= 0)
+        {
+            context.Effect("swing_" + kind.Trail, player.Map, player.X, player.Y - 0.5f, (int)player.Facing);
+        }
 
         if (kind.Shape == WeaponShape.Guard)
         {
@@ -159,7 +164,7 @@ internal sealed partial class Combat
             return;
         }
 
-        if (context.Catalog.WeaponOf(player.Held) is not { } weapon || player.Stowed || context.Catalog.ClassOf(weapon) is not { Charge: > 0 } kind)
+        if (player.Stunned > 0 || context.Catalog.WeaponOf(player.Held) is not { } weapon || player.Stowed || context.Catalog.ClassOf(weapon) is not { Charge: > 0 } kind)
         {
             return;
         }
@@ -168,7 +173,13 @@ internal sealed partial class Combat
 
         if (kind.Shape == WeaponShape.Guard)
         {
-            if (player.GuardBroken > 0 || player.Guarding)
+            if (player.GuardBroken > 0)
+            {
+                context.Refuse(player, "Your guard is broken.");
+                return;
+            }
+
+            if (player.Guarding)
             {
                 return;
             }
@@ -186,7 +197,7 @@ internal sealed partial class Combat
     /// <inheritdoc />
     public void Roll(ISimContext context, PlayerState player, float x, float y)
     {
-        if (player.RollRest > 0 || player.Rolling > 0 || player.Afloat || player.Mounted || player.Flying || player.Activity is PlayerActivity.Downed or PlayerActivity.Sleeping || !context.State.Maps.TryGetValue(player.Map, out MapState? map))
+        if (player.RollRest > 0 || player.Rolling > 0 || player.Stunned > 0 || player.Afloat || player.Mounted || player.Flying || player.Activity is PlayerActivity.Downed or PlayerActivity.Sleeping || !context.State.Maps.TryGetValue(player.Map, out MapState? map))
         {
             return;
         }
@@ -248,6 +259,7 @@ internal sealed partial class Combat
     {
         int power = 8 + hearts + (leader.Level(SkillKind.Combat) / 2);
         string trail = context.Catalog.WeaponClasses.TryGetValue(weaponClass, out WeaponClassInfo? kind) ? kind.Trail : "arc";
+        friend.Facing = Direction.Heading(foe.X - friend.X, foe.Y - friend.Y);
         context.Effect("swing_" + trail, foe.Map, friend.X, friend.Y - 0.5f, (int)friend.Facing);
         power += Join(context, "c:" + friend.Id, foe, true, 6 + hearts);
 
@@ -449,6 +461,11 @@ internal sealed partial class Combat
             return;
         }
 
+        if ((weapon.Windup ?? kind.Windup) > 0)
+        {
+            context.Effect("swing_" + kind.Trail, player.Map, player.X, player.Y - 0.5f, (int)player.Facing);
+        }
+
         if (kind.Shape == WeaponShape.Slam)
         {
             Sweep(context, player, pending.Power, reach, weapon.Spread ?? kind.Spread, blow with { Slash = false });
@@ -590,6 +607,12 @@ internal sealed partial class Combat
             player.RollRest = MathF.Max(0, player.RollRest - seconds);
             player.Riposte = MathF.Max(0, player.Riposte - seconds);
             player.Stunned = MathF.Max(0, player.Stunned - seconds);
+
+            if (player.Rolling <= 0)
+            {
+                dodged.Remove(player.Id);
+            }
+
             player.GuardBroken = MathF.Max(0, player.GuardBroken - seconds);
 
             if (player.Activity is PlayerActivity.Downed or PlayerActivity.Sleeping || player.Stowed || context.Catalog.WeaponOf(player.Held) is null)

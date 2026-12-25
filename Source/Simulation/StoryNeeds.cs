@@ -89,7 +89,7 @@ internal static class StoryNeeds
             }
 
             string Named(string? item)
-                => item is not null && context.Catalog.Items.TryGetValue(item, out ItemInfo? known) ? known.Name.ToLowerInvariant() : "something";
+                => item is not null && context.Catalog.Items.TryGetValue(item, out ItemInfo? known) ? known.Name.InSentence : "something";
 
             WorldFacts world = context.State.World;
             string? kin = speaker is null ? null : context.Kin(speaker.Id);

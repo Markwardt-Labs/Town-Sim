@@ -50,7 +50,7 @@ internal sealed class Lighthouse(IBottles bottles) : ILighthouse
 
         if (Fuel(context, player) is not { } fuel)
         {
-            context.Read(player, "Lighthouse", $"The lamp wants fuel: {string.Join(", or ", context.Catalog.Fuels.Select(fuel => $"{fuel.Value} {context.Catalog.Items[fuel.Key].Name.ToLowerInvariant()}"))}.");
+            context.Read(player, "Lighthouse", $"The lamp wants fuel: {string.Join(", or ", context.Catalog.Fuels.Select(fuel => $"{fuel.Value} {context.Catalog.Items[fuel.Key].Name.InSentence.Counted(fuel.Value)}"))}.");
             return;
         }
 

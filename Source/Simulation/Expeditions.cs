@@ -32,7 +32,7 @@ internal sealed class Expeditions : IExpeditions
 
         if (world.Expedition is not null)
         {
-            context.Toast(player.Id, "The wagons are already out.");
+            context.Refuse(player, "The wagons are already out.");
             return;
         }
 
@@ -41,7 +41,7 @@ internal sealed class Expeditions : IExpeditions
 
         if (info.Needs.Any(need => givers.Sum(giver => giver.Inventory.CountOf(need.Key)) < need.Value))
         {
-            context.Toast(player.Id, "There is not enough in your packs to fill the wagons.");
+            context.Refuse(player, "There is not enough in your packs to fill the wagons.");
             return;
         }
 
@@ -58,6 +58,7 @@ internal sealed class Expeditions : IExpeditions
         }
 
         world.Expedition = new ExpeditionState { Route = info.Id, Back = world.Day + info.Days };
+        context.Sound("horse", player.Map, player.X, player.Y);
         context.Announce($"The wagons set out for {info.Destination}. Expected back {world.Date(world.Expedition.Back)}.");
     }
 

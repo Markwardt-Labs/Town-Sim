@@ -12,7 +12,7 @@ internal sealed partial class Catalog
                 Id = "thessaly",
                 Name = "Thessaly",
                 Role = "Teacher",
-                Look = new() { Body = BodyType.Feminine, Skin = 6, Hair = 5, HairColor = 9, Eyes = 4, Outfit = 6, OutfitColor = 3, OutfitColor2 = 13, OutfitColor3 = 20 },
+                Look = new() { Body = BodyType.Feminine, Skin = 6, Hair = 5, HairColor = 17, Eyes = 4, Outfit = 6, OutfitColor = 3, OutfitColor2 = 13, OutfitColor3 = 20 },
                 Umbrella = "c4824a",
                 SummerHat = "blossom_wreath",
                 Cunning = 70,
@@ -80,15 +80,15 @@ internal sealed partial class Catalog
             },
             Wardrobe =
             [
-                "Gardener|Bottoms=Capris,Neck=Kerchief,Sleeves=Rolled,Design=Flower,Wrists=Bracelet,Shoes=Clogs|3,13,20|Bun|Accessory=Headband|9",
-                "Winter parka|Neck=Muffler,Wrists=Gloves,Shoes=Boots|3,13,20|Bun||9",
-                "Ranger|Layer=Cloak,Wrists=Fingerless,Shoes=Tall boots|3,13,20|Bun||9|Kettle hat:Metal=Steel,Brim=Wide,Plume=Plume|Auto",
+                "Blouse and skirt|Bottoms=Long skirt,Neck=Bowtie,Trim=Buttons,Shoes=Shoes|6,3,20|Box braids|Ties=Top bun|7",
+                "Cozy|Bottoms=Long skirt,Neck=Scarf,Legwear=Tights,Shoes=Boots,Wrists=Gloves,Design=Hem band|6,3,20|Box braids|Ties=Top bun|7",
+                "Tunic|Layer=Tabard,Neck=Bandana,Wrists=Bracers,Shoes=Tall boots|6,3,20|Box braids|Ties=Top bun|7|Cap helm:Metal=Steel,Plume=Plume|Auto",
             ],
             Taste = Taste("thessaly", "reading nature gossip cooking animals", Chronotype.EarlyBird, 80, "elowen hazel marigold"),
             Recruit = new() { Villager = "thessaly", After = ["elowen"], Intro = "A slate, a stove door and a rule about hunger. Give me a tent with a table in it and a small chair for the first one who walks in, and I will have a school by the time the frost comes.", Tent = Cost(("plank", 26), ("rope", 8), ("parchment", 10)), TentGold = 280, Supplies = Cost(("bread", 6), ("carrot", 4)) },
             Tasks = TownTasks("thessaly", [("plank", 8)], [("brick", 10), ("blueberry_muffin", 4)], [("carrot_cake", 2), ("hardwood", 8)]),
             Errand = new() { Villager = "thessaly", Title = "Chalk for a Winter Term", Hat = "blossom_wreath", Ask = "A winter term goes through chalk like a fire through straw. I need clay for the sticks, parchment for the lesson sheets and rope to bind the little primers. Could you gather them?", Thanks = "Forty sticks, dried on the sill and not one of them broken. Take this wreath. The oldest girl wove it, and she insists it was for the person who saved the term.", Needs = Cost(("clay", 8), ("parchment", 6), ("rope", 4)) },
-            Companion = new() { Villager = "thessaly", Knack = CompanionKnack.Forage, Help = "Thessaly walks beside you with a basket and a lesson for every leaf: you find a little more of whatever grows wild.", Joins = "Let me hang up the chalk. The class can do without me an hour, and if it cannot, that is a lesson too.", Leaves = "The little ones will be wanting me. A teacher is a clock that children set their day by." },
+            Companion = new() { Villager = "thessaly", Knack = CompanionKnack.Forage, Help = "Thessaly walks beside you with a basket and a lesson for every leaf: whatever grows wild beside the way goes into your pack.", Joins = "Let me hang up the chalk. The class can do without me an hour, and if it cannot, that is a lesson too.", Leaves = "The little ones will be wanting me. A teacher is a clock that children set their day by." },
             Keepsake = new() { Villager = "thessaly", Name = "brass hand bell", Thanks = "My bell! I have been calling the class in with a pot and a spoon, and the pot has begun to resent it. Thank you." },
             Chores =
             [
@@ -100,7 +100,7 @@ internal sealed partial class Catalog
             [
                 new() { Villager = "thessaly", Title = "A slice of the class cake", Words = "The children made it. It is lopsided and enormous and they are very proud. Eat the corner with the most icing. That is the corner they chose for you.", Kind = KindnessKind.Gift, Item = "carrot_cake", Count = 1 },
                 new() { Villager = "thessaly", Title = "A cup of lemonade", Words = "Cold from the cellar and a little too sweet. Drink it and tell me honestly, and I will pass the verdict to a very worried committee of nine-year-olds.", Kind = KindnessKind.Heal },
-                new() { Villager = "thessaly", Title = "A bundle of pressed flowers", Words = "Collected on a long walk with twenty-two witnesses. Each one is labelled in a different, enthusiastic hand.", Kind = KindnessKind.Gift, Item = "pressed_flower", Count = 4 },
+                new() { Villager = "thessaly", Title = "A bundle of pressed flowers", Words = "Collected on a long walk with twenty-two witnesses. Each one is labeled in a different, enthusiastic hand.", Kind = KindnessKind.Gift, Item = "pressed_flower", Count = 4 },
             ],
             Chats =
             [
@@ -148,7 +148,7 @@ internal sealed partial class Catalog
                 TownHome("thessaly_villa", "thessaly",
                     "Two carrot cakes and eight lengths of hardwood, and a villa. A veranda for a class on a warm day. A schoolroom of my own, for the ones who cannot learn in a schoolroom.",
                     "I thought I would feel grand. I feel useful. As though a bell that has rung for sixteen years had been hung at last on a beam that could take the weight.",
-                    "There is a small chair on the veranda. It is yours. It does not match anything. It is the one I save for the guest of honour."),
+                    "There is a small chair on the veranda. It is yours. It does not match anything. It is the one I save for the guest of honor."),
                 TownAsk("thessaly", 1, "Sorry to hold you up. I am short {count} {item} for the little ones, and the lesson will not wait. Could you spare some? I will save you the warm seat by the stove."),
                 TownAsk("thessaly", 2, "A schoolroom runs on small things nobody thinks of. Today it is {count} {item}. Could you bring some to the schoolhouse? The children will say thank you, loudly, in unison."),
                 TownAsk("thessaly", 3, "I do not ask lightly. A teacher who asks for things teaches the class to ask. I need {count} {item}, and I would be very glad of them."),
@@ -195,7 +195,7 @@ internal sealed partial class Catalog
                     ["The little ones want a recital. A real one, in front of everyone, in the plaza, with a stage made of crates.", "?fact:thessaly_summer|The morning lessons have gone well, and the children have a great deal to show. They are very nervous. So am I.", "?fact:thessaly_closed|The furrow lessons have made them strange and wonderful. Every poem is about a turnip. I could not be prouder.", "I cannot make them brave. I can only stand at the side and nod."],
                     Ask(
                         Pick("+heart", "fact:thessaly_recital;points:70", "Come and clap first, and loudest? Yes. Someone has to begin, and it is a lot easier if it is a grown-up."),
-                        Pick("wave", "fact:thessaly_quiet;item:parchment", "Keep it small, for parents only, in the schoolroom? Gentle. They will thank you in twenty years. Here, paper, for the programmes.")),
+                        Pick("wave", "fact:thessaly_quiet;item:parchment", "Keep it small, for parents only, in the schoolroom? Gentle. They will thank you in twenty years. Here, paper, for the programs.")),
                     "A child who has been applauded once will never be quite so afraid again."),
                 Later("thessaly", "6", "A school of her own", 10, "afternoon", "fact:thessaly_recital", 1,
                     ["It went better than it had any right to. Tobin said his piece, and forgot half of it, and said the other half louder.", "Afterward the lamplighter came to find me. He shook my hand, and did not let go, and said nothing. I think he was trying to say a great deal.", "The council has offered me the schoolhouse for good. It is a handsome thing, and it is mine. I do not know how to hold it."],

@@ -31,7 +31,6 @@ internal interface ILanternNight
 internal sealed class LanternNight(ISocial social) : ILanternNight
 {
     private readonly string festival = "Lantern Night";
-    private readonly int needed = 4;
     private readonly int mostKept = 24;
     private readonly int wishPoints = 60;
     private readonly int releasePoints = 120;
@@ -46,7 +45,7 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
     {
         if (map.IsIndoors || map.AreaAt(target) == "volcano")
         {
-            context.Toast(player.Id, item == "kite" ? "A kite wants open sky." : item == "firework" ? "Not indoors, nor underground." : "Lanterns are floated outdoors, on still water.");
+            context.Refuse(player, item == "kite" ? "A kite wants open sky." : item == "firework" ? "Not indoors, nor underground." : "A lantern floats on still water.");
             return;
         }
 
@@ -109,7 +108,7 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
     {
         if (!near || map.GroundAt(target) != Ground.Water)
         {
-            context.Toast(player.Id, "Float it on still water, a tile or so ahead: a river or a pond.");
+            context.Refuse(player, "A lantern floats on still water.");
             return;
         }
 
@@ -151,13 +150,13 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
 
         if (!near || map.IsBlocked(target) || context.State.IsDoorway(map, target))
         {
-            context.Toast(player.Id, "Set it on open ground within reach.");
+            context.Refuse(player, "A firework wants open ground.");
             return;
         }
 
         if (!evening && !IsOpen(map, target))
         {
-            context.Toast(player.Id, "Too close to buildings and growing things. Find an open spot, or wait for a festival evening.");
+            context.Refuse(player, "Too close to buildings and plants.");
             return;
         }
 
@@ -183,9 +182,9 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
         }
 
         int count = world.Launches.Count;
-        context.Toast(player.Id, count >= needed ? "The sky is ready!" : $"Fireworks this evening: {count} of {needed} for the show.");
+        context.Toast(player.Id, count >= context.Catalog.ShowRockets ? "The sky is ready!" : $"Fireworks this evening: {count} of {context.Catalog.ShowRockets} for the show.");
 
-        if (count >= needed)
+        if (count >= context.Catalog.ShowRockets)
         {
             Show(context);
         }
@@ -197,13 +196,13 @@ internal sealed class LanternNight(ISocial social) : ILanternNight
 
         if (world.Wind != Wind.Breezy)
         {
-            context.Toast(player.Id, world.Wind == Wind.Gale ? "The gale would tear it out of your hands." : "Not a breath of wind. The weathervane tells which days are breezy.");
+            context.Refuse(player, world.Wind == Wind.Gale ? "The gale is too strong." : "Not a breath of wind.");
             return;
         }
 
         if (player.Flown == world.Day)
         {
-            context.Toast(player.Id, "Your kite has had its day in the sky.");
+            context.Refuse(player, "The kite has flown today.");
             return;
         }
 

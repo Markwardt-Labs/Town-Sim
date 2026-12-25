@@ -176,7 +176,7 @@ internal sealed class NewcomerTests(Node testScene) : TestClass(testScene)
             player.Inventory.Add(game.Services.Catalog.Items[item], count);
         }
 
-        game.Send(player, CommandKind.Build, text: "tent_" + id);
+        game.Build(player, "tent_" + id);
         game.Farm.Buildings.ShouldContain(building => building.Id == "house_" + id);
         game.State.Villagers[id].Arrived.ShouldBeFalse();
         game.Sleep();

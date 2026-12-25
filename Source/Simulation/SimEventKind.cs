@@ -110,4 +110,10 @@ internal enum SimEventKind
 
     /// <summary>Open a page of what something says: Text is its name, then a fact to a line.</summary>
     OpenReading,
+
+    /// <summary>What a player just tried in the world was refused: Text is why, in a few words, shown to them for a moment.</summary>
+    Refused,
+
+    /// <summary>Something has gone wrong with the game itself that everyone playing should know while it still runs, such as a save that could not be written: Text says what, shown for a moment.</summary>
+    Trouble,
 }

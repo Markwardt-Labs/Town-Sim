@@ -77,7 +77,7 @@ internal sealed class DirtTileArtTests(Node testScene) : TestClass(testScene)
 
         if (colors.Count > colorLimit)
         {
-            yield return $"{name} has {colors.Count} colours";
+            yield return $"{name} has {colors.Count} colors";
         }
 
         float average = total / 256;

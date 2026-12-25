@@ -30,14 +30,26 @@ internal sealed class RegressionTests(Node testScene) : TestClass(testScene)
         game.Context.Events.Clear();
 
         game.Walk(ada, 0, -1);
-        game.Run(2);
-
+        Told(2).ShouldBe(1);
         game.State.AreaOf(ada).ShouldBe("settlement");
-        game.Messages.Count(message => message == "Rowan's door is shut for the night.").ShouldBe(1);
 
         game.Walk(ada, 0, -1);
-        game.Run(1);
-        game.Messages.Count(message => message == "Rowan's door is shut for the night.").ShouldBe(2);
+        Told(1).ShouldBe(1);
+
+        // What was said is sent off after every step, as a host does, so a door tried at every step would be told at every step.
+        int Told(float seconds)
+        {
+            int told = 0;
+
+            for (float left = seconds; left > 0.001f; left -= 0.1f)
+            {
+                game.Context.Events.Clear();
+                game.Run(0.1f);
+                told += game.Messages.Count(message => message == "Rowan's door is shut for the night.");
+            }
+
+            return told;
+        }
     }
 
     /// <summary>With everyone down, all wake in the same moment rather than one by one.</summary>

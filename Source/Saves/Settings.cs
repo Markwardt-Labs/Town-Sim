@@ -35,6 +35,9 @@ internal sealed record Settings
     /// <summary>Gets whether sway, shaking, flashes, drifting weather and eased movement are cut back.</summary>
     public bool ReducedMotion { get; init; }
 
+    /// <summary>Gets whether the game fills the display instead of sitting in a window.</summary>
+    public bool Fullscreen { get; init; }
+
     /// <summary>Gets the keys and buttons the player chose, by action; an action with none here keeps its own.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> Bindings
     {
@@ -53,10 +56,10 @@ internal sealed record Settings
     /// <param name="other">The settings to compare with.</param>
     /// <returns>Whether they match.</returns>
     public bool Equals(Settings? other)
-        => other is not null && Ai == other.Ai && Address == other.Address && Music == other.Music && Sounds == other.Sounds && Ambience == other.Ambience && TextScale == other.TextScale && Palette == other.Palette && ReducedMotion == other.ReducedMotion && Key == other.Key
+        => other is not null && Ai == other.Ai && Address == other.Address && Music == other.Music && Sounds == other.Sounds && Ambience == other.Ambience && TextScale == other.TextScale && Palette == other.Palette && ReducedMotion == other.ReducedMotion && Fullscreen == other.Fullscreen && Key == other.Key
             && Bindings.Count == other.Bindings.Count && Bindings.All(pair => other.Bindings.TryGetValue(pair.Key, out IReadOnlyList<string>? found) && found.SequenceEqual(pair.Value));
 
     /// <inheritdoc />
     public override int GetHashCode()
-        => HashCode.Combine(Ai, Address, Music, Sounds, Ambience, TextScale, Palette, ReducedMotion);
+        => HashCode.Combine(Ai, Address, Music, Sounds, Ambience, TextScale, Palette, HashCode.Combine(ReducedMotion, Fullscreen));
 }

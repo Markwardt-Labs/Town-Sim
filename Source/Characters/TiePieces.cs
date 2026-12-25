@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>The ways of tying hair up: ponytails, pigtails and buns, each of which takes over everything the hairstyle has below the cheek and puts the nape back in its place.</summary>
+/// <summary>The ways of tying hair up: ponytails, pigtails and buns, each of which takes over everything the hairstyle has below the cheek and puts the nape back in its place, and the half-up knot, which ties only the crown and leaves the rest as it hangs.</summary>
 internal sealed class TiePieces
 {
     /// <summary>Gets the drawings by name.</summary>
@@ -8,6 +8,7 @@ internal sealed class TiePieces
     {
         ["Ties high ponytail"] = new()
         {
+            Underlying = true,
             Front =
             [
                 "................",
@@ -84,16 +85,16 @@ internal sealed class TiePieces
             [
                 "................",
                 "................",
-                "...........Lm...",
-                "............Lm..",
-                "............Lmd.",
+                "................",
+                "............aa..",
+                "............aa..",
+                ".xxxxxxxxxxxLmm.",
                 ".xxxxxxxxxxxLmd.",
                 ".xxxxxxxxxxxLmd.",
                 ".xxxxxxxxxxxLmd.",
                 ".xxxxxxxxxxxLmd.",
                 ".xxxxxxxxxxxLmd.",
-                ".xxxxxxxxxxxLmd.",
-                ".xxxxxxxxxxxLmd.",
+                ".xxxxxxxxxxxmmd.",
                 ".xxxxxxxxxxxmmd.",
                 ".xxxxxxxxxxxxmd.",
                 ".xxxxxxxxxxxxdx.",
@@ -107,6 +108,7 @@ internal sealed class TiePieces
         },
         ["Ties low ponytail"] = new()
         {
+            Underlying = true,
             Front =
             [
                 "................",
@@ -206,6 +208,7 @@ internal sealed class TiePieces
         },
         ["Ties side ponytail left"] = new()
         {
+            Underlying = true,
             Front =
             [
                 "................",
@@ -305,6 +308,7 @@ internal sealed class TiePieces
         },
         ["Ties pigtails"] = new()
         {
+            Underlying = true,
             Front =
             [
                 "................",
@@ -404,6 +408,7 @@ internal sealed class TiePieces
         },
         ["Ties low pigtails"] = new()
         {
+            Underlying = true,
             Front =
             [
                 "................",
@@ -503,6 +508,7 @@ internal sealed class TiePieces
         },
         ["Ties top bun"] = new()
         {
+            Underlying = true,
             Front =
             [
                 "......LLmm......",
@@ -602,6 +608,7 @@ internal sealed class TiePieces
         },
         ["Ties low bun"] = new()
         {
+            Underlying = true,
             Front =
             [
                 "................",
@@ -635,10 +642,10 @@ internal sealed class TiePieces
                 "................",
                 "................",
                 ".xxLmmmdxxxxxxx.",
-                ".xLLmmddxxxxxxx.",
-                ".LLmaaxxxxxxxxx.",
-                ".mmmmdxxxxxxxxx.",
-                ".xdddxxxxxxxxxx.",
+                ".xxdmmddxxxxxxx.",
+                ".LLammdxxxxxxxx.",
+                ".Lmadxxxxxxxxxx.",
+                ".mddxxxxxxxxxxx.",
                 ".xxxxxxxxxxxxxx.",
                 ".xxxxxxxxxxxxxx.",
                 ".xxxxxxxxxxxxxx.",
@@ -701,6 +708,7 @@ internal sealed class TiePieces
         },
         ["Ties double buns"] = new()
         {
+            Underlying = true,
             Front =
             [
                 "..LLm......Lmm..",
@@ -763,6 +771,134 @@ internal sealed class TiePieces
                 "....dmdmmdmd....",
                 ".....dddddd.....",
                 ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+            ],
+            Behind =
+            [
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+            ],
+        },
+        ["Ties half up"] = new()
+        {
+            Front =
+            [
+                "......LLmm......",
+                "......maam......",
+            ],
+            Side =
+            [
+                "...Lmm..........",
+                "..Lhmmd.........",
+                "...maa..........",
+                "..Lm............",
+                "..Lm............",
+                "..Lm............",
+                "..md............",
+            ],
+            Back =
+            [
+                "......LLmm......",
+                ".....LhLmmd.....",
+                "......maam......",
+                "......Lmmd......",
+                "......Lmmd......",
+                "......Lmmd......",
+                ".......md.......",
+            ],
+        },
+        ["Ties low side bun left"] = new()
+        {
+            Underlying = true,
+            Front =
+            [
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                "...dd......dd...",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxLLm.",
+                ".xxxxxxxxxxaLmd.",
+                ".xxxxxxxxxxxmdd.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+            ],
+            Side =
+            [
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                ".xxLmmmdxxxxxxx.",
+                ".xxdmmddxxxxxxx.",
+                ".xxxmmdxxxxxxxx.",
+                ".xLLadxxxxxxxxx.",
+                ".xLmmdxxxxxxxxx.",
+                ".xxddxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+                ".xxxxxxxxxxxxxx.",
+            ],
+            Back =
+            [
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                "................",
+                ".xxdmmmmmmmddxx.",
+                ".xxxdmmmmmmdxxx.",
+                ".xLLadmmmmdxxxx.",
+                ".xLmmdddddxxxxx.",
+                ".xxddxxxxxxxxxx.",
                 ".xxxxxxxxxxxxxx.",
                 ".xxxxxxxxxxxxxx.",
                 ".xxxxxxxxxxxxxx.",

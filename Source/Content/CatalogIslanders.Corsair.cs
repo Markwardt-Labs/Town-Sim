@@ -10,7 +10,7 @@ internal sealed partial class Catalog
             {
                 Id = "mags", Name = "Mags Pennywhistle", Role = "Quartermaster",
                 Look = new() { Body = BodyType.Feminine, Skin = 3, Hair = 9, HairChoices = new("1"), HairColor = 4, Eyes = 3, Outfit = 12, OutfitColor = 18, OutfitColor2 = 5, OutfitColor3 = 19 },
-                Umbrella = "a8372c",
+                Umbrella = "a8372c", SummerHat = "quartermaster_cap",
                 Cunning = 85,
                 Personality = "Dry, exact and thrifty, counts everything twice and says the number aloud, keeps a ledger with a column for the people she likes, never hands over so much as a button unwritten and is the softest touch aboard the moment nobody is looking.",
                 Backstory = "Kept the stores of a privateer for forty years and never lost a barrel or a quarrel over a ration. When the crew went ashore at Corsair Cove she kept the camp's stores there, and came to the valley when somebody built her a roof and asked her to count it.",
@@ -24,7 +24,7 @@ internal sealed partial class Catalog
                 Stock = [Sells("rope", 70), Sells("plank", 60), Sells("sea_salt", 50), Sells("bomb", 40), Sells("lime_sapling", 540)],
                 Room = new() { Wall = "wall_panels", Floor = "floor_terracotta", Rug = "ochre" },
                 Furniture = ["chest", "keg", "crate", "cask", "barrel", "brass_lamp"],
-                Lines = ["Every crate is counted twice, once for the owner and once for the rats.", "Rope is cheap. Hope is cheaper. Buy the rope.", "A camp with no quartermaster is only a lot of people losing the same spoon.", "A biscuit that is still whole at the end of the week is a biscuit that has been disappointed in.", "Eleven chimneys, a crooked one, and not a single barrel labelled. I am going to enjoy this valley.", "I keep a column in the ledger for people I like. You are in it. Do not ask which line.", "Forty-one jars in the pantry, forty-one on the list. Peace of mind, labelled.", "Nothing is ever lost at sea. It is merely out of stock.", "Pay me what you owe, in full, in writing. Then I shall forgive it, in pencil.", "A well-run store is silent. It is only when something is missing that it starts to speak.", "Inventory is a love letter to the future. It says: here is what we have, and here is what we will not lose."],
+                Lines = ["Every crate is counted twice, once for the owner and once for the rats.", "Rope is cheap. Hope is cheaper. Buy the rope.", "A camp with no quartermaster is only a lot of people losing the same spoon.", "A biscuit that is still whole at the end of the week is a biscuit that has been disappointed in.", "Eleven chimneys, a crooked one, and not a single barrel labeled. I am going to enjoy this valley.", "I keep a column in the ledger for people I like. You are in it. Do not ask which line.", "Forty-one jars in the pantry, forty-one on the list. Peace of mind, labeled.", "Nothing is ever lost at sea. It is merely out of stock.", "Pay me what you owe, in full, in writing. Then I shall forgive it, in pencil.", "A well-run store is silent. It is only when something is missing that it starts to speak.", "Inventory is a love letter to the future. It says: here is what we have, and here is what we will not lose."],
                 Bloom = "pansy",
                 SeasonLines =
                 [
@@ -63,7 +63,7 @@ internal sealed partial class Catalog
             {
                 Id = "tobias", Name = "Tobias Vane", Role = "Ship's Surgeon",
                 Look = new() { Body = BodyType.Masculine, Skin = 2, Hair = 0, HairColor = 8, Eyes = 4, Beard = 3, Outfit = 9, OutfitColor = 6, OutfitColor2 = 0, OutfitColor3 = 3 },
-                Umbrella = "3e5c76",
+                Umbrella = "3e5c76", WinterHat = "surgeon_cap",
                 Cunning = 40,
                 Personality = "Gentle, wry and unflappable, talks in a low steady voice while he works, treats every cut as a small problem to be solved without fuss, jokes about death so that others need not, and fusses over clean hands and fresh water.",
                 Backstory = "Served as surgeon aboard a privateer and sewed up half the coast, friend and foe on one table. When the ship was gone and the war was over he had a bag, a needle and nobody bleeding, and came ashore wanting a clean table and a window.",
@@ -81,7 +81,7 @@ internal sealed partial class Catalog
                 SeasonLines =
                 [
                     new(Season.Spring, "Spring, and every fool is out chopping something. I keep the kettle warm."),
-                    new(Season.Summer, "Summer sun. Drink water before you feel you need it. Afterwards is a different kind of medicine."),
+                    new(Season.Summer, "Summer sun. Drink water before you feel you need it. Afterward is a different kind of medicine."),
                     new(Season.Fall, "Fall fevers are coming. Wear a scarf, and do not argue with a man holding a needle."),
                     new(Season.Winter, "Winter is when the coughs arrive, politely, one at a time. I like a polite cough."),
                     new(Season.Spring, "Spring, and the first sunburns come in with the first sunny day, as dependable as swallows."),
@@ -115,6 +115,7 @@ internal sealed partial class Catalog
             {
                 Id = "isolde", Name = "Isolde Marrow", Role = "Privateer",
                 Look = new() { Body = BodyType.Feminine, Skin = 1, Hair = 14, HairColor = 0, Eyes = 4, Outfit = 15, OutfitChoices = new("1"), OutfitColor = 0, OutfitColor2 = 17, OutfitColor3 = 18 },
+                WinterHat = "privateer_bicorne", SummerHat = "privateer_bicorne",
                 Cunning = 92,
                 Personality = "Grand, wry and theatrical, speaks as though a crowd were listening, boasts and then deflates the boast herself, never asks for anything outright, hates to be idle and is quietly afraid of being a captain with nobody left to command.",
                 Backstory = "Sailed under letters of marque until the war ended and the paper went dead, then scuttled her own ship rather than see the crew hang as pirates. She kept the wheel, shared out the strongbox, and has been looking for a hall to hang her hat in ever since.",
@@ -210,7 +211,7 @@ internal sealed partial class Catalog
         =>
         [
             new() { Villager = "mags", Name = "brass pocket scale", Thanks = "My scale! Forty years it weighed a fair biscuit, and a week without it I was dividing rations by eye, like a savage. Thank you." },
-            new() { Villager = "tobias", Name = "bone-handled scalpel", Thanks = "My scalpel! I have been trimming candle wicks with a butter knife, and apologising to the candles. Thank you." },
+            new() { Villager = "tobias", Name = "bone-handled scalpel", Thanks = "My scalpel! I have been trimming candle wicks with a butter knife, and apologizing to the candles. Thank you." },
             new() { Villager = "isolde", Name = "letter of marque", Thanks = "My letter of marque! Dead twelve years and still the only paper I would run back into a burning ship for. Thank you." },
         ];
 
@@ -299,7 +300,7 @@ internal sealed partial class Catalog
                 Say("mags", "I measured it by the thimble. The same for all, captain and cabin boy. On the ninth day old Dunnock, our cook, swore I had shorted him one. I had not. I showed him the page. He would not look."),
                 Say("mags", "Three days later we caught a breeze and a rain together, and nobody died, which I had not wagered on. Dunnock read the whole book at the dock, from the first thimble to the last."),
                 Pause(1.2f),
-                Say("mags", "He wept on the page and kissed it. Then he apologised to the page. I have never been so embarrassed or so proud. That is why I write everything down. So no one has to wonder whether they are being cheated."),
+                Say("mags", "He wept on the page and kissed it. Then he apologized to the page. I have never been so embarrassed or so proud. That is why I write everything down. So no one has to wonder whether they are being cheated."),
                 Ask(
                     Answer("heart", true, Say("mags", "Yes. That. You said it with your face and I understood the whole of it. A ledger is only trust that can be read aloud."), Spark("mags", "heart")),
                     Answer("wave", false, Say("mags", "A little wave for Dunnock. He would have liked that. He waved at everything, even weather."))),
@@ -345,7 +346,7 @@ internal sealed partial class Catalog
             Play(
                 "tobias_intro",
                 "tobias",
-                Say("tobias", "Hold still. No, you are not hurt. I am only looking, it is a habit, like breathing. Tobias Vane, surgeon. You favour your left side. Stone, or something with teeth?"),
+                Say("tobias", "Hold still. No, you are not hurt. I am only looking, it is a habit, like breathing. Tobias Vane, surgeon. You favor your left side. Stone, or something with teeth?"),
                 Emote("tobias", "wave"),
                 Say("tobias", "I was surgeon aboard the Bitter Margaret and sewed up half this coast. Paid in doubloons, rum, gratitude and once a parrot. Second Opinion, he was called, and he was never short of one."),
                 Say("tobias", "When the war ended and the ship was gone, I had a bag, a needle and nobody bleeding. A man in that state is a dangerous creature. He starts to inspect strangers."),
@@ -381,7 +382,7 @@ internal sealed partial class Catalog
                 "tobias",
                 Say("tobias", "A confession, and then you may leave me to my tea. My hands are steady only when there is work in them. At a table, with a needle, I could thread a hair. Idle, they shake like a flag in a gale."),
                 Say("tobias", "Out here nobody bleeds. It is extraordinary. I walk the valley and wish for a small accident, and then I am ashamed of the wish. A surgeon should not hope for stitches."),
-                Say("tobias", "So I need a favour that is not a favour. Hold out your hand and let me take your pulse. Nothing is wrong with you. I only want to feel something that is working."),
+                Say("tobias", "So I need a favor that is not a favor. Hold out your hand and let me take your pulse. Nothing is wrong with you. I only want to feel something that is working."),
                 Ask(
                     Answer("heart", true, Say("tobias", "Sixty-eight. Even as a clock, and warm. Look at that, my fingers stopped. You have a good pulse. I may take it every Tuesday."), Spark("tobias", "heart")),
                     Answer("laugh", false, Say("tobias", "You laugh and your pulse jumps about. Fine. Very healthy. A laugh is a better medicine than anything in my bag."))),
@@ -442,7 +443,7 @@ internal sealed partial class Catalog
                 Say("isolde", "Isolde Marrow, privateer. If you have never heard of me, ask the sea. She keeps a list, and I am near the top of it. Do come in. The light finds your better side from here. It is the left."),
                 Emote("isolde", "wave"),
                 Say("isolde", "A hall, you promised, and you have delivered. Forty beams, six plates of steel, forty lengths of rope at the Cove. I counted none of it. I leave that to Mags. I merely admired it."),
-                Say("mags", "She did count it. She asked me afterwards. Forty, six, forty. A captain who pretends not to count is the worst kind."),
+                Say("mags", "She did count it. She asked me afterward. Forty, six, forty. A captain who pretends not to count is the worst kind."),
                 Say("isolde", "Mags, you are a treasure and an informer. Here is my truth. My letters of marque were valid in two kingdoms, one of which has since been renamed. I keep sailing on them. The sea does not read paper."),
                 Say("isolde", "A privateer is only a pirate with good stationery. I have the stationery, and I have my reputation, which usually arrives before me and waits at the door."),
                 Say("isolde", "So. I would like to hang my hat in a hall where nobody takes it, and share what the sea owes us. It is a great deal, and I mean to collect."),
@@ -499,7 +500,7 @@ internal sealed partial class Catalog
                 "isolde",
                 Say("isolde", "Come to the cliff with me. Bring nothing. The best things at sea come empty-handed, and you will see why."),
                 Walk("isolde", 2, 1),
-                Say("isolde", "Take the glass. Put it to your eye and look further than you think there is. There. The grey line. That is where I would take you, if you were crew."),
+                Say("isolde", "Take the glass. Put it to your eye and look further than you think there is. There. The gray line. That is where I would take you, if you were crew."),
                 Ask(
                     Answer("heart", true, Say("isolde", "You saw it. I knew you would. Most people see sea. You saw the line, and that makes you a very particular sort of sailor."), Spark("isolde", "heart")),
                     Answer("lookout", false, Say("isolde", "You keep looking. Splendid. Keep going until the glass is warm. It likes that."))),
@@ -539,11 +540,11 @@ internal sealed partial class Catalog
             Play("tobias_ask2", "tobias", Say("tobias", "A good surgeon is only a well-supplied one. Could you find {count} {item}? I will pay you in clean dressings, which is more than it sounds.")),
             Play("tobias_ask3", "tobias", Say("tobias", "I would rather ask you than a parrot, who has opinions but no hands. Could you bring me {count} {item}? I will put the kettle on while you look.")),
             Play("tobias_ask4", "tobias", Say("tobias", "My hands are steady when they have work, and I am short of work and of {count} {item}. Could you bring the latter? The former I shall make myself.")),
-            Play("tobias_ask5", "tobias", Say("tobias", "You are the first friend I have asked a favour without looking at their wounds. Could you bring me {count} {item}? Then sit. Tea, no needles.")),
-            Play("isolde_ask1", "isolde", Say("isolde", "A captain does not ask, so call this an invitation. Bring me {count} {item}, and the sea will owe you a favour in return. She is very good for it.")),
+            Play("tobias_ask5", "tobias", Say("tobias", "You are the first friend I have asked a favor without looking at their wounds. Could you bring me {count} {item}? Then sit. Tea, no needles.")),
+            Play("isolde_ask1", "isolde", Say("isolde", "A captain does not ask, so call this an invitation. Bring me {count} {item}, and the sea will owe you a favor in return. She is very good for it.")),
             Play("isolde_ask2", "isolde", Say("isolde", "I have a spyglass, a flag and a long list of grievances, and I am short of {item}. Could you find {count}? My list will spare you, and the spyglass will look away.")),
             Play("isolde_ask3", "isolde", Say("isolde", "A confession, because you have earned one: I am bad at asking. {count} {item}, if you can. Say yes before I think better of it.")),
-            Play("isolde_ask4", "isolde", Say("isolde", "I gave orders for nineteen years and never once said please. Please: could you bring me {count} {item}? I am practising. Be gentle.")),
+            Play("isolde_ask4", "isolde", Say("isolde", "I gave orders for nineteen years and never once said please. Please: could you bring me {count} {item}? I am practicing. Be gentle.")),
             Play("isolde_ask5", "isolde", Say("isolde", "Crew ask crew. You are not crew, you are better, and the rank is unpaid. Could you bring me {count} {item}? We will hang the cost in the rigging for luck.")),
         ];
 }

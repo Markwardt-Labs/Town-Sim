@@ -6,16 +6,16 @@ internal interface IUiKit
     /// <summary>Gets the theme every screen uses.</summary>
     Theme Theme { get; }
 
-    /// <summary>Gets the color of headings on parchment.</summary>
+    /// <summary>Gets the color of headings on a panel's dark blue.</summary>
     Color Heading { get; }
 
-    /// <summary>Gets the color of good news on parchment.</summary>
+    /// <summary>Gets the color of good news on a panel's dark blue.</summary>
     Color Good { get; }
 
-    /// <summary>Gets the color of bad news on parchment.</summary>
+    /// <summary>Gets the color of bad news on a panel's dark blue.</summary>
     Color Bad { get; }
 
-    /// <summary>Gets the color of text on wood, or over the world.</summary>
+    /// <summary>Gets the color of text on a panel or a plank, or over the world.</summary>
     Color Light { get; }
 
     /// <summary>Gets the color of gold coins in a purse.</summary>
@@ -33,7 +33,7 @@ internal interface IUiKit
     /// <returns>The label.</returns>
     Label Text(string text, int size = 8, Color? color = null);
 
-    /// <summary>Makes a short message on a small wooden board, for what is shown over the world for a moment.</summary>
+    /// <summary>Makes a short message on a small steel-rimmed board, for what is shown over the world for a moment.</summary>
     /// <param name="text">The message.</param>
     /// <returns>The label.</returns>
     Label Toast(string text);
@@ -49,19 +49,19 @@ internal interface IUiKit
     /// <returns>The button.</returns>
     Button Button(string text, Action pressed);
 
-    /// <summary>Makes a parchment box in a wooden frame, for menus and talk.</summary>
+    /// <summary>Makes a dark blue box in a riveted frame of blue steel and iron, for menus and talk.</summary>
     /// <returns>The box.</returns>
     PanelContainer Panel();
 
-    /// <summary>Makes a wooden board, for what stays on screen; its words want to be light.</summary>
+    /// <summary>Makes a board of dark iron with a steel rim, for what stays on screen; its words want to be light.</summary>
     /// <returns>The box.</returns>
     PanelContainer Plank();
 
-    /// <summary>Makes a small sunken box on a wooden board, for a figure such as the purse.</summary>
+    /// <summary>Makes a small sunken box on a board, for a figure such as the purse.</summary>
     /// <returns>The box.</returns>
     PanelContainer Well();
 
-    /// <summary>Makes a lighter strip of parchment, for a row of a list or a grid of slots.</summary>
+    /// <summary>Makes a lighter strip of a panel, for a row of a list or a grid of slots.</summary>
     /// <returns>The box.</returns>
     PanelContainer Strip();
 
@@ -90,7 +90,7 @@ internal interface IUiKit
     /// <returns>The button.</returns>
     Button Cover(Action pressed);
 
-    /// <summary>Makes a boxed parchment field, for the description of what is chosen.</summary>
+    /// <summary>Makes a boxed field of a panel, for the description of what is chosen.</summary>
     /// <returns>The box.</returns>
     PanelContainer Inset();
 
@@ -124,7 +124,7 @@ internal interface IUiKit
     /// <returns>The row.</returns>
     HBoxContainer Price(int gold, Color? color = null);
 
-    /// <summary>Makes a button for an answer in a talk: a strip of parchment with dark words that lights up under the pointer.</summary>
+    /// <summary>Makes a button for an answer in a talk: a strip like a list's row that lights up under the pointer.</summary>
     /// <param name="text">Its words.</param>
     /// <param name="pressed">What it does.</param>
     /// <returns>The button.</returns>
@@ -588,7 +588,7 @@ internal sealed class UiKit(IArt art) : IUiKit
         built.SetStylebox("hover", "Slot", Frame("ui_slot_hover", 2, 0));
         built.SetStylebox("pressed", "Slot", Frame("ui_slot_pressed", 2, 0));
         built.SetStylebox("disabled", "Slot", Frame("ui_slot", 2, 0));
-        // A slot is pale on parchment, so the mark of the focus on one is dark and reaches past its edge.
+        // A slot is small, so the mark of the focus on one takes the heading's amber and reaches past its edge.
         StyleBoxFlat cursor = Ring(Heading, 2, 0);
         cursor.SetExpandMarginAll(1);
         built.SetStylebox("focus", "Slot", cursor);

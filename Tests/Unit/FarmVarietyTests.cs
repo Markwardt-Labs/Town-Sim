@@ -84,7 +84,7 @@ internal sealed class FarmVarietyTests(Node testScene) : TestClass(testScene)
         game.Use(player, spot);
 
         game.Farm.ObjectAt(spot).ShouldBeSameAs(nursery);
-        game.Messages.ShouldContain("Take what it has made first.");
+        game.Messages.ShouldContain("It is not empty.");
 
         game.Hold(player, null);
         Interact();

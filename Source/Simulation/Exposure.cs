@@ -52,7 +52,7 @@ internal sealed class Exposure(IMovement movement, IWards wards, IEating eating)
 
             if (distance < 2.5f)
             {
-                player.Health = Math.Max(10, player.Health - 3);
+                player.Health = Math.Max(Math.Min(10, player.Health), player.Health - 3);
             }
         }
 
@@ -147,7 +147,7 @@ internal sealed class Exposure(IMovement movement, IWards wards, IEating eating)
                 }
                 else
                 {
-                    player.Health = Math.Max(10, player.Health - 2);
+                    player.Health = Math.Max(Math.Min(10, player.Health), player.Health - 2);
                 }
             }
 

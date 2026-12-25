@@ -232,6 +232,23 @@ internal sealed class WorldContentTests(Node testScene) : TestClass(testScene)
         problems.ShouldBeEmpty(string.Join("\n", problems));
     }
 
+    /// <summary>A wrong brazier stings the hale, but never mends a farmer already worse off than it would leave them.</summary>
+    [Test]
+    public void AWrongBrazierNeverMends()
+    {
+        TestGame game = new();
+        Zone zone = game.State.Zones().First();
+        PuzzleInfo sequence = catalog.Puzzles.First(found => found.Kind == PuzzleKind.Sequence);
+        game.Services.Puzzles.Lay(game.Context, zone, sequence).ShouldBeTrue();
+        int wrong = Enumerable.Range(0, sequence.Parts.Count).First(index => index != sequence.Answer[0]);
+        KeyValuePair<int, MapObject> brazier = zone.Map.Objects.First(pair => pair.Value.Text == $"{sequence.Id}|{wrong}");
+        game.Player.Health = 3;
+
+        game.Services.Puzzles.Use(game.Context, game.Player, zone.Map, zone.Map.CellAt(brazier.Key), brazier.Value);
+
+        game.Player.Health.ShouldBe(3);
+    }
+
     /// <summary>A lit order opens a sequence puzzle, a wrong brazier puts them all out, and a dial puzzle opens once every dial faces its answer.</summary>
     [Test]
     public void PuzzlesSolveOnTheirAnswer()

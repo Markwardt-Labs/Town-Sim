@@ -556,7 +556,7 @@ internal sealed class SupperTests(Node testScene) : TestClass(testScene)
         game.World.Projects.Add("well");
         game.World.Money = 5000;
         game.Stock(player, "tavern");
-        game.Send(player, CommandKind.Build, text: "tavern");
+        game.Build(player, "tavern");
         game.World.Projects.ShouldContain("tavern");
         game.State.Phase = DayPhase.Evening;
         game.State.Enemies.Clear();

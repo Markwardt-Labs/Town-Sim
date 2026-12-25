@@ -136,7 +136,7 @@ internal sealed class FarmStandTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "pickaxe");
         game.Use(player, field);
         game.Farm.ObjectAt(field).ShouldNotBeNull();
-        game.Messages.ShouldContain("Take your goods off the stand first.");
+        game.Messages.ShouldContain("It is not empty.");
     }
 
     /// <summary>No ware on sale can be bought and put straight on the stand at a profit.</summary>
@@ -167,7 +167,7 @@ internal sealed class FarmStandTests(Node testScene) : TestClass(testScene)
 
         forest.ObjectAt(spot).ShouldBeNull();
         player.Inventory.CountOf("farm_stand").ShouldBe(1);
-        game.Messages.ShouldContain("Neighbors only shop at a stand on the farm.");
+        game.Messages.ShouldContain("A stand only sells on the farm.");
     }
 
     /// <summary>Nothing made or cooked wholly from wares on sale turns a profit on the stand either.</summary>

@@ -38,7 +38,7 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
-    /// <summary>With a gamepad every enabled button of every menu page is reached, none is a dead end, and B shuts the page.</summary>
+    /// <summary>With a gamepad every enabled button of every menu page is reached, none is a dead end, and B shuts the page, or goes back to the one it was opened from.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     [Timeout(600000)]
@@ -54,7 +54,17 @@ internal sealed class FocusReachTests(Node testScene) : TestClass(testScene)
             screen.Menu.IsOpen.ShouldBeTrue(page.ToString());
 
             await Walk(screen.Menu, $"{page} {subject} {cell.X}");
+            // A page may send one on as it opens, so what is left is the page that shows.
+            MenuPage left = screen.Menu.Page;
             await Leave();
+
+            MenuPage? parent = left switch { MenuPage.Settings or MenuPage.Multiplayer or MenuPage.Leave => MenuPage.Pause, MenuPage.Task => MenuPage.Board, _ => null };
+
+            if (parent is { } under)
+            {
+                screen.Menu.Page.ShouldBe(under, $"{page} {subject}");
+                await Leave();
+            }
 
             screen.Menu.IsOpen.ShouldBeFalse($"{page} {subject}");
         }

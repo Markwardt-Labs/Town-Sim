@@ -10,6 +10,7 @@ internal sealed partial class ControlsPanel(ScreenServices services, Settings se
     private (string Action, int Slot)? listening;
     private float waited;
     private Label note = null!;
+    private bool stacked;
 
     /// <summary>Gets the actions left out of the list, for what the player has not come to yet.</summary>
     public IReadOnlyList<string> Without { get; init; } = [];
@@ -53,6 +54,13 @@ internal sealed partial class ControlsPanel(ScreenServices services, Settings se
             return true;
         }
 
+        // A gamepad has nothing to give a keyboard's slot, so its button leaves the slot as it was rather than doing nothing until the wait runs out.
+        if (input is InputEventJoypadButton { Pressed: true } && slot.Slot < services.Controls.Slots - 1)
+        {
+            Stop();
+            return true;
+        }
+
         string? binding = input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Backspace or Key.Delete } ? "" : services.Controls.Capture(input);
 
         if (binding is null)
@@ -78,6 +86,26 @@ internal sealed partial class ControlsPanel(ScreenServices services, Settings se
         services.Controls.Apply(chosen);
         Changed?.Invoke();
         return true;
+    }
+
+    /// <summary>Lays the list out again once the text size chosen wants the keys beside their names where they were under them, or the other way.</summary>
+    public void Arrange()
+    {
+        if (stacked == services.Art.Access.TextScale > 100)
+        {
+            return;
+        }
+
+        Stop();
+
+        foreach (Node row in GetChildren().Skip(1))
+        {
+            RemoveChild(row);
+            row.QueueFree();
+        }
+
+        cells.Clear();
+        Fill();
     }
 
     /// <inheritdoc />
@@ -144,10 +172,12 @@ internal sealed partial class ControlsPanel(ScreenServices services, Settings se
         }
     }
 
+    // Larger text leaves no room for three keys beside a name, so they go under it, across the whole width.
     private void Fill()
     {
         IUiKit ui = services.Ui;
         string group = "";
+        stacked = services.Art.Access.TextScale > 100;
 
         foreach (ControlAction action in services.Controls.Actions.Where(each => !Without.Contains(each.Id)))
         {
@@ -159,11 +189,21 @@ internal sealed partial class ControlsPanel(ScreenServices services, Settings se
             }
 
             HBoxContainer row = ui.Row(2);
-            AddChild(row);
             Label name = ui.Text(action.Name, 7);
-            name.CustomMinimumSize = new Vector2(70, 0);
-            name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            row.AddChild(name);
+
+            if (stacked)
+            {
+                AddChild(name);
+                AddChild(row);
+            }
+            else
+            {
+                AddChild(row);
+                name.CustomMinimumSize = new Vector2(70, 0);
+                name.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                row.AddChild(name);
+            }
+
             IReadOnlyList<string> bindings = services.Controls.Of(chosen, action.Id);
 
             for (int slot = 0; slot < services.Controls.Slots; slot++)
@@ -171,6 +211,8 @@ internal sealed partial class ControlsPanel(ScreenServices services, Settings se
                 int which = slot;
                 Button cell = ui.Button(services.Controls.Name(bindings[slot]), () => Listen(action.Id, which));
                 cell.CustomMinimumSize = new Vector2(slot == services.Controls.Slots - 1 ? 80 : 46, 0);
+                cell.SizeFlagsHorizontal = stacked ? SizeFlags.ExpandFill : SizeFlags.Fill;
+                cell.SizeFlagsStretchRatio = cell.CustomMinimumSize.X;
                 cell.ClipText = true;
                 cell.TooltipText = Tip(action.Name, bindings[slot]);
                 row.AddChild(cell);

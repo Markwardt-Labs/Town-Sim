@@ -94,8 +94,7 @@ internal sealed class Outstanding(IErrands errands, ISettlement settlement) : IO
         }
 
         rests[villager.Id] = MathF.Max(0, rests.GetValueOrDefault(villager.Id) - seconds);
-        List<PlayerState> near = [.. context.Active.Where(player => player.Map == villager.Map && player.Activity != PlayerActivity.Downed && MathF.Abs(player.X - villager.X) < reach && MathF.Abs(player.Y - villager.Y) < reach)];
-        string? business = near.Any(player => player.Conversation?.Villager == villager.Id) ? null : near.Where(player => !player.InMenu && player.Conversation is null).Select(player => Business(context, villager, player)).FirstOrDefault(kind => kind is not null);
+        string? business = Near(context, villager);
 
         if (calling.TryGetValue(villager.Id, out string? said) && (business is null || villager.Bubble != said))
         {
@@ -118,5 +117,32 @@ internal sealed class Outstanding(IErrands errands, ISettlement settlement) : IO
         villager.Say(line);
         calling[villager.Id] = line;
         rests[villager.Id] = rest;
+    }
+
+    // What they would call about to whoever is near, or null. Nothing is made unless someone is near, as this is asked of everyone at every step.
+    private string? Near(ISimContext context, VillagerState villager)
+    {
+        string? business = null;
+
+        foreach (PlayerState player in context.State.Players.Values)
+        {
+            if (!player.Connected || player.Map != villager.Map || player.Activity == PlayerActivity.Downed || !(MathF.Abs(player.X - villager.X) < reach && MathF.Abs(player.Y - villager.Y) < reach))
+            {
+                continue;
+            }
+
+            // Nobody is called to while someone beside them is already talking with them.
+            if (player.Conversation?.Villager == villager.Id)
+            {
+                return null;
+            }
+
+            if (business is null && !player.InMenu && player.Conversation is null)
+            {
+                business = Business(context, villager, player);
+            }
+        }
+
+        return business;
     }
 }

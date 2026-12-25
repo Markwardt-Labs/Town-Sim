@@ -12,7 +12,7 @@ internal sealed partial class Catalog
                 Id = "osric",
                 Name = "Osric",
                 Role = "Watchman",
-                Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 8, HairColor = 9, Eyes = 2, Beard = 3, Outfit = 4, OutfitColor = 3, OutfitColor2 = 0, OutfitColor3 = 20 },
+                Look = new() { Body = BodyType.Masculine, Skin = 3, Hair = 8, HairColor = 9, Eyes = 2, Beard = 8, Outfit = 4, OutfitColor = 3, OutfitColor2 = 0, OutfitColor3 = 20 },
                 Umbrella = "5a6a52",
                 WinterHat = "sentry_helm",
                 Cunning = 72,
@@ -27,7 +27,7 @@ internal sealed partial class Catalog
                 Liked = ["mushroom_soup", "borscht", "cheese", "ale", "lamp_oil", "brass_spyglass", "pocket_compass", "tin_can"],
                 Disliked = ["slime_gel", "bat_wing", "old_boot", "sushi"],
                 Stock = [Sells("lamp_oil", 24), Sells("brass_spyglass", 830, 2), Sells("pocket_compass", 540, 1), Sells("beeswax_candle", 255)],
-                Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "red" },
+                Room = new() { Wall = "wall_brick", Floor = "floor_slate", Rug = "green" },
                 Furniture = ["workbench", "armchair", "torch", "stone_lantern", "rope_coil", "wooden_bucket"],
                 Lines =
                 [
@@ -37,7 +37,7 @@ internal sealed partial class Catalog
                     "I know every window in this town by the hour its light goes out. It is the most intimate thing I do.",
                     "Never run toward a noise without knowing which way is out. I have lost fewer friends that way.",
                     "A good watchman is the one nobody has to think about. A great one is the one who is thanked, once, on his last night.",
-                    "The best defence is a town that knows its own neighbours. I only fill in the corners.",
+                    "The best defense is a town that knows its own neighbors. I only fill in the corners.",
                     "A bell is for fire, a horn is for strangers and a lantern is for the lost. Learn the three.",
                     "Always carry a flask. Not for the drink. For the weight, which keeps you steady, and the cup, which keeps you human.",
                     "I do not trust a quiet that has been too quiet. A real quiet has crickets in it.",
@@ -47,7 +47,7 @@ internal sealed partial class Catalog
                 Bloom = "heather",
                 SeasonLines =
                 [
-                    new(Season.Spring, "Spring. The nights are short, the owls are loud and a fox has been practising on the henhouse. A very civil season."),
+                    new(Season.Spring, "Spring. The nights are short, the owls are loud and a fox has been practicing on the henhouse. A very civil season."),
                     new(Season.Summer, "Summer. The lamps stay lit till late and the tower is full of moths. I have named most of them."),
                     new(Season.Fall, "Fall. Smoke from the chimneys, mist in the lanes and the first stars sharp as pins. A watchman's season."),
                     new(Season.Winter, "Winter. The hill is white and the lanterns burn blue. I climb it at dusk and say a small word to the snow."),
@@ -80,21 +80,21 @@ internal sealed partial class Catalog
             },
             Wardrobe =
             [
-                "Hiking|Bottoms=Cargo,Neck=Bandana,Wrists=Wristband,Shoes=Lace-ups,Design=Emblem|3,0,20|Short crop||9",
-                "Winter parka|Neck=Muffler,Wrists=Gloves,Shoes=Boots|3,0,20|Short crop||9",
-                "Plate armour|Layer=Plate,Wrists=Gauntlets,Shoes=Greaves,Neck=Gorget,Belt=Studded|3,4,20|Short crop||9|Nasal helm:Metal=Steel,Plume=Tuft|Always",
+                "Guard|Layer=Tabard,Wrists=Strap,Shoes=Boots|17,2,3|Crew cut||9",
+                "Guard|Layer=Cloak,Neck=Fur collar,Wrists=Gloves,Shoes=Tall boots|17,2,3|Crew cut||9",
+                "Knight|Layer=Tabard,Neck=Gorget,Wrists=Gauntlets,Shoes=Greaves|17,2,3|Crew cut||9|Kettle hat:Metal=Steel,Brim=Wide,Plume=None|Always",
             ],
             Taste = Taste("osric", "fighting weather stargazing calm hiking", Chronotype.NightOwl, 25, "sable halvard ione"),
             Recruit = new() { Villager = "osric", After = ["sable"], Intro = "A lantern, a flask and a very long habit of looking. A tent on the rise with a window, and nobody in this valley will go to bed unwatched.", Tent = Cost(("plank", 24), ("rope", 8), ("brick", 14)), TentGold = 360, Supplies = Cost(("lamp_oil", 4), ("bread", 4)) },
             Tasks = TownTasks("osric", [("brick", 10)], [("plank", 12), ("lamp_oil", 4)], [("rye_bread", 2), ("hardwood", 8)]),
             Errand = new() { Villager = "osric", Title = "Oil for the Long Nights", Hat = "sentry_helm", Ask = "A winter on the tower burns oil by the jug. I need lamp oil for the beacon, rope for the shutters and a brick or two to steady the stair. Could you gather them?", Thanks = "Filled, trimmed and lit, and the whole hill is gold. Take this helm. It has kept the sleet off a great many nights, and never once complained of the company.", Needs = Cost(("lamp_oil", 8), ("rope", 4), ("brick", 4)) },
-            Companion = new() { Villager = "osric", Knack = CompanionKnack.Guard, Help = "Osric walks beside you with a lantern lit and an eye on the edge of things: lurking trouble is spotted early.", Joins = "Let me trim the lamp. A light that is left untrimmed is a light that fails at the wrong moment, and I do not intend to fail at any moment.", Leaves = "The round will be wanting me. Somebody has left a door unlatched, and I have felt it all morning." },
+            Companion = new() { Villager = "osric", Knack = CompanionKnack.Guard, Help = "Osric walks beside you with a lantern lit and an eye on the edge of things: whatever comes close is seen off.", Joins = "Let me trim the lamp. A light that is left untrimmed is a light that fails at the wrong moment, and I do not intend to fail at any moment.", Leaves = "The round will be wanting me. Somebody has left a door unlatched, and I have felt it all morning." },
             Keepsake = new() { Villager = "osric", Name = "watchman's rattle", Thanks = "My rattle! I have been clearing my throat at suspects, and it is not at all the same. Thank you." },
             Chores =
             [
                 new() { Villager = "osric", Kind = ChoreKind.Fetch, Deed = "returned a lost purse to its owner, who insisted on a reward", Money = 70 },
                 new() { Villager = "osric", Kind = ChoreKind.Fetch, Deed = "trimmed the beacon wicks and saved the best stubs", Finds = ["beeswax_candle", "lamp_oil"], Count = 2 },
-                new() { Villager = "osric", Kind = ChoreKind.Fetch, Deed = "was fed a hot supper by a grateful neighbour and kept a share", Finds = ["hot_pot"], Chance = 55 },
+                new() { Villager = "osric", Kind = ChoreKind.Fetch, Deed = "was fed a hot supper by a grateful neighbor and kept a share", Finds = ["hot_pot"], Chance = 55 },
             ],
             Kindnesses =
             [
@@ -114,11 +114,11 @@ internal sealed partial class Catalog
                     "Osric. Watchman. Do not mind the lantern. It is lit by day as well. It is a habit, and a comfort, and a mild embarrassment.",
                     "I kept the night watch on a wall that nobody attacked for thirty years. I count every one of those nights a success. Then they pulled the wall down for the stone.",
                     "I took the lantern and the habit of looking. I heard this town had raised a tower, and a tower wants someone in it. I climbed the stair, and stood at the top, and was very quiet for an hour.",
-                    "A watch is not a guard. A guard stops a thing. A watch notices it, in time, and says so. That is all, and it is more than most people realise.",
+                    "A watch is not a guard. A guard stops a thing. A watch notices it, in time, and says so. That is all, and it is more than most people realize.",
                     "I will show you what a lookout keeps. Lamps, signals, a few knots, a steady breath. Nothing grand. The grand part is sitting still.",
                     "The tower is open. If I am asleep, the lantern is lit, and I will wake before you finish knocking."),
                 TownBond("osric", 1,
-                    ["A gift. Hm. I do not get many, in my line of work. I get complaints at dawn and a nod, now and then, at dusk.", "I will keep it by the lamp. A thing near the lamp is a thing that is looked at. It is the highest honour I can give.", "I am not much for talking, you will have noticed. On the hill there is nobody to answer. In the town, everyone waits for me to finish a sentence."],
+                    ["A gift. Hm. I do not get many, in my line of work. I get complaints at dawn and a nod, now and then, at dusk.", "I will keep it by the lamp. A thing near the lamp is a thing that is looked at. It is the highest honor I can give.", "I am not much for talking, you will have noticed. On the hill there is nobody to answer. In the town, everyone waits for me to finish a sentence."],
                     "laugh", "You laughed. Nobody laughs at the watch. They say thank you, and go to bed. It is a very odd sensation.", "wave", "A wave from the plaza. That is all the watch is asking. It is a good one.",
                     "Come by at dusk. I will show you the town from above. It looks smaller, and better."),
                 TownBond("osric", 2,
@@ -227,7 +227,7 @@ internal sealed partial class Catalog
                 Pair("osric", "isolde",
                     new("isolde", "Osric, I could take your tower with a rowboat and a song.", "You would need a very long song. The stair is steep."),
                     new("osric", "Isolde, you have been singing under the tower again.", "It carries well. Ask the moths."),
-                    new("isolde", "What would you do if I attacked?", "Offer you a hot drink. It is the only defence that has never failed.")),
+                    new("isolde", "What would you do if I attacked?", "Offer you a hot drink. It is the only defense that has never failed.")),
             ],
         };
 
@@ -241,7 +241,7 @@ internal sealed partial class Catalog
             "t|Loud owls are a comfort. It means there is nothing larger than an owl to worry about.",
             "t|A bell should be rung once, and meant. I have never rung it twice without a very good reason.",
             "t|If it is quiet, it is quiet. If it is too quiet, light a lamp and sing. Both help.",
-            "t|The best hour on the round is the one before dawn. Everything is grey, and hopeful, and nobody has spoken yet.",
+            "t|The best hour on the round is the one before dawn. Everything is gray, and hopeful, and nobody has spoken yet.",
             "t|I have a rule: never go back the way you came. The round is a loop, and so is a life.",
             "t|If you ever need me, call my name once. Not twice. Once is enough. I am a light sleeper.",
             "t|Always tell someone where you are going. The night is wide, and does not remember names.",
@@ -264,7 +264,7 @@ internal sealed partial class Catalog
             "t|Smoke at night is never nothing. Smoke at dawn is breakfast. I learned to tell the two apart by the smell.",
             "t|You are never alone on the tower. There are the stars, the owls and, now and then, a very polite bat.",
             "t|There are two kinds of watch: the kind that stops a thing, and the kind that stays with it. I prefer the second.",
-            "t|If you want a safe town, learn your neighbours' names. It is cheaper than a wall and works better.",
+            "t|If you want a safe town, learn your neighbors' names. It is cheaper than a wall and works better.",
             "t|The best sound at night is a baby crying and being answered. It means someone is awake, and loved.",
             "t|I like to leave a lamp in a window. It says nothing. It says: I am here.",
             "t|Do not whistle on the round. It tells everyone where you are. A silent watchman is a comfort to the town and a worry to a thief.",
@@ -277,7 +277,7 @@ internal sealed partial class Catalog
             "t|There is a rhythm to the round. Eight hundred steps, a pause, a turn. After thirty years it is a very quiet form of dancing.",
             "t project:watchtower|The tower has a hundred and nine steps, a lamp room and a view. I know all three by heart, and I check them anyway.",
             "t rep:safety:2|The town sleeps with its doors unlatched now. I do not know whether to be proud or worried. I am both.",
-            "t season:spring|Spring: the nights are short, the owls are loud and a fox has been practising on the henhouse.",
+            "t season:spring|Spring: the nights are short, the owls are loud and a fox has been practicing on the henhouse.",
             "t season:summer|Summer: the lamps burn late and the tower is full of moths. I have named most of them.",
             "t season:fall|Fall: smoke, mist and stars as sharp as pins. A watchman's season, and the only one I ask for by name.",
             "t season:winter|Winter: a white hill and a blue lantern. I say a small word to the snow, and it says nothing, kindly.",

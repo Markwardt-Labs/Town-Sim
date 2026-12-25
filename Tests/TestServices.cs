@@ -70,7 +70,7 @@ internal sealed class TestServices
         Troubles = new FarmTroubles();
         Encounters = new Encounters(Combat, Landing, Skills);
         Episodes = new Episodes(Combat, Landing);
-        TownLife = new TownLife(Combat, new Spots());
+        TownLife = new TownLife(Combat, new Spots(new VillagerChores()));
         Happenings = new Happenings(Combat, Landing, FloorEvents, Secrets, Encounters, Episodes, Puzzles, Challenges, TownLife);
         Easels = new Easels(Social);
         HideAndSeek = new HideAndSeek(Social);
@@ -95,7 +95,7 @@ internal sealed class TestServices
         Gossip = new Gossip();
         Bonds = new Bonds(Gossip);
         Timetable = new Timetable(Cinema, Gossip) { Enforced = false };
-        Villagers = new VillagerLife(Pathfinder, Actions, Planner, new Spots(), Outstanding);
+        Villagers = new VillagerLife(Pathfinder, Actions, Planner, new Spots(new VillagerChores()), Outstanding);
         Sewing = new SewingCircle(Social, Provisions);
         Expeditions = new Expeditions();
         Neighbors = new Neighbors();

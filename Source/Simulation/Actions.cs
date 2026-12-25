@@ -79,14 +79,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     /// <inheritdoc />
     public void Use(ISimContext context, PlayerState player, Cell target)
     {
-        if (player.Activity != PlayerActivity.Idle || player.Conversation is not null || player.Held is not { } item)
+        if (player.Activity != PlayerActivity.Idle || player.Stunned > 0 || player.Conversation is not null || player.Held is not { } item)
         {
             return;
         }
 
         if (player.Flying)
         {
-            context.Toast(player.Id, "Land first.");
+            context.Refuse(player, "Not while flying.");
             return;
         }
 
@@ -111,7 +111,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         // In a boat there is room to fish and to eat, and for little else.
         if (player.Afloat && player.Map != "sea" && !info.IsEdible && !item.StartsWith("rod", StringComparison.Ordinal))
         {
-            context.Toast(player.Id, "Row ashore first.");
+            context.Refuse(player, "Not from a boat.");
             return;
         }
         MapState map = context.State.Maps[player.Map];
@@ -132,7 +132,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         // The helmet is not swung: having it is what lets one dive.
         if (item == "diving_helmet")
         {
-            context.Toast(player.Id, "Carry this to the dive raft off Gull Isle to go under.");
+            context.Read(player, context.Catalog.Items[item].Name, "It goes under at the dive raft off Gull Isle.");
             return;
         }
 
@@ -154,6 +154,10 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             if (water is { } cast)
             {
                 fishing.Cast(context, player, cast);
+            }
+            else
+            {
+                context.Refuse(player, "No water there.");
             }
 
             return;
@@ -332,7 +336,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (player.Flying)
         {
-            context.Toast(player.Id, "Land first.");
+            context.Refuse(player, "Not while flying.");
             return;
         }
 
@@ -737,7 +741,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (!eating.Wants(context, player, info))
         {
-            context.Toast(player.Id, eating.Keeps(player, info) ? "Your meal stays." : "You are already full.");
+            context.Refuse(player, eating.Keeps(player, info) ? "Your meal stays." : "You are already full.");
             return;
         }
 
@@ -778,11 +782,11 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (from.FloorNumber == 3 && !world.Works.Contains("drill"))
         {
-            context.Toast(player.Id, "A fall of old masonry chokes the stair. Nothing short of a steam drill will shift it.");
+            context.Read(player, "Stair", "A fall of old masonry chokes it.", "Nothing short of a steam drill will shift it.");
         }
         else if (from.FloorNumber == 6 && !world.Works.Contains("pump"))
         {
-            context.Toast(player.Id, "Black water stands to the top of the stair. A great pump could drain it.");
+            context.Read(player, "Stair", "Black water stands to the top of it.", "A great pump could drain it.");
         }
         else
         {
@@ -799,7 +803,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         if (player.Dash is not null)
         {
             player.Dash = null;
-            context.Toast(player.Id, "The run is off.");
+            context.Refuse(player, "The run is off.");
         }
 
         if (map == "mine")
@@ -904,7 +908,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         }
         else if (target.AreaAt(arrive) == "volcano")
         {
-            context.Toast(player.Id, "Lava bars the way. A watering can will quench it to stone until it flows back overnight.");
+            context.Toast(player.Id, "Lava bars the way.");
         }
 
         if (context.State.Enemies.Any(enemy => enemy.Map == map && enemy.Champion))
@@ -1152,7 +1156,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             }
             else
             {
-                context.Toast(player.Id, $"{context.Catalog.Villager(owner)!.Name}'s door is shut for the night.");
+                context.Refuse(player, $"{context.Catalog.Villager(owner)!.Name}'s door is shut for the night.");
             }
         }
         else if (building.Id == "greenhouse")
@@ -1170,7 +1174,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             }
             else
             {
-                context.Toast(player.Id, "The water is deep here. With a diving helmet, which Finn knows how to make, you could go down.");
+                context.Read(player, "Dive Raft", "The water is deep here.", "A diving helmet, which Finn knows how to make, would go down.");
             }
         }
         else if (building.Id == "barrow")
@@ -1181,7 +1185,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             }
             else
             {
-                context.Toast(player.Id, "The barrow's door is sealed.");
+                context.Refuse(player, "The barrow's door is sealed.");
             }
         }
         else if (building.Id == "vault_gate")
@@ -1192,16 +1196,16 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             }
             else
             {
-                context.Toast(player.Id, "A great brass hatch, seized fast. Something under it is ticking.");
+                context.Refuse(player, "The brass hatch is seized fast.");
             }
         }
         else if (building.Id == "workshop")
         {
-            context.Events.Add(new SimEvent { Kind = SimEventKind.OpenWorkshop, Player = player.Id });
+            context.Show(player, new SimEvent { Kind = SimEventKind.OpenWorkshop, Player = player.Id });
         }
         else if (building.Id == "work_lift")
         {
-            context.Show(player, new SimEvent { Kind = SimEventKind.OpenLift, Player = player.Id });
+            context.Show(player, new SimEvent { Kind = SimEventKind.OpenLift, Player = player.Id, X = door.X, Y = door.Y });
         }
         else if (building.Id == "work_harbor")
         {
@@ -1224,7 +1228,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             }
             else
             {
-                context.Toast(player.Id, "The gate is barred. A warden living here would know how to open it.");
+                context.Refuse(player, "The gate is barred.");
             }
         }
         else if (building.Id == "bathhouse")
@@ -1337,13 +1341,13 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (player.Wished == world.Day)
         {
-            context.Toast(player.Id, "One wish a day is all the well will hear.");
+            context.Refuse(player, "The well hears one wish a day.");
             return;
         }
 
         if (world.Money < toll)
         {
-            context.Toast(player.Id, $"A wish costs {toll}g.");
+            context.Refuse(player, $"A wish costs {toll}g.");
             return;
         }
 
@@ -1383,7 +1387,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     {
         if (player.Bathed == context.State.World.Day)
         {
-            context.Toast(player.Id, "You have soaked long enough for one day.");
+            context.Refuse(player, "You have soaked enough today.");
             return;
         }
 
@@ -1440,7 +1444,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (context.State.AreaOf(player) == "settlement" && MathF.Abs(player.X - step.X - 0.5f) < 2 && MathF.Abs(player.Y - step.Y - 0.6f) < 2)
         {
-            context.Toast(player.Id, "You are already on your doorstep.");
+            context.Refuse(player, "You are already on your doorstep.");
             return;
         }
 
@@ -1464,7 +1468,14 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     }
 
     private void Open(ISimContext context, PlayerState player, SimEventKind kind, Cell cell)
-        => context.Show(player, new SimEvent { Kind = kind, Player = player.Id, Map = player.Map, X = cell.X, Y = cell.Y });
+    {
+        if (kind == SimEventKind.OpenChest)
+        {
+            context.Sound("door", player.Map, cell.X, cell.Y);
+        }
+
+        context.Show(player, new SimEvent { Kind = kind, Player = player.Id, Map = player.Map, X = cell.X, Y = cell.Y });
+    }
 
     /// <inheritdoc />
     public bool Farm(ISimContext context, PlayerState player, MapState map, Cell cell)
@@ -1581,7 +1592,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     {
         if (!player.Inventory.HasRoom(context.Catalog.Items[crop]))
         {
-            context.Toast(player.Id, "Your pack is full.");
+            context.Refuse(player, "Your pack is full.");
             return;
         }
 
@@ -1591,25 +1602,12 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         library.Seek(context, player, "heirloom_ledger");
         context.Give(player, crop, twice ? 2 : 1);
         player.Do(PlayerAct.Gathering, 0.5f, crop);
-        context.State.World.Count("harvest");
-        context.State.World.Count("harvested_" + crop);
-
-        if (context.Catalog.Crops[crop].Heirloom)
-        {
-            context.State.World.Count("heirlooms");
-        }
-
+        context.Harvested(crop);
         context.Deed(player, "harvest");
-
-        if (context.State.World.Total("harvested_" + crop) == 1)
-        {
-            context.State.World.Count("crop_kinds");
-        }
-
         skills.Practice(context, player, SkillKind.Farming, 8);
 
         // A cross-bred flower has no seed to save.
-        if ((player.Perks.Contains("seedsaver") && context.Catalog.Crops[crop].HasSeed && context.Random.Next(100) < 20) || (context.Catalog.Crops[crop].HasSeed && context.Chance(player, GearEffect.SeedLuck) || context.Fortune(BookEffect.Seeds)))
+        if (context.Catalog.Crops[crop].HasSeed && ((player.Perks.Contains("seedsaver") && context.Random.Next(100) < 20) || context.Chance(player, GearEffect.SeedLuck) || context.Fortune(BookEffect.Seeds)))
         {
             context.Give(player, crop + "_seeds");
         }
@@ -1643,7 +1641,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (taken != 0 && context.State.World.Day - taken < 7)
         {
-            context.Toast(player.Id, "Picked clean.");
+            context.Refuse(player, "Picked clean.");
             return;
         }
 
@@ -2027,7 +2025,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (!friend.Inventory.Add(item, stack.Count))
         {
-            context.Toast(player.Id, $"{friend.Name}'s pack is full.");
+            context.Refuse(player, $"{friend.Name}'s pack is full.");
             return true;
         }
 
@@ -2057,7 +2055,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         find = context.Random.Next(10) == 0 ? "treasure_map" : find;
         context.Drop(find, 1, map.Id, target.X + 0.5f, target.Y + 0.7f);
         skills.Practice(context, player, SkillKind.Foraging, 10);
-        context.Toast(player.Id, $"You dug something up: {context.Catalog.Items[find].Name.ToLowerInvariant()}.");
+        context.Toast(player.Id, $"You dug something up: {context.Catalog.Items[find].Name.InSentence}.");
         context.Sound("dig", map.Id, target.X, target.Y);
         pages.Find(context, player, 30);
     }
@@ -2276,7 +2274,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (player.Tugs == 1)
         {
-            context.Toast(player.Id, $"Keep at it to pull up the {context.Catalog.Items[crop].Name.ToLowerInvariant()}.");
+            context.Toast(player.Id, $"Keep at it to pull up the {context.Catalog.Items[crop].Name.InSentence}.");
         }
 
         if (player.Tugs < tugsToUproot)
@@ -2302,38 +2300,38 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     {
         if (found.Making is not null && found.Age == 0)
         {
-            context.Toast(player.Id, "Take what it has made first.");
+            context.Refuse(player, "It is not empty.");
             return;
         }
 
         if (machines.IsBusy(context, found))
         {
-            context.Toast(player.Id, "It is still working.");
+            context.Refuse(player, "It is still working.");
             return;
         }
 
         if (found is { Item: "cauldron", Making: not null })
         {
-            context.Toast(player.Id, "It is still bubbling.");
+            context.Refuse(player, found.Age > 0 ? "It is still bubbling." : "There is a brew in it.");
             return;
         }
 
         // What is left of a picnic comes up with the blanket, rather than having to be eaten first. What has dried in a vase is not worth keeping, and goes as the vase is taken up.
         if (found.Item != "picnic_blanket" && found.Contents is not null && found.Contents.Any(slot => slot is not null) && !(context.Catalog.Vases.ContainsKey(found.Item) && found.IsDried))
         {
-            context.Toast(player.Id, found.Item switch { "harvest_golem" => "Take what the golem has gathered first.", "farm_stand" => "Take your goods off the stand first.", "aquarium" => "Take the fish out first.", "terrarium" => "Let the insects out first.", var other when context.Catalog.Vases.ContainsKey(other) => "Take the flowers out first.", _ => "Empty the chest first." });
+            context.Refuse(player, "It is not empty.");
             return;
         }
 
         if (context.Catalog.Fixtures.Contains(found.Item))
         {
-            context.Toast(player.Id, "It is part of the house.");
+            context.Refuse(player, "It is part of the house.");
             return;
         }
 
         if (found.Item.IsPedestal && found.Text is not null)
         {
-            context.Toast(player.Id, "Take what is on show first.");
+            context.Refuse(player, "It is not empty.");
             return;
         }
 
@@ -2422,7 +2420,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
         // Over the boiler house's warm pipes, the farm takes any seed at any time.
         if (map.Id != "greenhouse" && !context.State.World.Heated && !context.Catalog.Crops[crop].Seasons.Contains(context.State.World.Season))
         {
-            context.Toast(player.Id, $"{context.Catalog.Crops[crop].Name} will not grow in {context.State.World.Season.ToString().ToLowerInvariant()}.");
+            context.Refuse(player, $"{context.Catalog.Crops[crop].Name} will not grow in {context.State.World.Season.ToString().ToLowerInvariant()}.");
             return;
         }
 
@@ -2448,19 +2446,19 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
     {
         if (map.Id == "reef")
         {
-            context.Toast(player.Id, "Nothing stays put down here.");
+            context.Refuse(player, "Nothing stays put down here.");
             return;
         }
 
         if (map.Id == "arena")
         {
-            context.Toast(player.Id, "Sable allows nothing to be left on her sand.");
+            context.Refuse(player, "Nothing is left on Sable's sand.");
             return;
         }
 
         if (map.AreaAt(target) == "volcano")
         {
-            context.Toast(player.Id, "The ground here is too hot and restless to build on.");
+            context.Refuse(player, "The ground is too hot.");
             return;
         }
 
@@ -2469,7 +2467,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (picture && !map.IsIndoors)
         {
-            context.Toast(player.Id, "A painting would not last out of doors. Hang it indoors.");
+            context.Refuse(player, "A painting hangs indoors.");
             return;
         }
 
@@ -2480,19 +2478,19 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (pot && (map.GroundAt(target) != Ground.Water || !((Cell[])[new(target.X - 1, target.Y), new(target.X + 1, target.Y), new(target.X, target.Y - 1), new(target.X, target.Y + 1)]).Any(cell => !map.IsBlocked(cell))))
         {
-            context.Toast(player.Id, item == "crab_pot" ? "A crab pot goes in the water beside the bank." : "A pot goes in the water beside the bank.");
+            context.Refuse(player, "A pot goes in water by the bank.");
             return;
         }
 
         if (map.GroundAt(target) == Ground.Onsen)
         {
-            context.Toast(player.Id, "Nothing is set down in the pool.");
+            context.Refuse(player, "Nothing is set down in the pool.");
             return;
         }
 
         if (item == "farm_stand" && map.AreaAt(target) != "settlement")
         {
-            context.Toast(player.Id, "Neighbors only shop at a stand on the farm.");
+            context.Refuse(player, "A stand only sells on the farm.");
             return;
         }
 
@@ -2507,7 +2505,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (map.Id.IsUnderground)
         {
-            context.Toast(player.Id, "Nothing can be set down this far underground.");
+            context.Refuse(player, "Nothing is set down underground.");
             return;
         }
 
@@ -2516,7 +2514,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
             // Aiming at an open tile with something beside it would otherwise seem to do nothing.
             if (placed.IsWide && !Occupied(target))
             {
-                context.Toast(player.Id, $"That needs {(placed.Width == 2 ? "two" : "three")} open tiles.");
+                context.Refuse(player, $"That needs {(placed.Width == 2 ? "two" : "three")} open tiles.");
             }
 
             return;
@@ -2524,7 +2522,7 @@ internal sealed class Actions(IMapGenerator generator, ICombat combat, IFishing 
 
         if (!hung && !item.IsWalkThrough && foot.Any(cell => context.State.IsDoorway(map, cell) || map.GroundAt(cell) == Ground.Bridge))
         {
-            context.Toast(player.Id, "That would block the way.");
+            context.Refuse(player, "That would block the way.");
             return;
         }
 

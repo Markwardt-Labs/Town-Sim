@@ -23,4 +23,7 @@ internal enum SleeveCut
 
     /// <summary>Long sleeves gathered into a cuff at the wrist.</summary>
     Cuffed,
+
+    /// <summary>Short full sleeves gathered into a band above the elbow.</summary>
+    Puffed,
 }

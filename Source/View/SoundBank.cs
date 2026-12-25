@@ -24,6 +24,11 @@ internal interface ISoundBank
     /// <param name="parent">The node, which lives as long as the sound should.</param>
     void Attach(Node parent);
 
+    /// <summary>Gets the sound of an effect.</summary>
+    /// <param name="name">The effect.</param>
+    /// <returns>The sound, or null for a name with none of its own.</returns>
+    AudioStreamWav? Effect(string name);
+
     /// <summary>Plays an effect; one with no sound of its own is a soft blip.</summary>
     /// <param name="name">The effect.</param>
     void Play(string name);
@@ -45,10 +50,18 @@ internal sealed class SoundBank : ISoundBank
     private readonly ISoundSynth synth = new SoundSynth();
     private readonly float nearby = 8;
     private readonly float earshot = 24;
+    private readonly float level = -18;
+    private readonly float fadeSeconds = 1.5f;
+    private readonly ulong together = 40;
+    private readonly Random luck = new(23);
+    private readonly HashSet<string> steady = ["bell", "bite", "buff", "catch", "chime", "daydream", "debuff", "fanfare", "found", "gift", "gong", "heartbeat", "level", "rainbow", "refuse", "rumble"];
     private readonly Dictionary<string, AudioStreamWav> effects = [];
+    private readonly Dictionary<string, (ulong At, float Distance, int Voice)> started = [];
     private readonly Dictionary<string, AudioStreamWav> tunes = [];
     private readonly List<AudioStreamPlayer> players = [];
     private AudioStreamPlayer? music;
+    private AudioStreamPlayer? fading;
+    private Tween? fade;
     private string mood = "";
     private int next;
 
@@ -60,6 +73,14 @@ internal sealed class SoundBank : ISoundBank
         {
             field = value;
             scape.Muted = value;
+
+            if (value)
+            {
+                foreach (AudioStreamPlayer player in players.Where(GodotObject.IsInstanceValid))
+                {
+                    player.Stop();
+                }
+            }
         }
     }
 
@@ -82,6 +103,8 @@ internal sealed class SoundBank : ISoundBank
     public void Attach(Node parent)
     {
         players.Clear();
+        started.Clear();
+        fade?.Kill();
         mood = "";
 
         for (int index = 0; index < 8; index++)
@@ -91,8 +114,10 @@ internal sealed class SoundBank : ISoundBank
             players.Add(player);
         }
 
-        music = new AudioStreamPlayer { VolumeDb = -18 };
+        music = new AudioStreamPlayer();
+        fading = new AudioStreamPlayer();
         parent.AddChild(music);
+        parent.AddChild(fading);
         scape.Attach(parent);
     }
 
@@ -108,70 +133,18 @@ internal sealed class SoundBank : ISoundBank
             return;
         }
 
-        if (!effects.TryGetValue(name, out AudioStreamWav? sound))
+        ulong now = Time.GetTicksMsec();
+
+        // Many of one thing at once, as with a heap picked up or a swing through a crowd, sound as one, as near as the nearest.
+        if (started.TryGetValue(name, out (ulong At, float Distance, int Voice) recent) && now - recent.At < together)
         {
-            (float From, float To, float Seconds, float Noise) shape = name switch
+            if (distance < recent.Distance)
             {
-                "chop" => (180, 90, 0.14f, 0.6f),
-                "mine" => (900, 400, 0.1f, 0.5f),
-                "smash" => (520, 140, 0.22f, 0.75f),
-                "dig" => (140, 80, 0.16f, 0.8f),
-                "water" or "splash" => (600, 300, 0.28f, 0.9f),
-                "sizzle" => (2400, 700, 0.5f, 0.96f),
-                "swing" => (500, 150, 0.12f, 0.7f),
-                "hit" => (300, 100, 0.1f, 0.4f),
-                "hurt" => (260, 60, 0.28f, 0.3f),
-                "pick" or "pickup" => (500, 1000, 0.09f, 0),
-                "coin" => (1200, 1800, 0.18f, 0),
-                "craft" or "build" => (220, 440, 0.3f, 0.2f),
-                "eat" => (200, 320, 0.2f, 0.4f),
-                "door" => (160, 120, 0.18f, 0.2f),
-                "gift" => (700, 1400, 0.35f, 0),
-                "chime" => (1568, 1568, 0.35f, 0),
-                "bite" => (1000, 1000, 0.2f, 0),
-                "catch" => (500, 1500, 0.4f, 0),
-                "chirp" => (2600, 3600, 0.12f, 0),
-                "weed_cut" => (700, 500, 0.08f, 0.9f),
-                "talk" => (440, 520, 0.05f, 0),
-                "level" => (600, 1600, 0.5f, 0),
-                "cluck" => (700, 350, 0.09f, 0.15f),
-                "quack" => (420, 300, 0.18f, 0.35f),
-                "moo" => (150, 115, 0.55f, 0.1f),
-                "baa" => (330, 290, 0.4f, 0.25f),
-                "honk" => (380, 250, 0.3f, 0.3f),
-                "grunt" => (115, 75, 0.3f, 0.45f),
-                "fuse" => (900, 1400, 0.5f, 0.75f),
-                "blast" => (160, 35, 0.6f, 0.85f),
-                "horse" => (520, 240, 0.4f, 0.3f),
-                "starfall" => (1800, 400, 0.45f, 0.15f),
-                "gong" => (190, 150, 0.9f, 0.12f),
-                "bell" => (1320, 1300, 0.28f, 0),
-                "beacon" => (330, 880, 0.7f, 0.1f),
-                "huff" => (320, 110, 0.3f, 0.55f),
-                "rocket" => (500, 2300, 0.75f, 0.1f),
-                "burst" => (280, 45, 0.7f, 0.9f),
-                "gust" => (240, 520, 0.6f, 0.95f),
-                "skip" => (900, 1500, 0.07f, 0.35f),
-                "knock" => (280, 130, 0.09f, 0.3f),
-                "rustle" => (1600, 700, 0.22f, 0.94f),
-                "timber" => (130, 45, 0.45f, 0.8f),
-                "daydream" => (880, 1320, 0.45f, 0),
-                "rainbow" => (660, 1980, 0.8f, 0),
-                "fairy" => (1500, 2600, 0.35f, 0.04f),
-                "bubbles" => (700, 1700, 0.3f, 0.05f),
-                "thunder" => (80, 28, 1.8f, 0.93f),
-                "paper" => (1400, 800, 0.14f, 0.97f),
-                _ => (400, 400, 0.06f, 0),
-            };
-            effects[name] = sound = name.StartsWith("song_", StringComparison.Ordinal) ? Jingle(name)
-                : name.StartsWith("tune_", StringComparison.Ordinal) ? Recite(name)
-                : synth.Cue(name) is { } cue ? cue
-                : name == "gobble" ? Gobble()
-                : name == "giggle" ? Giggle()
-                : name == "ratchet" ? Ratchet()
-                : name == "whale" ? Whale()
-                : name is "found" or "fanfare" ? Jingle(name)
-                : Synthesize(shape.From, shape.To, shape.Seconds, shape.Noise, name.Length);
+                players[recent.Voice].VolumeDb = Volume(distance);
+                started[name] = (recent.At, distance, recent.Voice);
+            }
+
+            return;
         }
 
         int voice = next;
@@ -185,10 +158,94 @@ internal sealed class SoundBank : ISoundBank
             }
         }
 
-        players[voice].Stream = sound;
-        players[voice].VolumeDb = -8 - (Math.Max(0, distance - nearby) / (earshot - nearby) * 16);
+        players[voice].Stream = Effect(name) ?? Synthesize(400, 400, 0.06f, 0, 0, name.Length);
+        players[voice].VolumeDb = Volume(distance);
+        players[voice].PitchScale = Tuned(name) ? 1 : 0.94f + (luck.NextSingle() * 0.12f);
         players[voice].Play();
+        started[name] = (now, distance, voice);
         next = (voice + 1) % players.Count;
+    }
+
+    /// <inheritdoc />
+    public AudioStreamWav? Effect(string name)
+    {
+        if (effects.TryGetValue(name, out AudioStreamWav? sound))
+        {
+            return sound;
+        }
+
+        // The cutoff takes the hiss out of the noise, 0 leaving it bright.
+        (float From, float To, float Seconds, float Noise, float Cutoff) shape = name switch
+        {
+            "chop" => (180, 90, 0.14f, 0.6f, 2200),
+            "mine" => (900, 400, 0.1f, 0.5f, 5000),
+            "smash" => (520, 140, 0.22f, 0.75f, 3500),
+            "dig" => (140, 80, 0.16f, 0.8f, 1600),
+            "water" or "splash" => (600, 300, 0.28f, 0.9f, 3000),
+            "sizzle" => (2400, 700, 0.5f, 0.96f, 0),
+            "swing" => (500, 150, 0.12f, 0.7f, 2500),
+            "hit" => (300, 100, 0.1f, 0.4f, 0),
+            "hurt" => (260, 60, 0.28f, 0.3f, 0),
+            "pick" or "pickup" => (500, 1000, 0.09f, 0, 0),
+            "coin" => (1200, 1800, 0.18f, 0, 0),
+            "craft" or "build" => (220, 440, 0.3f, 0.2f, 0),
+            "eat" => (200, 320, 0.2f, 0.4f, 0),
+            "door" => (160, 120, 0.18f, 0.2f, 0),
+            "gift" => (700, 1400, 0.35f, 0, 0),
+            "chime" => (1568, 1568, 0.35f, 0, 0),
+            "bite" => (1000, 1000, 0.2f, 0, 0),
+            "catch" => (500, 1500, 0.4f, 0, 0),
+            "chirp" => (2600, 3600, 0.12f, 0, 0),
+            "weed_cut" => (700, 500, 0.08f, 0.9f, 4500),
+            "talk" => (440, 520, 0.05f, 0, 0),
+            "level" => (600, 1600, 0.5f, 0, 0),
+            "cluck" => (700, 350, 0.09f, 0.15f, 0),
+            "quack" => (420, 300, 0.18f, 0.35f, 0),
+            "moo" => (150, 115, 0.55f, 0.1f, 0),
+            "baa" => (330, 290, 0.4f, 0.25f, 0),
+            "honk" => (380, 250, 0.3f, 0.3f, 0),
+            "grunt" => (115, 75, 0.3f, 0.45f, 0),
+            "fuse" => (900, 1400, 0.5f, 0.75f, 0),
+            "blast" => (160, 35, 0.6f, 0.85f, 1200),
+            "horse" => (520, 240, 0.4f, 0.3f, 0),
+            "starfall" => (1800, 400, 0.45f, 0.15f, 0),
+            "gong" => (190, 150, 0.9f, 0.12f, 0),
+            "bell" => (1320, 1300, 0.28f, 0, 0),
+            "beacon" => (330, 880, 0.7f, 0.1f, 0),
+            "huff" => (320, 110, 0.3f, 0.55f, 1800),
+            "rocket" => (500, 2300, 0.75f, 0.1f, 0),
+            "burst" => (280, 45, 0.7f, 0.9f, 2000),
+            "gust" => (240, 520, 0.6f, 0.95f, 1200),
+            "skip" => (900, 1500, 0.07f, 0.35f, 0),
+            "knock" => (280, 130, 0.09f, 0.3f, 0),
+            "rustle" => (1600, 700, 0.22f, 0.94f, 5000),
+            "timber" => (130, 45, 0.45f, 0.8f, 1400),
+            "daydream" => (880, 1320, 0.45f, 0, 0),
+            "rainbow" => (660, 1980, 0.8f, 0, 0),
+            "fairy" => (1500, 2600, 0.35f, 0.04f, 0),
+            "bubbles" => (700, 1700, 0.3f, 0.05f, 0),
+            "thunder" => (80, 28, 1.8f, 0.93f, 250),
+            "paper" => (1400, 800, 0.14f, 0.97f, 0),
+            _ => (0, 0, 0, 0, 0),
+        };
+
+        sound = name.StartsWith("song_", StringComparison.Ordinal) ? Jingle(name)
+            : name.StartsWith("tune_", StringComparison.Ordinal) ? Recite(name)
+            : synth.Cue(name) is { } cue ? cue
+            : name == "gobble" ? Gobble()
+            : name == "giggle" ? Giggle()
+            : name == "ratchet" ? Ratchet()
+            : name == "whale" ? Whale()
+            : name is "found" or "fanfare" ? Jingle(name)
+            : shape.Seconds > 0 ? Synthesize(shape.From, shape.To, shape.Seconds, shape.Noise, shape.Cutoff, name.Length)
+            : null;
+
+        if (sound is not null)
+        {
+            effects[name] = sound;
+        }
+
+        return sound;
     }
 
     /// <inheritdoc />
@@ -200,10 +257,12 @@ internal sealed class SoundBank : ISoundBank
         }
 
         this.mood = mood;
+        fade?.Kill();
 
         if (mood.Length == 0)
         {
             music.Stop();
+            fading?.Stop();
             return;
         }
 
@@ -212,23 +271,52 @@ internal sealed class SoundBank : ISoundBank
             tunes[mood] = tune = Compose(mood);
         }
 
+        // One tune gives way to the next: the old one dies down on the other player while the new one comes up.
+        if (music.Playing && fading is not null)
+        {
+            (music, fading) = (fading, music);
+        }
+
         music.Stream = tune;
+        music.VolumeDb = -40;
         music.Play();
+        fade = music.CreateTween().SetParallel();
+        fade.TweenProperty(music, "volume_db", level, fadeSeconds);
+
+        if (fading is { Playing: true } old)
+        {
+            fade.TweenProperty(old, "volume_db", -60, fadeSeconds);
+            fade.Chain().TweenCallback(Callable.From(old.Stop));
+        }
     }
 
-    private AudioStreamWav Synthesize(float from, float to, float seconds, float noise, int seed)
+    private float Volume(float distance)
+        => -8 - (Math.Max(0, distance - nearby) / (earshot - nearby) * 16);
+
+    // What carries a tune or a signal is always heard at its own pitch; the rest differs a little each time.
+    private bool Tuned(string name)
+        => steady.Contains(name) || name.StartsWith("song_", StringComparison.Ordinal) || name.StartsWith("tune_", StringComparison.Ordinal);
+
+    private AudioStreamWav Synthesize(float from, float to, float seconds, float noise, float cutoff, int seed)
     {
         int rate = 22050;
         Random random = new(seed);
         float[] samples = new float[(int)(rate * seconds)];
         float phase = 0;
+        float smooth = cutoff > 0 ? 1 - MathF.Exp(-MathF.Tau * cutoff / rate) : 1;
+        float makeUp = MathF.Sqrt((2 - smooth) / smooth);
+        float low = 0;
+
+        // A bare square wave is much louder to the ear than one broken up by noise.
+        float height = noise > 0 ? 0.35f : 0.26f;
 
         for (int index = 0; index < samples.Length; index++)
         {
             float at = (float)index / samples.Length;
             phase += float.Lerp(from, to, at) / rate;
-            float wave = phase % 1 < 0.5f ? 0.35f : -0.35f;
-            samples[index] = float.Lerp(wave, (random.NextSingle() - 0.5f) * 0.9f, noise) * (1 - at) * MathF.Min(1, index / 80f);
+            float wave = phase % 1 < 0.5f ? height : -height;
+            low += (((random.NextSingle() - 0.5f) * 0.9f) - low) * smooth;
+            samples[index] = float.Lerp(wave, low * makeUp, noise) * (1 - at) * MathF.Min(1, index / 80f);
         }
 
         return Wave(samples, rate, false);

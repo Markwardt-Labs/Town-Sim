@@ -18,7 +18,7 @@ internal sealed partial class Catalog
         new() { Id = "spider_nest", Floors = "mine", Text = "The miners found webbing across the lower drifts, and something large moving in it.", Beasts = [new() { Kind = "spider", Count = 5, Champion = true }] },
         new() { Id = "glowcap_walls", Floors = "mine", Text = "Glowcaps have come up on the damp walls of the mine and lit the drifts green.", Weight = 1, Spawns = [new() { Kind = ObjectKind.Forage, Items = ["glowcap"], Count = 5 }] },
         new() { Id = "copper_split", Floors = "mine", Text = "A wall of the mine has split along a seam of copper.", Spawns = [new() { Kind = ObjectKind.Ore, Items = ["ore_copper"], Count = 7, Health = 3 }] },
-        new() { Id = "urn_spirits", Floors = "barrow", Text = "The urns of the Sunken Barrow are rattling in their niches, and not from the draught.", Beasts = [new() { Kind = "urn_spirit", Count = 5 }] },
+        new() { Id = "urn_spirits", Floors = "barrow", Text = "The urns of the Sunken Barrow are rattling in their niches, and not from the draft.", Beasts = [new() { Kind = "urn_spirit", Count = 5 }] },
         new() { Id = "robbers_trenches", Floors = "barrow", Text = "Someone has been digging in the Sunken Barrow, and has left in a hurry.", Weight = 1, Spawns = [new() { Kind = ObjectKind.DigSpot, Items = ["dig_spot"], Count = 5 }] },
         new() { Id = "cold_crypt", Floors = "barrow", Text = "The Sunken Barrow is cold as a cellar today, and its builders walk the passages.", Weight = 1, Beasts = [new() { Kind = "ghost", Count = 3, Champion = true }] },
         new() { Id = "boiler_blow", Floors = "vault", Text = "A boiler has blown somewhere in the Undervault, and the sprites are loose.", Beasts = [new() { Kind = "boiler_sprite", Count = 5 }] },

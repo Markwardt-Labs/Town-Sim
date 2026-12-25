@@ -186,7 +186,7 @@ internal sealed class TravelTests(Node testScene) : TestClass(testScene)
         game.World.Money = 5;
         Ride(ada, "river_dock", "coast_pier");
         game.World.Total("rides").ShouldBe(0);
-        game.Messages.ShouldContain("Not enough money.");
+        game.Messages.ShouldContain("Not enough gold.");
     }
 
     /// <summary>The far stops are only reached by the ferry, made when first arrived at, and always have a free way back whatever the hour.</summary>
@@ -262,6 +262,12 @@ internal sealed class TravelTests(Node testScene) : TestClass(testScene)
         game.World.Money.ShouldBe(money);
 
         ada.Inventory.Add(catalog.Items[errand.Item], errand.Count * 2);
+        (float x, float y) = (ada.X, ada.Y);
+        ada.X += 20;
+        game.Send(ada, CommandKind.Deliver);
+        game.World.Money.ShouldBe(money, "nothing is handed in from afar");
+
+        (ada.X, ada.Y) = (x, y);
         game.Send(ada, CommandKind.Deliver);
         game.World.Money.ShouldBe(money + errand.Gold);
         ada.Inventory.CountOf(errand.Item).ShouldBe(errand.Count);

@@ -86,7 +86,7 @@ internal sealed partial class Catalog
                     Answer("heart", true, Say("yarrow", "Oh, that is warm. That is so warm. Thank you. There. It is out. You may say you are welcome or you may say nothing. Both are the right fold."), Spark("yarrow", "heart")),
                     Answer("wave", false, Say("yarrow", "A wave from the edge of the pool. That will do. I will take a wave and a warm pool over a speech any day."))),
                 Say("yarrow", "These doors never close. Not at night, not in the deepest winter. There is always a pool warm for the most tired person in the valley. And one hour a day it will be me. You may keep me honest."),
-                Say("yarrow", "And I made you something. A towel, folded in thirds, with a copper nail from the old roof sewn into the hem. It is the only piece of the Copper Roof I carried out. Do not thank me. Well. You may. I am practising."),
+                Say("yarrow", "And I made you something. A towel, folded in thirds, with a copper nail from the old roof sewn into the hem. It is the only piece of the Copper Roof I carried out. Do not thank me. Well. You may. I am practicing."),
                 Emote("yarrow", "heart"),
                 Say("yarrow", "There. My ears are hot. Is that the pool, or you? Both. Both is perfectly fine.")),
             Play(

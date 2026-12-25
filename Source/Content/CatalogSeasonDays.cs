@@ -249,7 +249,7 @@ internal sealed partial class Catalog
             (Season.Summer, 27, "Melon Fair", "Lay the table level.|Cover them from the sun.|Is that a melon or a stone?|Chalk the judging board."),
             (Season.Fall, 3, "Scarecrow Contest", "More straw in the legs.|He needs a hat.|Prop his arms up.|Do not let the crows see him."),
             (Season.Fall, 20, "Mushroom Fair", "Spread the cloth flat.|Brush them, do not wash them.|Label that one.|Keep the red ones apart."),
-            (Season.Winter, 3, "Lamp Market", "Trim the wicks.|Hang them in a row.|Fill the oil jars.|Mind the draught."),
+            (Season.Winter, 3, "Lamp Market", "Trim the wicks.|Hang them in a row.|Fill the oil jars.|Mind the draft."),
             (Season.Winter, 18, "Snow Games", "Stamp the ring flat.|Chalk the lines.|Stack the snowballs.|Sweep the ice smooth."),
         ])
         {

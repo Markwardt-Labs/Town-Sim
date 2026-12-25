@@ -33,7 +33,7 @@ internal sealed class WishTests(Node testScene) : TestClass(testScene)
 
         game.Send(player, CommandKind.Interact, well);
         game.World.Money.ShouldBe(money);
-        game.Messages.ShouldContain("One wish a day is all the well will hear.");
+        game.Messages.ShouldContain("The well hears one wish a day.");
     }
 
     /// <summary>The well is no door: walking into it spends nothing.</summary>

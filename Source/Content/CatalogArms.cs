@@ -24,6 +24,9 @@ internal partial interface ICatalog
     /// <summary>Gets how each boss fights, by its kind of enemy.</summary>
     IReadOnlyDictionary<string, BossScript> BossScripts { get; }
 
+    /// <summary>Gets the measures of the moves monsters make.</summary>
+    IEnemyShapes Shapes { get; }
+
     /// <summary>Gets what the villagers say of each boss that falls.</summary>
     IReadOnlyList<BossReaction> BossReactions { get; }
 
@@ -114,6 +117,9 @@ internal sealed partial class Catalog
 
     /// <inheritdoc />
     public IReadOnlyList<MasteryPerk> MasteryPerks { get; private set; } = [];
+
+    /// <inheritdoc />
+    public IEnemyShapes Shapes { get; } = new EnemyShapes();
 
     /// <inheritdoc />
     public IReadOnlyDictionary<string, BossScript> BossScripts { get; private set; } = new Dictionary<string, BossScript>();

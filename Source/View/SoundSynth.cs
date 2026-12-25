@@ -21,7 +21,7 @@ internal interface ISoundSynth
     AudioStreamWav Call(string layer, int variant);
 
     /// <summary>Makes a cue of the body or of play.</summary>
-    /// <param name="name">"rumble", "buff", "debuff", "heartbeat", "hit_blade", "hit_axe", "hit_pick", "hit_bow", "hit_blunt", "hit_crop" or "enemy_hurt".</param>
+    /// <param name="name">"rumble", "buff", "debuff", "heartbeat", "refuse", "hit_blade", "hit_axe", "hit_pick", "hit_bow", "hit_blunt", "hit_crop", "enemy_hurt" or "felled".</param>
     /// <returns>The sound, or null for a name it does not know.</returns>
     AudioStreamWav? Cue(string name);
 }
@@ -35,16 +35,17 @@ internal sealed class SoundSynth : ISoundSynth
     public AudioStreamWav Step(string set, int variant)
     {
         Random random = new(set.Aggregate(17, (sum, letter) => (sum * 31) + letter) + variant);
-        (float seconds, float cutoff, float body, float pitch, float grit) = set switch
+        // The level of each set is chosen so that no ground is much louder underfoot than another.
+        (float seconds, float cutoff, float body, float pitch, float grit, float level) = set switch
         {
-            "dirt" => (0.09f, 1500f, 0.5f, 110f, 0.7f),
-            "sand" => (0.13f, 3200f, 0.1f, 90f, 0.9f),
-            "stone" => (0.07f, 4200f, 0.55f, 330f, 0.35f),
-            "wood" => (0.09f, 2200f, 0.9f, 190f, 0.2f),
-            "snow" => (0.14f, 2600f, 0.25f, 120f, 1f),
-            "water" => (0.18f, 1800f, 0.3f, 520f, 0.8f),
-            "mud" => (0.16f, 600f, 0.7f, 70f, 0.8f),
-            _ => (0.1f, 2400f, 0.3f, 100f, 0.85f),
+            "dirt" => (0.09f, 1500f, 0.5f, 110f, 0.7f, 0.91f),
+            "sand" => (0.13f, 3200f, 0.1f, 90f, 0.9f, 0.45f),
+            "stone" => (0.07f, 4200f, 0.55f, 330f, 0.35f, 0.98f),
+            "wood" => (0.09f, 2200f, 0.9f, 190f, 0.2f, 0.84f),
+            "snow" => (0.14f, 2600f, 0.25f, 120f, 1f, 0.38f),
+            "water" => (0.18f, 1800f, 0.3f, 520f, 0.8f, 0.7f),
+            "mud" => (0.16f, 600f, 0.7f, 70f, 0.8f, 0.98f),
+            _ => (0.1f, 2400f, 0.3f, 100f, 0.85f, 0.7f),
         };
         float[] samples = new float[(int)(rate * seconds)];
         float low = 0;
@@ -72,7 +73,7 @@ internal sealed class SoundSynth : ISoundSynth
                 "mud" => MathF.Sin(at * MathF.PI) * (1 - at),
                 _ => MathF.Exp(-at * 7),
             };
-            samples[index] = ((low * grit * 1.6f) + tone) * envelope * 0.7f * MathF.Min(1, index / 30f);
+            samples[index] = ((low * grit * 1.6f) + tone) * envelope * level * MathF.Min(1, index / 30f);
         }
 
         return Wave(samples, rate, false);
@@ -85,23 +86,26 @@ internal sealed class SoundSynth : ISoundSynth
         float seconds = layer == "drip" ? 6 : 4;
         int count = (int)(bed * seconds);
         Random random = new(layer.Aggregate(17, (sum, letter) => (sum * 31) + letter));
-        float[] samples = new float[count];
         float low = 0;
         float lower = 0;
-        (float cutoff, float depth) = layer switch
+        (float cutoff, float depth, float loudness) = layer switch
         {
-            "rain" => (4800f, 0.0f),
-            "storm" => (3000f, 0.15f),
-            "wind" => (500f, 0.5f),
-            "waves" => (900f, 0.85f),
-            "desert" => (1400f, 0.6f),
-            "forest" => (1800f, 0.4f),
-            "murmur" => (700f, 0.8f),
-            _ => (3000f, 0),
+            "rain" => (4800f, 0.0f, 0.27f),
+            "storm" => (3000f, 0.15f, 0.32f),
+            "wind" => (500f, 0.5f, 0.16f),
+            "waves" => (900f, 0.85f, 0.2f),
+            "desert" => (700f, 0.6f, 0.17f),
+            "forest" => (1100f, 0.4f, 0.15f),
+            "murmur" => (700f, 0.8f, 0.16f),
+            _ => (3000f, 0, 0),
         };
         float smooth = MathF.Min(1, cutoff / bed * MathF.Tau);
 
-        for (int index = 0; index < count; index++)
+        // Noise does not come round on itself, so a little more of it is made and faded into the start.
+        int overlap = loudness > 0 ? 1024 : 0;
+        float[] samples = new float[count + overlap];
+
+        for (int index = 0; index < samples.Length; index++)
         {
             float at = (float)index / count;
             float noise = (random.NextSingle() * 2) - 1;
@@ -112,9 +116,9 @@ internal sealed class SoundSynth : ISoundSynth
                 "rain" => (noise * 0.35f) + (low * 0.5f),
                 "storm" => (noise * 0.4f) + (low * 0.7f),
                 "drip" => 0,
-                "insects" => Pulses(index, bed, 5200, 22, 0.35f) * 0.25f,
-                "crickets" => Pulses(index, bed, 3400, 7, 0.55f) * 0.3f,
-                _ => lower * 2.2f,
+                "insects" => Pulses(index, bed, 5200, 22, 0.35f) * 0.3f,
+                "crickets" => Pulses(index, bed, 3400, 7, 0.55f) * 0.25f,
+                _ => lower,
             };
 
             if (depth > 0)
@@ -130,7 +134,12 @@ internal sealed class SoundSynth : ISoundSynth
                 value *= (1 - depth) + (depth * swell);
             }
 
-            samples[index] = value * 0.6f;
+            samples[index] = value;
+        }
+
+        if (overlap > 0)
+        {
+            samples = Looped(samples, count, loudness);
         }
 
         if (layer == "drip")
@@ -143,12 +152,11 @@ internal sealed class SoundSynth : ISoundSynth
                 for (int index = 0; index < bed / 5 && start + index < count; index++)
                 {
                     float at = (float)index / (bed / 5);
-                    samples[start + index] += MathF.Sin(MathF.Tau * pitch * (1 + at) * index / bed) * MathF.Exp(-at * 9) * 0.4f;
+                    samples[start + index] += MathF.Sin(MathF.Tau * pitch * (1 + at) * index / bed) * MathF.Exp(-at * 9) * 0.4f * MathF.Min(1, index / 30f);
                 }
             }
         }
 
-        Seal(samples);
         return Wave(samples, bed, true);
     }
 
@@ -218,8 +226,14 @@ internal sealed class SoundSynth : ISoundSynth
                 Tinkle(samples, 0, 220, 0.4f, 0.5f);
                 Tinkle(samples, (int)(rate * 0.18f), 165, 0.5f, 0.5f);
                 break;
+            case "refuse":
+                // Two soft low notes, the second lower: "not this", and quiet enough to hear many times.
+                samples = new float[(int)(rate * 0.26f)];
+                Thump(samples, 0, 196, 0.28f);
+                Thump(samples, (int)(rate * 0.09f), 147, 0.24f);
+                break;
             case "hit_blade":
-                samples = Strike(0.16f, 1900, 5000, 0.7f, 0.12f);
+                samples = Strike(0.16f, 1900, 3500, 0.5f, 0.12f);
                 break;
             case "hit_axe":
                 samples = Strike(0.2f, 260, 1500, 0.85f, 0.4f);
@@ -239,6 +253,9 @@ internal sealed class SoundSynth : ISoundSynth
             case "enemy_hurt":
                 samples = Strike(0.2f, 420, 1700, 0.45f, 0.5f);
                 break;
+            case "felled":
+                samples = Strike(0.3f, 190, 1100, 0.7f, 0.35f);
+                break;
             default:
                 return null;
         }
@@ -255,15 +272,26 @@ internal sealed class SoundSynth : ISoundSynth
         return MathF.Sin(MathF.Tau * carrier * time) * gate * group;
     }
 
-    private void Seal(float[] samples)
+    // Fades what runs past the end into the start, at even power, and brings the whole to the loudness wanted.
+    private float[] Looped(float[] noise, int count, float loudness)
     {
-        int blend = Math.Min(512, samples.Length / 8);
+        float[] samples = noise[..count];
+        int overlap = noise.Length - count;
 
-        for (int index = 0; index < blend; index++)
+        for (int index = 0; index < overlap; index++)
         {
-            float mix = (float)index / blend;
-            samples[index] = float.Lerp(samples[samples.Length - blend + index], samples[index], mix);
+            float mix = (float)index / overlap * MathF.PI / 2;
+            samples[index] = (samples[index] * MathF.Sin(mix)) + (noise[count + index] * MathF.Cos(mix));
         }
+
+        float gain = loudness / MathF.Sqrt(samples.Sum(sample => sample * sample) / count);
+
+        for (int index = 0; index < count; index++)
+        {
+            samples[index] *= gain;
+        }
+
+        return samples;
     }
 
     private float[] Rumble()

@@ -15,7 +15,7 @@ internal sealed partial class Catalog
                 Say("juniper", "Innkeeper, twenty years, roadside, and I'll have you know I've served a duke, two bishops, a man who swore he was a duke, and a goat that followed one of the bishops. Every one of them paid. Almost."),
                 Say("hazel", "Juniper! You brought the big pot! Did you bring the little pot too? The goat will want the little pot."),
                 Say("juniper", "Hazel, love, the Alderman will have what the Alderman gets, and what he gets is a heel of bread. I brought both pots. I brought the ladle. I brought my whole self."),
-                Say("juniper", "I had the Rushlight on the old road, until the road moved. Overnight, near enough. A bridge went up in the next valley and every traveller went round us like water round a stone."),
+                Say("juniper", "I had the Rushlight on the old road, until the road moved. Overnight, near enough. A bridge went up in the next valley and every traveler went round us like water round a stone."),
                 Say("juniper", "It was the oven I couldn't bear. Forty loaves before dawn, same as ever, and nobody to eat them. I fed the crows of three parishes that winter, and they never once said thank you."),
                 Teach(),
                 Say("juniper", "Mind, I never wrote a word of it down. I keep it all up here, with the orders and the boots and who had a cold and who said what about whom."),
@@ -29,7 +29,7 @@ internal sealed partial class Catalog
                 Pause(1.0f),
                 Say("juniper", "I rubbed that out this morning and wrote you on the right, under 'Regulars', in the good chalk, with a little loop. Two eggs, soft, and the heel of the loaf. That's you."),
                 Ask(
-                    Answer("heart", true, Say("juniper", "Would you look at that face, gone the colour of a plum! Right, a second loop for luck, and a third for the eggs."), Spark("juniper", "heart")),
+                    Answer("heart", true, Say("juniper", "Would you look at that face, gone the color of a plum! Right, a second loop for luck, and a third for the eggs."), Spark("juniper", "heart")),
                     Answer("laugh", true, Say("juniper", "Laugh, love, laugh all you like, it's the best noise a kitchen gets. Better than the kettle. Don't tell the kettle.")),
                     Answer("wave", false, Say("juniper", "A wave, and a quiet one. Fair. Plenty take their first loop with a nod. I'll chalk you up as modest and add an extra egg."))),
                 Say("juniper", "Do you know, in twenty years I never once sat in my own dining room? Standing, always. I'm going to sit now. Here. A minute. With you. Well, the chair held."),
@@ -41,7 +41,7 @@ internal sealed partial class Catalog
                 Say("juniper", "Shh. Stand here by the door and listen. No, don't say anything. Pretend it's eight o'clock on a Saturday and every table's full."),
                 Pause(2.0f),
                 Say("juniper", "There. Forty people talking at once, none of them to each other, plates going down, somebody laughing at the back, a baby wanting its dinner. Best music in the world."),
-                Say("juniper", "The old inn had one long table, the length of the room, and strangers had to share it. A drover split his pie with a bishop. A pedlar taught a duchess a rude song. I never planned any of it. The table did."),
+                Say("juniper", "The old inn had one long table, the length of the room, and strangers had to share it. A drover split his pie with a bishop. A peddler taught a duchess a rude song. I never planned any of it. The table did."),
                 Say("juniper", "Here's my confession. I love a crowd because while it's there nobody has to be quiet. Quiet and I have never been introduced, and I've no idea what I'd say to it."),
                 Ask(
                     Answer("heart", true, Say("juniper", "Oh, love, don't. I've onions on, I can blame the onions. I'll put the kettle on and weep into it a bit, and you can pretend you didn't see."), Spark("juniper", "heart")),
@@ -59,7 +59,7 @@ internal sealed partial class Catalog
                 Say("juniper", "So here's what I'm asking, and it's daft. Tonight there'll be a stew on, and some poor lamb will come in. I want you to hold the spoon. And if I try to ladle for free, you take it off me."),
                 Ask(
                     Answer("heart", true, Say("juniper", "Thank you. I know it's an odd thing to ask. But I'd rather be stopped by a friend than ruined by a habit. There. Spoon in hand. Look at you, formidable."), Spark("juniper", "heart")),
-                    Answer("wave", true, Say("juniper", "A wave. That's a yes from you, and I accept it. Hold the spoon like a sceptre, and if I start to wobble, wave it at me.")),
+                    Answer("wave", true, Say("juniper", "A wave. That's a yes from you, and I accept it. Hold the spoon like a scepter, and if I start to wobble, wave it at me.")),
                     Answer("laugh", false, Say("juniper", "You find it funny. So do I, in a sore sort of way. Hold it anyway. A woman can cry and be grateful at the same time."))),
                 Say("juniper", "I'll still be kind, mind. Only kind and solvent. I've never tried both at once, but I hear it's quite popular up north.")),
             Play(
@@ -122,7 +122,7 @@ internal sealed partial class Catalog
                 Walk("you", 2, 1),
                 Say("juniper", "Come and see the spare room. A real bed, and the quilt my mother sewed, frayed at one corner. That quilt's been in two inns and a ditch and it has never once been dry-cleaned."),
                 Result(),
-                Say("juniper", "The bed's for whoever the road drops here. A pedlar, a cousin, a man with one boot and a story. I've put a mint on the pillow already, and I'd put it there if it were nobody's."),
+                Say("juniper", "The bed's for whoever the road drops here. A peddler, a cousin, a man with one boot and a story. I've put a mint on the pillow already, and I'd put it there if it were nobody's."),
                 Say("juniper", "I thought I'd be afraid of a house this big with only me in it, and I was, for about a day. Then I noticed it's just room to be generous. That's all space is, love. Room for more of everybody."),
                 Say("juniper", "So the door's unlocked and the kettle's on and the quilt's airing on the line. If it rains, bring it in, will you? I'm told I'm sentimental about quilts.")),
             Play(

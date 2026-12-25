@@ -12,8 +12,8 @@ internal sealed partial class Catalog
             Posted("fetch_coal_bram", NoticeKind.Fetch, "bram", "Coal for the forge", "Bring 10 coal.", "Ten. Good. The forge will not go hungry. Neither will you, if you are standing near it.", "coal:10", reward: "iron_bar:2"),
             Posted("fetch_wool_teasel", NoticeKind.Fetch, "teasel", "Wool for a winter coat", "Bring 4 wool.", "Four, and soft as a cloud. The coat will be wide in the shoulder and short in the sleeve, and everyone will love it.", "wool:4", reward: "cloth:3"),
             Posted("fetch_clay_rue", NoticeKind.Fetch, "rue", "Clay for a kiln load", "Bring 8 stone.", "Eight. They will be ground and slaked and fired into a bowl that will hold soup for a hundred years.", "stone:8", reward: "brick:4"),
-            Posted("fetch_herbs_elowen", NoticeKind.Fetch, "elowen", "Herbs for the tea shelf", "Bring 5 mint herb.", "Five sprigs, still green. The shelf smells of a garden that has no end.", "mint_herb:5", reward: "mint_tea:2", requires: "season:spring"),
-            Posted("fetch_fish_finn", NoticeKind.Fetch, "finn", "A fish for the hungry", "Bring 3 trout.", "Three, and silver. A neighbor with a cold will be warm by supper, and will not know who to thank.", "trout:3", reward: "bait:8"),
+            Posted("fetch_herbs_elowen", NoticeKind.Fetch, "elowen", "Herbs for the tea shelf", "Bring 5 wild mint.", "Five sprigs, still green. The shelf smells of a garden that has no end.", "mint_herb:5", reward: "mint_tea:2", requires: "season:spring"),
+            Posted("fetch_fish_finn", NoticeKind.Fetch, "finn", "A fish for the hungry", "Bring 3 rainbow trout.", "Three, and silver. A neighbor with a cold will be warm by supper, and will not know who to thank.", "trout:3", reward: "bait:8"),
         ];
 
     private IEnumerable<NoticeInfo> DeliverNotices()
@@ -24,7 +24,7 @@ internal sealed partial class Catalog
             Posted("deliver_jam_juniper", NoticeKind.Deliver, "juniper", "Jam for the table", "Bring 2 apple jam.", "Two jars, with the lids on straight. They will be on every plate by the evening.", "jam_apple:2", reward: "flour:6"),
             Posted("deliver_cheese_hilde", NoticeKind.Deliver, "hilde", "Cheese for the sickroom", "Bring 2 cheese.", "Two wheels, and soft in the middle. A bed with a bowl of this is only half a bed, and the other half is you.", "cheese:2", reward: "mushroom_soup:2"),
             Posted("deliver_ale_mags", NoticeKind.Deliver, "mags", "Ale for the dock", "Bring 3 ale.", "Three kegs' worth, in your pockets? You are a barge. The dock will drink to you at sunset.", "ale:3", reward: "rope:4"),
-            Posted("deliver_bolt_teasel", NoticeKind.Deliver, "teasel", "A bolt for the parade", "Bring 5 cloth.", "Five lengths of it, and the colour is perfect. The ribbon has been waiting for this.", "cloth:5", reward: "string_lights"),
+            Posted("deliver_bolt_teasel", NoticeKind.Deliver, "teasel", "A bolt for the parade", "Bring 5 cloth.", "Five lengths of it, and the color is perfect. The ribbon has been waiting for this.", "cloth:5", reward: "string_lights"),
         ];
 
     private IEnumerable<NoticeInfo> EscortNotices()
@@ -32,7 +32,7 @@ internal sealed partial class Catalog
         [
             Posted("escort_stroll_wren", NoticeKind.Escort, "wren", "A walk with a neighbor", "Have a neighbor walk with you, once.", "You took a neighbor out and brought them back. Ash came along in spirit, and we all missed him.", total: "companions:1", reward: "party_hat"),
             Posted("escort_road_sable", NoticeKind.Escort, "sable", "Safe on the road", "Have a neighbor walk with you, 2 times.", "Two walks, and both of them whole. A road is only as safe as the person who goes first.", total: "companions:2", gold: 400, reward: "iron_bar:1"),
-            Posted("escort_hill_orrin", NoticeKind.Escort, "orrin", "A visit to the hill", "Have a neighbor walk with you, 2 times.", "They came back with colour in the cheeks and a rock in the pocket. You are a bad influence, and I am grateful.", total: "companions:2", reward: "coal:6"),
+            Posted("escort_hill_orrin", NoticeKind.Escort, "orrin", "A visit to the hill", "Have a neighbor walk with you, 2 times.", "They came back with color in the cheeks and a rock in the pocket. You are a bad influence, and I am grateful.", total: "companions:2", reward: "coal:6"),
             Posted("escort_pond_finn", NoticeKind.Escort, "finn", "A quiet hour at the pond", "Have a neighbor walk with you, once.", "A neighbor got to sit and watch a float for an hour. I am told it was the best hour of their year.", total: "companions:1", reward: "bait:6"),
             Posted("escort_market_samira", NoticeKind.Escort, "samira", "A day among the stalls", "Have a neighbor walk with you, 3 times.", "Three days, three neighbors, and not one of them lost to a stall of ribbons. I am amazed.", total: "companions:3", gold: 450, reward: "cloth:3"),
         ];

@@ -45,7 +45,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
 
         if (context.State.IsDoorway(map, target))
         {
-            context.Toast(player.Id, "That would block the way.");
+            context.Refuse(player, "That would block the way.");
             return;
         }
 
@@ -54,7 +54,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
 
         if (!map.Fits(target, planted) || (planted.IsWide && (map.GroundAt(east) is not (Ground.Grass or Ground.Dirt) || context.Occupied(map, east) || context.State.IsDoorway(map, east))))
         {
-            context.Toast(player.Id, planted.IsWide ? "A tea bush needs two open tiles." : "A fruit tree needs room around it.");
+            context.Refuse(player, planted.IsWide ? "A tea bush needs two open tiles." : "A fruit tree needs room around it.");
             return;
         }
 
@@ -74,7 +74,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
 
         if (context.State.IsDoorway(map, target))
         {
-            context.Toast(player.Id, "That would block the way.");
+            context.Refuse(player, "That would block the way.");
             return;
         }
 
@@ -83,7 +83,7 @@ internal sealed class Orchard(ISkills skills) : IOrchard
 
         if (!map.Fits(target, sown))
         {
-            context.Toast(player.Id, "A tree needs room around it.");
+            context.Refuse(player, "A tree needs room around it.");
             return;
         }
 
@@ -106,16 +106,16 @@ internal sealed class Orchard(ISkills skills) : IOrchard
 
         if (tree.Age < info.Days)
         {
-            context.Toast(player.Id, $"The young {(tree.Item == "tea" ? "bush" : "tree")} needs {info.Days - tree.Age} more {(info.Days - tree.Age == 1 ? "day" : "days")}.");
+            context.Refuse(player, $"The young {(tree.Item == "tea" ? "bush" : "tree")} needs {info.Days - tree.Age} more {(info.Days - tree.Age == 1 ? "day" : "days")}.");
         }
         else if (tree.Fruit == 0)
         {
             string seasons = info.Seasons.Count > 1 ? $"{string.Join(", ", info.Seasons.SkipLast(1))} and {info.Seasons[^1]}" : $"{info.Seasons[0]}";
-            context.Toast(player.Id, $"Nothing to pick now. This one bears in {seasons.ToLowerInvariant()}.");
+            context.Refuse(player, $"It bears in {seasons.ToLowerInvariant()}.");
         }
         else if (!player.Inventory.HasRoom(fruit))
         {
-            context.Toast(player.Id, "Your pack is full.");
+            context.Refuse(player, "Your pack is full.");
         }
         else
         {

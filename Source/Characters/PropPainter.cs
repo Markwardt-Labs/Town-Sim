@@ -12,8 +12,7 @@ internal sealed class PropPainter(ArmPainter arms)
         => s.Pose.Prop switch
         {
             Prop.Lute when s.View != Facing.Back => Lute(s),
-            // As in Stardew Valley, the pan shows from behind too, or a farmer panning away from the viewer would only shuffle.
-            Prop.Pan => Pan(s),
+            Prop.Pan when s.View != Facing.Back => Pan(s),
             Prop.Mug when s.Pose.Phase == 0f && s.View != Facing.Back => Mug(s),
             Prop.Palette when s.View != Facing.Back => Palette(s),
             _ => null,
@@ -25,7 +24,7 @@ internal sealed class PropPainter(ArmPainter arms)
     public Layer? Over(Scene s)
         => s.Pose.Prop switch
         {
-            Prop.Bow when s.View != Facing.Back => Bow(s),
+            Prop.Bow => Bow(s),
             Prop.Palette => Brush(s),
             _ => null,
         };
@@ -36,13 +35,14 @@ internal sealed class PropPainter(ArmPainter arms)
     public Layer? Front(Scene s)
         => s.Pose.Prop == Prop.Mug && s.Pose.Phase > 0f && s.View != Facing.Back ? (s.View == Facing.Front ? Tipped(s) : TippedAside(s)) : null;
 
-    /// <summary>Paints the part of a prop that lies behind the body, which is the bow an archer aims away from the viewer.</summary>
+    /// <summary>Paints the part of a prop that lies behind the body, which is what is held before it by someone seen from behind.</summary>
     /// <param name="s">The scene.</param>
     /// <returns>The layer, or null when there is none.</returns>
     public Layer? Behind(Scene s)
         => s.Pose.Prop switch
         {
-            Prop.Bow when s.View == Facing.Back => Bow(s),
+            // As in Stardew Valley, the pan shows from behind too, or a farmer panning away from the viewer would only shuffle: held before them it is beyond the body, so it is swilled out past the right hip, where half of it shows.
+            Prop.Pan when s.View == Facing.Back => Pan(s),
             Prop.Mug when s.Pose.Phase == 0f && s.View == Facing.Back => Mug(s),
             // Held before the painter, the palette only peeks out past them from behind.
             Prop.Palette when s.View == Facing.Back => Palette(s),
@@ -121,35 +121,33 @@ internal sealed class PropPainter(ArmPainter arms)
         return l;
     }
 
-    // Held upright between the hands: a wooden mug with a band near the top and another near the foot.
+    // Held upright in the right hand, which grips its outer side: a small wooden tankard with froth at the brim and a band under it.
     private Layer Mug(Scene s)
     {
         Layer l = new(16, 32, CharacterStrip.Margin);
         int wood = l.Register(Ramp.From("a85c30"));
         int band = l.Register(Ramp.Flat(Rgba.Parse("e8943c")));
-        int brim = l.Register(Ramp.Flat(Rgba.Parse("3a1c0c")));
-        (_, (float _, float hy)) = arms.Points(s, true);
-        int rows = s.Rig.Child ? 5 : 7;
-        int top = (int)MathF.Round(hy) - (rows / 2) - 1;
-        l.Rect(5, top, 6, rows, wood);
-        l.Row(top, 6, 9, brim, Tone.Mid);
-        l.Row(top + 1, 5, 10, band, Tone.Mid);
-        l.Row(top + rows - 2, 5, 10, band, Tone.Mid);
+        int froth = l.Register(Ramp.Flat(Rgba.Parse("fff6e0")));
+        (_, (float hx, float hy)) = arms.Points(s, true);
+        int rows = s.Rig.Child ? 4 : 5;
+        int left = (int)MathF.Round(hx) - (s.View == Facing.Back ? 3 : 0);
+        int top = (int)MathF.Round(hy) - rows + 2;
+        l.Rect(left, top, 4, rows, wood);
+        l.Row(top, left, left + 3, froth, Tone.Mid);
+        l.Row(top + 1, left, left + 3, band, Tone.Mid);
 
         return l;
     }
 
-    // Tipped back over the face, so that the viewer sees up to its foot.
+    // Tipped back at the mouth, so that the viewer sees up to its foot: it covers the mouth and the chin and leaves the eyes clear, and shows more of the foot the further it is tipped.
     private Layer Tipped(Scene s)
     {
         Layer l = new(16, 32, CharacterStrip.Margin);
         int wood = l.Register(Ramp.From("a85c30"));
-        int band = l.Register(Ramp.Flat(Rgba.Parse("e8943c")));
         int foot = l.Register(Ramp.Flat(Rgba.Parse("6c3018")));
-        int y = s.HeadY + s.Head.Top + 4 - (int)(s.Pose.Phase - 1f);
-        l.Ellipse(8, y, 3.4f, 4.2f, wood);
-        l.Ellipse(8, y + 1.5f, 2.6f, 2.2f, foot);
-        l.Row(y - 1, 5, 10, band, Tone.Mid);
+        float y = s.HeadY + s.Rig.MouthRow + 2f;
+        l.Ellipse(8, y, 1.9f, 1.7f, wood);
+        l.Ellipse(8, y + (s.Pose.Phase > 1f ? 0f : 0.5f), s.Pose.Phase > 1f ? 1.2f : 0.9f, s.Pose.Phase > 1f ? 1f : 0.6f, foot);
 
         return l;
     }
@@ -182,7 +180,7 @@ internal sealed class PropPainter(ArmPainter arms)
         (_, (float _, float hy)) = arms.Points(s, true);
         float turn = s.Pose.Phase * MathF.PI / 2f;
         bool side = s.View == Facing.Side;
-        int x = (side ? 12 : 8) + (int)MathF.Round(MathF.Cos(turn));
+        int x = (side ? 12 : s.View == Facing.Back ? 14 : 8) + (int)MathF.Round(MathF.Cos(turn));
         // In profile it rides a row below the hand, so that the arm coming down to it does not cover the water.
         int y = (int)MathF.Round(hy + (0.5f * MathF.Sin(turn))) + (side ? 1 : 0);
         l.Ellipse(x, y, side ? 3.8f : 4.6f, 2.8f, rim);
@@ -228,32 +226,33 @@ internal sealed class PropPainter(ArmPainter arms)
         (_, (float hx, float hy)) = arms.Points(s, true);
         int ix = (int)MathF.Round(hx);
         int iy = (int)MathF.Round(hy);
-        int half = s.Rig.Child ? 3 : 5;
         int draw = (int)MathF.Round(s.Pose.Draw);
-        bool gripped = s.View != Facing.Back;
+        // How far each limb has curved back toward the archer, by how far along it is from the grip.
+        int[] curve = s.Rig.Child ? [0, 0, 1, 1, 2] : [0, 0, 1, 1, 2, 2, 3];
+        int half = curve.Length - 1;
 
-        if (s.View == Facing.Side)
+        // In profile the bow stands upright in the hand that holds it out. Aimed away from the viewer it does the same, past the right shoulder where the body does not hide it: the string is drawn toward the chest, which the body covers, so only the bow and the ends of its string show, and the arrow not at all.
+        if (s.View != Facing.Front)
         {
-            int bx = Math.Min(15, ix + 3);
+            bool away = s.View == Facing.Back;
+            int bx = ix + 2;
 
             for (int dy = -half; dy <= half; dy++)
             {
-                int x = bx - (Math.Abs(dy) <= 1 ? 0 : Math.Abs(dy) < half ? 1 : 2);
-
-                if (dy != 0 || !gripped)
+                if (dy != 0)
                 {
-                    l.Set(x, iy + dy, Math.Abs(dy) == half ? rim : wood, Tone.Mid);
+                    l.Set(bx - curve[Math.Abs(dy)], iy + dy, Math.Abs(dy) == half ? rim : wood, Tone.Mid);
                 }
             }
 
-            int nock = ix - draw;
-            Strand(l, bx - 2, iy - half, nock, iy, cord, shade);
-            Strand(l, nock, iy, bx - 2, iy + half, cord, shade);
+            int nock = away ? bx - curve[half] - Math.Min(2, draw) : ix - draw;
+            Strand(l, bx - curve[half], iy - half, nock, iy, cord, shade);
+            Strand(l, nock, iy, bx - curve[half], iy + half, cord, shade);
 
-            if (s.Pose.Arrow)
+            if (s.Pose.Arrow && !away)
             {
-                l.Row(iy, nock, bx - 1, shaft, Tone.Mid);
-                l.Set(bx, iy, head, Tone.Mid);
+                l.Row(iy, nock, bx + 1, shaft, Tone.Mid);
+                l.Set(bx + 2, iy, head, Tone.Mid);
                 l.Set(nock, iy, fletch, Tone.Mid);
                 l.Set(nock + 1, iy, fletch, Tone.Mid);
             }
@@ -261,26 +260,28 @@ internal sealed class PropPainter(ArmPainter arms)
             return l;
         }
 
-        // Aimed at the viewer or away from them, the bow lies across the body, its limbs curving back toward the archer and the string drawn after them.
-        bool back = s.View == Facing.Back;
-        int toward = back ? 1 : -1;
-        int span = s.Rig.Child ? 5 : 7;
-        int middle = back ? 8 : Math.Clamp(ix + 2, span, 15 - span);
-
-        // Seen from behind it lies wholly beyond the body, so it is drawn longer for its limbs to show past the arms.
-        span += back ? 3 : 0;
-        int limb = Math.Min(30, iy + 1);
-        int nocked = limb + (toward * (2 + (int)MathF.Round(draw / 2f)));
+        // Aimed at the viewer the bow is seen from above, as the ground is: a crescent lying across the way it points, its limbs curving back toward the archer, the string drawn after them and the arrow lying along the aim. It is held low before the belly, where neither arm has to cross the chest to reach it.
+        int toward = -1;
+        int span = curve.Length;
+        int[] bend = s.Rig.Child ? [0, 0, 0, 1, 2, 3] : [0, 0, 0, 1, 1, 2, 3, 4];
+        int middle = 8;
+        int limb = Math.Min(27, iy + 1);
+        int tips = limb + (toward * bend[span]);
+        int nocked = tips + (toward * (int)MathF.Round(draw / 2f));
 
         for (int dx = -span; dx <= span; dx++)
         {
-            int y = limb + (Math.Abs(dx) <= 2 ? 0 : toward * (Math.Abs(dx) < span - 1 ? 1 : 2));
+            int y = limb + (toward * bend[Math.Abs(dx)]);
             l.Set(middle + dx, y, Math.Abs(dx) == span ? rim : wood, Tone.Mid);
-            l.Set(middle + dx, y - toward, rim, Tone.Mid);
+
+            if (Math.Abs(dx) < span)
+            {
+                l.Set(middle + dx, y - toward, rim, Tone.Mid);
+            }
         }
 
-        Strand(l, middle - span, limb + (toward * 2), middle, nocked, cord, shade);
-        Strand(l, middle, nocked, middle + span - 1, limb + (toward * 2), cord, shade);
+        Strand(l, middle - span, tips, middle, nocked, cord, shade);
+        Strand(l, middle, nocked, middle + span - 1, tips, cord, shade);
 
         if (s.Pose.Arrow)
         {

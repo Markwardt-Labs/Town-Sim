@@ -150,7 +150,7 @@ internal sealed class GreenhouseTests(Node testScene) : TestClass(testScene)
     }
 
     private void Build()
-        => game.Send(player, CommandKind.Build, text: "greenhouse");
+        => game.Build(player, "greenhouse");
 
     private BuildingState Raise()
     {

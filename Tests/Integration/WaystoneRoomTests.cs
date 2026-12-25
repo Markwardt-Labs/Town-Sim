@@ -61,4 +61,22 @@ internal sealed class WaystoneRoomTests(Node testScene) : TestClass(testScene)
         menu.Words().ShouldContain("Rowan's home");
         menu.Words().ShouldNotContain("house_rowan");
     }
+
+    /// <summary>A stone on an island is listed under the island's name, not the word the game knows it by.</summary>
+    [Test]
+    public void AnIslandIsNamedInFull()
+    {
+        MapState island = game.Services.Actions.Map(game.Context, "corsair");
+        Cell ashore = island.Places["spawn"];
+        island.Objects[island.Index(ashore)] = new MapObject { Kind = ObjectKind.Placed, Item = "waystone", Health = 1 };
+        island.AreaAt(ashore).ShouldBe("corsair");
+
+        Cell here = TestAt.Of("settlement", 30, 24);
+        game.Farm.Objects[game.Farm.Index(here)] = new MapObject { Kind = ObjectKind.Placed, Item = "waystone", Health = 1 };
+        menu.Open(MenuPage.Travel, "", here);
+        menu.Refresh(game.State, game.Player, "A test status.");
+
+        menu.Words().ShouldContain("Corsair Cove");
+        menu.Words().ShouldNotContain("The corsair");
+    }
 }

@@ -50,23 +50,38 @@ internal sealed class VillagerLifeTests(Node testScene) : TestClass(testScene)
         game.State.AreaOf(rowan).ShouldBe("settlement");
     }
 
-    /// <summary>With no way through they turn up rather than being stranded.</summary>
+    /// <summary>With no way through they stay where they are and try again, never jumping there in front of someone.</summary>
     [Test]
-    public void ABoxedInVillagerStillArrives()
+    public void ABoxedInVillagerWaitsRatherThanJumps()
     {
         Cell here = new((int)rowan.X, (int)rowan.Y);
+        Cell[] walls = [new(here.X - 1, here.Y), new(here.X + 1, here.Y), new(here.X, here.Y - 1), new(here.X, here.Y + 1)];
 
-        foreach (Cell cell in (Cell[])[new(here.X - 1, here.Y), new(here.X + 1, here.Y), new(here.X, here.Y - 1), new(here.X, here.Y + 1)])
+        foreach (Cell cell in walls)
         {
             game.Farm.Objects[game.Farm.Index(cell)] = new MapObject { Kind = ObjectKind.Rock };
         }
 
+        (float x, float y) = (rowan.X, rowan.Y);
         Plan("plaza");
-        Update(0.1f);
-        MathF.Abs(rowan.Y - game.Farm.PlaceOf("settlement", "plaza").Y).ShouldBeGreaterThan(3);
+        Update(100);
+        (rowan.X, rowan.Y).ShouldBe((x, y));
 
-        Update(10);
+        foreach (Cell cell in walls)
+        {
+            game.Farm.Objects.Remove(game.Farm.Index(cell));
+        }
 
+        float longest = 0;
+
+        for (int step = 0; step < 6000; step++)
+        {
+            (x, y) = (rowan.X, rowan.Y);
+            Update(0.1f);
+            longest = MathF.Max(longest, MathF.Abs(rowan.X - x) + MathF.Abs(rowan.Y - y));
+        }
+
+        longest.ShouldBeLessThan(0.5f);
         MathF.Abs(rowan.Y - game.Farm.PlaceOf("settlement", "plaza").Y).ShouldBeLessThan(3);
     }
 
@@ -128,6 +143,51 @@ internal sealed class VillagerLifeTests(Node testScene) : TestClass(testScene)
         rowan.Map.ShouldBe("home");
     }
 
+    /// <summary>A spouse sleeps in the bed of the farmer's home that a farmer coming from the door side does not take, and is up again in the morning.</summary>
+    [Test]
+    public void ASpouseSleepsInTheHomesBed()
+    {
+        MapState home = game.Cottage();
+        rowan.Partner = game.Player.Id;
+        game.Player.Relationship("rowan").Status = RelationshipStatus.Married;
+        rowan.Schedule = [new ScheduleEntry { Start = 360, End = 1320, Place = "player_home", Activity = "having breakfast" }, new ScheduleEntry { Start = 1320, End = 1440, Place = "player_home", Activity = "settling in" }];
+        game.State.Minutes = 1360;
+        Update(600);
+
+        Cell at = new((int)rowan.X, (int)rowan.Y);
+        rowan.Map.ShouldBe("home");
+        at.ShouldBe(new Cell(1, 2));
+        home.ObjectAt(at)!.Kind.ShouldBe(ObjectKind.Bed);
+        rowan.Asleep(game.State.Minutes).ShouldBeTrue();
+
+        game.State.Minutes = 400;
+        Update(1);
+        home.ObjectAt(new Cell((int)rowan.X, (int)rowan.Y))!.Item.ShouldBe("chair");
+        rowan.Asleep(game.State.Minutes).ShouldBeFalse();
+    }
+
+    /// <summary>A spouse watched from the room walks to the bed, gets in, and in the morning gets out of it again.</summary>
+    [Test]
+    public void ASpouseIsSeenToBedAndUp()
+    {
+        MapState home = game.Cottage();
+        rowan.Partner = game.Player.Id;
+        game.Player.Relationship("rowan").Status = RelationshipStatus.Married;
+        rowan.Schedule = [new ScheduleEntry { Start = 360, End = 1320, Place = "player_home", Activity = "having breakfast" }, new ScheduleEntry { Start = 1320, End = 1440, Place = "player_home", Activity = "settling in" }];
+        game.State.Minutes = 400;
+        game.Stand(game.Player, new Cell(6, 6), "home");
+        Update(600);
+        game.State.Minutes = 1360;
+        Update(100);
+
+        new Cell((int)rowan.X, (int)rowan.Y).ShouldBe(new Cell(1, 2));
+
+        game.State.Minutes = 400;
+        Update(100);
+
+        home.ObjectAt(new Cell((int)rowan.X, (int)rowan.Y))!.Item.ShouldBe("chair");
+    }
+
     /// <summary>A new plan from the storyteller never takes a spouse away from the start and end of the day at home.</summary>
     [Test]
     public void APlanKeepsASpouseAtHome()
@@ -157,6 +217,72 @@ internal sealed class VillagerLifeTests(Node testScene) : TestClass(testScene)
         Update(20);
         rowan.Bubble.ShouldBeEmpty();
     }
+
+    /// <summary>Half an hour into the night at home they are in bed, saying nothing to anyone, and in the morning they are up again.</summary>
+    [Test]
+    public void TheyTurnInAndRiseAgain()
+    {
+        Night();
+        game.State.Minutes = 1330;
+        Update(600);
+        rowan.Map.ShouldBe("house_rowan");
+        Bed().ShouldBeFalse();
+
+        game.State.Minutes = 1360;
+        Update(1);
+        Bed().ShouldBeTrue();
+
+        game.State.Minutes = 400;
+        Update(1);
+        Bed().ShouldBeFalse();
+        game.State.Maps["house_rowan"].IsBlocked(new Cell((int)rowan.X, (int)rowan.Y)).ShouldBeFalse();
+    }
+
+    /// <summary>With someone in the room they walk across it to bed rather than turning up there.</summary>
+    [Test]
+    public void TheyWalkToBedWhenWatched()
+    {
+        Night();
+        game.State.Minutes = 1330;
+        Update(600);
+        game.Stand(game.Player, new Cell(2, 4), "house_rowan");
+
+        game.State.Minutes = 1360;
+        Update(0.1f);
+        Bed().ShouldBeFalse();
+        rowan.Moving.ShouldBeTrue();
+
+        Update(10);
+        Bed().ShouldBeTrue();
+    }
+
+    /// <summary>A meal at home is taken in the chair, where there is one.</summary>
+    [Test]
+    public void MealsAreTakenInTheChair()
+    {
+        rowan.HomeTier = 1;
+        rowan.Schedule = [new ScheduleEntry { Phase = DayPhase.Morning, Place = "home", Activity = "having lunch at home" }];
+        Update(600);
+
+        game.State.Maps["house_rowan"].ObjectAt(new Cell((int)rowan.X, (int)rowan.Y))!.Item.ShouldBe("chair");
+    }
+
+    /// <summary>Whoever is to fish stands where there is water to cast into.</summary>
+    [Test]
+    public void FishersStandAtTheWater()
+    {
+        rowan.Schedule = [new ScheduleEntry { Phase = DayPhase.Morning, Place = "pond", Activity = "fishing the pond" }];
+        Update(600);
+
+        Cell at = new((int)rowan.X, (int)rowan.Y);
+        ((Cell[])[new(at.X, at.Y + 1), new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1)]).ShouldContain(cell => game.Farm.GroundAt(cell) == Ground.Water);
+    }
+
+    private void Night()
+        => rowan.Schedule = [new ScheduleEntry { Start = 1320, End = 1440, Place = "home", Activity = "writing up the day" }];
+
+    private bool Bed()
+        => game.State.Maps["house_rowan"].ObjectAt(new Cell((int)rowan.X, (int)rowan.Y))?.Kind == ObjectKind.Bed;
 
     private void Plan(string place)
         => rowan.Schedule = [new ScheduleEntry { Phase = DayPhase.Morning, Place = place }];

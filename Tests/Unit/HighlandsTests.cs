@@ -79,7 +79,7 @@ internal sealed class HighlandsTests(Node testScene) : TestClass(testScene)
         Bathe();
 
         player.Health.ShouldBe(4);
-        game.Messages.ShouldContain("You have soaked long enough for one day.");
+        game.Messages.ShouldContain("You have soaked enough today.");
 
         game.World.Day++;
         Bathe();

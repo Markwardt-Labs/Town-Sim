@@ -13,7 +13,7 @@ internal sealed partial class Catalog
             new() { Id = "noon_dove", Name = "Noon Dove", Seasons = [Season.Spring, Season.Summer], Maps = ["settlement", "river"], Diet = ["bread", "blueberry"], Hint = "It coos through the noon heat from the shadiest bough, and will come down for something sweet.", Phases = [DayPhase.Morning, DayPhase.Afternoon], From = 660, To = 840, Weight = 8 },
             new() { Id = "dusk_robin", Name = "Dusk Robin", Seasons = all, Maps = ["settlement", "forest"], Diet = ["bread", "honey"], Hint = "Only when the lamps are being lit, to sing one tune at a window and be gone.", Phases = [DayPhase.Evening], From = 1080, To = 1200, Weight = 8 },
             new() { Id = "tawny_owl", Name = "Tawny Owl", Seasons = all, Maps = ["forest", "ruins"], Diet = ["egg", "cricket"], Hint = "Not until the night is properly down, and then it wants something from the henhouse or the grass.", Phases = [DayPhase.Evening], From = 1260, To = 1560, Weight = 5 },
-            new() { Id = "night_heron", Name = "Night Heron", Seasons = [Season.Summer, Season.Fall], Maps = ["river", "marsh", "coast"], Diet = ["perch", "crayfish"], Hint = "A grey shape at the edge of dark water, and only when the last light has gone.", Phases = [DayPhase.Evening], From = 1230, To = 1560, Weight = 4 },
+            new() { Id = "night_heron", Name = "Night Heron", Seasons = [Season.Summer, Season.Fall], Maps = ["river", "marsh", "coast"], Diet = ["perch", "crayfish"], Hint = "A gray shape at the edge of dark water, and only when the last light has gone.", Phases = [DayPhase.Evening], From = 1230, To = 1560, Weight = 4 },
         ];
     }
 

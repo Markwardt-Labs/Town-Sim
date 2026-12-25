@@ -40,6 +40,19 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
         game.World.Total("fish").ShouldBe(1);
     }
 
+    /// <summary>A rod used with no water within a cast says so.</summary>
+    [Test]
+    public void ACastOnDryLandIsRefused()
+    {
+        game.Stand(player, TestAt.Of("settlement", 34, 41));
+        player.Facing = Direction.Left;
+
+        game.Use(player, TestAt.Of("settlement", 33, 41));
+
+        player.Activity.ShouldNotBe(PlayerActivity.Casting);
+        game.Messages.ShouldContain("No water there.");
+    }
+
     /// <summary>A fish said to be landed sooner than any gauge could fill gets away, and a chest claimed too soon stays down.</summary>
     [Test]
     public void ALandingTooSoonToBeTrueIsRefused()
@@ -52,6 +65,7 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf(fish).ShouldBe(0);
         player.Activity.ShouldBe(PlayerActivity.Idle);
         game.Messages.ShouldContain("It got away.");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "splash");
 
         Cast();
         fish = Hook();
@@ -164,6 +178,27 @@ internal sealed class FishingTests(Node testScene) : TestClass(testScene)
         Cast();
         Cast();
         player.Activity.ShouldBe(PlayerActivity.Idle);
+    }
+
+    /// <summary>Moving the rod out of the hand draws the line in, and in the middle of a fight it stays where it is.</summary>
+    [Test]
+    public void TheRodStaysInHandWhileALineIsOut()
+    {
+        Cast();
+        game.Send(player, CommandKind.Swap, number: 20, other: 21);
+        player.Activity.ShouldBe(PlayerActivity.Casting);
+
+        game.Send(player, CommandKind.Swap, number: player.Selected, other: 20);
+        player.Activity.ShouldBe(PlayerActivity.Idle);
+        player.Held.ShouldBeNull();
+        game.Send(player, CommandKind.Swap, number: 20, other: player.Selected);
+
+        Cast();
+        Bite();
+        game.Send(player, CommandKind.Swap, number: player.Selected, other: 20);
+
+        player.Activity.ShouldBe(PlayerActivity.Reeling);
+        player.Held.ShouldBe("rod");
     }
 
     /// <summary>Bait is used up and halves the wait.</summary>

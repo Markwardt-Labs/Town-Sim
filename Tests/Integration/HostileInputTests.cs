@@ -120,6 +120,68 @@ internal sealed class HostileInputTests(Node testScene) : TestClass(testScene)
         read.Ai.ShouldBe(new AiSettings { Provider = AiProvider.Off });
     }
 
+    /// <summary>What the page of a bed or a supply box asks for is heeded only from beside it, though the page was opened there.</summary>
+    [Test]
+    public void APageOpenedAtAThingIsHeededOnlyBesideIt()
+    {
+        TestGame game = new();
+        PlayerState player = game.Player;
+        Cell beside = TestAt.Of("settlement", 20, 20);
+        game.Stand(player, beside);
+        game.Context.Show(player, new SimEvent { Kind = SimEventKind.OpenBed, Player = player.Id, Map = player.Map, X = beside.X, Y = beside.Y });
+
+        player.X += 12;
+        game.Simulation.Apply(player.Id, new PlayerCommand { Kind = CommandKind.Sleep });
+        player.Activity.ShouldBe(PlayerActivity.Idle);
+
+        player.X -= 12;
+        game.Simulation.Apply(player.Id, new PlayerCommand { Kind = CommandKind.Sleep });
+        player.Activity.ShouldBe(PlayerActivity.Sleeping);
+    }
+
+    /// <summary>What a screen asks for is heeded only from where it was opened, wherever its keeper has gone.</summary>
+    [Test]
+    public void AScreenIsHeededOnlyFromWhereItWasOpened()
+    {
+        TestGame game = new();
+        PlayerState player = game.Player;
+        Cell counter = TestAt.Of("settlement", 20, 20);
+        game.World.Works.Add("airship");
+        game.Context.Give(player, "parsnip", 2);
+        int slot = player.Inventory.FindIndex(stack => stack?.Item == "parsnip");
+        (string Screen, SimEventKind Kind, PlayerCommand Command, Func<bool> Done)[] cases =
+        [
+            ("marigold", SimEventKind.OpenShop, new() { Kind = CommandKind.Sell, Number = slot, Other = 1 }, () => player.Inventory.CountOf("parsnip") == 1),
+            ("", SimEventKind.OpenVoyage, new() { Kind = CommandKind.Steer, Text = game.Services.Catalog.Voyages[^1].Id }, () => game.World.Voyage == game.Services.Catalog.Voyages[^1].Id),
+            ("", SimEventKind.OpenBoard, new() { Kind = CommandKind.Begin, Text = "tent_rowan" }, () => game.Context.Events.Any(happened => happened.Kind == SimEventKind.Refused)),
+        ];
+
+        foreach ((string screen, SimEventKind kind, PlayerCommand command, Func<bool> done) in cases)
+        {
+            game.Stand(player, counter);
+            game.Context.Show(player, new SimEvent { Kind = kind, Player = player.Id, Text = screen });
+            game.Context.Events.Clear();
+
+            player.X += 12;
+            game.Simulation.Apply(player.Id, command);
+            done().ShouldBeFalse(command.Kind.ToString());
+
+            player.X -= 12;
+            player.Map = "home";
+            game.Simulation.Apply(player.Id, command);
+            done().ShouldBeFalse(command.Kind.ToString());
+        }
+
+        game.Stand(player, counter);
+        game.Context.Show(player, new SimEvent { Kind = SimEventKind.OpenShop, Player = player.Id, Text = "marigold" });
+        game.Simulation.Apply(player.Id, cases[0].Command);
+        player.Inventory.CountOf("parsnip").ShouldBe(1);
+
+        game.Context.Show(player, new SimEvent { Kind = SimEventKind.OpenVoyage, Player = player.Id });
+        game.Simulation.Apply(player.Id, cases[1].Command);
+        cases[1].Done().ShouldBeTrue();
+    }
+
     /// <summary>A button held down reaches the others only a few times a second.</summary>
     [Test]
     public void AHeldButtonDoesNotBuryTheOtherPlayers()
@@ -136,6 +198,33 @@ internal sealed class HostileInputTests(Node testScene) : TestClass(testScene)
 
         game.Context.Events.Count(happened => happened.Kind == SimEventKind.Toast).ShouldBeLessThan(20);
         game.Context.Events.Count(happened => happened.Kind == SimEventKind.Sound).ShouldBeLessThan(20);
+    }
+
+    /// <summary>A flood of what is refused is answered with a line for each reason, not one for each try.</summary>
+    [Test]
+    public void AFloodOfRefusalsIsAnsweredOnce()
+    {
+        TestGame game = new(7, "Ada", "Bo");
+        PlayerState player = game.Player;
+        Cell plot = TestAt.Of("settlement", 20, 20);
+        game.Clear(game.Farm, plot);
+        game.Stand(player, new Cell(plot.X - 1, plot.Y));
+        game.Farm.Soil[game.Farm.Index(plot)] = new SoilState();
+        game.Hold(player, "pumpkin_seeds");
+        game.Context.Events.Clear();
+
+        for (int press = 0; press < 500; press++)
+        {
+            game.Send(player, CommandKind.Mount);
+            game.Send(player, CommandKind.Use, plot);
+            game.Send(player, CommandKind.Chat, text: "again");
+        }
+
+        string[] told = [.. game.Context.Events.Where(happened => happened.Kind == SimEventKind.Refused).Select(happened => happened.Text)];
+        told.ShouldContain("You have no horse.");
+        told.ShouldContain("Pumpkin will not grow in spring.");
+        told.Length.ShouldBeLessThan(20);
+        told.ShouldBeUnique();
     }
 
     /// <summary>A machine joining under name after name cannot swell a campaign without end, and those already in it can still come back.</summary>

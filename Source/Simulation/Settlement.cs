@@ -192,17 +192,23 @@ internal interface ISettlement
     /// <returns>True when a sign stands there.</returns>
     bool Sign(ISimContext context, PlayerState player, MapState map, Cell target);
 
-    /// <summary>Brings what a player and those on hand carry toward a started plot, finishing the building when it is all there.</summary>
-    /// <param name="context">The game.</param>
-    /// <param name="player">Who asked.</param>
-    /// <param name="plot">The plot.</param>
-    void Contribute(ISimContext context, PlayerState player, string plot);
-
     /// <summary>Clears an obstacle, paid for from what the players on hand carry.</summary>
     /// <param name="context">The game.</param>
     /// <param name="player">Who asked.</param>
     /// <param name="obstacle">The obstacle.</param>
     void Clear(ISimContext context, PlayerState player, string obstacle);
+
+    /// <summary>Stands a building in open country. What was set down or sown where it goes is moved out of its way, and so is whoever stands there.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="building">The building.</param>
+    void Stand(ISimContext context, MapState map, BuildingState building);
+
+    /// <summary>Clears one tile for something to be set on it, giving back or moving aside what was there.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="map">The map.</param>
+    /// <param name="cell">The tile.</param>
+    void Vacate(ISimContext context, MapState map, Cell cell);
 
     /// <summary>Takes money from the purse and materials from whoever is playing, if between them they have enough.</summary>
     /// <param name="context">The game.</param>
@@ -454,7 +460,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
 
         if (context.Catalog.Obstacles.Any(obstacle => obstacle.Task == task.Id))
         {
-            notices.Add("New Ground Opened");
+            notices.Add("New Ground Available");
         }
 
         if (context.Catalog.Projects.Any(project => project.Task == task.Id))
@@ -588,7 +594,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
     {
         if (cinema.Busy(context, villager) && context.State.Villagers.TryGetValue(villager, out VillagerState? busy) && busy.Arrived)
         {
-            context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} is busy.");
+            context.Refuse(player, $"{context.Catalog.Villager(villager)!.Name} is busy.");
             return true;
         }
 
@@ -613,7 +619,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
 
         if (state.FedDay >= context.State.World.Day && state.Neglect == 0)
         {
-            context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} has eaten today.");
+            context.Refuse(player, $"{context.Catalog.Villager(villager)!.Name} has eaten today.");
             return;
         }
 
@@ -632,7 +638,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
 
         if (meal is null)
         {
-            context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} wants a meal worth at least {worth}g.");
+            context.Refuse(player, $"{context.Catalog.Villager(villager)!.Name} wants a meal worth at least {worth}g.");
             return;
         }
 
@@ -647,12 +653,12 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
             Relationship bond = player.Relationship(villager);
             bond.Points = Math.Clamp(bond.Points + (taste.Loved.Contains(meal) ? 15 : 6) + (meal == craving ? 10 : 0), 0, 2500);
             state.Mood = "delighted";
-            context.Toast(player.Id, meal == craving ? $"{taste.Name} was craving the {context.Catalog.Items[meal].Name.ToLowerInvariant()}!" : $"{taste.Name} {(taste.Loved.Contains(meal) ? "loved" : "liked")} the {context.Catalog.Items[meal].Name.ToLowerInvariant()}!");
+            context.Toast(player.Id, meal == craving ? $"{taste.Name} was craving the {context.Catalog.Items[meal].Name.InSentence}!" : $"{taste.Name} {(taste.Loved.Contains(meal) ? "loved" : "liked")} the {context.Catalog.Items[meal].Name.InSentence}!");
             return;
         }
 
         state.Mood = "content";
-        context.Toast(player.Id, $"{taste.Name} enjoyed the {context.Catalog.Items[meal].Name.ToLowerInvariant()}.");
+        context.Toast(player.Id, $"{taste.Name} enjoyed the {context.Catalog.Items[meal].Name.InSentence}.");
     }
 
     /// <inheritdoc />
@@ -769,13 +775,14 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
         }
 
         context.Sound("build", player.Map, player.X, player.Y);
+        context.Events.Add(new SimEvent { Kind = SimEventKind.Learned, Text = "New Ground Opened" });
         context.Announce(crossed is null ? $"{helper.Name} helped deal with the {info.Name.ToLowerInvariant()}. A new area is open!" : $"{player.Name} {crossed}. A new area is open!");
     }
 
     // The page states what is wanted, since a way that stays shut says nothing else.
     private void Refuse(ISimContext context, PlayerState player, string obstacle, string words)
     {
-        context.Toast(player.Id, words);
+        context.Refuse(player, words);
         context.Show(player, new SimEvent { Kind = SimEventKind.OpenNeeds, Player = player.Id, Map = player.Map, Text = obstacle });
     }
 
@@ -1017,61 +1024,6 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
     }
 
     /// <inheritdoc />
-    public void Contribute(ISimContext context, PlayerState player, string plot)
-    {
-        if (Plot(context, plot) is not { Started: true } open)
-        {
-            return;
-        }
-
-        WorldFacts world = context.State.World;
-
-        if (!world.Sites.TryGetValue(plot, out SiteState? site))
-        {
-            site = new SiteState();
-        }
-
-        List<PlayerState> givers = [player, .. context.Active.Where(other => other != player)];
-        bool brought = false;
-
-        foreach ((string item, int count) in open.Remaining)
-        {
-            int left = count;
-
-            foreach (PlayerState giver in givers)
-            {
-                int share = Math.Min(left, giver.Inventory.CountOf(item));
-                giver.Inventory.Remove(item, share);
-                left -= share;
-            }
-
-            if (left < count)
-            {
-                site.Delivered[item] = site.Delivered.GetValueOrDefault(item) + count - left;
-                brought = true;
-            }
-        }
-
-        int gold = Math.Min(open.RemainingGold, world.Money);
-
-        if (gold > 0)
-        {
-            world.Money -= gold;
-            site.Gold += gold;
-            brought = true;
-        }
-
-        if (!brought)
-        {
-            context.Toast(player.Id, $"{open.Name} still needs {Price(context, open.Remaining, open.RemainingGold)}.");
-            return;
-        }
-
-        world.Sites[plot] = site;
-        Finish(context, player, plot);
-    }
-
-    /// <inheritdoc />
     public void Deposit(ISimContext context, PlayerState player, string plot, string item, int count)
     {
         if (Plot(context, plot) is not { Started: true } open || !context.State.World.Sites.TryGetValue(plot, out SiteState? site))
@@ -1140,7 +1092,39 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
             && map.SoilAt(cell) is null
             && !map.Warps.Any(warp => Math.Abs(warp.From.X - cell.X) + Math.Abs(warp.From.Y - cell.Y) < 3)
             && !Doorstep(map, cell, own)
+            && !HomeGrowth(map, cell, own)
             && !context.Occupied(map, cell);
+    }
+
+    // A home grows where it stands, so the ground its largest form takes is kept for it.
+    private bool HomeGrowth(MapState map, Cell cell, HashSet<string> own)
+        => map.Buildings.Any(building => (building.Id == "home" || building.Id.StartsWith("house_", StringComparison.Ordinal)) && !own.Contains(building.Id)
+            && generator.House(building.Id, building.Id, 3, building.Door).Covers(cell));
+
+    // A great work has a spot of its own. Where something else is built or staked out on it, it goes up on the nearest clear ground instead of through it.
+    private BuildingState Stood(ISimContext context, MapState map, BuildingState building)
+    {
+        HashSet<string> own = [building.Id];
+        IEnumerable<Cell> Ground(Cell corner)
+            => new Footprint(corner.X, corner.Y, building.Width, building.Height).Cells;
+        bool Taken(Cell cell)
+            => map.BuildingAt(cell) is { } standing && !own.Contains(standing.Id);
+        Cell wanted = new(building.X, building.Y);
+
+        if (!Ground(wanted).Any(Taken))
+        {
+            return building;
+        }
+
+        RegionInfo region = context.Catalog.Region("settlement")!;
+        Cell free = (from y in Enumerable.Range(region.Y, region.Height)
+                     from x in Enumerable.Range(region.X, region.Width)
+                     let corner = new Cell(x, y)
+                     orderby Math.Abs(x - wanted.X) + Math.Abs(y - wanted.Y), y, x
+                     where Ground(corner).All(cell => Free(context, map, cell, own))
+                     select (Cell?)corner).FirstOrDefault() ?? wanted;
+
+        return new BuildingState { Id = building.Id, Sprite = building.Sprite, X = free.X, Y = free.Y, Width = building.Width, Height = building.Height };
     }
 
     // The two rows in front of a building's door, a column to each side, stay clear so that nobody is shut out of it.
@@ -1231,7 +1215,8 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
             Paid = paid,
             Started = started,
             Area = area,
-            Site = area?.Sign ?? (project.Site is { } footprint ? new Cell(context.State.MapOf("settlement")!.Origin("settlement").X + footprint.X + (footprint.Width / 2), context.State.MapOf("settlement")!.Origin("settlement").Y + footprint.Y + footprint.Height + project.Yard - 1) : Beside(generator.DoorOf("player"), 2)),
+            // A joined player on an island or down the mine holds no map with the settlement on it.
+            Site = area?.Sign ?? (project.Site is { } footprint && context.State.MapOf("settlement") is { } farm ? new Cell(farm.Origin("settlement").X + footprint.X + (footprint.Width / 2), farm.Origin("settlement").Y + footprint.Y + footprint.Height + project.Yard - 1) : Beside(generator.DoorOf("player"), 2)),
         };
     }
 
@@ -1248,7 +1233,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
     }
 
     private bool HasHouse(ISimContext context, string villager)
-        => context.State.MapOf("settlement")!.Buildings.Any(building => building.Id == "house_" + villager);
+        => context.State.MapOf("settlement") is { } farm && farm.Buildings.Any(building => building.Id == "house_" + villager);
 
     private void Complete(ISimContext context, PlayerState player, string plot, PlotInfo info)
     {
@@ -1310,7 +1295,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
 
     /// <inheritdoc />
     public void Erect(ISimContext context, MapState map, BuildingState building)
-        => Raise(context, map, building);
+        => Raise(context, map, Stood(context, map, building));
 
     /// <inheritdoc />
     public void Grow(ISimContext context)
@@ -1346,7 +1331,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
 
     /// <inheritdoc />
     public string Price(ISimContext context, IReadOnlyDictionary<string, int> materials, int gold)
-        => string.Join(", ", materials.Select(cost => $"{context.Catalog.Items[cost.Key].Name.ToLowerInvariant()} x{cost.Value}").Concat(gold > 0 ? [$"{gold}g"] : []));
+        => string.Join(", ", materials.Select(cost => $"{context.Catalog.Items[cost.Key].Name.InSentence} x{cost.Value}").Concat(gold > 0 ? [$"{gold}g"] : []));
 
     /// <inheritdoc />
     public bool Pay(ISimContext context, PlayerState player, IReadOnlyDictionary<string, int> materials, int gold)
@@ -1487,11 +1472,31 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
         }
     }
 
+    /// <inheritdoc />
+    public void Stand(ISimContext context, MapState map, BuildingState building)
+    {
+        Raise(context, map, building);
+
+        foreach (PlayerState player in context.State.Players.Values.Where(player => player.Map == map.Id && building.Covers(new Cell((int)player.X, (int)player.Y))))
+        {
+            Cell free = map.OpenNear(new Cell(building.Door.X, building.Door.Y + 1));
+            (player.X, player.Y) = (free.X + 0.5f, free.Y + 0.6f);
+        }
+    }
+
+    /// <inheritdoc />
+    public void Vacate(ISimContext context, MapState map, Cell cell)
+        => Vacate(context, map, new BuildingState { Id = "", Sprite = "", X = cell.X, Y = cell.Y, Width = 1, Height = 1 }, new Footprint(cell.X, cell.Y, 1, 1));
+
     private void Raise(ISimContext context, MapState map, BuildingState building, Footprint? within = null)
     {
         map.Buildings.RemoveAll(other => other.Id == building.Id);
         map.Buildings.Add(building);
+        Vacate(context, map, building, within);
+    }
 
+    private void Vacate(ISimContext context, MapState map, BuildingState building, Footprint? within)
+    {
         Dictionary<string, int> saved = [];
         Cell front = new(building.Door.X, building.Door.Y + 1);
         RegionInfo? region = context.Catalog.Region(map.AreaAt(new Cell(building.X, building.Y)));
@@ -1577,7 +1582,7 @@ internal sealed class Settlement(IMapGenerator generator, ICinema cinema) : ISet
         }
 
         context.Drop(giant.Item, 15, map.Id, beside.X + 0.5f, beside.Y + 0.5f);
-        context.State.World.Count("harvest", 15);
+        context.Harvested(giant.Item, 15);
     }
 
     private void Remodel(ISimContext context)

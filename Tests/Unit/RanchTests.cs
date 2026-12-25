@@ -80,7 +80,7 @@ internal sealed class RanchTests(Node testScene) : TestClass(testScene)
         game.World.Projects.Add("coop");
         game.World.Money = 399;
         Buy("chicken");
-        game.Messages.ShouldContain("Not enough money.");
+        game.Messages.ShouldContain("Not enough gold.");
         game.State.Animals.ShouldBeEmpty();
 
         game.World.Money = 100_000;

@@ -83,7 +83,7 @@ internal sealed class Family : IFamily
 
         if (!child.Played.Add(player.Id))
         {
-            context.Toast(player.Id, $"{child.Name} is tired out from playing.");
+            context.Refuse(player, $"{child.Name} is tired out from playing.");
             return true;
         }
 

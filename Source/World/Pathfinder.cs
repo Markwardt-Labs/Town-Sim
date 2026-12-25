@@ -20,11 +20,11 @@ internal sealed class Pathfinder : IPathfinder
     public List<Cell> Find(MapState map, Cell from, Cell to)
     {
         PriorityQueue<Cell, int> open = new();
-        Dictionary<Cell, Cell> came = [];
-        Dictionary<Cell, int> cost = new() { [from] = 0 };
+        // The cost of reaching a tile and the tile it was reached from.
+        Dictionary<Cell, (int Cost, Cell From)> reached = new() { [from] = (0, from) };
         open.Enqueue(from, 0);
 
-        while (open.Count > 0 && cost.Count < 6000)
+        while (open.Count > 0 && reached.Count < 6000)
         {
             Cell current = open.Dequeue();
 
@@ -32,7 +32,7 @@ internal sealed class Pathfinder : IPathfinder
             {
                 List<Cell> path = [];
 
-                for (Cell at = to; at != from; at = came[at])
+                for (Cell at = to; at != from; at = reached[at].From)
                 {
                     path.Add(at);
                 }
@@ -41,18 +41,19 @@ internal sealed class Pathfinder : IPathfinder
                 return path;
             }
 
+            int total = reached[current].Cost + 1;
+
             foreach (Cell step in steps)
             {
                 Cell next = new(current.X + step.X, current.Y + step.Y);
-                int total = cost[current] + 1;
 
-                if (!map.Contains(next) || (next != to && map.IsBlocked(next)) || (cost.TryGetValue(next, out int known) && known <= total))
+                // What is already known is asked first, as it costs far less than whether a tile can be walked.
+                if (!map.Contains(next) || (reached.TryGetValue(next, out (int Cost, Cell From) known) && known.Cost <= total) || (next != to && map.IsBlocked(next)))
                 {
                     continue;
                 }
 
-                cost[next] = total;
-                came[next] = current;
+                reached[next] = (total, current);
                 open.Enqueue(next, total + Math.Abs(next.X - to.X) + Math.Abs(next.Y - to.Y));
             }
         }

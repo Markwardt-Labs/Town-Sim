@@ -38,4 +38,7 @@ internal sealed record FarmTroubleInfo
 
     /// <summary>Gets the news when a ward turned it away.</summary>
     public required string Turned { get; init; }
+
+    /// <summary>Gets the running total of the plants it has harmed, from which the morning after tells what it did.</summary>
+    public string Total => "struck_" + Id;
 }

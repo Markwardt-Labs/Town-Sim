@@ -48,13 +48,13 @@ internal sealed class Post(ISocial social) : IPost
 
         if (bond.GiftedToday || bond.GiftsThisWeek >= 2)
         {
-            context.Toast(player.Id, $"{info.Name} has had presents enough from you for now.");
+            context.Refuse(player, $"{info.Name} has had presents enough from you for now.");
             return;
         }
 
         if (world.Money < context.Catalog.Postage)
         {
-            context.Toast(player.Id, $"The stamps cost {context.Catalog.Postage}g.");
+            context.Refuse(player, $"The stamps cost {context.Catalog.Postage}g.");
             return;
         }
 
@@ -67,7 +67,7 @@ internal sealed class Post(ISocial social) : IPost
         player.Do(PlayerAct.Gifting, 0.6f, item);
         context.Sound("gift", player.Map, player.X, player.Y);
         context.Effect("parcel", player.Map, player.X, player.Y - 1.4f);
-        context.Toast(player.Id, $"Your {context.Catalog.Items[item].Name.ToLowerInvariant()} goes to {info.Name} with the morning post.");
+        context.Toast(player.Id, $"Your {context.Catalog.Items[item].Name.InSentence} goes to {info.Name} with the morning post.");
     }
 
     /// <inheritdoc />
@@ -85,19 +85,26 @@ internal sealed class Post(ISocial social) : IPost
 
         if (pack is null && words.Length == 0)
         {
-            context.Toast(player.Id, "Write a note or hold something to send.");
+            context.Refuse(player, "There is nothing to send.");
+            return;
+        }
+
+        // The shop buys no tool, and the courier takes none either: one sent away may be one its farmer cannot replace.
+        if (pack is not null && context.Catalog.Items[pack.Item].Kind == ItemKind.Tool)
+        {
+            context.Refuse(player, "Tools can't be sent.");
             return;
         }
 
         if (world.Parcels.Count(parcel => parcel.Player == player.Id && parcel.Recipient is not null) >= bagful)
         {
-            context.Toast(player.Id, "The courier's bag is full of yours for now.");
+            context.Refuse(player, "The courier's bag is full.");
             return;
         }
 
         if (pack is not null && world.Money < context.Catalog.Freight)
         {
-            context.Toast(player.Id, $"The courier charges {context.Catalog.Freight}g to carry goods.");
+            context.Refuse(player, $"The courier charges {context.Catalog.Freight}g to carry goods.");
             return;
         }
 
@@ -117,7 +124,7 @@ internal sealed class Post(ISocial social) : IPost
         world.Count("parcels");
         context.Toast(player.Id, item is null
             ? $"Your note goes to {farmer.Name} with the morning post."
-            : $"Your {context.Catalog.Items[item].Name.ToLowerInvariant()}{(count > 1 ? $" x{count}" : "")} goes to {farmer.Name} with the morning post.");
+            : $"Your {context.Catalog.Items[item].Name.InSentence}{(count > 1 ? $" x{count}" : "")} goes to {farmer.Name} with the morning post.");
     }
 
     /// <inheritdoc />
@@ -144,7 +151,7 @@ internal sealed class Post(ISocial social) : IPost
                 continue;
             }
 
-            string name = context.Catalog.Items[present].Name.ToLowerInvariant();
+            string name = context.Catalog.Items[present].Name.InSentence;
             int appeal = social.Appeal(context, neighbor, present);
 
             // A present by post means half what one put into their hands does.

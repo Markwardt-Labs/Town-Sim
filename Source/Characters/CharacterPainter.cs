@@ -19,6 +19,12 @@ internal interface ICharacterPainter
     /// <returns>The strip.</returns>
     CharacterStrip Paint(Appearance appearance, string animation, string? dye = null, string? tool = null);
 
+    /// <summary>Paints only the first frame of standing still as seen from the front, which is all a portrait takes of a character. A whole animation costs many times as much.</summary>
+    /// <param name="appearance">Who to paint.</param>
+    /// <param name="dye">A hex colour that replaces the outfit's first colour, or null.</param>
+    /// <returns>The pixels, 16 wide and 32 high: the same as the first cell of the idle strip's.</returns>
+    byte[] Front(Appearance appearance, string? dye = null);
+
     /// <summary>Tells whether a held item is painted as a prop beside the figure rather than shown as its icon.</summary>
     /// <param name="item">The item's identifier.</param>
     /// <returns>True for a tool or weapon with a prop.</returns>
@@ -71,8 +77,8 @@ internal sealed class CharacterPainter : ICharacterPainter
             Pose pose = frames[Math.Min(f, frames.Count - 1)];
             FigureFrame front = figure.Draw(pose, Facing.Front, held is null ? null : tool);
             FigureFrame side = figure.Draw(pose, Facing.Side, held is null ? null : tool);
-            // Facing left is facing right turned around, but for hair or a hair accessory that differs from side to side, which shows its other side.
-            FigureFrame left = appearance.Helmet == 0 && (hair.Sided(appearance) || details.Sided(appearance)) ? figure.Draw(pose, Facing.Side, held is null ? null : tool, true) : side;
+            // Facing left is facing right turned around, but for hair, a hair accessory or clothes that differ from side to side, which show their other side.
+            FigureFrame left = (appearance.Helmet == 0 && (hair.Sided(appearance) || details.Sided(appearance))) || tops.Sided(appearance) ? figure.Draw(pose, Facing.Side, held is null ? null : tool, true) : side;
             FigureFrame back = figure.Draw(pose, Facing.Back, held is null ? null : tool);
             front.Image.CopyTo(sheet, f * CharacterStrip.CellWidth, 0);
             left.Image.Mirrored().CopyTo(sheet, f * CharacterStrip.CellWidth, 32);
@@ -91,7 +97,7 @@ internal sealed class CharacterPainter : ICharacterPainter
             anchors[((int)Direction.Down * info.Frames) + f] = Anchor(front, pose, false);
             anchors[((int)Direction.Left * info.Frames) + f] = Anchor(left, pose, true);
             anchors[((int)Direction.Right * info.Frames) + f] = Anchor(side, pose, false);
-            anchors[((int)Direction.Up * info.Frames) + f] = Anchor(back, pose, false, true);
+            anchors[((int)Direction.Up * info.Frames) + f] = Anchor(back, pose.FromBehind ?? pose, false, true);
 
             if (tips is not null)
             {
@@ -103,6 +109,13 @@ internal sealed class CharacterPainter : ICharacterPainter
         }
 
         return new CharacterStrip { Info = info, Pixels = bare.Pixels, Wide = sheet.Pixels, Tools = held?.Pixels, Tips = tips, ToolWidth = toolPainter.CellWidth, ToolHeight = toolPainter.CellHeight, Anchors = anchors };
+    }
+
+    /// <inheritdoc />
+    public byte[] Front(Appearance appearance, string? dye = null)
+    {
+        Figure figure = new(dye, appearance, heads, face, hair, tops, legs, new ArmPainter(tops), details);
+        return figure.Draw(poses.Frames("idle")![0], Facing.Front, null).Image.Cropped(CharacterStrip.Margin, 16).Pixels;
     }
 
     /// <inheritdoc />
@@ -120,7 +133,7 @@ internal sealed class CharacterPainter : ICharacterPainter
         angle = ((angle + 540f) % 360f) - 180f;
 
         return new FrameAnchors(
-            mirrored ? 15 - frame.HeadX : frame.HeadX,
+            mirrored ? 16 - frame.HeadX : frame.HeadX,
             frame.HeadY,
             Math.Clamp(mirrored ? 15 - frame.HandX : frame.HandX, 0, 15),
             Math.Clamp(frame.HandY, 0, 31),

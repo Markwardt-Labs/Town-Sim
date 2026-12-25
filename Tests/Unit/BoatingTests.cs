@@ -53,13 +53,13 @@ internal sealed class BoatingTests(Node testScene) : TestClass(testScene)
         game.Stand(player, TestAt.Of("settlement", 20, 20));
         game.Use(player, TestAt.Of("settlement", 21, 20));
         player.Afloat.ShouldBeFalse();
-        game.Messages.ShouldContain("There is no water here to launch a boat on.");
+        game.Messages.ShouldContain("There is no water here.");
 
         game.Stand(player, bank);
         game.Use(player, water);
         game.Hold(player, "hoe");
         game.Use(player, bank);
-        game.Messages.ShouldContain("Row ashore first.");
+        game.Messages.ShouldContain("Not from a boat.");
         game.Farm.Soil.ContainsKey(game.Farm.Index(bank)).ShouldBeFalse();
 
         game.Send(player, CommandKind.Mount);

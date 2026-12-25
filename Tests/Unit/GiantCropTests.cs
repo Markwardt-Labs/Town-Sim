@@ -172,6 +172,8 @@ internal sealed class GiantCropTests(Node testScene) : TestClass(testScene)
         drops.ShouldAllBe(drop => drop.Count >= 1 && drop.Count <= 3 && game.State.AreaOf(drop) == "settlement");
         drops.ShouldAllBe(drop => MathF.Abs(drop.X - corner.X - 1) <= 2.5f && MathF.Abs(drop.Y - corner.Y - 1) <= 2.5f);
         game.World.Total("harvest").ShouldBe(harvested + count);
+        game.World.Total("harvested_pumpkin").ShouldBe(count);
+        game.World.Total("crop_kinds").ShouldBe(1);
         game.World.Total("giant").ShouldBe(1);
         player.Practice[SkillKind.Farming].ShouldBe(40);
         Square().ShouldAllBe(cell => !game.Farm.IsBlocked(cell));
@@ -200,11 +202,12 @@ internal sealed class GiantCropTests(Node testScene) : TestClass(testScene)
         player.Inventory.Add(game.Services.Catalog.Items["wood"], 300);
         player.Inventory.Add(game.Services.Catalog.Items["stone"], 200);
 
-        game.Send(player, CommandKind.Build, text: "home_1");
+        game.Build(player, "home_1");
 
         game.World.Projects.ShouldContain("home_1");
         Parts().ShouldBeEmpty();
         game.State.Drops.Where(drop => drop.Item == "melon").Sum(drop => drop.Count).ShouldBe(15);
+        game.World.Total("harvested_melon").ShouldBe(15);
     }
 
     private IEnumerable<Cell> Square()

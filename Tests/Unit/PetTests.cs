@@ -40,7 +40,7 @@ internal sealed class PetTests(Node testScene) : TestClass(testScene)
         game.World.Money = 999;
         Adopt("cat");
         game.State.Pets.ShouldBeEmpty();
-        game.Messages.ShouldContain("Not enough money.");
+        game.Messages.ShouldContain("Not enough gold.");
         game.World.Money.ShouldBe(999);
 
         game.World.Money = 2500;

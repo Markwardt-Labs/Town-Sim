@@ -20,7 +20,7 @@ internal sealed partial class Catalog
                 Teach(),
                 Say("marigold", "The rest is water, patience and shouting encouragement at carrots, which I will happily do personally."),
                 Say("marigold", "Fair warning, I am ferociously competitive about vegetables. Grow a bigger pumpkin than mine this autumn and I will smile, and clap, and not sleep for a week."),
-                Say("marigold", "Find me a patch of ground, a tent and a little sun, and I will bring the parsnips. I have already promised them. They are very excited.")),
+                Say("marigold", "Now, a patch of ground and a little sun. I have already promised both to the parsnips. They are very excited.")),
             Play(
                 "marigold_bond1",
                 "marigold",

@@ -36,7 +36,7 @@ internal sealed partial class Catalog
                     Answer("heart", true, Say("elowen", "Oh, do not look at me like that. I will be forced to smile, and I have not rehearsed it since spring."), Emote("elowen", "laugh")),
                     Answer("lookout", false, Say("elowen", "Suspicious. Good. Suspicion keeps the poisonous ones out of the soup. We will get along."))),
                 Pause(1.0f),
-                Say("elowen", "I know your footsteps now. Two quick, one slow. You favour the left boot. You walked up behind me this morning and I said good morning to the thyme, just to see if you knew."),
+                Say("elowen", "I know your footsteps now. Two quick, one slow. You favor the left boot. You walked up behind me this morning and I said good morning to the thyme, just to see if you knew."),
                 Say("elowen", "Come by at dusk. I will pour you something green. It is not poison. It is only unfamiliar, which is much the same thing to a nervous tongue.")),
             Play(
                 "elowen_bond2",
@@ -55,7 +55,7 @@ internal sealed partial class Catalog
             Play(
                 "elowen_bond3",
                 "elowen",
-                Say("elowen", "Observe my satchel, by the door. Packed, unpacked, packed. It has travelled ten valleys and never once had its straps loosened."),
+                Say("elowen", "Observe my satchel, by the door. Packed, unpacked, packed. It has traveled ten valleys and never once had its straps loosened."),
                 Say("elowen", "I tell people it is for foraging. It is not for foraging. It is so that if I wake some morning and the valley feels like a held breath, I can be gone before breakfast."),
                 Say("elowen", "That is my flaw. I am superb with fevers and thistle stings. I am hopeless with being thanked. Thanks feel like rope, gently looped, and I begin to count the knots."),
                 Face("elowen", "away"),
@@ -148,7 +148,7 @@ internal sealed partial class Catalog
             Play(
                 "elowen_house",
                 "elowen",
-                Say("elowen", "Three jars of honey, and the cottage has grown a second room. A whole room I may close a door on, and then open again, and find it all still there. It is the most civilised thing I know."),
+                Say("elowen", "Three jars of honey, and the cottage has grown a second room. A whole room I may close a door on, and then open again, and find it all still there. It is the most civilized thing I know."),
                 Walk("elowen", 3, 1),
                 Walk("you", 2, 1),
                 Say("elowen", "I have set the honey on the high shelf. Honey keeps. It is the only food in the world that does not mind waiting, and I have come to admire anything that is that patient."),
@@ -159,7 +159,7 @@ internal sealed partial class Catalog
             Play(
                 "elowen_villa",
                 "elowen",
-                Say("elowen", "A villa. Me. The woman who owned one spoon and a book with half its pages. I am told there is a staircase. I will be careful to be graceful on it. I have practised."),
+                Say("elowen", "A villa. Me. The woman who owned one spoon and a book with half its pages. I am told there is a staircase. I will be careful to be graceful on it. I have practiced."),
                 Walk("elowen", 3, 1),
                 Walk("you", 2, 1),
                 Say("elowen", "Three glowcaps, and I know what to do with them. A cellar, damp and dark, with a pale green light on the walls. A little grove under the floor, where a person may sit and be lit like an apple."),

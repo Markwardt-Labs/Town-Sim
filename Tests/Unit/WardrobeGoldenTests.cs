@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Tests that everything the wardrobe could once be worn as, an outfit or hairstyle in one combined variant, is still one of its choices and looks exactly as it did, and that every villager is dressed as before.</summary>
+/// <summary>Tests that everything the wardrobe could once be worn as, an outfit or hairstyle in one combined variant, is still one of its choices and looks exactly as it did, and that every villager and guest at supper is dressed as recorded.</summary>
 internal sealed class WardrobeGoldenTests(Node testScene) : TestClass(testScene)
 {
     // Outfit, old variant, the choices that reproduce it, then the pieces it was made of: top, bottom, shoes, neck, graphic, the colour source of the top, under, bottom, shoes, neck and print, and the body types.
@@ -121,69 +121,69 @@ internal sealed class WardrobeGoldenTests(Node testScene) : TestClass(testScene)
         "Half-up|Bow|1|False|Bow|Ribbon|Feminine",
     ];
 
-    // Villager, then the pieces of the outfit as above, a slash, and mirrored, accessory, accent and the body types of the hair.
+    // Villager or guest at supper, then the pieces of the warm outfit as above, a slash, and mirrored, accessory, accent and the body types of the hair.
     private readonly string[] villagers =
     [
-        "rowan|0|4|0|Kerchief|None|First|Pale|Second|Third|Second|Third|Both/False|Headband|Headband|Feminine",
+        "rowan|4|0|16|None|None|First|Pale|Third|Leather|-|Pale|Both/False|None|Sticks|Both",
         "marigold|9|8|6|Kerchief|Flower|First|Second|First|Third|Second|Second|Both/False|Flower|Flower|Feminine",
         "bram|0|0|0|Bandana|None|First|Pale|Second|Third|Leather|Third|Both/False|Goggles|Goggles|Both",
         "sable|4|9|9|Bandana|Emblem|First|Pale|Second|Leather|Third|Second|Both/False|Headband|Headband|Feminine",
         "finn|4|8|4|Kerchief|None|First|Pale|Third|-|Second|Third|Both/False|None||Both",
         "elowen|11|0|4|Beads|Flower|First|Second|Second|-|Second|Second|Feminine/False|FlowerCrown|Blossoms|Feminine",
-        "juniper|13|0|6|Kerchief|None|First|Pale|Third|Dark|Third|Third|Both/False|Headband|Headband|Feminine",
+        "juniper|17|3|6|Kerchief|None|First|Third|Second|Leather|Third|Third|Feminine/False|Headband|Headband|Feminine",
         "cassius|13|0|9|Cravat|Letters|First|Second|Third|Leather|Second|Second|Both/False|None||Both",
         "hazel|9|0|0|Bandana|Patches|First|Second|First|Third|Second|Third|Both/True|None|Tie|Both",
         "tamsin|5|1|11|None|Letters|First|Pale|Second|Leather|-|Second|Both/False|Goggles|Goggles|Both",
         "wren|4|4|0|None|Check|First|Pale|Second|Leather|-|Third|Both/False|None|Ribbon|Feminine",
-        "orrin|9|0|9|Bandana|Patches|First|Second|First|Third|Second|Third|Both/False|Headband|Headband|Feminine",
+        "orrin|9|0|16|Bandana|Patches|First|Second|First|Third|Second|Third|Both/False|Headband|Headband|Feminine",
         "samira|8|8|2|Beads|Chevrons|First|Second|Third|Leather|Second|Second|Feminine/False|Headband|Headband|Feminine",
         "ione|13|0|5|Pendant|Star|First|Second|Third|Leather|Second|Second|Both/False|Circlet|Gem|Feminine",
-        "lark|2|6|1|Bowtie|Plaid|First|Second|Third|Leather|Second|Third|Both/False|Headband|Headband|Feminine",
+        "lark|18|5|1|Ruff|SleeveBands|First|Second|Third|Leather|Cream|Second|Both/False|Headband|Headband|Feminine",
         "odile|4|0|11|Bowtie|None|Second|Second|Third|Dark|Third|Third|Both/False|Goggles|Goggles|Both",
         "teasel|2|6|1|Bowtie|None|First|Second|Third|Leather|Cream|Third|Both/False|Headband|Headband|Feminine",
-        "halvard|12|8|0|Kerchief|Anchor|First|Second|Second|Third|Second|Third|Both/False|None||Both",
-        "yarrow|5|12|2|Pearls|HemBand|First|Pale|Second|Leather|Second|Second|Feminine/False|Headband|Headband|Feminine",
-        "pell|4|1|11|Bandana|None|First|Pale|Second|Third|Second|Third|Both/False|None||Both",
-        "mags|12|2|0|Necktie|Stripes|First|Second|Second|Third|Second|Third|Feminine/False|Bandana|Bandana|Both",
-        "tobias|4|0|9|Cravat|None|Second|Second|Third|Dark|Third|Third|Both/False|None||Both",
-        "isolde|12|1|0|Kerchief|Chevrons|First|Second|Second|Third|Second|Third|Both/False|Bandana|Bandana|Both",
-        "brindle|9|0|2|Kerchief|Leaf|First|Second|First|Third|Second|Second|Both/False|None|Ties|Both",
-        "fenna|11|0|4|Beads|Leaf|First|Second|Second|-|Second|Second|Feminine/False|Headband|Headband|Feminine",
-        "ottoline|2|8|1|Pendant|None|First|Second|Third|Leather|Cream|Third|Both/True|None|Tie|Both",
-        "soot|8|8|2|Kerchief|HemBand|First|Pale|Second|Third|Second|Third|Both/False|Goggles|Goggles|Both",
-        "varga|0|9|0|Bandana|None|First|Pale|Second|Third|Leather|Third|Both/False|Goggles|Goggles|Both",
-        "pyra|5|8|4|Choker|Gradient|First|Third|Second|-|Third|Third|Feminine/False|Headband|Headband|Feminine",
-        "brisa|5|8|2|Kerchief|Fish|First|Pale|Second|Leather|Second|Second|Both/False|Headband|Headband|Feminine",
-        "ivar|0|0|1|None|Fish|First|Pale|Second|Dark|-|Third|Both/False|None||Both",
-        "hilde|9|3|6|Pearls|Flower|First|Second|First|Third|Second|Third|Feminine/False|Flower|Flower|Feminine",
+        "halvard|12|6|0|Kerchief|Anchor|First|Second|Second|Third|Second|Third|Both/False|None||Both",
+        "yarrow|20|8|20|None|None|First|Second|Third|Second|-|Second|Both/False|None||Both",
+        "pell|4|1|11|None|None|First|Pale|Second|Third|-|Third|Both/False|None||Both",
+        "mags|0|0|0|Kerchief|Stripes|First|Pale|Second|Dark|Second|Third|Both/False|Bandana|Bandana|Both",
+        "tobias|21|0|0|None|None|First|Second|Third|Leather|-|Second|Both/False|None||Both",
+        "isolde|18|22|0|Cravat|None|First|Second|Third|Leather|Cream|Second|Both/False|Bandana|Bandana|Both",
+        "brindle|9|0|2|Kerchief|Leaf|First|Second|First|Third|Second|Second|Both/False|None|Beads|Both",
+        "fenna|21|3|6|None|None|First|Second|Third|Leather|-|Second|Feminine/False|Headscarf|Ties|Feminine",
+        "ottoline|2|22|0|Pendant|None|First|Second|Third|Leather|Cream|Third|Both/False|None||Both",
+        "soot|4|9|0|Bandana|None|First|Pale|Second|Leather|Third|Second|Both/False|Bandana|Bandana|Both",
+        "varga|0|9|16|None|None|First|Pale|Second|Third|-|Third|Both/False|None||Both",
+        "pyra|7|3|6|Kerchief|None|First|Second|Third|Leather|Second|Third|Feminine/False|None||Both",
+        "brisa|8|5|0|Pendant|HemBand|First|Pale|Second|Third|Second|Third|Both/False|None|Ties|Both",
+        "ivar|4|0|0|None|None|First|Pale|Third|Dark|-|Third|Both/False|None||Both",
+        "hilde|9|3|6|None|None|First|Second|First|Third|-|Third|Feminine/False|None||Both",
         "ansel|4|0|9|Cravat|None|First|Pale|Second|Third|Second|Third|Both/True|None||Both",
-        "linden|7|15|0|Kerchief|Flower|First|Second|Third|Leather|Second|Third|Feminine/False|Flower|Flower|Feminine",
-        "dace|2|8|4|Kerchief|Stripes|First|Second|Third|-|Second|Third|Both/False|None||Both",
-        "rue|7|3|6|Bandana|Stripes|First|Second|Third|Leather|Second|Third|Feminine/False|Headband|Headband|Feminine",
-        "pilar|13|0|9|Cravat|Letters|First|Second|Third|Leather|Second|Second|Both/False|None|Ties|Both",
-        "thessaly|9|8|6|Kerchief|Flower|First|Second|First|Third|Second|Second|Both/False|Headband|Headband|Feminine",
-        "mercy|4|0|9|Cravat|None|Second|Second|Third|Dark|Third|Third|Both/False|None||Both",
-        "garrick|2|0|9|Cravat|Stripes|First|Second|Third|Leather|Second|Third|Both/False|None||Both",
-        "nerys|12|6|0|Kerchief|Stripes|First|Second|Second|Third|Second|Third|Both/False|None|Tie|Both",
-        "osric|4|9|9|Bandana|Emblem|First|Pale|Second|Leather|Third|Second|Both/False|None||Both",
+        "linden|7|3|0|Kerchief|Stripes|First|Second|Third|Leather|Second|Third|Feminine/False|Flower|Flower|Feminine",
+        "dace|4|4|4|None|None|First|Pale|Third|-|-|Third|Both/False|None|Tie|Both",
+        "rue|7|3|6|Kerchief|None|First|Second|Third|Leather|Second|Third|Feminine/False|Bandana|Bandana|Both",
+        "pilar|1|3|1|Cravat|None|First|Pale|Second|Third|Second|Third|Feminine/False|Glasses|Frames|Both",
+        "thessaly|1|3|1|Bowtie|None|First|Pale|Second|Third|Second|Third|Feminine/False|None|Ties|Both",
+        "mercy|4|0|1|Necktie|None|Second|Second|Third|Dark|Third|Third|Both/False|Glasses|Frames|Both",
+        "garrick|16|0|1|Bowtie|VStripes|First|Second|First|Dark|Third|Second|Both/False|Glasses|Frames|Both",
+        "nerys|16|6|0|Cravat|None|First|Second|First|Dark|Third|Second|Both/False|None|Tie|Both",
+        "osric|4|0|0|None|None|Second|Second|Third|Leather|-|Third|Both/False|None||Both",
         "wynn|13|0|6|Kerchief|None|First|Pale|Third|Dark|Third|Third|Both/False|None||Both",
-        "calla|11|0|4|Beads|Flower|First|Second|Second|-|Second|Second|Feminine/False|None|Ties|Both",
-        "A pedlar|2|0|1|Cravat|None|First|Second|Third|Leather|Cream|Third|Both/False|None||Both",
-        "A pilgrim|8|0|2|None|None|First|Second|Third|Leather|-|Third|Both/False|None||Both",
-        "A bargee|4|9|0|None|None|First|Pale|Third|Dark|-|Third|Both/False|None||Both",
-        "A courier|4|9|9|Bandana|None|First|Pale|Second|Leather|Third|Second|Both/False|None||Both",
-        "A drover|9|0|0|None|None|First|Second|First|Third|-|Third|Both/False|None||Both",
-        "A tinsmith|7|0|1|None|None|First|Second|Third|Leather|-|Third|Both/False|None|Ties|Both",
-        "A shepherd|0|0|0|None|None|First|Pale|Second|Third|-|Third|Both/False|None||Both",
-        "A surveyor|4|9|9|Bandana|None|First|Pale|Second|Leather|Third|Second|Both/False|None||Both",
-        "A ferryman|5|1|2|None|None|First|Pale|Second|Leather|-|Second|Both/False|None||Both",
-        "A midwife|7|0|1|None|None|First|Second|Third|Leather|-|Third|Both/False|None|Ties|Both",
-        "A bell-ringer|8|0|2|None|None|First|Second|Third|Leather|-|Third|Both/False|None||Both",
-        "A glassblower|7|0|1|None|None|First|Second|Third|Leather|-|Third|Both/False|None|Ties|Both",
-        "A ropewalker|5|12|4|Choker|None|First|Third|Second|-|Third|Third|Feminine/False|None||Both",
-        "A cheesemonger|13|0|6|Kerchief|None|First|Pale|Third|Dark|Third|Third|Both/False|None||Both",
-        "A lamplighter|2|0|1|None|None|First|Second|Third|Leather|-|Third|Both/False|None||Both",
-        "A storyteller|8|5|0|None|HemBand|First|Second|Third|Leather|-|Second|Both/False|None||Both",
+        "calla|5|19|18|Choker|Star|First|Third|Second|Leather|Third|Third|Feminine/False|Flower|Flower|Feminine",
+        "A peddler|2|22|0|Cravat|Check|First|Second|Third|Leather|Cream|Third|Both/False|None||Both",
+        "A pilgrim|8|0|2|Beads|None|First|Second|Third|Leather|Second|Third|Feminine/False|Headscarf|Headscarf|Feminine",
+        "A bargee|4|4|0|None|None|First|Pale|Third|Dark|-|Third|Both/False|None||Both",
+        "A courier|22|1|11|None|SleeveBands|First|Second|First|Third|-|Second|Both/False|Headband|Headband|Feminine",
+        "A drover|4|0|16|Bandana|Check|First|Pale|Second|Leather|Second|Third|Both/False|None||Both",
+        "A tinsmith|7|9|0|None|None|First|Second|Third|Leather|-|Third|Both/False|Goggles|Goggles|Both",
+        "A shepherd|21|22|0|Kerchief|None|First|Second|Third|Leather|Second|Second|Both/False|None||Both",
+        "A surveyor|4|22|9|Necktie|None|First|Pale|Second|Third|Second|Third|Both/False|Glasses|Frames|Both",
+        "A ferryman|4|4|4|None|None|First|Pale|Third|-|-|Third|Both/False|None||Both",
+        "A midwife|7|3|1|Kerchief|None|First|Second|Third|Leather|Second|Third|Feminine/False|None|Ties|Both",
+        "A bell-ringer|8|0|6|None|None|First|Second|Third|Leather|-|Third|Both/False|None||Both",
+        "A glassblower|0|0|0|Bandana|None|First|Pale|Second|Third|Leather|Third|Both/False|Bandana|Bandana|Both",
+        "A ropewalker|0|23|4|None|Diamonds|First|Pale|Second|-|-|Third|Both/False|None||Both",
+        "A cheesemonger|7|3|6|Kerchief|Check|First|Second|Third|Leather|Second|Third|Feminine/False|None||Both",
+        "A lamplighter|2|23|9|Necktie|None|First|Second|Third|Leather|Second|Third|Both/False|None||Both",
+        "A storyteller|20|15|2|Beads|Moon|First|Second|First|Leather|Third|Second|Feminine/False|Headscarf|Headscarf|Feminine",
     ];
 
     private readonly Catalog catalog = new();
@@ -218,7 +218,7 @@ internal sealed class WardrobeGoldenTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>Every villager and traveller wears what is recorded for them, whatever their look is made of now.</summary>
+    /// <summary>Every villager and guest at supper wears what is recorded for them, whatever their look is made of now, so that a change to the wardrobe cannot redress anyone unnoticed.</summary>
     [Test]
     public void EveryoneIsDressedAsBefore()
     {

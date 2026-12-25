@@ -65,7 +65,22 @@ internal sealed class MapState
     /// <param name="area">The identifier.</param>
     /// <returns>True when it is.</returns>
     public bool Has(string area)
-        => Areas.Count == 0 ? area == Id : Areas.Any(found => found.Id == area);
+    {
+        if (Areas.Count == 0)
+        {
+            return area == Id;
+        }
+
+        foreach (AreaState found in Areas)
+        {
+            if (found.Id == area)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Tells whether an area is held, which is always so on the host.</summary>
     /// <param name="area">The identifier.</param>
@@ -83,7 +98,17 @@ internal sealed class MapState
     /// <param name="area">The identifier.</param>
     /// <returns>The tile; the map's own corner when it has no areas.</returns>
     public Cell Origin(string area)
-        => Areas.FirstOrDefault(found => found.Id == area)?.Origin ?? new Cell(0, 0);
+    {
+        foreach (AreaState found in Areas)
+        {
+            if (found.Id == area)
+            {
+                return found.Origin;
+            }
+        }
+
+        return new Cell(0, 0);
+    }
 
     /// <summary>Gets the tile at coordinates counted from the corner of an area.</summary>
     /// <param name="area">The identifier.</param>
@@ -105,6 +130,51 @@ internal sealed class MapState
 
         int at = Areas.FindIndex(found => found.Id == area);
         return at < 0 ? [] : Enumerable.Range(0, AreaTiles.Length).Where(index => AreaTiles[index] == at).Select(CellAt);
+    }
+
+    /// <summary>Gets the tiles of an area that are not void, which the gaps round big areas are full of.</summary>
+    /// <param name="area">The identifier.</param>
+    /// <returns>A new list of them, row by row.</returns>
+    public List<Cell> LandOf(string area)
+    {
+        List<Cell> found = [];
+
+        if (Areas.Count == 0)
+        {
+            for (int index = 0; area == Id && index < Width * Height; index++)
+            {
+                Gather(found, index);
+            }
+
+            return found;
+        }
+
+        int at = Areas.FindIndex(known => known.Id == area);
+
+        if (at < 0)
+        {
+            return found;
+        }
+
+        // A big map is mostly other areas, which are skipped over a run at a time rather than asked about tile by tile.
+        ReadOnlySpan<byte> owners = AreaTiles;
+
+        for (int index = 0; index < owners.Length; index++)
+        {
+            int ahead = owners[index..].IndexOf((byte)at);
+
+            if (ahead < 0)
+            {
+                break;
+            }
+
+            for (index += ahead; index < owners.Length && owners[index] == at; index++)
+            {
+                Gather(found, index);
+            }
+        }
+
+        return found;
     }
 
     /// <summary>Gets where a named place is.</summary>
@@ -315,7 +385,18 @@ internal sealed class MapState
     /// <param name="cell">The tile.</param>
     /// <returns>True when blocked.</returns>
     public bool IsBlocked(Cell cell)
-        => Impassable(cell) || (ObjectAt(cell) is { } found && Blocks(found));
+    {
+        // Asked for thousands of tiles by a search, so what stands there is looked up once and the buildings are gone through last.
+        if (SolidGround(cell))
+        {
+            return true;
+        }
+
+        MapObject? found = ObjectAt(cell);
+        return (found is not null && (found.Kind == ObjectKind.Bed || Blocks(found)))
+            || ObjectAt(new Cell(cell.X, cell.Y - 1)) is { Kind: ObjectKind.Bed }
+            || BuildingAt(cell) is not null;
+    }
 
     /// <summary>Tells whether a walker's feet at a height are behind the thing standing on a tile. Only the foot of a tree, a rock, a fence or the like is solid to farmers, so that they can step up close behind it; ground, buildings and beds fill their tiles.</summary>
     /// <param name="cell">The tile.</param>
@@ -401,13 +482,13 @@ internal sealed class MapState
     /// <param name="cell">The tile.</param>
     /// <returns>True when it touches a pool.</returns>
     public bool BesidePool(Cell cell)
-        => Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => GroundAt(new Cell(cell.X + x, cell.Y + y)) == Ground.Onsen));
+        => Beside(cell, Ground.Onsen);
 
     /// <summary>Gets whether a tile is in or beside the bubbles of a vent.</summary>
     /// <param name="cell">The tile.</param>
     /// <returns>True when it is by a vent.</returns>
     public bool BesideVent(Cell cell)
-        => Enumerable.Range(-1, 3).Any(y => Enumerable.Range(-1, 3).Any(x => GroundAt(new Cell(cell.X + x, cell.Y + y)) == Ground.Vent));
+        => Beside(cell, Ground.Vent);
 
     /// <summary>Gets the tile to stand on when one is wanted: that one, or the open tile nearest it.</summary>
     /// <param name="wanted">The tile wanted.</param>
@@ -441,8 +522,37 @@ internal sealed class MapState
         return wanted;
     }
 
+    private bool Beside(Cell cell, Ground ground)
+    {
+        for (int y = -1; y <= 1; y++)
+        {
+            for (int x = -1; x <= 1; x++)
+            {
+                if (GroundAt(new Cell(cell.X + x, cell.Y + y)) == ground)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void Gather(List<Cell> found, int index)
+    {
+        Cell cell = CellAt(index);
+
+        if (GroundAt(cell) != Ground.Void)
+        {
+            found.Add(cell);
+        }
+    }
+
+    private bool SolidGround(Cell cell)
+        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff or Ground.Bluff or Ground.Bulkhead;
+
     private bool Impassable(Cell cell)
-        => GroundAt(cell) is Ground.Water or Ground.Wall or Ground.Void or Ground.CaveWall or Ground.SandWall or Ground.Chasm or Ground.Crag or Ground.Lava or Ground.Cliff or Ground.Bluff or Ground.Bulkhead
+        => SolidGround(cell)
             || BuildingAt(cell) is not null
             || BedAt(cell) is not null;
 
@@ -462,8 +572,19 @@ internal sealed class MapState
         return false;
     }
 
+    // A wide thing kept to the west that reaches over a tile with nothing of its own.
     private MapObject? Covering(Cell cell)
-        => Anchor(cell) is { } anchor && anchor != cell ? Objects[Index(anchor)] : null;
+    {
+        for (int back = 1; back <= cell.X && back < widest; back++)
+        {
+            if (Objects.TryGetValue(Index(cell) - back, out MapObject? west))
+            {
+                return west.Width > back ? west : null;
+            }
+        }
+
+        return null;
+    }
 
     private bool Blocks(MapObject found)
         => found.Kind switch

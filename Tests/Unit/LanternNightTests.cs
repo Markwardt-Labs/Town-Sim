@@ -113,7 +113,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
 
         game.Use(player, new Cell(spot.X, spot.Y - 1));
         player.Inventory.CountOf("paper_lantern").ShouldBe(3);
-        game.Messages.ShouldContain(message => message.StartsWith("Float it on still water", StringComparison.Ordinal));
+        game.Messages.ShouldContain("A lantern floats on still water.");
 
         game.Use(player, water);
         player.Inventory.CountOf("paper_lantern").ShouldBe(2);
@@ -147,7 +147,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.Stand(player, new Cell(2, 3), "home");
         game.Use(player, new Cell(3, 3));
         player.Inventory.CountOf("paper_lantern").ShouldBe(1);
-        game.Messages.ShouldContain("Lanterns are floated outdoors, on still water.");
+        game.Messages.ShouldContain("A lantern floats on still water.");
     }
 
     /// <summary>A rocket needs an open spot on an ordinary day, and its fireworks stay in the pack when refused.</summary>
@@ -377,7 +377,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
 
         game.World.Weather = Weather.Storm;
         game.Use(player, spot);
-        game.Messages.ShouldContain("The gale would tear it out of your hands.");
+        game.Messages.ShouldContain("The gale is too strong.");
 
         BreezyDay();
         game.State.Phase = DayPhase.Morning;
@@ -399,7 +399,7 @@ internal sealed class LanternNightTests(Node testScene) : TestClass(testScene)
         game.Use(player, spot);
         game.World.Total("kites").ShouldBe(1);
         player.Relationship("rowan").Points.ShouldBe(50);
-        game.Messages.ShouldContain("Your kite has had its day in the sky.");
+        game.Messages.ShouldContain("The kite has flown today.");
         game.Context.Events.ShouldNotContain(happened => happened.Kind == SimEventKind.Effect);
     }
 

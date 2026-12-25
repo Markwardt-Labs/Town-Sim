@@ -1,6 +1,6 @@
 namespace Markwardt.TownSim;
 
-/// <summary>Which attire concepts every outfit and outfit option of the wardrobe fits: warm for light, short and airy, cold for heavy, long and wrapped up, combat for armour, practical and tied back. What is not listed here, every hairstyle among it, fits every attire.</summary>
+/// <summary>Which attire concepts every outfit and outfit option of the wardrobe fits: warm for light, short and airy, cold for heavy, long and wrapped up, combat for armour, practical and tied back. What is not listed here, every hairstyle among it, fits every attire. An option is tagged for one outfit alone, with the outfit's name before it, where that outfit is nothing without it.</summary>
 internal static class AttireTags
 {
     private static readonly AttireConcepts w = AttireConcepts.Warm;
@@ -51,13 +51,26 @@ internal static class AttireTags
         ["Scarf and coat"] = c,
         ["Cozy"] = c,
         ["Chain mail"] = b,
-        ["Plate armour"] = b,
-        ["Leather armour"] = b | c,
+        ["Plate armor"] = b,
+        ["Leather armor"] = b | c,
         ["Ranger"] = b | c,
         ["Gambeson"] = b | c,
         ["Knight"] = b,
         ["Battle robe"] = b | c,
         ["Berserker"] = b,
+        ["Turtleneck"] = c,
+        ["Polo"] = w,
+        ["Suit"] = w | c,
+        ["Bodice and skirt"] = w | c,
+        ["Doublet"] = w | c | b,
+        ["Martial artist"] = w | b,
+        ["Bathrobe"] = w | c,
+        ["Festival robe"] = w | c,
+        ["Smock"] = w | c,
+        ["Tracksuit"] = w | c,
+        ["Leather jacket"] = c | b,
+        ["Carpenter"] = w | b,
+        ["Scale armor"] = b,
     };
 
     private static IReadOnlyDictionary<string, AttireConcepts> Options { get; } = new Dictionary<string, AttireConcepts>
@@ -77,9 +90,15 @@ internal static class AttireTags
         ["Bottoms:Wide trousers"] = w | c,
         ["Bottoms:Leggings"] = w | c | b,
         ["Bottoms:Joggers"] = w | c,
+        ["Bottoms:Pencil skirt"] = w | c,
+        ["Bottoms:Tiered skirt"] = w,
+        ["Bottoms:Wrap skirt"] = w,
+        ["Bottoms:Flared trousers"] = w | c,
+        ["Bottoms:Striped trousers"] = w | c,
+        ["Bottoms:Harem trousers"] = w,
         ["Shoes:Sandals"] = w,
         ["Shoes:Barefoot"] = w,
-        ["Shoes:Slippers"] = w,
+        ["Shoes:Slippers"] = w | c,
         ["Shoes:Clogs"] = w,
         ["Shoes:Gladiators"] = w | b,
         ["Shoes:Anklets"] = w,
@@ -90,6 +109,10 @@ internal static class AttireTags
         ["Shoes:Tall boots"] = c | b,
         ["Shoes:Riding boots"] = c | b,
         ["Shoes:Cuffed boots"] = c | b,
+        ["Shoes:Fur boots"] = c | b,
+        ["Shoes:Heels"] = w | c,
+        ["Shoes:Wraps"] = w | b,
+        ["Shoes:Wooden sandals"] = w,
         ["Neck:Scarf"] = c,
         ["Neck:Muffler"] = c,
         ["Neck:Bandana"] = w | b,
@@ -110,6 +133,7 @@ internal static class AttireTags
         ["Sleeves:Long"] = c | b,
         ["Sleeves:Rolled"] = w | b,
         ["Sleeves:Cuffed"] = c | b,
+        ["Sleeves:Puffed"] = w,
         ["Wrists:Bracelet"] = w,
         ["Wrists:Cuff"] = w | b,
         ["Wrists:Bangles"] = w,
@@ -117,42 +141,55 @@ internal static class AttireTags
         ["Wrists:Watch"] = w | c,
         ["Wrists:Fingerless"] = c | b,
         ["Wrists:Gloves"] = c | b,
+        ["Wrists:Bracers"] = w | b,
         ["Layer:Vest"] = w | c | b,
         ["Layer:Apron"] = w,
         ["Layer:Braces"] = w | b,
-        ["Layer:Sash"] = w | b,
+        ["Layer:Shoulder sash"] = w | b,
         ["Layer:Poncho"] = c,
         ["Layer:Cape"] = c | b,
         ["Layer:Cloak"] = c | b,
         ["Layer:Shawl"] = c,
         ["Layer:Cardigan"] = c,
         ["Layer:Coat"] = c | b,
+        ["Layer:Fur mantle"] = c | b,
         ["Legwear:Tights"] = c,
         ["Legwear:Stockings"] = c,
-        ["Legwear:Socks"] = w | c,
+        ["Legwear:Socks"] = w | c | b,
         ["Legwear:Striped socks"] = w | c,
+        ["Legwear:Leg warmers"] = w | c,
+        ["Legwear:Fishnets"] = w,
         ["Belt:Rope"] = w | b,
         ["Belt:Sash"] = w,
         ["Belt:Obi"] = w,
         ["Belt:Studded"] = c | b,
+        ["Belt:Tool belt"] = w | b,
+        ["Belt:Chain"] = w | c,
         ["Layer:Plate"] = b,
         ["Layer:Mail"] = b,
         ["Layer:Brigandine"] = b | c,
         ["Layer:Pauldrons"] = b,
+        ["Layer:Scales"] = b,
         ["Shoes:Greaves"] = b,
         ["Wrists:Gauntlets"] = b,
         ["Neck:Gorget"] = b,
         ["Trim:Embroidery"] = w | c,
         ["Trim:Lace"] = w,
         ["Trim:Fringe"] = w | c,
+        ["Lab coat/Layer:Coat"] = w,
+        ["Cardigan/Bottoms:Skirt"] = c,
+        ["Berserker/Sleeves:None"] = b,
+        ["Martial artist/Shoes:Barefoot"] = w | b,
+        ["Martial artist/Shoes:Slippers"] = w | b,
+        ["Martial artist/Bottoms:Wide trousers"] = w | b,
     };
 
     /// <summary>Tags the outfits with the attires they and their options fit.</summary>
     /// <param name="outfits">The outfits.</param>
     /// <returns>The outfits, tagged.</returns>
     public static IReadOnlyList<OutfitInfo> Tag(IReadOnlyList<OutfitInfo> outfits)
-        => [.. outfits.Select(outfit => outfit with { Concepts = OutfitConcepts.GetValueOrDefault(outfit.Name, AttireConcepts.All), Axes = Axes(outfit.Axes, Options) })];
+        => [.. outfits.Select(outfit => outfit with { Concepts = OutfitConcepts.GetValueOrDefault(outfit.Name, AttireConcepts.All), Axes = Axes(outfit.Name, outfit.Axes, Options) })];
 
-    private static IReadOnlyList<VariantAxis> Axes(IReadOnlyList<VariantAxis> axes, IReadOnlyDictionary<string, AttireConcepts> table)
-        => [.. axes.Select(axis => axis with { Options = [.. axis.Options.Select(option => table.TryGetValue($"{axis.Name}:{option.Name}", out AttireConcepts concepts) ? option with { Concepts = concepts } : option)] })];
+    private static IReadOnlyList<VariantAxis> Axes(string outfit, IReadOnlyList<VariantAxis> axes, IReadOnlyDictionary<string, AttireConcepts> table)
+        => [.. axes.Select(axis => axis with { Options = [.. axis.Options.Select(option => table.TryGetValue($"{outfit}/{axis.Name}:{option.Name}", out AttireConcepts concepts) || table.TryGetValue($"{axis.Name}:{option.Name}", out concepts) ? option with { Concepts = concepts } : option)] })];
 }

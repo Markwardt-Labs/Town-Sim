@@ -34,6 +34,7 @@ internal sealed class FarmTroubleTests(Node testScene) : TestClass(testScene)
 
         troubles.NewDay(context);
         game.World.Total("trouble_hits").ShouldBe(4);
+        game.World.Total(trouble.Total).ShouldBe(4);
         game.World.Total("troubles_turned").ShouldBe(0);
 
         for (int x = 28; x < 32; x++)

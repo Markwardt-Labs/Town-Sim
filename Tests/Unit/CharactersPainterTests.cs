@@ -32,6 +32,22 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
+    /// <summary>The front painted alone, which portraits are cut from, is pixel for pixel the first cell of standing still.</summary>
+    [Test]
+    public void TheFrontAloneIsTheFirstFrameOfStandingStill()
+    {
+        foreach (Appearance look in new[] { appearance, appearance with { Child = true }, appearance with { Hair = 3, Outfit = 2 } })
+        {
+            CharacterStrip strip = painter.Paint(look, "idle");
+            byte[] front = painter.Front(look);
+
+            for (int row = 0; row < 32; row++)
+            {
+                front.AsSpan(row * 64, 64).SequenceEqual(strip.Pixels.AsSpan(row * strip.Frames * 64, 64)).ShouldBeTrue($"row {row}");
+            }
+        }
+    }
+
     /// <summary>Boots and ankle shoes come as far up the leg in profile as they do from the front and the back, so that an outfit's footwear reads the same from every side.</summary>
     [Test]
     public void FootwearRisesAsHighInEveryView()
@@ -108,7 +124,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>In profile nothing at the waist or hips, an arm, a hand or a skirt (a scarf may hang), reaches back past the back of the torso, where it would read as a butt sticking out.</summary>
+    /// <summary>In profile nothing at the waist or hips, an arm, a hand or a skirt (a scarf may hang), reaches back past the back of the torso, where it would read as a butt sticking out. A cape or a cloak is the one thing that hangs there: a single straight column behind the back.</summary>
     [Test]
     public void NothingSticksOutBehindTheBackInProfile()
     {
@@ -117,6 +133,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             for (int outfit = 0; outfit < Wardrobe.Outfits.Count; outfit++)
             {
                 Choices variant = ChoiceCases.Of(Wardrobe.Outfits[outfit]).First(candidate => Wardrobe.Outfits[outfit].Wear(candidate).Neck == Neckwear.None);
+                int clear = Wardrobe.Outfits[outfit].Wear(variant).Over is Overwear.Cape or Overwear.Cloak ? 3 : 4;
 
                 Appearance look = appearance with { Body = body, Hair = 0, Outfit = outfit, OutfitChoices = variant, OutfitColor = 5, OutfitColor2 = 12, OutfitColor3 = 7 };
 
@@ -128,7 +145,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                     {
                         for (int y = 19; y <= 24; y++)
                         {
-                            for (int x = 0; x < 4; x++)
+                            for (int x = 0; x < clear; x++)
                             {
                                 int at = ((((((int)Direction.Right * 32) + y) * strip.Frames * 16) + (frame * 16) + x) * 4) + 3;
                                 strip.Pixels[at].ShouldBe((byte)0, $"{body} {Wardrobe.Outfits[outfit].Name} {animation} {frame} at {x},{y}");
@@ -222,7 +239,8 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         (string Name, int Frames, float Fps, bool Loops)[] expected =
         [
             ("idle", 6, 3f, true), ("walk", 4, 7f, true), ("run", 10, 10f / 0.66f, true), ("sprint", 6, 12f, true), ("carry_idle", 6, 3f, true), ("carry_walk", 4, 7f, true), ("carry_run", 10, 10f / 0.66f, true), ("carry_sprint", 6, 12f, true), ("hoe", 5, 0f, false), ("water", 4, 0f, false), ("axe", 5, 0f, false), ("pickaxe", 5, 0f, false),
-            ("slash", 6, 0f, false), ("thrust", 4, 0f, false), ("hammer", 6, 0f, false), ("bow", 4, 0f, false), ("net", 4, 0f, false),
+            ("slash", 6, 0f, false), ("thrust", 4, 0f, false), ("hammer", 6, 0f, false), ("bow", 4, 0f, false), ("staff", 4, 0f, false), ("crossbow", 4, 0f, false), ("bash", 4, 0f, false), ("dodge", 3, 0f, false), ("guard", 1, 1f, true), ("guard_walk", 4, 7f, true),
+            ("charge", 1, 1f, true), ("charge_walk", 4, 7f, true), ("charge_thrust", 1, 1f, true), ("charge_thrust_walk", 4, 7f, true), ("charge_bow", 1, 1f, true), ("charge_bow_walk", 4, 7f, true), ("charge_staff", 1, 1f, true), ("charge_staff_walk", 4, 7f, true), ("charge_crossbow", 1, 1f, true), ("charge_crossbow_walk", 4, 7f, true), ("net", 4, 0f, false),
             ("cast", 4, 0f, false), ("wait", 2, 2f, true), ("reel", 4, 8f, true), ("catch", 3, 0f, false), ("eat", 7, 0f, false), ("use", 3, 0f, false),
             ("pickup", 4, 0f, false), ("play", 4, 6f, true), ("gift", 3, 0f, false), ("hurt", 2, 0f, false), ("down", 2, 2f, true), ("fall", 3, 0f, false), ("pan", 4, 8f, true), ("drink", 10, 0f, false), ("laugh", 2, 6f, true), ("sleep", 2, 1f, true),
             ("swim", 4, 6f, true), ("soak", 2, 1f, true), ("ride", 4, 8f, true), ("wave", 4, 6f, true), ("cheer", 4, 6f, true), ("angel", 4, 5f, true), ("alarm", 4, 8f, true), ("sit", 4, 1.5f, true), ("dine", 6, 3f, true), ("perform", 4, 6f, true), ("roast", 4, 3f, true), ("paint", 4, 3f, true),
@@ -425,7 +443,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
                 FrameAnchors l = strip.Anchors[((int)Direction.Left * strip.Frames) + frame];
                 FrameAnchors r = strip.Anchors[((int)Direction.Right * strip.Frames) + frame];
-                l.HeadX.ShouldBe(15 - r.HeadX);
+                l.HeadX.ShouldBe(16 - r.HeadX);
                 l.HandX.ShouldBe(15 - r.HandX);
                 l.HandY.ShouldBe(r.HandY);
                 l.ToolVisible.ShouldBe(r.ToolVisible);
@@ -439,7 +457,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     public void OneSidedHairShowsItsOtherSideFacingLeft()
     {
         HairPainter hair = new();
-        string[] sided = ["Side part", "Pixie", "Braid", "Fishtail braid"];
+        string[] sided = ["Side part", "Pixie", "Braid", "Fishtail braid", "Asymmetric bob"];
 
         for (int style = 0; style < Wardrobe.Hairs.Count; style++)
         {
@@ -504,9 +522,9 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>Seen from behind, the arms are behind the body whatever the character is doing, so that below the sleeves no row shows more skin than one pixel each side of the torso (a sprint's pumping elbows and hands a little more), while from the front they hang over it.</summary>
+    /// <summary>Seen from behind, an arm that hangs or swings is beside the body just as it is from the front, so that below the sleeves a row shows as much skin from either side, standing and walking, and never more of it running or sprinting, where a pumping arm is on the far side of the body.</summary>
     [Test]
-    public void FacingAwayPutsTheArmsBehindTheBody()
+    public void FacingAwayShowsTheArmsBesideTheBody()
     {
         int Widest(BodyType body, string animation, Direction direction)
         {
@@ -525,12 +543,17 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         foreach (BodyType body in Enum.GetValues<BodyType>())
         {
-            foreach (string animation in (string[])["idle", "walk", "run", "sprint"])
+            foreach (string animation in (string[])["idle", "walk"])
             {
-                Widest(body, animation, Direction.Up).ShouldBeLessThanOrEqualTo(animation == "sprint" ? 4 : 2, $"{body} {animation}");
+                Widest(body, animation, Direction.Up).ShouldBe(Widest(body, animation, Direction.Down), $"{body} {animation}");
             }
 
-            Widest(body, "idle", Direction.Down).ShouldBeGreaterThan(body == BodyType.Masculine ? 2 : 1, body.ToString());
+            foreach (string animation in (string[])["run", "sprint"])
+            {
+                Widest(body, animation, Direction.Up).ShouldBeLessThanOrEqualTo(Widest(body, "idle", Direction.Down), $"{body} {animation}");
+            }
+
+            Widest(body, "idle", Direction.Down).ShouldBe(body == BodyType.Masculine ? 4 : 2, body.ToString());
         }
     }
 
@@ -767,39 +790,35 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         (feminine.FootY - feminine.HipY).ShouldBe(masculine.FootY - masculine.HipY - 2);
     }
 
-    /// <summary>A girl's hanging hands turn out from her arms, standing and seen from the front or behind, while a masculine body's hang straight down (from behind with only the outer column of each past the body) and a grown feminine body's are a column slimmer.</summary>
+    /// <summary>A hanging hand shows alike from the front and from behind: two columns of it on a grown masculine body, and one on a feminine body and on every child, whose hands hang straight down under their arms whichever the body.</summary>
     [Test]
-    public void OnlyAGirlsHandsTurnOut()
+    public void HangingHandsShowAlikeFromFrontAndBehind()
     {
         // The columns of one side's skin below the chest, which in long sleeves and trousers is the hand and wrist.
-        int[] Columns(BodyType body, bool child, string animation, Direction direction, int frame, int from)
+        int[] Columns(BodyType body, bool child, Direction direction, int from)
         {
             Appearance look = appearance with { Body = body, Child = child, Hair = 0, Outfit = 5 };
             Ramp skin = new Palette(look, null).Skin;
-            byte[] cell = Cell(painter.Paint(look, animation), (int)direction, frame);
+            byte[] cell = Cell(painter.Paint(look, "idle"), (int)direction, 0);
             int top = Rig.For(look).ShoulderY + 3;
 
             return [.. Enumerable.Range(from, 8).Where(x => Enumerable.Range(top, 30 - top).Select(y => PixelAt(cell, x, y)).Any(pixel => pixel == skin.Light || pixel == skin.Mid || pixel == skin.Dark))];
         }
 
-        foreach ((string animation, Direction direction, int frame) in ((string, Direction, int)[])[("idle", Direction.Down, 0), ("idle", Direction.Up, 0)])
+        foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
         {
             foreach (int from in (int[])[0, 8])
             {
-                string where = $"{animation} {direction} {frame} from {from}";
-                Columns(BodyType.Masculine, false, animation, direction, frame, from).Length.ShouldBe(direction == Direction.Down ? 2 : 1, where);
-            }
+                Columns(BodyType.Masculine, false, direction, from).Length.ShouldBe(2, $"{direction} from {from}");
+                Columns(BodyType.Feminine, false, direction, from).Length.ShouldBe(1, $"{direction} from {from}");
 
-            // Children are built alike, so a girl's hand reaches a column further out than a boy's where it hangs at rest.
-            if (animation == "idle")
-            {
-                Columns(BodyType.Feminine, true, animation, direction, frame, 0).Min().ShouldBe(Columns(BodyType.Masculine, true, animation, direction, frame, 0).Min() - 1, $"{animation} {direction} child");
-            }
-        }
+                foreach (BodyType body in Enum.GetValues<BodyType>())
+                {
+                    Columns(body, true, direction, from).Length.ShouldBe(1, $"{body} child {direction} from {from}");
+                }
 
-        foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
-        {
-            Columns(BodyType.Feminine, false, "idle", direction, 0, 0).Length.ShouldBe(direction == Direction.Down ? 1 : 0, direction.ToString());
+                Columns(BodyType.Feminine, true, direction, from).ShouldBe(Columns(BodyType.Masculine, true, direction, from), $"child {direction} from {from}");
+            }
         }
     }
 
@@ -885,7 +904,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>A walk swings the arms gently from the front, where each hand keeps the size it has at rest and in each stride one ends a row below the other, and from behind, where one hand kicks out low clear of the body and the other arm is cut short.</summary>
+    /// <summary>A walk swings the arms gently, from the front and from behind alike: each hand keeps the size it has at rest and in each stride one ends a row below the other.</summary>
     [Test]
     public void WalkingSwingsTheArmsGently()
     {
@@ -907,21 +926,11 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             foreach (Direction direction in (Direction[])[Direction.Down, Direction.Up])
             {
                 int rest = Hand(direction, 0, 0).Length;
-                rest.ShouldBeGreaterThanOrEqualTo(direction == Direction.Down || body == BodyType.Masculine ? 1 : 0, $"{body} {direction}");
+                rest.ShouldBeGreaterThanOrEqualTo(1, $"{body} {direction}");
 
                 foreach (int frame in (int[])[1, 3])
                 {
                     (int[] left, int[] right) = (Hand(direction, frame, 0), Hand(direction, frame, 8));
-                    if (direction == Direction.Up)
-                    {
-                        byte[] behind = Cell(walk, (int)direction, frame);
-                        int edge = Rig.For(look).Width(1) == 8 ? 3 : 4;
-                        int Drawn(int from, int to)
-                            => Enumerable.Range(14, 12).Sum(y => Enumerable.Range(from, to - from).Count(x => behind[(((y * 16) + x) * 4) + 3] != 0));
-                        Math.Abs(Drawn(0, edge) - Drawn(16 - edge, 16)).ShouldBeGreaterThanOrEqualTo(2, $"{body} {direction} {frame}");
-                        continue;
-                    }
-
                     left.Length.ShouldBe(rest, $"{body} {direction} {frame}");
                     right.Length.ShouldBe(rest, $"{body} {direction} {frame}");
                     Math.Abs(left.Max() - right.Max()).ShouldBe(1, $"{body} {direction} {frame}");
@@ -963,6 +972,72 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         bow.Anchors.ShouldAllBe(a => !a.ToolVisible);
         painter.Paint(appearance, "gift").Anchors.Count(a => a.ToolVisible).ShouldBe(12);
         painter.Paint(appearance, "use").Anchors.Skip((int)Direction.Up * 3).Take(3).ShouldAllBe(a => a.ToolBehind);
+    }
+
+    /// <summary>The eyes of a face a helmet leaves open are as bright as on a bare head, rather than dimmed by the helmet's line.</summary>
+    [Test]
+    public void OpenHelmetsLeaveTheEyesBright()
+    {
+        Rgba white = new(255, 255, 255);
+
+        foreach (int helmet in Enumerable.Range(1, Wardrobe.Helmets.Count - 1))
+        {
+            foreach (Choices choices in ChoiceCases.Of(Wardrobe.Helmets[helmet]))
+            {
+                Appearance look = new() { Helmet = helmet, HelmetChoices = choices };
+
+                if (look.Helm.CoversFace && look.Helmeted.Face != HelmetFace.Raised)
+                {
+                    continue;
+                }
+
+                CharacterStrip strip = painter.Paint(look, "idle");
+
+                foreach ((Direction direction, int whites) in new[] { (Direction.Down, 4), (Direction.Left, 2), (Direction.Right, 2) })
+                {
+                    Inked(Cell(strip, (int)direction, 0), white).Count(at => at.Y is 10 or 11).ShouldBe(whites, $"{Wardrobe.Helmets[helmet].Name} {direction}");
+                }
+            }
+        }
+    }
+
+    /// <summary>In profile nothing crosses the face: what is gathered is held up behind it, a landed fish's rod is held out ahead of it, and a pick is wound up behind the head.</summary>
+    [Test]
+    public void RaisedArmsAndToolsStayOffTheFaceInProfile()
+    {
+        CharacterStrip idle = painter.Paint(appearance, "idle");
+        CharacterStrip pickup = painter.Paint(appearance, "pickup");
+
+        foreach (int frame in (int[])[2, 3])
+        {
+            // The head is a row higher than at rest, as the chin comes up.
+            for (int y = 7; y <= 10; y++)
+            {
+                for (int x = 8; x <= 11; x++)
+                {
+                    PixelAt(Cell(pickup, (int)Direction.Right, frame), x, y).ShouldBe(PixelAt(Cell(idle, (int)Direction.Right, 0), x, y + 1), $"pickup {frame} at {x},{y}");
+                }
+            }
+        }
+
+        CharacterStrip landed = painter.Paint(appearance, "catch", tool: "rod");
+        int margin = (landed.ToolWidth - 16) / 2;
+
+        foreach (int frame in (int[])[1, 2])
+        {
+            FrameAnchors anchors = landed.Anchors[((int)Direction.Right * landed.Frames) + frame];
+
+            for (int y = anchors.HeadY + 5; y <= anchors.HeadY + 7; y++)
+            {
+                for (int x = anchors.HeadX; x <= anchors.HeadX + 2; x++)
+                {
+                    int at = ((((((int)Direction.Right * landed.ToolHeight) + y + margin) * landed.Frames) + frame) * landed.ToolWidth) + x + margin;
+                    landed.Tools![(at * 4) + 3].ShouldBe((byte)0, $"catch {frame} at {x},{y}");
+                }
+            }
+        }
+
+        painter.Paint(appearance, "pickaxe").Anchors[(int)Direction.Right * 5].ToolBehind.ShouldBeTrue();
     }
 
     /// <summary>Only the tools and weapons with a prop are painted as props, which come on their own sheet, only when asked for, and whose cells reach past the body's.</summary>
@@ -1101,7 +1176,8 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     public void WavingSweepsTheHand()
     {
         CharacterStrip wave = painter.Paint(appearance, "wave");
-        int[] xs = [.. Enumerable.Range(0, 4).Select(f => wave.Anchors[((int)Direction.Down * 4) + f].HandX)];
+        // The hand sweeps out past the figure's own sixteen columns, which an anchor is held to, so the sweep is measured on what is drawn: the first painted column above the shoulders.
+        int[] xs = [.. Enumerable.Range(0, 4).Select(f => FirstColumn(wave, Direction.Down, f, 13))];
         int[] ys = [.. Enumerable.Range(0, 4).Select(f => wave.Anchors[((int)Direction.Down * 4) + f].HandY)];
 
         (xs.Max() - xs.Min()).ShouldBeGreaterThanOrEqualTo(2);
@@ -1349,6 +1425,28 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         painter.Grip("bow").ShouldNotBe(painter.Grip("sword"));
     }
 
+    /// <summary>Every weapon of the catalog is held by a grip of its own kind, so that one with no prop is shown as its picture at full size rather than carried like food: a shield is never turned, a pair is held by the middle of its foot and a crossbow by its stock, pointing across.</summary>
+    [Test]
+    public void EveryWeaponIsHeldByItsGrip()
+    {
+        Catalog catalog = new();
+
+        foreach (WeaponInfo weapon in catalog.Weapons.Values)
+        {
+            ToolGrip grip = painter.Grip(weapon.Item);
+
+            grip.ShouldNotBe(painter.Grip("parsnip"), weapon.Item);
+            grip.Wielded.ShouldBeTrue(weapon.Item);
+            grip.Upright.ShouldBe(weapon.Class == "shield", weapon.Item);
+            (grip.BaseAngle == 0f).ShouldBe(weapon.Class is "dagger" or "shield", weapon.Item);
+            (grip.BaseAngle == 90f).ShouldBe(weapon.Class == "crossbow", weapon.Item);
+        }
+
+        painter.Grip("parsnip").Wielded.ShouldBeFalse();
+        painter.Grip("stormlance").ShouldBe(painter.Grip("spear"));
+        painter.Grip("emberbrand").ShouldBe(painter.Grip("sword"));
+    }
+
     /// <summary>Knocked out and asleep are standing figures the game lays down, with no tool, closed or crossed eyes and the feet where they stand.</summary>
     [Test]
     public void LyingAnimationsAreStandingFigures()
@@ -1407,25 +1505,44 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>In profile the opening of every top is the front edge of the chest itself, with no cloth ahead of it, and narrower than from the front: two pixels at the collar and at most two below it.</summary>
+    /// <summary>In profile the opening of every top, worn with nothing round the neck, is the front edge of the chest itself, with no cloth ahead of it, and narrower than from the front: two pixels at the collar and at most two below it. A turtleneck is the one top with no opening, its collar closing round the neck, and the collar of a doublet or a track jacket stands at the back of the neck, behind the throat.</summary>
     [Test]
     public void TheNeckOpensToTheFrontInProfile()
     {
         Ramp skin = Ramp.ForSkin(Rgba.Parse(Wardrobe.SkinTones[appearance.Skin]));
+        int turtleneck = Wardrobe.Outfits.First(outfit => outfit.Name == "Turtleneck").Wear(Choices.Usual).Top;
+        int[] standing = [.. new[] { "Doublet", "Tracksuit" }.Select(name => Wardrobe.Outfits.First(outfit => outfit.Name == name).Wear(Choices.Usual).Top)];
         Rgba[]? neck = null;
 
         for (int top = 0; top < Tops; top++)
         {
-            byte[] cell = Cell(painter.Paint(Wearing(top) with { Hair = 0, Body = BodyType.Masculine }, "idle"), (int)Direction.Right, 0);
+            byte[] cell = Cell(painter.Paint(Wearing(top, worn => worn.Neck == Neckwear.None) with { Hair = 0, Body = BodyType.Masculine }, "idle"), (int)Direction.Right, 0);
 
             int[] Bare(int y)
                 => [.. Enumerable.Range(0, 16).Where(x => PixelAt(cell, x, y) is Rgba pixel && (pixel == skin.Mid || pixel == skin.Light))];
 
             // An average adult's torso starts at row 13, under the chin, and its front edge is column 9; a bare arm's shoulder fills columns 5 and 6 from that row down. The neck there and the chin's outline ahead of it are the same whatever the top, which has no cloth ahead of the neck.
             Rgba[] throat = [PixelAt(cell, 8, 13), PixelAt(cell, 9, 13), PixelAt(cell, 10, 13)];
+
+            if (top == turtleneck)
+            {
+                Bare(13).ShouldBeEmpty($"top {top}");
+                Bare(14).ShouldBeEmpty($"top {top}");
+                continue;
+            }
+
             neck ??= throat;
-            throat.ShouldBe(neck, $"top {top}");
-            throat[0].ShouldBe(throat[1], $"top {top}");
+            throat[1..].ShouldBe(neck[1..], $"top {top}");
+
+            if (standing.Contains(top))
+            {
+                throat[0].ShouldNotBe(neck[0], $"top {top}");
+            }
+            else
+            {
+                throat[0].ShouldBe(throat[1], $"top {top}");
+            }
+
             int[] below = [.. Bare(14).Where(x => x >= 7)];
             below.ShouldAllBe(x => x >= 8, $"top {top}");
 
@@ -1470,7 +1587,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Appearance bare = appearance with { Hair = 0 };
         byte[] bald = Cell(painter.Paint(bare, "idle"), (int)Direction.Down, 0);
 
-        foreach (int hair in Enumerable.Range(1, Wardrobe.Hairs.Count - 1).Where(hair => Wardrobe.Hairs[hair].Name is not ("Buzz" or "Spiky" or "Slicked back" or "Mohawk" or "Pompadour" or "Quiff" or "Top knot" or "Fauxhawk" or "French twist" or "Monk tonsure" or "Elder" or "Flat top" or "Undercut")))
+        foreach (int hair in Enumerable.Range(1, Wardrobe.Hairs.Count - 1).Where(hair => Wardrobe.Hairs[hair].Name is not ("Buzz" or "Spiky" or "Slicked back" or "Mohawk" or "Pompadour" or "Quiff" or "Top knot" or "Fauxhawk" or "French twist" or "Monk tonsure" or "Elder" or "Flat top" or "Undercut" or "Cornrows" or "Afro puffs" or "Bantu knots" or "Crew cut" or "High top" or "Receding" or "Low tail" or "Victory rolls")))
         {
             byte[] cell = Cell(painter.Paint(bare with { Hair = hair }, "idle"), (int)Direction.Down, 0);
             int eye = Enumerable.Range(0, 32).First(y => Enumerable.Range(0, 16).Any(x => PixelAt(cell, x, y) == Rgba.Parse("ffffff")));
@@ -1522,9 +1639,9 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 CharacterStrip strip = painter.Paint(appearance with { Hair = hair, HairColor = color }, "idle");
                 int front = Matching(strip, (int)Direction.Down, highlight);
                 int side = Matching(strip, (int)Direction.Right, highlight);
-                (front + side).ShouldBeGreaterThan(0, $"hair {hair} colour {color}");
-                front.ShouldBeLessThanOrEqualTo(14, $"hair {hair} colour {color}");
-                side.ShouldBeLessThanOrEqualTo(14, $"hair {hair} colour {color} side");
+                (front + side).ShouldBeGreaterThan(0, $"hair {hair} color {color}");
+                front.ShouldBeLessThanOrEqualTo(14, $"hair {hair} color {color}");
+                side.ShouldBeLessThanOrEqualTo(14, $"hair {hair} color {color} side");
             }
         }
 
@@ -1544,7 +1661,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             {
                 for (int frame = 0; frame < strip.Frames; frame++)
                 {
-                    Matching(strip, dir, highlight, frame).ShouldBe(0, $"colour {color} {dir} {frame}");
+                    Matching(strip, dir, highlight, frame).ShouldBe(0, $"color {color} {dir} {frame}");
                 }
             }
         }
@@ -1571,7 +1688,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>Bobs, shaggy cuts, long hair and pigtails reach past the eight pixel head in front view, and no hair is ever drawn on the outer columns, which are left for the outline.</summary>
+    /// <summary>Bobs, shaggy cuts, long hair and pigtails reach past the eight pixel head in front view, and no hair is ever drawn on the outer columns of the cell the head stands in, which are left for the outline: a head that leans in profile takes that cell with it.</summary>
     [Test]
     public void HairReachesPastTheHeadWithinTheCell()
     {
@@ -1590,7 +1707,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             right.ShouldBeGreaterThanOrEqualTo(12, "hair " + style);
         }
 
-        foreach (string name in new[] { "idle", "walk", "cheer", "hoe", "ride" })
+        foreach (string name in new[] { "idle", "walk", "cheer", "hoe", "ride", "hurt" })
         {
             foreach (Pose frame in book.Frames(name)!)
             {
@@ -1608,8 +1725,8 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                             {
                                 for (int y = 0; y < 32; y++)
                                 {
-                                    (layer?.Has(0, y) ?? false).ShouldBeFalse($"hair {style} {name} {view}");
-                                    (layer?.Has(15, y) ?? false).ShouldBeFalse($"hair {style} {name} {view}");
+                                    (layer?.Has(scene.HeadX, y) ?? false).ShouldBeFalse($"hair {style} {name} {view}");
+                                    (layer?.Has(scene.HeadX + 15, y) ?? false).ShouldBeFalse($"hair {style} {name} {view}");
                                 }
                             }
                         }
@@ -1788,16 +1905,16 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Edge(11).ShouldBeLessThanOrEqualTo(Edge(9));
     }
 
-    /// <summary>Every top that leaves the waist showing has a belt with a brass buckle on the pelvis row, and the tops that hang over the hips have none.</summary>
+    /// <summary>Every top that leaves the waist showing has, worn with a belt, its brass buckle on the pelvis row, and the tops that hang over the hips have none.</summary>
     [Test]
     public void BareWaistsWearABelt()
     {
         Rgba brass = Rgba.Parse("e4bc4c");
-        int[] covered = [3, 6, 8, 10, 11, 13];
+        int[] covered = [3, 6, 8, 10, 11, 13, 16, 18, 19, 20, 21, 22];
 
         for (int top = 0; top < Tops; top++)
         {
-            byte[] cell = Cell(painter.Paint(Wearing(top) with { Body = BodyType.Masculine }, "idle"), (int)Direction.Down, 0);
+            byte[] cell = Cell(painter.Paint(Wearing(top, worn => worn.Waist == Waistwear.Belt) with { Body = BodyType.Masculine }, "idle"), (int)Direction.Down, 0);
             int buckles = 0;
 
             for (int y = 19; y <= 23; y++)
@@ -1883,9 +2000,9 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         Grounded(Direction.Up, 1).ShouldNotBe(Grounded(Direction.Up, 3));
     }
 
-    /// <summary>Walking away, a stride swings one arm back, its hand kicked out low, and the other short, the arm swung forward going out of sight beyond the body, and which is which changes with each stride.</summary>
+    /// <summary>Walking away, a stride swings the arms as it does walking toward the viewer: one hangs a row lower than the other, and which one changes with each stride.</summary>
     [Test]
-    public void AStrideSwingsOneArmShortAway()
+    public void AStrideSwingsOneArmLowerAway()
     {
         CharacterStrip walk = painter.Paint(appearance, "walk");
 
@@ -1901,7 +2018,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         foreach (int frame in (int[])[1, 3])
         {
             (int left, int right) = Lowest(frame);
-            Math.Abs(left - right).ShouldBeGreaterThanOrEqualTo(2, $"frame {frame}");
+            Math.Abs(left - right).ShouldBe(1, $"frame {frame}");
         }
 
         (Lowest(1).Left > Lowest(1).Right).ShouldNotBe(Lowest(3).Left > Lowest(3).Right);
@@ -2004,14 +2121,19 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>In profile the resting arm hangs straight down the back of the body, curving in only over the shoulder.</summary>
+    /// <summary>In profile the resting arm hangs straight down the middle of the body: behind it are the line of the back, which is straight too, and a column of the back itself.</summary>
     [Test]
     public void TheRestingArmHangsStraightInProfile()
     {
         byte[] cell = Cell(painter.Paint(appearance, "idle"), (int)Direction.Right, 0);
-        int[] backs = [.. Enumerable.Range(16, 6).Select(y => Enumerable.Range(0, 16).First(x => cell[((y * 16) + x) * 4 + 3] != 0))];
+        Rgba skin = new Palette(appearance, null).Skin.Mid;
+        int[] rows = [.. Enumerable.Range(16, 4)];
+        int[] backs = [.. rows.Select(y => Enumerable.Range(0, 16).First(x => cell[((y * 16) + x) * 4 + 3] != 0))];
+        int[] arms = [.. rows.Select(y => Enumerable.Range(0, 16).First(x => PixelAt(cell, x, y) == skin))];
 
         backs.Distinct().Count().ShouldBe(1, string.Join(",", backs));
+        arms.Distinct().Count().ShouldBe(1, string.Join(",", arms));
+        (arms[0] - backs[0]).ShouldBe(2);
     }
 
     /// <summary>Seen from the side a walk's stride comes down on the leading heel with the knees bent a little and the trailing heel up, and the arms swing whole from the shoulder rather than pumping.</summary>
@@ -2031,7 +2153,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>Seen from the side, an arm that reaches starts at the back of the torso, so that it shows longer than the pose's reach from the middle.</summary>
+    /// <summary>Seen from the side, an arm that reaches starts a column behind where it hangs, against the line of the back and never past it, so that it shows longer than the pose's reach from the middle.</summary>
     [Test]
     public void AReachingArmInProfileStartsAtTheBack()
     {
@@ -2039,7 +2161,8 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
         ((float X, float Y) shoulder, (float X, float Y) hand) = new ArmPainter(new TopPainter()).Points(scene, true);
 
-        (hand.X - shoulder.X).ShouldBeGreaterThan(6f);
+        (hand.X - shoulder.X).ShouldBeGreaterThan(5f);
+        (shoulder.X - 1f).ShouldBeGreaterThanOrEqualTo(scene.BackX(1));
     }
 
     /// <summary>Both hands are on the watering can from the front, and the can is held out from behind.</summary>
@@ -2048,11 +2171,11 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     {
         IReadOnlyList<Pose> frames = new PoseBook().Frames("water")!;
 
-        frames.ShouldAllBe(pose => pose.HandR.S == -2f && pose.HandL.S == -2f);
+        frames.ShouldAllBe(pose => pose.HandR.S < 0f && pose.HandL.S == pose.HandR.S);
         frames.ShouldAllBe(pose => pose.FromBehind!.HandR.S > 0f);
     }
 
-    /// <summary>A masculine body's arms hang straight beside the torso down through the hands, with the shirt showing between them.</summary>
+    /// <summary>A masculine body's arms hang straight beside the torso down to the hands, which round off a pixel narrower at the end, with the shirt showing between them.</summary>
     [Test]
     public void ArmsHangStraightBesideTheTorso()
     {
@@ -2065,7 +2188,7 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
             (Extent(cell, row).Left, Extent(cell, row).Right).ShouldBe((2, 13), $"arm {row}");
         }
 
-        (Extent(cell, 21).Left, Extent(cell, 21).Right).ShouldBe((2, 13), "hands");
+        (Extent(cell, 21).Left, Extent(cell, 21).Right).ShouldBe((3, 12), "hands");
         Enumerable.Range(6, 4).Count(x => PixelAt(cell, x, 17) == shirt.Mid || PixelAt(cell, x, 17) == shirt.Dark || PixelAt(cell, x, 17) == shirt.Light).ShouldBe(4);
     }
 
@@ -2251,6 +2374,49 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         book.Frames("cast")!.Concat(book.Frames("wait")!).Concat(book.Frames("reel")!).ShouldAllBe(pose => pose.ToolDir.S > 0.5f);
     }
 
+    /// <summary>Facing the viewer, no tool or weapon painted before the body lies over the eyes in any frame, on any body: it goes up beside the head and comes down before the chest. A weapon shown as its picture, turned from the hand the way the stroke points, stays off them too.</summary>
+    [Test]
+    public void HeldToolsNeverCrossTheEyesFacingTheViewer()
+    {
+        (string Animation, string Tool)[] held =
+        [
+            ("hoe", "hoe"), ("axe", "axe"), ("pickaxe", "pickaxe"), ("water", "watering_can"), ("slash", "sword"), ("slash", "khopesh"), ("hammer", "war_hammer"),
+            ("thrust", "spear"), ("net", "net"), ("cast", "rod"), ("wait", "rod"), ("reel", "rod"), ("catch", "rod"), ("roast", "skewer_corn"),
+        ];
+
+        foreach (Appearance who in new[] { appearance, new Appearance { Body = BodyType.Feminine }, new Appearance { Child = true } })
+        {
+            foreach ((string animation, string tool) in held)
+            {
+                CharacterStrip strip = painter.Paint(who, animation, null, tool);
+
+                for (int frame = 0; frame < strip.Frames; frame++)
+                {
+                    FrameAnchors anchors = strip.Anchors[((int)Direction.Down * strip.Frames) + frame];
+
+                    if (anchors.ToolVisible && !anchors.ToolBehind)
+                    {
+                        ToolPixelsOverTheFace(strip, (int)Direction.Down, frame).ShouldBe(0, $"{who.Body} {(who.Child ? "child " : "")}{animation} {tool} {frame}");
+                    }
+
+                    // A weapon without a prop is its picture, which runs from the hand the way the anchor turns it.
+                    if (animation is "slash" or "hammer" or "thrust")
+                    {
+                        float turn = (anchors.ToolAngle + 45f) * MathF.PI / 180f;
+
+                        for (int along = 2; along < 16; along++)
+                        {
+                            float x = anchors.HandX + 0.5f + (along * MathF.Sin(turn));
+                            float y = anchors.HandY + 0.5f - (along * MathF.Cos(turn));
+                            bool eyes = x >= anchors.HeadX - 3 && x < anchors.HeadX + 3 && y >= anchors.HeadY + 5 && y < anchors.HeadY + 7;
+                            eyes.ShouldBeFalse($"{who.Body} {(who.Child ? "child " : "")}{animation} {frame} turns a picture across the eyes");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /// <summary>The cast winds the rod up behind the shoulder with no line out, then swings it forward, so that in profile the tip and the line are ahead of the hand, on the side the bobber lands.</summary>
     [Test]
     public void TheCastSwingsTheRodForward()
@@ -2275,14 +2441,16 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         }
     }
 
-    /// <summary>However long the hair, a sword stroke in profile never lifts any of it above where the crown rests, so that nothing but the weapon reads as a blade.</summary>
+    /// <summary>However long the hair, a sword stroke in profile never lifts any of it above the crown, which rises only as far as the body itself does at the top of the wind-up, so that nothing but the weapon reads as a blade.</summary>
     [Test]
     public void SwordSwingsKeepTailsHanging()
     {
         foreach (int hair in (int[])[11, 12, 13, 14, 16])
         {
             Appearance look = appearance with { Hair = hair, HairColor = 11 };
-            int rest = TopRow(Cell(painter.Paint(look, "idle"), (int)Direction.Right, 0));
+            CharacterStrip idle = painter.Paint(look, "idle");
+            int rest = TopRow(Cell(idle, (int)Direction.Right, 0));
+            int crown = idle.Anchors[(int)Direction.Right * idle.Frames].HeadY;
 
             foreach (string name in (string[])["slash", "hammer"])
             {
@@ -2292,7 +2460,9 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
                 {
                     for (int frame = 0; frame < strip.Frames; frame++)
                     {
-                        TopRow(Cell(strip, (int)direction, frame)).ShouldBeGreaterThanOrEqualTo(rest, $"hair {hair} {name} {direction} {frame}");
+                        int rise = Math.Max(0, crown - strip.Anchors[((int)direction * strip.Frames) + frame].HeadY);
+
+                        TopRow(Cell(strip, (int)direction, frame)).ShouldBeGreaterThanOrEqualTo(rest - rise, $"hair {hair} {name} {direction} {frame}");
                     }
                 }
             }
@@ -2372,15 +2542,18 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
         return count;
     }
 
+    // Counts the pixels of the held tool that lie over the two rows of the eyes, from the outer edge of one eye to that of the other, seen from the front.
     private static int ToolPixelsOverTheFace(CharacterStrip strip, int direction, int frame)
     {
+        FrameAnchors anchors = strip.Anchors[(direction * strip.Frames) + frame];
+        int margin = (strip.ToolWidth - 16) / 2;
         int count = 0;
 
-        for (int y = 12; y < 18; y++)
+        for (int y = anchors.HeadY + 5; y <= anchors.HeadY + 6; y++)
         {
-            for (int x = 15; x < 20; x++)
+            for (int x = anchors.HeadX - 3; x <= anchors.HeadX + 2; x++)
             {
-                int at = ((((direction * strip.ToolHeight) + y) * strip.Frames * strip.ToolWidth) + (frame * strip.ToolWidth) + x) * 4;
+                int at = ((((direction * strip.ToolHeight) + y + margin) * strip.Frames * strip.ToolWidth) + (frame * strip.ToolWidth) + x + margin) * 4;
                 count += strip.Tools![at + 3] != 0 ? 1 : 0;
             }
         }
@@ -2390,6 +2563,14 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
 
     private static int TopRow(byte[] cell)
         => Enumerable.Range(0, 32).First(y => Enumerable.Range(0, 16).Any(x => cell[(((y * 16) + x) * 4) + 3] != 0));
+
+    // The first painted column of a frame as it is drawn, margins and all, in its rows above one: a column left of the figure's own sixteen is negative.
+    private static int FirstColumn(CharacterStrip strip, Direction direction, int frame, int rows)
+    {
+        int width = CharacterStrip.CellWidth;
+
+        return Enumerable.Range(0, width).First(x => Enumerable.Range(0, rows).Any(y => strip.Wide[((((((int)direction * 32) + y) * strip.Frames * width) + (frame * width) + x) * 4) + 3] != 0)) - CharacterStrip.Margin;
+    }
 
     private static (int First, int Last) ThreadColumns(CharacterStrip strip, int direction, int frame)
     {
@@ -2528,9 +2709,10 @@ internal sealed class CharactersPainterTests(Node testScene) : TestClass(testSce
     // The cuts of top the outfits are made from, each worn by the first outfit that has it.
     private int Tops => Wardrobe.Outfits.Max(outfit => ChoiceCases.Of(outfit).Max(cut => outfit.Wear(cut).Top)) + 1;
 
-    private Appearance Wearing(int top)
+    // The first look with a cut of top, or the first of them that is worn the way a test wants where there is one: a cut may only come in an outfit whose usual look has a tie at the throat or no belt.
+    private Appearance Wearing(int top, Func<OutfitVariant, bool>? wanted = null)
     {
-        (int outfit, Choices variant) = Wardrobe.Outfits.SelectMany((info, index) => ChoiceCases.Of(info).Select(cut => (Index: index, Cut: cut, Top: info.Wear(cut).Top))).Where(entry => entry.Top == top).Select(entry => (entry.Index, entry.Cut)).First();
+        (int outfit, Choices variant) = Wardrobe.Outfits.SelectMany((info, index) => ChoiceCases.Of(info).Select(cut => (Index: index, Cut: cut, Worn: info.Wear(cut)))).Where(entry => entry.Worn.Top == top).OrderBy(entry => wanted is null || wanted(entry.Worn) ? 0 : 1).Select(entry => (entry.Index, entry.Cut)).First();
 
         return appearance.Dressed(outfit) with { OutfitChoices = variant };
     }

@@ -54,7 +54,7 @@ internal sealed class Displays : IDisplays
         {
             if (!player.Inventory.Add(context.Catalog.Items[shown], 1))
             {
-                context.Toast(player.Id, "Your pack is full.");
+                context.Refuse(player, "Your pack is full.");
                 return;
             }
 
@@ -62,12 +62,12 @@ internal sealed class Displays : IDisplays
         }
         else if (player.Held is "snowball" or "wet_sand")
         {
-            context.Toast(player.Id, "That would not last on show.");
+            context.Refuse(player, "That would not last on show.");
             return;
         }
         else if (player.Held is { } held && context.Catalog.Items[held].Kind != ItemKind.Tool && !Fits(context.Catalog, pedestal.Item, held))
         {
-            context.Toast(player.Id, pedestal.Item switch { "trophy_shelf" => "The shelf takes trophies.", "curio_case" => "The case takes finds.", _ => "The mount takes fish." });
+            context.Refuse(player, pedestal.Item switch { "trophy_shelf" => "The shelf takes trophies.", "curio_case" => "The case takes finds.", _ => "The mount takes fish." });
             return;
         }
         else if (player.Held is { } placed && context.Catalog.Items[placed].Kind != ItemKind.Tool)
@@ -83,7 +83,7 @@ internal sealed class Displays : IDisplays
         }
         else
         {
-            context.Toast(player.Id, "Hold something to set on show.");
+            context.Refuse(player, "Nothing is on show.");
             return;
         }
 
@@ -110,7 +110,7 @@ internal sealed class Displays : IDisplays
 
             if (empty < 0 || kept.Count(slot => slot is not null && slot.Item.IsTankDecor == dressing) >= (dressing ? 3 : context.Catalog.Tanks.GetValueOrDefault(tank.Item, room)))
             {
-                context.Toast(player.Id, "There is no room for another.");
+                context.Refuse(player, "There is no room for another.");
                 return;
             }
 
@@ -129,13 +129,13 @@ internal sealed class Displays : IDisplays
 
             if (last < 0)
             {
-                context.Toast(player.Id, tank.Item.HoldsWater ? "Hold a fish to let it swim here." : "Hold an insect to let it live here.");
+                context.Refuse(player, tank.Item.HoldsWater ? "It takes fish." : "It takes insects.");
                 return;
             }
 
             if (!player.Inventory.Add(context.Catalog.Items[kept[last]!.Item], 1))
             {
-                context.Toast(player.Id, "Your pack is full.");
+                context.Refuse(player, "Your pack is full.");
                 return;
             }
 

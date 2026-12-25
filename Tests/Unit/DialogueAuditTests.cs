@@ -44,11 +44,56 @@ internal sealed class DialogueAuditTests(Node testScene) : TestClass(testScene)
         faults.ShouldBeEmpty();
     }
 
+    /// <summary>No small word is written twice in a row ("the the"), anywhere in the game's text or its documents.</summary>
+    [Test]
+    public void NoSmallWordIsDoubled()
+    {
+        System.Text.RegularExpressions.Regex doubled = new(@"\b(the|a|an|of|and|more|for|with|at|or|my|your|his|their|our|be|been|was|were|are|will|would|can|could|from|by|as|this|these|those) \1\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        List<string> faults = [];
+
+        foreach (string folder in (string[])["Source", "Docs"])
+        {
+            foreach (string path in Directory.EnumerateFiles(Godot.ProjectSettings.GlobalizePath("res://" + folder), "*", SearchOption.AllDirectories).Where(path => path.EndsWith(".cs", StringComparison.Ordinal) || path.EndsWith(".md", StringComparison.Ordinal)))
+            {
+                faults.AddRange(doubled.Matches(File.ReadAllText(path)).Select(match => $"{Path.GetFileName(path)}: {match.Value}"));
+            }
+        }
+
+        faults.ShouldBeEmpty();
+    }
+
     /// <summary>A number of things is said in the plural, except of what is not counted.</summary>
     [Test]
     public void CountedThingsAreSaidInTheirNumber()
         => new[] { "parsnip", "wild mushroom", "blueberry", "peach", "baked potato", "bolt of linen", "goat milk", "pine nuts", "carp" }.Select(name => name.Counted(5))
             .ShouldBe(["parsnips", "wild mushrooms", "blueberries", "peaches", "baked potatoes", "bolts of linen", "goat milk", "pine nuts", "carp"]);
+
+    /// <summary>Two of any item in the catalog read properly: nothing uncounted takes a plural and no ending is mangled.</summary>
+    [Test]
+    public void EveryItemReadsInTheNumber()
+    {
+        System.Text.RegularExpressions.Regex mangled = new(@"\b(woods|stones|ores|hays|milks|cloths|wheats|flours|clays|sands|toasts|dyes|meals|powders|mails|fruits)$|(zs|shs|xs|sss|[^aeiou]ys|tooths|lfs)$| in a |lAurel");
+        catalog.Items.Values.Select(item => item.Name.InSentence.Counted(2)).Where(many => mangled.IsMatch(many)).ShouldBeEmpty();
+
+        (string One, string Two)[] odd =
+        [
+            ("wood", "wood"), ("stone", "stone"), ("copper ore", "copper ore"), ("hay", "hay"), ("cloth", "cloth"), ("wheat", "wheat"), ("topaz", "topazes"), ("red fez", "red fezzes"),
+            ("shark tooth", "shark teeth"), ("snowman", "snowmen"), ("water boatman", "water boatmen"), ("monarch", "monarchs"), ("bookshelf", "bookshelves"), ("potter's headscarf", "potter's headscarves"),
+            ("old compass", "old compasses"), ("brass spyglass", "brass spyglasses"), ("lantern lens", "lantern lenses"), ("sea glass", "sea glass"), ("ice moss", "ice moss"), ("goggles", "goggles"),
+            ("ship in a bottle", "ships in bottles"), ("trout on a stick", "trout on sticks"), ("lute on a stand", "lutes on stands"), ("bream in pastry", "bream in pastry"), ("gilded pastry", "gilded pastries"),
+            ("recipe card: honey toast", "recipe cards: honey toast"), ("gauntlet laurels", "gauntlet laurels"), ("lantern pendant", "lantern pendants"),
+        ];
+        odd.Select(pair => pair.One.Counted(2)).ShouldBe(odd.Select(pair => pair.Two));
+        "Gauntlet Laurels".InSentence.ShouldBe("gauntlet laurels");
+        "Aurel Coin".InSentence.ShouldBe("Aurel coin");
+    }
+
+    /// <summary>What a notice asks for is said in its number.</summary>
+    [Test]
+    public void EveryNoticeAsksInTheNumber()
+        => catalog.Tales.Notices.SelectMany(notice => notice.Needs.Where(need => notice.Wants.StartsWith("Bring", StringComparison.Ordinal))
+            .Where(need => !notice.Wants.Contains($"{need.Value} {catalog.Items[need.Key].Name.InSentence.Counted(need.Value)}", StringComparison.Ordinal))
+            .Select(need => notice.Wants)).ShouldBeEmpty();
 
     /// <summary>Every {token} in a line is one the game fills in.</summary>
     [Test]

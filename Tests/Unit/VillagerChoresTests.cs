@@ -5,6 +5,16 @@ internal sealed class VillagerChoresTests(Node testScene) : TestClass(testScene)
 {
     private readonly VillagerChores chores = new();
 
+    /// <summary>Words that only say where or what for give no work: nobody mines while watching the stars from a mine road, or plays the lute at cards.</summary>
+    [Test]
+    public void WhereAndWhatForAreNotWork()
+    {
+        foreach (string activity in (string[])["watching the stars come out above the mine road", "playing a hand of cards at the tavern", "lying on the plaza stones and naming the clouds", "waiting out the rain, watching the water", "tracing the Plow from the north rise", "reading out how the Cider Day went"])
+        {
+            chores.Find(activity).ShouldBeNull(activity);
+        }
+    }
+
     /// <summary>The words of a plan pick the work, whatever the casing and punctuation.</summary>
     [Test]
     public void WordsPickTheWork()
@@ -24,7 +34,7 @@ internal sealed class VillagerChoresTests(Node testScene) : TestClass(testScene)
             ("working iron at the forge", "hammer", "war_hammer"),
             ("dressing stone in his yard", "hammer", "war_hammer"),
             ("busking at the market", "play", ""),
-            ("practising scales on the plaza", "play", ""),
+            ("practicing scales on the plaza", "play", ""),
             ("playing for the supper crowd", "play", ""),
             ("cooling off with an ale", "drink", "ale"),
             ("a quiet meal", "eat", "bread"),
@@ -32,6 +42,9 @@ internal sealed class VillagerChoresTests(Node testScene) : TestClass(testScene)
             ("stirring the supper pot", "use", ""),
             ("gathering herbs at the forest edge", "pickup", ""),
             ("doing the evening feed", "pickup", ""),
+            ("splitting a loaf at the tavern", "eat", "bread"),
+            ("chalking the plaza for the Harvest Boughs", "use", ""),
+            ("sheltering from the storm, splitting kindling on the step", "axe", "axe"),
         ];
 
         foreach ((string activity, string animation, string held) in cases)
@@ -46,7 +59,7 @@ internal sealed class VillagerChoresTests(Node testScene) : TestClass(testScene)
     [Test]
     public void OtherThingsAreStoodAbout()
     {
-        string[] idle = ["reading by lamplight", "sleeping in", "heating the bath water", "drawing fresh water at the well", "watching the ruins gate", "rocking in a chair", "choosing provisions at the market", "waiting out the rain", "teaching the children", "a fellow traveller", ""];
+        string[] idle = ["reading by lamplight", "sleeping in", "heating the bath water", "drawing fresh water at the well", "watching the ruins gate", "rocking in a chair", "choosing provisions at the market", "waiting out the rain", "teaching the children", "a fellow traveler", ""];
 
         foreach (string activity in idle)
         {

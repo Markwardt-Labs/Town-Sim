@@ -24,9 +24,12 @@ internal sealed partial class Catalog
         string[] opening, (string Emote, string Outcome, string Text)[] picks, string closing)
     {
         TownEventInfo info = new() { Id = id, Name = name, Season = season, From = from, To = to, Herald = herald, Needs = Words(unlock), Variants = variants, Stages = stages, Note = note, Facts = [.. picks.SelectMany(pick => pick.Outcome.Split(';')).Concat(stages.SelectMany(stage => stage.Effects.Concat(stage.Needs))).Where(token => token.StartsWith("fact:", StringComparison.Ordinal)).Select(token => token[5..]).Distinct()] };
-        OccasionInfo held = Occasion("tev_" + id, title, herald, guests, "plaza", DayPhase.Afternoon, 900, 1020, "0 1 2 3 4 5 6", $"talking over what to do about the {name.ToLowerInvariant()}", notice, recap, $"event:{id}:1", season.ToString(), "points:20", cheer: 4);
+        OccasionInfo held = Occasion("tev_" + id, title, herald, guests, "plaza", DayPhase.Afternoon, 900, 1020, "0 1 2 3 4 5 6", $"talking over what to do about {Spoken(name)}", notice, recap, $"event:{id}:1", season.ToString(), "points:20", cheer: 4);
         return new TownEventScene(info, held, FestivalPlay(held.Id, herald, opening, picks, closing));
     }
+
+    private string Spoken(string name)
+        => name.StartsWith("Founders", StringComparison.Ordinal) ? name : name.StartsWith("The ", StringComparison.Ordinal) ? name.ToLowerInvariant() : $"the {name.ToLowerInvariant()}";
 
     private sealed record TownEventScene(TownEventInfo Event, OccasionInfo Occasion, PlayInfo Play);
 }

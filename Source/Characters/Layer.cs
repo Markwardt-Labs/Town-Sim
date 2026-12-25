@@ -295,13 +295,39 @@ internal sealed class Layer(int width, int height, int margin = 0)
     public int Count()
         => material.Count(m => m != 0);
 
+    /// <summary>Gets the pixels of the layer that lie beside something on a picture it has not yet been committed to.</summary>
+    /// <param name="target">The picture.</param>
+    /// <param name="beside">Tells whether a colour of the picture is what is looked for.</param>
+    /// <returns>The pixels, in the picture's own columns and rows.</returns>
+    public IReadOnlyList<(int X, int Y)> Border(Pixmap target, Func<Rgba, bool> beside)
+    {
+        List<(int X, int Y)> border = [];
+        bool Found(int x, int y)
+            => !Covers(x, y) && beside(target.Get(x, y));
+
+
+        for (int y = minY; y <= maxY; y++)
+        {
+            for (int x = minX; x <= maxX; x++)
+            {
+                if (Covers(x, y) && (Found(x - 1, y) || Found(x + 1, y) || Found(x, y - 1) || Found(x, y + 1)))
+                {
+                    border.Add((x, y));
+                }
+            }
+        }
+
+        return border;
+    }
+
     /// <summary>Shades the part, draws a line around it and puts it onto the canvas. Unless a colour is given, each pixel of the line is a darker shade of the material it borders, gentler on the lit top and left than on the shaded bottom and right. The line is solid against empty canvas and a darkened blend over what is already drawn, so parts read as separate without the figure looking boxed in.</summary>
     /// <param name="target">The canvas.</param>
     /// <param name="line">The line colour, or null for the materials' own.</param>
     /// <param name="bevel">Whether to light the top and left edges and shade the bottom and right ones.</param>
     /// <param name="outline">Whether to draw the line.</param>
     /// <param name="over">How far the line covers what is already drawn under it, from 0 to 1.</param>
-    public void Commit(Pixmap target, Rgba? line = null, bool bevel = true, bool outline = true, float over = 0.62f)
+    /// <param name="unlined">Tells whether a pixel is left without a line, as where the part lies on another that it belongs to, or null for a line all round.</param>
+    public void Commit(Pixmap target, Rgba? line = null, bool bevel = true, bool outline = true, float over = 0.62f, Func<int, int, bool>? unlined = null)
     {
         if (maxX < 0)
         {
@@ -314,7 +340,7 @@ internal sealed class Layer(int width, int height, int margin = 0)
             {
                 for (int x = Math.Max(0, minX - 1); x <= Math.Min(stride - 1, maxX + 1); x++)
                 {
-                    if (y == Seam || Covers(x, y) || !(Covers(x - 1, y) || Covers(x + 1, y) || Covers(x, y - 1) || Covers(x, y + 1)))
+                    if (y == Seam || Covers(x, y) || !(Covers(x - 1, y) || Covers(x + 1, y) || Covers(x, y - 1) || Covers(x, y + 1)) || unlined?.Invoke(x - margin, y) == true)
                     {
                         continue;
                     }

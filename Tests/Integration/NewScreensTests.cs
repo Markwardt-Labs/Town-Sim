@@ -113,7 +113,7 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         menu.Words().ShouldContain("Achievements 1");
-        menu.Words().ShouldContain("* Green Thumb: Harvest 50 crops (done)");
+        menu.Words().ShouldContain("* Green Thumb: Harvest 50 crops");
         menu.Words().ShouldNotContain("(60/500, 2000g)");
     }
 
@@ -221,8 +221,38 @@ internal sealed class NewScreensTests(Node testScene) : TestClass(testScene)
             await TestScene.Frames(3);
 
             Control panel = title.All<PanelContainer>().First();
-            Control content = panel.GetParent<Control>();
+            Control content = panel.GetParent<Control>().GetParent<Control>();
             new Rect2(0, 0, 480, 270).Encloses(content.GetGlobalRect()).ShouldBeTrue($"{page}: {content.GetGlobalRect()}");
+
+            window.QueueFree();
+            await TestScene.Frames();
+        }
+    }
+
+    /// <summary>The name stays where the first page shows it, whether the page under it is shorter or taller, with a campaign to continue and without.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheNameStaysPutFromPageToPage()
+    {
+        foreach (string[] saves in (string[][])[["old"], []])
+        {
+            MainMenu title = new(screens, saves, new Settings(), "Fernhollow");
+            SubViewport window = new() { Size = new Vector2I(480, 270) };
+            TestScene.AddChild(window);
+            window.AddChild(title);
+            await TestScene.Frames(3);
+
+            float Name()
+                => title.All<Label>().Single(label => label.Text == "Fernhollow" && label.IsVisibleInTree()).GetGlobalRect().Position.Y;
+
+            float home = Name();
+
+            foreach (TitlePage page in (TitlePage[])[TitlePage.Start, TitlePage.Load, TitlePage.Join, TitlePage.Settings, TitlePage.Home])
+            {
+                title.Open(page);
+                await TestScene.Frames(3);
+                Name().ShouldBe(home, 0.6f, $"{page} with {saves.Length} campaigns");
+            }
 
             window.QueueFree();
             await TestScene.Frames();

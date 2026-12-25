@@ -16,17 +16,23 @@ internal interface IVillagerLife
 /// <inheritdoc />
 internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDayPlanner planner, ISpots spots, IOutstanding outstanding) : IVillagerLife
 {
-    private readonly float blockedSeconds = 8;
-
-    private readonly float journeySeconds = 75;
+    // What is done sitting down, by one who has a chair at home.
+    private readonly string[] seated = ["eating", "having", "breakfast", "lunch", "supper", "sipping", "reading", "writing", "accounts", "ledger", "table", "notes", "letter", "book"];
+    private readonly Dictionary<string, string> rooms = [];
 
     /// <inheritdoc />
     public void Update(ISimContext context, float seconds)
     {
         bool watched = context.Live.Contains("settlement");
 
-        foreach (VillagerState villager in context.State.Villagers.Values.Where(villager => villager.Arrived))
+        // No lambdas over a villager here or below: each would allocate for everyone at every step.
+        foreach (VillagerState villager in context.State.Villagers.Values)
         {
+            if (!villager.Arrived)
+            {
+                continue;
+            }
+
             // Whoever a scene is being played with is moved by it alone.
             if (context.State.Scene is { } scene && (scene.Villager == villager.Id || scene.Cast.Contains(villager.Id)))
             {
@@ -36,7 +42,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
             villager.Moving = false;
 
             // What is said keeps until someone is there to see it.
-            if (villager.BubbleSeconds > 0 && context.Active.Any(player => player.Map == villager.Map))
+            if (villager.BubbleSeconds > 0 && Watching(context, villager.Map))
             {
                 villager.BubbleSeconds -= seconds;
 
@@ -46,7 +52,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
                 }
             }
 
-            if (villager.Retort.Length > 0 && context.Active.Any(player => player.Map == villager.Map))
+            if (villager.Retort.Length > 0 && Watching(context, villager.Map))
             {
                 villager.RetortSeconds -= seconds;
 
@@ -58,7 +64,10 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
             }
 
             // Only business outstanding with a player who comes near makes a villager speak up unasked.
-            outstanding.Call(context, villager, seconds);
+            if (!villager.Asleep(context.State.Minutes))
+            {
+                outstanding.Call(context, villager, seconds);
+            }
 
             // Someone out with a farmer keeps to the farmer instead of their own plans, as one at the supper keeps their seat.
             if (villager.Following is not null || context.State.Supper.Holds(villager.Id) || context.State.Seek.Holds(villager.Id))
@@ -66,7 +75,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
                 continue;
             }
 
-            if (context.Active.Any(player => player.Conversation?.Villager == villager.Id) || context.State.Matches.Any(match => match.Neighbor == villager.Id))
+            if (Engaged(context, villager.Id))
             {
                 continue;
             }
@@ -91,6 +100,83 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
         }
 
         context.Tend();
+    }
+
+    private string Room(string villager)
+    {
+        if (!rooms.TryGetValue(villager, out string? room))
+        {
+            rooms[villager] = room = "house_" + villager;
+        }
+
+        return room;
+    }
+
+    private bool Watching(ISimContext context, string map)
+    {
+        foreach (PlayerState player in context.State.Players.Values)
+        {
+            if (player.Connected && player.Map == map)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Held where they are by a talk or a game at a table.
+    private bool Engaged(ISimContext context, string villager)
+    {
+        foreach (PlayerState player in context.State.Players.Values)
+        {
+            if (player.Connected && player.Conversation?.Villager == villager)
+            {
+                return true;
+            }
+        }
+
+        foreach (MatchState match in context.State.Matches)
+        {
+            if (match.Neighbor == villager)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private VillagerState? Nearest(ISimContext context, VillagerState villager, ScheduleEntry entry)
+    {
+        VillagerState? nearest = null;
+        float best = float.MaxValue;
+
+        foreach (string id in entry.Companions)
+        {
+            if (context.State.Villagers.TryGetValue(id, out VillagerState? other) && other.Map == villager.Map && MathF.Abs(other.X - villager.X) + MathF.Abs(other.Y - villager.Y) is float away && (nearest is null || away < best))
+            {
+                (nearest, best) = (other, away);
+            }
+        }
+
+        return nearest;
+    }
+
+    private bool Sits(string activity)
+    {
+        foreach (System.Range word in activity.AsSpan().SplitAny(' ', ','))
+        {
+            foreach (string sat in seated)
+            {
+                if (activity.AsSpan(word).SequenceEqual(sat))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     // Someone on their own now and then says what is on their mind, in their own words, to whoever is near.
@@ -123,14 +209,11 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
             return;
         }
 
-        List<VillagerState> company = [.. entry.Companions.Select(id => context.State.Villagers.GetValueOrDefault(id)).OfType<VillagerState>().Where(other => other.Map == villager.Map)];
-
-        if (company.Count == 0)
+        if (Nearest(context, villager, entry) is not { } nearest)
         {
             return;
         }
 
-        VillagerState nearest = company.OrderBy(other => MathF.Abs(other.X - villager.X) + MathF.Abs(other.Y - villager.Y)).First();
         float dx = nearest.X - villager.X;
         float dy = nearest.Y - villager.Y;
         villager.Facing = MathF.Abs(dx) > MathF.Abs(dy) ? (dx < 0 ? Direction.Left : Direction.Right) : (dy < 0 ? Direction.Up : Direction.Down);
@@ -141,6 +224,12 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
             return;
         }
 
+        Chatter(context, villager, entry);
+    }
+
+    private void Chatter(ISimContext context, VillagerState villager, ScheduleEntry entry)
+    {
+        List<VillagerState> company = [.. entry.Companions.Select(id => context.State.Villagers.GetValueOrDefault(id)).OfType<VillagerState>().Where(other => other.Map == villager.Map)];
         DayDice dice = new(context.State.World.Seed, context.State.World.Day);
         villager.Chat = 40 + dice.Below(40, "chat", villager.Id, entry.Start, (int)context.State.Minutes);
 
@@ -207,14 +296,15 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
         MapState outside = context.State.MapOf("settlement")!;
         bool married = villager.Partner is not null && context.State.Players.TryGetValue(villager.Partner, out PlayerState? partner) && partner.Relationship(villager.Id).Status == RelationshipStatus.Married;
         string place = entry.Place;
-        string indoors = place == "home" ? "house_" + villager.Id : place == "player_home" && married ? "home" : "";
+        string indoors = place == "home" ? Room(villager.Id) : place == "player_home" && married ? "home" : "";
 
         if (indoors.Length > 0 && villager.Map == indoors)
         {
-            return true;
+            return Indoors(context, villager, entry, seconds);
         }
 
-        if (villager.Map != outside.Id || context.State.AreaOf(villager) != "settlement")
+        // A walk may stray over the edge of the settlement; only one who is not on a walk is fetched home from beyond it.
+        if (villager.Map != outside.Id || (villager.Goal == default && context.State.AreaOf(villager) != "settlement"))
         {
             Cell door = spots.Anchor(outside, "door_" + (villager.Map == "home" ? "player" : villager.Id));
             villager.Map = outside.Id;
@@ -239,7 +329,6 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
         if (goal != villager.Goal)
         {
             villager.Goal = goal;
-            villager.Journey = 0;
             villager.Retry = 1;
             villager.Path = here == goal ? [] : pathfinder.Find(outside, here, goal);
         }
@@ -251,18 +340,12 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
             {
                 villager.Retry = 1;
                 villager.Path = pathfinder.Find(outside, here, goal);
-            }
-        }
 
-        // Walls and fences must never strand a villager, so after a while with no way through, or a journey that will not end, they are set down at the spot.
-        if (here != goal)
-        {
-            villager.Journey += seconds;
-
-            if (villager.Journey >= (villager.Path.Count == 0 ? blockedSeconds : journeySeconds))
-            {
-                Put(villager, goal);
-                here = goal;
+                // Something was raised over where they stand, which no way leads out of: they walk off it.
+                if (villager.Path.Count == 0 && outside.IsBlocked(here))
+                {
+                    villager.Path = [outside.OpenNear(here)];
+                }
             }
         }
 
@@ -281,6 +364,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
                 villager.X = stand.X + 0.5f;
                 villager.Y = stand.Y + 0.6f;
                 villager.Facing = Direction.Down;
+                return Indoors(context, villager, entry, seconds);
             }
 
             return true;
@@ -295,6 +379,13 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
             return false;
         }
 
+        Walk(outside, villager, seconds);
+        return false;
+    }
+
+    private void Walk(MapState map, VillagerState villager, float seconds)
+    {
+        Cell next = villager.Path[0];
         float dx = next.X + 0.5f - villager.X;
         float dy = next.Y + 0.6f - villager.Y;
         float distance = MathF.Sqrt((dx * dx) + (dy * dy));
@@ -309,7 +400,7 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
             villager.Path.RemoveAt(0);
 
             // A long tick carries on over the next tiles rather than losing what is left of the step, so the pace holds however coarse the clock is.
-            for (float left = step - distance; left > 0.05f && villager.Path.Count > 0 && !outside.IsBlocked(villager.Path[0]);)
+            for (float left = step - distance; left > 0.05f && villager.Path.Count > 0 && !map.IsBlocked(villager.Path[0]);)
             {
                 float nx = villager.Path[0].X + 0.5f - villager.X;
                 float ny = villager.Path[0].Y + 0.6f - villager.Y;
@@ -333,16 +424,132 @@ internal sealed class VillagerLife(IPathfinder pathfinder, IActions actions, IDa
             villager.X += dx / distance * step;
             villager.Y += dy / distance * step;
         }
-
-        return false;
     }
+
+    // At home they turn in for the night in their own bed, sit to what is done sitting where there is a chair, and otherwise stand about the room.
+    // Returns whether they are up and settled, which someone asleep or on the way across the room is not.
+    private bool Indoors(ISimContext context, VillagerState villager, ScheduleEntry entry, float seconds)
+    {
+        if (entry.Place is not ("home" or "player_home") || !context.State.Maps.TryGetValue(villager.Map, out MapState? room))
+        {
+            return true;
+        }
+
+        Cell here = new((int)villager.X, (int)villager.Y);
+        Cell? bed = villager.Abed(context.State.Minutes) ? Bed(context, room, villager) : null;
+        Cell goal = bed
+            ?? (Sits(entry.Activity) ? Find(room, found => found is { Kind: ObjectKind.Scenery, Item: "chair" }) : null)
+            ?? (room.IsBlocked(here) ? context.State.StandingRoom(room, villager.Id) : here);
+
+        // With someone in the room they are seen to cross it. A bed fills its tiles, and where its head is walled in on every side it is got into and out of from beside it.
+        bool watched = Watching(context, room.Id);
+        Cell stand = goal;
+
+        if (watched && goal != here)
+        {
+            if (bed is null && room.BedAt(here) is { } under && pathfinder.Find(room, here, goal).Count == 0 && Bedside(room, under, goal) is { } up)
+            {
+                Put(villager, up);
+                here = up;
+            }
+
+            if (bed is { } lying && pathfinder.Find(room, here, lying).Count == 0)
+            {
+                stand = Bedside(room, lying, here) ?? goal;
+            }
+        }
+
+        if (watched && goal != here && (bed is null || stand != here))
+        {
+            if (villager.Goal != stand || villager.Path.Count == 0)
+            {
+                villager.Goal = stand;
+                villager.Path = pathfinder.Find(room, here, stand);
+            }
+
+            if (villager.Path.Count > 0)
+            {
+                Walk(room, villager, seconds);
+            }
+
+            // With no way across they stay where they are and look again, rather than appear over there in front of someone.
+            return false;
+        }
+
+        if (goal != here || bed is not null)
+        {
+            villager.X = goal.X + 0.5f;
+            villager.Y = goal.Y + 0.6f;
+            villager.Path = [];
+            villager.Facing = Direction.Down;
+        }
+
+        return bed is null;
+    }
+
+    private Cell? Find(MapState room, Func<MapObject, bool> wanted)
+    {
+        foreach ((int index, MapObject found) in room.Objects)
+        {
+            if (wanted(found))
+            {
+                return room.CellAt(index);
+            }
+        }
+
+        return null;
+    }
+
+    // The open tile next to a bed that is the shortest walk from somewhere.
+    private Cell? Bedside(MapState room, Cell bed, Cell from)
+    {
+        Cell[] steps = [new(1, 0), new(-1, 0), new(0, 1), new(0, -1)];
+        Cell? best = null;
+        int length = int.MaxValue;
+
+        for (int y = bed.Y - 2; y <= bed.Y + 2; y++)
+        {
+            for (int x = bed.X - 1; x <= bed.X + 1; x++)
+            {
+                Cell cell = new(x, y);
+
+                if (!room.Contains(cell) || room.IsBlocked(cell) || !steps.Any(step => room.BedAt(new Cell(x + step.X, y + step.Y)) == bed))
+                {
+                    continue;
+                }
+
+                int far = cell == from ? 0 : pathfinder.Find(room, from, cell) is { Count: > 0 } way ? way.Count : int.MaxValue;
+
+                if (far == int.MaxValue && room.IsBlocked(from))
+                {
+                    far = Math.Abs(x - from.X) + Math.Abs(y - from.Y) + room.Width + room.Height;
+                }
+
+                if (far < length)
+                {
+                    best = cell;
+                    length = far;
+                }
+            }
+        }
+
+        return best;
+    }
+
+    // Two farmers may each have brought a spouse home, who do not both take the first bed.
+    private Cell? Bed(ISimContext context, MapState room, VillagerState villager)
+        => room.Objects.Where(pair => pair.Value.Kind == ObjectKind.Bed)
+            .Select(pair => room.CellAt(pair.Key))
+            .OrderBy(cell => context.State.Villagers.Values.Any(other => other != villager && other.Map == room.Id && (other.Goal == cell || new Cell((int)other.X, (int)other.Y) == cell)))
+            .ThenBy(cell => cell.X)
+            .Cast<Cell?>()
+            .FirstOrDefault();
 
     private void Put(VillagerState villager, Cell cell)
     {
         villager.X = cell.X + 0.5f;
         villager.Y = cell.Y + 0.6f;
         villager.Path = [];
-        villager.Journey = 0;
     }
 
     private Cell Aim(ISimContext context, MapState outside, VillagerState villager, ScheduleEntry entry)

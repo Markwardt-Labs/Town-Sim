@@ -14,6 +14,9 @@ internal sealed partial class Combat
             context.Effect("slash", player.Map, player.X + (faceX * 0.8f), player.Y - 0.5f + (faceY * 0.8f));
         }
 
+        // The very area that is about to be looked at, so that what is drawn is what is hit.
+        context.Effect("reach", player.Map, player.X, player.Y, new SweepArea(player.Facing, reach, spread).Packed);
+
         foreach (EnemyState enemy in context.State.Enemies.Where(enemy => enemy.Map == player.Map).ToList())
         {
             float dx = enemy.X - player.X;
@@ -29,7 +32,7 @@ internal sealed partial class Combat
             bool heavy = context.Catalog.Enemies[enemy.Kind].IsHeavy;
             float push = (heavy ? 2.5f : 7) * blow.Knock;
             int dealt = Soak(enemy, Plated(context, enemy, Pulled(context, player, enemy, power), blow.Pierce) + Combo(context, player, enemy));
-            enemy.Dozing = enemy.Dozing >= EnemyState.Guarding - 1 && !enemy.Disguised ? 0 : enemy.Dozing;
+            Rouse(enemy);
             enemy.Health -= dealt;
             enemy.Hurt = heavy ? 0.25f : MathF.Max(0.25f, blow.Stagger);
             enemy.PushX = distance > 0 ? dx / distance * push : faceX * push;
@@ -41,7 +44,8 @@ internal sealed partial class Combat
                 enemy.ActSeconds = 1.2f;
             }
 
-            if (blow.Pull && !drawn && !heavy)
+            // Nothing is drawn in to a spot it could not stand on.
+            if (blow.Pull && !drawn && !heavy && Footing(context, enemy, player.X + (faceX * 1.1f), player.Y + (faceY * 1.1f)))
             {
                 drawn = true;
                 enemy.X = player.X + (faceX * 1.1f);
@@ -50,9 +54,7 @@ internal sealed partial class Combat
                 enemy.PushY = 0;
             }
 
-            context.Effect("hit", enemy.Map, enemy.X, enemy.Y - 0.4f);
-            context.Effect("damage", enemy.Map, enemy.X, enemy.Y - 1, dealt);
-            context.Sound("hit", enemy.Map, enemy.X, enemy.Y);
+            Mark(context, enemy, dealt);
 
             if (blow.Status is { } status && enemy.Health > 0)
             {
@@ -71,5 +73,13 @@ internal sealed partial class Combat
         }
 
         return hit;
+    }
+
+    // Water beasts keep to water; everything else needs open ground.
+    private bool Footing(ISimContext context, EnemyState enemy, float x, float y)
+    {
+        MapState map = context.State.Maps[enemy.Map];
+        Cell cell = new((int)MathF.Floor(x), (int)MathF.Floor(y));
+        return enemy.Kind is "sea_serpent" or "raider" ? map.GroundAt(cell) == Ground.Water : !map.IsBlocked(cell);
     }
 }

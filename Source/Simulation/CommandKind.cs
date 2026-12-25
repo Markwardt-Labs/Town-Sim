@@ -36,9 +36,6 @@ internal enum CommandKind
     /// <summary>Upgrade the tool in the slot in Number.</summary>
     Upgrade,
 
-    /// <summary>Bring materials toward the started plot in Text, from its construction sign: a project, a tent or a better home.</summary>
-    Build,
-
     /// <summary>Answer the villager with Text, which must be one of the answers offered in the conversation.</summary>
     Reply,
 

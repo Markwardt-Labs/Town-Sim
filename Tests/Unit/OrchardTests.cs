@@ -30,7 +30,7 @@ internal sealed class OrchardTests(Node testScene) : TestClass(testScene)
         game.Farm.Objects[game.Farm.Index(new Cell(spot.X + 1, spot.Y + 1))] = new MapObject { Kind = ObjectKind.Tree, Item = "tree_oak" };
         Use(spot);
         game.Farm.ObjectAt(spot).ShouldBeNull();
-        game.Messages.ShouldContain("A fruit tree needs room around it.");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Refused && happened.Player == player.Id && happened.Text == "A fruit tree needs room around it.");
         game.Farm.Objects.Remove(game.Farm.Index(new Cell(spot.X + 1, spot.Y + 1)));
 
         game.Farm.Objects[game.Farm.Index(new Cell(spot.X - 1, spot.Y + 1))] = new MapObject { Kind = ObjectKind.Sapling, Item = "sapling_oak" };
@@ -112,7 +112,7 @@ internal sealed class OrchardTests(Node testScene) : TestClass(testScene)
         player.Practice[SkillKind.Foraging].ShouldBe(9);
 
         Interact();
-        game.Messages.ShouldContain("Nothing to pick now. This one bears in spring.");
+        game.Messages.ShouldContain("It bears in spring.");
 
         game.World.Day = 29;
         tree.Fruit = 2;

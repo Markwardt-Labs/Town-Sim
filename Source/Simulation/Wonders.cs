@@ -135,7 +135,7 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
         if (find.Length > 0)
         {
             context.Give(player, find);
-            kept = $", and {context.Catalog.Items[find].Name.ToLowerInvariant().WithArticle} to keep";
+            kept = $", and {context.Catalog.Items[find].Name.InSentence.WithArticle} to keep";
         }
 
         player.Do(PlayerAct.Gathering, 0.5f, find.Length > 0 ? find : null);
@@ -209,7 +209,7 @@ internal sealed class Wonders(IPathfinder pathfinder) : IWonders
         IReadOnlyList<string> favors = context.Catalog.RingFavors[context.State.World.Season];
         string favor = favors[context.Random.Next(favors.Count)];
         context.Give(player, favor);
-        return context.Catalog.Items[favor].Name.ToLowerInvariant();
+        return context.Catalog.Items[favor].Name.InSentence;
     }
 
     private void Delight(ISimContext context, PlayerState player)

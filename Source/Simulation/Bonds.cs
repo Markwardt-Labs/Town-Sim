@@ -333,7 +333,7 @@ internal sealed class Bonds(IGossip gossip) : IBonds
 
         if (folk.Carries.FirstOrDefault(known => known.Player == player.Id && known.To == villager) is { } carry)
         {
-            offers.Add(new BondOffer($"Hand over {Name(context, carry.From)}'s {context.Catalog.Items[carry.Item].Name.ToLowerInvariant()}", "deliver:" + carry.From));
+            offers.Add(new BondOffer($"Hand over {Name(context, carry.From)}'s {context.Catalog.Items[carry.Item].Name.InSentence}", "deliver:" + carry.From));
         }
         else if (!folk.Carries.Any(known => known.Player == player.Id))
         {

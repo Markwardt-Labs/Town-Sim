@@ -81,7 +81,7 @@ internal sealed class BuilderRescueTests(Node testScene) : TestClass(testScene)
         }
 
         game.Services.Settlement.Begin(game.Context, project);
-        game.Services.Settlement.Contribute(game.Context, player, project);
+        game.Bring(player, project);
         game.World.Projects.ShouldContain(project);
     }
 

@@ -14,7 +14,7 @@ internal sealed partial class Catalog
                 Role = "Physician",
                 Look = new() { Body = BodyType.Masculine, Skin = 7, Hair = 7, HairColor = 2, Eyes = 5, Outfit = 12, OutfitColor = 0, OutfitColor2 = 3, OutfitColor3 = 18 },
                 Umbrella = "4e7a8a",
-                WinterHat = "sun_veil",
+                SummerHat = "sun_veil",
                 Cunning = 80,
                 Personality = "Calm, dry and thorough, listens longer than anyone expects before saying a word, never promises a cure and never withholds a kindness, jokes at bedsides in a voice too low for the nurses to scold, keeps a ledger of the cures that failed more carefully than the ones that worked, and washes their hands like a ritual.",
                 Backstory = "Trained in a city hospital that had three hundred beds and one window, and left on the day they were asked to choose which ward got the last of the medicine. They have carried a bag, a ledger and a lantern from town to town since, and have decided that a clinic with a window and a door that opens both ways is all a physician needs.",
@@ -80,15 +80,15 @@ internal sealed partial class Catalog
             },
             Wardrobe =
             [
-                "Lab coat|Layer=Vest,Neck=Cravat,Wrists=Watch,Shoes=Lace-ups|3,18,0|Short crop||2",
-                "Scarf and coat|Neck=Scarf,Layer=Cape,Wrists=Gloves,Shoes=Riding boots,Trim=Buttons|3,18,0|Short crop||2",
-                "Leather armour|Layer=Brigandine,Belt=Studded,Wrists=Gauntlets,Shoes=Greaves|3,18,0|Short crop||2|Cap helm:Metal=Iron,Cheeks=Guards|Auto",
+                "Lab coat|Layer=Coat,Neck=Necktie,Wrists=Watch,Shoes=Shoes|0,10,10|Short curls|Accessory=Glasses|4",
+                "Turtleneck|Layer=Cardigan,Wrists=Gloves,Shoes=Boots|0,10,3|Short curls|Accessory=Glasses|4",
+                "Tunic|Design=Cross,Layer=Shoulder sash,Wrists=Bracers,Shoes=Tall boots|0,3,10|Short curls|Accessory=Glasses|4|Mail coif:Metal=Steel,Cap=Iron cap|Auto",
             ],
             Taste = Taste("mercy", "healing herbs reading calm tea", Chronotype.NightOwl, 35, "odile tobias yarrow"),
             Recruit = new() { Villager = "mercy", After = ["odile"], Intro = "A bag, a ledger and a lantern. A tent with a clean floor and a table that does not wobble, and nobody in this valley will be turned from a door again.", Tent = Cost(("plank", 24), ("rope", 8), ("linen_wrap", 4)), TentGold = 320, Supplies = Cost(("moss_poultice", 3), ("bread", 4)) },
             Tasks = TownTasks("mercy", [("linen_wrap", 4)], [("plank", 12), ("lavender_soap", 3)], [("health_potion", 2), ("hardwood", 8)]),
             Errand = new() { Villager = "mercy", Title = "Linen for a Hard Winter", Hat = "sun_veil", Ask = "A hard winter wants bandages by the bale. I need linen for the wraps, a few poultices ready and soap that will not sting. Could you gather them?", Thanks = "Rolled, boiled and shelved by size. Take this veil. It has shaded a great many faces from a great many suns, and none of them were as useful as you.", Needs = Cost(("linen_wrap", 8), ("moss_poultice", 3), ("lavender_soap", 3)) },
-            Companion = new() { Villager = "mercy", Knack = CompanionKnack.Water, Help = "Mercy walks beside you with a small cup and a steady eye: crops you pass are watered, and so are you.", Joins = "Let me wash my hands. I will not shake yours until I have, and I will not shake it afterwards either. It is a matter of principle.", Leaves = "The clinic will be wanting me. Somebody has a splinter, and has been bravely ignoring it all morning." },
+            Companion = new() { Villager = "mercy", Knack = CompanionKnack.Water, Help = "Mercy walks beside you with a small cup and a steady eye: dry crops you pass are watered.", Joins = "Let me wash my hands. I will not shake yours until I have, and I will not shake it afterward either. It is a matter of principle.", Leaves = "The clinic will be wanting me. Somebody has a splinter, and has been bravely ignoring it all morning." },
             Keepsake = new() { Villager = "mercy", Name = "brass stethoscope", Thanks = "My stethoscope! I have been listening to hearts with a cup against the chest, and the cup has been very patient. Thank you." },
             Chores =
             [
@@ -152,7 +152,7 @@ internal sealed partial class Catalog
                 TownAsk("mercy", 1, "Forgive the interruption. I am short {count} {item} for the shelf, and a patient is waiting. Could you spare some? I will make you a cup of something warm."),
                 TownAsk("mercy", 2, "A clinic runs on the small supplies nobody notices. Today it is {count} {item}. Could you bring some to the door? I would be very obliged, and very careful with it."),
                 TownAsk("mercy", 3, "I rarely ask. A doctor who asks teaches the patient to. I need {count} {item}, and I would be grateful for them."),
-                TownAsk("mercy", 4, "I laid a second cup on the tray this morning and realised why at noon. Could you bring me {count} {item}? Then sit a while. The room is better for a visitor."),
+                TownAsk("mercy", 4, "I laid a second cup on the tray this morning and realized why at noon. Could you bring me {count} {item}? Then sit a while. The room is better for a visitor."),
                 TownAsk("mercy", 5, "I wrote your name in the ledger of things that worked, in small letters, so as not to presume. Bring me {count} {item}, and come and read it. It is a good page."),
             ],
             Story = Story(
@@ -169,7 +169,7 @@ internal sealed partial class Catalog
                     "I will leave the lamp lit. It is not a lure. It is a reminder that the door is on the other side."),
                 Chapter(
                     "mercy", 2, "The other mitten", 6, "dusk",
-                    ["She came back on the fifth night. The child was better. She had a second mitten, and the thread was the same grey.", "She told me she had walked three days from a town where the doctor had been taken in a plague. She had not dared to knock at a clinic since, in case the clinic was the thing that brought it.", "I said the clinic was a door. She said the door was a risk. I said a door was the only thing that had ever been a cure."],
+                    ["She came back on the fifth night. The child was better. She had a second mitten, and the thread was the same gray.", "She told me she had walked three days from a town where the doctor had been taken in a plague. She had not dared to knock at a clinic since, in case the clinic was the thing that brought it.", "I said the clinic was a door. She said the door was a risk. I said a door was the only thing that had ever been a cure."],
                     Ask(
                         Pick("+heart", "item:health_potion", "Offer her a bed, for a night? Yes. A bed is the first prescription. The second is a reason to stay."),
                         Pick("wave", "skill:fishing:60", "Offer her work at the clinic, a small job? Yes. A person who is useful is a person who is not afraid of being a burden."),
@@ -236,7 +236,7 @@ internal sealed partial class Catalog
         =>
         [
             "t|The first thing I check is whether the patient has eaten. The second is whether they have been listened to.",
-            "t|Do not apologise for being ill. Nobody apologises for the weather.",
+            "t|Do not apologize for being ill. Nobody apologizes for the weather.",
             "t|Most of what I do is waiting with someone while their own body does the work. It is humbling.",
             "t|A bandage should be firm, not tight. Like a friendship.",
             "t|I have been wrong more often than right, and I have learned more from the wrong.",
@@ -256,7 +256,7 @@ internal sealed partial class Catalog
             "t|I carry a lantern on the rounds, not for the dark, but so the patient can see it is me.",
             "t|The valley has been very healthy. I take no credit. I only take the credit when it is not.",
             "t|There is a rule in the ward: the sicker the patient, the louder the joke. It is the only rule I have never broken.",
-            "t|A bruise is the colour of an afternoon's mistake. Cold water, and a little shame, and it is gone.",
+            "t|A bruise is the color of an afternoon's mistake. Cold water, and a little shame, and it is gone.",
             "t|I distrust a doctor who has never had a cold. They have no sympathy for the sniffling.",
             "t|The pulse is the first sentence the body speaks. I try to listen before I say anything at all.",
             "t|Rest is not idleness. It is the body doing its homework.",

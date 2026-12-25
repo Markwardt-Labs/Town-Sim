@@ -8,6 +8,7 @@ internal sealed class BraidPieces
     {
         ["Braids side right"] = new()
         {
+            Underlying = true,
             Front =
             [
                 "................",
@@ -131,6 +132,7 @@ internal sealed class BraidPieces
         },
         ["Braids pair"] = new()
         {
+            Underlying = true,
             Front =
             [
                 "................",
@@ -230,6 +232,7 @@ internal sealed class BraidPieces
         },
         ["Braids fishtail right"] = new()
         {
+            Underlying = true,
             Front =
             [
                 "................",

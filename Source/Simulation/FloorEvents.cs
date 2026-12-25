@@ -189,7 +189,7 @@ internal sealed class FloorEvents(ICombat combat, ILanding landing, IWards wards
             case "stele":
                 if (context.Catalog.Inscriptions.FirstOrDefault(inscription => inscription.Id == fixture.Text) is { } carved)
                 {
-                    context.Toast(player.Id, carved.Text);
+                    context.Read(player, "Stele", carved.Text);
 
                     if (world.Lore.Add("stele:" + carved.Id))
                     {
@@ -201,7 +201,7 @@ internal sealed class FloorEvents(ICombat combat, ILanding landing, IWards wards
             case "lantern_alcove":
                 if (fixture.Health <= 0)
                 {
-                    context.Toast(player.Id, "The lantern has burned low.");
+                    context.Refuse(player, "The lantern has burned low.");
                     break;
                 }
 
@@ -249,7 +249,7 @@ internal sealed class FloorEvents(ICombat combat, ILanding landing, IWards wards
     {
         if (fixture.Health <= 0)
         {
-            context.Toast(player.Id, "The shrine is cold.");
+            context.Refuse(player, "The shrine is cold.");
             return;
         }
 
@@ -267,7 +267,7 @@ internal sealed class FloorEvents(ICombat combat, ILanding landing, IWards wards
             return;
         }
 
-        player.Health = Math.Max(10, player.Health - (player.MaxHealth * 3 / 10));
+        player.Health = Math.Max(Math.Min(10, player.Health), player.Health - (player.MaxHealth * 3 / 10));
         int first = context.State.World.NextId;
 
         if (fixture.Text is { Length: > 0 } brood && context.Catalog.Enemies.ContainsKey(brood))

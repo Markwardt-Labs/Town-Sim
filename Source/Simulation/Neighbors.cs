@@ -49,14 +49,15 @@ internal sealed class Neighbors : INeighbors
         // A favor with nothing to work on is kept for another day.
         if (!Do(context, player, kindness))
         {
-            context.Toast(player.Id, $"{name} finds nothing that wants doing today.");
+            context.Refuse(player, $"{name} finds nothing to do today.");
             return;
         }
 
         player.Kindnesses[villager] = context.State.World.Day;
         player.Favors[villager] = player.Favors.GetValueOrDefault(villager) + 1;
         context.State.World.Count("kindnesses");
-        context.Toast(player.Id, $"{name}: \"{kindness.Words}\"");
+        // Their answer is said in the talk it was asked in.
+        player.Conversation.Line = kindness.Words;
         context.Sound("gift", player.Map, player.X, player.Y);
         context.Effect("heart", player.Map, player.X, player.Y - 1);
     }

@@ -27,7 +27,7 @@ internal sealed class StableTests(Node testScene) : TestClass(testScene)
         game.World.Money = 10_000;
         game.Stock(player, "stable");
 
-        game.Send(player, CommandKind.Build, text: "stable");
+        game.Build(player, "stable");
 
         game.World.Projects.ShouldContain("stable");
         game.Farm.Buildings.ShouldContain(building => building.Id == "stable");
@@ -43,7 +43,7 @@ internal sealed class StableTests(Node testScene) : TestClass(testScene)
         Mount();
 
         player.Mounted.ShouldBeFalse();
-        game.Messages.ShouldContain("You have no horse. The carpenter can build a stable.");
+        game.Messages.ShouldContain("You have no horse.");
     }
 
     /// <summary>The horse does not come indoors.</summary>

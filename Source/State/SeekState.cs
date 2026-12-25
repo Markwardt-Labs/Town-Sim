@@ -35,7 +35,18 @@ internal sealed class SeekState
     /// <param name="villager">The villager.</param>
     /// <returns>True while they hide, and for the moment after they are found.</returns>
     public bool Holds(string villager)
-        => Hiders.Any(hider => hider.Villager == villager);
+    {
+        // Asked of everyone at every step, so nothing is allocated.
+        for (int index = 0; index < Hiders.Count; index++)
+        {
+            if (Hiders[index].Villager == villager)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>Gets how near a spot is to the nearest neighbor still hiding on its map.</summary>
     /// <param name="map">The map.</param>

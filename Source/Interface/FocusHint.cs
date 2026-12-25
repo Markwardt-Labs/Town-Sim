@@ -4,6 +4,7 @@ namespace Markwardt.TownSim;
 internal sealed partial class FocusHint(IUiKit ui) : PanelContainer
 {
     private readonly float widest = 200;
+    private readonly float usualSize = 8;
     private readonly float gap = 2;
     private Label words = null!;
 
@@ -73,10 +74,13 @@ internal sealed partial class FocusHint(IUiKit ui) : PanelContainer
         words.CustomMinimumSize = Vector2.Zero;
         words.Text = text;
 
-        if (words.GetMinimumSize().X > widest)
+        // Larger letters take a wider box, as far as the screen goes, or lines that were written to fit would each be broken again.
+        float room = MathF.Min(widest * words.GetThemeFontSize("font_size") / usualSize, GetViewportRect().Size.X - (2 * gap) - GetThemeStylebox("panel").GetMinimumSize().X);
+
+        if (words.GetMinimumSize().X > room)
         {
             words.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            words.CustomMinimumSize = new Vector2(widest, 0);
+            words.CustomMinimumSize = new Vector2(room, 0);
         }
     }
 
@@ -87,7 +91,7 @@ internal sealed partial class FocusHint(IUiKit ui) : PanelContainer
         Vector2 room = GetViewportRect().Size;
         float x = Math.Clamp(at.GetCenter().X - (Size.X / 2), gap, MathF.Max(gap, room.X - Size.X - gap));
         float above = at.Position.Y - Size.Y - gap;
-        float y = above >= gap ? above : MathF.Min(at.End.Y + gap, room.Y - Size.Y - gap);
+        float y = above >= gap ? above : MathF.Max(gap, MathF.Min(at.End.Y + gap, room.Y - Size.Y - gap));
         GlobalPosition = new Vector2(MathF.Floor(x), MathF.Floor(y));
     }
 }

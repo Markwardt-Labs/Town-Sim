@@ -190,10 +190,14 @@ internal sealed class SoakWorld : IDisposable
         foreach (ProjectInfo project in Catalog.Projects)
         {
             Supply(builder, project.Materials);
-            builder.Visiting = "rowan";
+            Context.Visit(builder, "rowan");
             simulation.Apply(builder.Id, new PlayerCommand { Kind = CommandKind.Begin, Text = project.Id });
-            builder.Visiting = "site";
-            simulation.Apply(builder.Id, new PlayerCommand { Kind = CommandKind.Build, Text = project.Id });
+            Context.Visit(builder, "site");
+
+            foreach (string item in project.Materials.Keys.Append("gold"))
+            {
+                simulation.Apply(builder.Id, new PlayerCommand { Kind = CommandKind.Deposit, Text = project.Id, Target = item });
+            }
         }
 
         foreach (string kind in Catalog.Animals.Keys)
@@ -346,7 +350,7 @@ internal sealed class SoakWorld : IDisposable
 
     private PlayerCommand Asked(PlayerState player, PlayerCommand command)
     {
-        player.Visiting = command.Kind switch
+        string? screen = command.Kind switch
         {
             CommandKind.Buy => command.Target,
             CommandKind.Sell => "marigold",
@@ -360,10 +364,17 @@ internal sealed class SoakWorld : IDisposable
             CommandKind.Ride or CommandKind.Wait or CommandKind.Deliver => "river_dock",
             CommandKind.Errand => command.Text,
             CommandKind.ReadMail => "mail",
-            CommandKind.Build => "site",
+            CommandKind.Deposit => "site",
             CommandKind.Begin => command.Text.StartsWith("tent_", StringComparison.Ordinal) || command.Text.StartsWith("upgrade_", StringComparison.Ordinal) ? "board" : "rowan",
-            _ => player.Visiting,
+            CommandKind.Commission => "workshop",
+            _ => null,
         };
+
+        if (screen is not null)
+        {
+            Context.Visit(player, screen);
+        }
+
         return command;
     }
 
@@ -1006,7 +1017,7 @@ internal sealed class SoakWorld : IDisposable
             case CommandKind.HideAndSeek:
                 text = Any(Catalog.Hiders).Villager;
                 break;
-            case CommandKind.Build or CommandKind.Begin:
+            case CommandKind.Deposit or CommandKind.Begin:
                 text = Any(Catalog.Projects).Id;
                 break;
             case CommandKind.BuyAnimal:

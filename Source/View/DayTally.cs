@@ -13,7 +13,8 @@ internal interface IDayTally
 }
 
 /// <inheritdoc />
-internal sealed class DayTally : IDayTally
+/// <param name="troubles">What can go wrong in the fields overnight, which the morning after tells of since nothing else does.</param>
+internal sealed class DayTally(IReadOnlyList<FarmTroubleInfo> troubles) : IDayTally
 {
     private readonly (string Icon, string One, string Many, string[] Totals)[] counted =
     [
@@ -39,7 +40,7 @@ internal sealed class DayTally : IDayTally
         money = world.Money;
         rewards = world.Total("achievement_gold");
 
-        foreach (string total in counted.SelectMany(row => row.Totals))
+        foreach (string total in counted.SelectMany(row => row.Totals).Concat(troubles.Select(trouble => trouble.Total)))
         {
             now[total] = world.Total(total);
         }
@@ -82,6 +83,21 @@ internal sealed class DayTally : IDayTally
             if (done > 0)
             {
                 lines.Add((icon, $"{done} {(done == 1 ? one : many)}"));
+            }
+        }
+
+        foreach (FarmTroubleInfo trouble in troubles)
+        {
+            int harmed = now.GetValueOrDefault(trouble.Total) - start.GetValueOrDefault(trouble.Total);
+
+            if (harmed > 0)
+            {
+                lines.Add(trouble.Effect switch
+                {
+                    TroubleEffect.Eat => ("tilled", $"{trouble.Name}: {harmed} {(harmed == 1 ? "crop" : "crops")} lost"),
+                    TroubleEffect.Stunt => ("crop_parsnip_0", $"{trouble.Name}: {harmed} {(harmed == 1 ? "crop" : "crops")} set back"),
+                    _ => ("tilled", $"{trouble.Name}: {harmed} {(harmed == 1 ? "bed" : "beds")} dried"),
+                });
             }
         }
 

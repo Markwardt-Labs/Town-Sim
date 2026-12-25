@@ -175,8 +175,11 @@ internal sealed class TaskTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain(message => message.Contains("asks for", StringComparison.Ordinal));
 
         game.World.Tasks.Add("rowan_bridge");
+        Settlement.Opened(game.Context, Catalog.Task("rowan_bridge")!).ShouldBe(["New Ground Available"]);
+        game.Context.Events.ShouldNotContain(happened => happened.Kind == SimEventKind.Learned);
         Settlement.Clear(game.Context, player, "bridge");
         game.World.Cleared.ShouldContain("bridge");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Learned && happened.Player == null && happened.Text == "New Ground Opened");
     }
 
     /// <summary>A shared building is not offered until the favor for it is done.</summary>

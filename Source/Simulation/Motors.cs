@@ -54,7 +54,7 @@ internal sealed class Motors(IMovement movement, IActions actions, ICombat comba
 
         if (rides.Count == 0)
         {
-            context.Toast(player.Id, "You have no horse. The carpenter can build a stable.");
+            context.Refuse(player, "You have no horse.");
             return null;
         }
 
@@ -64,7 +64,7 @@ internal sealed class Motors(IMovement movement, IActions actions, ICombat comba
         {
             if (refusal.Length > 0)
             {
-                context.Toast(player.Id, refusal);
+                context.Refuse(player, refusal);
             }
 
             return null;
@@ -103,7 +103,7 @@ internal sealed class Motors(IMovement movement, IActions actions, ICombat comba
         {
             if (wanted.Length > 0 && Refusal(context, player, wanted[0]) is { Length: > 0 } refusal)
             {
-                context.Toast(player.Id, refusal);
+                context.Refuse(player, refusal);
             }
 
             return null;
@@ -136,7 +136,7 @@ internal sealed class Motors(IMovement movement, IActions actions, ICombat comba
 
             if (!player.Inventory.Remove(pot))
             {
-                context.Toast(player.Id, $"You need a pot of {context.Catalog.Items[pot].Name}.");
+                context.Refuse(player, $"You need a pot of {context.Catalog.Items[pot].Name}.");
                 return false;
             }
 
@@ -219,14 +219,14 @@ internal sealed class Motors(IMovement movement, IActions actions, ICombat comba
         }
 
         // Nothing lifts on a cold boiler.
-        return ride == "gyrocopter" && !Fuelled(player) ? "The gyrocopter wants coal before it will lift." : null;
+        return ride == "gyrocopter" && !Fuelled(player) ? "The gyrocopter wants coal." : null;
     }
 
     private bool Dismount(ISimContext context, PlayerState player)
     {
         if (player.Flying && !movement.Fits(context.State.Maps[player.Map], player.X, player.Y, close: true))
         {
-            context.Toast(player.Id, "Set down over open ground.");
+            context.Refuse(player, "No open ground below.");
             return false;
         }
 
@@ -253,7 +253,7 @@ internal sealed class Motors(IMovement movement, IActions actions, ICombat comba
     {
         if (dry.Add(player.Id))
         {
-            context.Toast(player.Id, text);
+            context.Refuse(player, text);
         }
     }
 
@@ -261,7 +261,7 @@ internal sealed class Motors(IMovement movement, IActions actions, ICombat comba
     {
         if (!Fuelled(player))
         {
-            Starve(context, player, "Out of coal. You glide on until there is ground to set down on.");
+            Starve(context, player, "The gyrocopter is out of coal.");
 
             if (movement.Fits(map, player.X, player.Y, close: true))
             {
@@ -297,7 +297,7 @@ internal sealed class Motors(IMovement movement, IActions actions, ICombat comba
 
                 if (!Fuelled(player))
                 {
-                    Starve(context, player, "The tractor is out of coal. It will roll, but not work.");
+                    Starve(context, player, "The tractor is out of coal.");
                     return;
                 }
 
@@ -325,7 +325,7 @@ internal sealed class Motors(IMovement movement, IActions actions, ICombat comba
 
         if (!Fuelled(player))
         {
-            Starve(context, player, "The strider is out of coal. It will walk, but not work.");
+            Starve(context, player, "The strider is out of coal.");
             return;
         }
 

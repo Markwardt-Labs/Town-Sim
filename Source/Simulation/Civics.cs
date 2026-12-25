@@ -28,7 +28,7 @@ internal sealed class Civics(ISkills skills) : ICivics
 
         if (now < civic.Opens || now >= civic.Closes)
         {
-            context.Toast(player.Id, civic.Shut);
+            context.Refuse(player, civic.Shut);
             return true;
         }
 
@@ -55,7 +55,7 @@ internal sealed class Civics(ISkills skills) : ICivics
                 Bathe(context, player, world);
                 break;
             case "harbour":
-                context.Read(player, "Harbour Office", $"Harbour office. {world.Total("rides")} crossings made. Fares {context.Catalog.FareOff(world)}% off.");
+                context.Read(player, "Harbor Office", $"Harbor office. {world.Total("rides")} crossings made. Fares {context.Catalog.FareOff(world)}% off.");
                 break;
             case "lookout":
                 context.Read(player, "Watchtower", $"From the tower: tomorrow is {world.Forecast.ToString().ToLowerInvariant()}.");
@@ -75,7 +75,7 @@ internal sealed class Civics(ISkills skills) : ICivics
 
         if (world.Total(key) / 1000 == world.Day && world.Total(key) % 1000 >= allowed)
         {
-            context.Toast(player.Id, "Nothing new on the shelves today.");
+            context.Refuse(player, "Nothing new on the shelves today.");
             return;
         }
 
@@ -83,7 +83,7 @@ internal sealed class Civics(ISkills skills) : ICivics
 
         if (page is null)
         {
-            context.Toast(player.Id, "Every shelf has been read.");
+            context.Refuse(player, "Every shelf has been read.");
             return;
         }
 
@@ -99,7 +99,7 @@ internal sealed class Civics(ISkills skills) : ICivics
 
         if (world.Total(key) == world.Day)
         {
-            context.Toast(player.Id, "The lesson is done for today.");
+            context.Refuse(player, "The lesson is done for today.");
             return;
         }
 
@@ -107,6 +107,7 @@ internal sealed class Civics(ISkills skills) : ICivics
         SkillKind kind = lessons[world.Day % lessons.Length];
         skills.Practice(context, player, kind, 40);
         world.Count("lessons_taken");
+        context.Sound("paper", player.Map, player.X, player.Y);
         context.Toast(player.Id, $"A lesson in {kind.ToString().ToLowerInvariant()}.");
     }
 
@@ -114,12 +115,13 @@ internal sealed class Civics(ISkills skills) : ICivics
     {
         if (player.Health >= player.MaxHealth)
         {
-            context.Toast(player.Id, "Nothing to mend.");
+            context.Refuse(player, "Nothing to mend.");
             return;
         }
 
         player.Health = player.MaxHealth;
         world.Count("mended");
+        context.Sound("chime", player.Map, player.X, player.Y);
         context.Toast(player.Id, done);
     }
 
@@ -132,6 +134,7 @@ internal sealed class Civics(ISkills skills) : ICivics
         }
 
         player.Health = player.MaxHealth;
+        context.Sound("splash", player.Map, player.X, player.Y);
         context.Toast(player.Id, "Soaked and mended.");
     }
 
@@ -139,13 +142,14 @@ internal sealed class Civics(ISkills skills) : ICivics
     {
         if (world.Total("civic_stage") == world.Day)
         {
-            context.Toast(player.Id, "The boards have had their turn today.");
+            context.Refuse(player, "The boards have had their turn today.");
             return;
         }
 
         world.Totals["civic_stage"] = world.Day;
         world.Count("stage_turns");
         world.Count("rep_culture", 2);
+        context.Sound("fanfare", player.Map, player.X, player.Y);
         context.Toast(player.Id, "A turn on the boards.");
     }
 }

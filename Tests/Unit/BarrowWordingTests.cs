@@ -39,7 +39,7 @@ internal sealed class BarrowWordingTests(Node testScene) : TestClass(testScene)
 
         game.Send(player, CommandKind.Interact, cell);
 
-        game.Messages.ShouldContain("Nothing to pick now. This one bears in spring, summer and fall.");
+        game.Messages.ShouldContain("It bears in spring, summer and fall.");
     }
 
     /// <summary>The storyteller is told which dungeon floors there are to make things happen on.</summary>

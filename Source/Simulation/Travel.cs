@@ -94,13 +94,13 @@ internal sealed class Travel(IActions actions, ICombat combat) : ITravel
 
         if (!skiff && !state.ServiceOf(from).Running)
         {
-            context.Toast(player.Id, state.ServiceOf(from).Words);
+            context.Refuse(player, state.ServiceOf(from).Words);
             return;
         }
 
         if (state.Barred(to) is { } barred)
         {
-            context.Toast(player.Id, barred);
+            context.Refuse(player, barred);
             return;
         }
 
@@ -112,7 +112,7 @@ internal sealed class Travel(IActions actions, ICombat combat) : ITravel
 
         if (!skiff && to.Tokens > 0 && player.Inventory.CountOf(to.Token ?? "") < to.Tokens)
         {
-            context.Toast(player.Id, $"The fare asks for {to.Tokens} {context.Catalog.Items[to.Token ?? ""].Name.ToLowerInvariant()}.");
+            context.Refuse(player, $"The fare asks for {to.Tokens} {context.Catalog.Items[to.Token ?? ""].Name.InSentence.Counted(to.Tokens)}.");
             return;
         }
 
@@ -120,7 +120,7 @@ internal sealed class Travel(IActions actions, ICombat combat) : ITravel
 
         if (state.World.Money < fare)
         {
-            context.Toast(player.Id, "Not enough money.");
+            context.Refuse(player, "Not enough gold.");
             return;
         }
 
@@ -137,7 +137,7 @@ internal sealed class Travel(IActions actions, ICombat combat) : ITravel
         if (!target.Places.TryGetValue(Mark(to), out Cell post))
         {
             state.World.Money += fare;
-            context.Toast(player.Id, "The stop is not ready.");
+            context.Refuse(player, "The stop is not ready.");
             return;
         }
 
@@ -176,7 +176,8 @@ internal sealed class Travel(IActions actions, ICombat combat) : ITravel
     {
         WorldFacts world = context.State.World;
 
-        if (Here(context, player) is not { Errand: { } errand } stop || world.Total("errand_" + stop.Id) > 0 || player.Inventory.CountOf(errand.Item) < errand.Count)
+        if (Here(context, player) is not { Errand: { } errand } stop || !context.State.Maps.TryGetValue(stop.Map, out MapState? map) || !Near(player, map, stop)
+            || world.Total("errand_" + stop.Id) > 0 || player.Inventory.CountOf(errand.Item) < errand.Count)
         {
             return;
         }
@@ -186,7 +187,7 @@ internal sealed class Travel(IActions actions, ICombat combat) : ITravel
         world.Money += errand.Gold;
         context.Prize(player, stop.Keeper ?? "", errand.Gift);
         context.Sound("coin", player.Map, player.X, player.Y);
-        context.Toast(null, $"{player.Name} brought {stop.Keeper} {errand.Count} {context.Catalog.Items[errand.Item].Name.ToLowerInvariant()}: {errand.Gold}g.");
+        context.Toast(null, $"{player.Name} brought {stop.Keeper} {errand.Count} {context.Catalog.Items[errand.Item].Name.InSentence.Counted(errand.Count)}: {errand.Gold}g.");
     }
 
     /// <inheritdoc />

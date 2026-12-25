@@ -31,7 +31,7 @@ internal enum Overwear
     Shawl,
 
     /// <summary>A strap worn across the chest from one shoulder to the opposite hip.</summary>
-    Sash,
+    ShoulderSash,
 
     /// <summary>Braces over the shoulders to the trousers.</summary>
     Braces,
@@ -50,4 +50,13 @@ internal enum Overwear
 
     /// <summary>Plates over the shoulders and nothing else.</summary>
     Pauldrons,
+
+    /// <summary>A short jacket with a collar, open at the front, that ends above the belt.</summary>
+    Jacket,
+
+    /// <summary>A coat of overlapping scales down to the hips.</summary>
+    Scales,
+
+    /// <summary>A mantle of fur over the shoulders.</summary>
+    Mantle,
 }

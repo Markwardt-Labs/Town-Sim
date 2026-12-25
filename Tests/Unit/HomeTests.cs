@@ -207,6 +207,68 @@ internal sealed class HomeTests(Node testScene) : TestClass(testScene)
         home.ObjectAt(chest)!.Contents!.CountOf("wood").ShouldBe(5);
     }
 
+    /// <summary>A vault leaves the stems in a vase where they were arranged, as a chest's page does.</summary>
+    [Test]
+    public void AVaultLeavesAVaseAlone()
+    {
+        Cell vault = home.OpenNear(new Cell(4, 4));
+        Cell vase = home.OpenNear(new Cell(vault.X + 2, vault.Y));
+        home.Objects[home.Index(vault)] = new MapObject { Kind = ObjectKind.Placed, Item = "sorting_vault", Health = 1, Text = "tulip", Contents = [.. Enumerable.Repeat<ItemStack?>(null, 72)] };
+        home.Objects[home.Index(vase)] = new MapObject { Kind = ObjectKind.Placed, Item = "posy_jar", Health = 1, Contents = [new ItemStack { Item = "tulip", Count = 1 }, null, null] };
+        game.Stand(player, new Cell(vault.X, vault.Y + 1), "home");
+
+        game.Send(player, CommandKind.Gather, vault);
+
+        home.ObjectAt(vase)!.Blooms.ShouldBe(["tulip"]);
+        home.ObjectAt(vault)!.Contents!.CountOf("tulip").ShouldBe(0);
+    }
+
+    /// <summary>A vault leaves what is set out for sale on a stand and what a golem has gathered.</summary>
+    [Test]
+    public void AVaultLeavesAStandAndAGolemAlone()
+    {
+        Cell vault = home.OpenNear(new Cell(4, 4));
+        Cell stand = home.OpenNear(new Cell(vault.X + 2, vault.Y));
+        home.Objects[home.Index(vault)] = new MapObject { Kind = ObjectKind.Placed, Item = "sorting_vault", Health = 1, Text = "carp", Contents = [.. Enumerable.Repeat<ItemStack?>(null, 72)] };
+        game.Stand(player, new Cell(vault.X, vault.Y + 1), "home");
+
+        foreach (string store in (string[])["farm_stand", "harvest_golem"])
+        {
+            home.Objects[home.Index(stand)] = new MapObject { Kind = ObjectKind.Placed, Item = store, Health = 1, Contents = [new ItemStack { Item = "salmon", Count = 2 }] };
+
+            game.Send(player, CommandKind.Gather, vault);
+
+            home.ObjectAt(stand)!.Contents!.CountOf("salmon").ShouldBe(2, store);
+            home.ObjectAt(vault)!.Contents!.CountOf("salmon").ShouldBe(0, store);
+        }
+    }
+
+    /// <summary>A store with more places than a pack gives up what lies in its last ones, and takes nothing asked from a place it does not have.</summary>
+    [Test]
+    public void AStoreBiggerThanAPackGivesUpItsLastPlaces()
+    {
+        Cell spot = home.OpenNear(new Cell(4, 4));
+        List<ItemStack?> contents = [.. Enumerable.Repeat<ItemStack?>(null, 54)];
+        contents[53] = new ItemStack { Item = "stone", Count = 7 };
+        home.Objects[home.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "sorting_chest", Health = 1, Contents = contents };
+        game.Stand(player, new Cell(spot.X, spot.Y + 1), "home");
+
+        game.Send(player, CommandKind.ChestTake, spot, number: 54);
+        game.Send(player, CommandKind.ChestTake, spot, number: -1);
+        contents[53]!.Count.ShouldBe(7);
+
+        game.Send(player, CommandKind.ChestTake, spot, number: 53);
+
+        contents[53].ShouldBeNull();
+        player.Inventory.CountOf("stone").ShouldBe(7);
+
+        game.Send(player, CommandKind.ChestPut, spot, number: 36);
+        game.Send(player, CommandKind.ChestPut, spot, number: player.Inventory.FindIndex(stack => stack?.Item == "stone"));
+
+        contents.CountOf("stone").ShouldBe(7);
+        player.Inventory.CountOf("stone").ShouldBe(0);
+    }
+
     /// <summary>Marking a chest takes the item held, and holding nothing wipes it.</summary>
     [Test]
     public void AChestIsMarkedWithWhatIsHeld()

@@ -82,11 +82,25 @@ internal sealed class FacePainter
         return l;
     }
 
-    /// <summary>Gets the colour of the lines on a face: the figure's dark, or the skin's own outline where that is darker still.</summary>
+    /// <summary>Gets the colour of the lines on a face: the figure's dark, or the skin's own outline where that is darker still, and on the deepest skins, where no line is dark enough to be seen, a pale tone of the skin instead.</summary>
     /// <param name="s">The scene.</param>
     /// <returns>The colour.</returns>
     public Rgba Line(Scene s)
-        => s.Palette.Skin.Line.Luma < Ramp.Outline.Luma ? s.Palette.Skin.Line : Ramp.Outline;
+        => Readable(s, Rgba.Mix(s.Palette.Skin.Light, Rgba.Parse("ffe0c0"), 0.3f), s.Palette.Skin.Line.Luma < Ramp.Outline.Luma ? s.Palette.Skin.Line : Ramp.Outline);
+
+    // The first of the dark colours that is far enough below the skin to read on it at one to one, or the pale one where none is.
+    private Rgba Readable(Scene s, Rgba pale, params Rgba[] darks)
+    {
+        foreach (Rgba dark in darks)
+        {
+            if (s.Palette.Skin.Mid.Luma - dark.Luma >= 55f)
+            {
+                return dark;
+            }
+        }
+
+        return pale;
+    }
 
     private void Front(Layer l, Scene s, int skin)
     {
@@ -151,17 +165,19 @@ internal sealed class FacePainter
         l.Set(cx + 1, y + 2, line, Tone.Mid);
     }
 
+    // A mouth is a deep red on fair skin and a deeper one on brown; on the deepest skins, which would swallow either, it is a rose lighter than the skin.
     private void Mouth(Layer l, Scene s, int x, int y)
     {
-        int dark = l.Register(Ramp.Flat(Rgba.Parse("6c2434")));
+        Rgba rose = Rgba.Mix(s.Palette.Skin.Light, Rgba.Parse("f08088"), 0.6f);
+        Rgba deep = Rgba.Parse("451424");
 
         switch (s.Pose.Mouth)
         {
             case MouthState.Open:
-                l.Rect(x, y - 1, 2, 2, dark, Tone.Mid);
+                l.Rect(x, y - 1, 2, 2, l.Register(Ramp.Flat(Readable(s, rose, Rgba.Parse("6c2434"), deep))), Tone.Mid);
                 break;
             case MouthState.Smile:
-                l.Row(y, x, x + 1, l.Register(s.Palette.Lip), Tone.Dark);
+                l.Row(y, x, x + 1, l.Register(Ramp.Flat(Readable(s, rose, s.Palette.Lip.Dark, deep))), Tone.Mid);
                 break;
         }
     }

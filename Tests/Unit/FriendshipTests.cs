@@ -159,7 +159,7 @@ internal sealed class FriendshipTests(Node testScene) : TestClass(testScene)
         Talk();
 
         player.Relationship("rowan").Rewarded.ShouldBe(0);
-        game.Messages.ShouldContain("Rowan has something for you, once your pack has room.");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Refused && happened.Text == "Rowan has something for you, once your pack has room.");
         game.State.Drops.ShouldBeEmpty();
 
         player.Inventory[20] = null;

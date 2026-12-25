@@ -196,6 +196,13 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
                 }
             }
 
+            // What a meal, a brew, a soak or a song did lasts the day, for whoever rests through the night as much as for a sleeper.
+            player.Buffs.Clear();
+            player.Meal = "";
+            player.MellowUntil = 0;
+            player.BrewUntil = 0;
+            player.StrideUntil = 0;
+
             if (player is { Activity: PlayerActivity.Sleeping, Resting: true })
             {
                 Rise(context, player, rested.Contains(player));
@@ -207,12 +214,7 @@ internal sealed class DayCycle(ISettlement settlement, ICombat combat, IVillager
             player.Hooked = null;
             player.Activity = PlayerActivity.Idle;
             player.Moving = false;
-            player.Buffs.Clear();
-            player.Meal = "";
             Rise(context, player, rested.Contains(player));
-            player.MellowUntil = 0;
-            player.BrewUntil = 0;
-            player.StrideUntil = 0;
             player.Mounted = false;
             player.Afloat = false;
             player.Dash = null;

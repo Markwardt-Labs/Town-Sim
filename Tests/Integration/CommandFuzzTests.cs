@@ -50,7 +50,7 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
             {
                 if (random.Next(2) == 0 && game.State.Players.TryGetValue(id, out PlayerState? asking))
                 {
-                    asking.Visiting = command.Kind switch
+                    string? screen = command.Kind switch
                     {
                         CommandKind.Buy => command.Target,
                         CommandKind.Sell => "marigold",
@@ -61,12 +61,21 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
                         CommandKind.Supper => "juniper",
                         CommandKind.Expedition => "samira",
                         CommandKind.Crew => "board",
+                        CommandKind.Commission => "workshop",
+                        CommandKind.Steer or CommandKind.Ascend => "airship",
+                        CommandKind.Sail or CommandKind.Refit or CommandKind.Dispatch or CommandKind.Claim => "chart",
+                        CommandKind.Deposit => "site",
                         CommandKind.Ride or CommandKind.Wait or CommandKind.Deliver => "river_dock",
                         CommandKind.Errand => command.Text,
                         CommandKind.ReadMail => "pell",
                         CommandKind.Sleep => "bed",
-                        _ => asking.Visiting,
+                        _ => null,
                     };
+
+                    if (screen is not null)
+                    {
+                        game.Context.Visit(asking, screen);
+                    }
                 }
 
                 game.Simulation.Apply(id, command);
@@ -112,7 +121,7 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
         changed.Keys.ShouldBeSubsetOf(Enum.GetValues<CommandKind>());
         changed.GetValueOrDefault(CommandKind.Craft).ShouldBeGreaterThan(0, "the fuzz must really craft");
         changed.GetValueOrDefault(CommandKind.Buy).ShouldBeGreaterThan(0, "the fuzz must really buy");
-        changed.GetValueOrDefault(CommandKind.Build).ShouldBeGreaterThan(0, "the fuzz must really build");
+        changed.GetValueOrDefault(CommandKind.Deposit).ShouldBeGreaterThan(0, "the fuzz must really build");
         changed.GetValueOrDefault(CommandKind.Sell).ShouldBeGreaterThan(0, "the fuzz must really sell");
         changed.GetValueOrDefault(CommandKind.ChestPut).ShouldBeGreaterThan(0, "the fuzz must really use chests");
         failures.ShouldBeEmpty(string.Join("\n", failures.Take(12)));
@@ -233,7 +242,7 @@ internal sealed class CommandFuzzTests(Node testScene) : TestClass(testScene)
                 ProjectInfo project = catalog.Projects[random.Next(catalog.Projects.Count)];
                 game.World.Projects.Remove(project.Id);
                 game.World.Sites[project.Id] = new SiteState();
-                return command with { Kind = CommandKind.Build, Text = project.Id };
+                return command with { Kind = CommandKind.Deposit, Text = project.Id, Target = project.Materials.Count == 0 ? "gold" : project.Materials.Keys.ElementAt(random.Next(project.Materials.Count)) };
             case 3:
                 return command with { Kind = CommandKind.Sell };
             case 4:

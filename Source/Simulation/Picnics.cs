@@ -43,7 +43,7 @@ internal sealed class Picnics(IEating eating, ISocial social) : IPicnics
 
         if (empty < 0)
         {
-            context.Toast(player.Id, "There is no more room on the blanket.");
+            context.Refuse(player, "The blanket is full.");
             return false;
         }
 
@@ -73,7 +73,7 @@ internal sealed class Picnics(IEating eating, ISocial social) : IPicnics
 
         if (slot < 0)
         {
-            context.Toast(player.Id, "You are too full for the picnic just now.");
+            context.Refuse(player, "You are already full.");
             return;
         }
 

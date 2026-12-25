@@ -16,7 +16,7 @@ internal sealed class ChatPaceTests(Node testScene) : TestClass(testScene)
         }
 
         game.Context.Events.Count(happened => happened.Kind == SimEventKind.Chat).ShouldBe(5);
-        game.Context.Events.Count(happened => happened.Kind == SimEventKind.Toast && happened.Player == player.Id).ShouldBe(1);
+        game.Context.Events.Count(happened => happened.Kind == SimEventKind.Refused && happened.Player == player.Id && happened.Text == "You are talking too fast.").ShouldBe(1);
         game.Context.Events.Count(happened => happened.Kind == SimEventKind.ChatHeld && happened.Player == player.Id && happened.Text == "again").ShouldBe(45);
         game.Run(1.1f);
         game.Context.Events.Clear();

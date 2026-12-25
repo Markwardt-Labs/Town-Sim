@@ -29,7 +29,7 @@ internal sealed class OutfitQualityTests(Node testScene) : TestClass(testScene)
                     string key = Convert.ToHexString(System.Security.Cryptography.SHA1.HashData(painter.Paint(Look(outfit, body, choices), "idle").Pixels));
                     string name = info.Axes[axis].Options[option].Name;
 
-                    if (seen.TryGetValue(key, out string? twin) && !Exempt(info.Axes[axis].Name, body, name, twin))
+                    if (seen.TryGetValue(key, out string? twin))
                     {
                         problems.Add($"{info.Name} {body} {info.Axes[axis].Name}: {name} looks like {twin}");
                     }
@@ -155,14 +155,19 @@ internal sealed class OutfitQualityTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    // What the other axes are set to while one is tried: the usual way of wearing the outfit, but in plain low shoes, as tall boots hide what is below the knee, and for hosiery in a short skirt, as long trousers hide it.
+    // What the other axes are set to while one is tried: the usual way of wearing the outfit, but in plain low shoes, as tall boots hide what is below the knee, for hosiery in a short skirt, as long trousers hide it, and for a design with nothing worn over the top, as mail, plate or a tabard hide what is printed on it.
     private Choices Context(OutfitInfo info, int axis)
     {
         Choices context = Choices.Usual;
 
         context = Plainest(info, axis, context, "Shoes", "Shoes", "Sneakers", "Clogs");
 
-        return info.Axes[axis].Name == "Legwear" ? Plainest(info, axis, context, "Bottoms", "Skirt", "Shorts") : context;
+        return info.Axes[axis].Name switch
+        {
+            "Legwear" => Plainest(info, axis, context, "Bottoms", "Skirt", "Shorts"),
+            "Design" => Plainest(info, axis, context, "Layer", "None"),
+            _ => context,
+        };
     }
 
     private Choices Plainest(OutfitInfo info, int axis, Choices context, string axisName, params string[] names)
@@ -187,12 +192,6 @@ internal sealed class OutfitQualityTests(Node testScene) : TestClass(testScene)
         return context;
     }
 
-    // The painter draws leggings as it draws trousers, and below the hem of a skirt a leg is only a row or two long, in which tights and stockings, and on a feminine body socks too, cannot be told apart.
-    private bool Exempt(string axis, BodyType body, string option, string twin)
-        => (axis == "Bottoms" && (option, twin) is ("Leggings", "Trousers") or ("Trousers", "Leggings"))
-        || (axis == "Legwear" && (option, twin) is ("Stockings", "Tights") or ("Tights", "Stockings"))
-        || (axis == "Legwear" && body == BodyType.Feminine && new[] { "Tights", "Stockings", "Socks" }.Contains(option) && new[] { "Tights", "Stockings", "Socks" }.Contains(twin));
-
     private Appearance Look(int outfit, BodyType body, Choices choices)
         => new Appearance { Body = body, Hair = 0, Skin = 2 }.Dressed(outfit) with { OutfitChoices = choices };
 
@@ -209,6 +208,7 @@ internal sealed class OutfitQualityTests(Node testScene) : TestClass(testScene)
             "Sleeves" => (rig.ShoulderY, rig.HipY + 3),
             "Design" => (rig.ShoulderY, rig.HipY + 4),
             "Trim" => (rig.ShoulderY, rig.HipY + 6),
+            "Layer" => (rig.ShoulderY - 1, 31),
             _ => (rig.ShoulderY, 31),
         };
 

@@ -52,6 +52,8 @@ internal sealed class Figure
     public FigureFrame Draw(Pose pose, Facing view, string? tool = null, bool turned = false)
     {
         Scene s = new(appearance, rig, palette, pose, view, heads, turned);
+        // Seen from behind a pose may be another one altogether, and it is that one whose arms, prop and tool are painted.
+        pose = s.Pose;
         Pixmap canvas = new(CharacterStrip.CellWidth, 32);
         bool side = view == Facing.Side;
         bool back = view == Facing.Back;
@@ -76,24 +78,38 @@ internal sealed class Figure
         }
         else if (back && !over)
         {
-            // Seen from behind every arm is on the far side of the body, so the torso covers all but what swings past its edge.
-            PaintArms(canvas, s, side, _ => true);
+            // Seen from behind an arm that reaches or pumps is on the far side of the body, so the torso covers all but what passes its edge. One that hangs is beside the body, as it is from the front.
+            PaintArms(canvas, s, null, right => !arms.Beside(s, right));
         }
 
         legs.Leg(s, false, side).Commit(canvas, null, false);
         legs.Leg(s, true, false).Commit(canvas, null, false);
-        legs.Skirt(s)?.Commit(canvas);
-        tops.Torso(s).Commit(canvas, null, false);
+        Layer? skirt = legs.Skirt(s);
+        skirt?.Commit(canvas);
+        Layer torso = tops.Torso(s);
+
+        // A skirt that hangs from the torso's last row is one cloth with it, so no line is drawn across its first row, which is one of only three of a short one. Over trousers the line stays, where it draws the crotch.
+        bool joined = skirt is not null && tops.Joined(s);
+        torso.Commit(canvas, null, false, true, 0.62f, joined ? (x, y) => y == s.HipRow + 1 && skirt!.Has(x, y) && torso.Has(x, y - 1) && !torso.Has(x - 1, y) && !torso.Has(x + 1, y) : null);
         legs.Leg(s, false, side, true).Commit(canvas, null, false);
         legs.Leg(s, true, false, true).Commit(canvas, null, false);
+
+        // A cape, cloak, poncho or shawl hangs from the shoulders, so from behind it lies over the arms at the sides. A poncho or a shawl goes round them, and in profile lies over the near arm too, unless that reaches out from under it.
+        bool draped = !over && (back ? overs.Draped(s.Clothes.Over) : side && overs.Wraps(s.Clothes.Over) && !arms.Reaches(s, true));
+
+        if (draped)
+        {
+            PaintArms(canvas, s, torso, right => arms.Beside(s, right));
+        }
+
         overs.Paint(s)?.Commit(canvas);
         details.Neckwear(s)?.Commit(canvas);
         bool solid = pose.Prop is Prop.Lute or Prop.Pan or Prop.Mug or Prop.Palette;
         props.Paint(s)?.Commit(canvas, null, solid, solid);
 
-        if (!over)
+        if (!over && !draped)
         {
-            PaintArms(canvas, s, side, _ => !back);
+            PaintArms(canvas, s, torso, right => !back || arms.Beside(s, right));
         }
 
         props.Over(s)?.Commit(canvas, null, false, false);
@@ -102,18 +118,12 @@ internal sealed class Figure
 
         if (s.Helmeted)
         {
-            if (!s.FaceCovered)
-            {
-                details.Beard(s)?.Commit(canvas, null, false, false);
-                face.Eyes(s)?.Commit(canvas, null, false, false);
-            }
-
-            helmets.Paint(s)?.Commit(canvas, null, true, true);
+            Helmet(canvas, s);
         }
         else
         {
             details.Beard(s)?.Commit(canvas, null, false, false);
-            hair.Over(s)?.Commit(canvas, null, false);
+            Hairline(canvas, s);
             face.Eyes(s)?.Commit(canvas, null, false, false);
             details.Face(s)?.Commit(canvas, null, false, false);
             details.Headwear(s)?.Commit(canvas, null, false, true);
@@ -121,7 +131,7 @@ internal sealed class Figure
 
         if (over)
         {
-            PaintArms(canvas, s, side, _ => true);
+            PaintArms(canvas, s, null, _ => true);
         }
 
         props.Front(s)?.Commit(canvas, null, false, true, 1f);
@@ -132,7 +142,7 @@ internal sealed class Figure
         }
 
         (_, (float hx, float hy)) = arms.Points(s, true);
-        (float tx, float ty) = arms.Project(view, pose.ToolDir, arms.Sign(view, true));
+        (float tx, float ty) = arms.Project(view, view == Facing.Front ? pose.FrontTool ?? pose.ToolDir : pose.ToolDir, arms.Sign(view, true));
         float alpha = MathF.Abs(tx) + MathF.Abs(ty) < 0.01f ? 45f : MathF.Atan2(tx, -ty) * 180f / MathF.PI;
 
         (Pixmap? prop, (float X, float Y) tip) = tool is not null && pose.ToolVisible && tools.Has(tool) ? HeldTool(s, canvas, tool, hx, hy) : default;
@@ -142,8 +152,8 @@ internal sealed class Figure
     private (Pixmap Cell, (float X, float Y) Tip) HeldTool(Scene s, Pixmap canvas, string tool, float hx, float hy)
     {
         Pixmap cell = new(tools.CellWidth, tools.CellHeight);
-        (float tx, float ty) = arms.Project(s.View, s.Pose.ToolDir, arms.Sign(s.View, true));
-        Vec3 d = s.Pose.ToolDir;
+        (float tx, float ty) = arms.Project(s.View, s.ToolDir, arms.Sign(s.View, true));
+        Vec3 d = s.ToolDir;
         float full = MathF.Sqrt((d.F * d.F) + (d.U * d.U) + (s.View == Facing.Side ? 0f : d.S * d.S));
         float reach = (s.View == Facing.Side ? null : s.Pose.Extend) ?? (full < 0.01f ? 0.45f : MathF.Sqrt((tx * tx) + (ty * ty)) / full);
         (float X, float Y) tip = tools.Paint(s, tool, (hx, hy), (tx, ty), reach, Across(s, tool), cell);
@@ -173,7 +183,7 @@ internal sealed class Figure
     // The head of a pick or an axe lies in the plane of the swing, so from the front or behind its spikes point at the viewer or away, which on the screen is down or up, never across the body as in profile.
     private (float X, float Y)? Across(Scene s, string tool)
     {
-        Vec3 d = s.Pose.ToolDir;
+        Vec3 d = s.ToolDir;
         float length = MathF.Sqrt((d.F * d.F) + (d.U * d.U));
 
         if (s.View == Facing.Side || !tools.Headed(tool) || length < 0.01f)
@@ -187,9 +197,60 @@ internal sealed class Figure
         return (0f, s.View == Facing.Front ? foreshort : -foreshort);
     }
 
-    // An arm over the torso takes a firm line, to stand out from a shirt or skin of much the same colour. In profile only the near one is painted here.
-    private void PaintArms(Pixmap canvas, Scene s, bool side, Func<bool, bool> wanted)
+    // The eyes of an open face go on last, or the helmet's line would be drawn over their whites and dim them.
+    private void Helmet(Pixmap canvas, Scene s)
     {
+        Layer? helmet = helmets.Paint(s);
+
+        if (!s.FaceCovered)
+        {
+            details.Beard(s)?.Commit(canvas, null, false, false);
+        }
+
+        helmet?.Commit(canvas, null, true, true);
+
+        if (s.FaceCovered || face.Eyes(s) is not { } eyes)
+        {
+            return;
+        }
+
+        for (int y = 0; y < canvas.Height; y++)
+        {
+            for (int x = -CharacterStrip.Margin; x < canvas.Width - CharacterStrip.Margin; x++)
+            {
+                if (helmet?.Has(x, y) == true)
+                {
+                    eyes.Erase(x, y);
+                }
+            }
+        }
+
+        eyes.Commit(canvas, null, false, false);
+    }
+
+    // Hair as dark as the skin it lies on is edged with its own lit tone, or the two would differ only in hue.
+    private void Hairline(Pixmap canvas, Scene s)
+    {
+        if (hair.Over(s) is not { } layer)
+        {
+            return;
+        }
+
+        Ramp skin = s.Palette.Skin;
+        IReadOnlyList<(int X, int Y)> edge = s.Palette.HairRim is null ? [] : layer.Border(canvas, color => color == skin.Mid || color == skin.Dark || color == skin.Light);
+        layer.Commit(canvas, null, false);
+
+        foreach ((int x, int y) in edge)
+        {
+            canvas.Set(x, y, s.Palette.HairRim!.Value);
+        }
+    }
+
+    // An arm over the torso takes a firm line, to stand out from a shirt or skin of much the same colour. In profile only the near one is painted here, and while it hangs, swings or pumps it takes no line where it lies on the torso, down to the belt: its own shaded front edge sets it off there, where a line beside the line of the back and another down the chest would band so narrow a body in dark stripes.
+    private void PaintArms(Pixmap canvas, Scene s, Layer? torso, Func<bool, bool> wanted)
+    {
+        bool side = s.View == Facing.Side;
+
         if (!side && wanted(false))
         {
             arms.Arm(s, false, false).Commit(canvas, null, false, true, 0.85f);
@@ -197,7 +258,9 @@ internal sealed class Figure
 
         if (side || wanted(true))
         {
-            arms.Arm(s, true, false).Commit(canvas, null, false, true, 0.85f);
+            int belt = s.TorsoTop + s.TorsoRows - 1;
+            bool merged = side && torso is not null && !s.Pose.Carry && !arms.Reaches(s, true);
+            arms.Arm(s, true, false).Commit(canvas, null, false, true, 0.85f, merged ? (x, y) => y <= belt && torso!.Has(x, y) : null);
         }
     }
 

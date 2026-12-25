@@ -49,11 +49,11 @@ internal sealed class BackSilhouetteTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>Waistcoats, aprons, coats, ponchos and the like lie within the back of the torso in every gait; only a cape, cloak or shawl is draped behind it.</summary>
+    /// <summary>Waistcoats, aprons, coats, ponchos, shawls and the like lie within the back of the torso in every gait; only a cape or a cloak is draped behind it.</summary>
     [Test]
     public void GarmentsOverTheTopDoNotReachBehindTheBack()
     {
-        foreach (Scene scene in Scenes().Where(scene => scene.Clothes.Over is not (Overwear.None or Overwear.Cape or Overwear.Cloak or Overwear.Shawl)))
+        foreach (Scene scene in Scenes().Where(scene => scene.Clothes.Over is not (Overwear.None or Overwear.Cape or Overwear.Cloak)))
         {
             int shoulder = BackOf(tops.Torso(scene), scene.TorsoTop + 1);
             Layer over = overs.Paint(scene)!;

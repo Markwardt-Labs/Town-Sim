@@ -62,6 +62,7 @@ internal sealed partial class Combat
             player.Moving = false;
             player.Activity = player.Activity == PlayerActivity.Swinging ? PlayerActivity.Idle : player.Activity;
             player.Charge = 0;
+            player.Guarding = false;
             player.Pending.Clear();
         }
 
@@ -180,9 +181,11 @@ internal sealed partial class Combat
                 }
             }
 
+            harm = harm > 0 ? Soak(enemy, harm) : 0;
+
             if (harm > 0)
             {
-                enemy.Health -= Soak(enemy, harm);
+                enemy.Health -= harm;
                 context.Effect("damage", enemy.Map, enemy.X, enemy.Y - 1, harm);
 
                 if (enemy.Health <= 0)
@@ -214,9 +217,12 @@ internal sealed partial class Combat
                 }
             }
 
+            // Nothing wears anyone below 1, and no number is shown for what took nothing.
+            harm = Math.Min(harm, player.Health - 1);
+
             if (harm > 0)
             {
-                player.Health = Math.Max(1, player.Health - harm);
+                player.Health -= harm;
                 context.Effect("harm", player.Map, player.X, player.Y - 1.6f, harm);
             }
         }
@@ -231,7 +237,13 @@ internal sealed partial class Combat
         }
 
         player.Riposte = MathF.Max(player.Riposte, 2);
-        context.Effect("dodge", player.Map, player.X, player.Y - 0.7f);
+
+        // A beast that stays on a rolling farmer is slipped at every moment of the roll, which shows once.
+        if (dodged.Add(player.Id))
+        {
+            context.Effect("dodge", player.Map, player.X, player.Y - 0.7f);
+        }
+
         return true;
     }
 
@@ -239,6 +251,7 @@ internal sealed partial class Combat
     private int Braced(ISimContext context, PlayerState player, int taken)
     {
         taken = taken * (100 + Weakness(player)) / 100;
+        int met = taken;
 
         if (player.Guarding)
         {
@@ -264,6 +277,12 @@ internal sealed partial class Combat
             {
                 player.Guarding = false;
                 player.GuardBroken = 2;
+                context.Effect("shatter", player.Map, player.X, player.Y - 0.8f);
+                context.Sound("smash", player.Map, player.X, player.Y);
+            }
+            else if (taken <= 0)
+            {
+                context.Sound("knock", player.Map, player.X, player.Y);
             }
         }
 
@@ -273,10 +292,22 @@ internal sealed partial class Combat
             shield.Power -= kept;
             taken -= kept;
 
+            if (taken <= 0)
+            {
+                context.Effect("block", player.Map, player.X, player.Y - 0.8f, kept);
+                context.Sound("knock", player.Map, player.X, player.Y);
+            }
+
             if (shield.Power <= 0)
             {
                 player.Ailments.Remove("shielded");
             }
+        }
+
+        // A blow taken whole is still a blow met: without a moment's grace a beast leaning on a guard would wear it away at once.
+        if (met > 0 && taken <= 0)
+        {
+            player.Invulnerable = MathF.Max(player.Invulnerable, 0.5f);
         }
 
         return taken;

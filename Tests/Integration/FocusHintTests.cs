@@ -350,6 +350,65 @@ internal sealed class FocusHintTests(Node testScene) : TestClass(testScene)
         left.ShouldBe(1);
     }
 
+    /// <summary>In the character creator a row that holds options back says why beside the arrow a gamepad has picked out, as the mouse is told by pointing, and the box stands aside when the mouse moves.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheCreatorTellsWhyBesideTheFocus()
+    {
+        CharacterCreator creator = new(screens, "Farmer", Appearances.Plain);
+        shown = creator;
+        TestScene.AddChild(creator);
+        await TestScene.Frames(3);
+        AppearanceEditor editor = creator.Editor;
+        int tee = Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Graphic tee");
+        int layer = Wardrobe.Outfits[tee].AxisOf("Layer");
+        editor.Go(2);
+        editor.Update(editor.Look.Dressed(tee) with { OutfitChoices = Choices.Usual.With(layer, Wardrobe.Outfits[tee].Axes[layer].Options.ToList().FindIndex(option => option.Name == "Apron")) });
+        creator.Hinting.ShouldBeEmpty();
+
+        await Pad(JoyButton.DpadDown);
+        Button arrow = editor.FindChild("Outfit_Design_Next", true, false).ShouldBeAssignableTo<Button>().ShouldNotBeNull();
+        arrow.GrabFocus();
+        await TestScene.Frames(2);
+        creator.Hinting.ShouldStartWith("Hidden By Apron: Star, Heart, Sun, Moon,\n");
+        FocusHint hint = creator.All<FocusHint>().Single();
+        TestScene.GetViewport().GetVisibleRect().Encloses(hint.GetGlobalRect()).ShouldBeTrue(hint.GetGlobalRect().ToString());
+        hint.GetGlobalRect().Intersects(arrow.GetGlobalRect()).ShouldBeFalse("the box stands clear of the arrow");
+
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = new Vector2(5, 5), GlobalPosition = new Vector2(5, 5), Relative = new Vector2(3, 0) });
+        await TestScene.Frames(2);
+        creator.Hinting.ShouldBeEmpty("the mouse shows its own");
+    }
+
+    /// <summary>At the largest text the box is as much wider as the letters are, so that lines written to fit a tooltip are not each broken again, and it stays on the screen.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task LargerTextTakesAWiderBox()
+    {
+        screens.Art.Access.Apply(new Settings { TextScale = 200 });
+        shown = new Control();
+        TestScene.AddChild(shown);
+        SubViewport window = new() { Size = new Vector2I(480, 270) };
+        shown.AddChild(window);
+        Control root = new() { Theme = screens.Ui.Theme };
+        window.AddChild(root);
+        root.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+        Button target = new() { TooltipText = "Low Bun, Double Buns, Low Side Bun Left,\nLow Side Bun Right", Position = new Vector2(230, 200), Size = new Vector2(20, 20) };
+        root.AddChild(target);
+        FocusHint hint = new(screens.Ui);
+        root.AddChild(hint);
+        await TestScene.Frames(2);
+        hint.Point(target, root);
+        await TestScene.Frames(2);
+        int lines = hint.All<Label>().Single().GetLineCount();
+        Rect2 box = hint.GetGlobalRect();
+        screens.Art.Access.Apply(new Settings());
+
+        lines.ShouldBe(2);
+        new Rect2(0, 0, 480, 270).Encloses(box).ShouldBeTrue(box.ToString());
+        box.Intersects(target.GetGlobalRect()).ShouldBeFalse();
+    }
+
     /// <summary>The painting behind the title screen covers a screen of any shape, in whole pixels along its bottom edge.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

@@ -69,7 +69,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
 
         if (context.State.Matches.Any(match => match.Neighbor == villager))
         {
-            context.Toast(player.Id, $"{name} is in the middle of a game.");
+            context.Refuse(player, $"{name} is in the middle of a game.");
             return;
         }
 
@@ -237,6 +237,22 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
         }
     }
 
+    // The picture of a ranged blow: it has no owner, so it harms nothing, and it lasts just long enough to reach the foe, which is hurt at once.
+    private void Show(ISimContext context, VillagerState villager, EnemyState foe, string weaponClass)
+    {
+        if (!context.Catalog.WeaponClasses.TryGetValue(weaponClass, out WeaponClassInfo? kind) || kind.Shape != WeaponShape.Bolt)
+        {
+            return;
+        }
+
+        float dx = foe.X - villager.X;
+        float dy = foe.Y - villager.Y;
+        float length = MathF.Max(0.1f, MathF.Sqrt((dx * dx) + (dy * dy)));
+        string bolt = weaponClass switch { "staff" => "bolt_ember", "crossbow" => "bolt", _ => "arrow" };
+        float flight = weaponClass == "staff" ? 11 : 13;
+        context.State.Arrows.Add(new ArrowState { Id = context.State.World.NextId++, Map = villager.Map, X = villager.X, Y = villager.Y - 0.3f, DriftX = dx / length * flight, DriftY = dy / length * flight, Life = length / flight, Kind = bolt });
+    }
+
     // They walk behind their farmer, out of the way of whatever the farmer is facing.
     private void Keep(ISimContext context, VillagerState villager, PlayerState leader, float seconds)
     {
@@ -322,6 +338,7 @@ internal sealed class Companions(IMovement movement, ICombat combat, IMachines m
                 }
 
                 context.Effect("chip", map.Id, foe.X, foe.Y - 0.5f);
+                Show(context, villager, foe, weaponClass);
                 combat.Aid(context, leader, villager, foe, weaponClass, leader.Relationships.GetValueOrDefault(villager.Id)?.Hearts ?? 0);
                 return (weaponClass is "hammer" ? 2.2f : weaponClass is "dagger" ? 1f : 1.4f) * (villager.Order == 1 ? 0.8f : 1f);
             case CompanionKnack.Lull:

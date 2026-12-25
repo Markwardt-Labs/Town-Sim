@@ -86,7 +86,7 @@ internal sealed class DisplayTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "pickaxe");
         game.Use(player, spot);
         game.Farm.ObjectAt(spot)!.Item.ShouldBe("pedestal");
-        game.Messages.ShouldContain("Take what is on show first.");
+        game.Messages.ShouldContain("It is not empty.");
     }
 
     /// <summary>What is on show is out of reach of everything that handles chests.</summary>

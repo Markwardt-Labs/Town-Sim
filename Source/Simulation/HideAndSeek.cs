@@ -65,9 +65,9 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
         player.Conversation = null;
         string name = Name(context, villager);
 
-        if ((state.SeekRefusal ?? (state.FreeToHide(leader) && !Talking(context, villager) ? null : $"{name} is busy just now.")) is { } reason)
+        if ((state.SeekRefusal ?? (state.FreeToHide(leader) && !Talking(context, villager) ? null : $"{name} is busy.")) is { } reason)
         {
-            context.Toast(player.Id, reason);
+            context.Refuse(player, reason);
             return;
         }
 
@@ -75,7 +75,7 @@ internal sealed class HideAndSeek(ISocial social) : IHideAndSeek
 
         if (Choose(context, villager, "settlement", spots, []) is not { } first)
         {
-            context.Toast(player.Id, "There is nowhere good to hide just now.");
+            context.Refuse(player, "There is nowhere good to hide.");
             return;
         }
 

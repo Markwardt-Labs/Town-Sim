@@ -90,7 +90,7 @@ internal sealed class FarmingTests(Node testScene) : TestClass(testScene)
 
         game.Farm.SoilAt(plot)!.Crop.ShouldBeNull();
         player.Held.ShouldBe("pumpkin_seeds");
-        game.Messages.ShouldContain(message => message.Contains("will not grow in spring"));
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Refused && happened.Player == player.Id && happened.Text == "Pumpkin will not grow in spring.");
     }
 
     /// <summary>A change of season does not kill what cannot grow through it: the crop rests where it stands, and carries on when its season returns.</summary>
@@ -225,7 +225,7 @@ internal sealed class FarmingTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Interact, plot);
 
         game.Farm.SoilAt(plot)!.Crop.ShouldBe("parsnip");
-        game.Messages.ShouldContain("Your pack is full.");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Refused && happened.Player == player.Id && happened.Text == "Your pack is full.");
     }
 
     /// <summary>A starving farmer still works, with the swing taking half as long again.</summary>
@@ -253,6 +253,26 @@ internal sealed class FarmingTests(Node testScene) : TestClass(testScene)
         game.Use(player, plot);
 
         game.Farm.SoilAt(plot)!.Crop.ShouldBe(crop.Id);
+    }
+
+    /// <summary>A flower bred from two others has no seed to leave behind, whatever luck a found book brings to a harvest.</summary>
+    [Test]
+    public void ABredFlowerLeavesNoSeed()
+    {
+        game.World.Books.Add("heirloom_ledger");
+        game.Farm.Soil[game.Farm.Index(plot)] = new SoilState { Crop = "flame_tulip", Days = 99 };
+        SimContext lucky = new(game.State, game.Services.Catalog, new RiggedRandom(0));
+
+        game.Services.Actions.Interact(lucky, player, plot);
+
+        player.Inventory.CountOf("flame_tulip").ShouldBeGreaterThan(0);
+        game.Farm.SoilAt(plot)!.Crop.ShouldBeNull();
+
+        game.Farm.Soil[game.Farm.Index(plot)] = new SoilState { Crop = "parsnip", Days = 99 };
+        player.Act = PlayerAct.None;
+        game.Services.Actions.Interact(lucky, player, plot);
+
+        player.Inventory.CountOf("parsnip_seeds").ShouldBe(16);
     }
 
     private void Till()

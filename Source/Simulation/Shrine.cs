@@ -47,7 +47,7 @@ internal sealed class Shrine(ISkills skills) : IShrine
 
         if (given == 0)
         {
-            context.Toast(player.Id, "You carry nothing this offering still wants.");
+            context.Refuse(player, "You carry nothing this offering still wants.");
             return;
         }
 

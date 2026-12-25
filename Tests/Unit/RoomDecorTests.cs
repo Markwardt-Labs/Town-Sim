@@ -195,6 +195,15 @@ internal sealed class RoomDecorTests(Node testScene) : TestClass(testScene)
         pieces.ShouldContain(new Furnishing { Cell = new Cell(3, 3), Sprite = "decor_hearth_east" });
     }
 
+    /// <summary>No table or chair stands between the tavern's door and its counter.</summary>
+    [Test]
+    public void TheWayFromTheTavernDoorToTheCounterIsOpen()
+    {
+        MapState tavern = generator.TavernRoom(default);
+
+        Enumerable.Range(4, 8).SelectMany(row => (Cell[])[new(9, row), new(10, row)]).Where(tavern.IsBlocked).ShouldBeEmpty();
+    }
+
     /// <summary>A mat lies at every way out of a room.</summary>
     [Test]
     public void ADoorGetsAMat()

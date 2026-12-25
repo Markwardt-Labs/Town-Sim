@@ -35,7 +35,7 @@ internal sealed class Hoards : IHoards
     {
         if (player.Treasure is not null)
         {
-            context.Toast(player.Id, "Dig up what you are already hunting first. It is marked on your map (M, or the right stick).");
+            context.Refuse(player, "One hoard is hunted at a time.");
             return;
         }
 
@@ -48,7 +48,7 @@ internal sealed class Hoards : IHoards
 
         if (open.Count == 0)
         {
-            context.Toast(player.Id, "The map shows country nobody can reach yet. Keep it for later.");
+            context.Refuse(player, "It shows country nobody can reach.");
             return;
         }
 
@@ -64,7 +64,7 @@ internal sealed class Hoards : IHoards
         Cell spot = spots[context.Random.Next(spots.Count)];
         player.Treasure = new TreasureState { Map = map.Id, X = spot.X, Y = spot.Y };
         string where = zone.Id switch { "isle" => "on Gull Isle", "coast" => "on the coast", "river" => "by the river", "frostpeak" => "on Frostpeak", "reef" => "on the sunken reef", "volcano" => "on the volcano", "headland" => "on Gannet Head", "hollow" => "in the Steaming Hollow", _ => $"in the {zone.Id}" };
-        context.Toast(player.Id, $"An X {where}. Open the map (M, or the right stick) there and bring a hoe.");
+        context.Read(player, "Treasure Map", $"An X {where}.");
         context.Sound("pick", player.Map, player.X, player.Y);
     }
 

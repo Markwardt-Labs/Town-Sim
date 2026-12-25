@@ -13,7 +13,7 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
     private readonly Vector2 faceSize = new(12, 12);
     private readonly Vector2 dotSize = new(4, 4);
     // How far a face may stand from its owner: past this a village's worth of faces would cover the village.
-    private readonly float drift = 16;
+    private readonly float drift = 18;
     // Every step a face may be moved off its owner, nearest first.
     private readonly Vector2[] nudges = [.. Enumerable.Range(-8, 17).SelectMany(x => Enumerable.Range(-8, 17).Select(y => new Vector2(x * 2, y * 2))).OrderBy(nudge => nudge.LengthSquared())];
 
@@ -383,7 +383,8 @@ internal sealed partial class MapView(GameState state, PlayerState first, Screen
             Rect2 own = new((spot - (faceSize / 2)).Clamp(Vector2.One, (Size - faceSize - Vector2.One).Max(Vector2.One)), faceSize);
             Rect2? room = nudges.TakeWhile(nudge => nudge.LengthSquared() <= drift * drift)
                 .Select(nudge => new Rect2(own.Position + nudge, faceSize))
-                .Where(candidate => view.Encloses(candidate.Grow(1)) && !taken.Any(other => other.Intersects(candidate.Grow(1))))
+                // A sliver of map is left between frames, or those standing together read as one blot.
+                .Where(candidate => view.Encloses(candidate.Grow(1)) && !taken.Any(other => other.Intersects(candidate.Grow(2))))
                 .Select(candidate => (Rect2?)candidate)
                 .FirstOrDefault();
             // A farmer is never a mere dot: with nowhere to go, their face stays where they are.

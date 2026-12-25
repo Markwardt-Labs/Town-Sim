@@ -46,7 +46,7 @@ internal static class VehicleInfoExtensions
         public string Icon => "item_ride_" + vehicle.Id;
 
         /// <summary>Gets how it is spoken of in the middle of a sentence.</summary>
-        public string Mention => "the " + vehicle.Name.ToLowerInvariant();
+        public string Mention => "the " + vehicle.Name.InSentence;
 
         /// <summary>Tells why it cannot be started just now, cost aside.</summary>
         /// <param name="state">The game.</param>

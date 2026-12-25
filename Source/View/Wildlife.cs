@@ -369,7 +369,7 @@ internal sealed class Wildlife(IArt art, int? seed = null) : IWildlife
             {
                 // Each is one of its kind's colours, which is as much its own as where it sits.
                 Rect2 region = art.Region(art.Coat("wild_" + kind, random.Next(64)));
-                int pictures = kind switch { "heron" => 4, "deer" or "goat" or "fox" or "snowfox" or "hedgehog" or "raccoon" or "seal" or "penguin" or "capybara" or "fennec" or "puffin" or "cogmouse" or "moonhare" => 3, _ => 2 };
+                int pictures = kind switch { "bird" or "gull" or "parrot" => 5, "heron" => 4, "deer" or "goat" or "fox" or "snowfox" or "hedgehog" or "raccoon" or "seal" or "penguin" or "capybara" or "fennec" or "puffin" or "cogmouse" or "moonhare" => 3, _ => 2 };
                 Vector2 frame = new(region.Size.X / pictures, region.Size.Y);
                 Sprite2D node = new()
                 {
@@ -398,6 +398,7 @@ internal sealed class Wildlife(IArt art, int? seed = null) : IWildlife
     {
         private readonly Node2D? shadow = node.GetNodeOrNull<Node2D>("WildShadow");
         private readonly float[] turns = [0f, 0.6f, -0.6f, 1.2f, -1.2f, 1.9f, -1.9f];
+        private readonly int[] wingbeat = [1, 3, 4, 3];
         private Vector2 target = node.Position;
         private Vector2 away;
         private float rest;
@@ -499,14 +500,22 @@ internal sealed class Wildlife(IArt art, int? seed = null) : IWildlife
                     }
                 }
 
+                node.Offset = new Vector2(0, 3 - (frame.Y / 2));
                 Show(Idling());
                 return;
             }
 
             node.FlipH = target.X > node.Position.X;
             node.Position = node.Position.MoveToward(target, Pace * delta);
-            // A heron stalks with its neck up.
-            Show(Kind == "heron" ? 0 : (int)(clock * 6) % 2);
+            Step();
+        }
+
+        // Walking: a small bird hops on its standing picture, its other one being for flight, and a heron stalks with its neck up.
+        private void Step()
+        {
+            bool hops = Kind is "bird" or "gull" or "parrot";
+            node.Offset = new Vector2(0, 3 - (frame.Y / 2) - (hops ? (int)(clock * 8) % 2 : 0));
+            Show(hops || Kind == "heron" ? 0 : (int)(clock * 6) % 2);
         }
 
         // It steps up to what is held out and stops short of the hand, looking at it.
@@ -526,7 +535,7 @@ internal sealed class Wildlife(IArt art, int? seed = null) : IWildlife
             {
                 node.FlipH = heading.X > 0;
                 node.Position += heading * stride;
-                Show(Kind == "heron" ? 0 : (int)(clock * 6) % 2);
+                Step();
             }
 
             target = node.Position;
@@ -537,7 +546,7 @@ internal sealed class Wildlife(IArt art, int? seed = null) : IWildlife
             => Kind switch
             {
                 _ when Swims => (int)(clock * 3) % 2,
-                "bird" or "gull" or "parrot" => (int)(clock * 2) % 5 == 0 ? 1 : 0,
+                "bird" or "gull" or "parrot" => (int)(clock * 4) % 10 is 0 or 2 ? 2 : 0,
                 "crab" => (int)(clock * 3) % 9 < 2 ? 1 : 0,
                 "deer" or "goat" => rest > 0.8f ? 2 : 0,
                 "heron" => clock % 6 < 0.6f ? 1 : 0,
@@ -683,8 +692,8 @@ internal sealed class Wildlife(IArt art, int? seed = null) : IWildlife
         {
             node.FlipH = away.X > 0;
             node.Position += (away + new Vector2(0, -1.2f)).Normalized() * Dash * delta;
-            // A heron has pictures of its own for flying, and beats slower than a small bird.
-            Show(Kind == "heron" ? 2 + ((int)(clock * 5) % 2) : (int)(clock * 10) % 2);
+            // A heron has two pictures of its own for flying, and beats slower than a small bird, whose wings go up, level, down and level again.
+            Show(Kind == "heron" ? 2 + ((int)(clock * 5) % 2) : wingbeat[(int)(clock * 14) % wingbeat.Length]);
 
             if (Seen(view))
             {

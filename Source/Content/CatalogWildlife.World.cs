@@ -9,7 +9,7 @@ internal sealed partial class Catalog
 
         return
         [
-            new() { Id = "wood_pigeon", Name = "Wood Pigeon", Seasons = all, Maps = ["settlement", "forest"], Diet = ["wheat", "corn", "bread"], Hint = "A heavy grey pigeon with a white collar, loud on the roof and clumsy on the bough, and fond of the grain store.", Weight = 12 },
+            new() { Id = "wood_pigeon", Name = "Wood Pigeon", Seasons = all, Maps = ["settlement", "forest"], Diet = ["wheat", "corn", "bread"], Hint = "A heavy gray pigeon with a white collar, loud on the roof and clumsy on the bough, and fond of the grain store.", Weight = 12 },
             new() { Id = "curlew", Name = "Curlew", Seasons = [Season.Fall, Season.Winter, Season.Spring], Maps = ["marsh", "coast"], Diet = ["snail", "mussel", "crayfish"], Hint = "A long curved bill probes the mud for what it is sure is there, and a bubbling call carries a mile over the flats.", Weight = 6 },
             new() { Id = "storm_petrel", Name = "Storm Petrel", Seasons = [Season.Summer, Season.Fall], Maps = ["headland", "isle"], Diet = ["sardine", "smelt"], Hint = "A small dark bird that dances over the swell at dusk, and has to be coaxed with something oily.", Phases = [DayPhase.Evening], Weight = 4 },
             new() { Id = "grey_goose", Name = "Greylag Goose", Seasons = [Season.Fall, Season.Winter], Maps = ["river", "marsh", "coast"], Diet = ["wheat", "corn", "oats"], Hint = "It comes down the river in a long, loud line, and stops where the stubble is.", Weight = 5 },

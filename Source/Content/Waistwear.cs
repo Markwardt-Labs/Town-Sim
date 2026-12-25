@@ -20,4 +20,10 @@ internal enum Waistwear
 
     /// <summary>A leather belt studded with metal.</summary>
     Studded,
+
+    /// <summary>A leather belt hung with a pouch at each hip.</summary>
+    ToolBelt,
+
+    /// <summary>A chain of gold links with a drop at the front.</summary>
+    Chain,
 }

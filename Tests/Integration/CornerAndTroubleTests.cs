@@ -142,6 +142,7 @@ internal sealed class CornerAndTroubleTests(Node testScene) : TestClass(testScen
             Economy = screens.Economy,
             Settlement = screens.Settlement,
             Ranch = screens.Ranch,
+            Fleet = screens.Fleet,
             Pets = screens.Pets,
             Merchant = screens.Merchant,
             Alchemy = screens.Alchemy,

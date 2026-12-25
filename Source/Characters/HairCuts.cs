@@ -20,7 +20,7 @@ internal sealed class HairCuts
             Made(classic[6], "Cut quiff"),
             Made(undercut, "Ties top bun"),
             Made(classic[11], "Cut dreads"),
-            Made(classic[5], "Sides shaved", "Volume tufted"),
+            Made(classic[5], "Sides shaved", "Cut fauxhawk"),
             Made(classic[4], "Length wavy shoulder", "Fringe choppy"),
             Made(classic[4], "Length straight chin", "Fringe wispy"),
             Made(classic[11], "Cut layers"),

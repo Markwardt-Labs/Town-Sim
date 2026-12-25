@@ -56,6 +56,10 @@ internal sealed record Appearance
     [JsonIgnore]
     public bool Wrapped { get; init; }
 
+    /// <summary>Gets how much of the head the hat worn covers, which the hair and what is worn in it give way to. It is never sent or kept: a hat is an item, and whoever draws the character with one says so here.</summary>
+    [JsonIgnore]
+    public HeadCover HeadCover { get; init; }
+
     /// <summary>Gets a short text that stands for the whole appearance, which is how it is sent and kept.</summary>
     [JsonIgnore]
     public string Code
@@ -126,6 +130,9 @@ internal static class AppearanceExtensions
 
         /// <summary>Gets the way the hairstyle is worn, put together from the options chosen on its axes.</summary>
         public HairVariant Hairdo => look.Hairstyle.Wear(look.HairChoices);
+
+        /// <summary>Gets the way the hairstyle is drawn: as it is worn, but for what a rule says the other choices hide, which is left out, so that nothing of it is left to see.</summary>
+        public HairVariant HairShown => look.Hairstyle.Wear(look.Hairstyle.Seen(look.HairChoices));
 
         /// <summary>Gets the helmet worn, kept inside the wardrobe.</summary>
         public HelmetInfo Helm => Wardrobe.Helmets[Math.Clamp(look.Helmet, 0, Wardrobe.Helmets.Count - 1)];

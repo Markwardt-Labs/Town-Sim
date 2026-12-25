@@ -10,7 +10,7 @@ internal sealed partial class Catalog
             {
                 Id = "brindle", Name = "Brindle Ashgrove", Role = "Herbalist",
                 Look = new() { Body = BodyType.Feminine, Skin = 6, Hair = 13, HairColor = 2, Eyes = 1, Outfit = 6, OutfitColor = 9, OutfitColor2 = 3, OutfitColor3 = 3 },
-                Umbrella = "7c9a52",
+                Umbrella = "7c9a52", SummerHat = "reed_hat",
                 Personality = "Dry, blunt and quietly caring, tastes a crumb of everything before anyone else may, keeps a ledger of every plant she has ever met, treats sweet things with suspicion and bitter ones with respect, and is mortified by being thanked.",
                 Backstory = "Kept a leaning shed at the Mangrove Reach outpost with a jar for every herb the bog grew and a ledger of what each did to whoever ate it. Learned the trade from old Dray, who died of a mushroom she had eaten two hundred times. Came to a valley where the ground stays dry and the herbs do not bite back.",
                 Story = "I learned the bog from Dray, who tasted everything so the camp need not. A mushroom she had eaten two hundred times finally disagreed with her. I have tasted first ever since.",
@@ -35,7 +35,7 @@ internal sealed partial class Catalog
                     new(Season.Winter, "Winter. Dry herbs have manners. Wet ones do not. I keep the two apart."),
                     new(Season.Summer, "Summer. Midges, nettles, the smell of green things all the way up. It is a lot like home, and I am afraid I am fond of it."),
                     new(Season.Winter, "Winter, and the jars sit in their rows and keep their counsel. I like a jar with manners."),
-                    new(Season.Spring, "Spring. Everything is growing and I am cataloguing. Nobody has asked me to stop."),
+                    new(Season.Spring, "Spring. Everything is growing and I am cataloging. Nobody has asked me to stop."),
                     new(Season.Fall, "Fall. Root and bark season. I dig a lot and I say very little, which suits us both."),
                 ],
                 Routine =
@@ -63,7 +63,7 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "fenna", Name = "Fenna Reed", Role = "Bog Healer",
-                Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 5, HairChoices = new("1"), HairColor = 15, HairAccent = 7, Eyes = 7, Outfit = 12, OutfitColor = 10, OutfitColor2 = 3, OutfitColor3 = 3 },
+                Look = new() { Body = BodyType.Feminine, Skin = 2, Hair = 5, HairChoices = new("1"), HairColor = 16, HairAccent = 7, Eyes = 7, Outfit = 12, OutfitColor = 10, OutfitColor2 = 3, OutfitColor3 = 3 },
                 Umbrella = "9ab8c8",
                 Personality = "Soft-voiced, slow and unshakeable, always has a kettle on, sits people down before asking what is wrong, believes any ache is half cured by being listened to, bossy only about rest, and sleeps in a chair by the door in case somebody knocks.",
                 Backstory = "Kept a hut with a kettle that never went cold for the reed cutters and croc hunters of the Mangrove Reach. Lost her brother to a bite she could not close and has been faster at the door ever since. Came to a valley where the sick need not cross a swamp to find a kettle.",
@@ -116,8 +116,8 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "ottoline", Name = "Ottoline Cray", Role = "Hide Trader",
-                Look = new() { Body = BodyType.Feminine, Skin = 4, Hair = 16, HairColor = 4, Eyes = 1, Outfit = 1, OutfitColor = 15, OutfitColor2 = 0, OutfitColor3 = 18 },
-                Umbrella = "a84a3a",
+                Look = new() { Body = BodyType.Feminine, Skin = 4, Hair = 16, HairColor = 17, Eyes = 1, Outfit = 1, OutfitColor = 15, OutfitColor2 = 0, OutfitColor3 = 18 },
+                Umbrella = "a84a3a", WinterHat = "hide_cap", SummerHat = "hide_cap",
                 Personality = "Brisk, shrewd and always counting, prices everything including gifts and sunsets, pays one coin over the going rate and writes it down as weather, never asks where a hide came from and always knows, and cannot give a thing away without charging for the delivery.",
                 Backstory = "A hunter's daughter from the Mangrove Reach whose father left a leg in the biggest croc in the bog. Never hunted, bought instead, and paid a coin over so that nobody has to chase the big one for the difference. Came to the valley with a stack of hides and a ledger.",
                 Story = "My father hunted the big one on the Reach and left a leg in it. I never hunted. I bought, and paid a coin over the price, so nobody would go after the big one for the difference.",
@@ -300,7 +300,7 @@ internal sealed partial class Catalog
                 "brindle",
                 Say("brindle", "You ate my stew and lived, so I will tell you why I taste first. Her name was Dray. She taught me the Reach: which root settles a stomach, which gives a fever, which does both on a Tuesday."),
                 Say("brindle", "She tasted everything first so the camp did not have to. A thumb of every mushroom, a leaf of every green. Thirty years, never wrong, and the camp thought her a marvel."),
-                Say("brindle", "A grey cap, by the east roots. She had eaten it two hundred times. The two hundred and first, the wet season had turned it. She sat down to supper and did not get up from it."),
+                Say("brindle", "A gray cap, by the east roots. She had eaten it two hundred times. The two hundred and first, the wet season had turned it. She sat down to supper and did not get up from it."),
                 Pause(1.2f),
                 Say("brindle", "I was eleven. I stood at the pot with a spoon, and the camp looked at me, and somebody said: well, who tastes now? So I did. I have tasted first ever since."),
                 Say("brindle", "I told myself it was knowledge. But a ledger does not need a mouth. It was never the knowing. It was being the one who gets hurt first, so no one else is."),
@@ -311,7 +311,7 @@ internal sealed partial class Catalog
             Play(
                 "brindle_bond5",
                 "brindle",
-                Say("brindle", "Come into the shed. Mind the third jar. It is labelled safe and I do not trust it. I made another pot of that stew, and I have not tasted it, again, on purpose."),
+                Say("brindle", "Come into the shed. Mind the third jar. It is labeled safe and I do not trust it. I made another pot of that stew, and I have not tasted it, again, on purpose."),
                 Say("brindle", "I shall do it the new way. You sit. I serve. I sit. We eat at the same time, and if one of us falls over, we find out together. It is called supper. I looked it up."),
                 Emote("brindle", "laugh"),
                 Say("brindle", "I have something for you. The ledger has a page for you now. A leaf of pressed reed paper, with your name in a neat hand, and a tick, and no triangle."),
@@ -412,7 +412,7 @@ internal sealed partial class Catalog
                 Say("fenna", "I was faster after. Faster with the stitch, faster at the door. I sat by it so there would never be a minute between a knock and my hands. A good reason. It is also a way of never sitting with having been too slow."),
                 Ask(
                     Answer("heart", true, Say("fenna", "You do not tell me it was not my fault. Everyone does, and I thank them, and it does not go in. You only listened, and that went in, and I did not know there was room."), Spark("fenna", "heart")),
-                    Answer("wave", false, Say("fenna", "A hand raised, from the stool. That is how you say goodbye to someone you have not lost. I will take it. I am practising."))),
+                    Answer("wave", false, Say("fenna", "A hand raised, from the stool. That is how you say goodbye to someone you have not lost. I will take it. I am practicing."))),
                 Say("fenna", "The chair stays. I will sleep in the bed on the nights I can and the chair on the nights I cannot. That is a plan. Corrin would laugh at it. He had no plans, only songs.")),
             Play(
                 "fenna_bond5",

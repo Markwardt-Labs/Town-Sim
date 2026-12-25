@@ -23,7 +23,7 @@ internal sealed partial class Catalog
                 new("finn", "Do you ever get lonely up there?", "Light is good company. Quiet. Does not talk about fish.")),
             Pair("finn", "dace",
                 new("finn", "Dace, you crossed in nine strokes. Hm hm. I counted.", "Eight. You miscounted. The river helped."),
-                new("dace", "Finn. Your hat is in my boat.", "Hm, that explains the draught."),
+                new("dace", "Finn. Your hat is in my boat.", "Hm, that explains the draft."),
                 new("finn", "What is the biggest thing you ever ferried?", "A piano. It sank. The river kept the tune.")),
             Pair("marigold", "elowen",
                 new("marigold", "Elowen, I told my tomatoes about your tea and they are thrilled!", "Tell them it is chamomile. What is in it is none of a tomato's business."),

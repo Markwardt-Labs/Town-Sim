@@ -122,6 +122,11 @@ internal sealed class ExpansionTests(Node testScene) : TestClass(testScene)
         game.Services.Islands.Raise(game.Context, player, map, site);
         game.World.Total("outpost_" + island.Id).ShouldBe(0);
 
+        foreach (Cell spot in (Cell[])[new(site.X, site.Y + 1), map.Places["hut"]])
+        {
+            map.Objects[map.Index(spot)] = new MapObject { Kind = ObjectKind.Placed, Item = "chest", Health = 1, Contents = [new ItemStack { Item = "diamond", Count = 1 }] };
+        }
+
         foreach (OutpostInfo level in island.Outpost)
         {
             foreach ((string item, int count) in level.Materials)
@@ -136,6 +141,7 @@ internal sealed class ExpansionTests(Node testScene) : TestClass(testScene)
         map.ObjectAt(site)!.Item.ShouldBe("camp_site");
         map.ObjectAt(new Cell(site.X, site.Y + 1))!.Item.ShouldBe("waystone");
         map.ObjectAt(new Cell(site.X, site.Y - 1))!.Item.ShouldBe("campfire");
+        map.Objects.Values.Sum(found => found.Contents?.CountOf("diamond") ?? 0).ShouldBe(2, "what was set down where the outpost rises is moved, not lost");
         map.Buildings.ShouldContain(building => building.Id == "outpost_hut");
         map.Buildings.ShouldContain(building => building.Id == "outpost_hall");
         game.World.Total("outpost_" + island.Id).ShouldBe(3);
@@ -294,6 +300,7 @@ internal sealed class ExpansionTests(Node testScene) : TestClass(testScene)
         game.Services.Islands.Populate(game.Context);
         sea.Places["drift"].ShouldNotBe(first);
         sea.GroundAt(first).ShouldBe(Ground.Water);
+        game.State.Enemies.Where(enemy => enemy.Map == "sea").ShouldAllBe(enemy => sea.GroundAt(new Cell((int)enemy.X, (int)enemy.Y)) == Ground.Water, "the sailors put out after the isle has risen");
     }
 
     /// <summary>The director can have a ship pass once an island's dock has been reached, and only once in ten days.</summary>

@@ -74,16 +74,92 @@ internal sealed class VillagerAttireTests(Node testScene) : TestClass(testScene)
         }
     }
 
-    /// <summary>The villagers use the whole wardrobe: most outfits and the whole range of helmets show up among them.</summary>
+    /// <summary>Everyone of the catalog, villager, wanderer or guest at supper, is the same person in every attire: the hairstyle is one, and one colour, other than the dark ones that boots and trousers have anyway, is among the outfit's colours in all three.</summary>
+    [Test]
+    public void EveryoneIsKnownInEveryAttire()
+    {
+        int[] dark = [3, 4, 20];
+        List<string> problems = [];
+
+        foreach ((string who, Attires attires) in Everyone())
+        {
+            Appearance[] looks = [attires.Warm, attires.Cold, attires.Combat];
+            IEnumerable<int> kept = looks.Select(look => (IEnumerable<int>)[look.OutfitColor, look.OutfitColor2, look.OutfitColor3]).Aggregate((all, colors) => all.Intersect(colors)).Except(dark);
+
+            if (looks.Select(look => look.Hair).Distinct().Count() != 1)
+            {
+                problems.Add($"{who} changes hairstyle with the attire");
+            }
+
+            if (!kept.Any())
+            {
+                problems.Add($"{who} keeps no colour through the three attires");
+            }
+        }
+
+        problems.ShouldBeEmpty(string.Join("\n", problems));
+    }
+
+    /// <summary>No two villagers have both the same hair colour and the same hairstyle, or one that is drawn much like it, since the hair is what tells them apart from behind.</summary>
+    [Test]
+    public void NoTwoVillagersHaveTheSameHair()
+    {
+        Dictionary<string, string> alike = new() { ["Short curls"] = "Curly", ["Afro puffs"] = "Space buns", ["Beehive"] = "Bouffant", ["Box braids"] = "Dreadlocks" };
+        List<string> same = [.. services.Catalog.Villagers
+            .GroupBy(info => (alike.GetValueOrDefault(Wardrobe.Hairs[info.Look.Hair].Name, Wardrobe.Hairs[info.Look.Hair].Name), info.Look.HairColor))
+            .Where(group => group.Count() > 1)
+            .Select(group => string.Join(" and ", group.Select(info => info.Id)))];
+
+        alike.Keys.Concat(alike.Values).ShouldAllBe(name => Wardrobe.Hairs.Any(hair => hair.Name == name));
+        same.ShouldBeEmpty(string.Join(", ", same));
+    }
+
+    /// <summary>Nobody of the catalog, villager, wanderer or guest at supper, wears an option that another of their choices hides: it would not show on them, and the customize page would not offer it.</summary>
+    [Test]
+    public void NobodyWearsWhatIsHidden()
+    {
+        List<(string Who, Attires Attires)> everyone = Everyone();
+        List<string> problems = [];
+
+        foreach ((string who, Attires attires) in everyone)
+        {
+            foreach (AttireKind kind in Enum.GetValues<AttireKind>())
+            {
+                Appearance look = attires.Of(kind);
+                (IVariantSet Set, Choices Choices)[] worn = [(Wardrobe.Outfits[look.Outfit], look.OutfitChoices), (Wardrobe.Hairs[look.Hair], look.HairChoices), (Wardrobe.Helmets[look.Helmet], look.HelmetChoices)];
+
+                foreach ((IVariantSet set, Choices choices) in worn)
+                {
+                    if (set.Seen(choices).Text != choices.Text)
+                    {
+                        problems.Add($"{who} {kind}: {set.Name} {Why(set, choices, kind)}");
+                    }
+                }
+            }
+        }
+
+        everyone.Count.ShouldBeGreaterThan(80);
+        problems.ShouldBeEmpty(string.Join("\n", problems));
+    }
+
+    /// <summary>The villagers use the whole wardrobe: three outfits in four, more than half of the hairstyles and the whole range of helmets show up among them.</summary>
     [Test]
     public void TheVillagersWearTheWholeWardrobe()
     {
         IEnumerable<Appearance> looks = services.Catalog.Villagers.SelectMany(info => new[] { info.Attires.Warm, info.Attires.Cold, info.Attires.Combat });
 
         looks.Select(look => look.Outfit).Distinct().Count().ShouldBeGreaterThan(Wardrobe.Outfits.Count * 3 / 4);
-        looks.Select(look => look.Hair).Distinct().Count().ShouldBeGreaterThan(20);
+        looks.Select(look => look.Hair).Distinct().Count().ShouldBeGreaterThan(Wardrobe.Hairs.Count / 2);
         looks.Select(look => look.Helmet).Distinct().Count().ShouldBe(Wardrobe.Helmets.Count);
     }
+
+    private List<(string Who, Attires Attires)> Everyone()
+        =>
+        [
+            .. services.Catalog.Villagers.Select(info => (info.Id, info.Attires)),
+            .. services.Catalog.Visitors.Select(visitor => (visitor.Id, visitor.Attires)),
+            .. services.Catalog.SupperGuests.Select(guest => (guest.Name, guest.Attires)),
+        ];
 
     private string Why(IVariantSet set, Choices choices, AttireKind kind)
     {

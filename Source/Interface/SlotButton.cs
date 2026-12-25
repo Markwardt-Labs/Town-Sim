@@ -21,9 +21,10 @@ internal sealed partial class SlotButton : Button
         icon.Position = new Vector2((Side - IconSide) / 2, (Side - IconSide) / 2);
         icon.Size = new Vector2(IconSide, IconSide);
         gem.Position = new Vector2(1, Side - 9);
-        count.Position = new Vector2(0, Side - 9);
+        // Set as low as the slot allows, so that three digits leave most of the picture showing.
+        count.Position = new Vector2(0, Side - 7);
         count.Size = new Vector2(Side - 1, 9);
-        count.LabelSettings = new LabelSettings { OutlineSize = 3, OutlineColor = Colors.Black };
+        count.LabelSettings = new LabelSettings { OutlineSize = 2, OutlineColor = Colors.Black };
         AddChild(icon);
         AddChild(gem);
         AddChild(count);

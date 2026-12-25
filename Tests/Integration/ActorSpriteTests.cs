@@ -63,6 +63,23 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>What is said over a head is lettered at the player's text size, and changes with it while it shows.</summary>
+    [Test]
+    public void ABubbleFollowsTheTextSize()
+    {
+        Label bubble = actor.GetChildren().OfType<Label>().Last();
+        actor.Pose(Vector2.Zero, Direction.Down, "Name", "Good morning to you.", 0.1f);
+        float usual = bubble.Size.X;
+
+        screens.Art.Access.Apply(new Settings { TextScale = 200 });
+        actor.Pose(Vector2.Zero, Direction.Down, "Name", "Good morning to you.", 0.1f);
+        actor.Animate(new ActorStatus(), 0, 0.1f);
+        screens.Art.Access.Apply(new Settings());
+
+        bubble.LabelSettings.FontSize.ShouldBe(screens.Art.LetteringSize * 2);
+        bubble.Size.X.ShouldBeGreaterThan(usual);
+    }
+
     /// <summary>The shadow under the feet stretches with the other shadows and stays centred under them.</summary>
     [Test]
     public void TheShadowFollowsTheSun()
@@ -188,6 +205,49 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         Body().RegionRect.Position.X.ShouldBeGreaterThanOrEqualTo(early);
         ((int)(Body().RegionRect.Position.X / CharacterStrip.CellWidth)).ShouldBeLessThan(screens.Characters.Strip(look, "hoe", out CharacterStrip data).GetWidth() / CharacterStrip.CellWidth);
         data.Info.Loops.ShouldBeFalse();
+    }
+
+    /// <summary>What is gathered goes up over the head only when there is something to show there.</summary>
+    [Test]
+    public void EmptyHandsAreNotRaisedOverTheHead()
+    {
+        ActorStatus gathering = new() { Act = PlayerAct.Gathering, Seconds = 1 };
+
+        Step(gathering, Vector2.Zero, 0);
+        Step(gathering, Vector2.Zero, 0.9f);
+        ((int)(Body().RegionRect.Position.X / CharacterStrip.CellWidth)).ShouldBe(1);
+
+        Step(gathering with { Prize = "parsnip" }, Vector2.Zero, 0);
+        ((int)(Body().RegionRect.Position.X / CharacterStrip.CellWidth)).ShouldBeGreaterThan(1);
+    }
+
+    /// <summary>Someone hit in the middle of a stroke is shaken, which is left out where less is to move.</summary>
+    [Test]
+    public void AHitMidStrokeShakesUnlessMotionIsReduced()
+    {
+        ActorStatus swing = new() { Activity = PlayerActivity.Swinging, Held = "hoe", Seconds = 1 };
+
+        bool Shaken()
+        {
+            actor.Pose(Vector2.Zero, Direction.Down, "", "", 1);
+            actor.Animate(swing, 0, 0.01f);
+            float still = Body().Position.X;
+            actor.Pose(Vector2.Zero, Direction.Down, "", "", 1);
+            actor.Animate(swing, 1, 0.01f);
+            return Body().Position.X != still;
+        }
+
+        Shaken().ShouldBeTrue();
+
+        try
+        {
+            screens.Art.Access.Apply(new Settings { ReducedMotion = true });
+            Shaken().ShouldBeFalse();
+        }
+        finally
+        {
+            screens.Art.Access.Apply(new Settings());
+        }
     }
 
     /// <summary>A hit makes them flinch for a moment, and only when the protection jumps up to a hit's one second.</summary>
@@ -457,6 +517,61 @@ internal sealed class ActorSpriteTests(Node testScene) : TestClass(testScene)
         small.RegionEnabled.ShouldBeFalse();
         small.Scale.ShouldBe(new Vector2(0.5f, 0.5f));
         small.RotationDegrees.ShouldBe(0f);
+    }
+
+    /// <summary>A weapon with no prop is its picture at full size, turned about the hand as the stroke goes, while the same picture held by someone who is not armed with it stays small and upright.</summary>
+    [Test]
+    public void AWeaponWithoutAPropIsSwungAsItsPicture()
+    {
+        List<Sprite2D> tools = [.. actor.GetChildren().OfType<Sprite2D>().Where(sprite => sprite.Texture is null && sprite.RegionEnabled == false)];
+        ActorStatus swing = new() { Activity = PlayerActivity.Swinging, Held = "bog_cutlass", Style = "slash", Seconds = 0.6f };
+        HashSet<float> turns = [];
+
+        // Seen from the side the blade comes over in an arc; from the front it only points up and then down.
+        for (int step = 0; step < 12; step++)
+        {
+            actor.Pose(Vector2.Zero, Direction.Right, "", "", 1);
+            actor.Animate(swing, 0, 0.05f);
+            Sprite2D blade = tools.First(tool => tool.Visible);
+            blade.Texture.ShouldBe(screens.Art.Get("item_bog_cutlass"));
+            blade.RegionEnabled.ShouldBeFalse();
+            blade.Scale.ShouldBe(Vector2.One);
+            turns.Add(blade.RotationDegrees);
+        }
+
+        turns.Count.ShouldBeGreaterThan(2);
+
+        Step(new ActorStatus { Activity = PlayerActivity.Swinging, Held = "kite_shield", Style = "bash", Seconds = 0.5f, Swings = 1 }, Vector2.Zero, 0.01f);
+        Sprite2D shield = tools.First(tool => tool.Visible);
+        shield.Scale.ShouldBe(Vector2.One);
+        shield.RotationDegrees.ShouldBe(0f);
+
+        Step(new ActorStatus { Activity = PlayerActivity.Swinging, Held = "bog_cutlass", Seconds = 0.5f, Swings = 2 }, Vector2.Zero, 0.01f);
+        Sprite2D carried = tools.First(tool => tool.Visible);
+        carried.Scale.ShouldBe(new Vector2(0.5f, 0.5f));
+        carried.RotationDegrees.ShouldBe(0f);
+    }
+
+    /// <summary>A dodge, a raised shield and a held charge each have a posture, standing or walking, and the charge is held the way the weapon is swung.</summary>
+    [Test]
+    public void DodgingGuardingAndChargingShow()
+    {
+        Step(new ActorStatus { Rolling = 0.35f, Seconds = 0.35f, Held = "sword", Style = "slash" }, Vector2.Zero, 0.01f);
+        actor.Animation.ShouldBe("dodge");
+
+        foreach ((ActorStatus status, string shown) in (ReadOnlySpan<(ActorStatus, string)>)[
+            (new() { Guarding = true, Held = "buckler", Style = "bash" }, "guard"),
+            (new() { Charging = true, Held = "sword", Style = "slash" }, "charge"),
+            (new() { Charging = true, Held = "spear", Style = "thrust" }, "charge_thrust"),
+            (new() { Charging = true, Held = "longbow", Style = "bow" }, "charge_bow"),
+            (new() { Charging = true, Held = "ember_rod", Style = "staff" }, "charge_staff"),
+            (new() { Charging = true, Held = "hand_crossbow", Style = "crossbow" }, "charge_crossbow")])
+        {
+            Step(status, Vector2.Zero, 0.01f);
+            actor.Animation.ShouldBe(shown);
+            Step(status with { Moving = true }, new Vector2(2, 0), 0.01f);
+            actor.Animation.ShouldBe(shown + "_walk");
+        }
     }
 
     /// <summary>A caught fish is held up small over the head once the reaction has begun, and only while catching.</summary>

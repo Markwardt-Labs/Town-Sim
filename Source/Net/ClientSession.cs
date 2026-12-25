@@ -5,6 +5,9 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 {
     private (float X, float Y) heading;
     private bool sprint;
+    // Where the host last had this player, to tell a lunge or a shove from walking.
+    private (string Map, float X, float Y) heard = ("", 0, 0);
+    private readonly float leap = 1.2f;
     private readonly string garbled = "The host sent something this game could not read.";
     private float waited;
 
@@ -337,7 +340,15 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
                 continue;
             }
 
-            if (mover.Id == PlayerId && player.Map == mover.Map && Close(player, mover.X, mover.Y) && mover.Activity == PlayerActivity.Idle)
+            bool own = mover.Id == PlayerId;
+            bool leapt = own && heard.Map == mover.Map && MathF.Max(MathF.Abs(mover.X - heard.X), MathF.Abs(mover.Y - heard.Y)) > leap;
+
+            if (own)
+            {
+                heard = (mover.Map, mover.X, mover.Y);
+            }
+
+            if (own && !leapt && player.Map == mover.Map && Close(player, mover.X, mover.Y) && mover.Activity == PlayerActivity.Idle)
             {
                 // Drift gently toward the host's position; more firmly once standing still.
                 float pull = heading.X == 0 && heading.Y == 0 ? 0.35f : 0.04f;
@@ -346,7 +357,8 @@ internal sealed class ClientSession(ITransport transport, IWire wire, IMovement 
 
                 if (heading.X == 0 && heading.Y == 0)
                 {
-                    (player.Facing, player.Moving, player.Sprinting) = (mover.Facing, false, false);
+                    // Only a scene walks someone whose keys are still, and they are to be seen walking.
+                    (player.Facing, player.Moving, player.Sprinting) = (mover.Facing, player.Conversation is { Staged: true } && mover.Moving, false);
                 }
             }
             else

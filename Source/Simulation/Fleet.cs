@@ -113,7 +113,7 @@ internal sealed class Fleet(ISettlement settlement) : IFleet
 
         if (!settlement.Pay(context, player, refit.Materials, refit.Gold))
         {
-            context.Toast(player.Id, $"A refit takes {settlement.Price(context, refit.Materials, refit.Gold)}.");
+            context.Refuse(player, $"A refit takes {settlement.Price(context, refit.Materials, refit.Gold)}.");
             return;
         }
 
@@ -128,7 +128,7 @@ internal sealed class Fleet(ISettlement settlement) : IFleet
     {
         if (Refusal(context, island) is { } reason)
         {
-            context.Toast(player.Id, reason);
+            context.Refuse(player, reason);
             return;
         }
 

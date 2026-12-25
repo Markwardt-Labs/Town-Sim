@@ -58,6 +58,34 @@ internal sealed class CompanionTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("Bram heads home.");
     }
 
+    /// <summary>A companion with a ranged weapon is seen to shoot, and what flies harms nothing of its own.</summary>
+    [Test]
+    public void ARangedCompanionIsSeenToShoot()
+    {
+        Join("samira");
+        VillagerState samira = game.State.Villagers["samira"];
+        game.Clear(game.Farm, field, 6);
+        game.Stand(player, field);
+        (samira.Map, samira.X, samira.Y, samira.Chore) = (player.Map, player.X - 1, player.Y, 0);
+        EnemyState foe = new() { Id = 900, Kind = "golem", Map = player.Map, X = player.X + 3, Y = player.Y, Health = 900, Vigor = 900 };
+        game.State.Enemies.Add(foe);
+
+        game.Services.Companions.Update(game.Context, 0.1f);
+        ArrowState shot = game.State.Arrows.ShouldHaveSingleItem();
+        shot.Kind.ShouldBe("bolt");
+        shot.DriftX.ShouldBeGreaterThan(0);
+        int left = foe.Health;
+        left.ShouldBeLessThan(900);
+
+        for (int step = 0; step < 10; step++)
+        {
+            game.Services.Archery.Update(game.Context, 0.1f);
+        }
+
+        game.State.Arrows.ShouldBeEmpty();
+        foe.Health.ShouldBe(left);
+    }
+
     /// <summary>A companion keeps up, even into another place.</summary>
     [Test]
     public void ACompanionFollows()

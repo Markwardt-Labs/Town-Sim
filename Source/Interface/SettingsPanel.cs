@@ -16,8 +16,11 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
     /// <summary>Gets how wide the panel is at least.</summary>
     public float Width { get; init; } = 360;
 
-    /// <summary>Gets how tall the lists of a section are at most before they scroll.</summary>
+    /// <summary>Gets how tall the lists of a section are at the usual text size before they scroll; larger text makes them taller by as much.</summary>
     public float Height { get; init; } = 150;
+
+    /// <summary>Gets how tall the lists may grow for larger text at most, which is the room the screen leaves them at the usual text size.</summary>
+    public float Tallest { get; init; } = 212;
 
     /// <summary>Gets the actions left out of the list of keys, for what the player has not come to yet.</summary>
     public IReadOnlyList<string> Without { get; init; } = [];
@@ -45,6 +48,7 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
             TextScale = chosen.TextScale,
             Palette = chosen.Palette,
             ReducedMotion = chosen.ReducedMotion,
+            Fullscreen = chosen.Fullscreen,
             Ai = new AiSettings { Provider = provider, LocalModel = model.Text.Trim(), LocalServer = server.Text.Trim() },
         };
 
@@ -77,21 +81,37 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
             int which = index;
             Button tab = ui.Tab(pages[index].Name, () => Open(which));
             leaves.AddChild(tab);
-            ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true, CustomMinimumSize = new Vector2(Width, MathF.Max(56, Height - ((services.Art.TextSize - 8) * 4))) };
+            ScrollContainer scroll = new() { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, FollowFocus = true };
             pages[index].Page.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             scroll.AddChild(pages[index].Page);
             AddChild(scroll);
             sections.Add((tab, scroll));
         }
 
+        Fit();
         Open(0);
+    }
+
+    // The lists grow with the text, less what the tabs and the button under them grow by, so that the whole stays on the screen.
+    private void Fit()
+    {
+        int larger = services.Art.TextSize - services.Art.LetteringSize;
+        float tall = MathF.Max(56, MathF.Min(Height * services.Art.TextSize / services.Art.LetteringSize, Tallest - (larger * 4)));
+
+        foreach ((_, Control page) in sections)
+        {
+            page.CustomMinimumSize = new Vector2(Width, tall);
+        }
     }
 
     private void Tell()
     {
         services.Art.Access.Apply(Chosen());
         services.Controls.Apply(Chosen());
+        services.DisplayMode.Apply(Chosen());
         services.Ui.Resize(GetTree().Root);
+        Fit();
+        controls.Arrange();
         Changed?.Invoke();
     }
 
@@ -132,7 +152,7 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
 
         void Describe()
         {
-            storyteller.Text = "AI storyteller: " + provider;
+            storyteller.Text = "AI Storyteller: " + provider;
             local.Visible = Storytelling && provider == AiProvider.Local;
             about.Text = provider switch
             {
@@ -160,9 +180,11 @@ internal sealed partial class SettingsPanel(ScreenServices services, Settings st
         VBoxContainer page = ui.Column(3);
         Button size = ui.Button("", () => { });
         Button palette = ui.Button("", () => { });
+        CheckBox full = Toggle("Fullscreen", chosen.Fullscreen, on => chosen = chosen with { Fullscreen = on });
         CheckBox motion = Toggle("Reduced Motion", chosen.ReducedMotion, on => chosen = chosen with { ReducedMotion = on });
         page.AddChild(size);
         page.AddChild(palette);
+        page.AddChild(full);
         page.AddChild(motion);
 
         void Describe()

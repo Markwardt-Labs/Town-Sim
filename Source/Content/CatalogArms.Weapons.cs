@@ -13,10 +13,10 @@ internal sealed partial class Catalog
             new() { Id = "hammer", Name = "Hammer", Shape = WeaponShape.Slam, Reach = 2.1f, Spread = -1f, Windup = 0.35f, Swing = 0.7f, Cost = 4, Knock = 1.5f, Stagger = 0.5f, Charge = 1.3f, Special = "Quake", Surge = 1.6f, Animation = "hammer", Trail = "slam" },
             new() { Id = "dagger", Name = "Dagger Pair", Shape = WeaponShape.Flurry, Reach = 1.5f, Spread = 0.3f, Swing = 0.26f, Knock = 0.6f, Stagger = 0.15f, Hits = 2, Charge = 0.8f, Special = "Blade Dance", Surge = 2.2f, Animation = "slash", Trail = "flurry" },
             new() { Id = "whip", Name = "Whip", Shape = WeaponShape.Lash, Reach = 3.2f, Spread = 0.8f, Windup = 0.08f, Swing = 0.4f, Knock = 0.4f, Charge = 0.9f, Special = "Snare", Surge = 1.2f, Animation = "thrust", Trail = "lash" },
-            new() { Id = "staff", Name = "Staff", Shape = WeaponShape.Bolt, Reach = 7f, Spread = 1f, Swing = 0.45f, Cost = 1, Charge = 1.2f, Special = "Nova", Surge = 1.4f, Animation = "bow", Trail = "bolt" },
+            new() { Id = "staff", Name = "Staff", Shape = WeaponShape.Bolt, Reach = 7f, Spread = 1f, Swing = 0.45f, Cost = 1, Charge = 1.2f, Special = "Nova", Surge = 1.4f, Animation = "staff", Trail = "bolt" },
             new() { Id = "bow", Name = "Bow", Shape = WeaponShape.Bolt, Reach = 8.5f, Spread = 1f, Swing = 0.45f, Charge = 1f, Special = "Power Shot", Surge = 2f, Animation = "bow", Trail = "bolt" },
-            new() { Id = "crossbow", Name = "Crossbow", Shape = WeaponShape.Bolt, Reach = 10f, Spread = 1f, Swing = 0.9f, Charge = 1.3f, Special = "Overcharge", Surge = 1.2f, Animation = "bow", Trail = "bolt" },
-            new() { Id = "shield", Name = "Shield", Shape = WeaponShape.Guard, Reach = 1.4f, Spread = 0.2f, Swing = 0.4f, Knock = 1.6f, Stagger = 0.6f, Charge = 0.25f, Special = "Parry", Surge = 1f, Animation = "hammer", Trail = "guard" },
+            new() { Id = "crossbow", Name = "Crossbow", Shape = WeaponShape.Bolt, Reach = 10f, Spread = 1f, Swing = 0.9f, Charge = 1.3f, Special = "Overcharge", Surge = 1.2f, Animation = "crossbow", Trail = "bolt" },
+            new() { Id = "shield", Name = "Shield", Shape = WeaponShape.Guard, Reach = 1.4f, Spread = 0.2f, Swing = 0.4f, Knock = 1.6f, Stagger = 0.6f, Charge = 0.25f, Special = "Parry", Surge = 1f, Animation = "bash", Trail = "guard" },
         ];
 
     // Every row is id, name, class, tier, power, region, status, chance, materials, teacher and the home it needs, then the reach, the spread and the guard where they differ from the class.
@@ -94,7 +94,7 @@ internal sealed partial class Catalog
                 Region = part[5],
                 Status = part[6].Length == 0 ? null : part[6],
                 Chance = int.Parse(part[7]),
-                Block = part.Length > 11 && part[11].Length > 0 ? int.Parse(part[11]) : 0,
+                Block = part.Length > 13 ? int.Parse(part[13]) : 0,
             });
         }
 

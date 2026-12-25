@@ -109,7 +109,7 @@ internal sealed class Quarry(ISkills skills, ILibrary library) : IQuarry
 
         if (context.State.World.Money < 25)
         {
-            context.Toast(player.Id, "Cracking a geode costs 25g.");
+            context.Refuse(player, "Cracking a geode costs 25g.");
             return;
         }
 
@@ -129,7 +129,7 @@ internal sealed class Quarry(ISkills skills, ILibrary library) : IQuarry
         context.Give(player, find, count);
         context.State.World.Count("geodes");
         library.Seek(context, player, "geodes");
-        context.Toast(player.Id, $"Inside the geode: {context.Catalog.Items[find].Name.ToLowerInvariant()}{(count > 1 ? " x" + count : "")}!");
+        context.Toast(player.Id, $"Inside the geode: {context.Catalog.Items[find].Name.InSentence}{(count > 1 ? " x" + count : "")}!");
         context.Sound("mine", player.Map, player.X, player.Y);
     }
 

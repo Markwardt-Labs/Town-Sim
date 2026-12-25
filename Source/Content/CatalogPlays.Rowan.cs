@@ -19,7 +19,7 @@ internal sealed partial class Catalog
                 Say("rowan", "Everything I own started as a plain bit of timber that somebody listened to. Let me show you what a board wants to be, if you ask it nicely."),
                 Teach(),
                 Say("rowan", "Mind, I will measure it twice. Then a third time, because the second one always agrees with me too easily."),
-                Say("rowan", "Give me a tent and a bench and I will build you a town. The sawdust will follow me. It always does.")),
+                Say("rowan", "Give me a bench and a little time and I will build you a town. The sawdust will follow me. It always does.")),
             Play(
                 "rowan_bond1",
                 "rowan",
@@ -239,6 +239,6 @@ internal sealed partial class Catalog
                 Say("rowan", "And here, the frame. Cedar, the whole height, bare as a clean page. I know who goes against it first, and I know what the pencil is for."),
                 Result(),
                 Say("rowan", "Years I looked at other people's houses. Now one with my name on the plan and my hands in every wall. I feel like a man who has been given back a word."),
-                Say("rowan", "Come in. Everyone, come in. There is room for all of us and for a very long table, and for a ship that flies, if I can ever work out the maths.")),
+                Say("rowan", "Come in. Everyone, come in. There is room for all of us and for a very long table, and for a ship that flies, if I can ever work out the math.")),
         ];
 }

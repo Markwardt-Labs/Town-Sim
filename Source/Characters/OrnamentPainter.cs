@@ -9,9 +9,9 @@ internal sealed class OrnamentPainter
 
     /// <summary>Tells whether something is worn on the wearer's left only, so that it shows in the profile facing left and not in the one facing right.</summary>
     /// <param name="worn">What is worn.</param>
-    /// <returns>True for a pin, bow, leaf, feather or bell.</returns>
+    /// <returns>True for a pin, bow, leaf, feather, bell or flower behind the ear.</returns>
     public bool Sided(HairAccessory worn)
-        => worn is HairAccessory.Hairpins or HairAccessory.BigBow or HairAccessory.Leaf or HairAccessory.Feather or HairAccessory.Bell;
+        => worn is HairAccessory.Hairpins or HairAccessory.BigBow or HairAccessory.Leaf or HairAccessory.Feather or HairAccessory.Bell or HairAccessory.EarFlower;
 
     /// <summary>Paints one thing onto a layer.</summary>
     /// <param name="s">The scene.</param>
@@ -69,6 +69,9 @@ internal sealed class OrnamentPainter
                 break;
             case HairAccessory.Bell:
                 p.Bell();
+                break;
+            case HairAccessory.EarFlower:
+                p.EarFlower();
                 break;
         }
     }
@@ -438,6 +441,18 @@ internal sealed class OrnamentPainter
             l.Set(x, y + 1, accent, Tone.Dark);
             l.Rect(x - 1, y + 2, 2, 2, gold, Tone.Mid);
             l.Set(x - 1, y + 2, gold, Tone.Light);
+        }
+
+        public void EarFlower()
+        {
+            (int a, int b) = s.Head.Span(s.View, s.Rig.EyeRow);
+            int x = s.HeadX + (side ? a + 1 : front ? b + 1 : a - 1);
+            int y = top + s.Rig.EyeRow - 1;
+            l.Set(x, y - 1, accent, Tone.Light);
+            l.Set(x - 1, y, accent, Tone.Mid);
+            l.Set(x + 1, y, accent, Tone.Mid);
+            l.Set(x, y + 1, accent, Tone.Dark);
+            l.Set(x, y, gold, Tone.Light);
         }
 
         private bool Back()

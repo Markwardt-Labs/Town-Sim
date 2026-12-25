@@ -31,7 +31,7 @@ internal sealed class LeftBehindTests(Node testScene) : TestClass(testScene)
         MapObject hidden = new() { Kind = ObjectKind.Treasure, Item = "chest", Health = 1, Age = 2 };
         game.Farm.Objects[game.Farm.Index(spot)] = hidden;
 
-        game.Send(player, CommandKind.Build, text: "well");
+        game.Build(player, "well");
 
         game.World.Projects.ShouldContain("well");
         KeyValuePair<int, MapObject> chest = game.Farm.Objects.Single(pair => ReferenceEquals(pair.Value, hidden));

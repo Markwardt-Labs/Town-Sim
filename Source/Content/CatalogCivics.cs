@@ -16,7 +16,7 @@ internal sealed partial class Catalog
         new() { Id = "clinic", Needs = "safety:1", Service = "heal", Axis = "safety", Opens = 420, Closes = 1200, Gains = [("safety", 20)], Chronicle = "The clinic hung out its lamp.", Shut = "The clinic is dark until morning." },
         new() { Id = "baths", Needs = "prosperity:1", Service = "bath", Axis = "prosperity", Opens = 600, Closes = 1260, Gains = [("hospitality", 15), ("prosperity", 5)], Chronicle = "The public baths filled their first pool.", Shut = "The baths are drained for the night." },
         new() { Id = "stage", Needs = "culture:2", Service = "stage", Axis = "culture", Opens = 600, Closes = 1260, Gains = [("culture", 25)], Chronicle = "The open-air stage had its first curtain.", Shut = "The stage is dark." },
-        new() { Id = "harbour", Needs = "renown:1", Service = "harbour", Axis = "renown", Opens = 420, Closes = 1080, Gains = [("renown", 20)], Chronicle = "The harbour office opened its ledger of crossings.", Shut = "The harbour office is shut." },
+        new() { Id = "harbour", Needs = "renown:1", Service = "harbour", Axis = "renown", Opens = 420, Closes = 1080, Gains = [("renown", 20)], Chronicle = "The harbor office opened its ledger of crossings.", Shut = "The harbor office is shut." },
         new() { Id = "watchtower", Needs = "safety:2", Service = "lookout", Axis = "safety", Opens = 360, Closes = 1380, Gains = [("safety", 25)], Chronicle = "The watchtower was manned for the first time.", Shut = "The tower is shut." },
     ];
 
@@ -50,7 +50,7 @@ internal sealed partial class Catalog
             new() { Id = "bakery", Name = "Bakery", Description = "Ovens, a long counter and the smell of bread before dawn.", Gold = 1800, Materials = Cost(("plank", 60), ("brick", 80), ("stone", 40)), Requires = "well", Needs = "juniper", Site = (70, 46, 4, 3) },
             new() { Id = "baths", Name = "Public Baths", Description = "A steaming pool and benches for the whole town.", Gold = 2400, Materials = Cost(("plank", 60), ("brick", 60), ("granite", 30), ("copper_bar", 4)), Requires = "tavern", Needs = "yarrow", Site = (62, 51, 5, 3) },
             new() { Id = "stage", Name = "Open-Air Stage", Description = "Boards, a curtain and benches for a crowd.", Gold = 3500, Materials = Cost(("plank", 100), ("beam", 20), ("cloth", 12), ("rope", 12)), Requires = "market", Needs = "lark", Site = (70, 51, 6, 3) },
-            new() { Id = "harbour", Name = "Harbour Office", Description = "A counter by the water where crossings are booked and logged.", Gold = 3000, Materials = Cost(("plank", 70), ("rope", 20), ("tarred_rope", 6), ("brick", 30)), Requires = "market", Needs = "finn", Site = (48, 53, 4, 3) },
+            new() { Id = "harbour", Name = "Harbor Office", Description = "A counter by the water where crossings are booked and logged.", Gold = 3000, Materials = Cost(("plank", 70), ("rope", 20), ("tarred_rope", 6), ("brick", 30)), Requires = "market", Needs = "finn", Site = (48, 53, 4, 3) },
             new() { Id = "watchtower", Name = "Watchtower", Description = "A tall frame with a lamp, a bell and a view of every road.", Gold = 2200, Materials = Cost(("plank", 40), ("beam", 24), ("iron_bar", 6), ("rope", 10)), Requires = "town_hall", Needs = "sable", Site = (72, 31, 2, 3) },
         ];
 
@@ -59,7 +59,7 @@ internal sealed partial class Catalog
         [
             new() { Title = "Raise the town hall", Counter = "built_town_hall", Target = 1 },
             new() { Title = "Open the town library", Counter = "built_town_library", Target = 1 },
-            new() { Title = "Raise the harbour office", Counter = "built_harbour", Target = 1 },
+            new() { Title = "Raise the harbor office", Counter = "built_harbour", Target = 1 },
             new() { Title = "Man the watchtower", Counter = "built_watchtower", Target = 1 },
             new() { Title = "Weather a town happening", Counter = "tev_weathered", Target = 1 },
         ];
@@ -70,7 +70,7 @@ internal sealed partial class Catalog
             Page("shelf_1", "The Valley Almanac", "Town Library", "Frost comes to the low fields a week before the high ones. The old hands plant by the fog on the river, not by the date."),
             Page("shelf_2", "A Ledger of Weather", "Town Library", "Eleven springs of rain are kept here in a careful hand. The wettest spring was followed every time by a fat autumn."),
             Page("shelf_3", "Notes on the Old Road", "Town Library", "The road to the ruins was laid in three summers by people who disagreed on every bend. It still holds in the worst thaw."),
-            Page("shelf_4", "The Fisher's Companion", "Town Library", "Fish take the lure at the turn of the light, dawn and dusk. A flat calm on a grey day is the best hour of the year."),
+            Page("shelf_4", "The Fisher's Companion", "Town Library", "Fish take the lure at the turn of the light, dawn and dusk. A flat calm on a gray day is the best hour of the year."),
             Page("shelf_5", "A Short Book of Bread", "Town Library", "A loaf wants a warm room, a long wait and a hard crust. Nothing else in it is a secret."),
             Page("shelf_6", "Songs of the Valley", "Town Library", "The harvest songs were never written down until the library took them from whoever could still sing them through."),
         ];

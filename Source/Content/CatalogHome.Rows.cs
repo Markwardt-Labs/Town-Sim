@@ -119,7 +119,7 @@ internal sealed partial class Catalog
     private string[] HomeFarmRows { get; } =
     [
         "crop_sign|Crop Sign|30|plank:2,fiber:2|marigold|0",
-        "label_chest|Labelled Chest|120|plank:14,iron_bar:1|rowan|0",
+        "label_chest|Labeled Chest|120|plank:14,iron_bar:1|rowan|0",
         "sorting_chest|Sorting Chest|420|hardwood:12,iron_bar:3,rope:4|rowan|1",
         "sorting_vault|Sorting Vault|1100|hardwood:20,steel_bar:2,brass_bar:2|rowan|3",
         "misting_pipe|Misting Pipe|120|copper_bar:2,rope:3,clay:2|tamsin|1",

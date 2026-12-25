@@ -45,6 +45,41 @@ internal sealed class DeepShaftTests(Node testScene) : TestClass(testScene)
         player.Map.ShouldBe("mine21");
     }
 
+    /// <summary>Walking onto a shut ladder spends nothing and says nothing; only the interact key opens it, or says what is missing.</summary>
+    [Test]
+    public void AShutLadderOpensOnlyByHand()
+    {
+        PlayerState player = game.Player;
+        MapState floor = game.Services.Actions.Map(game.Context, "mine19");
+        Cell start = floor.Places["spawn"];
+        Cell ladder = new(start.X + 1, start.Y);
+        floor.Objects[floor.Index(ladder)] = new MapObject { Kind = ObjectKind.LadderDown, Item = "ladder_down", Health = 1 };
+        floor.SetGround(ladder, Ground.Cave);
+        game.State.Enemies.Clear();
+        game.Stand(player, start, "mine19");
+        game.State.Villagers["bram"].Arrived = true;
+        game.Walk(player, 1, 0);
+        game.Run(0.2f);
+        game.Walk(player, 0, 0);
+        game.Context.Events.ShouldNotContain(happened => happened.Kind == SimEventKind.OpenNeeds || happened.Kind == SimEventKind.Refused);
+
+        game.Send(player, CommandKind.Interact, ladder);
+        game.Context.Events.Single(happened => happened.Kind == SimEventKind.Refused).Text.ShouldStartWith("Bram needs ");
+
+        game.Stand(player, start, "mine19");
+        game.World.Money += game.Services.Catalog.Obstacles.Single(obstacle => obstacle.Id == "shaft20").Gold;
+        game.Stock(player, "shaft20");
+        int held = player.Inventory.OfType<ItemStack>().Sum(stack => stack.Count);
+        game.Walk(player, 1, 0);
+        game.Run(0.2f);
+        game.Walk(player, 0, 0);
+        game.World.Cleared.ShouldNotContain("shaft20");
+        player.Inventory.OfType<ItemStack>().Sum(stack => stack.Count).ShouldBe(held);
+
+        game.Send(player, CommandKind.Interact, ladder);
+        player.Map.ShouldBe("mine20");
+    }
+
     /// <summary>Floors above the first shaft know nothing of mythril, and deeper ones hold it.</summary>
     [Test]
     public void MythrilLiesOnlyInTheDeeps()

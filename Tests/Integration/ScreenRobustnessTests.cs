@@ -141,14 +141,14 @@ internal sealed class ScreenRobustnessTests(Node testScene) : TestClass(testScen
         await TestScene.Frames();
     }
 
-    /// <summary>A page that names the keys of the device in hand is drawn again when the device changes.</summary>
+    /// <summary>The journal's way to the songs names no key, whichever device is in hand.</summary>
     [Test]
-    public void TheJournalNamesTheDeviceInHand()
+    public void TheJournalNamesNoKey()
     {
         game.World.Songs.Add(screens.Catalog.Songs[0].Id);
         screen.Menu.Open(MenuPage.Journal);
         Tick();
-        screen.Menu.Buttons("Play a Song (N)").ShouldHaveSingleItem();
+        screen.Menu.Buttons("Play a Song").ShouldHaveSingleItem();
 
         screen.Menu.Pad = true;
         Tick();
@@ -291,6 +291,7 @@ internal sealed class ScreenRobustnessTests(Node testScene) : TestClass(testScen
             Economy = screens.Economy,
             Settlement = screens.Settlement,
             Ranch = screens.Ranch,
+            Fleet = screens.Fleet,
             Pets = screens.Pets,
             Merchant = screens.Merchant,
             Alchemy = screens.Alchemy,

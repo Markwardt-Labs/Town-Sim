@@ -69,7 +69,7 @@ internal sealed class Cinema(IMovement movement, IPathfinder pathfinder, ISkills
 
         if (!run.Personal && present.Any(other => other.Map != teller.Map || MathF.Abs(other.X - teller.X) > gather || MathF.Abs(other.Y - teller.Y) > gather))
         {
-            context.Toast(starter.Id, $"{context.Catalog.Villager(run.Villager)!.Name} waits for everyone to be here.");
+            context.Refuse(starter, $"{context.Catalog.Villager(run.Villager)!.Name} waits for everyone to be here.");
             return true;
         }
 
@@ -88,7 +88,7 @@ internal sealed class Cinema(IMovement movement, IPathfinder pathfinder, ISkills
         foreach (PlayerState player in present)
         {
             player.Moving = false;
-            player.Visiting = run.Villager;
+            context.Visit(player, run.Villager);
             player.Conversation = new Conversation { Villager = run.Villager, Staged = true, Cast = [.. run.Cast] };
         }
 
@@ -956,7 +956,7 @@ internal sealed class Cinema(IMovement movement, IPathfinder pathfinder, ISkills
         => level switch
         {
             1 => ["Thank you. I do not say this to everyone, but I am glad you came by.", "We are not strangers now. Come and talk whenever you like."],
-            2 => ["You have become a friend to me. I mean that.", $"A friend should know what I love: {string.Join(", ", info.Loved.Select(item => context.Catalog.Items[item].Name.ToLowerInvariant()))}."],
+            2 => ["You have become a friend to me. I mean that.", $"A friend should know what I love: {string.Join(", ", info.Loved.Select(item => context.Catalog.Items[item].Name.InSentence))}."],
             3 => ["I trust you, and I do not say that lightly.", $"Here is how I am, more or less: {info.Personality}"],
             4 => ["There are few I would tell this to.", $"This is my history, plainly: {info.Backstory}"],
             _ => ["You have been with me through everything.", "I would trust you with anything."],

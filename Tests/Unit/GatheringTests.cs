@@ -203,7 +203,7 @@ internal sealed class GatheringTests(Node testScene) : TestClass(testScene)
         game.Hold(player, "axe");
         Swing(1);
         game.Farm.ObjectAt(spot).ShouldNotBeNull();
-        game.Messages.ShouldContain("Empty the chest first.");
+        game.Messages.ShouldContain("It is not empty.");
 
         game.Send(player, CommandKind.ChestTake, spot, 0);
         player.Inventory.CountOf("wood").ShouldBe(3);

@@ -87,6 +87,10 @@ internal sealed partial class Main : Node
     [Inject]
     public required ISupper Supper { get; init; }
 
+    /// <summary>Gets the trade ships' rules.</summary>
+    [Inject]
+    public required IFleet Fleet { get; init; }
+
     /// <summary>Gets the progression.</summary>
     [Inject]
     public required ISettlement Settlement { get; init; }
@@ -103,7 +107,7 @@ internal sealed partial class Main : Node
     [Inject]
     public required ISettingsStore Preferences { get; init; }
 
-    private ScreenServices Screens => new() { Art = Art, Characters = Characters, Catalog = Catalog, Ui = Ui, Bubbles = Bubbles, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands, Neighbors = Neighbors, Bonds = Bonds, Timetable = Timetable, Alchemy = Alchemy, Hutch = Hutch, Supper = Supper, Displays = Displays, Preferences = Preferences };
+    private ScreenServices Screens => new() { Art = Art, Characters = Characters, Catalog = Catalog, Ui = Ui, Bubbles = Bubbles, Sounds = Sounds, Economy = Economy, Settlement = Settlement, Ranch = Ranch, Fleet = Fleet, Pets = Pets, Merchant = Merchant, Shrine = Shrine, Errands = Errands, Neighbors = Neighbors, Bonds = Bonds, Timetable = Timetable, Alchemy = Alchemy, Hutch = Hutch, Supper = Supper, Displays = Displays, Preferences = Preferences };
 
     /// <inheritdoc />
     public override async void _Ready()
@@ -246,7 +250,9 @@ internal sealed partial class Main : Node
     private void Apply(Settings settings)
     {
         Art.Access.Apply(settings);
-        Screens.Controls.Apply(settings);
+        ScreenServices screens = Screens;
+        screens.Controls.Apply(settings);
+        screens.DisplayMode.Apply(settings);
     }
 
     private void Create(Action<Newcomer> made, Action back)

@@ -117,7 +117,7 @@ internal sealed partial class Catalog
                 Say("sable", "That is the round. Nothing out of place, and you were a decent hand at it.")),
             Gathering("stargazing", "ione",
                 Say("ione", "Lie back. The ground is a little cold, and the sky is a lot of stars, and none of them are in a hurry."),
-                Say("cassius", "That one is the plough. That one is the bridge. That one I have no name for."),
+                Say("cassius", "That one is the plow. That one is the bridge. That one I have no name for."),
                 Say("ione", "That one is mine. I named it years ago, and it never complained."),
                 Say("halvard", "And that is the lamp, for anyone lost. It points at none of them, and it does not need to."),
                 Ask(

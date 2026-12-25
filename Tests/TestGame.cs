@@ -70,7 +70,30 @@ internal sealed class TestGame
         }
 
         Services.Settlement.Begin(Context, plot.Id);
-        Services.Settlement.Contribute(Context, Player, plot.Id);
+        Bring(Player, plot.Id);
+    }
+
+    /// <summary>Starts a plot, and brings to its sign all that the farmers carry and the purse holds toward it.</summary>
+    /// <param name="player">Who starts it.</param>
+    /// <param name="plot">The plot.</param>
+    public void Build(PlayerState player, string plot)
+    {
+        Send(player, CommandKind.Begin, text: plot);
+        Bring(player, plot);
+    }
+
+    /// <summary>Gives at a construction sign all that the farmers carry and the purse holds toward its plot, the first of them first.</summary>
+    /// <param name="player">Who gives first.</param>
+    /// <param name="plot">The plot.</param>
+    public void Bring(PlayerState player, string plot)
+    {
+        foreach (PlayerState giver in Context.Active.Where(other => other != player).Prepend(player).ToList())
+        {
+            foreach (string item in Services.Settlement.Plots(Context).FirstOrDefault(known => known.Id == plot && known.Started)?.Remaining.Keys.Append("gold").ToList() ?? [])
+            {
+                Send(giver, CommandKind.Deposit, text: plot, target: item);
+            }
+        }
     }
 
     /// <summary>Puts what an obstacle or a project costs in materials in a player's pack, exactly.</summary>
@@ -127,8 +150,8 @@ internal sealed class TestGame
     /// <summary>Gets the settlement map.</summary>
     public MapState Farm => Context.State.MapOf("settlement")!;
 
-    /// <summary>Gets the words of every message so far.</summary>
-    public IEnumerable<string> Messages => Context.Events.Where(happened => happened.Kind is SimEventKind.Toast or SimEventKind.Announce).Select(happened => happened.Text);
+    /// <summary>Gets the words of every message so far: gains, news and refusals.</summary>
+    public IEnumerable<string> Messages => Context.Events.Where(happened => happened.Kind is SimEventKind.Toast or SimEventKind.Announce or SimEventKind.Refused).Select(happened => happened.Text);
 
     /// <summary>Puts a character in the middle of a tile.</summary>
     /// <param name="player">The player.</param>
@@ -193,7 +216,7 @@ internal sealed class TestGame
     }
 
     /// <summary>Asks the game for something, as from the screen that asks it, which the player is taken to have open.</summary>
-    /// <param name="player">Who asks. A build is begun first.</param>
+    /// <param name="player">Who asks.</param>
     /// <param name="kind">What.</param>
     /// <param name="cell">The tile, if any.</param>
     /// <param name="number">The number.</param>
@@ -208,18 +231,18 @@ internal sealed class TestGame
             player.Conversation = new Conversation { Villager = favor.Villager };
         }
 
-        // Bringing materials is done at a sign that has been put up, so it is put up first.
-        if (kind == CommandKind.Build)
-        {
-            Send(player, CommandKind.Begin, text: text);
-        }
-
+        // Whoever sleeps, feeds or rides the lift must still have walked there by themselves; any other screen is opened where they stand.
         player.Visiting = kind switch
         {
-            CommandKind.Build or CommandKind.Deposit => "site",
             CommandKind.Sleep => "bed",
-            CommandKind.Provide => "board",
             CommandKind.Feed => "supplies",
+            CommandKind.Lower => "lift",
+            _ => player.Visiting,
+        };
+        string? screen = kind switch
+        {
+            CommandKind.Deposit => "site",
+            CommandKind.Provide => "board",
             CommandKind.Plan => text.StartsWith("tent_", StringComparison.Ordinal) ? "board" : "rowan",
             CommandKind.Begin => text.StartsWith("tent_", StringComparison.Ordinal) || text.StartsWith("upgrade_", StringComparison.Ordinal) ? "board" : "rowan",
             CommandKind.Buy => target,
@@ -235,9 +258,15 @@ internal sealed class TestGame
             CommandKind.ReadMail => "pell",
             CommandKind.Steer or CommandKind.Ascend => "airship",
             CommandKind.Sail or CommandKind.Refit or CommandKind.Dispatch or CommandKind.Claim => "chart",
-            CommandKind.Lower => "lift",
-            _ => player.Visiting,
+            CommandKind.Commission => "workshop",
+            _ => null,
         };
+
+        if (screen is not null)
+        {
+            Context.Visit(player, screen);
+        }
+
         Simulation.Apply(player.Id, new PlayerCommand { Kind = kind, X = cell.X, Y = cell.Y, Number = number, Other = other, Text = text, Target = target });
     }
 

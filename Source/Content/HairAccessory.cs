@@ -62,4 +62,10 @@ internal enum HairAccessory
 
     /// <summary>A little gold bell on a ribbon by one ear.</summary>
     Bell,
+
+    /// <summary>A pair of spectacles, their frames in the accent colour.</summary>
+    Glasses,
+
+    /// <summary>A flower tucked behind one ear, lower than the one worn above it.</summary>
+    EarFlower,
 }

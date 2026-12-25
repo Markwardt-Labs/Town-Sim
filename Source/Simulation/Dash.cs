@@ -35,13 +35,13 @@ internal sealed class Dash : IDash
 
         if (map.IsIndoors)
         {
-            context.Toast(player.Id, "A run needs open sky.");
+            context.Refuse(player, "A run needs open sky.");
             return;
         }
 
         if (player.Driving is not null)
         {
-            context.Toast(player.Id, "Courses are run on foot or on horseback.");
+            context.Refuse(player, "Courses are run on foot or on horseback.");
             return;
         }
 
@@ -51,7 +51,7 @@ internal sealed class Dash : IDash
         {
             if (Lay(context, map, post) is not { } laid)
             {
-                context.Toast(player.Id, "There is no room to lay a course from here.");
+                context.Refuse(player, "There is no room for a course.");
                 return;
             }
 
@@ -62,9 +62,6 @@ internal sealed class Dash : IDash
         player.Dash = new DashState { Course = key, Map = map.Id, Flags = [.. course.Flags], Mounted = player.Mounted, Gold = gold };
         player.DashSeconds = 0;
         context.Sound("chime", map.Id, player.X, player.Y);
-        (float time, string holder) = player.Mounted ? (course.Ridden, course.Rider) : (course.Best, course.Leader);
-        string best = time > 0 ? $" Today's best {(player.Mounted ? "ride" : "run")} is {time:0.0}s by {holder}." : "";
-        context.Toast(player.Id, $"Touch the {course.Flags.Count - 1} flags in turn and come back: {gold:0.0}s for gold.{best} The clock starts with your first step. There is no hurry: it is only a game, and a run can be left any time.");
     }
 
     /// <inheritdoc />
@@ -125,7 +122,7 @@ internal sealed class Dash : IDash
     {
         player.Dash = null;
         player.DashSeconds = 0;
-        context.Toast(player.Id, reason);
+        context.Refuse(player, reason);
     }
 
     private void Finish(ISimContext context, PlayerState player, CourseState course, DashState run)
@@ -137,7 +134,9 @@ internal sealed class Dash : IDash
         // Names are free to make up, so all of one computer's farmers share a day's pay and a single trophy.
         List<PlayerState> same = [.. context.State.Players.Values.Where(other => other == player || (player.Key is not null && other.Key == player.Key))];
         int paid = same.Where(other => other.DashDay == today).Select(other => other.DashMedal).DefaultIfEmpty().Max();
-        End(context, player, $"{time:0.0}s: {medals[medal]}.");
+        player.Dash = null;
+        player.DashSeconds = 0;
+        List<string> facts = [$"{time:0.0}s: {medals[medal]}."];
         context.Sound("fanfare", run.Map, player.X, player.Y);
 
         // Each day pays for the best medal won, so running again only earns what is better than before.
@@ -147,7 +146,7 @@ internal sealed class Dash : IDash
             player.DashMedal = medal;
             int prize = prizes[medal] - prizes[paid];
             context.State.World.Money += prize;
-            context.Toast(player.Id, $"The purse gains {prize}g.");
+            facts.Add($"The purse gains {prize}g.");
 
             if (medal == 3)
             {
@@ -155,7 +154,7 @@ internal sealed class Dash : IDash
                 {
                     player.Trophied = true;
                     context.Give(player, "racing_trophy");
-                    context.Toast(player.Id, "A first gold: the trophy is yours to set wherever you like.");
+                    facts.Add("A first gold: the racing trophy is yours.");
                 }
             }
         }
@@ -189,6 +188,10 @@ internal sealed class Dash : IDash
 
             context.Toast(null, $"{player.Name} holds the day's best {(run.Mounted ? "ride" : "run")}: {time:0.0}s.");
         }
+
+        (float leading, string holder) = run.Mounted ? (course.Ridden, course.Rider) : (course.Best, course.Leader);
+        facts.Add($"Today's best: {leading:0.0}s by {holder}.");
+        context.Read(player, run.Mounted ? "Ride Finished" : "Run Finished", facts);
     }
 
     private CourseState? Lay(ISimContext context, MapState map, Cell post)

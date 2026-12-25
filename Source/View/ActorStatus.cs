@@ -36,6 +36,15 @@ internal readonly record struct ActorStatus
     /// <summary>Gets a value indicating whether they have just been hit.</summary>
     public bool Hurt { get; init; }
 
+    /// <summary>Gets the seconds left of a dodge, or 0 when they are not dodging.</summary>
+    public float Rolling { get; init; }
+
+    /// <summary>Gets a value indicating whether a shield is held up.</summary>
+    public bool Guarding { get; init; }
+
+    /// <summary>Gets a value indicating whether a weapon's special is being charged.</summary>
+    public bool Charging { get; init; }
+
     /// <summary>Gets the gesture they are making while carrying on as usual.</summary>
     public PlayerAct Act { get; init; }
 
@@ -98,9 +107,12 @@ internal readonly record struct ActorStatus
             // A rower stays in their seat while the boat goes, whatever their hands were doing.
             PlayerActivity.Idle when Afloat && (Moving || (Act == PlayerAct.None && Gesture is null)) => "sit",
             _ when Seated => Dining ? "dine" : "sit",
+            _ when Rolling > 0 => "dodge",
             PlayerActivity.Swinging => Swing,
             PlayerActivity.Casting => "wait",
             PlayerActivity.Reeling => "reel",
+            _ when Guarding => Moving ? "guard_walk" : "guard",
+            _ when Charging => Moving ? Charge + "_walk" : Charge,
             // Walking off takes over from whatever the hands were doing, so nobody glides.
             _ when Moving => Map == "reef" ? "swim" : Sprinting ? "sprint" : Runs ? "run" : "walk",
             _ when Act != PlayerAct.None => Acting,
@@ -122,6 +134,10 @@ internal readonly record struct ActorStatus
             "bow" => "bow",
             _ => "use",
         };
+
+    // A charge is held the way the weapon is swung.
+    private string Charge
+        => Swing is "thrust" or "bow" or "staff" or "crossbow" ? "charge_" + Swing : "charge";
 
     private string Acting
         => Act switch

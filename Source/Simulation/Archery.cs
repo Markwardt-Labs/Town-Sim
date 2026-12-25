@@ -31,7 +31,7 @@ internal sealed class Archery(ICombat combat) : IArchery
 
         if (!player.Inventory.Remove("arrow"))
         {
-            context.Toast(player.Id, "You are out of arrows.");
+            context.Refuse(player, "You are out of arrows.");
             return;
         }
 
@@ -84,8 +84,15 @@ internal sealed class Archery(ICombat combat) : IArchery
                 arrow.X += arrow.DriftX * hop;
                 arrow.Y += arrow.DriftY * hop;
 
-                if (Struck(context, arrow) || Stopped(context, arrow))
+                if (Struck(context, arrow))
                 {
+                    arrow.Life = 0;
+                    break;
+                }
+
+                if (Stopped(context, arrow))
+                {
+                    context.Effect("grit", arrow.Map, arrow.X, arrow.Y);
                     arrow.Life = 0;
                     break;
                 }
@@ -131,6 +138,7 @@ internal sealed class Archery(ICombat combat) : IArchery
             return true;
         }
 
-        return map.Shields(new Cell((int)MathF.Floor(arrow.X), (int)MathF.Floor(arrow.Y)));
+        // An arrow flies at chest height, over the ground a little below where it is drawn, as what beasts spit does.
+        return map.Shields(new Cell((int)MathF.Floor(arrow.X), (int)MathF.Floor(arrow.Y + 0.3f)));
     }
 }

@@ -73,7 +73,7 @@ internal static class Ailments
             world.Count("get_wells");
             Relationship bond = player.Relationship(villager);
             bond.Points = Math.Clamp(bond.Points + 60, 0, 2500);
-            state.Remember($"Day {world.Day}: {player.Name} brought me {context.Catalog.Items[item].Name.ToLowerInvariant()} when I was ill.");
+            state.Remember($"Day {world.Day}: {player.Name} brought me {context.Catalog.Items[item].Name.InSentence} when I was ill.");
             state.Say(context.Voice(villager, player, VoiceKind.Like, false) ?? "That is just what I needed.");
             context.Effect("heart", state.Map, state.X, state.Y - 1.4f);
             return true;

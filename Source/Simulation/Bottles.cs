@@ -31,7 +31,7 @@ internal sealed class Bottles : IBottles
         if (Spoken(context) < context.Catalog.Bottles.Count && context.Random.Next(100) < 7)
         {
             context.Give(player, "message_bottle");
-            context.Toast(player.Id, "A bottle came up too, with a paper inside. Hold it and use it to read.");
+            context.Toast(player.Id, "A bottle came up too, with a paper inside.");
         }
     }
 
@@ -59,7 +59,7 @@ internal sealed class Bottles : IBottles
 
         if (world.Bottles >= context.Catalog.Bottles.Count)
         {
-            context.Toast(player.Id, "The paper inside has gone to pulp.");
+            context.Refuse(player, "The paper inside has gone to pulp.");
             return;
         }
 

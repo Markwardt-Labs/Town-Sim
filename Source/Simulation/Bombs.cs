@@ -27,20 +27,20 @@ internal sealed class Bombs(IQuarry quarry, ICombat combat, IPastimes pastimes) 
     {
         if (map.Id == "reef")
         {
-            context.Toast(player.Id, "A fuse will not burn under the sea.");
+            context.Refuse(player, "A fuse will not burn underwater.");
             return;
         }
 
         // Never indoors, where there is nothing to break but each other. A cave of ore is another matter.
         if (map.IsIndoors && !map.Id.IsUnderground && map.Id != "seacave")
         {
-            context.Toast(player.Id, "There is nothing in here that needs blowing up.");
+            context.Refuse(player, "A bomb is not lit indoors.");
             return;
         }
 
         if (map.IsBlocked(target))
         {
-            context.Toast(player.Id, "Set it down on open ground beside what you want to break.");
+            context.Refuse(player, "A bomb wants open ground.");
             return;
         }
 

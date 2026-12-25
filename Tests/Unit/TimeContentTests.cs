@@ -632,7 +632,7 @@ internal sealed class TimeContentTests(Node testScene) : TestClass(testScene)
     {
         string document = File.ReadAllText(Path.Combine(Godot.ProjectSettings.GlobalizePath("res://Docs"), "Progression.md"));
         document.ShouldContain($"| Achievements | {catalog.Achievements.Count} for the settlement");
-        document.ShouldContain($"the pair of perks: {Words(catalog.Perks.Count(perk => perk.Honor is not null))},");
+        document.ShouldContain($"beside the level's perk: {Words(catalog.Perks.Count(perk => perk.Honor is not null))},");
     }
 
     private string Said(string villager)

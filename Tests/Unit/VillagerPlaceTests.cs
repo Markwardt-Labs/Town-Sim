@@ -96,7 +96,9 @@ internal sealed class VillagerPlaceTests(Node testScene) : TestClass(testScene)
                         {
                             Cell at = new((int)villager.X, (int)villager.Y);
                             string told = $"{villager.Id} {season} {weather} {minute}";
-                            game.State.Maps[villager.Map].IsBlocked(at).ShouldBeFalse(told);
+                            MapState map = game.State.Maps[villager.Map];
+                            // Indoors they may be in their own bed or on their own chair, and nowhere else that is solid.
+                            (map.IsBlocked(at) && !(villager.Map == "house_" + villager.Id && map.ObjectAt(at) is { Kind: ObjectKind.Bed } or { Item: "chair" })).ShouldBeFalse(told);
                             stood.Add((villager.Map, at)).ShouldBeTrue(told);
                         }
                     }

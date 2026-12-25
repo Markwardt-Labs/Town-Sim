@@ -73,7 +73,7 @@ internal sealed class Social : ISocial
 
         if (state.Unhappy)
         {
-            context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} has gone without too long to help out. Leave a meal in the box outside their home.");
+            context.Toast(player.Id, $"{context.Catalog.Villager(villager)!.Name} has gone without for too long and is not helping out.");
         }
 
         Ask(context, player, "", null);
@@ -96,7 +96,6 @@ internal sealed class Social : ISocial
             return false;
         }
 
-        context.Deed(player, "handoff");
         VillagerState state = context.State.Villagers[villager];
         VillagerInfo info = context.Catalog.Villager(villager)!;
         Relationship bond = player.Relationship(villager);
@@ -105,11 +104,11 @@ internal sealed class Social : ISocial
         {
             if (state.Partner is not null && state.Partner != player.Id)
             {
-                context.Toast(player.Id, $"{info.Name}'s heart is already spoken for.");
+                context.Refuse(player, $"{info.Name}'s heart is already spoken for.");
             }
             else if (bond.Status != RelationshipStatus.None || bond.Hearts < 8)
             {
-                context.Toast(player.Id, bond.Status != RelationshipStatus.None ? "You are already courting." : $"{info.Name} is not ready for that yet (close friend).");
+                context.Refuse(player, bond.Status != RelationshipStatus.None ? "You are already courting." : $"{info.Name} is not ready for that yet.");
             }
             else
             {
@@ -126,9 +125,13 @@ internal sealed class Social : ISocial
         {
             bool married = context.State.Villagers.Values.Any(other => other.Partner == player.Id && player.Relationship(other.Id).Status == RelationshipStatus.Married);
 
-            if (bond.Status != RelationshipStatus.Dating || bond.Hearts < 10 || context.State.World.HomeTier < 1 || married)
+            if (married)
             {
-                context.Toast(player.Id, married ? "You are already married." : $"A proposal needs courtship, a confidant and at least a cabin.");
+                context.Refuse(player, "You are already married.");
+            }
+            else if (bond.Status != RelationshipStatus.Dating || bond.Hearts < 10 || context.State.World.HomeTier < 1)
+            {
+                context.Read(player, context.Catalog.Items[item].Name, "A proposal needs courtship, a confidant and at least a cabin.");
             }
             else
             {
@@ -325,7 +328,7 @@ internal sealed class Social : ISocial
 
         if (!player.Inventory.HasRoom(item))
         {
-            context.Toast(player.Id, $"{info.Name} has something for you, once your pack has room.");
+            context.Refuse(player, $"{info.Name} has something for you, once your pack has room.");
             return;
         }
 
@@ -337,6 +340,7 @@ internal sealed class Social : ISocial
 
     private void Hand(ISimContext context, PlayerState player, VillagerState state, string item)
     {
+        context.Deed(player, "handoff");
         player.Inventory.Remove(item);
         player.Do(PlayerAct.Gifting, 0.6f, item);
         context.Sound("gift", player.Map, player.X, player.Y);

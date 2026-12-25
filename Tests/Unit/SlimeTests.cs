@@ -144,7 +144,7 @@ internal sealed class SlimeTests(Node testScene) : TestClass(testScene)
         game.World.Money = 5000;
         game.Stock(player, "hutch");
 
-        game.Send(player, CommandKind.Build, text: "hutch");
+        game.Build(player, "hutch");
 
         game.World.Projects.ShouldContain("hutch");
         farm.Buildings.ShouldContain(building => building.Id == "hutch");

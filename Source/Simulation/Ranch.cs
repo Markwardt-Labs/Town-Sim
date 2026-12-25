@@ -85,19 +85,19 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
 
         if (!context.State.World.Projects.Contains(info.Home))
         {
-            context.Toast(player.Id, $"{info.Name.ToLowerInvariant().OpeningWithArticle} needs a {info.Home} to live in.");
+            context.Refuse(player, $"{info.Name.ToLowerInvariant().OpeningWithArticle} needs a {info.Home} to live in.");
             return;
         }
 
         if (Taken(context.State.Animals, context.Catalog, info.Home) >= Room)
         {
-            context.Toast(player.Id, $"The {info.Home} is full.");
+            context.Refuse(player, $"The {info.Home} is full.");
             return;
         }
 
         if (context.State.World.Money < info.Price)
         {
-            context.Toast(player.Id, "Not enough money.");
+            context.Refuse(player, "Not enough gold.");
             return;
         }
 
@@ -140,7 +140,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
 
             if (!player.Inventory.HasRoom(context.Catalog.Items[info.Product]) || (fine is not null && !player.Inventory.HasRoom(context.Catalog.Items[fine])))
             {
-                context.Toast(player.Id, "Your pack is full.");
+                context.Refuse(player, "Your pack is full.");
                 return true;
             }
 
@@ -161,7 +161,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             player.Do(PlayerAct.Gathering, 0.5f, product);
             context.State.World.Count("animal_goods", count);
             skills.Practice(context, player, SkillKind.Farming, 5);
-            context.Toast(player.Id, $"{animal.Name} gave you: {context.Catalog.Items[product].Name.ToLowerInvariant()}.");
+            context.Toast(player.Id, $"{animal.Name} gave you: {context.Catalog.Items[product].Name.InSentence}.");
             context.Sound("pick", player.Map, animal.X, animal.Y);
         }
         else if (player.Held == "sweet_mash")
@@ -178,7 +178,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
             if (favorite)
             {
                 context.State.World.Count("favorite_treats");
-                context.Toast(player.Id, $"{animal.Name} loves {context.Catalog.Items[food].Name.ToLowerInvariant()}.");
+                context.Toast(player.Id, $"{animal.Name} loves {context.Catalog.Items[food].Name.InSentence}.");
             }
 
             context.Feed(player, animal.Map, animal.X, animal.Y);
@@ -196,7 +196,7 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
         }
         else
         {
-            context.Toast(player.Id, $"{animal.Name} is content.");
+            context.Refuse(player, $"{animal.Name} is content.");
         }
 
         return true;
@@ -324,16 +324,16 @@ internal sealed class Ranch(IMovement movement, ISkills skills, ILibrary library
     {
         AnimalInfo info = context.Catalog.Animals[animal.Kind];
         int day = context.State.World.Day;
-        string? refusal = animal.IsYoung(day) ? $"{animal.Name} is still too little for that."
+        string? refusal = animal.IsYoung(day) ? $"{animal.Name} is still too little."
             : animal.Expecting ? $"{animal.Name} is already expecting."
-            : animal.Affection < 100 ? $"{animal.Name} is not settled enough yet. Win them over first."
-            : !context.State.Animals.Any(other => other.Id != animal.Id && other.Kind == animal.Kind && !other.IsYoung(day)) ? $"It takes two: there is no other grown {info.Name.ToLowerInvariant()} on the farm."
-            : Taken(context.State.Animals, context.Catalog, info.Home) >= Room ? $"There is no room in the {info.Home} for another."
+            : animal.Affection < 100 ? $"{animal.Name} is not settled enough yet."
+            : !context.State.Animals.Any(other => other.Id != animal.Id && other.Kind == animal.Kind && !other.IsYoung(day)) ? $"There is no other grown {info.Name.ToLowerInvariant()}."
+            : Taken(context.State.Animals, context.Catalog, info.Home) >= Room ? $"The {info.Home} is full."
             : null;
 
         if (refusal is not null)
         {
-            context.Toast(player.Id, refusal);
+            context.Refuse(player, refusal);
             return;
         }
 

@@ -9,22 +9,22 @@ internal sealed partial class Catalog
             ("mags",
             [
                 Later("mags", "4", "An audit", 8, "midday", "tier:2",
-                    ["A man came from the harbour office. Clean collar, clean boots, a ledger of his own. An auditor.", "He has been through my books. Every column. He found a rounding error of two biscuits, and he is delighted.", "I am not afraid of him. I am a little afraid of the People column. He asked what it was."],
+                    ["A man came from the harbor office. Clean collar, clean boots, a ledger of his own. An auditor.", "He has been through my books. Every column. He found a rounding error of two biscuits, and he is delighted.", "I am not afraid of him. I am a little afraid of the People column. He asked what it was."],
                     Ask(
                         Pick("+heart", "fact:mags_show;points:60", "Show him the People column? Let him see it? ...Yes. A ledger that cannot be read is only a diary."),
                         Pick("laugh", "fact:mags_hide;skill:fishing:40", "Tell him it is a private matter? Which it is. Which it is. He will write that down and think it a code."),
                         Pick("lookout", "fact:mags_hide", "A long look, and no answer. He did not like that. I did.")),
                     "A number is only a feeling in a clean shirt."),
                 Later("mags", "5", "The count comes right", 8, "afternoon", "season:fall",
-                    ["The auditor finished. He closed the ledger and looked at me for a long time.", "?fact:mags_show|He read the People column twice. He said: this is the only honest entry in the book. And he put his own name on the bottom of it.", "?fact:mags_hide|He never saw the column, but he found the two biscuits. He wrote them off. Gently. He said it was a small loss, and a fair one.", "He has asked if I would like to keep the books for the whole harbour. A larger ledger. A larger count."],
+                    ["The auditor finished. He closed the ledger and looked at me for a long time.", "?fact:mags_show|He read the People column twice. He said: this is the only honest entry in the book. And he put his own name on the bottom of it.", "?fact:mags_hide|He never saw the column, but he found the two biscuits. He wrote them off. Gently. He said it was a small loss, and a fair one.", "He has asked if I would like to keep the books for the whole harbor. A larger ledger. A larger count."],
                     Ask(
-                        Pick("+heart", "fact:mags_take;points:70", "Take the harbour's books? Yes. I will count every plank, every rope, every friend. A harbour needs a person who notices."),
+                        Pick("+heart", "fact:mags_take;points:70", "Take the harbor's books? Yes. I will count every plank, every rope, every friend. A harbor needs a person who notices."),
                         Pick("wave", "fact:mags_stay;item:ship_biscuit", "Stay with my own? A fair decision. A biscuit, from the sealed crate. It is the one that was not missing.")),
-                    "A harbour is a ledger written in salt."),
-                Later("mags", "6", "The harbour's books", 10, "dusk", "fact:mags_show fact:mags_take", 1,
-                    ["I count the harbour now. Two hundred and four people, nineteen ships, one very bad-tempered gull.", "I added a new column in the harbour ledger. Same title. The auditor signed it as the first entry.", "It does not add up. It never will. I have come to regard that as the point."],
+                    "A harbor is a ledger written in salt."),
+                Later("mags", "6", "The harbor's books", 10, "dusk", "fact:mags_show fact:mags_take", 1,
+                    ["I count the harbor now. Two hundred and four people, nineteen ships, one very bad-tempered gull.", "I added a new column in the harbor ledger. Same title. The auditor signed it as the first entry.", "It does not add up. It never will. I have come to regard that as the point."],
                     Ask(
-                        Pick("+heart", "fact:mags_end_column;points:120", "Add your own name? In the harbour book, in your own hand? You are the first entry I did not have to count."),
+                        Pick("+heart", "fact:mags_end_column;points:120", "Add your own name? In the harbor book, in your own hand? You are the first entry I did not have to count."),
                         Pick("laugh", "fact:mags_end_column;item:ship_biscuit:3", "Three biscuits. A fair count. They are all accounted for, and all for you.")),
                     "I used to count to be safe. I count now to be near."),
                 Later("mags", "6b", "A quiet column", 10, "dusk", "", 1,
@@ -46,7 +46,7 @@ internal sealed partial class Catalog
                 Later("tobias", "5", "The long night", 8, "night", "season:winter",
                     ["A ship came in at midnight with eight hurt. A fire in the hold. I had one pair of hands that did not shake and one that did.", "?fact:tobias_praise|The boy stood very straight and did everything I said. He did not drop a single thing. He is steadier than I was at his age.", "?fact:tobias_honest|The boy listened to every correction. He did not sulk. He fixed what I pointed at. He is a better learner than I deserved.", "By dawn, seven were stable. One was not. I could not save him. I did not send the boy away."],
                     Ask(
-                        Pick("+heart", "fact:tobias_stay;points:70", "Sit with the boy afterwards, and say nothing? Yes. A surgeon does not need to be told that. He needs a person in the room."),
+                        Pick("+heart", "fact:tobias_stay;points:70", "Sit with the boy afterward, and say nothing? Yes. A surgeon does not need to be told that. He needs a person in the room."),
                         Pick("wave", "fact:tobias_walk;item:health_potion", "Walk him through what went wrong? Gently, step by step? A potion for you both. It is not a cure. It is a pause.")),
                     "We lost one. We saved seven. Both numbers are true."),
                 Later("tobias", "6", "A name on the door", 10, "dusk", "fact:tobias_praise fact:tobias_stay", 1,
@@ -65,20 +65,20 @@ internal sealed partial class Catalog
             ("isolde",
             [
                 Later("isolde", "4", "The crew of two", 8, "afternoon", "tier:2",
-                    ["Two! A captain and a crew, and a ship that smells of old tar. The tide, I am told, has turned in my favour.", "A crew of two is also two opinions. We have already had a very long conversation about the correct name of a knot.", "I enjoy it. I am a little alarmed by how much."],
+                    ["Two! A captain and a crew, and a ship that smells of old tar. The tide, I am told, has turned in my favor.", "A crew of two is also two opinions. We have already had a very long conversation about the correct name of a knot.", "I enjoy it. I am a little alarmed by how much."],
                     Ask(
                         Pick("+heart", "fact:isolde_listen;points:60", "Listen to the crew? Yes! A captain who does not listen is a very loud rock."),
                         Pick("laugh", "fact:isolde_lead;skill:fishing:50", "Be firm and say: it is a bowline, and that is that? Yes! A captain has opinions. It is the whole point."),
                         Pick("dance", "fact:isolde_listen;item:rope", "A dance on the deck! The mizzen mast will blush. Take a rope. It is a bowline. I insist.")),
                     "A ship is a very small country with very strong views."),
                 Later("isolde", "5", "A storm, a song", 8, "dusk", "season:summer",
-                    ["A squall came up at sea. Black, fast, with a squeal in the wind like a kettle.", "?fact:isolde_listen|You said to reef the sail. I did. We lost a spar and kept the mast. A captain who listens keeps her ship.", "?fact:isolde_lead|I held the course. We came through with a split sail and a stiff neck. A captain who holds does not need to apologise.", "Afterwards we sang. Badly. It was the best singing of my life. The gulls came out of the cloud to listen."],
+                    ["A squall came up at sea. Black, fast, with a squeal in the wind like a kettle.", "?fact:isolde_listen|You said to reef the sail. I did. We lost a spar and kept the mast. A captain who listens keeps her ship.", "?fact:isolde_lead|I held the course. We came through with a split sail and a stiff neck. A captain who holds does not need to apologize.", "Afterward we sang. Badly. It was the best singing of my life. The gulls came out of the cloud to listen."],
                     Ask(
                         Pick("+heart", "fact:isolde_song;points:70", "Teach the crew the song? The whole thing, with the chorus? Yes! A ship should have a song. It is a good way to know where you are."),
                         Pick("wave", "fact:isolde_quiet;item:ship_in_bottle", "Keep it quiet, a private thing? A tiny ship, in a bottle, for the best singer I ever sailed with. That is you.")),
                     "A song is only a rope you can throw to someone."),
                 Later("isolde", "6", "A flag of our own", 10, "dusk", "fact:isolde_listen fact:isolde_song", 1,
-                    ["We sewed a flag. Teasel helped, grumbling about the ratio of the stripes. It is blue with a small gold gull.", "We hoisted it. It snapped in the wind like a very proud tongue. The whole harbour turned to look.", "A crew of two, a flag of one gull, and a captain with a lump in her throat."],
+                    ["We sewed a flag. Teasel helped, grumbling about the ratio of the stripes. It is blue with a small gold gull.", "We hoisted it. It snapped in the wind like a very proud tongue. The whole harbor turned to look.", "A crew of two, a flag of one gull, and a captain with a lump in her throat."],
                     Ask(
                         Pick("+heart", "fact:isolde_end_flag;points:120", "Take the first small flag, folded. It is the same as the big one. It fits in a pocket, and will remind you who is waiting."),
                         Pick("laugh", "fact:isolde_end_flag;item:ship_in_bottle", "A ship in a bottle, as promised. It has the flag on it. A gull, a stripe, and a very tiny captain.")),
@@ -121,7 +121,7 @@ internal sealed partial class Catalog
             ("fenna",
             [
                 Later("fenna", "4", "A day off", 8, "midday", "tier:2",
-                    ["They have taken over my door. A rota. Three neighbours, a roster, a sign: Fenna is Not In. I did not agree.", "I am sitting in my own kitchen. The kettle is on. Nobody has knocked. I do not know what to do with my hands.", "It is the loneliest, quietest, nicest thing that has happened to me in years."],
+                    ["They have taken over my door. A rota. Three neighbors, a roster, a sign: Fenna is Not In. I did not agree.", "I am sitting in my own kitchen. The kettle is on. Nobody has knocked. I do not know what to do with my hands.", "It is the loneliest, quietest, nicest thing that has happened to me in years."],
                     Ask(
                         Pick("+heart", "fact:fenna_rest;points:60", "Let them? Take the day, and do not peek? Yes. They will make mistakes. It is a very good use of a mistake."),
                         Pick("laugh", "fact:fenna_peek;skill:cooking:40", "Peek out of the window? Just a little? Ha. Yes. A healer with an eye on the gate is a happy healer."),
@@ -156,13 +156,13 @@ internal sealed partial class Catalog
                         Pick("lookout", "fact:ottoline_give", "A long look at the sunset? That is the whole of the fee. It is the only fair one.")),
                     "Some things cost nothing and are still the most valuable."),
                 Later("ottoline", "5", "A free table", 8, "dusk", "season:summer",
-                    ["I set a table out front. Two chairs, a pot of tea, no price tag. Just a card: sit, if you like.", "?fact:ottoline_give|Seven people sat, over the week. Not one of them bought a thing. It was the best week's takings I have ever had.", "?fact:ottoline_sell|I put a small bowl, for what you like. Most put in a coin. One put in a very good shell. I have kept it.", "A man came, a rival trader from the next harbour. Sharp suit, sharper eyes. He sat, and sneered at the card."],
+                    ["I set a table out front. Two chairs, a pot of tea, no price tag. Just a card: sit, if you like.", "?fact:ottoline_give|Seven people sat, over the week. Not one of them bought a thing. It was the best week's takings I have ever had.", "?fact:ottoline_sell|I put a small bowl, for what you like. Most put in a coin. One put in a very good shell. I have kept it.", "A man came, a rival trader from the next harbor. Sharp suit, sharper eyes. He sat, and sneered at the card."],
                     Ask(
                         Pick("+heart", "fact:ottoline_rival;points:70", "Pour him tea, and say nothing about trade? A rival who is not haggled with is a rival who is confused. A very good tactic."),
                         Pick("wave", "fact:ottoline_bargain;item:ancient_coin", "Haggle him, for fun? A friendly one? A coin for the table. It was never spent. It has a long memory.")),
                     "A chair is the cheapest bribe I know."),
                 Later("ottoline", "6", "A partnership of rivals", 10, "afternoon", "fact:ottoline_give fact:ottoline_rival", 1,
-                    ["The rival came back, with a proposal. Two harbours, one ledger, a shared price on salt.", "I said yes before he finished. We shook on it. I did not count my fingers afterwards, which was a mistake, or a mark of trust.", "He is the most annoying person I have ever liked. It is a wonderful feeling."],
+                    ["The rival came back, with a proposal. Two harbors, one ledger, a shared price on salt.", "I said yes before he finished. We shook on it. I did not count my fingers afterward, which was a mistake, or a mark of trust.", "He is the most annoying person I have ever liked. It is a wonderful feeling."],
                     Ask(
                         Pick("+heart", "fact:ottoline_end_partner;points:120", "Take a share of the first profit? No, of course not. Take the first ledger page. It has both our names, and a coffee stain."),
                         Pick("laugh", "fact:ottoline_end_partner;item:doubloon", "A doubloon. Honestly come by, for once. It is not a payment. It is a coin I wanted you to have.")),

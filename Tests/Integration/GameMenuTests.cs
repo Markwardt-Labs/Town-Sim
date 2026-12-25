@@ -252,7 +252,23 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         shown.Count.ShouldBeGreaterThanOrEqualTo(4);
         shown.ShouldAllBe(area => area == 144);
         view._GetTooltip(spot).ShouldBe(player.Name);
+        // With a gap between their frames, no face runs straight into another.
+        points.Where(point => view._GetTooltip(point) is { Length: > 0 } name && ((Vector2[])[Vector2.Right, Vector2.Down]).Any(step => view._GetTooltip(point + step) is { Length: > 0 } next && next != name)).ShouldBeEmpty();
         view.Free();
+    }
+
+    /// <summary>A count of three figures stands within its slot, low enough to leave the picture showing.</summary>
+    [Test]
+    public void ACountOfThreeFiguresFitsItsSlot()
+    {
+        SlotButton slot = new();
+        slot.Show(new ItemStack { Item = "wood", Count = 999 }, screens.Catalog, screens.Art, false);
+        Label count = slot.GetChildren().OfType<Label>().Single();
+
+        count.Text.ShouldBe("999");
+        count.GetMinimumSize().X.ShouldBeLessThanOrEqualTo(slot.Side);
+        count.Position.Y.ShouldBeGreaterThanOrEqualTo(slot.Side - 7);
+        slot.Free();
     }
 
     /// <summary>The buttons of each page ask the host for what they say.</summary>
@@ -357,7 +373,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
 
         menu.Words().ShouldContain("Village Well");
-        menu.Words().ShouldContain("Needs: Stone x60, Wood x20, 600g");
+        menu.Words().ShouldContain("Needs: Stone x60, Wood x20\n600");
         menu.Buttons("Build").ShouldNotBeEmpty();
         game.World.Sites.ShouldBeEmpty();
 
@@ -504,13 +520,103 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Press("Save and Quit");
         quits.ShouldBe(0);
         Refresh();
-        menu.Press("Nevermind");
+        menu.Press("Back");
         Refresh();
         menu.Page.ShouldBe(MenuPage.Pause);
         menu.Press("Resume");
 
         quits.ShouldBe(0);
         menu.IsOpen.ShouldBeFalse();
+    }
+
+    /// <summary>Going back from a page opened from another returns to it, and from any other shuts the menu.</summary>
+    [Test]
+    public void GoingBackReturnsToThePageItCameFrom()
+    {
+        menu.Open(MenuPage.Pause);
+        menu.Open(MenuPage.Settings);
+        menu.Back();
+        menu.Page.ShouldBe(MenuPage.Pause);
+        menu.Back();
+        menu.IsOpen.ShouldBeFalse();
+
+        menu.Open(MenuPage.Journal);
+        menu.Open(MenuPage.Songs);
+        menu.Back();
+        menu.Page.ShouldBe(MenuPage.Journal);
+
+        menu.Close();
+        menu.Open(MenuPage.Songs);
+        menu.Back();
+        menu.IsOpen.ShouldBeFalse();
+    }
+
+    /// <summary>A greyed button says what stops it where it is pointed at.</summary>
+    [Test]
+    public void GreyedButtonsSayWhy()
+    {
+        SongInfo song = game.Services.Catalog.Songs[0];
+        game.World.Songs.Add(song.Id);
+        player.Sung[song.Id] = game.World.Day;
+        menu.Open(MenuPage.Songs);
+        Refresh();
+        menu.Buttons("Played").Single().TooltipText.ShouldBe("Played already today.");
+
+        game.World.Projects.Add("stable");
+        game.World.Vehicles.Add("tractor");
+        menu.Open(MenuPage.Self);
+        Refresh();
+        PaintInfo dyed = game.Services.Catalog.Paints("tractor").First(paint => paint.Dye is not null);
+        ItemInfo pot = game.Services.Catalog.Items[game.Services.Catalog.Dyes.First(dye => dye.Id == dyed.Dye).Item];
+        menu.Buttons($"{dyed.Name} (1 dye)").First().TooltipText.ShouldBe($"Needs a pot of {pot.Name.InSentence}.");
+
+        menu.Open(MenuPage.Resident, "hilde");
+        Refresh();
+        menu.Buttons("Ask Them to Come").Single().TooltipText.ShouldBe("Needs outpost level 3.");
+    }
+
+    /// <summary>Back on the page a sub-page was opened from, the button that opened it has the focus again.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task GoingBackFocusesTheButtonThatOpened()
+    {
+        menu.Pad = true;
+
+        foreach ((string opener, MenuPage opened) in new[] { ("Settings", MenuPage.Settings), ("Multiplayer", MenuPage.Multiplayer), ("Save and Quit", MenuPage.Leave) })
+        {
+            menu.Open(MenuPage.Pause);
+            Refresh();
+            menu.Buttons(opener).Single().GrabFocus();
+            menu.Press(opener);
+            Refresh();
+            menu.Page.ShouldBe(opened);
+            menu.Back();
+            Refresh();
+            await TestScene.Frames();
+
+            (TestScene.GetViewport().GuiGetFocusOwner() as Button).ShouldNotBeNull().Text.ShouldBe(opener);
+            menu.Close();
+        }
+    }
+
+    /// <summary>At the largest text the cards of a neighbor's supplies wrap their words rather than run off the side of the page.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task SupplyCardsStayOnThePageAtLargeText()
+    {
+        screens.Art.Access.Apply(new Settings { TextScale = 200 });
+        player.Inventory[22] = new ItemStack { Item = "pumpkin_pie", Count = 999 };
+        player.Inventory[23] = new ItemStack { Item = "yak_toastie", Count = 999 };
+        player.Inventory[24] = new ItemStack { Item = "grape_plate", Count = 999 };
+        menu.Open(MenuPage.Supplies, "rowan");
+        Refresh();
+        await TestScene.Frames(3);
+        screens.Art.Access.Apply(new Settings());
+
+        ScrollContainer scroll = menu.All<ScrollContainer>().First();
+        List<Button> give = [.. menu.Buttons("Give")];
+        give.ShouldNotBeEmpty();
+        give.ShouldAllBe(button => button.GetGlobalRect().End.X <= scroll.GetGlobalRect().End.X);
     }
 
     /// <summary>The pause page is four buttons, and saving and quitting asks whether to go to the main menu or the desktop.</summary>
@@ -530,7 +636,7 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
 
         menu.Press("Save and Quit");
         Refresh();
-        Offered().ShouldBe(["Nevermind", "Main Menu", "Desktop"]);
+        Offered().ShouldBe(["Back", "Main Menu", "Desktop"]);
 
         menu.Press("Main Menu");
         menu.Press("Desktop");
@@ -663,8 +769,8 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         menu.Press("Settings");
         Refresh();
 
-        menu.Buttons("AI storyteller: Claude").ShouldHaveSingleItem();
-        menu.All<CheckBox>().Select(box => box.Text).ShouldBe(["Music", "Sounds", "Ambience", "Reduced Motion"]);
+        menu.Buttons("AI Storyteller: Claude").ShouldHaveSingleItem();
+        menu.All<CheckBox>().Select(box => box.Text).ShouldBe(["Music", "Sounds", "Ambience", "Fullscreen", "Reduced Motion"]);
         menu.All<CheckBox>().Single(box => box.Text == "Music").ButtonPressed = false;
         told.Last().Music.ShouldBeFalse();
 
@@ -1002,6 +1108,18 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         Refresh();
         menu.Open(MenuPage.Map);
         menu.Page.ShouldBe(MenuPage.Map);
+
+        // The keys ask with every page shut, after what they ask for has opened or before it has.
+        menu.Close();
+        game.World.Cleared.Clear();
+        Refresh();
+        menu.Open(MenuPage.Map);
+        menu.IsOpen.ShouldBeFalse();
+
+        game.World.Cleared.Add("bridge");
+        Refresh();
+        menu.Open(MenuPage.Map);
+        menu.IsOpen.ShouldBeTrue();
     }
 
     /// <summary>The map shows the settlement and each area whose obstacle has been cleared, and nothing else.</summary>
@@ -1213,6 +1331,21 @@ internal sealed class GameMenuTests(Node testScene) : TestClass(testScene)
         player.Relationship("rowan").Task = new PersonalTask { Item = "wood", Count = 4 };
         Refresh();
         menu.Words().ShouldContain("Wants 4 wood from you.");
+    }
+
+    /// <summary>A keeper's page lists what the level of their home lets them sell, which is what the host sells.</summary>
+    [Test]
+    public void AShopListsWhatTheKeepersHomeAllows()
+    {
+        string ore = game.Services.Catalog.Items["iron_ore"].Name;
+        menu.Open(MenuPage.Shop, "bram");
+        Refresh();
+        menu.Words().ShouldNotContain(ore, customMessage: "his home is still a tent");
+
+        game.State.Villagers["bram"].HomeTier = 2;
+        menu.Open(MenuPage.Shop, "bram");
+        Refresh();
+        menu.Words().ShouldContain(ore);
     }
 
     private void Slot(int index)

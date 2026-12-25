@@ -62,7 +62,7 @@ internal sealed class Secrets(ILanding landing) : ISecrets
 
         if (!Opens(context, player, secret))
         {
-            context.Toast(player.Id, secret.Shut);
+            context.Read(player, Called(secret.Kind), secret.Shut);
             return;
         }
 
@@ -73,6 +73,7 @@ internal sealed class Secrets(ILanding landing) : ISecrets
 
         world.Lore.Add(page);
         world.Count("secrets");
+        context.Sound("found", map.Id, target.X, target.Y);
         world.Count("secrets_" + secret.Kind.ToString().ToLowerInvariant());
         fixture.Health = 0;
         world.Money += secret.Money;
@@ -98,4 +99,17 @@ internal sealed class Secrets(ILanding landing) : ISecrets
             && (secret.Weathers.Count == 0 || secret.Weathers.Contains(context.State.World.Weather))
             && (secret.Ward == BuffKind.None || player.Potency(secret.Ward) > 0)
             && (secret.Gives is null || player.Held == secret.Gives);
+
+    // What a hidden thing is called until it is found, since its own name would give it away.
+    private string Called(SecretKind kind)
+        => kind switch
+        {
+            SecretKind.Cave => "Cave",
+            SecretKind.Hoard => "Cairn",
+            SecretKind.Riddle => "Chest",
+            SecretKind.Hermit => "Door",
+            SecretKind.Ring => "Stone Ring",
+            SecretKind.Lookout => "Stone",
+            _ => kind.ToString(),
+        };
 }

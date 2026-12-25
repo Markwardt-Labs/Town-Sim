@@ -105,8 +105,8 @@ internal sealed class WeaponClassTests(Node testScene) : TestClass(testScene)
         player.GuardSeconds = 1;
         player.Invulnerable = 0;
         game.Run(0.3f);
-        player.Health.ShouldBeLessThan(health);
-        player.GuardLeft.ShouldBeLessThan(30);
+        player.Health.ShouldBe(health);
+        player.GuardLeft.ShouldBeInRange(1, 29);
     }
 
     /// <summary>A roll takes the farmer a few tiles and slips the blows while it lasts, but cannot be chained.</summary>

@@ -34,7 +34,7 @@ internal sealed class FailedSaveTests(Node testScene) : TestClass(testScene)
         game.State.Players.Values.Single().Activity = PlayerActivity.Sleeping;
         host.Update(0.1f);
 
-        host.Update(0.1f).ShouldContain(happened => happened.Kind == SimEventKind.Toast && happened.Text == told);
+        host.Update(0.1f).ShouldContain(happened => happened.Kind == SimEventKind.Trouble && happened.Text == "The game could not be saved.");
 
         await host.DisposeAsync();
         host.Trouble.ShouldBe(told);

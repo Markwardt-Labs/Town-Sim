@@ -42,10 +42,25 @@ internal interface ISimContext
     /// <param name="map">The map.</param>
     void Touch(MapState map);
 
-    /// <summary>Shows a short message.</summary>
-    /// <param name="player">The only player to tell, or null for everyone.</param>
+    /// <summary>Tells whether a player is still where they were let at a screen: by the bed, the supplies or the lift, or for any other where they stood when it was opened or talked of.</summary>
+    /// <param name="player">The player.</param>
+    /// <returns>True when they are within reach of it, or have opened none.</returns>
+    bool Stands(PlayerState player);
+
+    /// <summary>Lets a player at the business of a screen or of whom they are talking with, from where they stand.</summary>
+    /// <param name="player">The player.</param>
+    /// <param name="at">What they are at, as <see cref="PlayerState.Visiting"/> names it.</param>
+    void Visit(PlayerState player, string at);
+
+    /// <summary>Notes a gain or a piece of news in a short message, which no screen draws, since nothing is announced over the world.</summary>
+    /// <param name="player">The only player it concerns, or null for everyone.</param>
     /// <param name="text">The message.</param>
     void Toast(string? player, string text);
+
+    /// <summary>Tells a player why what they just tried in the world was refused, which their screen shows for a moment.</summary>
+    /// <param name="player">The only player to tell.</param>
+    /// <param name="words">The fact that stands in the way, in a few words.</param>
+    void Refuse(PlayerState player, string words);
 
     /// <summary>Tells a player what something they looked at says, on a page of its own, since short messages are not drawn over the world.</summary>
     /// <param name="player">The only player to tell.</param>
@@ -109,6 +124,8 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
     private IReadOnlySet<string>? live;
 
     private int layout;
+
+    private readonly Dictionary<string, (string Map, float X, float Y)> opened = [];
 
     /// <inheritdoc />
     public GameState State { get; } = state;
@@ -207,7 +224,7 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
     /// <inheritdoc />
     public void Show(PlayerState player, SimEvent screen)
     {
-        player.Visiting = screen.Kind switch
+        string? at = screen.Kind switch
         {
             SimEventKind.OpenShop => screen.Text,
             SimEventKind.OpenBoard => "board",
@@ -216,18 +233,52 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
             SimEventKind.OpenVoyage => "airship",
             SimEventKind.OpenChart => "chart",
             SimEventKind.OpenLift => "lift",
+            SimEventKind.OpenWorkshop => "workshop",
             SimEventKind.OpenResident => screen.Text,
             SimEventKind.OpenBed => "bed",
             SimEventKind.OpenSupplies => "supplies",
             SimEventKind.OpenStop => screen.Text,
-            _ => player.Visiting,
+            _ => null,
         };
         Events.Add(screen);
+
+        if (at is not null)
+        {
+            Visit(player, at);
+
+            // These are asked after by the thing itself, which may be used from a little way off.
+            if (screen.Kind is SimEventKind.OpenBed or SimEventKind.OpenSupplies or SimEventKind.OpenLift)
+            {
+                opened[player.Id] = (player.Map, screen.X, screen.Y);
+            }
+        }
     }
+
+    /// <inheritdoc />
+    public void Visit(PlayerState player, string at)
+    {
+        player.Visiting = at;
+        opened[player.Id] = (player.Map, player.X - 0.5f, player.Y - 0.5f);
+    }
+
+    /// <inheritdoc />
+    public bool Stands(PlayerState player)
+        => !opened.TryGetValue(player.Id, out (string Map, float X, float Y) at)
+            || (player.Map == at.Map && MathF.Abs(at.X + 0.5f - player.X) <= 4 && MathF.Abs(at.Y + 0.5f - player.Y) <= 4);
 
     /// <inheritdoc />
     public void Toast(string? player, string text)
         => Events.Add(new SimEvent { Kind = SimEventKind.Toast, Player = player, Text = text });
+
+    /// <inheritdoc />
+    public void Refuse(PlayerState player, string words)
+    {
+        // A key held down asks many times before anyone is told, and is answered once.
+        if (!Events.Any(happened => happened.Kind == SimEventKind.Refused && happened.Player == player.Id && happened.Text == words))
+        {
+            Events.Add(new SimEvent { Kind = SimEventKind.Refused, Player = player.Id, Text = words });
+        }
+    }
 
     /// <inheritdoc />
     public void Read(PlayerState player, string title, params IReadOnlyList<string> facts)
@@ -265,7 +316,7 @@ internal sealed class SimContext(GameState state, ICatalog catalog, Random rando
         if (!player.Inventory.Add(Catalog.Items[item], count))
         {
             Drop(item, count, player.Map, player.X, player.Y + 1.2f);
-            Toast(player.Id, "Your pack is full.");
+            Refuse(player, "Your pack is full.");
         }
     }
 
@@ -334,7 +385,28 @@ internal static class SimContextExtensions
                     context.State.World.Count("dishes_ward");
                 }
 
-                context.Toast(player.Id, $"A first for the cookbook: {context.Catalog.Items[dish].Name.ToLowerInvariant()}.");
+                context.Toast(player.Id, $"A first for the cookbook: {context.Catalog.Items[dish].Name.InSentence}.");
+            }
+        }
+
+        /// <summary>Counts crops brought in toward everything a harvest counts for, whoever or whatever picked them: the harvests, those of the kind, the kinds grown and the heirlooms.</summary>
+        /// <param name="crop">The crop.</param>
+        /// <param name="count">How many pickings it counts for.</param>
+        public void Harvested(string crop, int count = 1)
+        {
+            WorldFacts world = context.State.World;
+            world.Count("harvest", count);
+
+            if (world.Total("harvested_" + crop) == 0)
+            {
+                world.Count("crop_kinds");
+            }
+
+            world.Count("harvested_" + crop, count);
+
+            if (context.Catalog.Crops[crop].Heirloom)
+            {
+                world.Count("heirlooms", count);
             }
         }
 

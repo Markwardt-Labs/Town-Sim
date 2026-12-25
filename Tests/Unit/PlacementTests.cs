@@ -124,7 +124,7 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
             player.Inventory.Add(game.Services.Catalog.Items[item], count);
         }
 
-        game.Send(player, CommandKind.Build, text: "tent_pell");
+        game.Build(player, "tent_pell");
         BuildingState tent = game.Farm.Buildings.Single(building => building.Id == "house_pell");
         tent.Door.ShouldBe(door);
 
@@ -167,8 +167,28 @@ internal sealed class PlacementTests(Node testScene) : TestClass(testScene)
         game.Send(player, CommandKind.Begin, at, other: 1, text: "greenhouse");
 
         game.World.Sites.ShouldNotContainKey("greenhouse");
-        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Toast && happened.Text == "That ground is not free.");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Refused && happened.Player == player.Id && happened.Text == "That ground is not free.");
         player.Placing.ShouldBe("greenhouse");
+    }
+
+    /// <summary>Ground is chosen from the settlement itself, not from a room whose tiles happen to count the same.</summary>
+    [Test]
+    public void GroundIsNotChosenFromIndoors()
+    {
+        Cell at = Settlement.Suggest(game.Context, "greenhouse")!.Value;
+        game.Stand(player, new Cell(at.X, at.Y + 6));
+        game.Send(player, CommandKind.Plan, text: "greenhouse");
+        player.Map = game.Cottage().Id;
+
+        game.Send(player, CommandKind.Begin, at, other: 1, text: "greenhouse");
+
+        game.World.Sites.ShouldNotContainKey("greenhouse");
+        player.Placing.ShouldBe("greenhouse");
+
+        player.Map = game.Farm.Id;
+        game.Send(player, CommandKind.Begin, at, other: 1, text: "greenhouse");
+
+        game.World.Sites.ShouldContainKey("greenhouse");
     }
 
     /// <summary>Choosing a place is only offered at the carpenter, and a plan can always be dropped.</summary>

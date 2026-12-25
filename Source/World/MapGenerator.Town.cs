@@ -84,6 +84,136 @@ internal sealed partial class MapGenerator
         }
     }
 
+    // The town's ground is laid in rectangles over the wood that walled the country in, and out past it into the dark. Left so, the wood is ruled off along them and, where one reaches past the land, open ground ends at nothing. So the ground runs on unevenly past each of them wherever only the wood's edge or the dark lies there, and the wood is raised again behind it, as deep as it stands elsewhere. It works from the tiles alone and changes only the dark and the wood's edge, so everything else lies as it did.
+    private MapState Hemmed(MapState map, int seed)
+    {
+        HashSet<Cell> town = [.. catalog.TownGrounds.SelectMany(ground => Enumerable.Range(0, ground.Width * ground.Height).Select(index => catalog.Spot("settlement", ground.X + (index % ground.Width), ground.Y + (index / ground.Width)))).Where(map.Contains)];
+        HashSet<Cell> walked = Trodden(map, catalog.Spot("settlement", 32, 25));
+        HashSet<Cell> open = [.. town];
+        List<Cell> rim = [.. town];
+        int margin = 8;
+        int reach = 3;
+        HashSet<Cell> near = [.. town.SelectMany(cell => Around(cell, reach))];
+
+        // Never near ground that is walked to another way, so no gate is passed by.
+        bool Apart(Cell cell)
+            => !Around(cell, 2).Any(beside => map.Contains(beside) && !map.IsBlocked(beside) && !walked.Contains(beside) && !open.Contains(beside));
+
+        // The wood's own growth, and not the stones and stumps of a landmark, which is kept as a numbered place.
+        bool Edge(Cell cell)
+            => map.GroundAt(cell) == Ground.Grass && map.ObjectAt(cell) is { Kind: ObjectKind.Scenery } wood && (wood.IsTree || wood.Item is "bush" or "rock" or "stump" or "reeds")
+                && !map.Places.Any(place => char.IsDigit(place.Key[^1]) && Math.Abs(place.Value.X - cell.X) <= 4 && Math.Abs(place.Value.Y - cell.Y) <= 4);
+
+        for (int step = 1; step <= reach; step++)
+        {
+            List<Cell> next = [];
+
+            foreach (Cell cell in rim.SelectMany(from => (Cell[])[new(from.X - 1, from.Y), new(from.X + 1, from.Y), new(from.X, from.Y - 1), new(from.X, from.Y + 1)]).Distinct().ToList())
+            {
+                if (open.Contains(cell) || cell.X < margin || cell.Y < margin || cell.X >= map.Width - margin || cell.Y >= map.Height - margin || Swell(seed, cell) < step)
+                {
+                    continue;
+                }
+
+                if (map.GroundAt(cell) == Ground.Void && Apart(cell))
+                {
+                    map.SetGround(cell, Ground.Grass);
+                    open.Add(cell);
+                    next.Add(cell);
+                }
+                else if (Edge(cell) && Enumerable.Range(0, map.ObjectAt(cell)!.Width).Select(across => map.Anchor(cell) with { X = map.Anchor(cell).X + across }).ToList() is { } covered && covered.All(tile => near.Contains(tile) && Apart(tile)))
+                {
+                    map.Remove(cell);
+                    open.UnionWith(covered);
+                    next.AddRange(covered);
+                }
+            }
+
+            rim = next;
+        }
+
+        // The wood stands four tiles deep on whatever of the dark lies about the open ground.
+        SortedSet<int> bare = [.. open.SelectMany(cell => Around(cell, 4)).Where(cell => map.Contains(cell) && map.GroundAt(cell) == Ground.Void).Select(map.Index)];
+
+        foreach (int index in bare)
+        {
+            map.SetGround(map.CellAt(index), Ground.Grass);
+        }
+
+        // Trees first, taken in no order so that they stand in no lattice, each with the room a real one needs, and lower growth on every tile they leave.
+        foreach (int index in bare.OrderBy(index => Mix(seed, index, 1)).ToList())
+        {
+            Cell cell = map.CellAt(index);
+
+            if (catalog.Biomes.GetValueOrDefault(map.AreaAt(cell)) is { } biome && new MapObject { Kind = ObjectKind.Scenery, Item = biome.Wall ?? biome.Tree, Health = 1 } is { } tree && map.Headroom(cell, tree))
+            {
+                map.Objects[index] = tree;
+            }
+        }
+
+        foreach (int index in bare)
+        {
+            Cell cell = map.CellAt(index);
+
+            if (map.ObjectAt(cell) is not null)
+            {
+                continue;
+            }
+
+            bool wide = bare.Contains(index + 1) && cell.X + 1 < map.Width && map.ObjectAt(cell with { X = cell.X + 1 }) is null && Mix(seed, index, 2) % 5 > 0;
+            IReadOnlyList<string> low = catalog.Biomes.GetValueOrDefault(map.AreaAt(cell))?.Underwood ?? underwood;
+            map.Objects[index] = new MapObject { Kind = ObjectKind.Scenery, Item = wide ? "bush" : low[Mix(seed, index, 3) % low.Count], Health = 1 };
+        }
+
+        return map;
+    }
+
+    // Every tile that can be walked to from a tile, with all that stands in the way left standing.
+    private HashSet<Cell> Trodden(MapState map, Cell from)
+    {
+        HashSet<Cell> reached = [from];
+        Queue<Cell> next = new([from]);
+
+        while (next.TryDequeue(out Cell at))
+        {
+            foreach (Cell side in (Cell[])[new(at.X - 1, at.Y), new(at.X + 1, at.Y), new(at.X, at.Y - 1), new(at.X, at.Y + 1)])
+            {
+                if (map.Contains(side) && !map.IsBlocked(side) && reached.Add(side))
+                {
+                    next.Enqueue(side);
+                }
+            }
+        }
+
+        return reached;
+    }
+
+    // How far the open ground runs on past the town's edge at a tile, from none to three tiles: a value that swells and falls away over a few tiles, so the edge comes and goes in lobes.
+    private int Swell(int seed, Cell cell)
+    {
+        int span = 5;
+
+        float Knot(int column, int row)
+            => Mix(seed, (row * 7919) + column, 4) % 1000 / 999f;
+
+        float across = (float)(cell.X % span) / span;
+        float down = (float)(cell.Y % span) / span;
+        float top = float.Lerp(Knot(cell.X / span, cell.Y / span), Knot((cell.X / span) + 1, cell.Y / span), across);
+        float bottom = float.Lerp(Knot(cell.X / span, (cell.Y / span) + 1), Knot((cell.X / span) + 1, (cell.Y / span) + 1), across);
+        float swell = float.Lerp(top, bottom, down);
+        return swell < 0.38f ? 0 : swell < 0.52f ? 1 : swell < 0.66f ? 2 : 3;
+    }
+
+    private int Mix(int seed, int value, int salt)
+    {
+        int hash = unchecked((value * 374761393) ^ (seed * 668265263) ^ (salt * 1442695041));
+        hash = unchecked((hash ^ (hash >>> 13)) * 1274126177);
+        return (hash ^ (hash >>> 16)) & 0x7fffffff;
+    }
+
+    private IEnumerable<Cell> Around(Cell cell, int reach)
+        => Enumerable.Range(-reach, (reach * 2) + 1).SelectMany(y => Enumerable.Range(-reach, (reach * 2) + 1).Select(x => new Cell(cell.X + x, cell.Y + y)));
+
     private void Lay(MapState map, int x, int y, int width, int height, Ground ground)
     {
         for (int row = y; row < y + height; row++)

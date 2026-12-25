@@ -71,7 +71,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
 
         if (Refusal(context, player) is { } refusal)
         {
-            context.Toast(player.Id, refusal);
+            context.Refuse(player, refusal);
             return false;
         }
 
@@ -172,11 +172,11 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
 
         if (!diner.Waiting)
         {
-            context.Toast(player.Id, $"{diner.Name} is enjoying the {dish.ToLowerInvariant()}.");
+            context.Refuse(player, $"{diner.Name} is enjoying the {dish.ToLowerInvariant()}.");
         }
         else if (!player.Inventory.Remove(diner.Dish))
         {
-            context.Toast(player.Id, $"{diner.Name} would like {dish}.");
+            context.Refuse(player, $"{diner.Name} would like {dish}.");
         }
         else
         {
@@ -495,7 +495,7 @@ internal sealed class Supper(ISocial social, IEconomy economy, IFarmStand stand,
             return true;
         }
 
-        context.Toast(player.Id, $"Juniper has {context.Catalog.Items[item].Name.WithArticle} for you. Make room in your pack.");
+        context.Refuse(player, $"Juniper has {context.Catalog.Items[item].Name.WithArticle} for you. Make room in your pack.");
         return false;
     }
 

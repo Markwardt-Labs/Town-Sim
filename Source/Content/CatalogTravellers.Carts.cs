@@ -49,14 +49,14 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "ysolt", Name = "Ysolt the Dyer", Trade = "Dyer", Weekdays = [2], Seasons = [Season.Fall, Season.Winter], Color = "c05878",
-                Greeting = "Every colour I sell I stirred myself, and my hands are the proof. Do not shake them.",
+                Greeting = "Every color I sell I stirred myself, and my hands are the proof. Do not shake them.",
                 Thanks = "Elderflower, fresh! The purple will sing. Take a pot of crimson for the trouble.",
                 Stock = [new() { Item = "dye_crimson", Price = 260 }, new() { Item = "linen_bolt", Price = 28 }, new() { Item = "cloth", Price = 605 }, new() { Item = "angora_cloth", Price = 705 }],
                 Wants = "elderflower", WantsCount = 6, Gives = "dye_crimson", GivesCount = 1,
             },
             new()
             {
-                Id = "bartholomew", Name = "Bartholomew Crumb", Trade = "Travelling baker", Weekdays = [2], Phases = [DayPhase.Morning], Seasons = [Season.Summer, Season.Winter], Color = "e8d098",
+                Id = "bartholomew", Name = "Bartholomew Crumb", Trade = "Traveling baker", Weekdays = [2], Phases = [DayPhase.Morning], Seasons = [Season.Summer, Season.Winter], Color = "e8d098",
                 Greeting = "Flour, oats and an oven on wheels. It is warm in here. Do come closer.",
                 Thanks = "Milk, still cool! The porridge will be the better for it. Two bowls, with my compliments.",
                 Stock = [new() { Item = "flour", Price = 70 }, new() { Item = "rye_flour", Price = 130 }, new() { Item = "cornmeal", Price = 135 }, new() { Item = "rolled_oats", Price = 80 }],
@@ -73,7 +73,7 @@ internal sealed partial class Catalog
             new()
             {
                 Id = "greta", Name = "Greta Sandwell", Trade = "Curio collector", Weekdays = [2], Phases = [DayPhase.Afternoon, DayPhase.Evening], Seasons = [Season.Spring, Season.Winter], Color = "9c8cb8",
-                Greeting = "Bones, coins and things that were once somebody's favourite. Handle with the tips of your fingers.",
+                Greeting = "Bones, coins and things that were once somebody's favorite. Handle with the tips of your fingers.",
                 Thanks = "A fossil, and a handsome one. Take this arrowhead. It has seen more than I have.",
                 Stock = [new() { Item = "fossil", Price = 300 }, new() { Item = "ancient_coin", Price = 280 }, new() { Item = "bone_comb", Price = 240 }, new() { Item = "pewter_cup", Price = 220 }],
                 Wants = "fossil", WantsCount = 1, Gives = "flint_arrowhead", GivesCount = 1,
@@ -90,7 +90,7 @@ internal sealed partial class Catalog
             {
                 Id = "perrin", Name = "Perrin Ashgrove", Trade = "Charcoal burner", Weekdays = [3], Seasons = [Season.Spring, Season.Fall], Color = "5c5458",
                 Greeting = "Charcoal, kindling and a cough I have named. Stand upwind. Everyone should.",
-                Thanks = "Good dry wood! The burn will be slow and sweet. Take a sack of char for the favour.",
+                Thanks = "Good dry wood! The burn will be slow and sweet. Take a sack of char for the favor.",
                 Stock = [new() { Item = "coal", Price = 42 }, new() { Item = "char", Price = 165 }, new() { Item = "torch", Price = 20 }, new() { Item = "bomb", Price = 60 }],
                 Wants = "wood", WantsCount = 20, Gives = "char", GivesCount = 6,
             },
@@ -112,9 +112,9 @@ internal sealed partial class Catalog
             },
             new()
             {
-                Id = "marlowe", Name = "Marlowe Saltreed", Trade = "Fish pedlar", Weekdays = [3], Phases = [DayPhase.Morning, DayPhase.Afternoon], Seasons = [Season.Fall, Season.Winter], Color = "4c88a8",
+                Id = "marlowe", Name = "Marlowe Saltreed", Trade = "Fish peddler", Weekdays = [3], Phases = [DayPhase.Morning, DayPhase.Afternoon], Seasons = [Season.Fall, Season.Winter], Color = "4c88a8",
                 Greeting = "Smoked, salted and pickled, and every one of them caught by someone I would trust with a boat.",
-                Thanks = "Sea salt! The good grey kind. Take two smoked salmon, and do not say where they came from.",
+                Thanks = "Sea salt! The good gray kind. Take two smoked salmon, and do not say where they came from.",
                 Stock = [new() { Item = "smoked_trout", Price = 260 }, new() { Item = "smoked_salmon", Price = 340 }, new() { Item = "pickled_mackerel", Price = 380 }, new() { Item = "net", Price = 200 }],
                 Wants = "sea_salt", WantsCount = 4, Gives = "smoked_salmon", GivesCount = 2,
             },
@@ -136,7 +136,7 @@ internal sealed partial class Catalog
             },
             new()
             {
-                Id = "ferrol", Name = "Ferrol Quickstitch", Trade = "Travelling tailor", Weekdays = [4], Phases = [DayPhase.Afternoon, DayPhase.Evening], Seasons = [Season.Winter, Season.Fall], Color = "6c7cc0",
+                Id = "ferrol", Name = "Ferrol Quickstitch", Trade = "Traveling tailor", Weekdays = [4], Phases = [DayPhase.Afternoon, DayPhase.Evening], Seasons = [Season.Winter, Season.Fall], Color = "6c7cc0",
                 Greeting = "Cloth by the bolt, thread by the mile, and a pin in every pocket. Hold still. Just measuring.",
                 Thanks = "Wool, honest and thick. This will turn into a coat. Take some linen for the trouble.",
                 Stock = [new() { Item = "cloth", Price = 605 }, new() { Item = "linen_bolt", Price = 28 }, new() { Item = "angora_cloth", Price = 705 }, new() { Item = "alpaca_cloth", Price = 1030 }],

@@ -21,7 +21,7 @@ internal sealed class HostSession : IGameSession
     // Newcomers told to make a character, who may take their time over it but not for ever.
     private readonly Dictionary<int, float> creating = [];
     private readonly float creatingPatience = 900;
-    private readonly Dictionary<string, string> sent = [];
+    private readonly Dictionary<string, byte[]> sent = [];
     private readonly Dictionary<string, string> placed = [];
     private readonly IAreas areas = new Areas();
     // The areas each joined player holds a copy of: the one they stand in and those connected to it.
@@ -66,7 +66,10 @@ internal sealed class HostSession : IGameSession
     public static int Port => 24680;
 
     /// <summary>Gets the version both sides must share.</summary>
-    public static string Version => "TownSim/81";
+    public static string Version => "TownSim/84";
+
+    /// <summary>Gets how many may join the host at once.</summary>
+    public static int Places => 7;
 
     /// <inheritdoc />
     public GameState State => simulation.Context.State;
@@ -232,7 +235,7 @@ internal sealed class HostSession : IGameSession
         if (simulation.DayEnded && !Save())
         {
             // Said with the next update, so that the players can see to it while the game still runs.
-            context.Toast(null, "The game could not be saved. Check the disk and the saves folder.");
+            context.Events.Add(new SimEvent { Kind = SimEventKind.Trouble, Text = "The game could not be saved." });
         }
 
         return [.. events.Where(happened => happened.Player is null || happened.Player == PlayerId)];
@@ -275,7 +278,7 @@ internal sealed class HostSession : IGameSession
             .Where(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "waystone" })
             .Select(pair => map.CellAt(pair.Key))
             .OrderBy(cell => cell.Y).ThenBy(cell => cell.X)
-            .Select(cell => $"{map.Id}|{cell.X}|{cell.Y}"))];
+            .Select(cell => $"{map.Id}|{cell.X}|{cell.Y}|{map.AreaAt(cell)}"))];
 
         if (!stones.SequenceEqual(State.World.Stones))
         {
@@ -352,6 +355,12 @@ internal sealed class HostSession : IGameSession
                 {
                     transport.Send(happened.Peer, wire.Pack(new NetMessage { Stranger = true }));
                     creating.TryAdd(happened.Peer, 0);
+                    continue;
+                }
+
+                if (peers.Count >= Places && (returning is null || !peers.ContainsValue(returning)))
+                {
+                    Refuse(happened.Peer, "The town is full.");
                     continue;
                 }
 
@@ -558,11 +567,15 @@ internal sealed class HostSession : IGameSession
 
             HashSet<string> wanted = [.. areas.Loaded(State, [State.AreaOf(self)])];
 
-            foreach (MapState map in State.Maps.Values)
+            // Nearly always they hold all they want already, and then no map need be gone through.
+            if (!wanted.IsSubsetOf(have))
             {
-                if (Pieces(map, [.. map.AreaIds.Where(id => wanted.Contains(id) && !have.Contains(id))]) is { } fresh)
+                foreach (MapState map in State.Maps.Values)
                 {
-                    transport!.Send(peer, wire.Pack(new NetMessage { Map = fresh }));
+                    if (Pieces(map, [.. map.AreaIds.Where(id => wanted.Contains(id) && !have.Contains(id))]) is { } fresh)
+                    {
+                        transport!.Send(peer, wire.Pack(new NetMessage { Map = fresh }));
+                    }
                 }
             }
 
@@ -575,11 +588,11 @@ internal sealed class HostSession : IGameSession
 
     private void Sync<T>(string key, T value, NetMessage message)
     {
-        string now = json.Fingerprint(value);
+        byte[]? last = sent.GetValueOrDefault(key);
 
-        if (sent.GetValueOrDefault(key) != now)
+        if (json.Changed(value, ref last))
         {
-            sent[key] = now;
+            sent[key] = last!;
             Broadcast(message);
         }
     }

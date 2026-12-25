@@ -25,6 +25,12 @@ internal interface IControls
     /// <returns>Its name, or a dash for none.</returns>
     string Name(string binding);
 
+    /// <summary>Gets the few letters a key cap shows for what an action answers to now, on the keyboard or on the gamepad.</summary>
+    /// <param name="action">The action.</param>
+    /// <param name="pad">Whether a gamepad is in use.</param>
+    /// <returns>The key's or button's short name, or empty when the action has none there.</returns>
+    string Cap(string action, bool pad);
+
     /// <summary>Tells whether a binding fits a slot: the keyboard's slots take keys and mouse buttons, the gamepad's takes buttons and sticks.</summary>
     /// <param name="slot">The slot.</param>
     /// <param name="binding">The binding.</param>
@@ -64,8 +70,9 @@ internal interface IControls
 /// <inheritdoc />
 internal sealed class Controls : IControls
 {
-    private readonly string[] buttons = ["A", "B", "X", "Y", "Back", "Guide", "Start", "Left stick", "Right stick", "Left bumper", "Right bumper", "Pad up", "Pad down", "Pad left", "Pad right"];
+    private readonly string[] buttons = ["A", "B", "X", "Y", "Select", "Guide", "Start", "Left stick", "Right stick", "Left bumper", "Right bumper", "Pad up", "Pad down", "Pad left", "Pad right"];
     private readonly string[] sticks = ["Left stick", "Left stick", "Right stick", "Right stick", "Left trigger", "Right trigger"];
+    private readonly string[] buttonCaps = ["A", "B", "X", "Y", "Se", "Gd", "St", "L3", "R3", "LB", "RB", "D↑", "D↓", "D←", "D→"];
 
     /// <inheritdoc />
     public int Slots { get; } = 3;
@@ -138,6 +145,42 @@ internal sealed class Controls : IControls
         }
 
         return parts.Length > 1 ? $"{Describe(parts[0])} +" : Describe(parts[0]);
+    }
+
+    /// <inheritdoc />
+    public string Cap(string action, bool pad)
+    {
+        if (!InputMap.HasAction(action))
+        {
+            return "";
+        }
+
+        foreach (InputEvent input in InputMap.ActionGetEvents(action))
+        {
+            string? cap = input switch
+            {
+                InputEventKey key when !pad => OS.GetKeycodeString(key.PhysicalKeycode),
+                InputEventJoypadButton button when pad => (int)button.ButtonIndex is var number && number >= 0 && number < buttonCaps.Length ? buttonCaps[number] : $"{number}",
+                InputEventJoypadMotion stick when pad => stick.Axis switch
+                {
+                    JoyAxis.TriggerLeft => "LT",
+                    JoyAxis.TriggerRight => "RT",
+                    JoyAxis.LeftX => stick.AxisValue < 0 ? "L←" : "L→",
+                    JoyAxis.LeftY => stick.AxisValue < 0 ? "L↑" : "L↓",
+                    JoyAxis.RightX => stick.AxisValue < 0 ? "R←" : "R→",
+                    JoyAxis.RightY => stick.AxisValue < 0 ? "R↑" : "R↓",
+                    _ => $"{(int)stick.Axis}",
+                },
+                _ => null,
+            };
+
+            if (cap is not null)
+            {
+                return cap;
+            }
+        }
+
+        return "";
     }
 
     /// <inheritdoc />

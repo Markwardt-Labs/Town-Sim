@@ -140,6 +140,12 @@ internal sealed class PostTests(Node testScene) : TestClass(testScene)
         game.World.Parcels.Count.ShouldBe(1);
 
         game.World.Money = 1000;
+        game.Hold(game.Player, "axe");
+        game.Send(game.Player, CommandKind.SendCargo, text: "Borrow this.", target: friend.Id);
+        game.Player.Inventory[11]!.Item.ShouldBe("axe");
+        game.World.Parcels.Count.ShouldBe(1);
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Refused && happened.Text == "Tools can't be sent.");
+        game.Hold(game.Player, "iron_bar", 2);
 
         for (int number = 0; number < 12; number++)
         {

@@ -106,7 +106,7 @@ internal sealed class LeftoverTests(Node testScene) : TestClass(testScene)
             }
         }
 
-        game.Send(player, CommandKind.Build, text: "home_1");
+        game.Build(player, "home_1");
 
         MapState cabin = game.State.Maps["home"];
         cabin.ShouldNotBeSameAs(tent);

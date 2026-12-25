@@ -9,7 +9,7 @@ internal sealed record ShopItem
     /// <summary>Gets the money it costs.</summary>
     public required int Price { get; init; }
 
-    /// <summary>Gets the settlement tier from which it is on sale.</summary>
+    /// <summary>Gets the level of the keeper's home from which it is on sale, a tent counting as 1; nothing is held back from a seller who has no home in the settlement.</summary>
     public int Tier { get; init; }
 
     /// <summary>Gets how many are handed over at once.</summary>

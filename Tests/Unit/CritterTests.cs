@@ -61,7 +61,9 @@ internal sealed class CritterTests(Node testScene) : TestClass(testScene)
 
         game.State.Critters.Count.ShouldBe(4);
         game.State.Critters.ShouldAllBe(critter => game.State.AreaOf(critter) == "settlement");
-        string[] abroad = ["white_butterfly", "crane_fly", "ladybug", "bumblebee", "swallowtail", "rose_chafer", "orange_tip"];
+        string[] abroad = [.. game.Services.Catalog.Critters.Where(info => info.Maps.Contains("settlement") && info.Seasons.Contains(Season.Spring) && info.Phases.Contains(DayPhase.Morning) && (info.From == 0 || (game.State.Minutes >= info.From && game.State.Minutes < info.To))).Select(info => info.Id)];
+        abroad.ShouldContain("white_butterfly");
+        abroad.ShouldNotContain("firefly");
         game.State.Critters.ShouldAllBe(critter => abroad.Contains(critter.Kind));
         game.State.Critters.Select(critter => critter.Id).ShouldBeUnique();
     }

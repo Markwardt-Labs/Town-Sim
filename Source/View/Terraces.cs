@@ -3,7 +3,7 @@ namespace Markwardt.TownSim;
 /// <summary>Raises the inside of each mountain of rock in terraces, one above another, with uneven edges.</summary>
 internal interface ITerraces
 {
-    /// <summary>Works out how high every tile of a grid of rock stands. Rock stands 1 high at the foot of a mountain, and a terrace a step higher lies two or three tiles in from the edge of the one below, wherever there is room for one of some breadth. The same rock and seed always give the same heights.</summary>
+    /// <summary>Works out how high every tile of a grid of rock stands. Rock stands 1 high at the foot of a mountain, and a terrace a step higher lies two to five tiles in from the edge of the one below, wherever there is room for one of some breadth. The same rock and seed always give the same heights.</summary>
     /// <param name="width">The width of the grid.</param>
     /// <param name="height">The height of the grid.</param>
     /// <param name="rock">Whether the tile at a column and row is rock. The grid's edge does not end a mountain.</param>
@@ -37,8 +37,8 @@ internal sealed class Terraces : ITerraces
 
             for (int index = 0; index < within.Length; index++)
             {
-                // A margin is two or three tiles, so only a tile exactly three in needs it worked out.
-                within[index] = inland[index] > 3 || (inland[index] == 3 && Margin(index % width, index / width, seed + level) < 3);
+                // A margin is two to five tiles, so only a tile between those needs it worked out.
+                within[index] = inland[index] > 5 || (inland[index] > 2 && inland[index] > Margin(index % width, index / width, seed + level));
             }
 
             if (Keep(width, height, Broad(width, height, within), heights, level) == 0)
@@ -156,7 +156,7 @@ internal sealed class Terraces : ITerraces
         return raised;
     }
 
-    // How broad the ledge below a terrace is here: two or three tiles, changing smoothly over several.
+    // How broad the ledge below a terrace is here: two to five tiles, changing smoothly over several, so that a terrace wanders across its mountain rather than following its edge.
     private int Margin(int x, int y, int seed)
     {
         float across = x / 5f;
@@ -166,7 +166,7 @@ internal sealed class Terraces : ITerraces
         float ty = down - top;
         float upper = float.Lerp(Lattice(left, top, seed), Lattice(left + 1, top, seed), tx);
         float lower = float.Lerp(Lattice(left, top + 1, seed), Lattice(left + 1, top + 1, seed), tx);
-        return float.Lerp(upper, lower, ty) > 0.55f ? 3 : 2;
+        return float.Lerp(upper, lower, ty) switch { > 0.72f => 5, > 0.56f => 4, > 0.42f => 3, _ => 2 };
     }
 
     private float Lattice(int x, int y, int seed)

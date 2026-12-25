@@ -168,7 +168,8 @@ internal sealed class SeatingTests(Node testScene) : TestClass(testScene)
     [Test]
     public void TheTallyListsWhatTheDayDid()
     {
-        DayTally tally = new();
+        IReadOnlyList<FarmTroubleInfo> troubles = game.Services.Catalog.FarmTroubles;
+        DayTally tally = new(troubles);
         tally.Close().ShouldBeEmpty();
         tally.Watch(game.World);
         tally.Close().ShouldBeEmpty();
@@ -189,6 +190,16 @@ internal sealed class SeatingTests(Node testScene) : TestClass(testScene)
         game.World.Count("achievement_gold", 500);
         tally.Watch(game.World);
         tally.Close().Select(line => line.Text).ShouldBe(["40g spent", "+500g from achievements"]);
+
+        // What a trouble did to the fields overnight is told the morning after, which nothing else on screen does.
+        game.World.Count(troubles.First(trouble => trouble.Id == "crows").Total, 3);
+        tally.Watch(game.World);
+        tally.Close().Select(line => line.Text).ShouldBe(["Crows: 3 crops lost"]);
+
+        game.World.Count(troubles.First(trouble => trouble.Id == "frost_snap").Total);
+        game.World.Count(troubles.First(trouble => trouble.Id == "heat_wave").Total, 2);
+        tally.Watch(game.World);
+        tally.Close().Select(line => line.Text).ShouldBe(["Heat wave: 2 beds dried", "Frost snap: 1 crop set back"]);
     }
 
     private void Place(string item)

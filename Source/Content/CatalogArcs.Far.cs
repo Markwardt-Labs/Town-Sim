@@ -109,7 +109,7 @@ internal sealed partial class Catalog
                     "I reset it. It sprang again. We have an understanding now."),
                 Chapter(
                     "brisa", 3, "The trap not set", 8, "afternoon",
-                    ["There is a wolf. Old, grey, one ear gone. It follows my line. It has never been caught.", "I have set eleven traps for it. It has sprung them all and eaten the bait. A very polite wolf.", "I am not going to set the twelfth. I am going to leave a bone, and sit, and see what happens."],
+                    ["There is a wolf. Old, gray, one ear gone. It follows my line. It has never been caught.", "I have set eleven traps for it. It has sprung them all and eaten the bait. A very polite wolf.", "I am not going to set the twelfth. I am going to leave a bone, and sit, and see what happens."],
                     Ask(
                         Pick("+heart", "item:bone", "You will sit with me? Good. Bring a flask. The cold bites, but the wolf, I think, is a softer sort."),
                         Pick("lookout", "stock:wolf_pelt", "Quiet. Good. And I will keep a few pelts for sale. From traps, not from friends.")),

@@ -187,6 +187,60 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         client.State.Players["ada"].Moving.ShouldBeTrue();
     }
 
+    /// <summary>A joined player on an island, who holds no map with the town on it, can open a waystone's list, the town's included.</summary>
+    [Test]
+    public void AFarPlayerListsEveryWaystone()
+    {
+        Cell stone = TestAt.Of("settlement", 14, 33);
+        MapState farm = host.State.MapOf("settlement")!;
+        farm.Objects[farm.Index(stone)] = new MapObject { Kind = ObjectKind.Placed, Item = "waystone", Health = 1 };
+        game.Context.Touch(farm, stone);
+        string island = game.Services.Catalog.Islands[0].Id;
+        MapState shore = game.Services.Actions.Map(game.Context, island);
+        Stand("bo", shore.Places["spawn"], island);
+        Pump(15);
+
+        client.State!.MapOf("settlement").ShouldBeNull();
+        client.State!.Waystones().ShouldContain(("overworld", stone));
+        client.State!.StoneArea("overworld", stone).ShouldBe("settlement");
+        Should.NotThrow(() => game.Services.Settlement.Plots(new SimContext(client.State!, game.Services.Catalog, new Random(1))));
+    }
+
+    /// <summary>A lunge or roll the host makes is taken at once on the roller's own screen, short as it may be of what walking is allowed to stray.</summary>
+    [Test]
+    public void ALeapIsNotSmoothedAway()
+    {
+        Stand("bo", plot);
+        client.Send(new PlayerCommand { Kind = CommandKind.Move, X = 1 });
+        Pump(3);
+        host.State.Players["bo"].X += 1.5f;
+        Pump(1);
+
+        // The client has taken its next step already by the time the leap is read.
+        client.State!.Players["bo"].X.ShouldBe(host.State.Players["bo"].X, 0.6f);
+    }
+
+    /// <summary>A joined player walked by a staged scene is seen walking, not sliding.</summary>
+    [Test]
+    public void AStagedWalkIsSeenAsWalking()
+    {
+        Stand("bo", plot);
+        PlayerState bo = host.State.Players["bo"];
+        game.Arrive("rowan");
+        VillagerState rowan = host.State.Villagers["rowan"];
+        (rowan.Map, rowan.X, rowan.Y) = (bo.Map, bo.X + 1, bo.Y);
+        game.Services.Cinema.Begin(game.Context, bo, new SceneRun { Play = "rowan_intro", Kind = SceneKind.Lesson, Villager = "rowan", Personal = true });
+        bool walked = false;
+
+        for (int step = 0; step < 100 && !walked; step++)
+        {
+            Pump(1);
+            walked = bo.Moving && client.State!.Players["bo"].Moving;
+        }
+
+        walked.ShouldBeTrue();
+    }
+
     /// <summary>A sprint is predicted on the runner's own screen and seen on the other.</summary>
     [Test]
     public void SprintingIsSeenOnBothSides()
@@ -414,7 +468,12 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         game.World.Money = 1000;
         game.Services.Settlement.Begin(game.Context, "well");
         host.State.Players["ada"].Visiting = "site";
-        host.Send(new PlayerCommand { Kind = CommandKind.Build, Text = "well" });
+
+        foreach (string item in game.Services.Catalog.Projects.Single(project => project.Id == "well").Materials.Keys.Append("gold"))
+        {
+            host.Send(new PlayerCommand { Kind = CommandKind.Deposit, Text = "well", Target = item });
+        }
+
         Pump(10);
 
         client.State!.MapOf("settlement")!.Buildings.ShouldContain(building => building.Id == "well");
@@ -591,6 +650,27 @@ internal sealed class SessionTests(Node testScene) : TestClass(testScene)
         found.Failure.ShouldBeNull();
         host.State.Players.ShouldContainKey("di");
         host.State.Players.ShouldNotContainKey("cy");
+    }
+
+    /// <summary>Whoever comes when every place is taken is told that the town is full.</summary>
+    [Test]
+    public void AFullTownSaysSo()
+    {
+        List<ClientSession> more = [];
+
+        for (int number = 1; number <= HostSession.Places; number++)
+        {
+            more.Add(new ClientSession(network.Connect(), game.Services.Wire, game.Services.Movement, $"Cy{number}", $"cy-key{number}"));
+
+            for (int step = 0; step < 4; step++)
+            {
+                host.Update(0.1f);
+                more[^1].Update(0.1f);
+            }
+        }
+
+        more.Take(HostSession.Places - 1).ShouldAllBe(joined => joined.Failure == null);
+        more[^1].Failure.ShouldBe("The town is full.");
     }
 
     /// <summary>The host can send a joined player away, and stop letting players join, which sends the rest away.</summary>

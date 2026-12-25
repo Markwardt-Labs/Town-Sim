@@ -389,7 +389,7 @@ internal sealed class ArtTests(Node testScene) : TestClass(testScene)
         {
             FontVariation backed = font.ShouldBeOfType<FontVariation>();
             FontFile own = backed.BaseFont.ShouldBeOfType<FontFile>();
-            string latin = "\u2018\u2019\u201c\u201d\u2026ßçÇéñÜÅ";
+            string latin = "\u2018\u2019\u201c\u201d\u2026ßçÇéñÜÅ←↑→↓";
             Enumerable.Range(' ', '~' - ' ' + 1).Select(code => (char)code).Concat(latin).Where(letter => !own.HasChar(letter)).ShouldBeEmpty(own.GetFontName());
             backed.Fallbacks.ShouldHaveSingleItem().ShouldBe(ThemeDB.FallbackFont);
             backed.HasChar('Ж').ShouldBeTrue("a name may be written in any alphabet the engine's font has");

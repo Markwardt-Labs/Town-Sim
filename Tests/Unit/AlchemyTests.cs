@@ -377,6 +377,15 @@ internal sealed class AlchemyTests(Node testScene) : TestClass(testScene)
         return new Cell(cell.X - region.X, cell.Y - region.Y);
     }
 
+    /// <summary>A mix the pot will not take says why on the screen.</summary>
+    [Test]
+    public void ARefusedMixSaysWhy()
+    {
+        Brew("amethyst", "topaz");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Refused && happened.Player == player.Id && happened.Text == "Stones alone will not brew.");
+        Pot().Making.ShouldBeNull();
+    }
+
     private MapObject Pot()
         => game.Farm.ObjectAt(pot)!;
 

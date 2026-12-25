@@ -19,7 +19,7 @@ internal sealed partial class Catalog
             Goal("books_ten", "Half a Shelf", "Find ten lost books", "books", 10, 1500),
             Goal("songs_half", "Humming Along", "Learn six songs", "songs", 6, 1500),
             Goal("songs_all", "Full Repertoire", "Learn every song the valley knows", "songs", Songs.Count, 3500),
-            Goal("crops_some", "Seed Catalogue", "Harvest 20 different kinds of crop", "crop_kinds", 20, 2000),
+            Goal("crops_some", "Seed Catalog", "Harvest 20 different kinds of crop", "crop_kinds", 20, 2000),
             Goal("crops_many", "Every Furrow Tried", "Harvest 40 different kinds of crop", "crop_kinds", 40, 5000),
             Goal("dishes_vast", "A Bulging Cookbook", "Cook 120 different dishes between you", "dishes", 120, 4500),
             Goal("gatherings", "Small Occasions", "Take part in 8 of the small gatherings between you", "gatherings", 8, 1500),

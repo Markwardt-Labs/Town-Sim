@@ -49,5 +49,12 @@ internal sealed record FolkCatalog
     /// <param name="place">The place.</param>
     /// <returns>The words, such as "the pond".</returns>
     public string Place(string place)
-        => Places.TryGetValue(place, out string? words) ? words : "the " + place.Replace('_', ' ');
+        => Places.TryGetValue(place, out string? words) ? words : "the " + Plain(place);
+
+    private string Plain(string place)
+    {
+        int cut = place.LastIndexOf('_');
+        string name = cut > 0 && int.TryParse(place[(cut + 1)..], out _) ? place[..cut] : place;
+        return name[(name.IndexOf(':') + 1)..].Replace('_', ' ');
+    }
 }

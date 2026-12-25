@@ -108,7 +108,7 @@ internal sealed class Alchemy : IAlchemy
 
         if (cauldron.Making is not null)
         {
-            context.Toast(player.Id, "Something is in the cauldron already.");
+            context.Refuse(player, "Something is in the cauldron already.");
             return;
         }
 
@@ -116,26 +116,26 @@ internal sealed class Alchemy : IAlchemy
 
         if (parts.Length is < 2 or > 3 || parts.Distinct().Count() != parts.Length)
         {
-            context.Toast(player.Id, "A brew takes two or three different things.");
+            context.Refuse(player, "A brew takes two or three different things.");
             return;
         }
 
         if (parts.Select(part => Refusal(context.Catalog, part)).FirstOrDefault(reason => reason is not null) is { } refusal)
         {
-            context.Toast(player.Id, refusal);
+            context.Refuse(player, refusal);
             return;
         }
 
         if (parts.Any(part => player.Inventory.CountOf(part) == 0))
         {
-            context.Toast(player.Id, "You no longer carry all of that.");
+            context.Refuse(player, "You no longer carry all of that.");
             return;
         }
 
         // Gems come back out of a mix that fails, so something has to be at stake besides them.
         if (parts.All(gems.Contains))
         {
-            context.Toast(player.Id, "Stones will not brew on their own. Add something that grew or something that bit you.");
+            context.Refuse(player, "Stones alone will not brew.");
             return;
         }
 
@@ -173,7 +173,7 @@ internal sealed class Alchemy : IAlchemy
 
         if (cauldron.Age > 0)
         {
-            context.Toast(player.Id, "The cauldron is still bubbling. It will be ready once the day moves on.");
+            context.Refuse(player, "It is still bubbling.");
             return;
         }
 
@@ -181,7 +181,7 @@ internal sealed class Alchemy : IAlchemy
 
         if (!player.Inventory.HasRoom(item))
         {
-            context.Toast(player.Id, "Your pack is full.");
+            context.Refuse(player, "Your pack is full.");
             return;
         }
 
@@ -220,7 +220,7 @@ internal sealed class Alchemy : IAlchemy
         // Only one brew holds at a time, so the drinker is told what they have washed away.
         if (before != BrewKind.None && before != drunk.Effect && context.Catalog.Brews.FirstOrDefault(brew => brew.Effect == before) is { } washed)
         {
-            context.Toast(player.Id, $"The {context.Catalog.Items[washed.Id].Name.ToLowerInvariant()} wears off as the new one takes hold.");
+            context.Toast(player.Id, $"The {context.Catalog.Items[washed.Id].Name.InSentence} wears off as the new one takes hold.");
         }
 
         player.Brew = drunk.Effect;

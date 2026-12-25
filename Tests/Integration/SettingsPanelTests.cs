@@ -49,6 +49,11 @@ internal sealed class SettingsPanelTests(Node testScene) : TestClass(testScene)
             panel.All<CheckBox>().First(box => box.Text == "Reduced Motion").ButtonPressed = true;
             panel.Chosen().ReducedMotion.ShouldBeTrue();
             screens.Art.Access.ReducedMotion.ShouldBeTrue();
+            panel.All<CheckBox>().First(box => box.Text == "Fullscreen").ButtonPressed = true;
+            panel.Chosen().Fullscreen.ShouldBeTrue();
+            ((FakeDisplayMode)screens.DisplayMode).Full.ShouldBe(true);
+            panel.All<CheckBox>().First(box => box.Text == "Fullscreen").ButtonPressed = false;
+            ((FakeDisplayMode)screens.DisplayMode).Full.ShouldBe(false);
         }
         finally
         {

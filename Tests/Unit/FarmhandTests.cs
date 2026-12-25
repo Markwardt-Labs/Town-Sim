@@ -122,6 +122,24 @@ internal sealed class FarmhandTests(Node testScene) : TestClass(testScene)
         game.World.Total("harvest").ShouldBe(1);
     }
 
+    /// <summary>What a golem picks counts as a farmer's picking does: toward the crop's own tally, the kinds grown and the heirlooms.</summary>
+    [Test]
+    public void PickingsCountTowardTheCropsOwnTallies()
+    {
+        CropInfo heirloom = game.Services.Catalog.Crops.Values.First(crop => crop.Heirloom);
+        Plant(new Cell(post.X + 1, post.Y), "parsnip", 30);
+        Plant(new Cell(post.X + 2, post.Y), "parsnip", 30);
+        Plant(new Cell(post.X, post.Y + 1), heirloom.Id, heirloom.Days);
+
+        Morning();
+
+        game.World.Total("harvest").ShouldBe(3);
+        game.World.Total("harvested_parsnip").ShouldBe(2);
+        game.World.Total("harvested_" + heirloom.Id).ShouldBe(1);
+        game.World.Total("crop_kinds").ShouldBe(2);
+        game.World.Total("heirlooms").ShouldBe(1);
+    }
+
     /// <summary>A golem in the greenhouse picks there too.</summary>
     [Test]
     public void PicksInTheGreenhouse()
@@ -227,7 +245,7 @@ internal sealed class FarmhandTests(Node testScene) : TestClass(testScene)
         game.Use(player, post);
 
         game.Farm.ObjectAt(post).ShouldNotBeNull();
-        game.Messages.ShouldContain("Take what the golem has gathered first.");
+        game.Messages.ShouldContain("It is not empty.");
 
         game.Send(player, CommandKind.ChestTake, post, 0);
         game.Use(player, post);

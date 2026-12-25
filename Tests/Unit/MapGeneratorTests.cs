@@ -22,6 +22,19 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
         json.Write(generator.Settlement(5)).ShouldNotBe(json.Write(generator.Settlement(6)));
     }
 
+    /// <summary>The river wanders between its two lakes, yet its bridge spans it where it always did and the dock stands at the water.</summary>
+    [Test]
+    public void TheWanderingRiverKeepsItsCrossings()
+    {
+        Catalog catalog = new();
+        MapState map = generator.Overworld(7);
+
+        Enumerable.Range(11, 11).Select(y => map.GroundAt(catalog.Spot("river", 23, y))).Distinct().ShouldBe([Ground.Bridge]);
+        map.GroundAt(catalog.Spot("river", 18, 13)).ShouldBe(Ground.Water);
+        Enumerable.Range(-6, 52).Select(x => Enumerable.Range(6, 22).Count(y => map.GroundAt(catalog.Spot("river", x, y)) is Ground.Water or Ground.Bridge)).ShouldAllBe(wide => wide >= 3);
+        Enumerable.Range(30, 20).Select(x => Enumerable.Range(6, 22).First(y => map.GroundAt(catalog.Spot("river", x, y)) == Ground.Water)).Distinct().Count().ShouldBeGreaterThan(3);
+    }
+
     /// <summary>Obstacles close the four ways out until their tiles are cleared.</summary>
     [Test]
     public void ObstaclesBlockEveryExitUntilCleared()
@@ -117,9 +130,9 @@ internal sealed class MapGeneratorTests(Node testScene) : TestClass(testScene)
         {
             MapState map = generator.Overworld(seed);
             MapState packed = stitcher.Stitch("overworld", [generator.Settlement(seed), generator.Forest(seed), generator.River(seed), generator.Ruins(seed), generator.Coast(seed), generator.Highlands(seed), generator.Marsh(seed), generator.Dunes(seed), generator.Frostpeak(seed), generator.Headland(seed), generator.Hollow(seed)], seed);
-            List<Rect2I> cleared = [.. catalog.TownGrounds.Select(ground => new Rect2I(catalog.Spot("settlement", ground.X, ground.Y).X - 1, catalog.Spot("settlement", ground.X, ground.Y).Y - 1, ground.Width + 2, ground.Height + 2))];
+            List<Rect2I> cleared = [.. catalog.TownGrounds.Select(ground => new Rect2I(catalog.Spot("settlement", ground.X, ground.Y).X - 3, catalog.Spot("settlement", ground.X, ground.Y).Y - 3, ground.Width + 6, ground.Height + 6))];
 
-            // All but what is cleared for the town, or its lanes.
+            // All but what is cleared for the town with the three tiles its ground may run on past it, or its lanes.
             foreach (Cell cell in packed.Objects.Where(pair => pair.Value.Kind == ObjectKind.Scenery && pair.Value.IsTree).Select(pair => packed.CellAt(pair.Key)).Where(cell => map.GroundAt(cell) != Ground.Path && !cleared.Any(ground => ground.HasPoint(new Vector2I(cell.X, cell.Y)))))
             {
                 map.IsBlocked(cell).ShouldBeTrue($"{cell} with seed {seed}");

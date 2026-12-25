@@ -123,7 +123,23 @@ internal static class GameStateExtensions
         /// <param name="area">The identifier of the area, which for a map of one area is the map's own.</param>
         /// <returns>The map, or null when no such area is held.</returns>
         public MapState? MapOf(string area)
-            => state.Maps.TryGetValue(area, out MapState? whole) && whole.Areas.Count == 0 ? whole : state.Maps.Values.FirstOrDefault(map => map.Areas.Count > 0 && map.Has(area));
+        {
+            if (state.Maps.TryGetValue(area, out MapState? whole) && whole.Areas.Count == 0)
+            {
+                return whole;
+            }
+
+            // A loop rather than a lambda: this is asked many times every frame and must not allocate.
+            foreach (MapState map in state.Maps.Values)
+            {
+                if (map.Areas.Count > 0 && map.Has(area))
+                {
+                    return map;
+                }
+            }
+
+            return null;
+        }
 
         /// <summary>Finds the area a position is in.</summary>
         /// <param name="map">The identifier of the map.</param>
@@ -236,23 +252,56 @@ internal static class GameStateExtensions
         /// <param name="cell">The tile.</param>
         /// <returns>Whether it is to be left clear.</returns>
         public bool IsWayThrough(MapState map, Cell cell)
-            => map.BuildingAt(new Cell(cell.X, cell.Y - 1)) is not null
-                || map.Warps.Any(warp => warp.From == cell)
-                || state.IsDoorway(map, cell);
+        {
+            if (map.BuildingAt(new Cell(cell.X, cell.Y - 1)) is not null)
+            {
+                return true;
+            }
+
+            // Loops here and below, as whole shores of tiles are asked about at once.
+            foreach (Warp warp in map.Warps)
+            {
+                if (warp.From == cell)
+                {
+                    return true;
+                }
+            }
+
+            return state.IsDoorway(map, cell);
+        }
 
         /// <summary>Tells whether something solid on a tile would stand in a doorway, or where a way from another map lets out.</summary>
         /// <param name="map">The map.</param>
         /// <param name="cell">The tile.</param>
         /// <returns>Whether nothing solid belongs there.</returns>
         public bool IsDoorway(MapState map, Cell cell)
-            => map.Buildings.Any(building => building.Door.X == cell.X && building.Door.Y + 1 == cell.Y)
+        {
+            foreach (BuildingState building in map.Buildings)
+            {
                 // The dive raft is boarded from the side, off the pier.
-                || map.Buildings.Any(building => building.Id == "dive_raft" && cell.X == building.X + building.Width && cell.Y == building.Door.Y)
-                || state.Maps.Values.Any(from => from.Warps.Any(warp => warp.Map == map.Id && warp.To == cell))
-                // Dungeon floors come and go, and the sky isles are only made once visited, so where they let out is named here as well.
-                || (map.AreaAt(cell) == "settlement" && (cell == map.At("settlement", 31, 3) || cell == map.At("settlement", 59, 31)))
-                || (map.AreaAt(cell) == "forest" && cell == map.At("forest", 40, 9))
-                || (map.AreaAt(cell) == "dunes" && cell == map.At("dunes", 35, 6));
+                if ((building.Door.X == cell.X && building.Door.Y + 1 == cell.Y) || (building.Id == "dive_raft" && cell.X == building.X + building.Width && cell.Y == building.Door.Y))
+                {
+                    return true;
+                }
+            }
+
+            foreach (MapState from in state.Maps.Values)
+            {
+                foreach (Warp warp in from.Warps)
+                {
+                    if (warp.Map == map.Id && warp.To == cell)
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            // Dungeon floors come and go, and the sky isles are only made once visited, so where they let out is named here as well.
+            string area = map.AreaAt(cell);
+            return (area == "settlement" && (cell == map.At("settlement", 31, 3) || cell == map.At("settlement", 59, 31)))
+                || (area == "forest" && cell == map.At("forest", 40, 9))
+                || (area == "dunes" && cell == map.At("dunes", 35, 6));
+        }
 
         /// <summary>Ranks everyone in the latest Anglers' Cup, a player ahead of a neighbor with as many points.</summary>
         /// <returns>Who stands where, best first; a neighbor's points mount by half with each part of the day until the judging.</returns>
@@ -280,6 +329,15 @@ internal static class GameStateExtensions
             return near.Where(cell => !room.IsBlocked(cell) && !taken.Contains(cell)).DefaultIfEmpty(room.OpenNear(middle)).First();
         }
 
+        /// <summary>Gets the area a waystone stands in, from the map where it is held and otherwise from the facts the host keeps.</summary>
+        /// <param name="map">The map of the stone.</param>
+        /// <param name="cell">The tile of the stone.</param>
+        /// <returns>The identifier of the area; the map's own where neither tells.</returns>
+        public string StoneArea(string map, Cell cell)
+            => state.Maps.TryGetValue(map, out MapState? held)
+                ? held.AreaAt(cell)
+                : state.World.Stones.Select(stone => stone.Split('|')).FirstOrDefault(parts => parts.Length == 4 && parts[0] == map && parts[1] == $"{cell.X}" && parts[2] == $"{cell.Y}")?[3] ?? map;
+
         /// <summary>Finds every waystone that has been raised, on a map held or, from the facts the host keeps, on one that is not.</summary>
         /// <returns>Where each stands, in a steady order.</returns>
         public IEnumerable<(string Map, Cell Cell)> Waystones()
@@ -287,7 +345,7 @@ internal static class GameStateExtensions
                 .SelectMany(map => map.Objects
                     .Where(pair => pair.Value is { Kind: ObjectKind.Placed, Item: "waystone" })
                     .Select(pair => (Map: map.Id, Cell: map.CellAt(pair.Key))))
-                .Concat(state.World.Stones.Select(stone => stone.Split('|')).Where(parts => parts.Length == 3 && int.TryParse(parts[1], out int x) && int.TryParse(parts[2], out int y) && (!state.Maps.TryGetValue(parts[0], out MapState? known) || !known.HoldsArea(known.AreaAt(new Cell(x, y)))))
+                .Concat(state.World.Stones.Select(stone => stone.Split('|')).Where(parts => parts.Length >= 3 && int.TryParse(parts[1], out int x) && int.TryParse(parts[2], out int y) && (!state.Maps.TryGetValue(parts[0], out MapState? known) || !known.HoldsArea(known.AreaAt(new Cell(x, y)))))
                     .Select(parts => (Map: parts[0], Cell: new Cell(int.Parse(parts[1]), int.Parse(parts[2])))))
                 .OrderBy(stone => stone.Map, StringComparer.Ordinal)
                 .ThenBy(stone => stone.Cell.Y)

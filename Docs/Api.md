@@ -15,7 +15,8 @@ The game publishes no library. This document covers the surfaces its parts and i
 Read from the user arguments, those after `--`:
 
 - `--new`, `--continue=SAVE`, `--join=ADDRESS` start a game without the title screen.
-- `--name=NAME` picks the character to play; `--ai=off|claude|codex|local` and `--closed` override the saved settings for that run.
+- `--name=NAME` picks the character to play; `--ai=off|claude|codex|local` overrides the saved setting for that run.
+- `--open[=PORT]` lets others join at once when hosting, and `--password=WORD` is asked of them, or given when joining.
 
 ## Flow
 
@@ -34,7 +35,7 @@ Commands are requests, not changes. The simulation ignores one that its rules do
 
 ## Simulation
 
-`ISimulation.IFactory` makes a new world from a seed and runs a world from its state. The host calls `Join` (with a name and a machine's secret) or `Own` and `Resume` (to take up the character a machine already has) and `Leave` for characters, `Apply` for commands and `Step` for time. Afterwards, `Context` holds what happened since last asked (events, talks awaiting an answer, changed tiles and maps), and `DayEnded` says that the day turned over.
+`ISimulation.IFactory` makes a new world from a seed and runs a world from its state. The host calls `Join` (with a name and a machine's secret) or `Own` and `Resume` (to take up the character a machine already has) and `Leave` for characters, `Apply` for commands and `Step` for time. Afterward, `Context` holds what happened since last asked (events, talks awaiting an answer, changed tiles and maps), and `DayEnded` says that the day turned over.
 
 ## Director tools
 
@@ -54,6 +55,9 @@ The AI changes a game only through these tools. Each answers in words, saying wh
 | `set_forecast` | Tomorrow's weather, within what the season allows. |
 | `welcome_villager` | Moves in a villager the players have already recruited at the message board, ahead of the next morning. |
 | `announce` | News for all players, kept in the event log, up to 4 a day. |
+| `nudge_bond` | Changes what two residents living here are to one another a little, at most twice a day. |
+| `seed_rumor` | Starts a rumor from the authored pool (`list` names those that could start now), at most twice a day. |
+| `open_quarrel` | Has two residents who are rivals or at odds fall out over their written quarrel; no more than three are open at once. |
 | `remember` | A note in the event log, up to 4 a day. |
 
 Talking is separate: the AI is asked for a `DialogueReply` (a line, up to three choices, a change in regard, a mood and a memory), which the rules clip and bound before applying.

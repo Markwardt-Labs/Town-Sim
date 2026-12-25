@@ -75,7 +75,7 @@ internal static class Duos
         {
             context.Give(player, duo.Item, count);
             context.State.World.Money += money;
-            context.Toast(player.Id, $"{duo.Name}: {count} {context.Catalog.Items[duo.Item].Name.ToLowerInvariant()}{(money > 0 ? $", {money}g" : "")}");
+            context.Toast(player.Id, $"{duo.Name}: {count} {context.Catalog.Items[duo.Item].Name.InSentence.Counted(count)}{(money > 0 ? $", {money}g" : "")}");
         }
     }
 }

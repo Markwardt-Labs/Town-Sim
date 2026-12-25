@@ -74,10 +74,6 @@ internal sealed partial class VillagerState : IPlaced
     [JsonIgnore]
     public float Chat { get; set; }
 
-    /// <summary>Gets or sets the seconds they have been on their way to the current place.</summary>
-    [JsonIgnore]
-    public float Journey { get; set; }
-
     /// <summary>Gets or sets the seconds until they look again for a way through to a place they could not reach.</summary>
     [JsonIgnore]
     public float Retry { get; set; }
@@ -155,6 +151,21 @@ internal static class VillagerStateExtensions
 {
     extension(VillagerState villager)
     {
+        /// <summary>Tells whether they have turned in: the last stretch of their day is at home, their own or their farmer's, and they have had half an hour of it to wind down.</summary>
+        /// <param name="minutes">The minute of the day.</param>
+        /// <returns>True from then until the day ends.</returns>
+        public bool Abed(float minutes)
+            => villager.Doing(minutes) is { Place: "home" or "player_home", End: 1440 } night && minutes >= night.Start + 30;
+
+        /// <summary>Tells whether they are asleep in the home they live in, their own or their farmer's.</summary>
+        /// <param name="minutes">The minute of the day.</param>
+        /// <returns>True when they have turned in and are indoors.</returns>
+        public bool Asleep(float minutes)
+            // Their own house is matched in two halves rather than joined up, as this is asked of everyone every frame.
+            => villager.Abed(minutes) && (villager.Doing(minutes)!.Place == "home"
+                ? villager.Map.Length == villager.Id.Length + 6 && villager.Map.StartsWith("house_", StringComparison.Ordinal) && villager.Map.EndsWith(villager.Id, StringComparison.Ordinal)
+                : villager.Map == "home");
+
         /// <summary>Finds what they are meant to be doing at a minute: the stretch that began last, which with a plan that stops short is the last one.</summary>
         /// <param name="minutes">The minute of the day.</param>
         /// <returns>The entry, or null with no plan.</returns>

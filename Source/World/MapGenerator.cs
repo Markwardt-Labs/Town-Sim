@@ -272,7 +272,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
     {
         MapState map = stitcher.Stitch("overworld", [Settlement(seed), Forest(seed), River(seed), Ruins(seed), Coast(seed), Highlands(seed), Marsh(seed), Dunes(seed), Frostpeak(seed), Headland(seed), Hollow(seed)], seed);
         map.WindRoads(seed);
-        return Broadened(Spaced(Drained(Ragged(Raised(map, seed), seed)), seed));
+        return Clumped(Winding(Strewn(Weathered(Hemmed(Broadened(Spaced(Drained(Ragged(Raised(map, seed), seed)), seed)), seed), seed), seed), seed), seed);
     }
 
     /// <inheritdoc />
@@ -280,8 +280,11 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
     {
         MapState map = stitcher.Stitch("isles", [Isle(seed), Volcano(seed)], seed);
         map.WindRoads(seed);
-        return Broadened(Spaced(Drained(map), seed));
+        return Weathered(Broadened(Spaced(Drained(map), seed)), seed);
     }
+
+    // The offsets of the tiles within a little over three of one, which is the ground looked over to tell the shape of a mountain's edge there.
+    private readonly (int X, int Y)[] disc = [.. Enumerable.Range(-3, 7).SelectMany(y => Enumerable.Range(-3, 7).Where(x => (x * x) + (y * y) <= 11).Select(x => (x, y)))];
 
     private MapState Drained(MapState map)
     {
@@ -839,12 +842,12 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         Put(map, new Cell(16, 7), ObjectKind.Scenery, "tavern_chair");
         Put(map, new Cell(18, 7), ObjectKind.Scenery, "tavern_chair");
 
-        // Two chairs to a table, numbered across and then down: the even seat of a pair is on the left.
+        // Two chairs to a table, numbered across and then down: the even seat of a pair is on the left. The way from the door up to the counter is left open.
         int seat = 0;
 
         foreach (int row in (int[])[5, 9])
         {
-            foreach (int column in (int[])[4, 9, 14])
+            foreach (int column in (int[])[4, 7, 14])
             {
                 Put(map, new Cell(column, row), ObjectKind.Scenery, "tavern_table");
 
@@ -1317,6 +1320,9 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         Scatter(map, random, 2, Loose, () => new MapObject { Kind = ObjectKind.DigSpot, Item = "dig_spot", Health = 1 });
         Unwall(map);
         map.Places["spawn"] = new Cell(23, 29);
+        Waver(map, false, 24, 18, 22, Ground.Grass, seed);
+        Waver(map, false, 24, 26, 30, Ground.Grass, seed);
+        Waver(map, true, 23, 25, 28, Ground.Grass, seed);
         return map;
 
         void Draft(Cell here, Cell beyond, Cell there, Cell back)
@@ -2108,7 +2114,8 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
 
         if (tier >= 1)
         {
-            Fill(map, door - 1 - tier, height / 2, 3 + (2 * tier), 1 + tier, Ground.Rug);
+            // The rug lies in the middle of the floor, which is an even number of tiles wide in a cabin, and stops short of the chair.
+            Fill(map, door - 1 - tier, height / 2, 3 + (2 * tier) - (width % 2 == 0 ? 1 : 0), 1 + tier, Ground.Rug);
             Put(map, new Cell(door - 1, 2), ObjectKind.Scenery, "shelf");
             Put(map, new Cell(width - 3, height - 4), ObjectKind.Scenery, "table");
             Put(map, new Cell(width - 4, height - 4), ObjectKind.Scenery, "chair");
@@ -2141,6 +2148,7 @@ internal sealed partial class MapGenerator(ICatalog catalog, IMapStitcher stitch
         Fill(map, 1, 2, 3, 3, Ground.Dirt);
         map.SetGround(new Cell(2, 5), Ground.Dirt);
         map.Warps.Add(new Warp { From = new Cell(2, 5), Map = catalog.MapOf("settlement"), To = outside });
+        // Whoever comes in stands at the foot of the bedroll, in line with the way out: straight on is the bed and straight back is the door.
         map.Places["spawn"] = new Cell(2, 4);
         map.Places["middle"] = new Cell(3, 3);
         Put(map, new Cell(2, 2), ObjectKind.Bed, "sleeping_bag");

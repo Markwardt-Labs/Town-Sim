@@ -81,7 +81,7 @@ internal sealed class Florist(ISocial social) : IFlorist
 
         if (empty < 0)
         {
-            context.Toast(player.Id, "There is no room for another stem.");
+            context.Refuse(player, "There is no room for another stem.");
             return;
         }
 
@@ -113,7 +113,7 @@ internal sealed class Florist(ISocial social) : IFlorist
 
         if (vase.IsDried)
         {
-            context.Toast(player.Id, "These have dried, and keep as they are. Hold a fresh flower to start again.");
+            context.Refuse(player, "These have dried.");
             return;
         }
 
@@ -121,13 +121,13 @@ internal sealed class Florist(ISocial social) : IFlorist
 
         if (last < 0)
         {
-            context.Toast(player.Id, "Hold a flower to stand it here.");
+            context.Refuse(player, "The vase is empty.");
             return;
         }
 
         if (!player.Inventory.Add(context.Catalog.Items[held[last]!.Item], 1))
         {
-            context.Toast(player.Id, "Your pack is full.");
+            context.Refuse(player, "Your pack is full.");
             return;
         }
 

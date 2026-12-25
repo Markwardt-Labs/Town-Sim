@@ -69,6 +69,9 @@ internal sealed record Pose
     /// <summary>Gets the direction the held tool's business end points.</summary>
     public Vec3 ToolDir { get; init; } = new(1f, 1f);
 
+    /// <summary>Gets the direction the tool is shown pointing seen from the front when that differs from <see cref="ToolDir" />: one coming over toward the viewer is shown beside the head or already on its way down before the body, never rising across the face.</summary>
+    public Vec3? FrontTool { get; init; }
+
     /// <summary>Gets how much of the tool shows from the front or behind, from 0 to 1, or null for what the foreshortening of its direction leaves.</summary>
     public float? Extend { get; init; }
 
@@ -116,6 +119,9 @@ internal sealed record Pose
 
     /// <summary>Gets a value indicating whether this is a step of a walk, run or sprint, whose body never sinks toward its feet, since that would draw the legs up into the torso.</summary>
     public bool Gait { get; init; }
+
+    /// <summary>Gets a value indicating whether the legs in profile are written a pixel in from each hip, toward the middle between them, so that the stride led by the near leg is as long as the one led by the far leg, whose hip stands two pixels ahead.</summary>
+    public bool Evened { get; init; }
 
     /// <summary>Gets a value indicating whether hanging arms that swing do so gently, as in a walk, seen from the front or behind.</summary>
     public bool Stroll { get; init; }

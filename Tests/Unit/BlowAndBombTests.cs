@@ -58,10 +58,10 @@ internal sealed class BlowAndBombTests(Node testScene) : TestClass(testScene)
         player.Inventory.Add(game.Services.Catalog.Items["bomb"], 2);
         game.Farm.Objects[game.Farm.Index(new Cell(here.X + 1, here.Y))] = new MapObject { Kind = ObjectKind.Rock, Item = "rock", Health = 2 };
         game.Services.Bombs.Light(game.Context, player, game.Farm, new Cell(here.X + 1, here.Y));
-        game.Messages.ShouldContain("Set it down on open ground beside what you want to break.");
+        game.Messages.ShouldContain("A bomb wants open ground.");
 
         game.Services.Bombs.Light(game.Context, player, game.State.Maps["home"], new Cell(2, 3));
-        game.Messages.ShouldContain("There is nothing in here that needs blowing up.");
+        game.Messages.ShouldContain("A bomb is not lit indoors.");
         player.Inventory.CountOf("bomb").ShouldBe(2);
 
         MapState cave = game.State.Maps["seacave"];
@@ -83,7 +83,7 @@ internal sealed class BlowAndBombTests(Node testScene) : TestClass(testScene)
 
         game.Use(player, new Cell(open.X + 1, open.Y));
 
-        game.Messages.ShouldContain("Nothing can be set down this far underground.");
+        game.Messages.ShouldContain("Nothing is set down underground.");
         player.Inventory.CountOf("torch").ShouldBe(1);
     }
 

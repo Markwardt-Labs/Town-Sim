@@ -86,7 +86,7 @@ internal sealed class Shoals(ISkills skills) : IShoals
     {
         if (map.GroundAt(water) != Ground.Water || !context.State.Glints.TryGetValue(map.AreaAt(water), out ShoalState? glint) || Math.Abs(glint.X - water.X) > 1 || Math.Abs(glint.Y - water.Y) > 1)
         {
-            context.Toast(player.Id, "Nothing glints there. Look for a sparkle in the shallows.");
+            context.Refuse(player, "Nothing glints there.");
             return;
         }
 
@@ -111,7 +111,7 @@ internal sealed class Shoals(ISkills skills) : IShoals
         skills.Practice(context, player, SkillKind.Mining, 5);
         context.Sound("splash", map.Id, water.X, water.Y);
         context.Effect("pan", map.Id, water.X + 0.5f, water.Y + 0.5f);
-        context.Toast(player.Id, $"In the pan: {context.Catalog.Items[item].Name.ToLowerInvariant()} x{count}.");
+        context.Toast(player.Id, $"In the pan: {context.Catalog.Items[item].Name.InSentence} x{count}.");
 
         if (--glint.Left <= 0)
         {

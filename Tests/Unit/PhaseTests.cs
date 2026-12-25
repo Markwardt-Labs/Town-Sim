@@ -248,6 +248,31 @@ internal sealed class PhaseTests(Node testScene) : TestClass(testScene)
         bo.Resting.ShouldBeFalse();
     }
 
+    /// <summary>What a meal, a brew, a soak and a song did ends with the day for a rester too, who would otherwise keep it all through the next one.</summary>
+    [Test]
+    public void ARestersDayEndsWithTheNight()
+    {
+        bo.Feed(BuffKind.Speed, 2);
+        bo.Meal = "bread";
+        (bo.Brew, bo.BrewUntil, bo.MellowUntil, bo.StrideUntil) = (BrewKind.Quicksilver, 1400, 1400, 1400);
+        game.Stand(bo, new Cell(3, 3), "home");
+        game.Send(bo, CommandKind.Interact, new Cell(2, 2));
+        game.Send(bo, CommandKind.Sleep, number: 1);
+
+        game.Stand(ada, new Cell(2, 3), "home");
+        game.Send(ada, CommandKind.Interact, new Cell(2, 2));
+        game.Send(ada, CommandKind.Sleep);
+        game.Run(0.5f);
+
+        game.World.Day.ShouldBe(2);
+        bo.Resting.ShouldBeTrue();
+        bo.Buffs.ShouldBeEmpty();
+        bo.Meal.ShouldBe("");
+        bo.ActiveBrew(game.State.Minutes).ShouldBe(BrewKind.None);
+        bo.Mellow(game.State.Minutes).ShouldBeFalse();
+        bo.StrideUntil.ShouldBe(0);
+    }
+
     /// <summary>Resting alone never ends the day, however long.</summary>
     [Test]
     public void RestingAloneDoesNotEndTheDay()

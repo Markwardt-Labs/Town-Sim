@@ -53,7 +53,7 @@ internal sealed class TankTests(Node testScene) : TestClass(testScene)
 
         Kept(glass).ShouldBeEmpty();
         player.Inventory.CountOf("carp").ShouldBe(1);
-        game.Messages.ShouldContain("Hold an insect to let it live here.");
+        game.Messages.ShouldContain("It takes insects.");
 
         game.Hold(player, "monarch");
         Touch();
@@ -76,7 +76,7 @@ internal sealed class TankTests(Node testScene) : TestClass(testScene)
         game.Use(player, spot);
 
         game.Farm.ObjectAt(spot).ShouldNotBeNull().Item.ShouldBe("aquarium");
-        game.Messages.ShouldContain("Take the fish out first.");
+        game.Messages.ShouldContain("It is not empty.");
 
         game.Hold(player, null);
         Touch();

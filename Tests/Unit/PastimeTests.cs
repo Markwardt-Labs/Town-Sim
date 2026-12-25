@@ -491,6 +491,7 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
         game.Run(6);
 
         game.Messages.ShouldContain($"{Other.Name}'s bark boat outsails {player.Name}'s, 3 tiles to 2!");
+        game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Effect && happened.Text == "fairy" && happened.X == Other.X);
         Other.Rival.ShouldBeNull();
     }
 
@@ -533,7 +534,7 @@ internal sealed class PastimeTests(Node testScene) : TestClass(testScene)
         game.World.Day = 1;
         Angel();
         game.World.Total("angels").ShouldBe(0);
-        game.Messages.ShouldContain("An angel wants clear snow or sand to lie down in.");
+        game.Messages.ShouldContain("An angel wants clear snow or sand.");
         game.Context.Events.ShouldNotContain(happened => happened.Kind == SimEventKind.Emote);
 
         game.World.Day = 85;

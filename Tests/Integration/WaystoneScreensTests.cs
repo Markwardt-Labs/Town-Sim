@@ -69,7 +69,7 @@ internal sealed class WaystoneScreensTests(Node testScene) : TestClass(testScene
         Raise(game.Farm, near);
         menu.Open(MenuPage.Travel, "", near);
         Refresh();
-        menu.Words().ShouldContain("nowhere to send you yet");
+        menu.Words().ShouldContain("No other waystones yet.");
         menu.Buttons("Go").ShouldBeEmpty();
 
         Raise(game.Farm, far);

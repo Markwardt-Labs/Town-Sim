@@ -166,7 +166,7 @@ internal sealed class Encounters(ICombat combat, ILanding landing, ISkills skill
         if (map.ObjectAt(cell) is not { } fixture || !IsEncounter(fixture) || fixture.Text != info.Id)
         {
             player.Conversation = null;
-            context.Toast(player.Id, $"{info.Name} has gone.");
+            context.Refuse(player, $"{info.Name} has gone.");
             return;
         }
 
@@ -175,7 +175,7 @@ internal sealed class Encounters(ICombat combat, ILanding landing, ISkills skill
 
         if (Lacks(context, player, option) is { } missing)
         {
-            context.Toast(player.Id, missing);
+            context.Refuse(player, missing);
             return;
         }
 
@@ -249,7 +249,7 @@ internal sealed class Encounters(ICombat combat, ILanding landing, ISkills skill
 
         if (option.Item is { } item)
         {
-            costs.Add($"{option.Count} {catalog.Items[item].Name.ToLowerInvariant().Counted(option.Count)}");
+            costs.Add($"{option.Count} {catalog.Items[item].Name.InSentence.Counted(option.Count)}");
         }
 
         return costs.Count == 0 ? option.Label : $"{option.Label}, {string.Join(" and ", costs)}";
@@ -315,7 +315,7 @@ internal sealed class Encounters(ICombat combat, ILanding landing, ISkills skill
             return $"{option.Gold}g needed.";
         }
 
-        return option.Item is { } item && player.Inventory.CountOf(item) < option.Count ? $"{option.Count} {context.Catalog.Items[item].Name.ToLowerInvariant().Counted(option.Count)} needed." : null;
+        return option.Item is { } item && player.Inventory.CountOf(item) < option.Count ? $"{option.Count} {context.Catalog.Items[item].Name.InSentence.Counted(option.Count)} needed." : null;
     }
 
     private void Apply(ISimContext context, PlayerState player, MapState map, Cell cell, string outcome)
@@ -344,7 +344,7 @@ internal sealed class Encounters(ICombat combat, ILanding landing, ISkills skill
                 player.Health = Math.Min(player.MaxHealth, player.Health + Number(1));
                 break;
             case "hurt":
-                player.Health = Math.Max(10, player.Health - Number(1));
+                player.Health = Math.Max(Math.Min(10, player.Health), player.Health - Number(1));
                 break;
             case "feed":
                 player.Feed(Enum.Parse<BuffKind>(parts[1], true), Number(2));

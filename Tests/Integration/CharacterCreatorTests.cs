@@ -82,6 +82,29 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
+    /// <summary>At the largest text a name of the greatest length is seen whole in its box.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ALongNameShowsWholeAtLargeText()
+    {
+        screens.Art.Access.Apply(new Settings { TextScale = 200 });
+        SubViewport window = new() { Size = new Vector2I(480, 270) };
+        TestScene.AddChild(window);
+        CharacterCreator creator = new(screens, "Bartholomew Wren", start);
+        window.AddChild(creator);
+        await TestScene.Frames(4);
+
+        LineEdit name = creator.All<LineEdit>().Single();
+        float needed = name.GetThemeFont("font").GetStringSize(name.Text, HorizontalAlignment.Left, -1, name.GetThemeFontSize("font_size")).X;
+        float room = name.Size.X - name.GetThemeStylebox("normal").GetMinimumSize().X;
+        Rect2 box = name.GetGlobalRect();
+        screens.Art.Access.Apply(new Settings());
+
+        room.ShouldBeGreaterThanOrEqualTo(needed);
+        box.End.X.ShouldBeLessThanOrEqualTo(480);
+        await Close(window);
+    }
+
     /// <summary>Every choice and every swatch changes the part of the look it is for, and nothing else.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
@@ -291,6 +314,155 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(editor);
     }
 
+    /// <summary>The row of an axis tells what holds options back and which they are, a long list of them over several lines. A piece that covers what another axis chose can still be put on: what it hides is then written faintly, and the options it hides are not stepped to. Stepping never rests on a combination that is refused.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task WhatIsHeldBackSaysWhy()
+    {
+        AppearanceEditor editor = await OpenEditor();
+        Press(editor, "Attire_Cold");
+        Press(editor, "Tab_Outfit");
+        editor.Update(editor.Look.Dressed(Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Hoodie")));
+
+        Line(editor, "Outfit_Shoes").TooltipText.ShouldBe("Incompatible With Wide Trousers:\nTall Boots, Riding Boots, Wellingtons", "names that do not fit beside the reason go under it");
+        Tip(editor, "Outfit_Shoes_Next").ShouldBe(Line(editor, "Outfit_Shoes").TooltipText);
+        Tip(editor, "Outfit_Shoes_Previous").ShouldBe(Line(editor, "Outfit_Shoes").TooltipText);
+        Line(editor, "Outfit_Bottoms").TooltipText.ShouldBeEmpty();
+        Value(editor, "Outfit_Shoes").Modulate.A.ShouldBe(1f);
+
+        Press(editor, "Attire_Warm");
+        editor.Update(editor.Look.Dressed(Wardrobe.Outfits.ToList().FindIndex(outfit => outfit.Name == "Graphic tee")));
+        Value(editor, "Outfit_Design").Text.ShouldBe("Star");
+
+        for (int step = 0; step < 8 && Value(editor, "Outfit_Layer").Text != "Apron"; step++)
+        {
+            Step(editor, "Outfit_Layer", 1);
+        }
+
+        Value(editor, "Outfit_Layer").Text.ShouldBe("Apron", "an apron goes on over a print");
+        Value(editor, "Outfit_Design").Text.ShouldBe("Star");
+        Value(editor, "Outfit_Design").Modulate.A.ShouldBeLessThan(1f, "what does not show is written faintly");
+        Line(editor, "Outfit_Design").TooltipText.ShouldStartWith("Hidden By Apron: Star, Heart, Sun, Moon,\n");
+        Line(editor, "Outfit_Design").TooltipText.Split('\n').ShouldAllBe(line => line.Length <= 40);
+        Step(editor, "Outfit_Design", 1);
+        Value(editor, "Outfit_Design").Text.ShouldBe("Band", "the heart would not show under the apron");
+        Value(editor, "Outfit_Design").Modulate.A.ShouldBe(1f);
+
+        for (int step = 0; step < 30; step++)
+        {
+            Step(editor, "Outfit_Design", 1);
+            Value(editor, "Outfit_Design").Text.ShouldNotBe("Star", "it is reached again once the apron is off");
+        }
+
+        Random random = new(4);
+
+        for (int outfit = 0; outfit < Wardrobe.Outfits.Count; outfit += 8)
+        {
+            editor.Update(editor.Look.Dressed(outfit));
+
+            for (int step = 0; step < 12; step++)
+            {
+                VariantAxis axis = editor.Look.Outfitting.Axes[random.Next(editor.Look.Outfitting.Axes.Count)];
+                Button arrow = editor.FindChild($"Outfit_{axis.Name.Replace(' ', '_')}_{(random.Next(2) == 0 ? "Next" : "Previous")}", true, false).ShouldBeAssignableTo<Button>().ShouldNotBeNull();
+
+                if (!arrow.Disabled)
+                {
+                    arrow.EmitSignal(BaseButton.SignalName.Pressed);
+                }
+
+                editor.Look.Outfitting.Valid(editor.Look.OutfitChoices, editor.Kind.Concept).ShouldBeTrue(editor.Look.Code);
+            }
+        }
+
+        await Close(editor);
+    }
+
+    /// <summary>What a rule hides on a hairstyle is told the same way: tips are not stepped to on hair cut short, and a length kept while the hair is tied up is written faintly under what hides it and is left out of what is drawn.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AHiddenHairChoiceSaysWhatHidesIt()
+    {
+        AppearanceEditor editor = await OpenEditor();
+        int hair = Wardrobe.Hairs.ToList().FindIndex(info => info.Name == "Long straight");
+        editor.Update(editor.Look with { Body = BodyType.Feminine, Hair = hair, HairChoices = Choices.Usual });
+        Press(editor, "Tab_Hair");
+
+        for (int step = 0; step < 8 && Value(editor, "Hair_Length").Text != "Short"; step++)
+        {
+            Step(editor, "Hair_Length", 1);
+        }
+
+        Value(editor, "Hair_Length").Text.ShouldBe("Short");
+        Line(editor, "Hair_Streaks").TooltipText.ShouldBe("Hidden By Short Length: Accent Tips,\nPale Tips");
+
+        for (int step = 0; step < 8; step++)
+        {
+            Step(editor, "Hair_Streaks", 1);
+            Value(editor, "Hair_Streaks").Text.EndsWith("Tips").ShouldBeFalse("tips would not show on hair cut short");
+        }
+
+        for (int step = 0; step < 16 && Value(editor, "Hair_Ties").Text != "High Ponytail"; step++)
+        {
+            Step(editor, "Hair_Ties", 1);
+        }
+
+        Value(editor, "Hair_Ties").Text.ShouldBe("High Ponytail", "hair cut short can be tied up all the same");
+        Value(editor, "Hair_Length").Text.ShouldBe("Short");
+        Value(editor, "Hair_Length").Modulate.A.ShouldBeLessThan(1f, "what does not show is written faintly");
+        Line(editor, "Hair_Length").TooltipText.ShouldBe("Hidden By High Ponytail: Short, Chin,\nShoulder, Chest, Waist");
+        editor.Look.Hairstyle.Seen(editor.Look.HairChoices)[editor.Look.Hairstyle.AxisOf("Length")].ShouldBe(0, "the tail is drawn as on hair of its usual length");
+
+        Line(editor, "Hair_Streaks").TooltipText.ShouldBeEmpty("a length that is itself hidden hides nothing");
+
+        for (int step = 0; step < 8 && Value(editor, "Hair_Streaks").Text != "Accent Tips"; step++)
+        {
+            Step(editor, "Hair_Streaks", 1);
+        }
+
+        Value(editor, "Hair_Streaks").Text.ShouldBe("Accent Tips", "the tail has tips to show");
+        Value(editor, "Hair_Streaks").Modulate.A.ShouldBe(1f);
+        editor.Look.Hairstyle.Seen(editor.Look.HairChoices)[editor.Look.Hairstyle.AxisOf("Streaks")].ShouldBe(editor.Look.HairChoices[editor.Look.Hairstyle.AxisOf("Streaks")]);
+
+        for (int step = 0; step < 16 && Value(editor, "Hair_Ties").Text != "Loose"; step++)
+        {
+            Press(editor, "Hair_Ties_Previous");
+        }
+
+        Value(editor, "Hair_Ties").Text.ShouldBe("Loose");
+        Value(editor, "Hair_Streaks").Text.ShouldBe("Accent Tips", "let down, the hair keeps what was chosen");
+        Value(editor, "Hair_Streaks").Modulate.A.ShouldBeLessThan(1f, "but the short hair shows again and hides the tips");
+        Line(editor, "Hair_Streaks").TooltipText.ShouldBe("Hidden By Short Length: Accent Tips,\nPale Tips");
+        await Close(editor);
+    }
+
+    /// <summary>However many things are in the way of the options of a row, each option is named once and no line of the reasons is longer than a tooltip may be.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ReasonsAreShortAndNameAnOptionOnce()
+    {
+        AppearanceEditor editor = await OpenEditor();
+        int hair = Wardrobe.Hairs.ToList().FindIndex(info => info.Name == "Long wavy");
+        HairInfo info = Wardrobe.Hairs[hair];
+        Choices worn = Choices.Usual
+            .With(info.AxisOf("Accessory"), info.Axes[info.AxisOf("Accessory")].Options.ToList().FindIndex(option => option.Name == "Headphones"))
+            .With(info.AxisOf("Braids"), info.Axes[info.AxisOf("Braids")].Options.ToList().FindIndex(option => option.Name == "Side braid right"));
+        info.Valid(worn, AttireConcepts.Warm).ShouldBeTrue();
+        editor.Update(editor.Look with { Body = BodyType.Feminine, Hair = hair, HairChoices = worn });
+        Press(editor, "Tab_Hair");
+
+        string told = Line(editor, "Hair_Ties").TooltipText;
+        told.Split('\n').ShouldAllBe(line => line.Length <= 40);
+
+        // Put back on one line each, a reason is followed by the options it holds back.
+        string[] reasons = told.Replace(",\n", ", ").Replace(":\n", ": ").Split('\n');
+        reasons.Select(reason => reason[..reason.IndexOf(": ", StringComparison.Ordinal)]).ShouldBe(["Incompatible With Side Braid Right", "Incompatible With Headphones"], "the braid is in the way of the tails and buns, the headphones of what is left");
+        string[] named = [.. reasons.SelectMany(reason => reason[(reason.IndexOf(": ", StringComparison.Ordinal) + 2)..].Split(", "))];
+        named.ShouldBeUnique();
+        named.ShouldContain("High Ponytail");
+        reasons[1].ShouldBe("Incompatible With Headphones: Half-Up");
+        await Close(editor);
+    }
+
     /// <summary>Whatever is worn, the creator keeps its size inside the game's window, however many axes the outfit or hairstyle has.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
@@ -441,7 +613,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         Appearance made = done.ShouldHaveSingleItem();
         made.Skin.ShouldBe(7);
         made.Outfit.ShouldBe(1);
-        (made.OutfitColor, made.OutfitColor2, made.OutfitColor3).ShouldBe((start.OutfitColor, start.OutfitColor2, start.OutfitColor3), "changing the outfit keeps the colours");
+        (made.OutfitColor, made.OutfitColor2, made.OutfitColor3).ShouldBe((start.OutfitColor, start.OutfitColor2, start.OutfitColor3), "changing the outfit keeps the colors");
         Appearance.Parse(made.Code).ShouldBe(made);
         await Close(creator);
     }
@@ -719,7 +891,7 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
-    /// <summary>The preview draws each frame as the whole cell the sheet holds it in, so that the figure neither slides nor is cut off.</summary>
+    /// <summary>The preview draws each frame as the whole cell the sheet holds it in, at twice the size it has in the game and on whole pixels, so that the figure neither slides nor is cut off.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
     public async Task ThePreviewDrawsWholeCells()
@@ -736,7 +908,35 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
             preview.Cell.Position.X.ShouldBe(preview.Frame * CharacterStrip.CellWidth);
         }
 
+        preview.Zoom.ShouldBe(2, "a wrist piece or a shoe is a pixel or two, which shows at twice the size");
+        preview.Figure.Size.ShouldBe(preview.Cell.Size * preview.Zoom, "every art pixel is a whole square");
+        preview.Figure.Position.ShouldBe(preview.Figure.Position.Floor());
+        new Rect2(Vector2.Zero, preview.Size).Encloses(preview.Figure).ShouldBeTrue("the whole cell shows, with what reaches into its margins");
         await Close(creator);
+    }
+
+    /// <summary>The figure is drawn larger only where a look is chosen: beside the facts of the Self page it keeps the size it has in the game, and the page its room.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheSelfPageKeepsTheFigureSmall()
+    {
+        TestGame game = new();
+        game.Stand(game.Player, new Cell(5, 5), "home");
+        GameMenu menu = new(screens, _ => { }) { IsHost = true };
+        TestScene.AddChild(menu);
+        await TestScene.Frames();
+        menu.Open(MenuPage.Self);
+        menu.Refresh(game.State, game.Player, "");
+        await TestScene.Frames();
+
+        CharacterPreview shown = menu.All<CharacterPreview>().ShouldHaveSingleItem();
+        shown.Zoom.ShouldBe(1);
+        shown.CustomMinimumSize.ShouldBe(new Vector2(80, 48));
+        menu.Press("Customize");
+        menu.Refresh(game.State, game.Player, "");
+        await TestScene.Frames();
+        menu.All<AppearanceEditor>().ShouldHaveSingleItem().Preview.Zoom.ShouldBe(2);
+        await Close(menu);
     }
 
     /// <summary>The preview keeps still until turning is turned on, then goes round front, side, back and side until it is turned off, and the buttons beside turn it by hand either way.</summary>
@@ -936,6 +1136,444 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(creator);
     }
 
+    /// <summary>At the largest text an outfit has more rows than the window holds, and only they scroll: the preview, the tabs and the buttons that finish stay where they are, and a row walked to is brought into sight.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task OnlyTheRowsScrollAtLargeText()
+    {
+        screens.Art.Access.Apply(new Settings { TextScale = 200 });
+        SubViewport window = new() { Size = new Vector2I(480, 270) };
+        TestScene.AddChild(window);
+        CharacterCreator creator = new(screens, "Bo", start);
+        window.AddChild(creator);
+        await TestScene.Frames(4);
+        AppearanceEditor editor = creator.Editor;
+        Press(editor, "Tab_Outfit");
+        await TestScene.Frames(3);
+
+        ScrollContainer[] scrolls = [.. creator.All<ScrollContainer>()];
+        ScrollContainer rows = editor.FindChild("Rows", true, false).ShouldBeAssignableTo<ScrollContainer>().ShouldNotBeNull();
+        (double whole, double page) = (rows.GetVScrollBar().MaxValue, rows.GetVScrollBar().Page);
+        Rect2 preview = editor.Preview.GetGlobalRect();
+        editor._Input(new InputEventJoypadMotion { AxisValue = 0.9f });
+        Button last = editor.All<Button>().Last(button => button.IsVisibleInTree() && rows.IsAncestorOf(button));
+        bool hidden = !rows.GetGlobalRect().Intersects(last.GetGlobalRect());
+        last.GrabFocus();
+        await TestScene.Frames(3);
+        int scrolled = rows.ScrollVertical;
+        bool reached = rows.GetGlobalRect().Grow(0.5f).Encloses(last.GetGlobalRect());
+        Rect2 after = editor.Preview.GetGlobalRect();
+        Rect2[] fixedOnes = [.. ((string[])["Tab_Body", "Tab_Outfit", "Accept", "Back", "Randomize", "Rotate_Left"]).Select(name => ((Control)editor.FindChild(name, true, false)!).GetGlobalRect()), after];
+        screens.Art.Access.Apply(new Settings());
+
+        scrolls.ShouldBe([rows], "nothing around the editor scrolls");
+        whole.ShouldBeGreaterThan(page, "the rows of an outfit are more than fit");
+        hidden.ShouldBeTrue("the last row starts out of sight");
+        scrolled.ShouldBeGreaterThan(0);
+        reached.ShouldBeTrue("the row walked to is brought into sight");
+        after.ShouldBe(preview, "the preview stays where it is");
+        fixedOnes.ShouldAllBe(area => new Rect2(0, 0, 480, 270).Encloses(area));
+        await Close(window);
+    }
+
+    /// <summary>Where the rows scroll, a gamepad or the keys walk down through every one of them and back up, each brought into sight as it is reached.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task EveryRowIsWalkedToAtLargeText()
+    {
+        screens.Art.Access.Apply(new Settings { TextScale = 200 });
+        SubViewport window = new() { Size = new Vector2I(480, 270) };
+        TestScene.AddChild(window);
+        CharacterCreator creator = new(screens, "Bo", start);
+        window.AddChild(creator);
+        await TestScene.Frames(4);
+        AppearanceEditor editor = creator.Editor;
+        Press(editor, "Tab_Outfit");
+        await TestScene.Frames(3);
+        editor._Input(new InputEventJoypadMotion { AxisValue = 0.9f });
+        ScrollContainer rows = editor.FindChild("Rows", true, false).ShouldBeAssignableTo<ScrollContainer>().ShouldNotBeNull();
+        Control[] arrows = [.. editor.All<Button>().Where(button => button.IsVisibleInTree() && rows.IsAncestorOf(button) && button.Name.ToString().EndsWith("_Next", StringComparison.Ordinal))];
+        List<Control> down = [arrows[0]];
+        List<Control> up = [arrows[^1]];
+        arrows[0].GrabFocus();
+        await TestScene.Frames(3);
+
+        foreach ((List<Control> walked, Side side) in ((List<Control>, Side)[])[(down, Side.Bottom), (up, Side.Top)])
+        {
+            walked[0].GrabFocus();
+            await TestScene.Frames(3);
+
+            for (int step = 1; step < arrows.Length && walked[^1].FindValidFocusNeighbor(side) is { } next && rows.IsAncestorOf(next); step++)
+            {
+                next.GrabFocus();
+                await TestScene.Frames(3);
+                walked.Add(next);
+            }
+        }
+
+        bool sighted = rows.GetGlobalRect().Grow(0.5f).Encloses(arrows[0].GetGlobalRect());
+        screens.Art.Access.Apply(new Settings());
+
+        arrows.Length.ShouldBeGreaterThan(6);
+        down.Select(arrow => arrow.Name.ToString()).ShouldBe(arrows.Select(arrow => arrow.Name.ToString()));
+        up.Select(arrow => arrow.Name.ToString()).ShouldBe(arrows.Reverse().Select(arrow => arrow.Name.ToString()));
+        sighted.ShouldBeTrue("the first row is back in sight");
+        await Close(window);
+    }
+
+    /// <summary>A window pulled to another shape gives the rows the height it now has: more of them show in a taller one, and the panel stays inside it.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheRowsTakeTheHeightOfTheWindow()
+    {
+        screens.Art.Access.Apply(new Settings { TextScale = 200 });
+        SubViewport window = new() { Size = new Vector2I(480, 270) };
+        TestScene.AddChild(window);
+        CharacterCreator creator = new(screens, "Bo", start);
+        window.AddChild(creator);
+        await TestScene.Frames(4);
+        ScrollContainer rows = creator.Editor.FindChild("Rows", true, false).ShouldBeAssignableTo<ScrollContainer>().ShouldNotBeNull();
+        PanelContainer panel = creator.All<PanelContainer>().First();
+        float wide = rows.Size.Y;
+        window.Size = new Vector2I(480, 360);
+        await TestScene.Frames(4);
+        float tall = rows.Size.Y;
+        Rect2 frame = panel.GetGlobalRect();
+        window.Size = new Vector2I(480, 270);
+        await TestScene.Frames(4);
+        float again = rows.Size.Y;
+        Rect2 back = panel.GetGlobalRect();
+        screens.Art.Access.Apply(new Settings());
+
+        tall.ShouldBeGreaterThan(wide + 40);
+        new Rect2(0, 0, 480, 360).Encloses(frame).ShouldBeTrue(frame.ToString());
+        again.ShouldBe(wide);
+        new Rect2(0, 0, 480, 270).Encloses(back).ShouldBeTrue(back.ToString());
+        await Close(window);
+    }
+
+    /// <summary>The wardrobe page keeps the preview, the tabs and its buttons inside the panel at every text size, with only the editor's rows to scroll.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheWardrobeKeepsThePreviewInSightAtLargeText()
+    {
+        TestGame game = new();
+        game.Player.ColdKnown = true;
+        game.Player.CombatKnown = true;
+
+        foreach (int scale in (int[])[150, 200])
+        {
+            screens.Art.Access.Apply(new Settings { TextScale = scale });
+            SubViewport window = new() { Size = new Vector2I(480, 270) };
+            TestScene.AddChild(window);
+            GameMenu menu = new(screens, _ => { }) { IsHost = true };
+            window.AddChild(menu);
+            await TestScene.Frames();
+            menu.Open(MenuPage.Wardrobe);
+            menu.Refresh(game.State, game.Player, "");
+            await TestScene.Frames(3);
+            AppearanceEditor editor = menu.All<AppearanceEditor>().Single();
+            Press(editor, "Attire_Combat");
+            Press(editor, "Tab_Outfit");
+            await TestScene.Frames(3);
+
+            Rect2 panel = menu.All<PanelContainer>().First().GetGlobalRect();
+            ScrollContainer outer = menu.All<ScrollContainer>().First();
+            (double whole, double page) = (outer.GetVScrollBar().MaxValue, outer.GetVScrollBar().Page);
+            Rect2[] parts = [.. ((string[])["Tab_Body", "Attire_Combat", "Tab_Helmet", "Accept", "Back", "Randomize"]).Select(name => ((Control)editor.FindChild(name, true, false)!).GetGlobalRect()), editor.Preview.GetGlobalRect()];
+            screens.Art.Access.Apply(new Settings());
+
+            new Rect2(0, 0, 480, 270).Encloses(panel).ShouldBeTrue($"{scale}: {panel}");
+            whole.ShouldBeLessThanOrEqualTo(page, $"{scale}: the page itself has nothing to scroll");
+            parts.ShouldAllBe(area => panel.Encloses(area), $"{scale}");
+            await Close(window);
+        }
+    }
+
+    /// <summary>The entry of the hairstyle, the outfit and the helmet opens a picture of everything its arrows step through, and of nothing else, under its row. Pressing one puts it on as the arrows would and leaves the pictures open; the entry, or a color block, puts them away.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task PicturesChooseWhatTheArrowsStepThrough()
+    {
+        AppearanceEditor editor = await OpenEditor();
+        Press(editor, "Attire_Warm");
+        Press(editor, "Tab_Hair");
+        Visible(editor, "Hairstyle_Pictures").ShouldBeFalse();
+        Tip(editor, "Hairstyle_All").ShouldBe("Hairstyles");
+        Press(editor, "Hairstyle_All");
+        Visible(editor, "Hairstyle_Pictures").ShouldBeTrue();
+        Opened(editor, "Hairstyle_Pictures").ShouldBe(Below(editor, "Hairstyle"), "the pictures open under the row pressed");
+
+        int[] offered = [.. Enumerable.Range(0, Wardrobe.Hairs.Count).Where(index => index == editor.Look.Hair || Wardrobe.Hairs[index].Matches(Presentation.Masculine, AttireConcepts.Warm))];
+        Button[] tiles = [.. editor.FindChild("Hairstyle_Pictures", true, false)!.GetChildren().OfType<Button>()];
+        tiles.Length.ShouldBe(Wardrobe.Hairs.Count);
+        Enumerable.Range(0, tiles.Length).Where(index => tiles[index].Visible).ShouldBe(offered, "what the arrows pass over has no picture");
+        tiles[offered[1]].TooltipText.ShouldBe(Titled(Wardrobe.Hairs[offered[1]].Name));
+
+        for (int frame = 0; frame < 120 && tiles.Any(tile => tile.Visible && tile.Icon is null); frame++)
+        {
+            await TestScene.Frames(1);
+        }
+
+        tiles.Where(tile => tile.Visible).ShouldAllBe(tile => tile.Icon != null && tile.Icon.GetSize() == new Vector2(16, 32));
+
+        int other = offered.First(index => index != editor.Look.Hair);
+        Press(editor, $"Hairstyle_Pictures_{other}");
+        editor.Look.Hair.ShouldBe(other);
+        editor.Look.HairChoices.ShouldBe(Wardrobe.Hairs[other].Fitted(Choices.Usual, Presentation.Masculine, AttireConcepts.Warm), "it is put on the way the arrows put it on");
+        Shown(editor, "Hairstyle").ShouldBe(Titled(Wardrobe.Hairs[other].Name));
+        Visible(editor, "Hairstyle_Pictures").ShouldBeTrue("they stay open for another to be tried");
+
+        Press(editor, "MatchBody");
+        Enumerable.Range(0, tiles.Length).Count(index => tiles[index].Visible).ShouldBeGreaterThan(offered.Length, "with matching off the hairstyles of the other body are among them");
+        Press(editor, "MatchBody");
+
+        Press(editor, "Tab_Outfit");
+        Press(editor, "Outfit_All");
+        Visible(editor, "Outfit_Pictures").ShouldBeTrue();
+        Press(editor, "Tab_Hair");
+        Visible(editor, "Hairstyle_Pictures").ShouldBeFalse("opening others shuts the first");
+        Press(editor, "Tab_Outfit");
+        Press(editor, "Outfit_Color_1_Open");
+        Visible(editor, "Outfit_Pictures").ShouldBeFalse("colors take their place");
+        Visible(editor, "Outfit_Color_1_Choices").ShouldBeTrue();
+        Press(editor, "Outfit_All");
+        Visible(editor, "Outfit_Color_1_Choices").ShouldBeFalse();
+        Visible(editor, "Outfit_Pictures").ShouldBeTrue();
+        Press(editor, "Outfit_All");
+        Visible(editor, "Outfit_Pictures").ShouldBeFalse("the entry pressed again puts them away");
+
+        Press(editor, "Attire_Combat");
+        Press(editor, "Tab_Helmet");
+        Press(editor, "Helmet_All");
+        Visible(editor, "Helmet_Pictures_0").ShouldBeTrue("going without a helmet is one of them");
+        Press(editor, "Helmet_Pictures_2");
+        editor.Look.Helmet.ShouldBe(2);
+        await Close(editor);
+    }
+
+    /// <summary>With a gamepad the pictures are walked from the one worn, line by line, and B puts them away and gives the focus back to the entry rather than leaving the screen. It does the same for colors that are open.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ThePicturesAreWalkedWithAPad()
+    {
+        int left = 0;
+        CharacterCreator creator = await Open();
+        creator.Back = () => left++;
+        AppearanceEditor editor = creator.Editor;
+        Press(editor, "Tab_Hair");
+        editor._Input(new InputEventJoypadMotion { AxisValue = 0.9f });
+        Button opener = editor.FindChild("Hairstyle_All", true, false).ShouldBeAssignableTo<Button>().ShouldNotBeNull();
+        opener.GrabFocus();
+        editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
+        await TestScene.Frames(4);
+
+        GridContainer grid = editor.FindChild("Hairstyle_Pictures", true, false).ShouldBeAssignableTo<GridContainer>().ShouldNotBeNull();
+        Button[] tiles = [.. grid.GetChildren().OfType<Button>().Where(tile => tile.Visible)];
+        int at = Array.FindIndex(tiles, tile => tile.Name == $"Hairstyle_Pictures_{editor.Look.Hair}");
+        ScrollContainer rows = editor.FindChild("Rows", true, false).ShouldBeAssignableTo<ScrollContainer>().ShouldNotBeNull();
+        editor.GetViewport().GuiGetFocusOwner().ShouldBe(tiles[at], "the walk goes on from the one worn");
+        rows.GetGlobalRect().Grow(0.5f).Encloses(tiles[at].GetGlobalRect()).ShouldBeTrue();
+        (at % grid.Columns).ShouldBeLessThan(grid.Columns - 1);
+        tiles[at].FindValidFocusNeighbor(Side.Right).ShouldBe(tiles[at + 1]);
+        tiles[at].FindValidFocusNeighbor(Side.Bottom).ShouldBe(tiles[at + grid.Columns]);
+        tiles[at + grid.Columns].FindValidFocusNeighbor(Side.Top).ShouldBe(tiles[at]);
+
+        tiles[at + 1].GrabFocus();
+        editor._Input(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
+        tiles[at + 1].Name.ToString().ShouldBe($"Hairstyle_Pictures_{editor.Look.Hair}");
+
+        await Pad(JoyButton.B);
+        grid.IsVisibleInTree().ShouldBeFalse("B puts the pictures away");
+        left.ShouldBe(0, "and does not leave the screen");
+        editor.GetViewport().GuiGetFocusOwner().ShouldBe(opener);
+
+        Press(editor, "Tab_Body");
+        Press(editor, "Skin_Open");
+        await Pad(JoyButton.B);
+        Visible(editor, "Skin_Choices").ShouldBeFalse("and colors");
+        left.ShouldBe(0);
+        await Pad(JoyButton.B);
+        left.ShouldBe(1, "with nothing open it goes back");
+        await Close(creator);
+    }
+
+    /// <summary>An arrow held down, with the mouse, a gamepad's button or the key that presses, steps as it goes down and then goes on stepping until it is let go.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task AHeldArrowKeepsStepping()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+        Press(editor, "Tab_Hair");
+        await TestScene.Frames(2);
+        Button next = editor.FindChild("Hairstyle_Next", true, false).ShouldBeAssignableTo<Button>().ShouldNotBeNull();
+        List<int> worn = [];
+        editor.Changed = attires => worn.Add(attires.Warm.Hair);
+
+        // Time is passed by hand, so that a slow frame steps nothing by itself.
+        editor.SetProcess(false);
+        Vector2 at = TestScene.GetViewport().GetFinalTransform() * next.GetGlobalRect().GetCenter();
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = at, GlobalPosition = at, Relative = new Vector2(2, 0) });
+        await TestScene.Frames(2);
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = true, Position = at, GlobalPosition = at });
+        await TestScene.Frames(2);
+        worn.Count.ShouldBe(1, "it steps as it goes down");
+        editor._Process(0.3);
+        worn.Count.ShouldBe(1, "a press that is not held is one step");
+        editor._Process(0.1);
+        worn.Count.ShouldBe(2, "held, it goes on stepping");
+        editor._Process(0.2);
+        editor._Process(0.2);
+        worn.Count.ShouldBe(4);
+        Input.ParseInputEvent(new InputEventMouseButton { ButtonIndex = MouseButton.Left, Pressed = false, Position = at, GlobalPosition = at });
+        await TestScene.Frames(2);
+        editor._Process(1);
+        Input.ParseInputEvent(new InputEventMouseMotion { Position = new Vector2(2, 2), GlobalPosition = new Vector2(2, 2), Relative = new Vector2(-9, -9) });
+        worn.Count.ShouldBe(4, "let go, it stops");
+        worn.ShouldBeUnique("each step goes on from the last");
+
+        worn.Clear();
+        await Pad(JoyButton.DpadDown);
+        next.GrabFocus();
+        Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = true });
+        await TestScene.Frames(2);
+        worn.Count.ShouldBe(1);
+        editor._Process(0.4);
+        editor._Process(0.2);
+        worn.Count.ShouldBe(3, "a gamepad's button held does the same");
+        Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = JoyButton.A, Pressed = false });
+        await TestScene.Frames(2);
+        editor._Process(1);
+        worn.Count.ShouldBe(3);
+
+        worn.Clear();
+        next.GrabFocus();
+        Input.ParseInputEvent(new InputEventKey { Keycode = Key.Enter, PhysicalKeycode = Key.Enter, Pressed = true });
+        await TestScene.Frames(2);
+        worn.Count.ShouldBe(1);
+        editor._Process(0.4);
+        editor._Process(0.2);
+        worn.Count.ShouldBe(3, "and so does the key that presses");
+        Input.ParseInputEvent(new InputEventKey { Keycode = Key.Enter, PhysicalKeycode = Key.Enter, Pressed = false });
+        await TestScene.Frames(2);
+        editor._Process(1);
+        worn.Count.ShouldBe(3);
+        await Close(creator);
+    }
+
+    /// <summary>While matching, randomizing never draws a body that something locked does not suit, so that the locked part is kept and still suits: a locked beard keeps the body masculine until it is unlocked.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ALockedPartKeepsTheBodyItSuits()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+        editor.Update(editor.Look with { Beard = 4 });
+        Press(editor, "Beard_Lock");
+        editor.MatchesBody.ShouldBeTrue();
+
+        for (int press = 0; press < 20; press++)
+        {
+            creator.Press("Randomize");
+            editor.Look.Beard.ShouldBe(4);
+            editor.Look.Body.ShouldBe(BodyType.Masculine, "a feminine body is offered no facial hair");
+            editor.Attires.ShouldBe(editor.Attires.Matched());
+        }
+
+        Press(editor, "Beard_Lock");
+        HashSet<BodyType> bodies = [];
+
+        for (int press = 0; press < 40; press++)
+        {
+            creator.Press("Randomize");
+            bodies.Add(editor.Look.Body);
+        }
+
+        bodies.Count.ShouldBe(2, "unlocked, either body is drawn again");
+        await Close(creator);
+    }
+
+    /// <summary>On the tab of the hair the preview wears no helmet, which would hide the hairstyle being chosen; on the other tabs it wears the look as it is.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheHairTabShowsTheHeadBare()
+    {
+        AppearanceEditor editor = await OpenEditor();
+        Press(editor, "Attire_Combat");
+        editor.Update(editor.Look with { Helmet = 1 });
+        Press(editor, "Tab_Helmet");
+        editor.Preview.Look.ShouldBe(editor.Look);
+        Press(editor, "Tab_Outfit");
+        editor.Preview.Look.ShouldBe(editor.Look);
+        Press(editor, "Tab_Hair");
+        editor.Look.Helmet.ShouldBe(1, "the helmet is still worn");
+        editor.Preview.Look.ShouldBe(editor.Look with { Helmet = 0, HelmetChoices = default });
+        Press(editor, "Hairstyle_Next");
+        editor.Preview.Look.Hair.ShouldBe(editor.Look.Hair);
+        editor.Preview.Look.Helmet.ShouldBe(0);
+        Press(editor, "Tab_Body");
+        editor.Preview.Look.ShouldBe(editor.Look);
+        await Close(editor);
+    }
+
+    /// <summary>A push of the right stick turns the preview a quarter round, once however long it is held, and leaves the focus where it is.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheRightStickTurnsThePreview()
+    {
+        CharacterCreator creator = await Open();
+        AppearanceEditor editor = creator.Editor;
+        editor.Preview.Facing.ShouldBe(Direction.Down);
+        editor._Input(new InputEventJoypadMotion { Axis = JoyAxis.RightX, AxisValue = -0.9f });
+        editor.Preview.Facing.ShouldBe(Direction.Left);
+        editor._Input(new InputEventJoypadMotion { Axis = JoyAxis.RightX, AxisValue = -0.95f });
+        editor.Preview.Facing.ShouldBe(Direction.Left, "one push is one turn");
+        editor._Input(new InputEventJoypadMotion { Axis = JoyAxis.RightX, AxisValue = 0 });
+        editor._Input(new InputEventJoypadMotion { Axis = JoyAxis.RightX, AxisValue = 0.9f });
+        editor.Preview.Facing.ShouldBe(Direction.Down);
+        editor.GetViewport().GuiGetFocusOwner().ShouldBeNull("the focus is left where it is");
+        await Close(creator);
+    }
+
+    /// <summary>The right stick, pushed down or up, scrolls the rows that do not fit, as it scrolls a page of the menu, and they stay where they are once it is let go.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task TheRightStickScrollsTheRows()
+    {
+        screens.Art.Access.Apply(new Settings { TextScale = 200 });
+        SubViewport window = new() { Size = new Vector2I(480, 270) };
+        TestScene.AddChild(window);
+        CharacterCreator creator = new(screens, "Bo", start);
+        window.AddChild(creator);
+        await TestScene.Frames(4);
+        AppearanceEditor editor = creator.Editor;
+        Press(editor, "Tab_Outfit");
+        await TestScene.Frames(3);
+        ScrollContainer rows = (ScrollContainer)editor.FindChild("Rows", true, false)!;
+        editor.SetProcess(false);
+        List<int> scrolled = [];
+
+        foreach (float tilt in (float[])[1, 0, -1, 0])
+        {
+            InputEventJoypadMotion stick = new() { Device = 7, Axis = JoyAxis.RightY, AxisValue = tilt };
+            Input.ParseInputEvent(stick);
+            Input.FlushBufferedEvents();
+            editor._Input(stick);
+            editor._Process(0.05);
+            scrolled.Add(rows.ScrollVertical);
+        }
+
+        screens.Art.Access.Apply(new Settings());
+
+        scrolled[0].ShouldBeGreaterThan(0);
+        scrolled[1].ShouldBe(scrolled[0], "a stick at rest scrolls nothing");
+        scrolled[2].ShouldBeLessThan(scrolled[1]);
+        scrolled[3].ShouldBe(scrolled[2]);
+        editor.Preview.Facing.ShouldBe(Direction.Down, "up and down turn nothing");
+        await Close(window);
+    }
+
     /// <summary>The wardrobe is opened from the pack, and applying sends the look for the host to check and goes back to the pack.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]
@@ -1062,6 +1700,24 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
         await Close(editor);
     }
 
+    /// <summary>The small pictures wear the dye the preview wears, so that an outfit looks in them as it will when it is put on.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task ThePicturesTakeTheOutfitDye()
+    {
+        AppearanceEditor editor = new(screens, start, "Apply", () => { }) { Dye = "40a0ff" };
+        TestScene.AddChild(editor);
+        await TestScene.Frames(2);
+        Press(editor, "Tab_Outfit");
+        Press(editor, "Outfit_All");
+        await TestScene.Frames(12);
+
+        Button worn = (Button)editor.FindChild($"Outfit_Pictures_{editor.Look.Outfit}", true, false)!;
+        worn.Icon.ShouldBeSameAs(screens.Characters.Standing(editor.Look, "40a0ff"));
+        worn.Icon.GetImage().GetData().ShouldNotBe(screens.Characters.Standing(editor.Look).GetImage().GetData());
+        await Close(editor);
+    }
+
     private async Task<AppearanceEditor> OpenEditor()
     {
         AppearanceEditor editor = new(screens, start, "Done") { Known = [AttireKind.Warm, AttireKind.Cold, AttireKind.Combat] };
@@ -1118,6 +1774,13 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     private string Titled(string words)
         => new([.. words.Select((letter, index) => index == 0 || words[index - 1] is ' ' or '-' ? char.ToUpperInvariant(letter) : letter)]);
 
+    // The row of a picker, found by a button of it: the row's own name can be one the engine changed, where another row had it a moment before.
+    private Control Line(Node root, string row)
+        => root.FindChild(row + "_Next", true, false).ShouldBeAssignableTo<Button>().ShouldNotBeNull().GetParent<Control>();
+
+    private Label Value(Node root, string row)
+        => Line(root, row).FindChild("Value", true, false).ShouldBeAssignableTo<Label>().ShouldNotBeNull();
+
     private string Tip(Node root, string name)
         => root.FindChild(name, true, false).ShouldBeAssignableTo<Control>().ShouldNotBeNull().TooltipText;
 
@@ -1141,5 +1804,13 @@ internal sealed class CharacterCreatorTests(Node testScene) : TestClass(testScen
     {
         Button button = root.FindChild(name, true, false).ShouldBeAssignableTo<Button>().ShouldNotBeNull($"There is no control '{name}'.");
         button.EmitSignal(BaseButton.SignalName.Pressed);
+    }
+
+    private async Task Pad(JoyButton button)
+    {
+        Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = button, Pressed = true });
+        await TestScene.Frames();
+        Input.ParseInputEvent(new InputEventJoypadButton { ButtonIndex = button, Pressed = false });
+        await TestScene.Frames();
     }
 }

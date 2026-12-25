@@ -81,7 +81,7 @@ internal sealed class Tabletop(ISocial social) : ITabletop
         }
         else
         {
-            context.Toast(player.Id, "That table is taken.");
+            context.Refuse(player, "That table is taken.");
             return;
         }
 
@@ -112,14 +112,14 @@ internal sealed class Tabletop(ISocial social) : ITabletop
 
         if (context.State.Matches.Any(match => match.Neighbor == neighbor))
         {
-            context.Toast(player.Id, $"{context.Catalog.Villager(neighbor)!.Name} is in the middle of a game.");
+            context.Refuse(player, $"{context.Catalog.Villager(neighbor)!.Name} is in the middle of a game.");
             return;
         }
 
         // The cook and the diners are spoken for until the supper is over, though the host may still talk with them.
         if (context.State.Supper.Holds(neighbor))
         {
-            context.Toast(player.Id, $"{context.Catalog.Villager(neighbor)!.Name} is busy with the supper.");
+            context.Refuse(player, $"{context.Catalog.Villager(neighbor)!.Name} is busy with the supper.");
             return;
         }
 

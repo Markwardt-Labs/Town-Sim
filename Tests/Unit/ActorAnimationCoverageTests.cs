@@ -37,6 +37,19 @@ internal sealed class ActorAnimationCoverageTests(Node testScene) : TestClass(te
             }
         }
 
+        foreach (string style in new Catalog().WeaponClasses.Values.Select(kind => kind.Animation).Distinct())
+        {
+            foreach ((bool moving, bool guarding, bool charging, float rolling) in (ReadOnlySpan<(bool, bool, bool, float)>)[(false, false, false, 0f), (false, true, false, 0f), (true, true, false, 0f), (false, false, true, 0f), (true, false, true, 0f), (true, false, false, 0.3f)])
+            {
+                foreach (PlayerActivity activity in new[] { PlayerActivity.Idle, PlayerActivity.Swinging })
+                {
+                    string animation = new ActorStatus { Activity = activity, Held = "sword", Style = style, Map = "settlement", Moving = moving, Guarding = guarding, Charging = charging, Rolling = rolling }.Animation;
+                    painter.Find(animation).ShouldNotBeNull(animation);
+                    checkedCount++;
+                }
+            }
+        }
+
         checkedCount.ShouldBeGreaterThan(1000);
     }
 }

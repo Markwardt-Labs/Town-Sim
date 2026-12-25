@@ -51,6 +51,19 @@ internal sealed class BubbleLayoutTests(Node testScene) : TestClass(testScene)
         layout.Wrap(speech, Width).Count.ShouldBeLessThanOrEqualTo(8);
     }
 
+    /// <summary>Larger text is given a broader balloon, so that it has as many words to a row, and never one broader than the screen.</summary>
+    [Test]
+    public void LargerTextGetsABroaderBalloon()
+    {
+        string speech = string.Join(' ', Enumerable.Repeat("seeds today", 6));
+
+        IReadOnlyList<string> rows = layout.Wrap(speech, Doubled, 2);
+
+        rows.Count.ShouldBeLessThanOrEqualTo(layout.Wrap(speech, Width).Count);
+        rows.Count.ShouldBeLessThan(layout.Wrap(speech, Doubled).Count);
+        layout.Wrap(string.Join(' ', Enumerable.Repeat("seeds today", 40)), Doubled, 4).ShouldAllBe(row => Doubled(row) <= 440 - (layout.MarginX * 2));
+    }
+
     /// <summary>A name takes a row of its own, and a wide name widens the balloon.</summary>
     [Test]
     public void ANameTakesARow()
@@ -122,6 +135,66 @@ internal sealed class BubbleLayoutTests(Node testScene) : TestClass(testScene)
         clear.Below.ShouldBeFalse();
     }
 
+    /// <summary>Balloons of speakers standing close slide apart with every tail still under its own balloon, and keep their height.</summary>
+    [Test]
+    public void NeighboringBalloonsPartSideways()
+    {
+        (Rect2 Box, float TailX)[] said = [(new Rect2(60, 80, 80, 14), 100), (new Rect2(92, 80, 80, 14), 132)];
+
+        IReadOnlyList<Vector2> moves = layout.Part(said, new Rect2(0, 0, 480, 270));
+
+        new Rect2(said[0].Box.Position + moves[0], said[0].Box.Size).Intersects(new Rect2(said[1].Box.Position + moves[1], said[1].Box.Size)).ShouldBeFalse();
+        moves.ShouldAllBe(move => move.Y == 0);
+
+        for (int i = 0; i < said.Length; i++)
+        {
+            said[i].TailX.ShouldBeInRange(said[i].Box.Position.X + moves[i].X, said[i].Box.End.X + moves[i].X);
+        }
+    }
+
+    /// <summary>With no room to the sides, as for a crowd or at the edge of the view, balloons stack, and none leaves the view.</summary>
+    [Test]
+    public void ACrowdsBalloonsStackInsideTheView()
+    {
+        Rect2 view = new(0, 0, 200, 270);
+        (Rect2 Box, float TailX)[] said = [.. new float[] { 6, 22, 38, 54 }.Select(x => (new Rect2(x - 60, 80, 120, 14), x))];
+
+        IReadOnlyList<Vector2> moves = layout.Part(said, view);
+        List<Rect2> boxes = [.. said.Select((balloon, i) => new Rect2(balloon.Box.Position + moves[i], balloon.Box.Size))];
+
+        moves[0].Y.ShouldBe(0f);
+        boxes.ShouldAllBe(box => box.Position.X >= 0 && box.End.X <= view.End.X);
+        boxes.SelectMany((box, i) => boxes.Skip(i + 1).Where(other => other.Intersects(box))).ShouldBeEmpty();
+    }
+
+    /// <summary>A balloon taller than the room over its speaker, as at large text near the top, comes down into the view.</summary>
+    [Test]
+    public void ABalloonOverTheTopComesDownIntoView()
+    {
+        Rect2 view = new(0, 0, 480, 270);
+        (Rect2 Box, float TailX)[] said = [(new Rect2(100, -20, 120, 40), 160)];
+
+        IReadOnlyList<Vector2> moves = layout.Part(said, view);
+
+        (said[0].Box.Position.Y + moves[0].Y).ShouldBeGreaterThanOrEqualTo(view.Position.Y);
+    }
+
+    /// <summary>A crowd at the top of the view does not stack out of it: those with no room over the others go beside or below, and none covers the panel in the corner.</summary>
+    [Test]
+    public void ACrowdAtTheTopStaysInViewAndClearOfThePanel()
+    {
+        Rect2 view = new(0, 0, 480, 270);
+        Rect2 panel = new(2, 2, 130, 40);
+        (Rect2 Box, float TailX)[] said = [.. new float[] { 70, 86, 102, 118, 134, 150 }.Select(x => (new Rect2(x - 80, 20, 160, 24), x))];
+
+        IReadOnlyList<Vector2> moves = layout.Part(said, view, panel);
+        List<Rect2> boxes = [.. said.Select((balloon, i) => new Rect2(balloon.Box.Position + moves[i], balloon.Box.Size))];
+
+        boxes.ShouldAllBe(box => view.Encloses(box));
+        boxes.ShouldAllBe(box => !box.Intersects(panel));
+        boxes.SelectMany((box, i) => boxes.Skip(i + 1).Where(other => other.Intersects(box))).ShouldBeEmpty();
+    }
+
     /// <summary>How long a line is read: a couple of seconds at the least, longer for longer lines, and not forever.</summary>
     [Test]
     public void ReadingTakesAsLongAsTheLine()
@@ -139,4 +212,7 @@ internal sealed class BubbleLayoutTests(Node testScene) : TestClass(testScene)
 
     private float Width(string row)
         => row.Length * 5;
+
+    private float Doubled(string row)
+        => Width(row) * 2;
 }

@@ -18,6 +18,12 @@ internal interface IEnemyMoves
     /// <param name="enemy">The enemy.</param>
     void Break(EnemyState enemy);
 
+    /// <summary>Eases apart those that have walked onto one another and would hide each other.</summary>
+    /// <param name="context">The game.</param>
+    /// <param name="seconds">The time passed.</param>
+    /// <param name="step">Moves an enemy by so much across and down, as far as its own kind of ground lets it.</param>
+    void Part(ISimContext context, float seconds, Action<MapState, EnemyState, float, float> step);
+
     /// <summary>Flies on what has been spat.</summary>
     /// <param name="context">The game.</param>
     /// <param name="seconds">The time passed.</param>
@@ -28,24 +34,6 @@ internal interface IEnemyMoves
 /// <inheritdoc />
 internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
 {
-    // How near and far it starts from, how long it gathers itself and then runs, how many times its own speed it runs at and how long it waits before the next.
-    private readonly Dictionary<EnemyMove, (float Near, float Far, float Windup, float Run, float Pace, float Wait)> gaits = new()
-    {
-        [EnemyMove.Charge] = (2.2f, 6, 0.7f, 0.75f, 3.2f, 3.5f),
-        [EnemyMove.Pounce] = (1.3f, 3.2f, 0.45f, 0.3f, 3, 2.5f),
-        [EnemyMove.Spit] = (2.5f, 6.5f, 0.75f, 0, 0, 3.5f),
-        [EnemyMove.Slam] = (0, 2.4f, 0.9f, 0, 0, 4),
-        [EnemyMove.Call] = (0, 9, 1, 0, 0, 8),
-        [EnemyMove.Rain] = (0, 9, 1, 0, 0, 5),
-        [EnemyMove.Ring] = (0, 8, 0.9f, 0, 0, 5),
-        [EnemyMove.Surge] = (0, 10, 1.1f, 0, 0, 5),
-        [EnemyMove.Ward] = (0, 12, 0.8f, 0, 0, 9),
-    };
-
-    // A slam reaches this far, a little short of where it is begun from, so that one step back clears it.
-    private readonly float slamReach = 2.2f;
-    private readonly float fan = 0.35f;
-
     // However long it lasts, it calls only so often and only while few of those it calls are about.
     private readonly int calls = 3;
     private readonly int company = 3;
@@ -53,8 +41,11 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
     // The aim holds for this long before it goes, which is the time there is to step aside.
     private readonly float committed = 0.3f;
     private readonly float daze = 1.6f;
-    private readonly float shotPace = 5.5f;
-    private readonly float shotLife = 1.4f;
+
+    // Closer than this, in tiles, two beasts hide one another; each then gives way at this many tiles a second.
+    private readonly float elbow = 0.34f;
+    private readonly float shove = 0.6f;
+    private readonly List<EnemyState> crowd = [];
 
     /// <inheritdoc />
     public bool Busy(ISimContext context, MapState map, EnemyState enemy, PlayerState? target, float seconds, Action<PlayerState, int, string> strike, Action<string, Cell> summon)
@@ -83,7 +74,7 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
 
                 if (enemy.ActSeconds <= 0)
                 {
-                    Finish(enemy, info);
+                    Finish(context, enemy, info);
                 }
 
                 return true;
@@ -94,7 +85,7 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
                 }
 
                 enemy.Act = EnemyAct.Winding;
-                enemy.ActSeconds = gaits[Move(enemy, info)].Windup;
+                enemy.ActSeconds = context.Catalog.Shapes.Gaits[Move(enemy, info)].Windup;
                 Aim(enemy, target);
                 context.Sound(Move(enemy, info) == EnemyMove.Spit ? "skip" : "huff", enemy.Map, enemy.X, enemy.Y);
                 return true;
@@ -113,6 +104,57 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
     }
 
     /// <inheritdoc />
+    public void Part(ISimContext context, float seconds, Action<MapState, EnemyState, float, float> step)
+    {
+        crowd.Clear();
+
+        // One asleep, lying in wait or taken up with a move stays where it is.
+        foreach (EnemyState enemy in context.State.Enemies)
+        {
+            if (enemy.Act == EnemyAct.None && enemy.Dozing == 0 && context.IsLive(enemy) && context.State.Maps.ContainsKey(enemy.Map))
+            {
+                crowd.Add(enemy);
+            }
+        }
+
+        // In order across each map, so that each is held only against those near it.
+        crowd.Sort((one, other) => string.CompareOrdinal(one.Map, other.Map) is int order and not 0 ? order : one.X.CompareTo(other.X));
+
+        for (int first = 0; first < crowd.Count; first++)
+        {
+            EnemyState one = crowd[first];
+
+            for (int second = first + 1; second < crowd.Count && crowd[second].Map == one.Map && crowd[second].X - one.X < elbow; second++)
+            {
+                EnemyState other = crowd[second];
+                float dx = other.X - one.X;
+                float dy = other.Y - one.Y;
+                float distance = MathF.Sqrt((dx * dx) + (dy * dy));
+
+                if (distance >= elbow)
+                {
+                    continue;
+                }
+
+                // Two on the very same spot part sideways.
+                (float across, float down) = distance < 0.01f ? (1f, 0f) : (dx / distance, dy / distance);
+                float by = shove * seconds;
+                MapState map = context.State.Maps[one.Map];
+
+                if (!context.Catalog.Enemies[one.Kind].IsHeavy)
+                {
+                    step(map, one, -across * by, -down * by);
+                }
+
+                if (!context.Catalog.Enemies[other.Kind].IsHeavy)
+                {
+                    step(map, other, across * by, down * by);
+                }
+            }
+        }
+    }
+
+    /// <inheritdoc />
     public void Fly(ISimContext context, float seconds, Action<PlayerState, int, string> strike)
     {
         foreach (ShotState shot in context.State.Shots.ToList())
@@ -124,7 +166,7 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
             }
 
             // Short hops, so that none passes through anyone between two moments.
-            int hops = Math.Max(1, (int)MathF.Ceiling(shotPace * seconds / 0.3f));
+            int hops = Math.Max(1, (int)MathF.Ceiling(context.Catalog.Shapes.ShotPace * seconds / 0.3f));
             float hop = seconds / hops;
             shot.Life -= seconds;
 
@@ -167,7 +209,9 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
         float dy = target.Y - enemy.Y;
         float length = MathF.Sqrt((dx * dx) + (dy * dy));
 
-        if (length < gaits[Move(enemy, info)].Near || length > gaits[Move(enemy, info)].Far)
+        EnemyGait gait = context.Catalog.Shapes.Gaits[Move(enemy, info)];
+
+        if (length < gait.Near || length > gait.Far)
         {
             return false;
         }
@@ -247,24 +291,25 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
                 break;
             default:
                 enemy.Act = EnemyAct.Charging;
-                enemy.ActSeconds = gaits[Move(enemy, info)].Run;
+                enemy.ActSeconds = context.Catalog.Shapes.Gaits[Move(enemy, info)].Run;
                 return;
         }
 
-        Finish(enemy, info);
+        Finish(context, enemy, info);
     }
 
     // What is spat stings less than the spitter's touch, being far easier to meet.
     private void Spit(ISimContext context, EnemyState enemy, EnemyInfo info)
     {
-        int volley = context.Catalog.ScriptOf(enemy.Kind) is null ? info.Volley : Math.Max(info.Volley, 1 + (2 * Math.Min(enemy.Stage, 2)));
+        IEnemyShapes shapes = context.Catalog.Shapes;
+        int volley = shapes.Volley(info, context.Catalog.ScriptOf(enemy.Kind) is not null, enemy.Stage);
 
         for (int shot = 0; shot < volley; shot++)
         {
-            float turn = (shot - ((volley - 1) / 2f)) * fan;
+            float turn = (shot - ((volley - 1) / 2f)) * shapes.Fan;
             float across = (enemy.AimX * MathF.Cos(turn)) - (enemy.AimY * MathF.Sin(turn));
             float down = (enemy.AimX * MathF.Sin(turn)) + (enemy.AimY * MathF.Cos(turn));
-            context.State.Shots.Add(new ShotState { Id = context.State.World.NextId++, Map = enemy.Map, Kind = Shot(context, enemy, info), X = enemy.X, Y = enemy.Y - 0.3f, DriftX = across * shotPace, DriftY = down * shotPace, Life = shotLife, Power = info.Damage * (100 + enemy.Fierce) * 7 / 1000 });
+            context.State.Shots.Add(new ShotState { Id = context.State.World.NextId++, Map = enemy.Map, Kind = Shot(context, enemy, info), X = enemy.X, Y = enemy.Y - 0.3f, DriftX = across * shapes.ShotPace, DriftY = down * shapes.ShotPace, Life = shapes.ShotLife, Power = info.Damage * (100 + enemy.Fierce) * 7 / 1000 });
         }
 
         context.Sound("splash", enemy.Map, enemy.X, enemy.Y);
@@ -273,6 +318,8 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
     // A slam costs a standstill and is seen well ahead, so whoever stays for it is hurt more than by a touch.
     private void Slam(ISimContext context, MapState map, EnemyState enemy, EnemyInfo info, Action<PlayerState, int, string> strike)
     {
+        float slamReach = context.Catalog.Shapes.SlamReach;
+
         foreach (PlayerState player in context.Active.Where(player => player.Map == enemy.Map && player.Invulnerable <= 0 && player.Activity is not (PlayerActivity.Downed or PlayerActivity.Sleeping)).ToList())
         {
             float dx = player.X - enemy.X;
@@ -368,9 +415,11 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
     {
         string hazard = context.Catalog.ScriptOf(enemy.Kind)?.Hazard ?? "rocks";
 
-        for (int step = 1; step <= 7; step++)
+        IEnemyShapes shapes = context.Catalog.Shapes;
+
+        for (int step = 1; step <= shapes.SurgeSteps; step++)
         {
-            Mark(context, enemy, info, hazard, enemy.X + (enemy.AimX * step * 1.2f), enemy.Y + (enemy.AimY * step * 1.2f), 1f, 0.5f + (step * 0.18f), 0);
+            Mark(context, enemy, info, hazard, enemy.X + (enemy.AimX * step * shapes.SurgeStride), enemy.Y + (enemy.AimY * step * shapes.SurgeStride), shapes.SurgeRadius, 0.5f + (step * 0.18f), 0);
         }
 
         context.Sound("blast", enemy.Map, enemy.X, enemy.Y);
@@ -382,13 +431,14 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
     // A ring of shots goes out all around.
     private void Ring(ISimContext context, EnemyState enemy, EnemyInfo info)
     {
-        int spokes = enemy.Enraged ? 14 : 10;
+        IEnemyShapes shapes = context.Catalog.Shapes;
+        int spokes = shapes.Spokes(enemy.Enraged);
         float offset = (enemy.Turn % 2) * MathF.PI / spokes;
 
         for (int spoke = 0; spoke < spokes; spoke++)
         {
             float angle = offset + (spoke * MathF.Tau / spokes);
-            context.State.Shots.Add(new ShotState { Id = context.State.World.NextId++, Map = enemy.Map, Kind = Shot(context, enemy, info), X = enemy.X, Y = enemy.Y - 0.3f, DriftX = MathF.Cos(angle) * shotPace, DriftY = MathF.Sin(angle) * shotPace, Life = shotLife, Power = Harm(enemy, info, 70) });
+            context.State.Shots.Add(new ShotState { Id = context.State.World.NextId++, Map = enemy.Map, Kind = Shot(context, enemy, info), X = enemy.X, Y = enemy.Y - 0.3f, DriftX = MathF.Cos(angle) * shapes.ShotPace, DriftY = MathF.Sin(angle) * shapes.ShotPace, Life = shapes.ShotLife, Power = Harm(enemy, info, 70) });
         }
 
         context.Sound("splash", enemy.Map, enemy.X, enemy.Y);
@@ -404,18 +454,18 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
 
     private void Run(ISimContext context, MapState map, EnemyState enemy, EnemyInfo info, float seconds, Action<PlayerState, int, string> strike)
     {
-        float stride = info.Speed * gaits[Move(enemy, info)].Pace * seconds * (enemy.Ailments.ContainsKey("chill") ? 0.65f : 1f);
+        float stride = info.Speed * context.Catalog.Shapes.Gaits[Move(enemy, info)].Pace * seconds * (enemy.Ailments.ContainsKey("chill") ? 0.65f : 1f);
         (float x, float y) = movement.Move(map, enemy.X, enemy.Y, enemy.AimX * stride, enemy.AimY * stride);
         float made = MathF.Sqrt(((x - enemy.X) * (x - enemy.X)) + ((y - enemy.Y) * (y - enemy.Y)));
         (enemy.X, enemy.Y) = (x, y);
 
         PlayerState? struck = context.Active.FirstOrDefault(player => player.Map == enemy.Map && player.Invulnerable <= 0 && player.Activity is not (PlayerActivity.Downed or PlayerActivity.Sleeping)
-            && MathF.Sqrt(((player.X - x) * (player.X - x)) + ((player.Y - y) * (player.Y - y))) < 0.8f);
+            && MathF.Sqrt(((player.X - x) * (player.X - x)) + ((player.Y - y) * (player.Y - y))) < context.Catalog.Shapes.RunReach);
 
         if (struck is not null)
         {
             strike(struck, info.Damage * (100 + enemy.Fierce) / 100, info.Element ?? "");
-            Finish(enemy, info);
+            Finish(context, enemy, info);
             return;
         }
 
@@ -430,7 +480,7 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
             }
             else
             {
-                Finish(enemy, info);
+                Finish(context, enemy, info);
             }
 
             return;
@@ -445,14 +495,14 @@ internal sealed class EnemyMoves(IMovement movement) : IEnemyMoves
 
         if (enemy.ActSeconds <= 0)
         {
-            Finish(enemy, info);
+            Finish(context, enemy, info);
         }
     }
 
-    private void Finish(EnemyState enemy, EnemyInfo info)
+    private void Finish(ISimContext context, EnemyState enemy, EnemyInfo info)
     {
         enemy.Act = EnemyAct.None;
         enemy.ActSeconds = 0;
-        enemy.Rest = gaits[Move(enemy, info)].Wait * (enemy.Enraged ? 0.6f : 1f);
+        enemy.Rest = context.Catalog.Shapes.Gaits[Move(enemy, info)].Wait * (enemy.Enraged ? 0.6f : 1f);
     }
 }

@@ -17,4 +17,10 @@ internal enum Legwear
 
     /// <summary>Stockings from the shoe to above the knee.</summary>
     Stockings,
+
+    /// <summary>Knitted leg warmers, broader than the leg, from the shoe to below the knee.</summary>
+    Warmers,
+
+    /// <summary>Fishnet tights, a mesh over the whole leg that the skin shows through.</summary>
+    Fishnets,
 }

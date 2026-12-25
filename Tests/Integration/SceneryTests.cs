@@ -75,7 +75,7 @@ internal sealed class SceneryTests(Node testScene) : TestClass(testScene)
         game.Player.Inventory[0] = new ItemStack { Item = "wood", Count = 500 };
         game.Player.Inventory[1] = new ItemStack { Item = "stone", Count = 500 };
         game.Services.Settlement.Begin(game.Context, "well");
-        game.Services.Settlement.Contribute(game.Context, game.Player, "well");
+        game.Bring(game.Player, "well");
         game.Farm.Buildings.ShouldContain(building => building.Id == "well");
         Cell post = TestAt.Of("settlement", 30, 30);
         game.Farm.Objects[game.Farm.Index(post)] = new MapObject { Kind = ObjectKind.Placed, Item = "lamp_post" };

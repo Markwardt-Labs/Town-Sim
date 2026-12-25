@@ -44,19 +44,27 @@ internal sealed class RejoinTests(Node testScene) : TestClass(testScene)
         again.Resume(owned!, "key").Held.ShouldBeNull();
     }
 
-    /// <summary>One who drops out in the middle of a tune or a bite does not come back still at it.</summary>
+    /// <summary>One who drops out in the middle of a tune, a bite, choosing ground for a building, raising a shield or waiting for a ferry does not come back still at it.</summary>
     [Test]
     public void ComingBackDoesNotCarryOnWithWhatWasBeingDone()
     {
         TestGame game = new(7, "Ada", "Bo");
         PlayerState bo = game.State.Players["bo"];
         bo.Do(PlayerAct.Performing, 4);
+        bo.Placing = "coop";
+        bo.Charge = 1;
+        bo.Guarding = true;
+        bo.Boarding = "river_dock";
         game.Simulation.Leave("bo");
         game.Run(10);
         game.Simulation.Join("Bo");
 
         bo.Act.ShouldBe(PlayerAct.None);
         bo.ActSeconds.ShouldBe(0);
+        bo.Placing.ShouldBeNull();
+        bo.Charge.ShouldBe(0);
+        bo.Guarding.ShouldBeFalse();
+        bo.Boarding.ShouldBeEmpty();
     }
 
     /// <summary>A host who quits with a companion does not find them still tagging along in the loaded save.</summary>

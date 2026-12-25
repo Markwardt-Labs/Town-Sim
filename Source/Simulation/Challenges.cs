@@ -58,7 +58,7 @@ internal sealed class Challenges(ICombat combat, ILanding landing, ISettlement s
         {
             if (challenge.Ways.FirstOrDefault(way => way.Open(context, player) && Spend(context, player, way)) is not { } opened)
             {
-                context.Toast(player.Id, challenge.Shut);
+                context.Read(player, challenge.Name, challenge.Shut);
                 return;
             }
 
@@ -72,7 +72,7 @@ internal sealed class Challenges(ICombat combat, ILanding landing, ISettlement s
 
         if (Guarded(context, map, challenge))
         {
-            context.Toast(player.Id, $"{challenge.Name} is still guarded.");
+            context.Refuse(player, $"{challenge.Name} is still guarded.");
             return;
         }
 

@@ -33,10 +33,7 @@ internal sealed record Rig
     /// <summary>Gets a value indicating whether the body has a bust.</summary>
     public bool Bust { get; init; }
 
-    /// <summary>Gets a value indicating whether a hanging hand turns out a pixel from its arm, seen from the front or behind.</summary>
-    public bool HandsOut { get; init; }
-
-    /// <summary>Gets a value indicating whether the arms are drawn a pixel wide below the shoulder, as a narrow body's are, seen from the front or behind.</summary>
+    /// <summary>Gets a value indicating whether the arms are drawn a pixel wide below the shoulder, as a narrow body's are, seen from the front or behind. A feminine body's and every child's are.</summary>
     public bool Slim { get; init; }
 
     /// <summary>Gets how many rows shorter the torso is in profile than from the front, which the legs gain.</summary>
@@ -64,7 +61,7 @@ internal sealed record Rig
     /// <param name="a">The appearance.</param>
     /// <returns>The measurements.</returns>
     public static Rig For(Appearance a)
-        => (a.Child ? Small(a.Body) : Grown(a.Body)) with { HandsOut = a.Body == BodyType.Feminine, Slim = a.Body == BodyType.Feminine && !a.Child };
+        => (a.Child ? Small(a.Body) : Grown(a.Body)) with { Slim = a.Body == BodyType.Feminine || a.Child };
 
     /// <summary>Gets the width of a torso row seen from the front.</summary>
     /// <param name="row">The row, 0 at the neck.</param>

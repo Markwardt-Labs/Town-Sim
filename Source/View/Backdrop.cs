@@ -36,8 +36,11 @@ internal sealed class Backdrop : IBackdrop
     private readonly (int X, int Y)[] around = [(0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)];
     private readonly Dictionary<int, Kind> kinds = [];
     private readonly Dictionary<string, MapObject> standins = [];
+    private readonly int stretch = 5;
     private MapState? map;
     private int[] sources = [];
+    // Spreading over a big map takes a while, so what came of it is kept for when the map is walked into again, unless its ground or the season has changed.
+    private readonly Dictionary<string, (int Version, int[] Sources)> spreads = [];
     private int version;
     private int seed;
     private bool indoors;
@@ -67,7 +70,15 @@ internal sealed class Backdrop : IBackdrop
 
         if (!indoors && shown.Width * shown.Height == shown.Tiles.Length && shown.Tiles.AsSpan().Contains((byte)Ground.Void))
         {
-            Spread();
+            if (spreads.TryGetValue(shown.Id, out (int Version, int[] Sources) kept) && kept.Version == fresh)
+            {
+                sources = kept.Sources;
+            }
+            else
+            {
+                Spread();
+                spreads[shown.Id] = (fresh, sources);
+            }
         }
     }
 
@@ -99,10 +110,12 @@ internal sealed class Backdrop : IBackdrop
             return chance < kind.Density && !BesideTree(cell) ? Standin(kind.Tree!) : null;
         }
 
-        // Bushes are two tiles wide, so the tiles are paired off, each row out of step with the next.
-        Cell west = cell with { X = cell.X - ((cell.X + cell.Y) & 1) };
+        // Bushes are two tiles wide, so the tiles are paired off. Each short stretch of a row pairs them from a start of its own, which falls in step with the rows about it only by chance: paired the same way all along, or each row a tile out of step with the last, they stand in columns or in slanting rows.
+        int along = cell.X + (Chance(new Cell(-3, cell.Y)) % stretch);
+        int back = (along + (Chance(new Cell(along / stretch, -3 - cell.Y)) & 1)) & 1;
+        Cell west = cell with { X = cell.X - back };
 
-        if (Plain(west) && Plain(west with { X = west.X + 1 }) && Chance(west) / 100 % 5 > 0 && Chance(west) % 100 < kind.Density)
+        if ((along - back) / stretch == (along - back + 1) / stretch && Plain(west) && Plain(west with { X = west.X + 1 }) && Chance(west) / 100 % 5 > 0 && Chance(west) % 100 < kind.Density)
         {
             return cell == west ? Standin("bush") : null;
         }

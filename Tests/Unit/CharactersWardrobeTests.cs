@@ -67,7 +67,7 @@ internal sealed class CharactersWardrobeTests(Node testScene) : TestClass(testSc
                     return !painter.Paint(dressed.WithOutfitColor(part, 5), "idle").Pixels.SequenceEqual(painter.Paint(dressed.WithOutfitColor(part, 12), "idle").Pixels);
                 });
 
-                changes.ShouldBe(part < info.Parts.Count, $"{info.Name} colour {part + 1}");
+                changes.ShouldBe(part < info.Parts.Count, $"{info.Name} color {part + 1}");
             }
         }
     }
@@ -108,9 +108,9 @@ internal sealed class CharactersWardrobeTests(Node testScene) : TestClass(testSc
     public void EveryColorIsDrawn()
     {
         Neighbours(Wardrobe.SkinTones.Count, i => appearance with { Skin = i }, "skin");
-        Neighbours(Wardrobe.HairColors.Count, i => appearance with { HairColor = i }, "hair colour");
+        Neighbours(Wardrobe.HairColors.Count, i => appearance with { HairColor = i }, "hair color");
         Neighbours(Wardrobe.EyeColors.Count, i => appearance with { Eyes = i }, "eyes");
-        Neighbours(Wardrobe.ClothColors.Count, i => appearance with { OutfitColor = i }, "first colour");
+        Neighbours(Wardrobe.ClothColors.Count, i => appearance with { OutfitColor = i }, "first color");
     }
 
     /// <summary>Every body, hairstyle and outfit, as a grown-up and as a child, paints a whole strip in every animation.</summary>

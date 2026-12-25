@@ -195,7 +195,7 @@ internal sealed class Coop(IEating eating, ISocial social) : ICoop
 
         if (player.RoleDay == context.State.World.Day)
         {
-            context.Toast(player.Id, "A role is changed once a day.");
+            context.Refuse(player, "A role is changed once a day.");
             return;
         }
 
@@ -230,13 +230,13 @@ internal sealed class Coop(IEating eating, ISocial social) : ICoop
 
         if (!context.State.Villagers.Values.Any(villager => villager.Arrived))
         {
-            context.Toast(player.Id, "There is no neighbor here to hire.");
+            context.Refuse(player, "There is no neighbor here to hire.");
             return;
         }
 
         if (world.Money < step.Fee)
         {
-            context.Toast(player.Id, "Not enough money.");
+            context.Refuse(player, "Not enough gold.");
             return;
         }
 
@@ -258,13 +258,13 @@ internal sealed class Coop(IEating eating, ISocial social) : ICoop
 
         if (step.Depth > world.Total("depth"))
         {
-            context.Toast(player.Id, $"Mine floor {step.Depth} has not been reached.");
+            context.Refuse(player, $"Mine floor {step.Depth} has not been reached.");
             return;
         }
 
         if (!context.State.May(player, info, step))
         {
-            context.Toast(player.Id, $"Only a {context.Catalog.Roles.First(known => known.Id == step.Role).Name} can do this.");
+            context.Refuse(player, $"Only a {context.Catalog.Roles.First(known => known.Id == step.Role).Name} can do this.");
             return;
         }
 
@@ -282,7 +282,7 @@ internal sealed class Coop(IEating eating, ISocial social) : ICoop
         brought[item] = brought.GetValueOrDefault(item) + given + bonus;
         crew.Credit[player.Id] = crew.Credit.GetValueOrDefault(player.Id) + given;
         context.Sound("pick", player.Map, player.X, player.Y);
-        context.Toast(player.Id, $"Brought {given} {context.Catalog.Items[item].Name.ToLowerInvariant()} to {info.Name}.");
+        context.Toast(player.Id, $"Brought {given} {context.Catalog.Items[item].Name.InSentence.Counted(given)} to {info.Name}.");
 
         if (info.Steps.All(crew.IsDone))
         {

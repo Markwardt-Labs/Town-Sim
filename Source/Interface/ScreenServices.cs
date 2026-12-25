@@ -27,6 +27,9 @@ internal sealed record ScreenServices
     /// <summary>Gets the farm animals' rules, for how many fit.</summary>
     public required IRanch Ranch { get; init; }
 
+    /// <summary>Gets the rules of the trade ships, for why one cannot be sent.</summary>
+    public required IFleet Fleet { get; init; }
+
     /// <summary>Gets the pet rules, for their prices.</summary>
     public required IPets Pets { get; init; }
 
@@ -68,4 +71,7 @@ internal sealed record ScreenServices
 
     /// <summary>Gets the keys and buttons that do things.</summary>
     public IControls Controls { get; init; } = new Controls();
+
+    /// <summary>Gets how the game's window sits on the display.</summary>
+    public IDisplayMode DisplayMode { get; init; } = new DisplayMode();
 }

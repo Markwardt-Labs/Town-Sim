@@ -46,6 +46,23 @@ internal sealed class AnimationBeatsTests(Node testScene) : TestClass(testScene)
         }
     }
 
+    /// <summary>A swing of the net, a cast of the rod and a bash of the shield are drawn back, sweep through and land, in four frames: the frame that sweeps through passes faster than the one it starts from and the one it lands on, so the stroke has a windup and somewhere to arrive rather than four even steps.</summary>
+    [Test]
+    public void SweepsPassFasterThanWhereTheyStartAndLand()
+    {
+        foreach (string name in new[] { "net", "cast", "bash" })
+        {
+            AnimationInfo info = table.Find(name)!;
+
+            info.Beats.ShouldNotBeNull(name);
+            info.Beats!.Count.ShouldBe(info.Frames, name);
+            info.Frames.ShouldBe(4, name);
+            info.Beats[1].ShouldBeLessThan(info.Beats[0], name);
+            info.Beats[1].ShouldBeLessThan(info.Beats[2], name);
+            ((int)info.FrameAt(1f)).ShouldBe(info.Frames - 1, name);
+        }
+    }
+
     /// <summary>The strike frame passes in a shorter time than the windup frame.</summary>
     [Test]
     public void TheStrikeIsBriefer()

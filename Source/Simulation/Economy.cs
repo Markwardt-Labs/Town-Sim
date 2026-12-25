@@ -75,7 +75,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
         if (player.Level(SkillKind.Cooking) < recipe.Cooking)
         {
-            context.Toast(player.Id, $"That asks for cooking level {recipe.Cooking}.");
+            context.Refuse(player, $"That asks for cooking level {recipe.Cooking}.");
             return;
         }
 
@@ -85,7 +85,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
         if (!Near(map, player, found => found.Item == station || (station == "campfire" && found.Item == "fireplace") || (station == "workbench" && found.Item == "joiner_bench")))
         {
-            context.Toast(player.Id, station switch { "furnace" => "Stand by a furnace to smelt.", "campfire" => "Stand by a campfire or fireplace to cook.", "stove" => "Stand by a stove to cook.", "oven" => "Stand by an oven to cook.", _ => "Stand by a workbench to make that." });
+            context.Refuse(player, station switch { "furnace" => "Stand by a furnace to smelt.", "campfire" => "Stand by a campfire or fireplace to cook.", "stove" => "Stand by a stove to cook.", "oven" => "Stand by an oven to cook.", _ => "Stand by a workbench to make that." });
             return;
         }
 
@@ -94,7 +94,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
         // What takes a slot of its own cannot be thrown away or sold, so it is made one at a time and a tool only once.
         if (wanted.Kind == ItemKind.Tool && player.Inventory.CarriesTool(item))
         {
-            context.Toast(player.Id, "You already carry one.");
+            context.Refuse(player, "You already carry one.");
             return;
         }
 
@@ -102,13 +102,13 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
         if (!player.Inventory.Covers(recipe.Ingredients))
         {
-            context.Toast(player.Id, "You cannot make that yet.");
+            context.Refuse(player, "You cannot make that yet.");
             return;
         }
 
         if (!player.Inventory.HasRoomAfter(recipe.Ingredients, context.Catalog.Items[item]))
         {
-            context.Toast(player.Id, "Your pack is full.");
+            context.Refuse(player, "Your pack is full.");
             return;
         }
 
@@ -183,13 +183,13 @@ internal sealed class Economy(ISkills skills) : IEconomy
         // Tools cannot be thrown away or sold, so a second one would only ever be in the way.
         if (context.Catalog.Items[item].Kind == ItemKind.Tool && player.Inventory.CarriesTool(item))
         {
-            context.Toast(player.Id, "You already carry one.");
+            context.Refuse(player, "You already carry one.");
             return;
         }
 
         if (context.State.World.Money < stock.Price || !player.Inventory.HasRoom(context.Catalog.Items[item]))
         {
-            context.Toast(player.Id, context.State.World.Money < stock.Price ? "Not enough money." : "Your pack is full.");
+            context.Refuse(player, context.State.World.Money < stock.Price ? "Not enough gold." : "Your pack is full.");
             return;
         }
 
@@ -239,7 +239,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
         if (context.State.World.Money < ware.Price || !player.Inventory.HasRoom(context.Catalog.Items[item]))
         {
-            context.Toast(player.Id, context.State.World.Money < ware.Price ? "Not enough money." : "Your pack is full.");
+            context.Refuse(player, context.State.World.Money < ware.Price ? "Not enough gold." : "Your pack is full.");
             return;
         }
 
@@ -282,13 +282,13 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
         if (player.Enchanted(setting.Id))
         {
-            context.Toast(player.Id, $"{setting.Name} is already in place.");
+            context.Refuse(player, $"{setting.Name} is already in place.");
             return;
         }
 
         if (context.State.World.Money < setting.Gold || player.Inventory.CountOf(setting.Gem) < setting.Count)
         {
-            context.Toast(player.Id, $"Bram needs {context.Catalog.Items[setting.Gem].Name.ToLowerInvariant()} x{setting.Count} and {setting.Gold}g.");
+            context.Refuse(player, $"Bram needs {context.Catalog.Items[setting.Gem].Name.InSentence} x{setting.Count} and {setting.Gold}g.");
             return;
         }
 
@@ -312,13 +312,13 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
         if (others.Count == 0)
         {
-            context.Toast(player.Id, "Nothing else suits it.");
+            context.Refuse(player, "Nothing else suits it.");
             return;
         }
 
         if (context.State.World.Money < context.Catalog.Reforging.Gold || !player.Inventory.Covers(context.Catalog.Reforging.Materials))
         {
-            context.Toast(player.Id, $"Bram needs {string.Join(", ", context.Catalog.Reforging.Materials.Select(part => $"{context.Catalog.Items[part.Key].Name.ToLowerInvariant()} x{part.Value}"))} and {context.Catalog.Reforging.Gold}g.");
+            context.Refuse(player, $"Bram needs {string.Join(", ", context.Catalog.Reforging.Materials.Select(part => $"{context.Catalog.Items[part.Key].Name.InSentence} x{part.Value}"))} and {context.Catalog.Reforging.Gold}g.");
             return;
         }
 
@@ -336,12 +336,17 @@ internal sealed class Economy(ISkills skills) : IEconomy
     {
         if (context.Catalog.PrepOf(context.State, player) is not { } meal)
         {
-            context.Toast(player.Id, "Nothing to cook here.");
+            context.Refuse(player, "Nothing to cook here.");
             return;
         }
 
+        int before = context.State.World.Total("crafted_" + meal.Output);
         Craft(context, player, meal.Output);
-        context.State.World.Count("prepped");
+
+        if (context.State.World.Total("crafted_" + meal.Output) > before)
+        {
+            context.State.World.Count("prepped");
+        }
     }
 
     /// <inheritdoc />
@@ -356,7 +361,7 @@ internal sealed class Economy(ISkills skills) : IEconomy
 
         if (context.State.World.Money < upgrade.Gold || player.Inventory.CountOf(upgrade.Bar) < 5 || (trophy is not null && player.Inventory.CountOf(trophy) < 1))
         {
-            context.Toast(player.Id, $"Bram needs {context.Catalog.Items[upgrade.Bar].Name.ToLowerInvariant()} x5{(trophy is null ? "" : $", {context.Catalog.Items[trophy].Name.ToLowerInvariant()}")} and {upgrade.Gold}g.");
+            context.Refuse(player, $"Bram needs {context.Catalog.Items[upgrade.Bar].Name.InSentence} x5{(trophy is null ? "" : $", {context.Catalog.Items[trophy].Name.InSentence}")} and {upgrade.Gold}g.");
             return;
         }
 

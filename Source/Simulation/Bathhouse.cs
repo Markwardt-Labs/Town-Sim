@@ -56,7 +56,7 @@ internal sealed class Bathhouse : IBathhouse
 
         if (Lurking(context, player))
         {
-            context.Toast(player.Id, "Something is lurking about. Nobody can relax like that.");
+            context.Refuse(player, "Something is lurking about.");
             return true;
         }
 
@@ -91,7 +91,7 @@ internal sealed class Bathhouse : IBathhouse
 
         if (Lurking(context, player))
         {
-            context.Toast(player.Id, "Something is lurking about. You climb out.");
+            context.Refuse(player, "Something is lurking about.");
             Rise(player);
             return;
         }

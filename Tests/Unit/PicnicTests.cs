@@ -44,7 +44,7 @@ internal sealed class PicnicTests(Node testScene) : TestClass(testScene)
 
         player.Activity.ShouldBe(PlayerActivity.Sitting);
         player.Inventory.CountOf("omelet").ShouldBe(1);
-        game.Messages.ShouldContain("There is no more room on the blanket.");
+        game.Messages.ShouldContain("The blanket is full.");
     }
 
     /// <summary>Settling down takes one helping, and only one however long the sit.</summary>
@@ -107,7 +107,7 @@ internal sealed class PicnicTests(Node testScene) : TestClass(testScene)
         Sit();
 
         Laid.ShouldBe(1);
-        game.Messages.ShouldContain("You are too full for the picnic just now.");
+        game.Messages.ShouldContain("You are already full.");
     }
 
     /// <summary>Taking the blanket up brings what was left on it along, and a chest command cannot reach the food.</summary>

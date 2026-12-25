@@ -3,6 +3,53 @@ namespace Markwardt.TownSim;
 /// <summary>How characters are first dressed: the presets of older saves, a random person in the starting outfit for a newcomer, a child's inheritance and a traveller's variation.</summary>
 internal static class Appearances
 {
+    // Each is written as a villager's attire is: the outfit, its options and its three colours. A child's skin is their parents', so the first two colours are never ones that skin has too.
+    private static readonly string[] boyWear =
+    [
+        "Overalls|Bottoms=Shorts,Shoes=Sneakers,Design=Patches|12,7,0",
+        "Graphic tee|Design=Star,Bottoms=Shorts,Shoes=Sneakers|5,13,7",
+        "Farmhand|Bottoms=Rolled up,Layer=Braces,Shoes=Barefoot,Belt=None|0,2,20",
+        "Sailor|Bottoms=Shorts,Neck=Kerchief|0,12,3",
+        "Graphic tee|Design=Paw,Bottoms=Shorts,Shoes=Sandals|7,10,20",
+        "Overalls|Bottoms=Rolled up,Shoes=Barefoot,Sleeves=None|9,0,20",
+        "School uniform|Bottoms=Shorts,Neck=Bowtie,Legwear=Socks,Layer=Braces|0,13,5",
+        "Graphic tee|Design=Sun,Bottoms=Cargo,Shoes=Sneakers|12,3,7",
+        "Farmhand|Design=Plaid,Bottoms=Patched,Belt=None|5,13,20",
+        "Graphic tee|Design=Halves,Bottoms=Shorts,Shoes=Sneakers|10,13,7",
+        "Overalls|Design=Leaf,Bottoms=Shorts,Shoes=Sandals|21,7,20",
+        "Graphic tee|Design=Stripes,Bottoms=Shorts,Shoes=Sneakers|6,13,0",
+    ];
+
+    private static readonly string[] girlWear =
+    [
+        "Sundress|Design=Flower,Shoes=Mary janes,Legwear=Socks|16,0,0",
+        "Pinafore|Shoes=Mary janes,Legwear=Striped socks,Design=Heart|5,0,20",
+        "Overalls|Bottoms=Shorts,Shoes=Sneakers,Design=Flower|15,7,0",
+        "Blouse and skirt|Bottoms=Pleated skirt,Shoes=Mary janes,Legwear=Socks,Neck=Bowtie|0,12,3",
+        "Sundress|Design=Dots,Sleeves=Puffed|7,0,0",
+        "Graphic tee|Design=Heart,Bottoms=Shorts,Shoes=Sneakers|10,13,0",
+        "School uniform|Bottoms=Pleated skirt,Neck=Bowtie,Legwear=Socks,Shoes=Mary janes|0,13,5",
+        "Pinafore|Bottoms=Tiered skirt,Legwear=Socks,Design=Dots,Sleeves=Puffed|9,0,20",
+        "Sundress|Design=Hem band,Trim=Lace|12,0,0",
+        "Graphic tee|Design=Flower,Bottoms=Bloomers,Shoes=Sandals|16,0,5",
+        "Sailor|Bottoms=Pleated skirt,Shoes=Mary janes|0,12,3",
+        "Overalls|Design=Patches,Bottoms=Rolled up,Shoes=Barefoot|5,0,20",
+    ];
+
+    // Each is a hairstyle and its options.
+    private static readonly string[] boyHair = ["Bowl|", "Messy|", "Spiky|", "Short crop|", "Shaggy|", "Side part|", "Curtains|"];
+
+    private static readonly string[] girlHair = ["Twin tails|", "Bob|Accessory=Bow", "Pigtail braids|", "Ponytail|Accessory=Bow", "Space buns|", "Pixie|Accessory=Clip", "Bun|Accessory=Flower"];
+
+    // The cloth colours that go with any other: the creams, grays and browns.
+    private static readonly int[] quietCloth = [0, 1, 2, 3, 4, 18, 19, 20];
+
+    // The cloth colours of which an outfit bears only one.
+    private static readonly int[] loudCloth = [5, 6, 7, 8, 9, 11, 12, 14, 15, 16];
+
+    // The cloth colours that skin has too: the browns, the maroon and the dusty pink.
+    private static readonly int[] fleshCloth = [17, 18, 19, 20, 22];
+
     /// <summary>Gets the look of someone who has none yet.</summary>
     public static Appearance Plain { get; } = new();
 
@@ -105,7 +152,7 @@ internal static class Appearances
         return made;
     }
 
-    /// <summary>Draws every part of a look again by chance but those kept. The eyebrows are always normal or long, the facial hair and anything worn in the hair more often none than not, the skin is never the colour of the outfit's first colour, the hair never that colour or the skin's, the outfit's colours differ from each other, and the eyebrows take the hair's colour. Unless any body is asked for, only what suits the body drawn or kept is drawn: feminine bodies get no facial hair and only feminine hairstyles, options and outfits, masculine bodies only masculine ones, with no hair accessories, skirts, pinks, purples or cyans.</summary>
+    /// <summary>Draws every part of a look again by chance but those kept. The eyebrows are always normal or long, the facial hair and anything worn in the hair more often none than not, and the eyebrows take the hair's colour. So that the look reads and goes together, the skin is never the colour of any of the outfit's three colours, the hair never the first colour or the skin's, what is worn in the hair never the hair's colour, no two of the outfit's colours are alike, one of them at most is a loud one and the second and third are more often quiet ones than not, and each of the outfit's options is more often the usual one than not. Unless any body is asked for, only what suits the body drawn or kept is drawn: feminine bodies get no facial hair and only feminine hairstyles, options and outfits, masculine bodies only masculine ones, with no hair accessories, skirts, pinks, purples or cyans.</summary>
     /// <param name="random">The chance.</param>
     /// <param name="look">The look to change.</param>
     /// <param name="kept">The parts left as they are.</param>
@@ -133,30 +180,50 @@ internal static class Appearances
             => shown != Presentation.Masculine || !unsuited.Contains(color);
 
         int clothes = Wardrobe.ClothColors.Count;
-        string skinNow = Wardrobe.SkinTones[look.Skin];
+
+        bool Alike(int one, int two)
+            => one == two || Near(Wardrobe.ClothColors[one], Wardrobe.ClothColors[two], 66);
+
+        // Cloth of about the skin's colour looks like no clothes at all, and a brown or a pink does so from much further off than a cream, a gray or a dark blue.
+        bool Bare(int color, int tone)
+            => Near(Wardrobe.ClothColors[color], Wardrobe.SkinTones[tone], fleshCloth.Contains(color) ? 70 : 45);
+
         // A padlocked color is kept clear of by those drawn around it.
         bool Free(AppearancePart part, int held, int color)
-            => Drawn(part) || color != held;
+            => Drawn(part) || !Alike(color, held);
 
         bool Dressy(int color)
             => Colored(Wardrobe.FeminineClothColors, color);
 
-        int[] firsts = [.. Enumerable.Range(0, clothes).Where(color => Dressy(color) && (Drawn(AppearancePart.Skin) || !Near(Wardrobe.ClothColors[color], skinNow)) && Free(AppearancePart.OutfitColor2, look.OutfitColor2, color) && Free(AppearancePart.OutfitColor3, look.OutfitColor3, color))];
+        bool Quiet(int color)
+            => quietCloth.Contains(color);
+
+        // Three colours drawn apart rarely go together: an outfit has one loud colour at most, no two that are alike, and its second and third are more often quiet ones than not.
+        int Beside(int[] worn, int quietly, int tone, int held)
+        {
+            int[] going = [.. Enumerable.Range(0, clothes).Where(color => Dressy(color) && !Bare(color, tone) && worn.All(other => !Alike(color, other) && !(loudCloth.Contains(color) && loudCloth.Contains(other))))];
+            int[] quiet = [.. going.Where(Quiet)];
+            int[] bright = [.. going.Where(color => !Quiet(color))];
+            int[] from = quiet.Length > 0 && (bright.Length == 0 || random.Next(10) < quietly) ? quiet : bright;
+
+            return from.Length > 0 ? from[Any(from.Length)] : held;
+        }
+
+        int[] firsts = [.. Enumerable.Range(0, clothes).Where(color => Dressy(color) && (Drawn(AppearancePart.Skin) || !Bare(color, look.Skin)) && Free(AppearancePart.OutfitColor2, look.OutfitColor2, color) && Free(AppearancePart.OutfitColor3, look.OutfitColor3, color))];
         int first = Drawn(AppearancePart.OutfitColor) && firsts.Length > 0 ? firsts[Any(firsts.Length)] : look.OutfitColor;
         string top = Wardrobe.ClothColors[first];
 
-        int[] skins = [.. Enumerable.Range(0, Wardrobe.SkinTones.Count).Where(tone => !Near(Wardrobe.SkinTones[tone], top))];
+        int[] skins = [.. Enumerable.Range(0, Wardrobe.SkinTones.Count).Where(tone => !Bare(first, tone))];
         int skin = Drawn(AppearancePart.Skin) && skins.Length > 0 ? skins[Any(skins.Length)] : look.Skin;
 
-        // The last four hair colors are the unnatural ones, which turn up now and then.
-        int natural = Wardrobe.HairColors.Count - 4;
+        // The unnatural hair colors turn up now and then.
         bool fantasy = random.Next(12) == 0;
-        int[] colors = [.. Enumerable.Range(fantasy ? natural : 0, fantasy ? 4 : natural).Where(color => Colored(Wardrobe.FeminineHairColors, color) && !Near(Wardrobe.HairColors[color], top) && !Near(Wardrobe.HairColors[color], Wardrobe.SkinTones[skin]))];
+        int[] colors = [.. Enumerable.Range(0, Wardrobe.HairColors.Count).Where(color => Wardrobe.UnnaturalHairColors.Contains(color) == fantasy && Colored(Wardrobe.FeminineHairColors, color) && !Near(Wardrobe.HairColors[color], top) && !Near(Wardrobe.HairColors[color], Wardrobe.SkinTones[skin]))];
         int hairColor = Drawn(AppearancePart.HairColor) && colors.Length > 0 ? colors[Any(colors.Length)] : look.HairColor;
-        int[] seconds = [.. Enumerable.Range(0, clothes).Where(color => Dressy(color) && color != first && Free(AppearancePart.OutfitColor3, look.OutfitColor3, color))];
-        int second = Drawn(AppearancePart.OutfitColor2) && seconds.Length > 0 ? seconds[Any(seconds.Length)] : look.OutfitColor2;
-        int[] thirds = [.. Enumerable.Range(0, clothes).Where(color => Dressy(color) && color != first && color != second)];
-        int[] accents = [.. Enumerable.Range(0, clothes).Where(Dressy)];
+        int second = Drawn(AppearancePart.OutfitColor2) ? Beside(Drawn(AppearancePart.OutfitColor3) ? [first] : [first, look.OutfitColor3], Quiet(first) ? 3 : 6, skin, look.OutfitColor2) : look.OutfitColor2;
+        int third = Drawn(AppearancePart.OutfitColor3) ? Beside([first, second], Quiet(first) && Quiet(second) ? 0 : 7, skin, look.OutfitColor3) : look.OutfitColor3;
+        // A bow, band or streak of the hair's own colour would not show.
+        int[] accents = [.. Enumerable.Range(0, clothes).Where(color => Dressy(color) && !Near(Wardrobe.ClothColors[color], Wardrobe.HairColors[hairColor], 60))];
 
         int[] styles = [.. Enumerable.Range(1, Wardrobe.Hairs.Count - 1).Where(index => Fits(Wardrobe.Hairs[index].Fit) && Wardrobe.Hairs[index].Suits(shown, concept))];
         int hair = Drawn(AppearancePart.Hair) ? (styles.Length == 0 || (random.Next(20) == 0 && Fits(Wardrobe.Hairs[0].Fit) && Wardrobe.Hairs[0].Suits(shown, concept)) ? 0 : styles[Any(styles.Length)]) : look.Hair;
@@ -177,14 +244,14 @@ internal static class Appearances
             Eyes = Drawn(AppearancePart.Eyes) ? Any(Wardrobe.EyeColors.Count) : look.Eyes,
             Beard = !Drawn(AppearancePart.Beard) ? look.Beard : shown != Presentation.Feminine && random.Next(5) < 2 ? random.Next(1, Wardrobe.Beards.Count) : 0,
             Outfit = outfit,
-            OutfitChoices = Drawn(AppearancePart.Outfit) ? Wardrobe.Outfits[outfit].Drawn(random, shown, 0, concept) : look.OutfitChoices,
+            OutfitChoices = Drawn(AppearancePart.Outfit) ? Wardrobe.Outfits[outfit].Drawn(random, shown, 0.6, concept) : look.OutfitChoices,
             OutfitColor = first,
             OutfitColor2 = second,
-            OutfitColor3 = Drawn(AppearancePart.OutfitColor3) && thirds.Length > 0 ? thirds[Any(thirds.Length)] : look.OutfitColor3,
+            OutfitColor3 = third,
         };
     }
 
-    /// <summary>Draws every part of the attires again by chance but those kept: the shared traits once, then the outfit, hairstyle and, for the combat attire, helmet of each attire from what it offers.</summary>
+    /// <summary>Draws every part of the attires again by chance but those kept: the shared traits once, then the outfit and, for the combat attire, helmet of each attire from what it offers. The hairstyle, what is worn in it and the first colour drawn for the warm attire go through all three, so that it is the same person in each.</summary>
     /// <param name="random">The chance.</param>
     /// <param name="attires">The attires to change.</param>
     /// <param name="kept">The parts left as they are, in every attire.</param>
@@ -194,11 +261,25 @@ internal static class Appearances
     public static Attires Reroll(Random random, Attires attires, AppearancePart kept = AppearancePart.None, IReadOnlyList<AttireKind>? known = null, bool anyBody = false)
     {
         Appearance shared = Reroll(random, attires.Warm, kept, AttireKind.Warm, anyBody);
-        AppearancePart same = kept | AppearancePart.Body | AppearancePart.Skin | AppearancePart.HairColor | AppearancePart.Eyes | AppearancePart.Beard;
+        AppearancePart same = kept | AppearancePart.Body | AppearancePart.Skin | AppearancePart.HairColor | AppearancePart.Eyes | AppearancePart.Beard | AppearancePart.Hair | AppearancePart.HairAccent | AppearancePart.OutfitColor;
         bool coldKnown = known is null || known.Contains(AttireKind.Cold);
         bool combatKnown = known is null || known.Contains(AttireKind.Combat);
-        Appearance cold = coldKnown ? Reroll(random, shared.Wearing(attires.Cold.Attire), same, AttireKind.Cold, anyBody) : attires.Cold;
-        Appearance combat = combatKnown ? Reroll(random, shared.Wearing(attires.Combat.Attire), same, AttireKind.Combat, anyBody) : attires.Combat;
+
+        Appearance Alike(Appearance own)
+        {
+            Appearance worn = shared.Wearing(own.Attire);
+
+            return worn with
+            {
+                Hair = kept.HasFlag(AppearancePart.Hair) ? worn.Hair : shared.Hair,
+                HairChoices = kept.HasFlag(AppearancePart.Hair) ? worn.HairChoices : shared.HairChoices,
+                HairAccent = kept.HasFlag(AppearancePart.HairAccent) ? worn.HairAccent : shared.HairAccent,
+                OutfitColor = kept.HasFlag(AppearancePart.OutfitColor) ? worn.OutfitColor : shared.OutfitColor,
+            };
+        }
+
+        Appearance cold = coldKnown ? Reroll(random, Alike(attires.Cold), same, AttireKind.Cold, anyBody) : attires.Cold;
+        Appearance combat = combatKnown ? Reroll(random, Alike(attires.Combat), same, AttireKind.Combat, anyBody) : attires.Combat;
 
         if (combatKnown && !kept.HasFlag(AppearancePart.Helmet))
         {
@@ -211,39 +292,40 @@ internal static class Appearances
         return attires.With(AttireKind.Warm, shared).With(AttireKind.Cold, cold).With(AttireKind.Combat, combat).With(AttireKind.Warm, shared);
     }
 
-    /// <summary>Gives a child the looks of their parents and an outfit of their own.</summary>
+    /// <summary>Gives a child the looks of their parents and a child's clothes and hair of their own: one of twelve outfits and one of seven hairstyles for a boy or a girl, each worn as it was drawn for a child rather than with whatever options the wardrobe allows.</summary>
     /// <param name="girl">Whether they are drawn as a girl, which is the old second look.</param>
     /// <param name="first">One parent.</param>
     /// <param name="second">The other parent, or null when it is not known.</param>
-    /// <param name="id">The child's identifier, which settles whom they take after.</param>
+    /// <param name="id">The child's identifier, which settles whom they take after and what they wear.</param>
     /// <returns>The child's appearance.</returns>
     public static Appearance Child(bool girl, Appearance first, Appearance? second, int id)
     {
         Appearance other = second ?? first;
         bool takesFirst = id % 2 == 0;
         int skin = (first.Skin + other.Skin + (id % 3 == 0 ? 1 : 0)) / 2;
-        int[] boyHair = [2, 4, 3, 5, 8, 7];
-        int[] girlHair = [9, 13, 14, 15, 16, 10];
-        int[] boyOutfits = [0, 1, 2, 5];
-        int[] girlOutfits = [7, 8, 1, 2];
-        int[] shirt = [9, 12, 5, 7, 15, 10, 13];
-        int outfit = (girl ? girlOutfits : boyOutfits)[id % 4];
-        Appearance dressed = Plain.Dressed(outfit);
-        Presentation shown = girl ? Presentation.Feminine : Presentation.Masculine;
-        int[] tints = [.. Enumerable.Range(0, shirt.Length).Select(index => shirt[index]).Where(color => girl || !Wardrobe.FeminineClothColors.Contains(color))];
+        string[] wear = Chosen(girl ? girlWear : boyWear, id).Split('|');
+        string[] style = Chosen(girl ? girlHair : boyHair, id).Split('|');
+        int[] colors = [.. wear[2].Split(',').Select(int.Parse)];
+        int[] ties = [5, 7, 12, 9, 0];
+        (int outfit, Choices outfitChoices) = Named(Wardrobe.Outfits, wear[0], wear[1]);
+        (int hair, Choices hairChoices) = Named(Wardrobe.Hairs, style[0], style[1]);
         int[] heirlooms = [.. new[] { takesFirst ? first.HairColor : other.HairColor, first.HairColor, other.HairColor }.Where(color => girl || !Wardrobe.FeminineHairColors.Contains(color))];
 
-        return dressed with
+        return Plain with
         {
             Body = girl ? BodyType.Feminine : BodyType.Masculine,
             Child = true,
             Skin = Math.Clamp(skin, 0, Wardrobe.SkinTones.Count - 1),
-            Hair = (girl ? girlHair : boyHair)[id % 6],
+            Hair = hair,
+            HairChoices = hairChoices,
             HairColor = heirlooms.Length > 0 ? heirlooms[0] : 1,
-            HairAccent = tints[(id + 2) % tints.Length],
+            HairAccent = Chosen(ties, id),
             Eyes = takesFirst ? other.Eyes : first.Eyes,
-            OutfitChoices = Wardrobe.Outfits[outfit].Cut(shown, id % 3 == 0),
-            OutfitColor = tints[(id + (girl ? 3 : 0)) % tints.Length],
+            Outfit = outfit,
+            OutfitChoices = outfitChoices,
+            OutfitColor = colors[0],
+            OutfitColor2 = colors[1],
+            OutfitColor3 = colors[2],
         };
     }
 
@@ -257,13 +339,45 @@ internal static class Appearances
         return guest with { OutfitColor = id % 3 == 0 ? guest.OutfitColor : tints[(guest.OutfitColor + id) % tints.Length], OutfitColor2 = id % 2 == 0 ? guest.OutfitColor2 : tints[(guest.OutfitColor2 + id) % tints.Length] };
     }
 
-    private static bool Near(string first, string second)
+    private static T Chosen<T>(T[] options, int id)
+        => options[(int)((uint)id % (uint)options.Length)];
+
+    private static (int Index, Choices Choices) Named(IReadOnlyList<IVariantSet> sets, string name, string picks)
+    {
+        int index = Enumerable.Range(0, sets.Count).FirstOrDefault(at => sets[at].Name == name, -1);
+
+        if (index < 0)
+        {
+            throw new InvalidOperationException($"There is no {name} for a child to wear.");
+        }
+
+        IVariantSet set = sets[index];
+        Choices choices = default;
+
+        foreach (string pick in picks.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            string[] named = pick.Split('=');
+            int axis = set.AxisOf(named[0]);
+            int option = axis < 0 ? -1 : Enumerable.Range(0, set.Axes[axis].Options.Count).FirstOrDefault(at => set.Axes[axis].Options[at].Name == named[1], -1);
+
+            if (option < 0)
+            {
+                throw new InvalidOperationException($"A child wears {pick}, which {name} does not have.");
+            }
+
+            choices = choices.With(axis, option);
+        }
+
+        return (index, choices);
+    }
+
+    private static bool Near(string first, string second, int within = 45)
     {
         int one = Convert.ToInt32(first, 16);
         int two = Convert.ToInt32(second, 16);
         int red = (one >> 16) - (two >> 16);
         int green = ((one >> 8) & 255) - ((two >> 8) & 255);
         int blue = (one & 255) - (two & 255);
-        return (red * red) + (green * green) + (blue * blue) < 45 * 45;
+        return (red * red) + (green * green) + (blue * blue) < within * within;
     }
 }

@@ -4,6 +4,8 @@ namespace Markwardt.TownSim;
 internal sealed class LengthPieces
 {
     private readonly int rows = 21;
+    private readonly string[] wavyFront = ["...Lm......md...", "..Lmm......mmd..", "..Lmm......mmd..", "...mL......dm..."];
+    private readonly string[] straightBack = ["...Lmmmmmmmmd...", "...Lmmdmmmmmd...", "...Lmmdmmmdmd...", "...Lmmmmmmdmd..."];
 
     /// <summary>Gathers the lengths.</summary>
     public LengthPieces()
@@ -23,14 +25,20 @@ internal sealed class LengthPieces
     /// <summary>Gets the drawings by name.</summary>
     public IReadOnlyDictionary<string, HairPatch> All { get; }
 
+    // Below its ends a length takes away the hairstyle's own hair a column wider than it hangs itself, since waves swell out that far and a shorter length would leave their tips standing beside the cheeks.
     private HairPatch Make(int end, bool wavy)
         => new()
         {
-            Front = Rows(7, end, j => wavy && j % 2 == 0 ? "...mL......dm..." : "...Lm......md...", "...dd......dd...", "...xxxxxxxxxx..."),
-            Side = Rows(6, end, j => wavy && j % 2 == 0 ? "...Ldmmd........" : "...Lmmmd........", "...ddddd........", "...xxxxx........"),
-            Back = Rows(5, end, j => wavy && j % 3 == 0 ? "...Lmmdmmmdmd..." : "...Lmmmmmmmmd...", "...dddddddddd...", "...xxxxxxxxxx..."),
-            Behind = end >= 12 ? Rows(5, end, j => wavy && j % 2 == 0 ? "....dddddddd...." : "...dddddddddd...", "...dddddddddd...", "...xxxxxxxxxx...") : Rows(5, 12, _ => "...xxxxxxxxxx...", "...xxxxxxxxxx...", "...xxxxxxxxxx..."),
+            Underlying = true,
+            Front = Rows(7, end, j => wavy ? wavyFront[j % 4] : "...Lm......md...", "...dd......dd...", "..xxxxxxxxxxxx.."),
+            Side = Rows(6, end, j => !wavy ? "...Lmmmd........" : Full(j) ? "..Lmmmmd........" : "...Lmmmd........", wavy ? "...dd.dd........" : "...ddddd........", "..xxxxxx........"),
+            Back = Rows(5, end, j => !wavy ? straightBack[j % 4] : Full(j) ? "..Lmmdmmmmdmmd.." : j % 4 == 0 ? "...Lmdmmmmdmd..." : "...Lmmdmmdmmd...", wavy ? "...dd.ddd.ddd..." : "...dddddddddd...", "..xxxxxxxxxxxx.."),
+            Behind = end >= 12 ? Rows(5, end, j => wavy && Full(j) ? "..dddddddddddd.." : "...dddddddddd...", "...dddddddddd...", "..xxxxxxxxxxxx..") : Rows(5, 12, _ => "..xxxxxxxxxxxx..", "..xxxxxxxxxxxx..", "..xxxxxxxxxxxx.."),
         };
+
+    // Waves swell out for two rows in every four from the jaw down, on the same rows in every view.
+    private bool Full(int row)
+        => row >= 9 && row % 4 is 1 or 2;
 
     // Short at the top and sides and long from the nape, so the tail shows past both sides of the neck from the front as wide as it hangs behind.
     private HairPatch Mullet()
@@ -46,14 +54,14 @@ internal sealed class LengthPieces
                 "................",
                 "................",
                 "................",
-                "...mm...........",
-                "..Lmm...........",
-                "..Lmmd..........",
-                "..Lmmd..........",
-                ".Lmmmd..........",
-                ".Lmmd...........",
-                ".dmd............",
-                "..d.............",
+                "...mmmd.........",
+                "...Lmmd.........",
+                "...Lmmd.........",
+                "...Lmmmd........",
+                "...Lmmd.........",
+                "..Lmmmd.........",
+                "..dmmd..........",
+                "...dd...........",
             ],
             Back =
             [

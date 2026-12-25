@@ -39,7 +39,8 @@ internal interface ITransport : IDisposable
         public ITransport? Host(int port)
         {
             ENetMultiplayerPeer peer = new();
-            return peer.CreateServer(port, 7) == Error.Ok ? new EnetTransport(peer) : null;
+            // Room for more than may join, so that whoever comes to a full town is told so rather than left unanswered.
+            return peer.CreateServer(port, HostSession.Places * 2) == Error.Ok ? new EnetTransport(peer) : null;
         }
 
         /// <inheritdoc />

@@ -43,7 +43,7 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
 
         if (!world.Studies.Add(study))
         {
-            context.Toast(player.Id, $"{info.Name}. It is in the sketchbook already.");
+            context.Refuse(player, "It is in the sketchbook already.");
             return;
         }
 
@@ -117,13 +117,13 @@ internal sealed class Inventions(ISettlement settlement, ISocial social) : IInve
     {
         if (refusal is not null)
         {
-            context.Toast(player.Id, refusal);
+            context.Refuse(player, refusal);
             return;
         }
 
         if (!settlement.Pay(context, player, materials, gold))
         {
-            context.Toast(player.Id, $"You need {settlement.Price(context, materials, gold)}.");
+            context.Refuse(player, $"You need {settlement.Price(context, materials, gold)}.");
             return;
         }
 

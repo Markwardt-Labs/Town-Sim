@@ -17,7 +17,7 @@ internal sealed partial class Catalog
                 [Entry("+heart", "points:30", "Come and cast with me while the water is still strange. The fish are out of habit, and so am I."),
                  Entry("laugh", "item:bait:4", "Bait, left from the tide bet. I am told it is not an admission of anything.")],
                 "A tide goes out so it can come back, which is more than most of us manage."),
-            Festival("Ribbon Parade", Season.Summer, 10, "teasel", "lark rue", "plaza", "pinning ribbons along the parade route", "{host} is pinning ribbons along the plaza in every colour a person has ever dreamed of.",
+            Festival("Ribbon Parade", Season.Summer, 10, "teasel", "lark rue", "plaza", "pinning ribbons along the parade route", "{host} is pinning ribbons along the plaza in every color a person has ever dreamed of.",
                 "{host} pinned two hundred ribbons and three fingers, and the parade passed without losing one.",
                 ["Two hundred ribbons, cut by hand. Red is for hello, blue for goodbye, yellow for nothing in particular.", "@lark I will play the march. It has one tune and eleven repeats, so we will all know when it is over.", "@rue The ribbon cups are for the winners. They are fired. Be careful. They are also, a little, ribbons."],
                 [Entry("+heart", "fact:ribbon_march;points:40", "You will march at the head? Wear the longest ribbon, and walk as if you meant it. Everybody falls in behind a person who means it."),

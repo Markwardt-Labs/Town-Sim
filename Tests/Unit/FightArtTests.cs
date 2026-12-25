@@ -59,6 +59,29 @@ internal sealed class FightArtTests(Node testScene) : TestClass(testScene)
         problems.ShouldBeEmpty(string.Join("; ", problems));
     }
 
+    /// <summary>A hurt great beast shows how much is left and an unhurt or beaten one does not, and a charge gathered with no aim is marked rather than walked forever.</summary>
+    /// <returns>A task for the drawing.</returns>
+    [Test]
+    public async Task OnlyHurtGreatBeastsShowABar()
+    {
+        GameState state = new TestGame().State;
+        state.Enemies.Clear();
+        EnemyState beast = new() { Id = 1, Kind = "golem", Map = "overworld", X = 4, Y = 4, Health = 10, Vigor = 20, Act = EnemyAct.Winding, Doing = EnemyMove.Charge };
+        state.Enemies.Add(beast);
+        FightLayer layer = new(art, catalog);
+        TestScene.AddChild(layer);
+
+        foreach ((int health, int bars) in new[] { (10, 1), (20, 0), (0, 0) })
+        {
+            beast.Health = health;
+            layer.Show(state, beast.Map, "", 0);
+            await TestScene.Frames();
+            layer.Bars.ShouldBe(bars, $"at {health} of {beast.Vigor}");
+        }
+
+        layer.QueueFree();
+    }
+
     /// <summary>No two beasts of the same size share a silhouette closely: each differs from every other in at least a twentieth of its pixels.</summary>
     [Test]
     public void EveryBeastHasItsOwnSilhouette()

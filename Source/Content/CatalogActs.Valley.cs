@@ -37,7 +37,7 @@ internal sealed partial class Catalog
             ("marigold",
             [
                 Later("marigold", "4", "The seed library", 8, "midday", "tier:2",
-                    ["The seed tin is empty! No, not empty. Out. Lent. Forty neighbours have a little of it, in twist-ups of paper.", "I wrote nothing down. I trusted. A farmer should trust, but a gardener should keep a list.", "Help me make a library of it? A drawer, labels, a rule that you bring back more than you take."],
+                    ["The seed tin is empty! No, not empty. Out. Lent. Forty neighbors have a little of it, in twist-ups of paper.", "I wrote nothing down. I trusted. A farmer should trust, but a gardener should keep a list.", "Help me make a library of it? A drawer, labels, a rule that you bring back more than you take."],
                     Ask(
                         Pick("+heart", "fact:marigold_library;points:60", "A drawer in the tavern! In the open, with a little bell! Yes, yes, yes. I could kiss a turnip."),
                         Pick("laugh", "fact:marigold_loose;skill:farming:40", "Let it all drift? Seeds travel. They always have. I will pretend I thought of it."),
@@ -132,9 +132,9 @@ internal sealed partial class Catalog
                     Ask(
                         Pick("+heart", "fact:finn_offer;item:carp", "Offer it a carp? A fair trade. A carp for a look. I will leave it on the stone."),
                         Pick("wave", "fact:finn_leave;points:60", "Leave it alone? Yes. A thing like that is not ours to catch. It is ours to have seen.")),
-                    "Whatever it is, it is a good neighbour. Quiet. Big. Rude."),
+                    "Whatever it is, it is a good neighbor. Quiet. Big. Rude."),
                 Later("finn", "6", "The Legend, at last", 10, "dawn", "fact:finn_sit fact:finn_leave", 1,
-                    ["It came up beside the boat this morning. A long grey back, an eye like a dinner plate.", "It looked at me. I looked at it. Neither of us did anything. It was the best catch of my life.", "I did not tell anyone but you. Now I am telling you again, so it is true."],
+                    ["It came up beside the boat this morning. A long gray back, an eye like a dinner plate.", "It looked at me. I looked at it. Neither of us did anything. It was the best catch of my life.", "I did not tell anyone but you. Now I am telling you again, so it is true."],
                     Ask(
                         Pick("+heart", "fact:finn_end_seen;points:120", "I will never catch it. I will always have seen it. Take this. The good rod. It never caught a thing worth the telling."),
                         Pick("laugh", "fact:finn_end_seen;item:legend_fish", "It will think I am a coward. I will let it. Take this. It is only a picture, of course.")),
@@ -156,7 +156,7 @@ internal sealed partial class Catalog
                         Pick("lookout", "fact:elowen_share", "A long look at the hollow. Yes. It looks like it is thinking about it too.")),
                     "I will brew something and decide while it steeps."),
                 Later("elowen", "5", "A tea for the quarrel", 8, "dusk", "season:fall",
-                    ["I made the eighth tea. It has no name. It is for neighbours who are cross and do not know why.", "?fact:elowen_share|I poured it for Bram and Yarrow at the same table. They argued about the heat and ended up laughing about the fern.", "?fact:elowen_fern|I told them the fern would stay. They sulked. Then they drank the tea and sulked more kindly.", "The tea works. I am not sure it should. It feels like cheating."],
+                    ["I made the eighth tea. It has no name. It is for neighbors who are cross and do not know why.", "?fact:elowen_share|I poured it for Bram and Yarrow at the same table. They argued about the heat and ended up laughing about the fern.", "?fact:elowen_fern|I told them the fern would stay. They sulked. Then they drank the tea and sulked more kindly.", "The tea works. I am not sure it should. It feels like cheating."],
                     Ask(
                         Pick("+heart", "fact:elowen_cheat;points:70", "It is not cheating. It is kindness with a spoon. Take a pot. Give it to someone who has not spoken to a sibling in years."),
                         Pick("wave", "fact:elowen_honest;item:mint_tea", "Better to be honest? Yes. Next time, I will say it with my mouth. Here, the old tea. It only cures colds.")),
@@ -218,7 +218,7 @@ internal sealed partial class Catalog
                         Pick("wave", "fact:cassius_copy;item:parchment", "Copy it out? Yes. I will take a sheaf. A reader should leave with more than they came.")),
                     "A sentence with no end is only an invitation to keep reading."),
                 Later("cassius", "6", "The end of the sentence", 10, "midday", "fact:cassius_share fact:cassius_end_found", 1,
-                    ["We found it. The sentence ends where it begins. 'The dark is a room. Come in.'", "I sat on the floor and wept, and I am not ashamed.", "A civilisation that was afraid of the dark wrote one sentence to teach its children to enter it."],
+                    ["We found it. The sentence ends where it begins. 'The dark is a room. Come in.'", "I sat on the floor and wept, and I am not ashamed.", "A civilization that was afraid of the dark wrote one sentence to teach its children to enter it."],
                     Ask(
                         Pick("+heart", "fact:cassius_end_room;points:120", "Take the first copy. I wrote it out with my best nib. It ends where it begins. Read it aloud, once, in the dark."),
                         Pick("laugh", "fact:cassius_end_room;item:ink_pot", "I was wrong about the builders. They were not afraid. They were fond. Take the ink.")),
@@ -271,10 +271,10 @@ internal sealed partial class Catalog
                     ["The girl wants to build a thing that makes rain. For the dry end of the valley.", "?fact:tamsin_keeps|She has been in the workshop every day. The ceiling has been spoken to. We have an arrangement.", "?fact:tamsin_sends|She came back. With a better flask, as predicted. I have never been so smug in my life.", "It will explode. I am almost certain. Which is exactly how I know it is a good idea."],
                     Ask(
                         Pick("+heart", "fact:tamsin_builds;points:70", "Build it outside, with the roof off and the door open? A sensible plan. I am deeply suspicious of it."),
-                        Pick("wave", "fact:tamsin_warns;item:bomb", "Warn the neighbours? Yes. A sign. A very large sign. And a bomb for emergencies. A small one.")),
+                        Pick("wave", "fact:tamsin_warns;item:bomb", "Warn the neighbors? Yes. A sign. A very large sign. And a bomb for emergencies. A small one.")),
                     "Stand back. Further. There. It is only a drizzle."),
                 Later("tamsin", "6", "The rain machine", 10, "dusk", "fact:tamsin_keeps fact:tamsin_builds", 1,
-                    ["It rained. In the dry end of the valley, on a clear day. A neat grey square of rain, fifty feet wide.", "Hazel stood in it with her mouth open. The goats cheered, in their way.", "The girl wrote her name on the side. I let her. It was always going to be her name."],
+                    ["It rained. In the dry end of the valley, on a clear day. A neat gray square of rain, fifty feet wide.", "Hazel stood in it with her mouth open. The goats cheered, in their way.", "The girl wrote her name on the side. I let her. It was always going to be her name."],
                     Ask(
                         Pick("+heart", "fact:tamsin_end_rain;points:120", "Stand in it with me. It is wet, and cold, and perfect. Keep a little in a flask."),
                         Pick("laugh", "fact:tamsin_end_rain;item:vigor_tonic", "A tonic, to keep the rain off your nerves. My own recipe. It is mostly honey.")),

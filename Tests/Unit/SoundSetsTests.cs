@@ -126,7 +126,7 @@ internal sealed class SoundSetsTests(Node testScene) : TestClass(testScene)
             synth.Step(set, 2).Data.Length.ShouldBeGreaterThan(100, set);
         }
 
-        foreach (string cue in (string[])["rumble", "buff", "debuff", "heartbeat", "hit_blade", "hit_axe", "hit_pick", "hit_bow", "hit_blunt", "hit_crop", "enemy_hurt"])
+        foreach (string cue in (string[])["rumble", "buff", "debuff", "heartbeat", "refuse", "hit_blade", "hit_axe", "hit_pick", "hit_bow", "hit_blunt", "hit_crop", "enemy_hurt", "felled"])
         {
             synth.Cue(cue).ShouldNotBeNull(cue);
         }

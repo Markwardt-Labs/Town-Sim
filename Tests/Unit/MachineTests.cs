@@ -87,12 +87,14 @@ internal sealed class MachineTests(Node testScene) : TestClass(testScene)
         Interact();
         churn.Making.ShouldBe("mayonnaise");
 
-        game.Hold(player, "axe");
-        game.Use(player, spot);
-        game.Hold(player, "pickaxe");
-        game.Use(player, spot);
-        game.Farm.ObjectAt(spot).ShouldBeSameAs(churn);
-        game.Messages.Count(message => message == "It is still working.").ShouldBe(2);
+        foreach (string tool in (string[])["axe", "pickaxe"])
+        {
+            game.Context.Events.Clear();
+            game.Hold(player, tool);
+            game.Use(player, spot);
+            game.Farm.ObjectAt(spot).ShouldBeSameAs(churn);
+            game.Context.Events.ShouldContain(happened => happened.Kind == SimEventKind.Refused && happened.Text == "It is still working.");
+        }
 
         churn.Age = 0;
         game.Services.Machines.IsBusy(game.Context, churn).ShouldBeTrue("what is finished is still inside");

@@ -83,7 +83,7 @@ internal sealed class Critters(ISkills skills) : ICritters
 
         if (!player.Inventory.HasRoom(info))
         {
-            context.Toast(player.Id, "Your pack is full.");
+            context.Refuse(player, "Your pack is full.");
             return;
         }
 

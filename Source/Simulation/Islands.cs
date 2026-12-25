@@ -96,7 +96,7 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
 
         if (level >= island.Outpost.Count)
         {
-            context.Toast(player.Id, $"{island.Name} has its hall.");
+            context.Refuse(player, $"{island.Name} has its hall.");
             return;
         }
 
@@ -104,7 +104,7 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
 
         if (!settlement.Pay(context, player, next.Materials, next.Gold))
         {
-            context.Toast(player.Id, $"{names[level]} takes {settlement.Price(context, next.Materials, next.Gold)}.");
+            context.Refuse(player, $"{names[level]} takes {settlement.Price(context, next.Materials, next.Gold)}.");
             context.Show(player, new SimEvent { Kind = SimEventKind.OpenNeeds, Player = player.Id, Map = player.Map, Text = "camp:" + island.Id });
             return;
         }
@@ -115,6 +115,8 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
         {
             Cell fire = new(site.X, site.Y - 1);
             Cell stone = new(site.X, site.Y + 1);
+            settlement.Vacate(context, map, stone);
+            settlement.Vacate(context, map, fire);
             map.Objects[map.Index(stone)] = new MapObject { Kind = ObjectKind.Placed, Item = "waystone", Health = 1 };
             map.Objects[map.Index(fire)] = new MapObject { Kind = ObjectKind.Placed, Item = "campfire", Health = 1 };
             context.Touch(map, stone);
@@ -124,7 +126,7 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
         {
             string kind = next.Level == 2 ? "hut" : "hall";
             Cell at = map.Places[kind];
-            map.Buildings.Add(new BuildingState { Id = "outpost_" + kind, Sprite = "outpost_" + kind, X = at.X, Y = at.Y, Width = next.Level == 2 ? 2 : 3, Height = 2 });
+            settlement.Stand(context, map, new BuildingState { Id = "outpost_" + kind, Sprite = "outpost_" + kind, X = at.X, Y = at.Y, Width = next.Level == 2 ? 2 : 3, Height = 2 });
             context.Touch(map, at);
         }
 
@@ -142,8 +144,8 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
     public MapState MakeSea(ISimContext context)
     {
         MapState made = generator.Sea(context.State.World.Seed);
-        Rove(context, made);
         Wash(context, made);
+        Rove(context, made);
         encounters.Roll(context, made);
         return made;
     }
@@ -183,8 +185,8 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
 
         if (context.State.Maps.TryGetValue("sea", out MapState? sea))
         {
-            Rove(context, sea);
             Wash(context, sea);
+            Rove(context, sea);
             encounters.Roll(context, sea);
             Restock(context, sea);
             context.Touch(sea);
@@ -235,9 +237,10 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
         return true;
     }
 
-    // Each week a drift isle rises out of the sea somewhere new, with a champion raider on guard, and the last one is gone.
+    // Each week a drift isle rises out of the sea somewhere new, with a champion raider on guard, and the last one is gone. Yesterday's sailors leave first and today's put out only afterwards (Rove), so that none is left standing on an isle that rose under it.
     private void Wash(ISimContext context, MapState sea)
     {
+        context.State.Enemies.RemoveAll(enemy => enemy.Map == "sea");
         WorldFacts world = context.State.World;
         int week = world.Week + 1;
 
@@ -301,7 +304,6 @@ internal sealed class Islands(IMapGenerator generator, ICombat combat, ISettleme
     // Serpents and raiders put to sea each morning and flotsam drifts in.
     private void Rove(ISimContext context, MapState sea)
     {
-        context.State.Enemies.RemoveAll(enemy => enemy.Map == "sea");
         List<Cell> water = [.. Enumerable.Range(0, sea.Tiles.Length).Select(sea.CellAt).Where(cell => sea.GroundAt(cell) == Ground.Water && sea.ObjectAt(cell) is null && cell.X > 1 && cell.Y > 1 && cell.X < sea.Width - 2 && cell.Y < sea.Height - 2)];
         Cell home = sea.Places["spawn"];
         List<Cell> open = [.. water.Where(cell => Math.Abs(cell.X - home.X) + Math.Abs(cell.Y - home.Y) > 14)];

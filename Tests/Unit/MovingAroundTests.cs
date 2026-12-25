@@ -430,6 +430,43 @@ internal sealed class MovingAroundTests(Node testScene) : TestClass(testScene)
         game.Messages.ShouldContain("Your pack is full.");
     }
 
+    /// <summary>Whoever walks onto something their full pack cannot take is told why it stays down, once for each time they come to it.</summary>
+    [Test]
+    public void AFullPackLeavesADropLying()
+    {
+        player.Inventory = [.. Enumerable.Range(0, 36).Select(_ => new ItemStack { Item = "hoe", Count = 1 })];
+        game.Context.Drop("wood", 4, player.Map, player.X + 3, player.Y);
+        Told(1).ShouldBe(0, "it is out of reach");
+
+        player.X += 3;
+        Told(1).ShouldBe(1);
+        game.State.Drops.ShouldHaveSingleItem().Count.ShouldBe(4);
+
+        player.X -= 3;
+        Told(0.2f).ShouldBe(0);
+        player.X += 3;
+        Told(0.2f).ShouldBe(1);
+
+        player.Inventory[5] = null;
+        Told(0.2f).ShouldBe(0);
+        player.Inventory.CountOf("wood").ShouldBe(4);
+
+        // What was said is sent off after every step, as a host does, so a line added at every step would be counted at every step.
+        int Told(float seconds)
+        {
+            int told = 0;
+
+            for (float left = seconds; left > 0.001f; left -= 0.1f)
+            {
+                game.Context.Events.Clear();
+                game.Run(0.1f);
+                told += game.Context.Events.Count(happened => happened.Kind == SimEventKind.Refused && happened.Player == player.Id && happened.Text == "Your pack is full.");
+            }
+
+            return told;
+        }
+    }
+
     private void WalkUntil(string map)
     {
         for (int frame = 0; frame < 120 && player.Map != map; frame++)

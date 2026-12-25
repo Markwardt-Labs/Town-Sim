@@ -69,6 +69,7 @@ internal sealed class FarmTroubles : IFarmTroubles
             {
                 world.Count("trouble_days");
                 world.Count("trouble_hits", harmed);
+                world.Count(trouble.Total, harmed);
                 context.Touch(farm);
                 context.Announce(trouble.Harm);
             }
@@ -86,7 +87,24 @@ internal sealed class FarmTroubles : IFarmTroubles
     public bool Warded(ISimContext context, MapState farm, FarmTroubleInfo trouble, Cell at)
         => trouble.Wards.Any(ward => ward.StartsWith("pet:", StringComparison.Ordinal)
             ? context.State.Pets.Any(pet => pet.Kind == ward["pet:".Length..])
-            : farm.Objects.Any(pair => pair.Value.Item == ward && Math.Max(Math.Abs(farm.CellAt(pair.Key).X - at.X), Math.Abs(farm.CellAt(pair.Key).Y - at.Y)) <= trouble.Reach));
+            : Stands(farm, ward, at, trouble.Reach));
+
+    // Looked for on the tiles about, since every plant asks and a settlement holds thousands of things.
+    private bool Stands(MapState farm, string ward, Cell at, int reach)
+    {
+        for (int y = Math.Max(0, at.Y - reach); y <= Math.Min(farm.Height - 1, at.Y + reach); y++)
+        {
+            for (int x = Math.Max(0, at.X - reach); x <= Math.Min(farm.Width - 1, at.X + reach); x++)
+            {
+                if (farm.Objects.TryGetValue(farm.Index(new Cell(x, y)), out MapObject? found) && found.Item == ward)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     private void Hurt(FarmTroubleInfo trouble, SoilState soil)
     {

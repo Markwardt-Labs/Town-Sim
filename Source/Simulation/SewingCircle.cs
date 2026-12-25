@@ -61,7 +61,7 @@ internal sealed class SewingCircle(ISocial social, IProvisions provisions) : ISe
 
         if (count <= 0 || !player.Inventory.Remove(dye.Item, count))
         {
-            context.Toast(player.Id, $"The circle wants {order.Count - order.Given} more {dye.Name.ToLowerInvariant()} dye. You carry none.");
+            context.Refuse(player, $"You carry no {dye.Name.ToLowerInvariant()} dye.");
             return;
         }
 

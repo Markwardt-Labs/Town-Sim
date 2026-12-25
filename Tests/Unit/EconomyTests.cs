@@ -160,7 +160,7 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
         player.Inventory.CountOf("lightning_rod").ShouldBe(1);
     }
 
-    /// <summary>Villagers sell what the settlement's size allows, from the shared purse.</summary>
+    /// <summary>Villagers sell what the level of their home allows, from the shared purse.</summary>
     [Test]
     public void BuyingSpendsTheSharedPurse()
     {
@@ -183,7 +183,7 @@ internal sealed class EconomyTests(Node testScene) : TestClass(testScene)
 
         game.World.Money = 3;
         game.Send(player, CommandKind.Buy, text: "wood", target: "rowan");
-        game.Messages.ShouldContain("Not enough money.");
+        game.Messages.ShouldContain("Not enough gold.");
 
         game.World.Money = 100;
         player.Inventory = [.. Enumerable.Range(0, 36).Select(_ => new ItemStack { Item = "hoe", Count = 1 })];

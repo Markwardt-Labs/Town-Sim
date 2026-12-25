@@ -108,7 +108,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
 
         if (player.Inventory.CountOf(material) >= armful)
         {
-            context.Toast(player.Id, "Your arms are full.");
+            context.Refuse(player, "Your arms are full.");
             return true;
         }
 
@@ -168,7 +168,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         if (player is not { Activity: PlayerActivity.Idle, Moving: false, Mounted: false, Afloat: false, Act: PlayerAct.None }
             || (!snow && !map.SandLies(under, season)) || !Clear(map, under))
         {
-            context.Toast(player.Id, "An angel wants clear snow or sand to lie down in.");
+            context.Refuse(player, "An angel wants clear snow or sand.");
             return false;
         }
 
@@ -216,6 +216,14 @@ internal sealed class Pastimes(ISocial social) : IPastimes
             : $"{rival.Name}'s bark boat outsails {player.Name}'s, {Tiles(theirs)} to {own}!";
         context.Toast(player.Id, result);
         context.Toast(rival.Id, result);
+        context.Sound("chime", player.Map, player.X, player.Y);
+
+        // The glint over one of them is how both see whose boat went farther.
+        if (own != theirs)
+        {
+            PlayerState winner = own > theirs ? player : rival;
+            context.Effect("fairy", winner.Map, winner.X, winner.Y - 1.6f);
+        }
     }
 
     private string Tiles(int count)
@@ -232,7 +240,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
 
         if (cairn.Look >= context.Catalog.CairnHeight)
         {
-            context.Toast(player.Id, "It will not take another stone.");
+            context.Refuse(player, "It will not take another stone.");
             return;
         }
 
@@ -291,7 +299,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
 
         if (tiles == 0)
         {
-            context.Toast(player.Id, "Set the boat on open water.");
+            context.Refuse(player, "A toy boat wants open water.");
             return;
         }
 
@@ -438,7 +446,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
         }
         else
         {
-            context.Toast(player.Id, "A hat would suit it.");
+            context.Refuse(player, "A hat would suit it.");
             return false;
         }
 
@@ -521,7 +529,7 @@ internal sealed class Pastimes(ISocial social) : IPastimes
     {
         if (figure.Health >= finished)
         {
-            context.Toast(player.Id, "That one is finished.");
+            context.Refuse(player, "That one is finished.");
             return;
         }
 

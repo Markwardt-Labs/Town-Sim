@@ -138,7 +138,7 @@ internal sealed class KeepsakeScreensTests(Node testScene) : TestClass(testScene
         menu.Words().ShouldContain("A Proper Frame");
         menu.Words().ShouldContain("Wood 100/100");
         menu.Words().ShouldContain("Stone 0/50");
-        menu.Words().ShouldContain("For it: the carpenter's cap, 300g and their friendship.");
+        menu.Words().ShouldContain("For it: the carpenter's cap and their friendship.\nPays\n300");
         menu.Buttons("Hand It Over").Single().Disabled.ShouldBeTrue();
 
         player.Inventory[21] = new ItemStack { Item = "stone", Count = 50 };

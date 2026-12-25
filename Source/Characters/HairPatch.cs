@@ -21,6 +21,9 @@ internal sealed record HairPatch
     /// <summary>Gets a value indicating whether the drawing is on the wearer's own side and is put on after the hairstyle is mirrored, rather than before.</summary>
     public bool Worn { get; init; }
 
+    /// <summary>Gets a value indicating whether the drawing takes over everything the hairstyle has below the cheek: a length, a tail or a hanging braid. It is put on before the other drawings whatever the order of the axes, since it would otherwise take away the fringe chosen with it and bare the eye that fringe hides.</summary>
+    public bool Underlying { get; init; }
+
     /// <summary>Gets the digit that recolours the ends of the hair, or a zero character for none.</summary>
     public char Tip { get; init; }
 

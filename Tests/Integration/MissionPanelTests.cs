@@ -92,6 +92,31 @@ internal sealed class MissionPanelTests(Node testScene) : TestClass(testScene)
         await TestScene.Frames();
     }
 
+    /// <summary>At the largest text a notice keeps clear of the panel in the corner.</summary>
+    /// <returns>A task for the frames.</returns>
+    [Test]
+    public async Task NoticesKeepClearOfThePanelAtLargeText()
+    {
+        screens.Art.Access.Apply(new Settings { TextScale = 200 });
+        TestGame game = new();
+        game.State.World.Mission = 0;
+        Hud hud = new(screens, _ => { });
+        TestScene.AddChild(hud);
+        await TestScene.Frames();
+        hud.Refresh(game.State, game.Player);
+        hud.Notice("The Mountain Path Is Open");
+        await TestScene.Frames(2);
+        hud._Process(0.1);
+        await TestScene.Frames(2);
+        screens.Art.Access.Apply(new Settings());
+
+        Rect2 panel = hud.GetChildren().OfType<PanelContainer>().First().GetGlobalRect();
+        Label notice = hud.All<Label>().Single(label => label.Text == "The Mountain Path Is Open");
+        notice.GetGlobalRect().Intersects(panel).ShouldBeFalse();
+        hud.QueueFree();
+        await TestScene.Frames();
+    }
+
     /// <summary>The mission key folds the panel in a game, and neither the key nor the panel is shown over a page, a talk, or once every mission is done.</summary>
     /// <returns>A task for the frames.</returns>
     [Test]

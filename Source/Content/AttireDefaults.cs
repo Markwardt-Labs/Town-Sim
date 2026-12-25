@@ -88,13 +88,18 @@ internal static class AttireDefaults
     /// <summary>Dresses a look in what a new character wears in an attire, keeping everything shared.</summary>
     /// <param name="look">The look, of which the body, skin, hair colour, eyes and beard are kept.</param>
     /// <param name="kind">The attire.</param>
-    /// <returns>The look in the attire's default outfit, with the hairstyle it already has.</returns>
+    /// <returns>The look in the attire's default outfit, with the hairstyle it already has and, so that it is the same person in it, the first colour of what it wore unless that is one of the outfit's own other two.</returns>
     public static Appearance Default(Appearance look, AttireKind kind)
     {
         AttireConcepts concept = kind.Concept;
         Presentation shown = look.Body.Shown;
         int outfit = Find(Wardrobe.Outfits, OutfitFor(kind, look.Body), concept, shown);
         Appearance dressed = look.Dressed(outfit) with { OutfitChoices = Wardrobe.Outfits[outfit].Repaired(Choices.Usual, concept), Helmet = 0, HelmetChoices = default };
+
+        if (look.OutfitColor != dressed.OutfitColor2 && look.OutfitColor != dressed.OutfitColor3)
+        {
+            dressed = dressed with { OutfitColor = look.OutfitColor };
+        }
 
         if (kind == AttireKind.Combat)
         {

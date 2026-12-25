@@ -26,7 +26,7 @@ internal sealed class RemodelTests(Node testScene) : TestClass(testScene)
             player.Inventory[slot++] = new ItemStack { Item = item, Count = count };
         }
 
-        game.Send(player, CommandKind.Build, text: "home_1");
+        game.Build(player, "home_1");
 
         game.World.HomeTier.ShouldBe(1);
         MapState fresh = game.State.Maps["home"];
